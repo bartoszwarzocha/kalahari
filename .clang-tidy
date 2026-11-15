@@ -54,6 +54,11 @@ CheckOptions:
   # macros (Catch2's CHECK and REQUIRE, Qt's) are not the author's complexity
   - key: readability-function-cognitive-complexity.IgnoreMacros
     value: 'true'
+  # misc-const-correctness (SonarQube analysis): no const pointee suggested - clang-tidy 21
+  # suggests it also for a pointer that is returned or passed on as non-const, which would
+  # not compile; const values and references stay checked
+  - key: misc-const-correctness.WarnPointersAsPointers
+    value: 'false'
   # cppcoreguidelines-avoid-do-while (SonarQube analysis): do { } while (false) is how a
   # macro of several statements is written (REG_CMD)
   - key: cppcoreguidelines-avoid-do-while.IgnoreMacros
