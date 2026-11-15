@@ -139,14 +139,14 @@ PYBIND11_MODULE(kalahari_api, m) {
             &kalahari::core::EventBus::unsubscribe,
             py::arg("subscription_id"),
             "Remove the listener with the given subscription id; returns True if it was found")
-        .def("emit",
-            &kalahari::core::EventBus::emit,
+        .def("publish",
+            &kalahari::core::EventBus::publish,
             py::arg("event"),
-            "Emit event synchronously to all subscribers")
-        .def("emit_async",
-            &kalahari::core::EventBus::emitAsync,
+            "Publish event synchronously to all subscribers")
+        .def("publish_async",
+            &kalahari::core::EventBus::publishAsync,
             py::arg("event"),
-            "Emit event asynchronously (marshalled to GUI thread)")
+            "Publish event asynchronously (marshalled to GUI thread)")
         .def("has_subscribers",
             &kalahari::core::EventBus::hasSubscribers,
             py::arg("event_type"),

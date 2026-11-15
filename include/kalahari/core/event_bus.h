@@ -10,9 +10,9 @@
 ///
 /// **Features:**
 /// - Type-based event filtering (events grouped by type string)
-/// - Thread-safe subscription/emission
-/// - Synchronous emit (direct callback invocation)
-/// - Asynchronous emit (Qt6 main thread marshalling via QMetaObject::invokeMethod)
+/// - Thread-safe subscription/publishing
+/// - Synchronous publish (direct callback invocation)
+/// - Asynchronous publish (Qt6 main thread marshalling via QMetaObject::invokeMethod)
 /// - Python integration via pybind11
 ///
 /// **Event Types (Standard):**
@@ -38,12 +38,12 @@
 /// };
 /// SubscriptionId id = EventBus::getInstance().subscribe("document:opened", listener);
 ///
-/// // Emit synchronously
+/// // Publish synchronously
 /// Event evt{"document:opened", "my_document.klh"};
-/// EventBus::getInstance().emit(evt);
+/// EventBus::getInstance().publish(evt);
 ///
-/// // Emit asynchronously (safe from any thread)
-/// EventBus::getInstance().emitAsync(evt);
+/// // Publish asynchronously (safe from any thread)
+/// EventBus::getInstance().publishAsync(evt);
 ///
 /// // Stop listening (other listeners of the same type stay)
 /// EventBus::getInstance().unsubscribe(id);
@@ -59,9 +59,9 @@
 /// # Subscribe
 /// sub_id = kalahari_api.EventBus.subscribe("document:opened", on_document_opened)
 ///
-/// # Emit (from Python)
+/// # Publish (from Python)
 /// event = kalahari_api.Event("document:opened")
-/// kalahari_api.EventBus.emit(event)
+/// kalahari_api.EventBus.publish(event)
 /// @endcode
 
 #ifndef KALAHARI_CORE_EVENT_BUS_H
@@ -101,7 +101,7 @@ struct Event {
 
 /// @brief Event listener callback type
 ///
-/// Callbacks are invoked whenever a matching event is emitted.
+/// Callbacks are invoked whenever a matching event is published.
 /// Should be exception-safe; exceptions will be logged.
 using EventListener = std::function<void(const Event&)>;
 
@@ -125,7 +125,7 @@ public:
     /// @brief Subscribe to event type
     ///
     /// Registers a callback to be invoked whenever an event of the specified
-    /// type is emitted. Multiple listeners can subscribe to the same event type.
+    /// type is published. Multiple listeners can subscribe to the same event type.
     ///
     /// @param eventType Event type to listen for (e.g., "document:opened")
     /// @param listener Callback function to invoke
@@ -151,15 +151,15 @@ public:
     /// **Thread Safety:** Safe to call from any thread
     bool unsubscribe(SubscriptionId id);
 
-    /// @brief Emit event synchronously
+    /// @brief Publish event synchronously
     ///
     /// Invokes all registered listeners for the event type immediately,
     /// in the calling thread. If any listener throws, the exception is logged
     /// and processing continues with remaining listeners. Listeners run without
-    /// the bus locked, so they may subscribe, unsubscribe or emit; listeners
+    /// the bus locked, so they may subscribe, unsubscribe or publish; listeners
     /// added during delivery are not called for the current event.
     ///
-    /// @param event Event to emit
+    /// @param event Event to publish
     /// **Thread Safety:** Safe from any thread
     /// **Performance:** Direct callback invocation, lowest latency
     /// **Use Case:** When you need immediate response (e.g., state updates)
@@ -167,11 +167,11 @@ public:
     /// **Example:**
     /// ```cpp
     /// Event evt("document:opened", std::string("document.klh"));
-    /// EventBus::getInstance().emit(evt);
+    /// EventBus::getInstance().publish(evt);
     /// ```
-    void emit(const Event& event);
+    void publish(const Event& event);
 
-    /// @brief Emit event asynchronously
+    /// @brief Publish event asynchronously
     ///
     /// Queues the event for delivery on the main Qt event loop thread via
     /// QMetaObject::invokeMethod. This is safe to call from worker threads
@@ -180,18 +180,18 @@ public:
     /// If QCoreApplication is not available, logs a warning and invokes listeners
     /// directly as fallback.
     ///
-    /// @param event Event to emit asynchronously
+    /// @param event Event to publish asynchronously
     /// **Thread Safety:** Safe from any thread
     /// **Performance:** Queued delivery, slight latency for thread marshalling
-    /// **Use Case:** When emitting from worker threads or needing GUI updates
+    /// **Use Case:** When publishing from worker threads or needing GUI updates
     ///
     /// **Example:**
     /// ```cpp
     /// // Safe to call from worker thread
     /// Event evt("document:saved");
-    /// EventBus::getInstance().emitAsync(evt);
+    /// EventBus::getInstance().publishAsync(evt);
     /// ```
-    void emitAsync(const Event& event);
+    void publishAsync(const Event& event);
 
     /// @brief Get number of subscribers for an event type
     ///

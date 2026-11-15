@@ -7,11 +7,6 @@
 #include "kalahari/core/event_bus.h"
 #include "kalahari/core/logger.h"
 
-// Disable Qt keywords (emit, signals, slots) to avoid conflicts with EventBus::emit()
-#ifndef QT_NO_KEYWORDS
-#define QT_NO_KEYWORDS
-#endif
-
 #include <QCoreApplication>
 #include <algorithm>
 #include <QMetaObject>
@@ -65,9 +60,9 @@ bool EventBus::unsubscribe(SubscriptionId id) {
     return false;
 }
 
-void EventBus::emit(const Event& event) {
+void EventBus::publish(const Event& event) {
     // Listeners run on a copy without the lock held, so a listener may subscribe,
-    // unsubscribe or emit again without deadlocking on the non-recursive mutex
+    // unsubscribe or publish again without deadlocking on the non-recursive mutex
     std::vector<EventListener> listeners;
     {
         std::lock_guard<std::mutex> lock(m_listeners_mutex);
@@ -81,7 +76,7 @@ void EventBus::emit(const Event& event) {
         }
     }
 
-    Logger::getInstance().debug("EventBus: Emitting event '{}' to {} subscribers",
+    Logger::getInstance().debug("EventBus: Publishing event '{}' to {} subscribers",
                                event.type, listeners.size());
 
     for (auto& listener : listeners) {
@@ -97,7 +92,7 @@ void EventBus::emit(const Event& event) {
     }
 }
 
-void EventBus::emitAsync(const Event& event) {
+void EventBus::publishAsync(const Event& event) {
     size_t queueSize = 0;
     {
         std::lock_guard<std::mutex> lock(m_queue_mutex);
@@ -127,8 +122,8 @@ void EventBus::emitAsync(const Event& event) {
                         m_eventQueue.pop();
                     }
 
-                    // Emit synchronously on GUI thread
-                    emit(evt);
+                    // Publish synchronously on GUI thread
+                    publish(evt);
                 }
             },
             Qt::QueuedConnection
@@ -136,9 +131,9 @@ void EventBus::emitAsync(const Event& event) {
         return;
     }
 
-    // Fallback: emit directly if QCoreApplication not available
+    // Fallback: publish directly if QCoreApplication not available
     Logger::getInstance().warn("EventBus: QCoreApplication not available for async marshalling, "
-                              "emitting directly");
+                              "publishing directly");
     Event evt = event;
     {
         std::lock_guard<std::mutex> lock(m_queue_mutex);
@@ -147,7 +142,7 @@ void EventBus::emitAsync(const Event& event) {
             m_eventQueue.pop();
         }
     }
-    emit(evt);
+    publish(evt);
 }
 
 size_t EventBus::getSubscriberCount(const std::string& eventType) const {
