@@ -42,8 +42,22 @@ CheckOptions:
   # are included through their public headers (<QString>), which only include the
   # internal files that declare them (qstring.h); the check cannot see that and would
   # add the internal files, against Qt's usage. Qt's headers are left to the code.
+  # (both path separators: on Windows the real paths of the headers have backslashes)
   - key: misc-include-cleaner.IgnoreHeaders
-    value: 'Qt[A-Za-z0-9]*/.*'
+    value: 'Qt[A-Za-z0-9]*[/\].*'
+  # misc-non-private-member-variables-in-classes (SonarQube analysis): a struct whose data
+  # are all public is an aggregate (C++ Core Guidelines C.2, C.131); only a class that
+  # mixes public data with private parts is reported
+  - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
+    value: 'true'
+  # readability-function-cognitive-complexity (SonarQube analysis): the branches inside
+  # macros (Catch2's CHECK and REQUIRE, Qt's) are not the author's complexity
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: 'true'
+  # cppcoreguidelines-avoid-do-while (SonarQube analysis): do { } while (false) is how a
+  # macro of several statements is written (REG_CMD)
+  - key: cppcoreguidelines-avoid-do-while.IgnoreMacros
+    value: 'true'
   # modernize-use-default-member-init (SonarQube analysis): an initializer moved out of a
   # constructor is written as the members around it are, m_x = nullptr rather than m_x{nullptr}
   - key: modernize-use-default-member-init.UseAssignment

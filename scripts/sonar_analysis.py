@@ -57,9 +57,10 @@ Options:
                         project, so the branch of another piece of work goes to a project
                         of its own and leaves the analysis of main as it is
     --project-name NAME its name in SonarQube (default: the key)
-    --changed-since C   clang-tidy only on the files the changes since commit C touch (the
-                        files themselves and the files that include them); needs --project
-                        or --skip-scan, so the main analysis always has every file
+    --changed-since C   clang-tidy only on the files the changes since commit C touch: the
+                        changed source files, and one file including each changed header;
+                        like --only, it needs --project or --skip-scan, so the main analysis
+                        always has every file
 """
 
 import argparse
@@ -260,17 +261,32 @@ def changed_files(base: str) -> List[str]:
 
 def units_touched(units: List[Path], entries: Dict[str, dict],
                   dependencies: Dict[str, List[str]], changed: List[str]) -> List[Path]:
-    """The translation units that are changed files or include one (Ninja's dependency log)."""
+    """The translation units that show the findings in the changed files: every changed
+    source file, and for each changed header one unit that includes it (Ninja's dependency
+    log). The report keeps a finding of a header once, so one unit per header is enough."""
     changed_set = set(changed)
-    touched = []
-    for unit in units:
-        key = normalized(unit)
-        entry = entries[key]
+
+    def headers_of(unit: Path) -> set:
+        entry = entries[normalized(unit)]
         output = entry.get("output")
         headers = dependencies.get(normalized(Path(entry["directory"]) / output)) if output else None
-        if key in changed_set or any(normalized(Path(h)) in changed_set for h in headers or []):
+        return {normalized(Path(header)) for header in headers or []}
+
+    touched = [unit for unit in units if normalized(unit) in changed_set]
+    left = {path for path in changed_set if path.endswith((".h", ".hpp"))}
+    for unit in touched:
+        left -= headers_of(unit)
+    # The units that include the most of the headers left first, so that few of them are run
+    candidates = sorted((unit for unit in units if unit not in touched),
+                        key=lambda unit: (-len(headers_of(unit) & left), normalized(unit)))
+    for unit in candidates:
+        if not left:
+            break
+        covered = headers_of(unit) & left
+        if covered:
             touched.append(unit)
-    return touched
+            left -= covered
+    return sorted(touched, key=normalized)
 
 
 def clang_tidy_configs() -> List[str]:
@@ -591,10 +607,10 @@ def main() -> None:
     args = parser.parse_args()
 
     build_dir = args.build_dir if args.build_dir.is_absolute() else REPO_ROOT / args.build_dir
-    if args.changed_since and not args.project and not args.skip_scan:
+    if (args.changed_since or args.only) and not args.project and not args.skip_scan:
         # A report of some files would take the clang-tidy issues of the other files away
         # from the main analysis
-        fail("--changed-since is for the analysis of a branch: add --project KEY")
+        fail("--changed-since and --only are for the analysis of a branch: add --project KEY")
     report = build_dir / "sonar" / "clang-tidy.txt"
     if not args.skip_clang_tidy:
         clang_tidy_step(args, build_dir, report)
