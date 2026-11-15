@@ -38,13 +38,21 @@ CheckOptions:
     value: 'true'
   - key: performance-move-const-arg.CheckTriviallyCopyableMove
     value: 'false'
-  # misc-include-cleaner (SonarQube analysis, scripts/sonar_analysis.py): Qt's classes
-  # are included through their public headers (<QString>), which only include the
-  # internal files that declare them (qstring.h); the check cannot see that and would
-  # add the internal files, against Qt's usage. Qt's headers are left to the code.
-  # (both path separators: on Windows the real paths of the headers have backslashes)
+  # misc-include-cleaner (SonarQube analysis, scripts/sonar_analysis.py): headers the check
+  # must neither add nor remove, because a library is used through other headers than the
+  # ones that declare its names (both path separators: on Windows the real paths of the
+  # headers have backslashes):
+  # - Qt: classes come from their public headers (<QString>), which include the internal
+  #   files that declare them (qstring.h);
+  # - pybind11: the type casters of pybind11/stl.h, functional.h and the like are used by
+  #   templates, not by name, so the check would remove them and break the conversions;
+  #   its other headers come with pybind11.h and embed.h;
+  # - Python's C API: only Python.h is included (pybind11 includes it);
+  # - spdlog's details/ and libzip's zipconf.h: internal parts of spdlog.h and zip.h;
+  # - the Windows SDK (um, shared) and the UCRT's corecrt_*.h: the API is documented with
+  #   <windows.h> and the C headers (<stdlib.h>), not with the files that declare it.
   - key: misc-include-cleaner.IgnoreHeaders
-    value: 'Qt[A-Za-z0-9]*[/\].*'
+    value: 'Qt[A-Za-z0-9]*[/\].*;pybind11[/\].*;python3\.[0-9]+[/\].*;spdlog[/\]details[/\].*;zipconf\.h;Windows Kits[/\].*[/\](um|shared)[/\].*;corecrt[a-z_]*\.h'
   # misc-non-private-member-variables-in-classes (SonarQube analysis): a struct whose data
   # are all public is an aggregate (C++ Core Guidelines C.2, C.131); only a class that
   # mixes public data with private parts is reported
