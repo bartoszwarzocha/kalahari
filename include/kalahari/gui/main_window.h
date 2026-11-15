@@ -14,21 +14,23 @@
 #ifndef KALAHARI_GUI_MAIN_WINDOW_H
 #define KALAHARI_GUI_MAIN_WINDOW_H
 
-#include <QMainWindow>
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/toolbar_manager.h"
+
 #include <QAction>
-#include <QMenu>
-#include <QToolBar>
-#include <QTabWidget>
-#include <QLabel>
 #include <QByteArray>
+#include <QLabel>
 #include <QList>
+#include <QMainWindow>
 #include <QMap>
+#include <QMenu>
+#include <QTabWidget>
+#include <QToolBar>
+
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
-#include <filesystem>
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/toolbar_manager.h"
 
 class QColor;
 class QDockWidget;

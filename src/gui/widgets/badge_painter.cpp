@@ -6,6 +6,7 @@
 
 #include "kalahari/gui/widgets/badge_painter.h"
 
+#include "kalahari/core/writing_awards.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QCoreApplication>
@@ -16,7 +17,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <memory>
+#include <optional>
 
 namespace kalahari::gui::badge_painter {
 

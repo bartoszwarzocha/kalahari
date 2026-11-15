@@ -5,16 +5,20 @@
 /// @brief Undo, Redo, Cut, Copy, Paste and Select All work on the element with the keys
 ///        (EditCoordinator)
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/find_replace_bar.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/edit_coordinator.h"
 #include "kalahari/gui/panels/annotations_panel.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -40,9 +44,9 @@
 #include <QVBoxLayout>
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include <utility>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

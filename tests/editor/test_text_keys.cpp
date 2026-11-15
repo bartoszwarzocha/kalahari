@@ -5,12 +5,15 @@
 /// @brief The keys of the text: the tables of Windows and Linux and of macOS, and what each
 ///        key does in the editor
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/book_editor_accessible.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_keys.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QClipboard>
@@ -20,9 +23,10 @@
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QSet>
-#include <QVBoxLayout>
 #include <QTextBlock>
 #include <QTextLayout>
+#include <QVBoxLayout>
+
 #include <cmath>
 #include <memory>
 

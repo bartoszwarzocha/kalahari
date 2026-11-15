@@ -5,15 +5,18 @@
 /// @brief Implementation of SettingsDialog
 
 #include "kalahari/gui/settings_dialog.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings/grammar_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings/shortcuts_page.h"
 #include "kalahari/gui/settings/stats_pages.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -31,6 +34,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

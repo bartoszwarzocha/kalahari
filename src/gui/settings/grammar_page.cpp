@@ -7,15 +7,20 @@
 /// The coordinator of the grammar (GrammarCoordinator) follows the settings by itself.
 
 #include "kalahari/gui/settings/grammar_page.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/grammar_check_service.h"
 #include "kalahari/editor/text_issue.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/grammar_components.h"
 #include "kalahari/gui/grammar_coordinator.h"
 #include "kalahari/gui/grammar_setup.h"
 #include "kalahari/gui/language_tool_server.h"
+#include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/spelling_coordinator.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QCheckBox>
@@ -45,6 +50,7 @@
 #include <initializer_list>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

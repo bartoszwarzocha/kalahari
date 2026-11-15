@@ -11,6 +11,9 @@
 #include <QFile>
 #include <QTextStream>
 
+#include <algorithm>
+#include <random>
+
 namespace kalahari::benchmarks {
 
 // =============================================================================

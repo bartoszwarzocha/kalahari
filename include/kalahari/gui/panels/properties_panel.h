@@ -17,8 +17,8 @@
 
 #include "kalahari/core/book_project.h"
 
-#include <QWidget>
 #include <QString>
+#include <QWidget>
 
 class QDateTime;
 class QStackedWidget;

@@ -8,10 +8,12 @@
 #define KALAHARI_CORE_BOOK_TYPE_REGISTRY_H
 
 #include <kalahari/core/book_type_package.h>
+
 #include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
+
 #include <memory>
 #include <vector>
 

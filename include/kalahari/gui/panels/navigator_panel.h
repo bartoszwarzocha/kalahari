@@ -18,13 +18,13 @@
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/material_source.h"
 
-#include <QWidget>
 #include <QHash>
 #include <QIcon>
 #include <QMap>
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QWidget>
 
 #include <optional>
 

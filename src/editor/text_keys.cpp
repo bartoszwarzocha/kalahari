@@ -7,6 +7,7 @@
 #include <kalahari/editor/text_keys.h>
 
 #include <initializer_list>
+#include <vector>
 
 namespace kalahari::editor {
 

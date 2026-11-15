@@ -17,11 +17,13 @@
 
 // Phase 11.6: Removed text_buffer.h - using QTextDocument directly
 #include <kalahari/editor/text_footnotes.h>
+
 #include <QObject>
 #include <QRegularExpression>
 #include <QString>
 #include <QTextCursor>
 #include <QTextDocument>
+
 #include <optional>
 #include <utility>
 #include <vector>

@@ -8,6 +8,9 @@
 
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_activity.h"
+#include "kalahari/core/writing_statistics.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_model.h"
@@ -24,6 +27,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

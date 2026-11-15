@@ -4,15 +4,19 @@
 /// @file test_viewport_manager.cpp
 /// @brief Unit tests for ViewportManager (OpenSpec #00043 Phase 11.8)
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
 #include <kalahari/editor/viewport_manager.h>
-#include <QTextDocument>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <QAbstractTextDocumentLayout>
 #include <QTextBlock>
 #include <QTextCursor>
-#include <QAbstractTextDocumentLayout>
-#include <memory>
+#include <QTextDocument>
+
 #include <algorithm>
+#include <cstddef>
+#include <memory>
 
 using namespace kalahari::editor;
 

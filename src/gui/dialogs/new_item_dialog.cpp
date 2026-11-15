@@ -7,27 +7,35 @@
 /// OpenSpec #00033: Project File System - Phase C
 
 #include "kalahari/gui/dialogs/new_item_dialog.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/dialogs/item_templates.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/utils/program_folders.h"
+#include "kalahari/gui/widgets/sections_field.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGroupBox>
-#include <QFileDialog>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QFont>
+#include <QGroupBox>
+#include <QHBoxLayout>
 #include <QPixmap>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSize>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace kalahari::gui::dialogs;

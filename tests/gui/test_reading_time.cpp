@@ -4,9 +4,10 @@
 /// @file test_reading_time.cpp
 /// @brief The reading time of a text as the program shows it
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/gui/utils/reading_time.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QLocale>
 

@@ -10,6 +10,8 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panels/editor_panel.h"
@@ -21,6 +23,7 @@
 #include <QTextDocument>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 #include <vector>
 

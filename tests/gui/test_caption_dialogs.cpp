@@ -6,13 +6,15 @@
 ///        and labels of the book), Caption Numbering and Insert Cross-Reference, with their
 ///        keys, in English and in Polish, on a small screen
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/editor/text_captions.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/dialogs/caption_dialogs.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
-
 #include "kalahari_tests/gui/document_window.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -31,6 +33,7 @@
 
 #include <functional>
 #include <map>
+#include <utility>
 
 using namespace kalahari;
 using editor::CaptionNumbering;

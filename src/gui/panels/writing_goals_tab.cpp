@@ -10,6 +10,9 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/writing_goals.h"
+#include "kalahari/core/writing_statistics.h"
+#include "kalahari/gui/dialogs/deadline_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/stats_painter.h"
@@ -37,7 +40,9 @@
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 
 namespace kalahari::gui {

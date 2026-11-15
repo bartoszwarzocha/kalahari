@@ -5,10 +5,13 @@
 /// @brief Navigator tree expansion state survives closing and reopening a book; the
 ///        elements' status shows in the program's language
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/gui/panels/navigator_panel.h>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
+#include <kalahari/gui/panels/navigator_panel.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QTranslator>
@@ -16,7 +19,6 @@
 #include <QTreeWidgetItem>
 
 #include <utility>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 

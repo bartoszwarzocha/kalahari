@@ -11,9 +11,14 @@
 /// - Error handler integration
 /// - Exception handling during execution
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <stdexcept>
+#include <string>
 
 using namespace kalahari::gui;
 

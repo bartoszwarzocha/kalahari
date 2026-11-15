@@ -5,12 +5,14 @@
 /// @brief Real-time document statistics collection implementation (OpenSpec #00042 Phase 6)
 
 #include <kalahari/editor/statistics_collector.h>
-#include <kalahari/editor/book_editor.h>
-#include <kalahari/core/text_statistics.h>
-#include <kalahari/core/project_database.h>
+
 #include <kalahari/core/logger.h>
+#include <kalahari/core/project_database.h>
+#include <kalahari/core/text_statistics.h>
+#include <kalahari/core/writing_activity.h>
 #include <kalahari/core/writing_journal.h>
 #include <kalahari/core/writing_statistics.h>
+#include <kalahari/editor/book_editor.h>
 
 #include <QVariant>
 

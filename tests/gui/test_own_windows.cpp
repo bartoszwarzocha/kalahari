@@ -6,11 +6,10 @@
 /// choose a file or a folder, and every dialog on the common base (KalahariDialog), also
 /// About and the Icon Downloader
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/command_registrar.h"
-#include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/about_dialog.h"
 #include "kalahari/gui/dialogs/icon_downloader_dialog.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/new_file_dialog.h"
 #include "kalahari/gui/dialogs/new_item_dialog.h"
@@ -18,8 +17,11 @@
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/version.h"
-
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QDirIterator>
@@ -37,7 +39,6 @@
 #include <QTimer>
 
 #include <algorithm>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using kalahari::gui::IconDownloaderDialog;
 using kalahari::gui::dialogs::AboutDialog;

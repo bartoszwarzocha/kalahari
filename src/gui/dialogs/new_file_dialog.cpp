@@ -7,12 +7,18 @@
 /// Element, the same window for the place of the Navigator or of the editor it was opened on
 
 #include "kalahari/gui/dialogs/new_file_dialog.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/cover_material.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/add_target.h"
 #include "kalahari/gui/cover_names.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_file.h"
@@ -64,8 +70,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <functional>
 #include <limits>
 #include <optional>
+#include <string>
 #include <utility>
 
 namespace kalahari::gui::dialogs {

@@ -7,46 +7,49 @@
 /// OpenSpec #00038 - Phase 4: Extract Dock/Panel Management from MainWindow
 
 #include "kalahari/gui/dock_coordinator.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/log_panel_sink.h"  // IWYU pragma: keep (Logger::addSink)
+#include "kalahari/core/logger.h"
+#include "kalahari/core/package_card.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panel_tabs.h"
-#include "kalahari/gui/utils/panel_toggle.h"
-#include "kalahari/gui/panels/dashboard_panel.h"
-#include "kalahari/gui/panels/navigator_panel.h"
-#include "kalahari/gui/panels/properties_panel.h"
-#include "kalahari/gui/panels/log_panel.h"
-#include "kalahari/gui/panels/search_panel.h"
-#include "kalahari/gui/panels/assistant_panel.h"
 #include "kalahari/gui/panels/annotations_panel.h"
-#include "kalahari/gui/panels/spelling_panel.h"
-#include "kalahari/gui/panels/repetitions_panel.h"
+#include "kalahari/gui/panels/assistant_panel.h"
+#include "kalahari/gui/panels/dashboard_panel.h"
+#include "kalahari/gui/panels/log_panel.h"
+#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/panels/paragraph_panel.h"
+#include "kalahari/gui/panels/properties_panel.h"
+#include "kalahari/gui/panels/repetitions_panel.h"
+#include "kalahari/gui/panels/search_panel.h"
+#include "kalahari/gui/panels/spelling_panel.h"
 #include "kalahari/gui/panels/writing_stats_panel.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari/gui/utils/panel_toggle.h"
 #include "kalahari/gui/widgets/central_tabs.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari/gui/widgets/info_bar.h"
 #include "kalahari/gui/widgets/standalone_info_bar.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/log_panel_sink.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/package_card.h"
-#include "kalahari/core/project_manager.h"
-#include <QMainWindow>
-#include <QDockWidget>
-#include <QPainter>
-#include <QResizeEvent>
-#include <QStyle>
-#include <QTabWidget>
-#include <QLabel>
-#include <QToolButton>
-#include <QHBoxLayout>
-#include <QVBoxLayout>
+
 #include <QAction>
+#include <QDockWidget>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMainWindow>
+#include <QPainter>
 #include <QRect>
+#include <QResizeEvent>
 #include <QScreen>
 #include <QSplitter>
+#include <QStyle>
+#include <QTabWidget>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 #include <algorithm>
 

@@ -5,7 +5,10 @@
 /// @brief A frame over the editor a text is written in: an annotation's, a note's
 
 #include "kalahari/gui/panels/writing_frame.h"
+
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/panels/annotation_colors.h"
 
 #include <QAbstractButton>
 #include <QAbstractTextDocumentLayout>

@@ -5,6 +5,7 @@
 /// @brief File > Recent Books submenu implementation
 
 #include "kalahari/gui/recent_books_menu.h"
+
 #include "kalahari/core/recent_books_manager.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/menu_builder.h"

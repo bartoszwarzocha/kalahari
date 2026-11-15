@@ -9,12 +9,14 @@
 /// tests run on) they check that the filter keeps them; under X11 with a desktop's keys
 /// (QT_QPA_PLATFORM=xcb, XDG_CURRENT_DESKTOP=GNOME) they check what it changes.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/widget_keys.h"
 #include "kalahari/gui/widgets/shortcut_recorder.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAction>
 #include <QApplication>

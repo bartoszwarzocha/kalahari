@@ -4,9 +4,10 @@
 /// @file test_widget_wheel.cpp
 /// @brief The mouse wheel changes only the field with the focus, as on Windows
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/gui/widget_wheel.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QComboBox>

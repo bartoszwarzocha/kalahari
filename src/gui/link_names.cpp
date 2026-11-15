@@ -6,12 +6,17 @@
 
 #include "kalahari/gui/link_names.h"
 
-#include "kalahari/gui/kind_names.h"
-#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/link_roles.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/panels/navigator_panel.h"
 
 #include <QCoreApplication>
+
+#include <optional>
 
 namespace kalahari::gui {
 

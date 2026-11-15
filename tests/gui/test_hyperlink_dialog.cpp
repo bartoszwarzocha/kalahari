@@ -5,15 +5,16 @@
 /// @brief Insert > Link... (Ctrl+K): the window, its gear and what the editor gets from it,
 ///        and the links the editor panel opens
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_link.h"
 #include "kalahari/gui/dialogs/hyperlink_dialog.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/settings_dialog.h"
-
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QLabel>
@@ -23,7 +24,9 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolButton>
-#include "kalahari_tests/test_support/window_parts.h"
+
+#include <functional>
+#include <utility>
 
 using namespace kalahari;
 using namespace kalahari::editor;

@@ -6,11 +6,16 @@
 ///
 /// The editors follow these settings by themselves (EditorPanel subscribes to them).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/quick_insert.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/quick_insert_item_dialog.h"
 #include "kalahari/gui/quick_insert_items.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAction>
 #include <QCheckBox>
@@ -27,7 +32,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
-#include <vector>
+#include <utility>
 
 namespace kalahari::gui {
 

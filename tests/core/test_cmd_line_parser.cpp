@@ -4,9 +4,10 @@
 /// @file test_cmd_line_parser.cpp
 /// @brief Unit tests for CmdLineParser
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/cmd_line_parser.h>
 #include <kalahari/version.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QString>

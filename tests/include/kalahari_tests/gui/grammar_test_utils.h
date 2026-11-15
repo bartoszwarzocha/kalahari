@@ -9,10 +9,13 @@
 #ifndef KALAHARI_TESTS_GUI_GRAMMAR_TEST_UTILS_H
 #define KALAHARI_TESTS_GUI_GRAMMAR_TEST_UTILS_H
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/grammar_components.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <zip.h>
 
 #include <QByteArray>
 #include <QCoreApplication>
@@ -28,9 +31,6 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QUrl>
-
-#include <nlohmann/json.hpp>
-#include <zip.h>
 
 #include <cstdio>
 #include <map>

@@ -11,6 +11,9 @@
 #include <QStringDecoder>
 #include <QStringEncoder>
 
+#include <optional>
+#include <utility>
+
 namespace kalahari::core {
 
 namespace {

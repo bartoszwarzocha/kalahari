@@ -22,11 +22,11 @@
 #ifndef KALAHARI_CORE_TRUSTED_KEYS_H
 #define KALAHARI_CORE_TRUSTED_KEYS_H
 
+#include <map>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
-#include <map>
-#include <optional>
-#include <mutex>
 
 namespace kalahari::core {
 

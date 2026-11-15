@@ -6,13 +6,16 @@
 /// the open book without a book, Save All without a document; a greyed out command says why,
 /// also after its keys
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/editor/character_format.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/utils/document_commands.h"
-
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -23,9 +26,9 @@
 #include <QStatusBar>
 
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui;
 

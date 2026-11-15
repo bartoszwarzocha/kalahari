@@ -6,6 +6,8 @@
 
 #include <kalahari/editor/editor_appearance.h>
 
+#include <kalahari/editor/editor_types.h>
+
 namespace kalahari::editor {
 
 // =============================================================================

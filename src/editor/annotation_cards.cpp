@@ -5,6 +5,9 @@
 /// @brief The cards of the annotations under their paragraphs (the continuous views)
 
 #include "kalahari/editor/annotation_cards.h"
+
+#include "kalahari/editor/annotation.h"
+#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/text_tables.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 
@@ -24,6 +27,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <vector>
 
 namespace kalahari::editor {
 

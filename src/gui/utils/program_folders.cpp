@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 
+#include <string>
 #include <vector>
 
 namespace kalahari::gui {

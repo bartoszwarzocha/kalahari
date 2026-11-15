@@ -13,14 +13,14 @@
 #ifndef KALAHARI_EDITOR_STYLE_RESOLVER_H
 #define KALAHARI_EDITOR_STYLE_RESOLVER_H
 
-#include <QObject>
-#include <QString>
-#include <QHash>
-#include <QSet>
-#include <QFont>
 #include <QColor>
-#include <QTextCharFormat>
+#include <QFont>
+#include <QHash>
+#include <QObject>
+#include <QSet>
+#include <QString>
 #include <QTextBlockFormat>
+#include <QTextCharFormat>
 
 // Forward declarations
 namespace kalahari::core {

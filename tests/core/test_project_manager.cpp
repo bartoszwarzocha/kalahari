@@ -5,19 +5,32 @@
 /// @brief ProjectManager: creating, opening and saving book projects, their elements, the text
 /// and the data of their chapter files
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/core/other_program.h"
+#include "kalahari_tests/test_support/window_parts.h"
+#include <kalahari/core/archive_problem.h>
+#include <kalahari/core/backup_manager.h>
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
+#include <kalahari/core/chapter_versions.h>
+#include <kalahari/core/cover_material.h>
 #include <kalahari/core/database_types.h>
 #include <kalahari/core/file_trash.h>
 #include <kalahari/core/link_roles.h>
-#include <kalahari/core/project_manager.h>
 #include <kalahari/core/project_database.h>
+#include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/kml_document_model.h>
 
-#include "kalahari_tests/core/other_program.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
+#include <zip.h>
+
+#include <QChar>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -28,17 +41,17 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QString>
 #include <QTemporaryDir>
-
-#include <zip.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <functional>
+#include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::core;
 

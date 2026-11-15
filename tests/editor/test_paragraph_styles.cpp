@@ -9,21 +9,25 @@
 /// a style goes on the paragraphs at once as one undo step. An object is one character in a
 /// block of its own: text never joins it, Backspace and Delete take it whole.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_keys.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QCoreApplication>
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QTextBlock>
+
 #include <memory>
 
 using namespace kalahari::editor;

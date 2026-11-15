@@ -8,7 +8,9 @@
 #define KALAHARI_CORE_STANDALONE_FILE_H
 
 #include <kalahari/core/text_file.h>
+
 #include <QString>
+
 #include <optional>
 
 namespace kalahari::core {

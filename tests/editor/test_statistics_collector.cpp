@@ -5,21 +5,21 @@
 /// @brief Unit tests for StatisticsCollector (OpenSpec #00042 Task 7.17)
 /// Phase 11: Rewritten for QTextDocument-based architecture
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
-
-#include <kalahari/core/text_statistics.h>
-#include <kalahari/editor/statistics_collector.h>
-#include <kalahari/editor/book_editor.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
-
 #include <kalahari/core/project_database.h>
+#include <kalahari/core/text_statistics.h>
+#include <kalahari/core/writing_activity.h>
 #include <kalahari/core/writing_journal.h>
 #include <kalahari/core/writing_statistics.h>
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/statistics_collector.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QMimeData>
 #include <QTemporaryDir>
+
 #include <memory>
 
 using namespace kalahari::editor;

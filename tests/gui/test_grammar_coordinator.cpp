@@ -7,16 +7,13 @@
 ///        the internet), the rules ignored kept, the status bar, Tools > Check Grammar as You
 ///        Type, the preparation in the background and Settings > Editor > Grammar
 
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/editor/fake_language_tool.h"
-#include "kalahari_tests/gui/grammar_test_utils.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/grammar_check_service.h"
+#include "kalahari/editor/text_highlight.h"
 #include "kalahari/editor/text_source_adapter.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/grammar_setup_dialog.h"
@@ -30,6 +27,14 @@
 #include "kalahari/gui/settings/grammar_page.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/toolbar_manager.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/editor/fake_language_tool.h"
+#include "kalahari_tests/gui/grammar_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -62,7 +67,6 @@
 #include <functional>
 #include <string>
 #include <utility>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

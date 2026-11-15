@@ -7,32 +7,36 @@
 /// one of an older version is converted when the writer agrees; a plain text file asks before it
 /// loses the formatting or the annotations of its text, and its tab loses them too
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/core/other_program.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/standalone_file.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
 #include <kalahari/gui/panels/editor_panel.h>
 
-#include "kalahari_tests/core/other_program.h"
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
+#include <QChar>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSize>
+#include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QTextDocument>
 #include <QTimer>
 
 #include <cmath>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::dialogs::MessageDialog;

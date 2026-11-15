@@ -5,8 +5,10 @@
 /// @brief Plugin manifest implementation
 
 #include <kalahari/core/plugin_manifest.h>
+
 #include <algorithm>
 #include <regex>
+#include <vector>
 
 namespace kalahari::core {
 

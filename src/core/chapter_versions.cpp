@@ -5,6 +5,7 @@
 /// @brief Versions of the text of a chapter file
 
 #include <kalahari/core/chapter_versions.h>
+
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/file_trash.h>
 #include <kalahari/core/logger.h>
@@ -19,6 +20,8 @@
 #include <QSaveFile>
 
 #include <algorithm>
+#include <optional>
+#include <utility>
 
 namespace kalahari::core {
 

@@ -10,8 +10,9 @@
 #ifndef KALAHARI_GUI_PANELS_EDITOR_PANEL_H
 #define KALAHARI_GUI_PANELS_EDITOR_PANEL_H
 
-#include <QWidget>
 #include <QString>
+#include <QWidget>
+
 #include <atomic>
 #include <memory>
 

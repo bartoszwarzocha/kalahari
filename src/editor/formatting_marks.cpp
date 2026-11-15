@@ -5,10 +5,10 @@
 /// @brief Implementation of the formatting marks of a paragraph
 
 #include "kalahari/editor/formatting_marks.h"
-#include "kalahari/editor/text_tables.h"
 
 #include "kalahari/editor/kalahari_text_document_layout.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/text_tables.h"
 
 #include <QFontMetricsF>
 #include <QString>
@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace kalahari::editor {
 

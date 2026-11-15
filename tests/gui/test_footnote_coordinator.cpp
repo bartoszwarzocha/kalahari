@@ -5,18 +5,25 @@
 /// @brief Notes: the frame their text is written in, Insert > Footnote and Endnote, editing a
 ///        note again, Esc, and the text kept when the frame is left
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/kalahari_text_document_layout.h"
 #include "kalahari/editor/text_footnotes.h"
+#include "kalahari/editor/view_modes.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/footnote_settings_dialog.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/footnote_coordinator.h"
 #include "kalahari/gui/panels/note_frame.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QComboBox>
@@ -27,13 +34,14 @@
 #include <QTextCursor>
 #include <QTextEdit>
 #include <QToolButton>
-#include <QtMath>
 #include <QTranslator>
+#include <QtMath>
 
 #include <algorithm>
 #include <functional>
 #include <map>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <utility>
+#include <vector>
 
 using namespace kalahari;
 using editor::NoteKind;

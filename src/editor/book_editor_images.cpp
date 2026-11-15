@@ -4,13 +4,19 @@
 /// @file book_editor_images.cpp
 /// @brief BookEditor: images of the text, Insert > Image and the commands of an image
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/render_context.h>
+#include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_link.h>
+
 #include <QFileInfo>
 #include <QFontMetricsF>
 #include <QHash>
@@ -23,8 +29,11 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::editor {
 

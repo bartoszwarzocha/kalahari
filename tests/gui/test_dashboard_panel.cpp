@@ -5,8 +5,6 @@
 /// @brief The Dashboard on a small screen: its parts go one under another and its texts
 ///        wrap, so that nothing is cut off
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/recent_books_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -17,6 +15,13 @@
 #include "kalahari/gui/panels/dashboard_panel.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -27,8 +32,8 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QPushButton>
 #include <QProxyStyle>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStringList>
@@ -41,9 +46,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <set>
-
+#include <string>
+#include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

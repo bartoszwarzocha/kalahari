@@ -5,14 +5,17 @@
 /// @brief Implementation of AboutDialog
 
 #include "kalahari/gui/dialogs/about_dialog.h"
+
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari/version.h"
-#include <QVBoxLayout>
-#include <QTabWidget>
+
 #include <QLabel>
-#include <QTextEdit>
 #include <QPushButton>
+#include <QTabWidget>
+#include <QTextEdit>
+#include <QVBoxLayout>
 
 using namespace kalahari::gui::dialogs;
 

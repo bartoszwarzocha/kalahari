@@ -6,6 +6,7 @@
 ///        started outside it
 
 #include "kalahari/gui/language_tool_server.h"
+
 #include "kalahari/core/logger.h"
 
 #include <QDir>

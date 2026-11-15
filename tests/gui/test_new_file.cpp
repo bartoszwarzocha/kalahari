@@ -5,10 +5,16 @@
 /// @brief New File: an element of the open book or an empty text file in the New File window,
 /// or a file outside a book; Open File in the File menu and on the toolbars
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/gui/add_target.h>
 #include <kalahari/gui/command_registrar.h>
 #include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/dialogs/new_file_dialog.h>
@@ -22,8 +28,8 @@
 #include <kalahari/gui/widgets/element_place_picker.h>
 #include <kalahari/gui/widgets/fitting_scroll_area.h>
 
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -38,9 +44,9 @@
 #include <QFileInfo>
 #include <QFocusEvent>
 #include <QFrame>
-#include <QImage>
 #include <QGroupBox>
 #include <QGuiApplication>
+#include <QImage>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
@@ -64,8 +70,9 @@
 #include <algorithm>
 #include <cstdio>
 #include <functional>
+#include <optional>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <utility>
 
 /// Qt's own way to press a key over the window's shortcuts, as the system delivers it (Qt
 /// Test presses keys with it; the program does not link Qt Test)

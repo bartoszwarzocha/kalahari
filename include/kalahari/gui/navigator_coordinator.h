@@ -10,19 +10,20 @@
 #ifndef KALAHARI_GUI_NAVIGATOR_COORDINATOR_H
 #define KALAHARI_GUI_NAVIGATOR_COORDINATOR_H
 
-#include <QObject>
-#include <QString>
-#include <QMap>
-#include <QList>
-#include <QSet>
-#include <functional>
-#include <optional>
-
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_source.h"
+
+#include <QList>
+#include <QMap>
+#include <QObject>
+#include <QSet>
+#include <QString>
+
+#include <functional>
+#include <optional>
 
 class QTabWidget;
 class QStatusBar;

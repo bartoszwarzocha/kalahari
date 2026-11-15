@@ -5,6 +5,9 @@
 /// @brief Cursor positions in a QTextDocument
 
 #include <kalahari/editor/buffer_commands.h>
+
+#include <kalahari/editor/editor_types.h>
+
 #include <QTextBlock>
 
 namespace kalahari::editor {

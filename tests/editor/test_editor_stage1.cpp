@@ -7,17 +7,21 @@
 /// Stage 0 tests that turned green in Stage 1 stay in the stage0 files; this file covers
 /// behaviour that Stage 1 introduced or fixed without a Stage 0 test.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/editor_render_pipeline.h>
-#include <kalahari/editor/kml_format_registry.h>
-#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/view_modes.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QElapsedTimer>
 #include <QFontMetricsF>
@@ -30,7 +34,9 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QString>
+
 #include <algorithm>
+#include <cstddef>
 #include <memory>
 #include <vector>
 

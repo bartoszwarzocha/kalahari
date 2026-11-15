@@ -5,16 +5,18 @@
 /// @brief Implementation of Tags panel (OpenSpec #00042 Task 7.10)
 
 #include "kalahari/gui/panels/tags_panel.h"
-#include "kalahari/editor/tag_detector.h"
-#include "kalahari/editor/book_editor.h"
+
 #include "kalahari/core/logger.h"
-#include <QTreeWidget>
-#include <QTreeWidgetItem>
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/tag_detector.h"
+
 #include <QComboBox>
-#include <QLabel>
-#include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QLabel>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
+#include <QVBoxLayout>
 
 namespace kalahari::gui {
 

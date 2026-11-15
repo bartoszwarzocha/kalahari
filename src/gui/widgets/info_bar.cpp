@@ -5,6 +5,7 @@
 /// @brief A message across the text area: an icon, the message, a button and a close button
 
 #include "kalahari/gui/widgets/info_bar.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/theme_manager.h"
 

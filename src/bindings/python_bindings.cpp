@@ -4,14 +4,17 @@
 /// @file python_bindings.cpp
 /// @brief pybind11 bindings for Kalahari core API
 
-#include <pybind11/pybind11.h>
-#include <pybind11/functional.h>
-#include <pybind11/stl.h>
-#include <kalahari/core/logger.h>
 #include <kalahari/core/event_bus.h>
-#include <kalahari/core/extension_points.h>
+#include <kalahari/core/logger.h>
+
+#include <pybind11/functional.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
 #include <cstdint>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace py = pybind11;
 

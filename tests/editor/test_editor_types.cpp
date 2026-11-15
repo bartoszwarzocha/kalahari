@@ -4,8 +4,9 @@
 /// @file test_editor_types.cpp
 /// @brief Unit tests for editor basic types (OpenSpec #00042)
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/editor_types.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 using namespace kalahari::editor;
 

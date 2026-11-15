@@ -5,9 +5,11 @@
 /// @brief The roles of links, the role a new link of a material gets, and the paragraph a link
 /// names
 
-#include <catch2/catch_test_macros.hpp>
+#include <kalahari/core/book_project.h>
 #include <kalahari/core/link_roles.h>
 #include <kalahari/core/material_kinds.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 using namespace kalahari::core;
 

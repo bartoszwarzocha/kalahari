@@ -11,12 +11,16 @@
 /// typed with Caps Lock on. "***" and "---" with Enter make a scene break and a line. Each
 /// change is an undo step of its own, so undoing right after it brings back what was typed.
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/auto_correct.h>
 #include <kalahari/editor/book_editor.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/paragraph_styles.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QFont>

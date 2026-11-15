@@ -5,18 +5,30 @@
 /// @brief Implementation of ProjectManager: the book project open in the program
 
 #include <kalahari/core/project_manager.h>
+
+#include <kalahari/core/archive_problem.h>
 #include <kalahari/core/backup_manager.h>
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
+#include <kalahari/core/chapter_versions.h>
+#include <kalahari/core/cover_material.h>
 #include <kalahari/core/link_roles.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/material_kinds.h>
 #include <kalahari/core/old_book_conversion.h>
 #include <kalahari/core/package_card.h>
+#include <kalahari/core/project_database.h>
+#include <kalahari/core/project_lock.h>
 #include <kalahari/core/resource_paths.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/standalone_file.h>
 #include <kalahari/core/text_file.h>
+#include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/clipboard_handler.h>
+
+#include <zip.h>
 
 #include <QDateTime>
 #include <QDir>
@@ -32,9 +44,13 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
 #include <utility>
-
-#include <zip.h>
+#include <vector>
 
 namespace kalahari::core {
 

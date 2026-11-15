@@ -5,6 +5,7 @@
 /// @brief Files to the Trash of the system (the Recycle Bin on Windows)
 
 #include <kalahari/core/file_trash.h>
+
 #include <kalahari/core/logger.h>
 
 #include <QDir>
@@ -13,6 +14,8 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 
+#include <cstddef>
+#include <functional>
 #include <utility>
 
 #if defined(Q_OS_WIN)

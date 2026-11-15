@@ -5,17 +5,18 @@
 /// @brief The Annotations panel, the frame an annotation is written in, and the commands of
 /// the annotations
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme.h"
+#include "kalahari/editor/annotation.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/text_issue.h"
 #include "kalahari/editor/version_comparison.h"
 #include "kalahari/editor/word_repetitions.h"
 #include "kalahari/gui/annotations_coordinator.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/annotation_card.h"
@@ -24,6 +25,13 @@
 #include "kalahari/gui/panels/annotation_frame.h"
 #include "kalahari/gui/panels/annotations_panel.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -51,14 +59,13 @@
 #include <QToolButton>
 #include <QToolTip>
 
-#include <nlohmann/json.hpp>
-
 #include <array>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

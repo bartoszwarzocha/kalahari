@@ -4,8 +4,10 @@
 /// @file test_material_kinds.cpp
 /// @brief The kind that the file or the web address of a material gives it
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/material_kinds.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QBuffer>
 #include <QFile>
 #include <QImage>

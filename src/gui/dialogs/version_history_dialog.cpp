@@ -5,12 +5,18 @@
 /// @brief The window of the versions of a text: read, compare, bring back, take a fragment
 
 #include "kalahari/gui/dialogs/version_history_dialog.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/chapter_versions.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/clipboard_handler.h"
+#include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/version_comparison.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/version_name_dialog.h"
 #include "kalahari/gui/panels/annotation_colors.h"
@@ -41,6 +47,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace kalahari::gui::dialogs {

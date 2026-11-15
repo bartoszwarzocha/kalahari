@@ -5,6 +5,7 @@
 /// @brief Implementation of ShortcutRules
 
 #include "kalahari/gui/shortcut_rules.h"
+
 #include "kalahari/editor/text_keys.h"
 
 #include <QKeyEvent>
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

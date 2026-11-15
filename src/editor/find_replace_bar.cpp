@@ -5,24 +5,25 @@
 /// @brief Inline find/replace bar widget implementation (OpenSpec #00044 Task 9.6)
 
 #include "kalahari/editor/find_replace_bar.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/editor/search_engine.h"
-#include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/editor/text_keys.h"
+#include "kalahari/gui/widgets/flow_layout.h"
 
 #include <QAbstractButton>
 #include <QCoreApplication>
 #include <QHBoxLayout>
-#include <QVBoxLayout>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
-#include <QPushButton>
-#include <QToolButton>
-#include <QShortcut>
-#include <QKeyEvent>
 #include <QPainter>
-#include <QKeySequence>
+#include <QPushButton>
+#include <QShortcut>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 namespace kalahari::editor {
 

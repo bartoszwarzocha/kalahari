@@ -4,23 +4,28 @@
 /// @file test_settings_dialog.cpp
 /// @brief The settings dialog: lazily built pages, their layout and what Apply writes
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
-#include "kalahari/gui/settings_dialog.h"
+#include "kalahari/core/link_roles.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/add_target.h"
 #include "kalahari/gui/annotations_coordinator.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_list.h"
-#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/settings/settings_page.h"
-#include "kalahari/core/link_roles.h"
-#include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
-#include "kalahari/core/theme_manager.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <QAbstractButton>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -34,19 +39,17 @@
 #include <QRadioButton>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QAbstractButton>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTranslator>
-
-#include <map>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <map>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui;
 

@@ -7,14 +7,19 @@
 #include "kalahari/gui/quick_insert_items.h"
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/quick_insert.h"
 #include "kalahari/gui/kind_names.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCoreApplication>
 
-#include <nlohmann/json.hpp>
-
+#include <algorithm>
 #include <string>
 #include <vector>
 

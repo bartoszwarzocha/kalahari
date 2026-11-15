@@ -5,59 +5,75 @@
 /// @brief Editor panel implementation with BookEditor (OpenSpec #00042 Phase 7.1)
 
 #include "kalahari/gui/panels/editor_panel.h"
+
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/text_statistics.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/annotation.h"
+#include "kalahari/editor/auto_correct.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/character_format.h"
+#include "kalahari/editor/clipboard_handler.h"
+#include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/editor_types.h"
+#include "kalahari/editor/paragraph_format.h"
+#include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/quick_insert_controller.h"
+#include "kalahari/editor/statistics_collector.h"
+#include "kalahari/editor/table_editing.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_issue.h"
+#include "kalahari/editor/text_link.h"
+#include "kalahari/editor/text_lists.h"
+#include "kalahari/editor/word_repetitions.h"
 #include "kalahari/gui/book_styles.h"
+#include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/font_dialog.h"
 #include "kalahari/gui/dialogs/hyperlink_dialog.h"
 #include "kalahari/gui/dialogs/image_properties_dialog.h"
 #include "kalahari/gui/dialogs/insert_table_dialog.h"
 #include "kalahari/gui/dialogs/list_dialogs.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/paragraph_dialog.h"
 #include "kalahari/gui/dialogs/table_dialogs.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/quick_insert_items.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/spelling_coordinator.h"
+#include "kalahari/gui/utils/caps_lock.h"
 #include "kalahari/gui/utils/language_names.h"
 #include "kalahari/gui/utils/program_folders.h"
-#include "kalahari/gui/utils/caps_lock.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/kind_words.h"
-#include "kalahari/core/text_statistics.h"
-#include "kalahari/core/theme_manager.h"
-#include "kalahari/editor/annotation.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/clipboard_handler.h"
-#include "kalahari/editor/editor_appearance.h"
-#include "kalahari/editor/paragraph_styles.h"
-#include "kalahari/editor/quick_insert_controller.h"
-#include "kalahari/editor/statistics_collector.h"
-#include "kalahari/editor/text_images.h"
-#include "kalahari/gui/caption_settings.h"
-#include "kalahari/editor/text_link.h"
-#include "kalahari/editor/word_repetitions.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
 #include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QSaveFile>
 #include <QGuiApplication>
 #include <QMainWindow>
+#include <QSaveFile>
 #include <QScreen>
 #include <QStatusBar>
 #include <QUrl>
 #include <QVBoxLayout>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <nlohmann/json.hpp>
+#include <initializer_list>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace kalahari::gui {
 

@@ -4,8 +4,13 @@
 /// @file test_python_interpreter.cpp
 /// @brief Unit tests for PythonInterpreter
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/python_interpreter.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <filesystem>
+#include <string>
 
 using namespace kalahari::core;
 

@@ -8,37 +8,42 @@
 /// Task #00018: Diagnostic Mode with --diag parameter
 /// Task #00020: Icon Downloader Tool (CLI mode)
 
-#include <QApplication>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
-#include <QProcess>
-#include <QEventLoop>
-#include <QTimer>
-#include <QThread>
-#include <QTranslator>
-#include "kalahari/gui/main_window.h"
-#include "kalahari/gui/program_instance.h"
-#include "kalahari/gui/panels/editor_panel.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/icon_registrar.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/version.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/gui/widget_wheel.h"
-#include "kalahari/core/icon_registry.h"
 #include "kalahari/core/art_provider.h"
-#include "kalahari/core/cmd_line_parser.h"
-#include "kalahari/core/project_manager.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/cmd_line_parser.h"
+#include "kalahari/core/icon_registry.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
 #include "kalahari/core/utils/icon_downloader.h"
 #include "kalahari/core/utils/svg_converter.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_editor_accessible.h"
 #include "kalahari/editor/editor_benchmark.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/kalahari_style.h"
 #include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/main_window.h"
+#include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/program_instance.h"
 #include "kalahari/gui/widget_keys.h"
+#include "kalahari/gui/widget_wheel.h"
+#include "kalahari/version.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QEventLoop>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QThread>
+#include <QTimer>
+#include <QTranslator>
+
+#include <cstddef>
+#include <cstdio>
 
 namespace {
 

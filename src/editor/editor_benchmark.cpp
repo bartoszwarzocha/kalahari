@@ -5,17 +5,20 @@
 /// @brief Performance benchmarks for BookEditor (OpenSpec #00043)
 
 #include <kalahari/editor/editor_benchmark.h>
-#include <kalahari/editor/book_editor.h>
-#include <kalahari/core/logger.h>
 
+#include <kalahari/core/logger.h>
+#include <kalahari/editor/book_editor.h>
+
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QElapsedTimer>
-#include <QTextDocument>
 #include <QTextBlock>
+#include <QTextDocument>
 #include <QTextLayout>
-#include <QAbstractTextDocumentLayout>
+
 #include <algorithm>
-#include <numeric>
+#include <functional>
+#include <vector>
 
 namespace kalahari::editor {
 

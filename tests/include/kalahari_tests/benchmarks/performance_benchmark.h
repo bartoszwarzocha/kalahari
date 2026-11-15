@@ -11,11 +11,12 @@
 #ifndef KALAHARI_TESTS_BENCHMARKS_PERFORMANCE_BENCHMARK_H
 #define KALAHARI_TESTS_BENCHMARKS_PERFORMANCE_BENCHMARK_H
 
-#include <QString>
 #include <QElapsedTimer>
+#include <QString>
+
+#include <algorithm>
 #include <functional>
 #include <vector>
-#include <algorithm>
 
 namespace kalahari::benchmarks {
 

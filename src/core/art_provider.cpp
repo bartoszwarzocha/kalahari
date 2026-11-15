@@ -5,11 +5,14 @@
 /// @brief Implementation of ArtProvider - Central Visual Resource Manager
 
 #include "kalahari/core/art_provider.h"
+
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/package_card.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+
+#include <string>
 
 namespace kalahari::core {
 

@@ -7,8 +7,8 @@
 #ifndef KALAHARI_GUI_WIDGETS_COLOR_CONFIG_WIDGET_H
 #define KALAHARI_GUI_WIDGETS_COLOR_CONFIG_WIDGET_H
 
-#include <QWidget>
 #include <QColor>
+#include <QWidget>
 
 class QPushButton;
 class QLabel;

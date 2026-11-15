@@ -7,25 +7,30 @@
 ///        right from the list, the grammar of the whole text checked when asked, the waves in
 ///        the theme's colors
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/editor/fake_language_tool.h"
 #include <kalahari/core/theme.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/grammar_check_service.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_issue.h>
 #include <kalahari/gui/panels/annotation_colors.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/editor/fake_language_tool.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QFile>
 #include <QImage>
 
-#include <nlohmann/json.hpp>
-
 #include <cstdlib>
 #include <memory>
+#include <string>
 #include <vector>
 
 using namespace kalahari::editor;

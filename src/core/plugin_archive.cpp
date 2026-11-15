@@ -5,23 +5,31 @@
 /// @brief Plugin archive implementation
 
 #include <kalahari/core/plugin_archive.h>
+
 #include <kalahari/core/logger.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/unicode_paths.h>
+
 #include <zip.h>
+
 #include <QCoreApplication>
 #include <QString>
-#include <fstream>
-#include <chrono>
+
 #include <cctype>
-#include <exception>
-#include <memory>
-#include <sstream>
-#include <iomanip>
-#include <random>
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <memory>
+#include <random>
+#include <sstream>
+#include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #ifdef __linux__
@@ -30,6 +38,7 @@
 #include <cstdlib>
 #elif _WIN32
 #include <windows.h>
+// After windows.h: the Windows headers below need its types
 #include <shlobj.h>
 #endif
 

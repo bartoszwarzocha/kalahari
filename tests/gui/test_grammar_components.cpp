@@ -5,10 +5,10 @@
 /// @brief Grammar on this computer: what Java and LanguageTool are, the files the program
 ///        downloads, where it puts them and their removal
 
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/gui/grammar_test_utils.h"
 #include "kalahari/gui/grammar_components.h"
+#include "kalahari_tests/gui/grammar_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
 #include <QFile>

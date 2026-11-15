@@ -17,8 +17,8 @@
 
 #include <QKeyCombination>
 #include <QList>
-#include <QWidget>
 #include <QString>
+#include <QWidget>
 
 class QAbstractButton;
 class QHBoxLayout;

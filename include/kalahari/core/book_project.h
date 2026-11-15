@@ -114,6 +114,7 @@
 
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/cover_material.h>
+
 #include <QByteArray>
 #include <QDateTime>
 #include <QJsonObject>
@@ -121,6 +122,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
+
 #include <optional>
 
 namespace kalahari::core {

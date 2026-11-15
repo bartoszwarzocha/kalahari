@@ -5,23 +5,33 @@
 /// @brief BookEditor implementation (OpenSpec #00042 Phase 3.1-3.5)
 
 #include <kalahari/editor/book_editor.h>
+
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/logger.h>
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/buffer_commands.h>
-#include <kalahari/editor/text_source_adapter.h>
-#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_render_pipeline.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/find_replace_bar.h>
+#include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_serializer.h>
 #include <kalahari/editor/paragraph_data.h>
-#include <kalahari/editor/find_replace_bar.h>
-#include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_keys.h>
+#include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_source_adapter.h>
+#include <kalahari/editor/view_modes.h>
+#include <kalahari/editor/viewport_manager.h>
+
 #include <QFocusEvent>
 #include <QHelpEvent>
 #include <QKeyEvent>
-#include <QPainter>
 #include <QPaintEvent>
+#include <QPainter>
 #include <QResizeEvent>
 #include <QScopedValueRollback>
 #include <QScreen>
@@ -29,9 +39,13 @@
 #include <QTimer>
 #include <QToolTip>
 #include <QVariantAnimation>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <optional>
 #include <utility>
 
 namespace kalahari::editor {

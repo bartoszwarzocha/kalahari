@@ -5,10 +5,14 @@
 /// @brief New, changed and deleted paragraph styles of the book, and the undo of the last change
 
 #include "kalahari/gui/style_coordinator.h"
+
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/book_styles.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/manage_styles_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -23,7 +27,8 @@
 #include <QTextDocument>
 
 #include <algorithm>
-#include <array>
+#include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 

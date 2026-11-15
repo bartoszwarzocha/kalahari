@@ -15,9 +15,9 @@
 #ifndef KALAHARI_GUI_PANELS_TAGS_PANEL_H
 #define KALAHARI_GUI_PANELS_TAGS_PANEL_H
 
-#include <QWidget>
-#include <QString>
 #include <QMap>
+#include <QString>
+#include <QWidget>
 
 class QTreeWidget;
 class QTreeWidgetItem;

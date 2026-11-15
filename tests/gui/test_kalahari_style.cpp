@@ -4,9 +4,11 @@
 /// @file test_kalahari_style.cpp
 /// @brief The program's style: a grey menu item the arrow keys rest on is highlighted, softer
 /// than an enabled one
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/kalahari_style.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAction>
 #include <QApplication>
 #include <QColor>

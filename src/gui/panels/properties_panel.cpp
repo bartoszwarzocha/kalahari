@@ -8,52 +8,56 @@
 /// OpenSpec #00042 Task 7.4: PropertiesPanel Integration with BookEditor.
 
 #include "kalahari/gui/panels/properties_panel.h"
-#include "kalahari/gui/utils/reading_time.h"
-#include "kalahari/gui/panels/editor_panel.h"
-#include "kalahari/gui/panels/material_page.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/kind_names.h"
-#include "kalahari/gui/read_only_book.h"
-#include "kalahari/gui/section_words.h"
-#include "kalahari/gui/settings/settings_page.h"
-#include "kalahari/gui/version_texts.h"
-#include "kalahari/gui/widgets/flow_layout.h"
-#include "kalahari/gui/widgets/sections_field.h"
-#include "kalahari/editor/book_editor.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/chapter_versions.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/package_card.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/project_database.h"
-#include "kalahari/core/database_types.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/theme_manager.h"
-#include <QLabel>
-#include <QLineEdit>
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/read_only_book.h"
+#include "kalahari/gui/section_words.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/reading_time.h"
+#include "kalahari/gui/version_texts.h"
+#include "kalahari/gui/widgets/flow_layout.h"
+#include "kalahari/gui/widgets/sections_field.h"
+
 #include <QCheckBox>
-#include <QPushButton>
 #include <QComboBox>
-#include <QTextEdit>
-#include <QStackedWidget>
-#include <QTimer>
-#include <QLocale>
-#include <QVBoxLayout>
+#include <QDateTime>
+#include <QEvent>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QLocale>
+#include <QPushButton>
 #include <QScrollArea>
-#include <QEvent>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QStyleOptionGroupBox>
+#include <QTextEdit>
+#include <QTimer>
 #include <QToolButton>
-#include <QDateTime>
-#include <QListWidget>
-#include <QToolButton>
-
-#include <optional>
+#include <QVBoxLayout>
 
 #include <algorithm>
+#include <optional>
+#include <string>
 
 namespace kalahari::gui {
 

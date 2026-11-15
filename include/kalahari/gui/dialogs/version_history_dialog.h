@@ -9,7 +9,6 @@
 #define KALAHARI_GUI_DIALOGS_VERSION_HISTORY_DIALOG_H
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
-
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/kind_words.h>
 #include <kalahari/editor/version_comparison.h>

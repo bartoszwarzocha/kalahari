@@ -6,7 +6,10 @@
 
 #include "kalahari/gui/dialogs/manage_styles_dialog.h"
 
+#include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/style_dialog.h"
+#include "kalahari/gui/style_coordinator.h"
 #include "kalahari/gui/style_draft.h"
 #include "kalahari/gui/widgets/style_tag_delegate.h"
 

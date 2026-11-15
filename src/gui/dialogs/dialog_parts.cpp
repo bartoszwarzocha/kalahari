@@ -6,6 +6,7 @@
 /// an icon, and the Copy button
 
 #include "kalahari/gui/dialogs/dialog_parts.h"
+
 #include "kalahari/core/art_provider.h"
 
 #include <QAbstractItemView>
@@ -20,6 +21,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
 
 namespace kalahari::gui::dialogs {
 

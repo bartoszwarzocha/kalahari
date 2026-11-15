@@ -5,10 +5,12 @@
 /// @brief The tabs of the panels docked one over another
 
 #include "kalahari/gui/panel_tabs.h"
-#include "kalahari/gui/command.h"
-#include "kalahari/gui/command_registry.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/widgets/panel_tab_bar.h"
 
 #include <QApplication>
 #include <QBoxLayout>

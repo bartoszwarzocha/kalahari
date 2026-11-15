@@ -6,15 +6,19 @@
 
 #include "kalahari/gui/writing_stats_coordinator.h"
 
+#include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_awards.h"
 #include "kalahari/core/writing_journal.h"
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/core/art_provider.h"
+#include "kalahari/core/writing_statistics.h"
 #include "kalahari/editor/statistics_collector.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/challenge_dialog.h"
+#include "kalahari/gui/dialogs/deadline_dialog.h"
 #include "kalahari/gui/dialogs/session_summary_dialog.h"
 #include "kalahari/gui/dock_coordinator.h"
 #include "kalahari/gui/document_coordinator.h"
@@ -41,6 +45,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <functional>
+#include <utility>
 
 namespace kalahari::gui {
 

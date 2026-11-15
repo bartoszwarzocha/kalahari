@@ -5,7 +5,12 @@
 /// @brief Book project as its .klh file saves it
 
 #include <kalahari/core/book_project.h>
+
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
+#include <kalahari/core/cover_material.h>
 #include <kalahari/core/logger.h>
+
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -15,10 +20,12 @@
 #include <QSaveFile>
 #include <QUrl>
 #include <QUuid>
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
 #include <iterator>
+#include <optional>
 #include <type_traits>
 #include <utility>
 

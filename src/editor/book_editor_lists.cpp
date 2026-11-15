@@ -4,14 +4,26 @@
 /// @file book_editor_lists.cpp
 /// @brief BookEditor: lists, the indents of paragraphs and their own formatting
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_lists.h>
+
 #include <QRegularExpression>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <optional>
 #include <set>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

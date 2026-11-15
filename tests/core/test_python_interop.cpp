@@ -4,11 +4,14 @@
 /// @file test_python_interop.cpp
 /// @brief C++ ↔ Python interoperability tests
 
-#include <catch2/catch_test_macros.hpp>
-#include <pybind11/embed.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/plugin_manager.h>
 #include <kalahari/core/python_interpreter.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <pybind11/embed.h>
 
 namespace py = pybind11;
 using namespace kalahari::core;

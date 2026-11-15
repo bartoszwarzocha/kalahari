@@ -5,7 +5,9 @@
 /// @brief Implementation of IconDownloader
 
 #include "kalahari/core/utils/icon_downloader.h"
+
 #include "kalahari/core/logger.h"
+
 #include <QCoreApplication>
 #include <QNetworkRequest>
 #include <QUrl>

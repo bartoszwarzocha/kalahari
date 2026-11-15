@@ -5,13 +5,14 @@
 /// @brief Insert > Table...: the window of the new table and the table the editor panel puts
 ///        in the text
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/dialogs/insert_table_dialog.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/panels/editor_panel.h"
-
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -20,7 +21,6 @@
 #include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::editor;

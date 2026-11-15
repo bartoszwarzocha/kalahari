@@ -8,25 +8,29 @@
 /// As in Word: the break starts a new line in the same paragraph, which keeps its format
 /// and spacing. The text holds it as QChar::LineSeparator (U+2028), a chapter file as <br/>.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/book_editor_accessible.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/search_engine.h>
 #include <kalahari/editor/spell_check_service.h>
 #include <kalahari/editor/tag_detector.h>
 #include <kalahari/editor/text_keys.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QCoreApplication>
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QTextBlock>
 #include <QTextLayout>
+
 #include <memory>
 
 using namespace kalahari::editor;

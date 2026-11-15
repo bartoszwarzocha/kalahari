@@ -12,12 +12,18 @@
 /// - Exception handling in callbacks
 /// - Subscriber counting
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/event_bus.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QCoreApplication>
-#include <thread>
-#include <chrono>
+
 #include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <thread>
 #include <vector>
 
 using namespace kalahari::core;

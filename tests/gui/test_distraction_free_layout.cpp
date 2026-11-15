@@ -6,8 +6,10 @@
 ///        brings back, Esc, the menu shortcuts while the menu bar is hidden, and the menus
 ///        at the top edge
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/utils/distraction_free_layout.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -25,6 +27,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QToolBar>
+
 #include <functional>
 
 using kalahari::gui::utils::DistractionFreeLayout;

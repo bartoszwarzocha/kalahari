@@ -6,10 +6,16 @@
 /// place the writer chooses
 
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
+
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/standalone_file.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/section_words.h"
+#include "kalahari/gui/widgets/element_place_picker.h"
 
 #include <QComboBox>
 #include <QDir>

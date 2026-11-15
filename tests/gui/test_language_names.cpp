@@ -4,8 +4,10 @@
 /// @file test_language_names.cpp
 /// @brief Names of languages in the language of the user interface
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/utils/language_names.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QLocale>

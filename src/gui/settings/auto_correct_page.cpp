@@ -6,12 +6,16 @@
 ///
 /// The editors follow these settings by themselves (EditorPanel subscribes to them).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/auto_correct_replacements.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/flow_layout.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -35,7 +39,10 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

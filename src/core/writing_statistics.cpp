@@ -7,6 +7,7 @@
 #include "kalahari/core/writing_statistics.h"
 
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_activity.h"
 
 #include <algorithm>
 #include <bit>

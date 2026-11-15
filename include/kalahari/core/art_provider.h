@@ -23,8 +23,8 @@
 #include <QIcon>
 #include <QObject>
 #include <QPixmap>
-#include <QString>
 #include <QSet>
+#include <QString>
 
 namespace kalahari::core {
 

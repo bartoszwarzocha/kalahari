@@ -6,19 +6,22 @@
 ///
 /// Phase 0 Week 1 Day 3 - Catch2 integration enabled
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_session.hpp>
-#include <catch2/reporters/catch_reporter_event_listener.hpp>
-#include <catch2/reporters/catch_reporter_registrars.hpp>
-#include <string>
-#include <cstdlib>
-#include <filesystem>
 #include <kalahari/version.h>
 
+#include <catch2/catch_session.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_test_spec.hpp>
+#include <catch2/interfaces/catch_interfaces_reporter.hpp>
+#include <catch2/reporters/catch_reporter_event_listener.hpp>
+#include <catch2/reporters/catch_reporter_registrars.hpp>
+
+#include <filesystem>
+#include <stdlib.h>  // _putenv_s, _set_abort_behavior (MSVC), setenv (POSIX)
+#include <string>
+
 #ifdef _WIN32
-#include <process.h>  // _getpid
-#include <cstdlib>    // _set_abort_behavior
 #include <crtdbg.h>   // _CrtSetReportMode
+#include <process.h>  // _getpid
 #else
 #include <unistd.h>   // getpid
 #endif

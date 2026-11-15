@@ -4,9 +4,10 @@
 /// @file test_tab_focus.cpp
 /// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/gui/utils/tab_focus.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QLineEdit>
@@ -19,6 +20,7 @@
 #include <QWidget>
 
 #include <array>
+#include <cstddef>
 
 using kalahari::gui::utils::focusPageInFront;
 using kalahari::gui::utils::focusPageOnTabClick;

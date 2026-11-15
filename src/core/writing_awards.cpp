@@ -6,11 +6,17 @@
 
 #include "kalahari/core/writing_awards.h"
 
+#include "kalahari/core/writing_activity.h"
+#include "kalahari/core/writing_statistics.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::core {
 

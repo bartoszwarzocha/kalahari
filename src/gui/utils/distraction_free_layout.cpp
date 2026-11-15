@@ -5,6 +5,7 @@
 /// @brief Implementation of the main window's layout for Distraction-Free writing
 
 #include "kalahari/gui/utils/distraction_free_layout.h"
+
 #include "kalahari/gui/utils/access_keys.h"
 
 #include <QAction>
@@ -22,6 +23,8 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QVariant>
+
+#include <utility>
 
 namespace kalahari::gui::utils {
 

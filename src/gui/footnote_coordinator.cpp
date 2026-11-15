@@ -7,10 +7,15 @@
 
 #include "kalahari/gui/footnote_coordinator.h"
 
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/text_footnotes.h"
+#include "kalahari/editor/view_modes.h"
 #include "kalahari/gui/book_texts.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/footnote_settings_dialog.h"
 #include "kalahari/gui/document_windows.h"
@@ -23,7 +28,10 @@
 #include <QTabWidget>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

@@ -9,7 +9,6 @@
 #define KALAHARI_GUI_DIALOGS_DEADLINE_DIALOG_H
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
-
 #include <kalahari/core/writing_goals.h>
 
 #include <QList>

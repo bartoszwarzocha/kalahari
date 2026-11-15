@@ -9,16 +9,23 @@
 /// keys the commands will have after Apply. Every key given here passes ShortcutRules.
 
 #include "kalahari/gui/settings/shortcuts_page.h"
-#include "kalahari/gui/character_commands.h"
-#include "kalahari/gui/menu_builder.h"
-#include "kalahari/gui/panels/annotation_colors.h"
-#include "kalahari/gui/shortcut_settings.h"
-#include "kalahari/gui/widgets/flow_layout.h"
-#include "kalahari/gui/widgets/shortcut_recorder.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/character_commands.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/menu_builder.h"
+#include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/shortcut_rules.h"
+#include "kalahari/gui/shortcut_settings.h"
+#include "kalahari/gui/widgets/flow_layout.h"
+#include "kalahari/gui/widgets/shortcut_recorder.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAccessible>
 #include <QApplication>
@@ -51,9 +58,14 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <map>
+#include <optional>
 #include <sstream>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

@@ -5,9 +5,15 @@
 /// @brief The second step of a new user project: the kinds of elements of the book
 
 #include "kalahari/gui/dialogs/user_project_dialog.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+#include "kalahari/gui/dialogs/new_item_dialog.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/section_words.h"
 #include "kalahari/gui/widgets/kind_palette.h"
@@ -24,6 +30,8 @@
 #include <QVBoxLayout>
 
 #include <array>
+#include <optional>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

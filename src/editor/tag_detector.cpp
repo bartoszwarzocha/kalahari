@@ -5,8 +5,11 @@
 /// @brief Implementation of tag detection service (OpenSpec #00042 Task 7.10)
 
 #include "kalahari/editor/tag_detector.h"
-#include "kalahari/editor/book_editor.h"
+
 #include "kalahari/core/logger.h"
+#include "kalahari/editor/book_editor.h"
+
+#include <cstddef>
 
 namespace kalahari::editor {
 

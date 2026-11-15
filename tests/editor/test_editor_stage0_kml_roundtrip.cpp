@@ -13,12 +13,15 @@
 /// A test that exposes a defect not fixed yet is tagged [known-bug] and [!mayfail]. Once
 /// the defect is fixed the tags go and a "Regression" comment says what used to go wrong.
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/core/chapter_document.h>
-#include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/kml_format_registry.h>
-#include <kalahari/editor/text_footnotes.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/core/chapter_document.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/text_footnotes.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QDir>
 #include <QDirIterator>
 #include <QRegularExpression>
@@ -26,6 +29,7 @@
 #include <QTextDocument>
 
 #include <utility>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

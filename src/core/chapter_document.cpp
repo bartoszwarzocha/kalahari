@@ -7,6 +7,7 @@
 /// OpenSpec #00035: KChapter Document Format
 
 #include <kalahari/core/chapter_document.h>
+
 #include <kalahari/core/logger.h>
 #include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/kml_format_registry.h>
@@ -16,6 +17,8 @@
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QXmlStreamReader>
+
+#include <optional>
 
 namespace kalahari::core {
 

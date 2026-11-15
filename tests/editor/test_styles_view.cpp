@@ -10,14 +10,19 @@
 /// break looks as the settings say; the formatting marks show the spaces, the breaks and the
 /// ends of the paragraphs over the text, without moving it.
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/formatting_marks.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/view_modes.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFontMetricsF>
 #include <QImage>

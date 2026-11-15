@@ -4,10 +4,14 @@
 /// @file test_book_type_registry.cpp
 /// @brief Book type packages: the built-in Base and five types, and packages with problems
 
-#include <catch2/catch_test_macros.hpp>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/gui/icon_registrar.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -15,8 +19,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+
 #include <algorithm>
 #include <functional>
+#include <initializer_list>
+#include <optional>
 #include <string>
 #include <vector>
 

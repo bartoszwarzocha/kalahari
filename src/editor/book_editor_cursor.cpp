@@ -4,15 +4,23 @@
 /// @file book_editor_cursor.cpp
 /// @brief BookEditor: the cursor, its movement (Page Up/Down included) and the selection
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
-#include <QAbstractTextDocumentLayout>
-#include <kalahari/editor/find_replace_bar.h>
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/table_editing.h>
+#include <kalahari/editor/text_keys.h>
+#include <kalahari/editor/text_tables.h>
+#include <kalahari/editor/view_modes.h>
+
+#include <QAbstractTextDocumentLayout>
 #include <QTextBoundaryFinder>
 #include <QTextLine>
 #include <QTimer>
+
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace kalahari::editor {

@@ -6,9 +6,12 @@
 ///        found by a name or a code, inserted in the text at the cursor
 
 #include "kalahari/gui/dialogs/special_character_dialog.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/special_character_choices.h"
+#include "kalahari/gui/widgets/character_grid.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
 #include <QAbstractButton>

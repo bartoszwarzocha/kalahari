@@ -4,8 +4,9 @@
 /// @file test_logger.cpp
 /// @brief Unit tests for Logger log file selection
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/logger.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QUuid>
 
@@ -13,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <system_error>
 
 using namespace kalahari::core;
 namespace fs = std::filesystem;

@@ -8,6 +8,7 @@
 
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/writing_statistics.h"
 
 #include <QCoreApplication>
 #include <QLocale>
@@ -17,6 +18,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

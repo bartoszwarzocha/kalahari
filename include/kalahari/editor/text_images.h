@@ -23,6 +23,7 @@
 #define KALAHARI_EDITOR_TEXT_IMAGES_H
 
 #include <kalahari/editor/text_captions.h>
+
 #include <QColor>
 #include <QSize>
 #include <QString>

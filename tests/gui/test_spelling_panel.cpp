@@ -8,16 +8,13 @@
 ///        panel, the grammar of the whole text, and Next Spelling or Grammar Issue opening the
 ///        panel, which stays open
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/editor/fake_language_tool.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/grammar_check_service.h"
 #include "kalahari/editor/spell_check_service.h"
+#include "kalahari/editor/text_footnotes.h"
 #include "kalahari/editor/text_issue.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
@@ -32,6 +29,14 @@
 #include "kalahari/gui/spelling_coordinator.h"
 #include "kalahari/gui/spelling_panel_coordinator.h"
 #include "kalahari/gui/utils/panel_toggle.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/editor/fake_language_tool.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -52,8 +57,6 @@
 #include <QTextDocument>
 #include <QToolButton>
 
-#include <nlohmann/json.hpp>
-
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -63,7 +66,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

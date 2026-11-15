@@ -5,20 +5,31 @@
 /// @brief Implementation of ThemeManager
 
 #include "kalahari/core/theme_manager.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/resource_paths.h"
 #include "kalahari/core/settings_manager.h"
-#include <QFile>
-#include <QDir>
-#include <QFileInfo>
-#include <QCoreApplication>
+#include "kalahari/core/theme.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
 #include <QApplication>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QToolTip>
-#include <fstream>
+
+#include <exception>
+#include <map>
+#include <mutex>
+#include <optional>
+#include <set>
+#include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
-#include <nlohmann/json.hpp>
-#include <set>
 
 using namespace kalahari::core;
 

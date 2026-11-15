@@ -6,7 +6,10 @@
 /// user project
 
 #include "kalahari/gui/widgets/kind_palette.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/annotation_colors.h"

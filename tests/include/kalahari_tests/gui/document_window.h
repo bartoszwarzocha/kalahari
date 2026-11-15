@@ -8,7 +8,7 @@
 #ifndef KALAHARI_TESTS_GUI_DOCUMENT_WINDOW_H
 #define KALAHARI_TESTS_GUI_DOCUMENT_WINDOW_H
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
 #include <kalahari/editor/book_editor.h>
@@ -24,6 +24,8 @@
 #include <kalahari/gui/panels/navigator_panel.h>
 #include <kalahari/gui/panels/properties_panel.h>
 #include <kalahari/gui/widgets/standalone_info_bar.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -44,7 +46,6 @@
 
 #include <cstdio>
 #include <functional>
-#include "kalahari_tests/test_support/window_parts.h"
 
 namespace kalahari::test {
 

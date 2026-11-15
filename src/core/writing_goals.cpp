@@ -6,6 +6,8 @@
 
 #include "kalahari/core/writing_goals.h"
 
+#include "kalahari/core/writing_statistics.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>

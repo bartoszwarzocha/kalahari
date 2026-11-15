@@ -8,6 +8,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/widgets/panel_tab_bar.h"
 
 #include <QAbstractButton>
 #include <QAction>

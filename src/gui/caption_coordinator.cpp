@@ -7,12 +7,16 @@
 
 #include "kalahari/gui/caption_coordinator.h"
 
-#include "kalahari/core/logger.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/gui/book_texts.h"
 #include "kalahari/gui/caption_settings.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/caption_dialogs.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -25,7 +29,11 @@
 #include <QTextDocument>
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

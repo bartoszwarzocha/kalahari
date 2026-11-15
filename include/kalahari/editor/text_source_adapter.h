@@ -10,22 +10,24 @@
 #ifndef KALAHARI_EDITOR_TEXT_SOURCE_ADAPTER_H
 #define KALAHARI_EDITOR_TEXT_SOURCE_ADAPTER_H
 
-#include <QString>
-#include <QTextBlock>
-#include <QTextLayout>
-#include <QTextCharFormat>
-#include <QFont>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/character_format.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/formatting_marks.h>
 #include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_tables.h>
+
 #include <QColor>
+#include <QFont>
+#include <QString>
+#include <QTextBlock>
+#include <QTextCharFormat>
+#include <QTextLayout>
+
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
-#include <memory>
 
 class QPainter;
 class QTextDocument;

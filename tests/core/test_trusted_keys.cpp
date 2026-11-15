@@ -8,9 +8,10 @@
 /// tests exercise the public API (add/remove user keys, lookups, built-in
 /// immutability, base64 validation) using clear() for isolation.
 
-#include <catch2/catch_test_macros.hpp>
-
 #include <kalahari/core/trusted_keys.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QByteArray>
 

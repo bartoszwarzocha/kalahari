@@ -67,15 +67,15 @@
 #ifndef KALAHARI_CORE_EVENT_BUS_H
 #define KALAHARI_CORE_EVENT_BUS_H
 
-#include <string>
-#include <map>
-#include <vector>
-#include <queue>
-#include <functional>
-#include <mutex>
 #include <any>
-#include <memory>
 #include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <queue>
+#include <string>
+#include <vector>
 
 namespace kalahari::core {
 

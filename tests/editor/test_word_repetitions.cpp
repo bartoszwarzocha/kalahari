@@ -4,10 +4,12 @@
 /// @file test_word_repetitions.cpp
 /// @brief The repetitions of words: those too close, the most frequent, the base forms
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/word_repetitions.h>
 
+#include <catch2/catch_test_macros.hpp>
+
 #include <algorithm>
+#include <utility>
 
 using namespace kalahari::editor;
 

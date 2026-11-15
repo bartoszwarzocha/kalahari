@@ -5,15 +5,20 @@
 /// @brief Editor stage 4: page mode (page flow in the layout, pages in the view), zoom
 ///        and typewriter scrolling
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/editor_render_pipeline.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/render_context.h>
+#include <kalahari/editor/text_keys.h>
 #include <kalahari/editor/view_modes.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractTextDocumentLayout>
 #include <QCoreApplication>
@@ -27,11 +32,12 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <map>
 #include <memory>
-#include <utility>
 #include <vector>
 
 using namespace kalahari::editor;

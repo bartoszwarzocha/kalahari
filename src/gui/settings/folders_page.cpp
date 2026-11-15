@@ -9,11 +9,14 @@
 /// until they remember the folder used last (ProgramFolders). The backups of the database of
 /// a book are made when it is closed (core::ProjectManager::closeProject()).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/backup_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/folder_field.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QDir>
 #include <QFormLayout>
@@ -24,6 +27,10 @@
 #include <QSpinBox>
 #include <QStyle>
 #include <QVBoxLayout>
+
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

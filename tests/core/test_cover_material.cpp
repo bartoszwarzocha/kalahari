@@ -5,15 +5,18 @@
 /// @brief The materials of the cover: their data in the book file, their parts and places,
 /// and the lengths of their texts
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/cover_material.h>
 #include <kalahari/core/settings_manager.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QJsonArray>
 #include <QJsonDocument>
 
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <utility>
 

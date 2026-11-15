@@ -5,6 +5,7 @@
 /// @brief Bulleted and numbered lists: items, formats of the levels, numbers
 
 #include <kalahari/editor/text_lists.h>
+
 #include <kalahari/editor/paragraph_format.h>
 
 #include <QStringList>
@@ -15,8 +16,12 @@
 #include <QXmlStreamAttributes>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 #include <unordered_map>
+#include <vector>
 
 namespace kalahari::editor {
 

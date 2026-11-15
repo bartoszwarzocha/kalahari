@@ -7,6 +7,14 @@
 
 #include "kalahari/gui/panels/material_page.h"
 
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/cover_material.h"
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/link_roles.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/dialogs/link_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -14,28 +22,21 @@
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_file.h"
+#include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/navigator_panel.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/link_roles.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/theme_manager.h"
 
 #include <QAbstractItemDelegate>
 #include <QClipboard>
 #include <QComboBox>
-#include <QGridLayout>
-#include <QGuiApplication>
-#include <QTextCursor>
-#include <QUrl>
 #include <QCompleter>
+#include <QDateTime>
 #include <QDragEnterEvent>
 #include <QDropEvent>
-#include <QDateTime>
 #include <QEvent>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGridLayout>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
@@ -52,12 +53,16 @@
 #include <QStyle>
 #include <QStyledItemDelegate>
 #include <QTableWidget>
+#include <QTextCursor>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <functional>
+#include <optional>
+#include <string>
 
 namespace kalahari::gui {
 

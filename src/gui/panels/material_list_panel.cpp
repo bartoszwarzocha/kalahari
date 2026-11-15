@@ -7,6 +7,7 @@
 #include "kalahari/gui/panels/material_list_panel.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/kind_words.h"
@@ -15,6 +16,7 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/material_file.h"
+#include "kalahari/gui/material_list.h"
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/widgets/cover_plan.h"
 
@@ -56,6 +58,7 @@
 #include <algorithm>
 #include <functional>
 #include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 

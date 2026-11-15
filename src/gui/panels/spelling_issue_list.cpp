@@ -6,6 +6,9 @@
 ///        grammar issue, made only for the cards in view
 
 #include "kalahari/gui/panels/spelling_issue_list.h"
+
+#include "kalahari/editor/text_issue.h"
+#include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
@@ -33,6 +36,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

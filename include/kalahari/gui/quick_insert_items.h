@@ -11,12 +11,12 @@
 
 #include <kalahari/editor/quick_insert.h>
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <QChar>
 #include <QList>
 #include <QString>
 #include <QStringList>
-
-#include <nlohmann/json_fwd.hpp>
 
 namespace kalahari::core {
 struct BookProject;

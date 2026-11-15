@@ -4,15 +4,21 @@
 /// @file book_editor_annotations.cpp
 /// @brief BookEditor: comments, TODOs and notes anchored to the text
 
+#include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
-#include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/editor_types.h>
+
 #include <QAction>
 #include <QDateTime>
 #include <QMenu>
 #include <QTextBlock>
 
 #include <algorithm>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

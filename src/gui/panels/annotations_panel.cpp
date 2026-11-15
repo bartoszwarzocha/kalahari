@@ -5,13 +5,19 @@
 /// @brief The Annotations panel: the comments, to-dos and notes of a chapter or the book
 
 #include "kalahari/gui/panels/annotations_panel.h"
+
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/theme.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/annotation.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/annotation_card.h"
+#include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/annotation_entry.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/height_for_width_scroll_area.h"
 #include "kalahari/gui/widgets/segmented_layout.h"
-#include "kalahari/core/theme.h"
-#include "kalahari/core/theme_manager.h"
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -37,9 +43,13 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <functional>
 #include <iterator>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

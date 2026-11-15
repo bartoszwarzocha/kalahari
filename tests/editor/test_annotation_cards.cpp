@@ -5,13 +5,19 @@
 /// @brief The cards of the annotations under their paragraphs: the second way of showing the
 ///        annotations in the continuous view (marks only without them, and in the page view)
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_tables.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/view_modes.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QContextMenuEvent>
 #include <QImage>
@@ -23,6 +29,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

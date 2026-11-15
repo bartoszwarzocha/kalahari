@@ -7,9 +7,13 @@
 #include <kalahari/core/standalone_file.h>
 
 #include <kalahari/core/chapter_document.h>
+#include <kalahari/core/text_file.h>
 #include <kalahari/editor/clipboard_handler.h>
+
 #include <QFileInfo>
 #include <QXmlStreamReader>
+
+#include <optional>
 
 namespace kalahari::core {
 

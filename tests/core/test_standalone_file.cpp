@@ -4,12 +4,16 @@
 /// @file test_standalone_file.cpp
 /// @brief Chapters and plain text files opened on their own, outside a book project
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/standalone_file.h>
 #include <kalahari/editor/kml_document_model.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QFile>
 #include <QTemporaryDir>
+
+#include <cstddef>
 
 using namespace kalahari::core;
 using kalahari::editor::KmlDocumentModel;

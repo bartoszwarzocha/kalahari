@@ -6,7 +6,10 @@
 ///        endnotes are
 
 #include "kalahari/gui/dialogs/footnote_settings_dialog.h"
+
+#include "kalahari/core/book_project.h"
 #include "kalahari/editor/text_footnotes.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 
 #include <QComboBox>

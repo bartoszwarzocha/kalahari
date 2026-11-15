@@ -5,9 +5,11 @@
 /// @brief The image files of a book: where they are, their sizes and their pictures
 
 #include "kalahari/editor/image_store.h"
+
 #include "kalahari/editor/text_images.h"
 
 #include <QBuffer>
+#include <QChar>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -15,9 +17,12 @@
 #include <QImageReader>
 #include <QImageWriter>
 #include <QPainter>
+#include <QString>
 #include <QSvgRenderer>
 
 #include <algorithm>
+#include <cmath>
+#include <optional>
 
 namespace kalahari::editor {
 

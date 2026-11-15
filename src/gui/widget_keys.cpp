@@ -5,7 +5,9 @@
 /// @brief Implementation of WidgetKeys
 
 #include "kalahari/gui/widget_keys.h"
+
 #include "kalahari/editor/text_keys.h"
+#include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/shortcut_recorder.h"
 

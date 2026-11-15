@@ -4,15 +4,18 @@
 /// @file test_stats_pages.cpp
 /// @brief Settings > Statistics and Goals: Bar and Panel, Counting, Notifications and Colors
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/core/writing_statistics.h"
 #include "kalahari/gui/settings/stats_pages.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/gui/widgets/stats_painter.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -24,7 +27,8 @@
 #include <QTreeWidget>
 
 #include <algorithm>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
+#include <vector>
 
 using namespace kalahari;
 using gui::SettingsDialog;

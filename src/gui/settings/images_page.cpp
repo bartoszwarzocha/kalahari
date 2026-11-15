@@ -5,10 +5,15 @@
 /// @brief Settings > Editor > Images: new images, the captions of new books, the copies of the
 ///        files and the manuscript for a publisher
 
-#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -22,7 +27,10 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
-#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

@@ -6,14 +6,14 @@
 ///        localhost, checked, unpacked into a folder of the test and started once with the
 ///        stand-in for Java; its window
 
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/grammar_test_utils.h"
 #include "kalahari/gui/dialogs/grammar_setup_dialog.h"
 #include "kalahari/gui/grammar_components.h"
 #include "kalahari/gui/grammar_setup.h"
 #include "kalahari/gui/language_tool_server.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/grammar_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
 #include <QFile>

@@ -5,15 +5,17 @@
 /// @brief Command Registry data structures implementation (Qt6)
 
 #include "kalahari/gui/command.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/gui/utils/access_keys.h"
+
+#include <QApplication>
 #include <QFile>
 #include <QImageReader>
-#include <QApplication>
 #include <QPainter>
+
 #include <cctype>
-#include <algorithm>
 
 namespace kalahari::gui {
 

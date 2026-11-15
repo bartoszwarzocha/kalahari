@@ -5,11 +5,14 @@
 /// @brief The paperclips beside the paragraphs of the chapters that materials are linked with
 
 #include "kalahari/gui/paragraph_marks_coordinator.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/link_roles.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panels/editor_panel.h"
 
@@ -20,6 +23,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 namespace kalahari::gui {

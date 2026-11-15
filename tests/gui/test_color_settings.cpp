@@ -8,16 +8,21 @@
 ///        theme, "Optimize colors in themes", and the selection and the links that follow the
 ///        Primary icon color
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/annotation.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/text_issue.h"
 #include "kalahari/gui/issue_colors.h"
+#include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -34,7 +39,6 @@
 
 #include <string>
 #include <utility>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui;
 using kalahari::core::SettingsManager;

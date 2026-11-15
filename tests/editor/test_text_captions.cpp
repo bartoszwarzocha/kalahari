@@ -5,15 +5,17 @@
 /// @brief Numbered captions of images, cross-references and the list of figures: KML, the
 ///        numbers, editing, the clipboard and the layout
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_images.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/text_lists.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
 #include <QImage>
@@ -22,7 +24,11 @@
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextDocument>
+
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

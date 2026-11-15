@@ -7,11 +7,12 @@
 /// OpenSpec #00041: SQLite Project Database
 
 #include "kalahari/core/database_schema_manager.h"
+
 #include "kalahari/core/logger.h"
 
-#include <QSqlQuery>
-#include <QSqlError>
 #include <QFile>
+#include <QSqlError>
+#include <QSqlQuery>
 
 namespace kalahari::core {
 

@@ -17,14 +17,16 @@
 #ifndef KALAHARI_EDITOR_EDITOR_RENDER_PIPELINE_H
 #define KALAHARI_EDITOR_EDITOR_RENDER_PIPELINE_H
 
-#include <kalahari/editor/text_source_adapter.h>
-#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_highlight.h>
+#include <kalahari/editor/text_source_adapter.h>
+
 #include <QIcon>
 #include <QObject>
 #include <QPolygonF>
 #include <QRect>
+
 #include <functional>
 #include <memory>
 #include <optional>

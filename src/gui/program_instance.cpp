@@ -6,6 +6,7 @@
 /// runs, and ends
 
 #include "kalahari/gui/program_instance.h"
+
 #include "kalahari/core/logger.h"
 
 #include <QCoreApplication>
@@ -21,6 +22,7 @@
 #include <QThread>
 
 #include <algorithm>
+#include <memory>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX

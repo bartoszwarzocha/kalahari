@@ -4,10 +4,13 @@
 /// @file test_plugin_manager.cpp
 /// @brief Unit tests for PluginManager singleton
 
+#include <kalahari/core/plugin_manager.h>
+
 #include <catch2/catch_test_macros.hpp>
+
+#include <cstddef>
 #include <thread>
 #include <vector>
-#include <kalahari/core/plugin_manager.h>
 
 using namespace kalahari::core;
 

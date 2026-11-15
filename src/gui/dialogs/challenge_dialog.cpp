@@ -6,6 +6,8 @@
 
 #include "kalahari/gui/dialogs/challenge_dialog.h"
 
+#include "kalahari/core/writing_awards.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 
 #include <QComboBox>

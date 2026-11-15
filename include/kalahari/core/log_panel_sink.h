@@ -19,10 +19,12 @@
 #ifndef KALAHARI_CORE_LOG_PANEL_SINK_H
 #define KALAHARI_CORE_LOG_PANEL_SINK_H
 
+#include <spdlog/details/null_mutex.h>
+#include <spdlog/sinks/base_sink.h>
+
 #include <QObject>
 #include <QString>
-#include <spdlog/sinks/base_sink.h>
-#include <spdlog/details/null_mutex.h>
+
 #include <mutex>
 
 namespace kalahari::core {

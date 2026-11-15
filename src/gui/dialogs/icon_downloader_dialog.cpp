@@ -5,27 +5,29 @@
 /// @brief Implementation of IconDownloaderDialog
 
 #include "kalahari/gui/dialogs/icon_downloader_dialog.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/utils/layout_utils.h"
-#include "kalahari/core/utils/icon_downloader.h"
-#include "kalahari/core/utils/svg_converter.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/utils/icon_downloader.h"
+#include "kalahari/core/utils/svg_converter.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGroupBox>
-#include <QLabel>
-#include <QLineEdit>
 #include <QComboBox>
-#include <QProgressBar>
-#include <QPushButton>
-#include <QTextEdit>
-#include <QSvgWidget>
 #include <QDir>
 #include <QFile>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QSvgWidget>
+#include <QTextEdit>
+#include <QVBoxLayout>
 
 using namespace kalahari::gui;
 using namespace kalahari::core;

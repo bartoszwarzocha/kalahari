@@ -9,22 +9,25 @@
 /// lower one, an item may set its own number or have none. KML keeps all of it: <ol>, <ul>,
 /// <li>, a list of a deeper level inside an item.
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_lists.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QXmlStreamReader>
 
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 using namespace kalahari::editor;
-using namespace kalahari::test;
 
 namespace {
 

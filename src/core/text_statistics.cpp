@@ -5,6 +5,7 @@
 /// @brief Word and character counting shared by the whole application
 
 #include <kalahari/core/text_statistics.h>
+
 #include <kalahari/core/settings_manager.h>
 
 #include <QChar>

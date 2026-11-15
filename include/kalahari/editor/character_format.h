@@ -14,6 +14,7 @@
 #include <QFont>
 #include <QString>
 #include <QTextCharFormat>
+
 #include <optional>
 
 namespace kalahari::editor {

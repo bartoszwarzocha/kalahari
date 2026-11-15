@@ -6,7 +6,11 @@
 /// element in its place
 
 #include "kalahari/gui/widgets/element_place_picker.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
@@ -23,6 +27,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <utility>
 
 namespace kalahari::gui {
 

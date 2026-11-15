@@ -7,6 +7,7 @@
 #include "kalahari/gui/widgets/status_bar_writing.h"
 
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_statistics.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_model.h"
 
@@ -16,6 +17,7 @@
 #include <QStatusBar>
 
 #include <algorithm>
+#include <string>
 
 namespace kalahari::gui {
 

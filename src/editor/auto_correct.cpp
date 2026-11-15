@@ -6,11 +6,17 @@
 
 #include <kalahari/editor/auto_correct.h>
 
+#include <kalahari/editor/paragraph_styles.h>
+
 #include <QLocale>
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <functional>
+#include <map>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

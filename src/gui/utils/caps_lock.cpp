@@ -18,6 +18,7 @@
 #include <QtGui/qguiapplication_platform.h>
 #endif
 
+#include <functional>
 #include <utility>
 
 namespace kalahari::gui {

@@ -8,6 +8,7 @@
 #include "kalahari/gui/repetitions_coordinator.h"
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/chapter_document.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
@@ -17,6 +18,8 @@
 #include "kalahari/editor/render_context.h"
 #include "kalahari/editor/spell_check_service.h"
 #include "kalahari/editor/text_highlight.h"
+#include "kalahari/editor/word_repetitions.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panels/annotation_colors.h"
@@ -35,10 +38,12 @@
 #include <QTextDocument>
 #include <QTimer>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

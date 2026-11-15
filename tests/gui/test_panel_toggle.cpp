@@ -5,8 +5,9 @@
 /// @brief The toggles of the dock panels: a click shows a closed panel on top, brings an open
 /// one under another tab on top and closes the one on top
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/utils/panel_toggle.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>

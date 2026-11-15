@@ -5,11 +5,20 @@
 /// @brief Implementation of thread-safe event pub/sub system
 
 #include "kalahari/core/event_bus.h"
+
 #include "kalahari/core/logger.h"
 
 #include <QCoreApplication>
-#include <algorithm>
 #include <QMetaObject>
+
+#include <algorithm>
+#include <cstddef>
+#include <exception>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::core {
 

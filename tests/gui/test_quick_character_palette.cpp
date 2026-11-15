@@ -5,14 +5,17 @@
 /// @brief Insert > Quick Character: the favorites and the characters used last at the cursor,
 ///        the search, the keys of the palette and its place on the screen
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/special_character_choices.h"
 #include "kalahari/gui/special_character_coordinator.h"
 #include "kalahari/gui/widgets/quick_character_palette.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QKeyEvent>
@@ -24,7 +27,6 @@
 #include <QStatusBar>
 
 #include <memory>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

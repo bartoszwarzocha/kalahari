@@ -9,9 +9,12 @@
 /// subscribes to them) and their colors (they reach the editors and the panel through the
 /// theme: ThemeManager follows them).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/annotation.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -24,7 +27,8 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
-#include <nlohmann/json.hpp>
+#include <utility>
+
 
 namespace kalahari::gui {
 

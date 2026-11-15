@@ -5,9 +5,11 @@
 /// @brief The texts of the notes in the tools of the text: the search and the replacement,
 ///        the spelling and the grammar (a LanguageTool stand-in on localhost)
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/editor/fake_language_tool.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
 #include <kalahari/editor/grammar_check_service.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
@@ -16,8 +18,8 @@
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_issue.h>
 #include <kalahari/gui/utils/access_keys.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/editor/fake_language_tool.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>

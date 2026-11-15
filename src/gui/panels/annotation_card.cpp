@@ -5,7 +5,11 @@
 /// @brief A card of the Annotations panel: one comment, to-do or note
 
 #include "kalahari/gui/panels/annotation_card.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/editor/annotation.h"
+#include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/annotation_entry.h"
 #include "kalahari/gui/read_only_book.h"
 
 #include <QCheckBox>

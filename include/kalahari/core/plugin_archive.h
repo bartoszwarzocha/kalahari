@@ -21,8 +21,8 @@
 #ifndef KALAHARI_CORE_PLUGIN_ARCHIVE_H
 #define KALAHARI_CORE_PLUGIN_ARCHIVE_H
 
-#include <string>
 #include <filesystem>
+#include <string>
 
 namespace kalahari::core {
 

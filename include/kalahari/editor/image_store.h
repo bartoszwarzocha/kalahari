@@ -14,6 +14,8 @@
 #ifndef KALAHARI_EDITOR_IMAGE_STORE_H
 #define KALAHARI_EDITOR_IMAGE_STORE_H
 
+#include "kalahari/editor/text_images.h"
+
 #include <QCache>
 #include <QHash>
 #include <QImage>
@@ -21,8 +23,6 @@
 #include <QString>
 
 #include <optional>
-
-#include "kalahari/editor/text_images.h"
 
 namespace kalahari::editor {
 

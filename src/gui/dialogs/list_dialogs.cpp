@@ -7,6 +7,8 @@
 #include "kalahari/gui/dialogs/list_dialogs.h"
 
 #include "kalahari/editor/paragraph_format.h"
+#include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/special_character_dialog.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
@@ -27,6 +29,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <functional>
+#include <optional>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

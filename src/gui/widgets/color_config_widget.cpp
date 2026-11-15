@@ -5,12 +5,15 @@
 /// @brief Implementation of ColorConfigWidget
 
 #include "kalahari/gui/widgets/color_config_widget.h"
+
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/dialogs/color_dialog.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+
+#include <optional>
 
 namespace kalahari::gui {
 

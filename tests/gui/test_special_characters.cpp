@@ -4,8 +4,10 @@
 /// @file test_special_characters.cpp
 /// @brief The characters of Insert > Special Character...: their groups, names and finding them
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/special_characters.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QChar>
 #include <QCoreApplication>

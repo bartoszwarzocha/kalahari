@@ -5,15 +5,22 @@
 /// @brief Export Project Archive and Import Project Archive: the fields and the lines under
 /// them, and the progress and the result of the work in the window
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari/core/archive_problem.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <zip.h>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -39,10 +46,9 @@
 #include <QTranslator>
 #include <QTreeWidget>
 
-#include <zip.h>
-
+#include <algorithm>
+#include <optional>
 #include <utility>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::dialogs::ArchiveDialog;

@@ -4,13 +4,14 @@
 /// @file test_chapter_cursor.cpp
 /// @brief A chapter opens where its cursor was when it was closed last
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/project_database.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/utils/chapter_cursor.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QRectF>
 #include <QSize>

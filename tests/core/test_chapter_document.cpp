@@ -16,12 +16,15 @@
 ///
 /// OpenSpec #00035: KChapter Document Format
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/chapter_document.h>
+#include <kalahari/core/text_statistics.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QDir>
-#include <QTemporaryDir>
 #include <QFile>
 #include <QJsonDocument>
+#include <QTemporaryDir>
 #include <QThread>
 
 #include <filesystem>

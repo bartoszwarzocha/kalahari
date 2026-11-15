@@ -6,10 +6,14 @@
 /// Phase 11: Rewritten for QTextDocument-based architecture
 
 #include "kalahari_tests/editor/editor_test_utils.h"
-
-#include <catch2/catch_test_macros.hpp>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/book_editor_accessible.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAccessible>
 #include <QApplication>
 #include <QContextMenuEvent>
@@ -17,8 +21,8 @@
 #include <QMouseEvent>
 #include <QScrollBar>
 #include <QWheelEvent>
+
 #include <algorithm>
-#include <memory>
 #include <vector>
 
 using namespace kalahari::editor;

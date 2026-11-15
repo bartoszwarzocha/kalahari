@@ -5,13 +5,20 @@
 /// @brief Quick insert in the program: the cards of the Workshop, the fragments and the
 ///        characters of the settings, the page Settings > Editor > Quick Insert and its window
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/editor/quick_insert.h>
 #include <kalahari/gui/dialogs/quick_insert_item_dialog.h>
 #include <kalahari/gui/quick_insert_items.h>
 #include <kalahari/gui/settings/settings_pages.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -21,13 +28,10 @@
 #include <QTemporaryDir>
 #include <QTreeWidget>
 
-#include <nlohmann/json.hpp>
-
 #include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using editor::QuickInsertItem;

@@ -9,6 +9,8 @@
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/text_statistics.h>
 
+#include <string>
+
 namespace kalahari::core {
 
 bool CoverData::isEmpty() const {

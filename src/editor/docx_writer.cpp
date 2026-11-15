@@ -13,13 +13,21 @@
 /// endnotes, the annotations, when the export takes them, Word's comments.
 
 #include "kalahari/editor/detail/book_export_internal.h"
-
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_export.h>
 #include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/format_run.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
+
+#include <zip.h>
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -30,12 +38,15 @@
 #include <QTextTable>
 #include <QTimeZone>
 
-#include <zip.h>
-
+#include <algorithm>
 #include <array>
 #include <cmath>
-#include <deque>
+#include <cstddef>
 #include <map>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

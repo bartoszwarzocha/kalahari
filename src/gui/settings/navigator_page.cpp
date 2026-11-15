@@ -32,14 +32,18 @@
 /// the target lengths of a description, a tagline and an opinion in each unit
 /// (core::CoverMaterial). The Navigator, the lists and the cards follow them at once.
 
-#include "kalahari/gui/settings/settings_pages.h"
-#include "kalahari/gui/cover_names.h"
-#include "kalahari/gui/material_list.h"
-#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/link_roles.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/cover_names.h"
+#include "kalahari/gui/material_list.h"
+#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QFormLayout>
@@ -51,9 +55,9 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

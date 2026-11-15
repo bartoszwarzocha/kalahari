@@ -6,6 +6,8 @@
 
 #include <kalahari/core/book_type_package.h>
 
+#include <kalahari/core/kind_words.h>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -13,10 +15,13 @@
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QRegularExpression>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <initializer_list>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 namespace kalahari::core {

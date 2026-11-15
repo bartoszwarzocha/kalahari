@@ -11,6 +11,8 @@
 #include <QAction>
 #include <QMetaObject>
 
+#include <string>
+
 namespace kalahari::gui::utils {
 
 void followSetting(QAction* action, const std::string& key) {

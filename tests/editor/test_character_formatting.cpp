@@ -5,15 +5,20 @@
 /// @brief Superscript, subscript, small and all capitals, Format > Font and the colors,
 ///        Change Case and Copy and Paste Formatting
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/character_format.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QImage>
 #include <QKeyEvent>
+
 #include <memory>
+#include <string>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

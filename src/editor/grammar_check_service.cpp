@@ -5,7 +5,9 @@
 /// @brief Grammar as you type: texts checked by the LanguageTool server the writer runs
 
 #include <kalahari/editor/grammar_check_service.h>
+
 #include <kalahari/core/logger.h>
+#include <kalahari/editor/grammar_error.h>
 
 #include <QHostAddress>
 #include <QJsonArray>
@@ -21,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <utility>
 
 namespace kalahari::editor {

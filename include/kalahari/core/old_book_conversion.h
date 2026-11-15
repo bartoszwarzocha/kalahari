@@ -28,9 +28,11 @@
 
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
+
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
+
 #include <optional>
 
 namespace kalahari::core {

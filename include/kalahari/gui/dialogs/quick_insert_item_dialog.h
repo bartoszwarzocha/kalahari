@@ -9,7 +9,6 @@
 #define KALAHARI_GUI_DIALOGS_QUICK_INSERT_ITEM_DIALOG_H
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
-
 #include <kalahari/editor/quick_insert.h>
 
 class QComboBox;

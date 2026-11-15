@@ -23,19 +23,22 @@
 #ifndef KALAHARI_CORE_SETTINGS_MANAGER_H
 #define KALAHARI_CORE_SETTINGS_MANAGER_H
 
+#include <kalahari/core/settings_schema.h>
+
+#include <nlohmann/json.hpp>
+
+#include <QByteArray>
+#include <QPoint>
+#include <QSize>
+#include <QTimer>
+
 #include <atomic>
-#include <string>
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
-#include <nlohmann/json.hpp>
-#include <kalahari/core/settings_schema.h>
-#include <QSize>
-#include <QByteArray>
-#include <QPoint>
-#include <QTimer>
+#include <string>
 
 namespace kalahari::core {
 

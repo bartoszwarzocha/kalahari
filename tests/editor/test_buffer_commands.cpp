@@ -4,11 +4,13 @@
 /// @file test_buffer_commands.cpp
 /// @brief Unit tests for the cursor position helpers of buffer_commands.h
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <kalahari/editor/buffer_commands.h>
-#include <QTextDocument>
+#include <kalahari/editor/editor_types.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QTextCursor>
+#include <QTextDocument>
 
 using namespace kalahari::editor;
 

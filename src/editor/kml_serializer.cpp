@@ -8,29 +8,35 @@
 /// This is the reverse operation of reading KML (KmlDocumentModel).
 
 #include <kalahari/editor/kml_serializer.h>
+
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_format_registry.h>  // For KmlPropertyId enum and registry functions
 #include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
-#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <kalahari/editor/text_lists.h>
+#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
-#include <kalahari/core/logger.h>
-#include <QTextDocument>
-#include <QTextBlock>
-#include <QTextFragment>
-#include <QTextTable>
-#include <QTextBlockFormat>
-#include <QFont>
+
 #include <QBrush>
 #include <QColor>
+#include <QFont>
+#include <QTextBlock>
+#include <QTextBlockFormat>
+#include <QTextDocument>
+#include <QTextFragment>
+#include <QTextTable>
 #include <QVariantMap>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 #include <set>
+#include <vector>
 
 namespace kalahari::editor {
 

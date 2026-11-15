@@ -7,15 +7,22 @@
 
 #include "kalahari/gui/book_export_coordinator.h"
 
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/annotation.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/book_styles.h"
 #include "kalahari/gui/caption_coordinator.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/archive_dialogs.h"
+#include "kalahari/gui/dialogs/export_book_dialog.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/footnote_coordinator.h"
 #include "kalahari/gui/panels/editor_panel.h"
@@ -27,7 +34,11 @@
 #include <QTabWidget>
 
 #include <algorithm>
+#include <exception>
+#include <functional>
+#include <iterator>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

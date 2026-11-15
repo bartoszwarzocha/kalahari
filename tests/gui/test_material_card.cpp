@@ -4,20 +4,28 @@
 /// @file test_material_card.cpp
 /// @brief The card of a material in the Properties panel, its preview tab and Link
 
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
-
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/link_roles.h"
 #include "kalahari/core/material_kinds.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/dialogs/link_dialog.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/material_file.h"
-#include "kalahari/gui/paragraph_marks_coordinator.h"
 #include "kalahari/gui/panels/image_preview_panel.h"
 #include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/panels/properties_panel.h"
+#include "kalahari/gui/paragraph_marks_coordinator.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractItemDelegate>
@@ -50,7 +58,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
 
 using namespace kalahari;
 

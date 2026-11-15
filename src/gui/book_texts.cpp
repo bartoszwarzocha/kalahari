@@ -6,6 +6,8 @@
 
 #include "kalahari/gui/book_texts.h"
 
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/chapter_versions.h"
 #include "kalahari/core/logger.h"
@@ -15,6 +17,8 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <optional>
+#include <vector>
 
 namespace kalahari::gui {
 

@@ -5,10 +5,10 @@
 /// @brief The spelling dictionary: loading (also in the background, also for two services
 ///        at a time), what is checked and the writer's own words (also shared)
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/editor/spell_check_service.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFile>
 #include <QTemporaryDir>

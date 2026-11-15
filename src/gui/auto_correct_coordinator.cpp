@@ -6,8 +6,10 @@
 ///        and its tooltip
 
 #include "kalahari/gui/auto_correct_coordinator.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/utils/setting_toggle.h"
 

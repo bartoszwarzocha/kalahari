@@ -7,8 +7,26 @@
 /// OpenSpec #00038 - Phase 6: Extract Navigator Handlers from MainWindow
 
 #include "kalahari/gui/navigator_coordinator.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/chapter_document.h"
+#include "kalahari/core/cover_material.h"
+#include "kalahari/core/file_trash.h"
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/material_kinds.h"
+#include "kalahari/core/package_card.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/text_statistics.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
+#include "kalahari/editor/statistics_collector.h"
+#include "kalahari/gui/add_target.h"
 #include "kalahari/gui/book_texts.h"
-#include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
 #include "kalahari/gui/dialogs/delete_dialogs.h"
 #include "kalahari/gui/dialogs/file_preview_dialog.h"
@@ -16,39 +34,35 @@
 #include "kalahari/gui/dialogs/move_element_dialog.h"
 #include "kalahari/gui/dialogs/new_file_dialog.h"
 #include "kalahari/gui/dialogs/rename_element_dialog.h"
-#include "kalahari/gui/panels/navigator_panel.h"
-#include "kalahari/gui/panels/properties_panel.h"
+#include "kalahari/gui/document_windows.h"
+#include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/material_downloader.h"
+#include "kalahari/gui/material_file.h"
+#include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/image_preview_panel.h"
 #include "kalahari/gui/panels/material_page.h"
-#include "kalahari/gui/kind_names.h"
-#include "kalahari/gui/material_file.h"
+#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/panels/properties_panel.h"
 #include "kalahari/gui/section_words.h"
 #include "kalahari/gui/utils/file_location.h"
-#include "kalahari/core/chapter_document.h"
-#include "kalahari/core/file_trash.h"
-#include "kalahari/core/project_manager.h"
-#include "kalahari/core/book_project.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/package_card.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/material_kinds.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/statistics_collector.h"
-#include <QTabWidget>
-#include <QStatusBar>
-#include <QTimer>
+
 #include <QBuffer>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QStatusBar>
+#include <QTabWidget>
+#include <QTimer>
 #include <QUrl>
+
 #include <algorithm>
 #include <chrono>
+#include <functional>
 #include <optional>
+#include <string>
 #include <utility>
 
 namespace kalahari::gui {

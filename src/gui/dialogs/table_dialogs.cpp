@@ -9,8 +9,11 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/table_editing.h"
+#include "kalahari/editor/text_sorting.h"
 #include "kalahari/editor/text_tables.h"
 #include "kalahari/gui/dialogs/color_palettes.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
@@ -39,10 +42,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <functional>
 #include <iterator>
 #include <numeric>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui::dialogs {
 

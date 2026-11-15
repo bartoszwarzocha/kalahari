@@ -11,8 +11,8 @@
 #ifndef KALAHARI_EDITOR_BOOK_EDITOR_ACCESSIBLE_H
 #define KALAHARI_EDITOR_BOOK_EDITOR_ACCESSIBLE_H
 
-#include <QAccessibleWidget>
 #include <QAccessibleTextInterface>
+#include <QAccessibleWidget>
 #include <QCoreApplication>
 
 class QTextDocument;

@@ -4,13 +4,21 @@
 /// @file book_editor_links.cpp
 /// @brief BookEditor: links, made with Insert > Link and by autocorrect
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/auto_correct.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/text_link.h>
+
 #include <QAbstractTextDocumentLayout>
 #include <QTextBlock>
 #include <QTextDocument>
+
 #include <algorithm>
+#include <optional>
+#include <vector>
 
 namespace kalahari::editor {
 

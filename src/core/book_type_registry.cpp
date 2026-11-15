@@ -6,13 +6,19 @@
 
 #include <kalahari/core/book_type_registry.h>
 
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/logger.h>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QSet>
+
 #include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <utility>
 
 namespace kalahari::core {

@@ -4,9 +4,16 @@
 /// @file book_editor_cards.cpp
 /// @brief BookEditor: the cards of the annotations under their paragraphs
 
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_tables.h>
+#include <kalahari/editor/view_modes.h>
 
 #include <QAction>
 #include <QCursor>
@@ -17,7 +24,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <optional>
+#include <vector>
 
 namespace kalahari::editor {
 

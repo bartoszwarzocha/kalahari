@@ -5,11 +5,21 @@
 /// @brief CommandRegistry implementation
 
 #include "kalahari/gui/command_registry.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/gui/command.h"
+
 #include <QAction>
 #include <QString>
-#include <algorithm>
+
+#include <cstddef>
+#include <exception>
+#include <map>
+#include <mutex>
 #include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

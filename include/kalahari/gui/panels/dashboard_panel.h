@@ -11,12 +11,13 @@
 #ifndef KALAHARI_GUI_PANELS_DASHBOARD_PANEL_H
 #define KALAHARI_GUI_PANELS_DASHBOARD_PANEL_H
 
-#include <QWidget>
 #include <QCheckBox>
 #include <QIcon>
 #include <QLabel>
-#include <QVBoxLayout>
 #include <QScrollArea>
+#include <QVBoxLayout>
+#include <QWidget>
+
 #include <vector>
 
 class QEvent;

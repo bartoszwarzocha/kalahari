@@ -6,9 +6,12 @@
 /// Phase 11: Migrated to QTextDocument-based architecture
 
 #include <kalahari/editor/book_editor_accessible.h>
+
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_keys.h>
+
 #include <QAbstractTextDocumentLayout>
 #include <QKeySequence>
 #include <QTextBlock>
@@ -17,6 +20,8 @@
 #include <QTextLayout>
 #include <QTextLine>
 #include <QWidget>
+
+#include <algorithm>
 
 namespace kalahari::editor {
 

@@ -6,6 +6,8 @@
 
 #include "kalahari/gui/dialogs/message_dialog.h"
 
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+
 #include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
@@ -19,6 +21,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::gui::dialogs {
 

@@ -6,31 +6,34 @@
 /// or without it, the window of Version History, restoring a version and inserting a fragment
 /// of it, the Navigator, the Properties panel and Settings > Editor > Versions
 
+#include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
-
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/chapter_versions.h>
+#include <kalahari/core/kind_words.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
-#include <kalahari/editor/version_comparison.h>
+#include <kalahari/gui/command_registrar.h>
+#include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
 #include <kalahari/gui/dialogs/version_history_dialog.h>
 #include <kalahari/gui/dialogs/version_name_dialog.h>
-#include <kalahari/gui/command_registrar.h>
-#include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/kind_names.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
 #include <kalahari/gui/panels/properties_panel.h>
+#include <kalahari/gui/settings/settings_page.h>
 #include <kalahari/gui/settings/settings_pages.h>
 #include <kalahari/gui/toolbar_manager.h>
 #include <kalahari/gui/version_texts.h>
 #include <kalahari/gui/versions_coordinator.h>
 #include <kalahari/gui/widgets/standalone_info_bar.h>
-#include "kalahari_tests/gui/context_menu_reader.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -59,7 +62,9 @@
 
 #include <cstdio>
 #include <functional>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <memory>
+#include <optional>
+#include <utility>
 
 using namespace kalahari;
 using gui::dialogs::VersionHistoryDialog;

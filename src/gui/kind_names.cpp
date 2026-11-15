@@ -5,7 +5,11 @@
 /// @brief The names of kinds of elements in the program's sentences, in the program's language
 
 #include "kalahari/gui/kind_names.h"
+
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/package_card.h"
 #include "kalahari/core/project_manager.h"
 

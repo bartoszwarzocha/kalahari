@@ -6,6 +6,7 @@
 /// program the system gives it
 
 #include "kalahari/gui/utils/file_location.h"
+
 #include "kalahari/core/logger.h"
 
 #include <QDesktopServices>
@@ -15,6 +16,7 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <functional>
 #include <utility>
 
 namespace kalahari::gui {

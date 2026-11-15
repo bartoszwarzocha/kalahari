@@ -12,9 +12,10 @@
 #ifndef KALAHARI_CORE_SETTINGS_SCHEMA_H
 #define KALAHARI_CORE_SETTINGS_SCHEMA_H
 
+#include <nlohmann/json.hpp>
+
 #include <map>
 #include <string>
-#include <nlohmann/json.hpp>
 
 namespace kalahari::core::settings_schema {
 

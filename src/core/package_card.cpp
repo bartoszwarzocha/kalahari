@@ -7,8 +7,13 @@
 
 #include <kalahari/core/package_card.h>
 
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/icon_registry.h>
+#include <kalahari/core/kind_words.h>
 #include <kalahari/core/logger.h>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -18,6 +23,7 @@
 #include <QVersionNumber>
 
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::core {
 

@@ -11,21 +11,23 @@
 /// code page has all of them. The names are written with universal character names: the
 /// compiler reads the sources in the code page of the system on Windows.
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/plugin_archive.h>
 #include <kalahari/core/plugin_signature.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/unicode_paths.h>
 
+#include <catch2/catch_test_macros.hpp>
+
+#include <spdlog/common.h>
+#include <zip.h>
+
 #include <QTemporaryDir>
 #include <QUuid>
 
-#include <zip.h>
-
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -34,6 +36,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <cstdlib>  // std::getenv, setenv, unsetenv
 #endif
 
 using namespace kalahari::core;

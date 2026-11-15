@@ -5,9 +5,9 @@
 /// @brief The Views toolbar: the view modes, the switches, the paper, the text frame border,
 ///        the formatting marks, the margin numbering and the zoom of the View menu
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -16,6 +16,10 @@
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/gui/utils/access_keys.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -41,7 +45,6 @@
 #include <array>
 #include <cstdio>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui;
 

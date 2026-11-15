@@ -9,10 +9,11 @@
 /// versions through the theme (ThemeManager::editorColor()), the place of the buttons the
 /// toolbars (ToolbarManager).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/chapter_versions.h"
 #include "kalahari/editor/version_comparison.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/gui/version_texts.h"
 #include "kalahari/gui/widgets/flow_layout.h"
@@ -23,6 +24,8 @@
 #include <QLabel>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+#include <initializer_list>
 
 namespace kalahari::gui {
 

@@ -11,6 +11,19 @@
 /// OpenSpec #00034 Phase F: Added expansion state persistence between sessions.
 
 #include "kalahari/gui/panels/navigator_panel.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/cover_material.h"
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/package_card.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/add_target.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/kind_names.h"
@@ -21,49 +34,47 @@
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/file_location.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/book_project.h"
-#include "kalahari/core/project_manager.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/package_card.h"
-#include "kalahari/core/theme_manager.h"
-#include "kalahari/core/settings_manager.h"
-#include <QTreeWidget>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QTreeWidgetItem>
-#include <QTreeWidgetItemIterator>
-#include <QDir>
-#include <QFileInfo>
-#include <QLineEdit>
-#include <QToolButton>
-#include <QComboBox>
-#include <QTimer>
-#include <QMenu>
+
 #include <QActionGroup>
-#include <QPalette>
 #include <QApplication>
-#include <QBrush>
-#include <QDropEvent>
 #include <QBasicTimer>
+#include <QBrush>
 #include <QClipboard>
 #include <QCollator>
+#include <QComboBox>
 #include <QCoreApplication>
+#include <QDir>
+#include <QDropEvent>
+#include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QPainter>
+#include <QPalette>
 #include <QPen>
 #include <QPersistentModelIndex>
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QStyledItemDelegate>
+#include <QTimer>
 #include <QTimerEvent>
+#include <QToolButton>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
+#include <QTreeWidgetItemIterator>
+#include <QVBoxLayout>
+
 #include <algorithm>
 #include <functional>
+#include <iterator>
+#include <optional>
+#include <utility>
 
 
 namespace {

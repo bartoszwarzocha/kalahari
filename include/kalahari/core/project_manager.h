@@ -33,27 +33,28 @@
 #ifndef KALAHARI_CORE_PROJECT_MANAGER_H
 #define KALAHARI_CORE_PROJECT_MANAGER_H
 
+#include "kalahari/core/archive_problem.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/chapter_versions.h"
+#include "kalahari/core/package_card.h"
+
 #include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
+
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
 #include <optional>
 #include <vector>
-
-#include "kalahari/core/archive_problem.h"
-#include "kalahari/core/book_project.h"
-#include "kalahari/core/book_type_registry.h"
-#include "kalahari/core/chapter_versions.h"
-#include "kalahari/core/package_card.h"
 // OpenSpec #00041: SQLite Project Database
+#include "kalahari/core/backup_manager.h"
 #include "kalahari/core/project_database.h"
 #include "kalahari/core/project_lock.h"
-#include "kalahari/core/backup_manager.h"
 #include "kalahari/core/text_statistics.h"
 
 namespace kalahari::core {

@@ -5,15 +5,20 @@
 /// @brief The frame a note's text is written in, at the place of the note
 
 #include "kalahari/gui/panels/note_frame.h"
+
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/text_footnotes.h"
 #include "kalahari/editor/text_link.h"
 #include "kalahari/gui/dialogs/hyperlink_dialog.h"
+#include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/writing_frame.h"
 
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMimeData>
 #include <QPainter>
+#include <QString>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>

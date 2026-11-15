@@ -5,6 +5,7 @@
 /// @brief Implementation of ShortcutRecorder
 
 #include "kalahari/gui/widgets/shortcut_recorder.h"
+
 #include "kalahari/gui/shortcut_rules.h"
 
 #include <QFocusEvent>

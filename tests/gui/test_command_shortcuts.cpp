@@ -4,19 +4,26 @@
 /// @file test_command_shortcuts.cpp
 /// @brief The keyboard shortcuts of the application's commands
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/editor/text_keys.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QKeySequence>
 #include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QStringView>
+
 #include <cctype>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <map>
 #include <set>
@@ -24,7 +31,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui;
 

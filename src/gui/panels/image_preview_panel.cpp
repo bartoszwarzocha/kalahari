@@ -6,10 +6,11 @@
 
 #include "kalahari/gui/panels/image_preview_panel.h"
 
-#include "kalahari/gui/material_file.h"
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/gui/material_file.h"
 
 #include <QAction>
 #include <QGraphicsPixmapItem>

@@ -4,14 +4,17 @@
 /// @file appearance_pages.cpp
 /// @brief Settings pages: Appearance > Theme and Icons
 
-#include "kalahari/gui/settings/settings_pages.h"
-#include "kalahari/gui/utils/layout_utils.h"
-#include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/utils/layout_utils.h"
+#include "kalahari/gui/widgets/color_config_widget.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QComboBox>
 #include <QFormLayout>
@@ -22,7 +25,11 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
+#include <exception>
+#include <functional>
 #include <set>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

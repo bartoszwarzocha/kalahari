@@ -6,17 +6,21 @@
 ///
 /// The editors follow these settings by themselves (EditorPanel subscribes to them).
 
-#include "kalahari/gui/settings/settings_pages.h"
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/widgets/length_spin_box.h"
-#include "kalahari/gui/widgets/color_config_widget.h"
-#include "kalahari/gui/utils/chapter_cursor.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/settings_schema.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/utils/chapter_cursor.h"
+#include "kalahari/gui/widgets/color_config_widget.h"
+#include "kalahari/gui/widgets/length_spin_box.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -35,6 +39,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <utility>
 #include <vector>
 

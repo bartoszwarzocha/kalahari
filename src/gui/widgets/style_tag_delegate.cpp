@@ -6,6 +6,8 @@
 
 #include "kalahari/gui/widgets/style_tag_delegate.h"
 
+#include "kalahari/editor/paragraph_styles.h"
+
 #include <QApplication>
 #include <QListWidgetItem>
 #include <QPainter>

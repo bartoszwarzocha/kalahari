@@ -4,12 +4,16 @@
 /// @file test_shortcut_rules.cpp
 /// @brief Which keys a command can have: the keys of the text, of the bars and of the system
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/editor/find_replace_bar.h"
 #include "kalahari/editor/text_keys.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/shortcut_rules.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -18,7 +22,7 @@
 
 #include <algorithm>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <vector>
 
 using namespace kalahari::gui;
 using Result = KeyCheck::Result;

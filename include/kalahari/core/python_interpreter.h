@@ -16,9 +16,9 @@
 #ifndef KALAHARI_CORE_PYTHON_INTERPRETER_H
 #define KALAHARI_CORE_PYTHON_INTERPRETER_H
 
-#include <string>
 #include <filesystem>
 #include <mutex>
+#include <string>
 
 namespace kalahari::core {
 

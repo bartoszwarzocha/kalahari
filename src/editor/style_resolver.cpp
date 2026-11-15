@@ -5,9 +5,10 @@
 /// @brief Style resolver implementation (OpenSpec #00042 Phase 6)
 
 #include <kalahari/editor/style_resolver.h>
-#include <kalahari/core/project_database.h>
+
 #include <kalahari/core/database_types.h>
 #include <kalahari/core/logger.h>
+#include <kalahari/core/project_database.h>
 
 #include <QFontDatabase>
 

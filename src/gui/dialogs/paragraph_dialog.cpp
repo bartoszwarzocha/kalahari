@@ -6,6 +6,8 @@
 
 #include "kalahari/gui/dialogs/paragraph_dialog.h"
 
+#include "kalahari/editor/paragraph_format.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QCheckBox>
@@ -23,6 +25,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::gui::dialogs {
 

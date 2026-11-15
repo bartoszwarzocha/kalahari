@@ -4,7 +4,8 @@
 /// @file test_dialogs.cpp
 /// @brief The program's own dialogs: their common base and the Navigator's dialogs
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/chapter_document.h"
 #include "kalahari/core/kind_words.h"
@@ -19,7 +20,12 @@
 #include "kalahari/gui/dialogs/rename_element_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/section_words.h"
+#include "kalahari/gui/widgets/element_place_picker.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -32,20 +38,19 @@
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScreen>
 #include <QScrollBar>
 #include <QTemporaryDir>
 #include <QTextBrowser>
-#include <QListWidget>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
 #include <memory>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui::dialogs;
 using kalahari::core::BookPlace;

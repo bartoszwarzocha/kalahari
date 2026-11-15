@@ -17,8 +17,9 @@
 #define KALAHARI_CORE_CMD_LINE_PARSER_H
 
 #include <QCommandLineParser>
-#include <QStringList>
 #include <QString>
+#include <QStringList>
+
 #include <string>
 #include <vector>
 

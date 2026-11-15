@@ -5,10 +5,19 @@
 /// @brief Custom QAbstractTextDocumentLayout implementation (OpenSpec #00043)
 
 #include <kalahari/editor/kalahari_text_document_layout.h>
+
+#include <kalahari/editor/detail/layout_notes_internal.h>  // IWYU pragma: keep (NoteBox)
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
-#include "kalahari/editor/detail/layout_notes_internal.h"
+
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFontInfo>
@@ -24,9 +33,17 @@
 #include <QTextOption>
 #include <QTextTable>
 #include <QTimer>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <functional>
+#include <iterator>
 #include <limits>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -4,30 +4,46 @@
 /// @file book_editor_editing.cpp
 /// @brief BookEditor: typing and deleting, undo and redo, the clipboard
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/logger.h>
 #include <kalahari/editor/annotation.h>
+#include <kalahari/editor/auto_correct.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
-#include <kalahari/editor/kml_document_model.h>
-#include <kalahari/editor/kml_serializer.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/kml_document_model.h>
+#include <kalahari/editor/kml_serializer.h>
+#include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/table_editing.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_lists.h>
+#include <kalahari/editor/text_tables.h>
+
 #include <QAction>
 #include <QClipboard>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHash>
 #include <QImage>
-#include <QGuiApplication>
 #include <QMimeData>
 #include <QTextBoundaryFinder>
 #include <QTextDocumentFragment>
+
 #include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

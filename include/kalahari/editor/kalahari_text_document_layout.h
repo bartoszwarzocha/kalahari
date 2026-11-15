@@ -15,13 +15,15 @@
 #include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
+
 #include <QAbstractTextDocumentLayout>
-#include <QTextBlock>
-#include <QTextCharFormat>
 #include <QColor>
 #include <QFont>
 #include <QHash>
 #include <QMarginsF>
+#include <QTextBlock>
+#include <QTextCharFormat>
+
 #include <functional>
 #include <map>
 #include <memory>

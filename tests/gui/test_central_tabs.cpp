@@ -7,11 +7,13 @@
 /// button and a drag acting on it; back in one row Qt's close buttons and arrows again; the
 /// button in the corner that switches the rows and keeps the setting
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/widgets/central_tabs.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -21,7 +23,6 @@
 #include <QTabBar>
 #include <QToolButton>
 
-#include <cstdio>
 #include <string>
 #include <vector>
 

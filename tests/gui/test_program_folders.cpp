@@ -5,7 +5,6 @@
 /// @brief The folders of the program: the folders of the books, the archives and the backups,
 /// the folders the windows choosing files start in, and the Folders page of the Settings
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/backup_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -14,6 +13,10 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/folder_field.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QDir>
@@ -34,7 +37,6 @@
 
 #include <functional>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::ProgramFolders;

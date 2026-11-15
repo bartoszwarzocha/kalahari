@@ -7,7 +7,10 @@
 
 #include "kalahari/gui/dialogs/caption_dialogs.h"
 
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_link.h"
+#include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 
@@ -25,7 +28,10 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui::dialogs {
 

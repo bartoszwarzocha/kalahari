@@ -5,15 +5,20 @@
 /// @brief The windows of the Table menu: Split Cells..., Sort..., Text to Table..., Table to
 ///        Text... and Table Properties..., and the editor panel that shows them
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/table_editing.h"
+#include "kalahari/editor/text_sorting.h"
+#include "kalahari/editor/text_tables.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/table_dialogs.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
-
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -30,8 +35,11 @@
 #include <QToolButton>
 #include <QTranslator>
 
+#include <cstddef>
+#include <functional>
 #include <map>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
+#include <vector>
 
 using namespace kalahari;
 using namespace kalahari::editor;

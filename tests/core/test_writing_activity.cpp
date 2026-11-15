@@ -4,9 +4,9 @@
 /// @file test_writing_activity.cpp
 /// @brief The record of writing in 5-minute slots, and the recorder that collects it
 
-#include <catch2/catch_test_macros.hpp>
-
 #include <kalahari/core/writing_activity.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 using namespace kalahari::core;
 

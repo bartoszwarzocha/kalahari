@@ -5,13 +5,18 @@
 /// @brief The commands that insert a character with keys the writer gave it
 
 #include "kalahari/gui/character_commands.h"
+
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/special_characters.h"
 
 #include <QCoreApplication>
 
 #include <array>
+#include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

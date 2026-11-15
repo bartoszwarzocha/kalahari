@@ -16,9 +16,13 @@
 /// - Action availability (unimplemented commands are disabled, and say they are in
 ///   preparation)
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/kalahari_style.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAction>
 #include <QCoreApplication>
 #include <QMainWindow>
@@ -26,7 +30,9 @@
 #include <QMenuBar>
 #include <QMouseEvent>
 #include <QStatusBar>
-#include "kalahari_tests/test_support/window_parts.h"
+
+#include <string>
+#include <vector>
 
 using namespace kalahari::gui;
 

@@ -9,12 +9,16 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_database.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_awards.h"
 #include "kalahari/core/writing_goals.h"
 #include "kalahari/gui/writing_stats_model.h"
 
 #include <QTimer>
 
 #include <algorithm>
+#include <optional>
+#include <tuple>
+#include <utility>
 
 namespace kalahari::gui {
 

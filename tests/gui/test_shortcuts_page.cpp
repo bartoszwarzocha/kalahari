@@ -4,9 +4,9 @@
 /// @file test_shortcuts_page.cpp
 /// @brief Settings > Keyboard Shortcuts: the list, the checks, the search, the files
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/settings/shortcuts_page.h"
@@ -14,6 +14,12 @@
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/shortcut_settings.h"
 #include "kalahari/gui/widgets/shortcut_recorder.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -39,7 +45,7 @@
 #include <algorithm>
 #include <sstream>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <vector>
 
 using namespace kalahari::gui;
 

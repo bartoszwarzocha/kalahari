@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 
 #include <array>
+#include <cstddef>
 #include <limits>
 
 namespace kalahari::gui::dialogs {

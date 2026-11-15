@@ -9,6 +9,9 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/writing_statistics.h"
+#include "kalahari/gui/widgets/stats_painter.h"
+#include "kalahari/gui/writing_stats_model.h"
 
 #include <QEvent>
 #include <QHelpEvent>
@@ -19,8 +22,10 @@
 #include <QToolTip>
 
 #include <algorithm>
-#include <functional>
 #include <cmath>
+#include <functional>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

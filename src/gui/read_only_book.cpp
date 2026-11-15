@@ -5,6 +5,8 @@
 /// @brief What the program says of a book open read-only
 
 #include "kalahari/gui/read_only_book.h"
+
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/package_card.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/kind_names.h"

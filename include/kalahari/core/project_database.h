@@ -15,11 +15,12 @@
 #include "kalahari/core/database_types.h"
 #include "kalahari/core/writing_activity.h"
 
-#include <QString>
-#include <QSqlDatabase>
-#include <QList>
-#include <QVariant>
 #include <QDateTime>
+#include <QList>
+#include <QSqlDatabase>
+#include <QString>
+#include <QVariant>
+
 #include <functional>
 
 namespace kalahari::core {

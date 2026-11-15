@@ -5,17 +5,23 @@
 /// @brief Search engine implementation for Find/Replace operations (OpenSpec #00044 Task 9.4)
 
 #include <kalahari/editor/search_engine.h>
+
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/kml_serializer.h>
 #include <kalahari/editor/text_footnotes.h>
-#include "kalahari/editor/detail/book_editor_internal.h"
+
+#include <QRegularExpression>
 #include <QStringView>
 #include <QTextBlock>
 #include <QTextCursor>
-#include <QRegularExpression>
+
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

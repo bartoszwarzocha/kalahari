@@ -10,7 +10,12 @@
 /// book; underlined, raised and lowered text is HTML (<u>, <sup>, <sub>), as GitHub shows it.
 
 #include "kalahari/editor/detail/book_export_internal.h"
-
+#include <kalahari/editor/book_export.h>
+#include <kalahari/editor/format_run.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
 
@@ -21,7 +26,14 @@
 #include <QSet>
 #include <QTextTable>
 
-#include <cmath>
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <tuple>
+#include <vector>
+
 
 namespace kalahari::editor {
 

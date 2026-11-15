@@ -5,7 +5,9 @@
 /// @brief How the program's sentences name the front, main and back part of a book
 
 #include "kalahari/gui/section_words.h"
+
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 
 namespace kalahari::gui {
 

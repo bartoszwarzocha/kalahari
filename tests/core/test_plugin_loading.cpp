@@ -4,12 +4,14 @@
 /// @file test_plugin_loading.cpp
 /// @brief Tests for plugin discovery and loading
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/core/plugin_manager.h>
 #include <kalahari/core/logger.h>
+#include <kalahari/core/plugin_manager.h>
 #include <kalahari/core/python_interpreter.h>
 #include <kalahari/core/settings_manager.h>
 
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstddef>
 #include <filesystem>
 
 using namespace kalahari::core;

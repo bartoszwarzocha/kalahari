@@ -7,28 +7,35 @@
 /// Extracted from MainWindow as part of OpenSpec #00038 refactoring.
 
 #include "kalahari/gui/diagnostic_controller.h"
-#include "kalahari/gui/panels/log_panel.h"
-#include "kalahari/gui/panels/editor_panel.h"
+
+#include "kalahari/core/logger.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/settings_schema.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_benchmark.h"
+#include "kalahari/gui/diagnostic_menus.h"
 #include "kalahari/gui/dialogs/icon_downloader_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/progress_dialog.h"
 #include "kalahari/gui/main_window.h"
-#include "kalahari/editor/editor_benchmark.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/settings_schema.h"
+#include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/log_panel.h"
 
+#include <nlohmann/json_fwd.hpp>
+#include <spdlog/common.h>
+
+#include <QAction>
+#include <QCoreApplication>
+#include <QDir>
+#include <QDockWidget>
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QStatusBar>
-#include <QDockWidget>
-#include <QAction>
 #include <QSysInfo>
-#include <QCoreApplication>
-#include <QDir>
 
-#include <spdlog/spdlog.h>
+#include <cstddef>
+#include <cstdlib>
+
 
 namespace kalahari::gui {
 

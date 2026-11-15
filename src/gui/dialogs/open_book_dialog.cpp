@@ -3,6 +3,8 @@
 /// window
 
 #include "kalahari/gui/dialogs/open_book_dialog.h"
+
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 
 #include <QCheckBox>

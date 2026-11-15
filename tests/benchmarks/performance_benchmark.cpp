@@ -8,8 +8,8 @@
 
 #include "kalahari_tests/benchmarks/performance_benchmark.h"
 
-#include <iostream>
 #include <iomanip>
+#include <iostream>
 #include <numeric>
 
 namespace kalahari::benchmarks {

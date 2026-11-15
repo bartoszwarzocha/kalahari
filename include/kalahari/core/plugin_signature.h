@@ -22,9 +22,9 @@
 #define KALAHARI_CORE_PLUGIN_SIGNATURE_H
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
-#include <optional>
 
 namespace kalahari::core {
 

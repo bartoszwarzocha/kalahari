@@ -5,11 +5,13 @@
 /// @brief The goals of a book, its deadlines and the reckoning of the words they need; the
 /// record of writing in a database: the writer's journal and the book's project.db
 
-#include <catch2/catch_test_macros.hpp>
-
 #include <kalahari/core/project_database.h>
+#include <kalahari/core/writing_activity.h>
 #include <kalahari/core/writing_goals.h>
 #include <kalahari/core/writing_journal.h>
+#include <kalahari/core/writing_statistics.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QSqlDatabase>
 #include <QSqlQuery>

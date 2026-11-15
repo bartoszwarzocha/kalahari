@@ -25,10 +25,11 @@
 #define KALAHARI_EDITOR_VIEWPORT_MANAGER_H
 
 #include <QObject>
-#include <QSize>
 #include <QRectF>
-#include <QTextDocument>
+#include <QSize>
 #include <QTextBlock>
+#include <QTextDocument>
+
 #include <memory>
 
 namespace kalahari::editor {

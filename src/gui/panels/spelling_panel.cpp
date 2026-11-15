@@ -6,11 +6,15 @@
 ///        in front, as cards
 
 #include "kalahari/gui/panels/spelling_panel.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/text_issue.h"
 #include "kalahari/gui/issue_colors.h"
 #include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/spelling_issue_list.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
 
@@ -30,8 +34,11 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

@@ -8,11 +8,15 @@
 /// the papers, which moved into the themes), the colors its palette gives disabled widgets, and
 /// the selection and the links in the theme's color.
 
-#include <catch2/catch_test_macros.hpp>
-
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/theme.h>
 #include <kalahari/core/theme_manager.h>
 #include <kalahari/editor/editor_appearance.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
 #include <QColor>

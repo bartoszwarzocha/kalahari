@@ -5,19 +5,29 @@
 /// @brief Implementation of SettingsManager
 
 #include <kalahari/core/settings_manager.h>
+
 #include <kalahari/core/logger.h>
 #include <kalahari/core/unicode_paths.h>
-#include <algorithm>
-#include <fstream>
-#include <cstdlib>  // std::getenv
-#include <vector>   // std::vector for log color keys
+
 #include <QCoreApplication>
 #include <QSaveFile>
 #include <QStringList>
 
+#include <algorithm>
+#include <cstdlib>  // std::getenv
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <stdlib.h>  // _dupenv_s, _wdupenv_s, free (MSVC)
+#include <string>
+#include <utility>
+#include <vector>   // std::vector for log color keys
+
 #ifdef _WIN32
-    #include <windows.h>
-    #include <shlobj.h>  // SHGetFolderPath
+#include <windows.h>
+// After windows.h: the Windows headers below need its types
+#include <shlobj.h>  // SHGetFolderPath
 #endif
 
 namespace kalahari::core {

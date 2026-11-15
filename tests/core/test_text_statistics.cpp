@@ -4,9 +4,11 @@
 /// @file test_text_statistics.cpp
 /// @brief Unit tests for countText() - the application's single word count definition
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/text_statistics.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QString>
 
 using namespace kalahari::core;

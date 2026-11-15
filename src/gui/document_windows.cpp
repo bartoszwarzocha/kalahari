@@ -11,11 +11,14 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/view_modes.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/tab_focus.h"
 #include "kalahari/gui/widgets/central_tabs.h"
+#include "kalahari/gui/widgets/panel_tab_bar.h"
 #include "kalahari/gui/widgets/status_bar_statistics.h"
 
 #include <QAction>
@@ -42,6 +45,10 @@
 #include <QWidgetAction>
 
 #include <algorithm>
+#include <functional>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

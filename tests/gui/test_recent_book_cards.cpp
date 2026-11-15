@@ -4,7 +4,7 @@
 /// @file test_recent_book_cards.cpp
 /// @brief The cards of the recent books on the Dashboard show the data of each book
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/package_card.h>
@@ -13,6 +13,8 @@
 #include <kalahari/core/theme_manager.h>
 #include <kalahari/gui/kind_names.h>
 #include <kalahari/gui/panels/dashboard_panel.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -28,7 +30,7 @@
 
 #include <algorithm>
 #include <cstdio>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
 
 using namespace kalahari;
 

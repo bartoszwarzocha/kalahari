@@ -8,10 +8,11 @@
 
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/find_replace_bar.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/paste_target.h"
 #include "kalahari/gui/panels/annotations_panel.h"
 #include "kalahari/gui/panels/spelling_panel.h"
+#include "kalahari/gui/paste_target.h"
 
 #include <QAbstractItemView>
 #include <QAbstractSpinBox>
@@ -33,6 +34,7 @@
 
 #include <array>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

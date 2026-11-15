@@ -6,6 +6,9 @@
 
 #include "kalahari/gui/widgets/sections_field.h"
 
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+
 #include <QAbstractItemView>
 #include <QBoxLayout>
 #include <QLineEdit>
@@ -14,6 +17,8 @@
 #include <QStylePainter>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 
 namespace kalahari::gui {
 

@@ -30,6 +30,7 @@
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/kml_format_registry.h>  // For KmlPropertyId and format functions
 #include <kalahari/editor/text_tables.h>
+
 #include <QString>
 #include <QTextCharFormat>
 

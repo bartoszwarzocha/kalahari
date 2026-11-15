@@ -11,11 +11,16 @@
 /// - Thread-safety
 /// - Extension point interface validation
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/extension_points.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstddef>
+#include <memory>
+#include <stdexcept>
+#include <string>
 #include <thread>
 #include <vector>
-#include <memory>
 
 using namespace kalahari::core;
 

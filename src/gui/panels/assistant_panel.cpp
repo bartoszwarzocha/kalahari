@@ -5,8 +5,10 @@
 /// @brief Assistant panel implementation
 
 #include "kalahari/gui/panels/assistant_panel.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
+
 #include <QLabel>
 #include <QVBoxLayout>
 
