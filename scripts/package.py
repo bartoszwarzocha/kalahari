@@ -105,6 +105,9 @@ HOMEPAGE = "https://github.com/bartoszwarzocha/kalahari"
 CHECK_TIMEOUT_S = 180
 # How long an installer or an uninstaller of Windows may take
 INSTALL_TIMEOUT_S = 600
+# The program in the folder of a Windows installation and the bundle of macOS
+WINDOWS_PROGRAM = "kalahari.exe"
+MACOS_BUNDLE = "Kalahari.app"
 
 # The DLLs Windows gives every program: the API sets name parts of Windows, not files
 WINDOWS_API_SETS = ("api-ms-win-", "ext-ms-win-")
@@ -248,9 +251,15 @@ def check_program(program: Path, python_within: Optional[Path] = None,
 def python_home_of_check(output: str) -> Optional[Path]:
     """The folder of the Python the check of an installation names: its line "Python:" has
     the version of Python (sys.version, which ends with the compiler in brackets) and the
-    folder in parentheses."""
-    match = re.search(r"^OK\s+Python: .*\] \((.+)\)\s*$", output, re.MULTILINE)
-    return Path(match.group(1)) if match else None
+    folder in parentheses (after the last "] " of the line: the folder itself may have
+    brackets and parentheses)."""
+    for line in output.splitlines():
+        text = line.rstrip()
+        start = text.rfind("] (")
+        if re.match(r"OK\s+Python: ", text) and start >= 0 and text.endswith(")") and \
+                len(text) > start + 4:
+            return Path(text[start + 3:-1])
+    return None
 
 
 def is_inside(path: Path, folder: Path) -> bool:
@@ -480,8 +489,19 @@ def shlibs_name(file_name: str) -> Optional[Tuple[str, str]]:
     """The name and version of a library in a shlibs file (as dpkg-shlibdeps reads its
     soname): libfoo.so.1.2 -> (libfoo, 1.2), libfoo-1.0.so -> (libfoo, 1.0); None for a
     library without a version."""
-    match = re.match(r"^(.+)\.so\.(\d.*)$", file_name) or re.match(r"^(.+)-(\d[^-]*)\.so$", file_name)
-    return (match.group(1), match.group(2)) if match else None
+    # The last ".so." followed by a digit, after one character of the name at least
+    position = file_name.rfind(".so.")
+    while position > 0:
+        version = file_name[position + len(".so."):]
+        if version[:1].isdecimal():
+            return file_name[:position], version
+        position = file_name.rfind(".so.", 0, position)
+    # Else the version after the last "-" of a name ending with ".so"
+    if file_name.endswith(".so"):
+        name, separator, version = file_name[:-len(".so")].rpartition("-")
+        if separator and name and version[:1].isdecimal():
+            return name, version
+    return None
 
 
 def elf_files(folder: Path) -> List[Path]:
@@ -633,7 +653,7 @@ def find_makensis(given: Optional[str]) -> Optional[Path]:
 
 
 def make_installer(stage: Path, out: Path, makensis: Path, work: Path) -> Path:
-    if not (stage / "kalahari.exe").is_file() or not (stage / "LICENSE.txt").is_file():
+    if not (stage / WINDOWS_PROGRAM).is_file() or not (stage / "LICENSE.txt").is_file():
         raise PackageError(f"{stage} is not the folder of the program (kalahari.exe, LICENSE.txt)")
     version, number = program_version()
     install_list, uninstall_list = nsis_lists(stage, fresh_folder(work / "nsis"))
@@ -658,8 +678,8 @@ class PeFile:
     """The headers of a Windows program or library (PE32 or PE32+) and the names in its tables
     of imports. Raises ValueError or struct.error for a file of another kind."""
 
-    IMPORTS = 1           # the numbers of the data directories
-    DELAYED_IMPORTS = 13
+    IMPORT_DIRECTORY = 1           # the numbers of the data directories
+    DELAY_IMPORT_DIRECTORY = 13
 
     def __init__(self, data: bytes) -> None:
         self.data = data
@@ -705,7 +725,7 @@ class PeFile:
 
     def imports(self) -> List[str]:
         names = []
-        entry = self.table(self.IMPORTS)
+        entry = self.table(self.IMPORT_DIRECTORY)
         while entry >= 0:
             lookup, _, _, name, thunks = struct.unpack_from("<IIIII", self.data, entry)
             if not (lookup or name or thunks):
@@ -716,7 +736,7 @@ class PeFile:
 
     def delayed_imports(self) -> List[str]:
         names = []
-        entry = self.table(self.DELAYED_IMPORTS)
+        entry = self.table(self.DELAY_IMPORT_DIRECTORY)
         while entry >= 0:
             attributes, name = struct.unpack_from("<II", self.data, entry)
             if not name:
@@ -818,7 +838,7 @@ def package_windows(build: Path, out: Path, makensis_path: Optional[str]) -> Lis
     stage = fresh_folder(work / "Kalahari")
     cmake_install(build, stage)
     check_windows_libraries(stage)
-    check_program(stage / "kalahari.exe", python_within=stage)
+    check_program(stage / WINDOWS_PROGRAM, python_within=stage)
     # The check leaves the log of the program in its folder: not a file of the package
     (stage / "kalahari.log").unlink(missing_ok=True)
     out.mkdir(parents=True, exist_ok=True)
@@ -857,6 +877,21 @@ def dependencies(binary: Path) -> List[str]:
     return [line.strip().split(" (")[0] for line in lines if line.strip()]
 
 
+def link_own_libraries(binary: Path, own: Set[str]) -> List[str]:
+    """@p binary names the libraries @p own of the bundle by @rpath; returns the libraries it
+    needs from outside the bundle and the system."""
+    outside = []
+    for dependency in dependencies(binary):
+        if dependency.startswith(SYSTEM_PREFIXES) or dependency == f"@rpath/{binary.name}":
+            continue
+        name = Path(dependency).name
+        if name in own:
+            run(["install_name_tool", "-change", dependency, f"@rpath/{name}", binary])
+        else:
+            outside.append(dependency)
+    return outside
+
+
 def fix_bundle_libraries(bundle: Path) -> None:
     """The libraries of the bundle name each other by @rpath; any other library outside the
     system ends the package (it would be missing on the writer's Mac)."""
@@ -866,14 +901,8 @@ def fix_bundle_libraries(bundle: Path) -> None:
         run(["install_name_tool", "-id", f"@rpath/{name}", frameworks / name])
     missing = []
     for binary in macho_files(bundle):
-        for dependency in dependencies(binary):
-            if dependency.startswith(SYSTEM_PREFIXES) or dependency == f"@rpath/{binary.name}":
-                continue
-            name = Path(dependency).name
-            if name in own:
-                run(["install_name_tool", "-change", dependency, f"@rpath/{name}", binary])
-            else:
-                missing.append(f"{binary.relative_to(bundle)}: {dependency}")
+        missing += [f"{binary.relative_to(bundle)}: {dependency}"
+                    for dependency in link_own_libraries(binary, own)]
     if missing:
         raise PackageError("Libraries outside the bundle and the system:\n  " + "\n  ".join(missing))
     for binary in macho_files(bundle):
@@ -923,7 +952,7 @@ def package_macos(build: Path, out: Path) -> List[Path]:
     work = build / "_packaging"
     stage = fresh_folder(work / "macos")
     cmake_install(build, stage)
-    bundle = stage / "Kalahari.app"
+    bundle = stage / MACOS_BUNDLE
     (stage / "kalahari.app").rename(bundle)
     check_info_plist(bundle)
     fix_bundle_libraries(bundle)
@@ -936,7 +965,7 @@ def package_macos(build: Path, out: Path) -> List[Path]:
     check_program(bundle / "Contents" / "MacOS" / "kalahari", python_within=bundle)
 
     image_folder = fresh_folder(work / "dmg")
-    shutil.copytree(bundle, image_folder / "Kalahari.app", symlinks=True)
+    shutil.copytree(bundle, image_folder / MACOS_BUNDLE, symlinks=True)
     (image_folder / "Applications").symlink_to("/Applications")
     out.mkdir(parents=True, exist_ok=True)
     package = out / f"Kalahari-{version}-macos-{platform.machine()}.dmg"
@@ -1001,6 +1030,12 @@ def wait_until(condition: Callable[[], bool], timeout_s: int) -> bool:
     return True
 
 
+def key_values(values: Callable[[str], Optional[Dict[str, object]]],
+               key: str) -> Dict[str, object]:
+    """The values of @p key that @p values gives, none for a key that is not there."""
+    return values(key) or {}
+
+
 def file_type_problems(values: Callable[[str], Optional[Dict[str, object]]], program: Path,
                        program_of: Callable[[str], Optional[str]]) -> List[str]:
     """What the registration of the files of Kalahari lacks (kalahari.nsi, REGISTER_FILE_TYPE):
@@ -1008,12 +1043,12 @@ def file_type_problems(values: Callable[[str], Optional[Dict[str, object]]], pro
     with; both have to be @p program."""
     problems = []
     command = f'"{program}" "%1"'.lower()
-    capabilities = values(CAPABILITIES_KEY) or {}
-    associations = values(rf"{CAPABILITIES_KEY}\FileAssociations") or {}
+    capabilities = key_values(values, CAPABILITIES_KEY)
+    associations = key_values(values, rf"{CAPABILITIES_KEY}\FileAssociations")
     for extension, prog_id, _ in FILE_TYPES:
-        own = (values(rf"Software\Classes\{extension}") or {}).get("")
-        listed = values(rf"Software\Classes\{extension}\OpenWithProgids") or {}
-        opens = (values(rf"Software\Classes\{prog_id}\shell\open\command") or {}).get("")
+        own = key_values(values, rf"Software\Classes\{extension}").get("")
+        listed = key_values(values, rf"Software\Classes\{extension}\OpenWithProgids")
+        opens = key_values(values, rf"Software\Classes\{prog_id}\shell\open\command").get("")
         if own != prog_id or prog_id not in listed or str(opens).lower() != command:
             problems.append(f"{extension}: {own!r}, OpenWithProgids {sorted(listed)}, {opens!r}")
         if associations.get(extension) != prog_id:
@@ -1023,7 +1058,7 @@ def file_type_problems(values: Callable[[str], Optional[Dict[str, object]]], pro
             problems.append(f"Windows opens {extension} with {found!r}")
     if capabilities.get("ApplicationName") != REGISTERED_NAME:
         problems.append(f"ApplicationName {capabilities.get('ApplicationName')!r}")
-    registered = (values(REGISTERED_APPLICATIONS_KEY) or {}).get(REGISTERED_NAME)
+    registered = key_values(values, REGISTERED_APPLICATIONS_KEY).get(REGISTERED_NAME)
     if registered != CAPABILITIES_KEY:
         problems.append(f"RegisteredApplications: {registered!r}")
     return problems
@@ -1112,8 +1147,11 @@ class WindowsInstallation:
         left += file_type_keys_left(self.values)
         return left
 
+    def uninstalled(self) -> bool:
+        return not self.left_after_uninstall()
+
     def program(self) -> Path:
-        return self.folder / "kalahari.exe"
+        return self.folder / WINDOWS_PROGRAM
 
     def uninstaller(self) -> Path:
         return self.folder / "uninstall.exe"
@@ -1154,7 +1192,7 @@ def check_windows_installer(dist: Path) -> None:
         quiet = installation.quiet_uninstall()
         log(f"$ {quiet}")
         subprocess.run(quiet, timeout=INSTALL_TIMEOUT_S, check=False)
-        wait_until(lambda: not installation.left_after_uninstall(), INSTALL_TIMEOUT_S)
+        wait_until(installation.uninstalled, INSTALL_TIMEOUT_S)
         left = installation.left_after_uninstall()
         if left:
             raise PackageError(f"The uninstaller of {mode} left:\n  " + "\n  ".join(left))
@@ -1201,15 +1239,15 @@ def check_macos_image(dist: Path) -> None:
         try:
             shown = sorted(path.name for path in volume.iterdir() if not path.name.startswith("."))
             link = volume / "Applications"
-            if shown != ["Applications", "Kalahari.app"] or not link.is_symlink() or \
+            if shown != ["Applications", MACOS_BUNDLE] or not link.is_symlink() or \
                     os.readlink(link) != "/Applications":
-                raise PackageError(f"The image shows {shown}, not Kalahari.app and Applications")
-            run(["ditto", volume / "Kalahari.app", applications / "Kalahari.app"])
+                raise PackageError(f"The image shows {shown}, not {MACOS_BUNDLE} and Applications")
+            run(["ditto", volume / MACOS_BUNDLE, applications / MACOS_BUNDLE])
         finally:
             if subprocess.run(["hdiutil", "detach", str(volume)], check=False).returncode != 0:
                 time.sleep(5)
                 run(["hdiutil", "detach", "-force", volume])
-        bundle = applications / "Kalahari.app"
+        bundle = applications / MACOS_BUNDLE
         check_info_plist(bundle)
         run(["codesign", "--verify", "--deep", "--strict", "--verbose=2", bundle])
         check_bundle_libraries(bundle)

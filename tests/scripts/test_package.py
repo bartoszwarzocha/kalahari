@@ -349,8 +349,9 @@ class WindowsLibrariesTest(unittest.TestCase):
 
     def test_a_file_that_is_no_library(self):
         with tempfile.TemporaryDirectory() as folder:
+            readme = write(Path(folder) / "readme.dll", "MZ but no more")
             with self.assertRaises(package.PackageError):
-                package.pe_imports(write(Path(folder) / "readme.dll", "MZ but no more"))
+                package.pe_imports(readme)
 
     def test_the_dlls_missing_from_the_package(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -534,8 +535,9 @@ class MacBundleTest(unittest.TestCase):
 
     def test_an_ampersand_that_breaks_the_xml(self):
         with tempfile.TemporaryDirectory() as folder:
+            bundle = self.bundle(folder, "Writers & Team")
             with self.assertRaises(package.PackageError):
-                package.check_info_plist(self.bundle(folder, "Writers & Team"))
+                package.check_info_plist(bundle)
 
     def test_a_program_the_bundle_does_not_have(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -546,8 +548,9 @@ class MacBundleTest(unittest.TestCase):
 
     def test_a_bundle_without_the_files_of_kalahari(self):
         with tempfile.TemporaryDirectory() as folder:
+            bundle = self.bundle(folder, "Team", types=False)
             with self.assertRaisesRegex(package.PackageError, "kalahari.document"):
-                package.check_info_plist(self.bundle(folder, "Team", types=False))
+                package.check_info_plist(bundle)
 
     def test_the_types_of_the_files_in_the_bundle(self):
         values = {
