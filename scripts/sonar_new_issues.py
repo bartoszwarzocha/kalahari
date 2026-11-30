@@ -43,6 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_HOST = "http://localhost:9000"
 SEVERITY_ORDER = ["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"]
 PAGE_SIZE = 500
+FILES_PER_REQUEST = 40      # files of one request (the list goes into the URL)
 
 
 def fail(message: str) -> None:
@@ -153,19 +154,34 @@ def main() -> None:
 
     issues = []
     hotspots = []
-    for path in sorted(lines):
-        component = f"{args.project}:{path}"
-        for issue in server.pages("/api/issues/search", "issues", components=component,
-                                  resolved="false"):
+    # Only the files SonarQube analysed (sonar-project.properties) can be asked about
+    # (FIL: a source file, UTS: a test file; one request asks about files of one kind)
+    analysed = {component.get("path"): component.get("qualifier") for component in server.pages(
+        "/api/components/tree", "components", component=args.project, qualifiers="FIL,UTS")}
+    if not analysed:
+        fail(f"project {args.project} has no analysed files - run sonar_analysis.py "
+             f"--project {args.project} first")
+    paths = sorted(path for path in lines if path in analysed)
+    print(f"[INFO] {len(paths)} of them analysed by SonarQube")
+    prefix = f"{args.project}:"
+    chunks = []
+    for qualifier in sorted({analysed[path] for path in paths}):
+        same = [path for path in paths if analysed[path] == qualifier]
+        chunks += [same[i:i + FILES_PER_REQUEST] for i in range(0, len(same), FILES_PER_REQUEST)]
+    for chunk in chunks:
+        for issue in server.pages("/api/issues/search", "issues", resolved="false",
+                                  components=",".join(prefix + path for path in chunk)):
+            path = issue.get("component", "")[len(prefix):]
             line = issue.get("line")
-            if line is None or line in lines[path]:
+            if path in lines and (line is None or line in lines[path]):
                 issues.append({"file": path, "line": line, "rule": issue["rule"],
                                "severity": severity_of(issue), "type": issue.get("type", ""),
                                "message": issue.get("message", "")})
         for hotspot in server.pages("/api/hotspots/search", "hotspots", project=args.project,
-                                    files=path):
+                                    files=",".join(chunk)):
+            path = hotspot.get("component", "")[len(prefix):]
             line = hotspot.get("line")
-            if line is None or line in lines[path]:
+            if path in lines and (line is None or line in lines[path]):
                 hotspots.append({"file": path, "line": line,
                                  "rule": hotspot.get("ruleKey", ""),
                                  "message": hotspot.get("message", "")})
