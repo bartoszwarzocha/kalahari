@@ -8,11 +8,13 @@
 ///        command
 
 #include "kalahari/gui/grammar_coordinator.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/grammar_check_service.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/grammar_setup_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -24,6 +26,9 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/spelling_coordinator.h"
 
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QMetaObject>
@@ -32,8 +37,7 @@
 #include <QToolButton>
 #include <QUrl>
 
-#include <nlohmann/json.hpp>
-
+#include <memory>
 #include <string>
 
 namespace kalahari::gui {

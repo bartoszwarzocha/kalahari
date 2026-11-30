@@ -20,49 +20,51 @@
 #define KALAHARI_EDITOR_BOOK_EDITOR_H
 
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/auto_correct.h>
 #include <kalahari/editor/character_format.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/editor_types.h>
-#include <kalahari/editor/annotation.h>
-#include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/grammar_error.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
-#include <kalahari/editor/table_editing.h>
 #include <kalahari/editor/tab_guides.h>
+#include <kalahari/editor/table_editing.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <kalahari/editor/text_lists.h>
-#include <kalahari/editor/text_places.h>
-#include <kalahari/editor/text_sorting.h>
+#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_issue.h>
-#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_lists.h>
+#include <kalahari/editor/text_places.h>
 #include <kalahari/editor/text_points.h>
+#include <kalahari/editor/text_sorting.h>
 #include <kalahari/editor/view_modes.h>
 // Phase 11: New 2-step architecture (OpenSpec #00043)
 // KML → QTextDocument (with QTextCharFormat) → Render visible fragment
-#include <kalahari/editor/viewport_manager.h>
-#include <kalahari/editor/search_engine.h>
 #include <kalahari/editor/editor_render_pipeline.h>  // Phase 12.3: Unified render pipeline
+#include <kalahari/editor/search_engine.h>
 #include <kalahari/editor/text_keys.h>
-#include <QIcon>
-#include <QWidget>
-#include <QTextCursor>
-#include <QTextDocument>
+#include <kalahari/editor/viewport_manager.h>
+
 #include <QElapsedTimer>
 #include <QHash>
+#include <QIcon>
 #include <QList>
 #include <QMap>
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QSet>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QTextTable>
+#include <QWidget>
+
 #include <array>
 #include <functional>
 #include <map>

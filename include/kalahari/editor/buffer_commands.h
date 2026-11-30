@@ -12,6 +12,7 @@
 #define KALAHARI_EDITOR_BUFFER_COMMANDS_H
 
 #include <kalahari/editor/editor_types.h>
+
 #include <QTextCursor>
 #include <QTextDocument>
 

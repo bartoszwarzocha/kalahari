@@ -6,6 +6,9 @@
 /// @brief The window of a text fragment or a typographic character of quick insert
 
 #include "kalahari/gui/dialogs/quick_insert_item_dialog.h"
+
+#include "kalahari/editor/quick_insert.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/quick_insert_items.h"
 #include "kalahari/gui/settings/settings_page.h"
 

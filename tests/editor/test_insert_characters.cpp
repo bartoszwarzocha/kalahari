@@ -6,10 +6,12 @@
 /// @brief Characters inserted by a command or a window (Insert > Special Character...,
 ///        Insert > Formatting Character): an undo step of their own, without autocorrect
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/paragraph_styles.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/paragraph_styles.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QKeyEvent>

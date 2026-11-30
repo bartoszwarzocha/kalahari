@@ -6,10 +6,11 @@
 /// @brief Widgets that fit a small screen: items that go on in more rows, and bars whose
 /// message takes more lines
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/info_bar.h"
 #include "kalahari/gui/widgets/standalone_info_bar.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QHBoxLayout>
 #include <QImage>

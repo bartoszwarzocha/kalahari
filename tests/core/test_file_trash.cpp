@@ -5,8 +5,9 @@
 /// @file test_file_trash.cpp
 /// @brief Files to the Trash of the system, and the Trash of a test in its place
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/file_trash.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QByteArray>
 #include <QDir>
@@ -15,6 +16,7 @@
 #include <QStringList>
 #include <QTemporaryDir>
 
+#include <cstddef>
 #include <functional>
 #include <utility>
 

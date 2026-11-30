@@ -7,10 +7,12 @@
 ///        stand-in on localhost), a few at a time; a server that does not check them is
 ///        told once and asked again later
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/editor/grammar_check_service.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
+#include <kalahari/editor/grammar_check_service.h>
+#include <kalahari/editor/grammar_error.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QChar>
 #include <QList>

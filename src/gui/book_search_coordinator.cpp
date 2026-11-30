@@ -18,23 +18,31 @@
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/search_engine.h"
+#include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/book_texts.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/search_panel.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/utils/access_keys.h"
 
 #include <QApplication>
+#include <QChar>
 #include <QKeySequence>
 #include <QLocale>
 #include <QStatusBar>
+#include <QString>
 #include <QTabWidget>
 #include <QTextDocument>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

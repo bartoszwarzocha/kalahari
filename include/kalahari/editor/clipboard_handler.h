@@ -13,9 +13,11 @@
 #define KALAHARI_EDITOR_CLIPBOARD_HANDLER_H
 
 #include <kalahari/editor/editor_types.h>
+
+#include <QMimeData>
 #include <QString>
 #include <QStringList>
-#include <QMimeData>
+
 #include <memory>
 #include <vector>
 

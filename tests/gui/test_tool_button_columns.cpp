@@ -5,9 +5,10 @@
 /// @file test_tool_button_columns.cpp
 /// @brief Panel buttons that wrap into more columns when the panel is low
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/panels/log_panel.h"
 #include "kalahari/gui/widgets/tool_button_columns.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>

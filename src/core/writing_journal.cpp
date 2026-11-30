@@ -10,6 +10,8 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/unicode_paths.h"
+#include "kalahari/core/writing_activity.h"
+#include "kalahari/core/writing_awards.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -17,6 +19,9 @@
 #include <QSqlQuery>
 #include <QUuid>
 #include <QVariant>
+
+#include <filesystem>
+#include <optional>
 
 namespace kalahari::core {
 

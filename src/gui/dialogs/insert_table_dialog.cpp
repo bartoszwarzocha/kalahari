@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/insert_table_dialog.h"
 
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 
 #include <QCheckBox>
 #include <QHBoxLayout>

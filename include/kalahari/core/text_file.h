@@ -10,6 +10,7 @@
 
 #include <QString>
 #include <QStringConverter>
+
 #include <optional>
 
 namespace kalahari::core {

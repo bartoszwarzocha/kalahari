@@ -5,11 +5,12 @@
 /// @file test_status_bar_statistics.cpp
 /// @brief The words, characters and reading time of the document in front, in the status bar
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/widgets/status_bar_statistics.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QLabel>
 #include <QLocale>

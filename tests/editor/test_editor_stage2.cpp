@@ -8,16 +8,19 @@
 /// Geometry is checked on the layout itself; what the user sees is checked on images of
 /// the editor (editorImage()), compared pixel by pixel with the background.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/editor_appearance.h>
-#include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QFontMetricsF>
 #include <QImage>
@@ -28,9 +31,11 @@
 #include <QTextDocument>
 #include <QTextLayout>
 #include <QWheelEvent>
+
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

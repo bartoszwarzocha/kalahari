@@ -12,8 +12,8 @@
 #define KALAHARI_CORE_RECENT_BOOKS_MANAGER_H
 
 #include <QObject>
-#include <QStringList>
 #include <QString>
+#include <QStringList>
 
 namespace kalahari::core {
 

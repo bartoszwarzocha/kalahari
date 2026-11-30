@@ -6,11 +6,15 @@
 /// @brief ViewportManager implementation (OpenSpec #00043 Phase 11.8)
 
 #include <kalahari/editor/viewport_manager.h>
+
 #include <kalahari/editor/kalahari_text_document_layout.h>
+
 #include <QAbstractTextDocumentLayout>
 #include <QTextLayout>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace kalahari::editor {
 

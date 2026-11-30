@@ -5,18 +5,23 @@
 /// @file test_tables.cpp
 /// @brief Tables in the text: the model, KML, the layout of the cells, the keys, the clipboard
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
-#include <kalahari/editor/kml_document_model.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/formatting_marks.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_serializer.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/search_engine.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/text_tables.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QImage>
@@ -28,8 +33,13 @@
 #include <QTextDocument>
 #include <QTextLayout>
 #include <QTextTable>
+
 #include <cmath>
+#include <cstddef>
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

@@ -10,14 +10,21 @@
 ///        continuous view is one endless page; Distraction-Free darkens the sides of any
 ///        view; the first show zooms a page wider than the view out to its width
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_highlight.h>
+#include <kalahari/editor/text_keys.h>
 #include <kalahari/editor/text_source_adapter.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/view_modes.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QHelpEvent>
 #include <QImage>
@@ -28,6 +35,7 @@
 #include <QTextLayout>
 #include <QToolTip>
 #include <QWheelEvent>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>

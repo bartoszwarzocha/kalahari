@@ -9,13 +9,16 @@
 /// the writer's own words go to its dictionary when the page is applied. The colors of the
 /// waves reach the editors through the theme (ThemeManager follows their settings).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/spell_check_service.h"
 #include "kalahari/editor/text_issue.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/spelling_coordinator.h"
 #include "kalahari/gui/spelling_panel_coordinator.h"
 #include "kalahari/gui/utils/language_names.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QCollator>

@@ -8,10 +8,14 @@
 /// OpenSpec #00030: Manages recent books list with QSettings persistence
 
 #include "kalahari/core/recent_books_manager.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+
 #include <QFileInfo>
+
+#include <cstddef>
 #include <vector>
 
 namespace kalahari::core {

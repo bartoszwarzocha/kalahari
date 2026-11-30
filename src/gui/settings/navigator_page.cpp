@@ -37,18 +37,22 @@
 /// synopsis also gives its length in standard pages and the parts of the set of a new book
 /// (core::PublishingTexts).
 
-#include "kalahari/editor/text_points.h"
-#include "kalahari/gui/settings/settings_pages.h"
-#include "kalahari/gui/cover_names.h"
-#include "kalahari/gui/widgets/cover_plan.h"
-#include "kalahari/gui/material_list.h"
-#include "kalahari/gui/publishing_names.h"
-#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/link_roles.h"
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/text_points.h"
+#include "kalahari/gui/cover_names.h"
+#include "kalahari/gui/material_list.h"
+#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/publishing_names.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/widgets/cover_plan.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -60,9 +64,9 @@
 #include <QString>
 #include <QVBoxLayout>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

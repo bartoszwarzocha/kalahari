@@ -10,8 +10,12 @@
 
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/image_store.h"
+#include "kalahari/editor/text_captions.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/color_palettes.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/access_keys.h"
@@ -50,7 +54,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <functional>
 #include <iterator>
+#include <optional>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

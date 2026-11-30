@@ -154,6 +154,7 @@
 #include <kalahari/core/publishing_texts.h>
 #include <kalahari/core/source_description.h>
 #include <kalahari/core/spread.h>
+
 #include <QByteArray>
 #include <QDateTime>
 #include <QJsonObject>
@@ -162,6 +163,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
+
 #include <optional>
 
 namespace kalahari::core {

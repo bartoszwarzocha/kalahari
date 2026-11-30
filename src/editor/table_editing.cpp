@@ -7,8 +7,10 @@
 ///        and turning text into a table and back
 
 #include "kalahari/editor/table_editing.h"
+
 #include "kalahari/editor/annotation.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/text_tables.h"
 
 #include <QTextBlock>
 #include <QTextCursor>
@@ -17,8 +19,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <numeric>
 #include <set>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

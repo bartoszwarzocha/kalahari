@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/utils/document_commands.h"
 
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/read_only_book.h"
 
@@ -18,6 +19,9 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
+#include <string>
+#include <vector>
 
 namespace kalahari::gui::utils {
 

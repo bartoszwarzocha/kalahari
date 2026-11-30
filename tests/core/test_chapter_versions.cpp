@@ -6,9 +6,11 @@
 /// @brief Versions of the texts of the chapter files: where they are kept, their list, their
 /// texts, and what goes when versions are deleted
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/file_trash.h>
+#include <kalahari/core/text_statistics.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
 #include <QFile>

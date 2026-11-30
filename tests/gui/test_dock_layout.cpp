@@ -11,7 +11,6 @@
 /// a small screen the panels on the right make room for the text, the tabs of the panels show
 /// their icons above the titles, and Reset Layout docks the toolbars again
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
@@ -31,6 +30,10 @@
 #include "kalahari/gui/widgets/info_bar.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
 #include "kalahari/gui/widgets/standalone_info_bar.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -59,7 +62,6 @@
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

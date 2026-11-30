@@ -6,13 +6,16 @@
 /// @brief The replacement table of auto-correct in the settings
 
 #include "kalahari/gui/auto_correct_replacements.h"
+
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/settings_schema.h"
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace kalahari::gui {
 

@@ -11,6 +11,7 @@
 #include "kalahari/core/package_json.h"
 #include "kalahari/core/page_start.h"
 #include "kalahari/core/publishing_texts.h"
+#include <kalahari/core/kind_words.h>
 
 #include <QDir>
 #include <QFile>
@@ -19,7 +20,10 @@
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QRegularExpression>
+
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <initializer_list>
 #include <iterator>
 #include <optional>

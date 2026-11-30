@@ -5,12 +5,15 @@
 /// @file test_trusted_keys.cpp
 /// @brief Tests of TrustedKeys: the program trusts only the keys built into it
 
-#include <catch2/catch_test_macros.hpp>
-
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/trusted_keys.h>
 
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
 #include <nlohmann/json.hpp>
+
+#include <QByteArray>
 
 #include <cstdint>
 #include <string>

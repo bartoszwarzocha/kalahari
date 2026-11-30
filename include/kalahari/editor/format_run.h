@@ -8,8 +8,9 @@
 #ifndef KALAHARI_EDITOR_FORMAT_RUN_H
 #define KALAHARI_EDITOR_FORMAT_RUN_H
 
-#include <QTextCharFormat>
 #include <kalahari/editor/kml_format_registry.h>
+
+#include <QTextCharFormat>
 
 namespace kalahari::editor {
 

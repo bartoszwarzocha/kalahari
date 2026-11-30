@@ -18,8 +18,9 @@
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/view_modes.h>
-#include <QFont>
+
 #include <QColor>
+#include <QFont>
 #include <QMargins>
 #include <QSizeF>
 

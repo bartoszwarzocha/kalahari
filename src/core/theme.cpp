@@ -7,10 +7,14 @@
 
 #include "kalahari/core/theme.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <set>
 #include <stdexcept>
+#include <string>
 
 namespace kalahari::core {
 

@@ -9,11 +9,13 @@
 /// source of truth for both the KML reader (KmlDocumentModel) and KmlSerializer.
 
 #include <kalahari/editor/kml_format_registry.h>
-#include <QFont>
+
 #include <QBrush>
 #include <QColor>
+#include <QFont>
 #include <QSet>
 #include <QXmlStreamAttributes>
+
 #include <algorithm>
 
 namespace kalahari::editor::KmlFormatRegistry {

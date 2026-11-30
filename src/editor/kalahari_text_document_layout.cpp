@@ -6,17 +6,23 @@
 /// @brief Custom QAbstractTextDocumentLayout implementation (OpenSpec #00043)
 
 #include <kalahari/editor/kalahari_text_document_layout.h>
+
+#include "kalahari/editor/detail/layout_notes_internal.h"
+#include "layout_flow_internal.h"
 #include <kalahari/editor/block_space.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
-#include "kalahari/editor/detail/layout_notes_internal.h"
-#include "layout_flow_internal.h"
+
 #include <QDynamicPropertyChangeEvent>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -33,9 +39,14 @@
 #include <QTextOption>
 #include <QTextTable>
 #include <QTimer>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <functional>
+#include <iterator>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>

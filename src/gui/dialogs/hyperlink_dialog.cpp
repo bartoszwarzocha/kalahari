@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/hyperlink_dialog.h"
 
 #include "kalahari/editor/text_link.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 
 #include <QLabel>

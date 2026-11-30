@@ -47,11 +47,13 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
+
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
+
 #include <optional>
 
 namespace kalahari::core {

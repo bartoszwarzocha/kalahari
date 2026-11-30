@@ -6,11 +6,12 @@
 /// @brief A version of a text compared with the text as it is now, as a text to read
 
 #include <kalahari/editor/version_comparison.h>
+
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/text_diff.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/kml_serializer.h>
 #include <kalahari/editor/tab_guides.h>
-#include "kalahari/editor/detail/book_editor_internal.h"
 
 #include <QStringList>
 #include <QTextBlock>

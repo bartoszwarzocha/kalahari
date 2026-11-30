@@ -28,6 +28,7 @@
 #include <QTextFragment>
 #include <QTimer>
 #include <QVariantMap>
+
 #include <functional>
 #include <utility>
 

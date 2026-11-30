@@ -13,18 +13,19 @@
 #ifndef KALAHARI_GUI_TOOLBAR_MANAGER_H
 #define KALAHARI_GUI_TOOLBAR_MANAGER_H
 
-#include <QMainWindow>
-#include <QToolBar>
 #include <QAction>
-#include <QMenu>
+#include <QMainWindow>
 #include <QMap>
+#include <QMenu>
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
+#include <QToolBar>
+
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
-#include <functional>
 
 // Forward declarations for Qt widgets
 class QFontComboBox;

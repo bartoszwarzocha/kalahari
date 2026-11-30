@@ -9,11 +9,15 @@
 #include "kalahari/gui/dialogs/link_dialog.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/link_roles.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
@@ -37,6 +41,7 @@
 #include <functional>
 #include <iterator>
 #include <numeric>
+#include <optional>
 #include <utility>
 
 namespace kalahari::gui::dialogs {

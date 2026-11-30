@@ -5,11 +5,23 @@
 /// @file book_editor_input.cpp
 /// @brief BookEditor: keyboard, input method, mouse, drag and drop and context menu events
 
-#include <kalahari/editor/book_editor.h>
 #include <kalahari/core/book_dictionary.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/annotation_cards.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/grammar_error.h>
+#include <kalahari/editor/table_editing.h>
+#include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_highlight.h>
+#include <kalahari/editor/text_issue.h>
+#include <kalahari/editor/text_keys.h>
+#include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
+
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
@@ -22,21 +34,25 @@
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QGuiApplication>
+#include <QHash>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
-#include <QHash>
 #include <QScopedValueRollback>
 #include <QSet>
 #include <QTextTable>
 #include <QTimer>
+
 #include <algorithm>
+#include <cstdlib>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

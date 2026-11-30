@@ -7,9 +7,13 @@
 ///        and started once
 
 #include "kalahari/gui/grammar_setup.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/editor/grammar_check_service.h"
+#include "kalahari/gui/grammar_components.h"
 #include "kalahari/gui/language_tool_server.h"
+
+#include <zip.h>
 
 #include <QDir>
 #include <QFile>
@@ -23,9 +27,10 @@
 #include <QTemporaryFile>
 #include <QThread>
 
-#include <zip.h>
-
 #include <algorithm>
+#include <atomic>
+#include <cstddef>
+#include <memory>
 #include <utility>
 
 namespace kalahari::gui {

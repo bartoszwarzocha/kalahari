@@ -6,28 +6,40 @@
 /// @brief Plugin manager implementation
 
 #include <kalahari/core/plugin_manager.h>
-#include <kalahari/core/plugin_signature.h>
-#include <kalahari/core/trusted_keys.h>
-#include <kalahari/core/settings_manager.h>
-#include <kalahari/core/logger.h>
-#include <kalahari/core/unicode_paths.h>
-#include <kalahari/core/python_interpreter.h>
+
 #include <kalahari/core/extension_points.h>
+#include <kalahari/core/logger.h>
+#include <kalahari/core/plugin_archive.h>
+#include <kalahari/core/plugin_manifest.h>
+#include <kalahari/core/plugin_signature.h>
+#include <kalahari/core/python_interpreter.h>
+#include <kalahari/core/settings_manager.h>
+#include <kalahari/core/trusted_keys.h>
+#include <kalahari/core/unicode_paths.h>
+
 #include <zip.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
+#include <filesystem>
 #include <fstream>
+#include <memory>
+#include <mutex>
+#include <optional>
 #include <random>
 #include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
-
-#include <climits>    // PATH_MAX (cross-platform)
 
 #ifdef _WIN32
 #include <windows.h>  // GetModuleFileNameW
 #else
+#include <climits>    // PATH_MAX
 #include <unistd.h>   // readlink
 #endif
 

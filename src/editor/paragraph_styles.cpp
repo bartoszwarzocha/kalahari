@@ -13,6 +13,7 @@
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/text_tables.h>
+
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
@@ -22,7 +23,9 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextTable>
+
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <utility>
 

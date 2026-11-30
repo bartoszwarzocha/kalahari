@@ -5,20 +5,28 @@
 /// @file book_editor_tables.cpp
 /// @brief BookEditor: tables, the keys in them and at their edges
 
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
-#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/table_editing.h>
 #include <kalahari/editor/text_tables.h>
+
 #include <QPainter>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextTable>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

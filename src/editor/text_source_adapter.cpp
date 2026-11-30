@@ -6,17 +6,29 @@
 /// @brief Implementation of ITextSource adapters (OpenSpec #00043 Phase 12.1)
 
 #include <kalahari/editor/text_source_adapter.h>
+
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/character_format.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/formatting_marks.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_data.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_tables.h>
-#include <QPainter>
-#include <QTextDocument>
-#include <QTextBlock>
-#include <QTextTable>
+
 #include <QAbstractTextDocumentLayout>
+#include <QPainter>
+#include <QTextBlock>
+#include <QTextDocument>
+#include <QTextTable>
+
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -7,13 +7,19 @@
 ///        after the text it was in, with its notes and annotations, both saved; the title of
 ///        the new text, when the text cannot be split, and Undo
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/chapter_break_coordinator.h"
 #include "kalahari/gui/read_only_book.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFile>
 #include <QJsonDocument>

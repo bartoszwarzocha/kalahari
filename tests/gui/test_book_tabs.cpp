@@ -9,18 +9,23 @@
 /// chapters are not saved, and the changes: only a text that differs from the saved one has
 /// them
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/gui/command_registrar.h>
 #include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
+#include <kalahari/gui/document_coordinator.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/properties_panel.h>
 #include <kalahari/gui/utils/document_commands.h>
 
-#include "kalahari_tests/gui/document_window.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QDir>
@@ -39,7 +44,7 @@
 
 #include <cstdio>
 #include <functional>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
 
 using namespace kalahari;
 using gui::dialogs::MessageDialog;

@@ -8,10 +8,11 @@
 #include "kalahari/gui/material_list.h"
 
 #include "kalahari/core/bibliography.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/clipping.h"
 #include "kalahari/core/cover_material.h"
-#include "kalahari/core/link_roles.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -23,19 +24,20 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/material_file.h"
-#include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/source_names.h"
 #include "kalahari/gui/volume_names.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QDateTime>
 #include <QFileInfo>
 #include <QLocale>
 #include <QUrl>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::gui {
 

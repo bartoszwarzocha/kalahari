@@ -7,9 +7,13 @@
 /// and what can be done with the file
 
 #include "kalahari/gui/dialogs/file_preview_dialog.h"
+
+#include "kalahari/core/chapter_document.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/core/text_statistics.h"
 #include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 
 #include <QDir>
 #include <QFileInfo>

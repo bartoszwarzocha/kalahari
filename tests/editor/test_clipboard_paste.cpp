@@ -9,14 +9,16 @@
 /// The HTML samples follow what Word, LibreOffice Writer and a browser (Chrome) put on the
 /// clipboard: written after their formats, not taken from the programs themselves.
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/settings_dialog.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QClipboard>
 #include <QComboBox>
@@ -30,10 +32,10 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QXmlStreamReader>
+
 #include <memory>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

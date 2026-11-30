@@ -17,17 +17,19 @@
 #include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
+
 #include <QAbstractTextDocumentLayout>
-#include <QTextBlock>
-#include <QTextCharFormat>
 #include <QColor>
-#include <QList>
-#include <QTextOption>
 #include <QFont>
 #include <QHash>
+#include <QList>
 #include <QMarginsF>
 #include <QRectF>
 #include <QSizeF>
+#include <QTextBlock>
+#include <QTextCharFormat>
+#include <QTextOption>
+
 #include <cstdint>
 #include <functional>
 #include <map>

@@ -9,6 +9,7 @@
 /// Contains all icon registrations for the application.
 
 #include "kalahari/gui/icon_registrar.h"
+
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/logger.h"
 

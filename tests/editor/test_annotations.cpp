@@ -6,13 +6,15 @@
 /// @brief Annotations (comments, TODOs and notes): the model, their KML and the editing
 /// that keeps them where the writer put them
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/search_engine.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDateTime>
 #include <QMimeData>
@@ -22,6 +24,7 @@
 #include <QTimeZone>
 
 #include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

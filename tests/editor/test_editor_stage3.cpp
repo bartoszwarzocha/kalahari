@@ -9,16 +9,20 @@
 /// QDropEvent::source() is set only during a real drag, which tests cannot run. The mouse
 /// and drag events are sent to the editor as the window system delivers them.
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/find_replace_bar.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/search_engine.h>
-#include <kalahari/editor/find_replace_bar.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/text_keys.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -38,18 +42,19 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QScrollBar>
-#include <QToolButton>
 #include <QStringList>
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

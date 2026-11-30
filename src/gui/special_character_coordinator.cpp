@@ -8,9 +8,12 @@
 ///        and the replacements of auto-correct the window adds
 
 #include "kalahari/gui/special_character_coordinator.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/auto_correct_replacements.h"
+#include "kalahari/gui/character_commands.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/character_dialogs.h"
 #include "kalahari/gui/dialogs/special_character_dialog.h"
@@ -28,6 +31,7 @@
 #include <QStatusBar>
 
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

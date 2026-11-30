@@ -11,11 +11,12 @@
 #ifndef KALAHARI_EDITOR_EDITOR_BENCHMARK_H
 #define KALAHARI_EDITOR_EDITOR_BENCHMARK_H
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
-#include <QElapsedTimer>
-#include <vector>
+
 #include <functional>
+#include <vector>
 
 namespace kalahari::editor {
 

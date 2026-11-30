@@ -11,13 +11,16 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/widgets/writing_stats_bar.h"
 
-#include <QCoreApplication>
+#include <nlohmann/json_fwd.hpp>
+
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -31,8 +34,15 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <exception>
+#include <functional>
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

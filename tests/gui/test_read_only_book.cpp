@@ -8,7 +8,10 @@
 /// not changed, the Navigator and the Properties panel change nothing, and a new file stays
 /// outside it
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
@@ -19,8 +22,8 @@
 #include <kalahari/gui/read_only_book.h>
 #include <kalahari/gui/widgets/standalone_info_bar.h>
 
-#include "kalahari_tests/gui/context_menu_reader.h"
-#include "kalahari_tests/gui/document_window.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -29,10 +32,10 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
-#include <QKeyEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -44,7 +47,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::dialogs::MessageDialog;

@@ -12,8 +12,12 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <cstddef>
 #include <numeric>
+#include <optional>
+#include <utility>
 #include <variant>
+#include <vector>
 
 namespace kalahari::editor {
 

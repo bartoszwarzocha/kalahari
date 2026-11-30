@@ -6,12 +6,13 @@
 /// @brief The LanguageTool server on this computer: the one the program starts (with the
 ///        stand-in for Java) and the one started outside it (the stand-in for LanguageTool)
 
-#include <catch2/catch_test_macros.hpp>
-
+#include "kalahari/gui/language_tool_server.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
 #include "kalahari_tests/gui/grammar_test_utils.h"
-#include "kalahari/gui/language_tool_server.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QDir>

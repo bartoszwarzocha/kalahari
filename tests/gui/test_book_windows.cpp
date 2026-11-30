@@ -5,13 +5,15 @@
 /// of the last work at startup, and what the windows share (the settings, the keys, the grammar
 /// server, the writer's own words)
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/document_window.h"
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/gui/command.h>
 #include <kalahari/gui/command_registry.h>
+#include <kalahari/gui/dialogs/kalahari_dialog.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
 #include <kalahari/gui/dialogs/open_book_dialog.h>
 #include <kalahari/gui/document_coordinator.h>
@@ -22,13 +24,13 @@
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
 #include <kalahari/gui/settings_coordinator.h>
-#include <kalahari/gui/shortcut_settings.h>
 #include <kalahari/gui/special_character_coordinator.h>
 #include <kalahari/gui/spelling_coordinator.h>
 #include <kalahari/gui/widgets/central_tabs.h>
+#include <kalahari/gui/widgets/panel_tab_bar.h>
 #include <kalahari/gui/widgets/standalone_info_bar.h>
 
-#include "kalahari_tests/gui/document_window.h"
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -50,8 +52,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <functional>
-#include <memory>
 #include <string>
+#include <vector>
 
 using namespace kalahari;
 using gui::MainWindow;

@@ -7,11 +7,12 @@
 
 #include "kalahari/gui/dialogs/font_dialog.h"
 
+#include "kalahari/core/art_provider.h"
+#include "kalahari/editor/character_format.h"
 #include "kalahari/editor/kml_format_registry.h"
 #include "kalahari/gui/dialogs/color_palettes.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/widgets/color_menu.h"
-
-#include "kalahari/core/art_provider.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -21,8 +22,8 @@
 #include <QFontMetricsF>
 #include <QGridLayout>
 #include <QGroupBox>
-#include <QKeyEvent>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -35,6 +36,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace kalahari::gui::dialogs {
 

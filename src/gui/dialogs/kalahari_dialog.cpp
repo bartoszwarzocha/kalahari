@@ -6,6 +6,7 @@
 /// @brief The base of the program's own dialogs: one look for all of them
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 
@@ -25,6 +26,8 @@
 #include <QWindow>
 
 #include <algorithm>
+#include <functional>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

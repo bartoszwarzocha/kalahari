@@ -1,5 +1,5 @@
 # Kalahari C++ Code Formatting Rules
-# ClangFormat 14+
+# ClangFormat 19+ (MainIncludeChar)
 # Enforces consistent code style across the project
 
 ---
@@ -89,25 +89,31 @@ AllowShortCaseLabelsOnASingleLine: false
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 
-# Includes
+# Includes: the file's own header first, then a block each of Kalahari's headers, Catch2,
+# the other libraries, Qt, the standard library and the system's headers, each sorted as
+# llvm-include-order sorts (quoted before angled, then by name, case-sensitive)
 IncludeBlocks: Regroup
+# The own header may be spelled <kalahari/...> as well as "kalahari/..."
+MainIncludeChar: Any
 IncludeCategories:
-  # Kalahari headers (highest priority)
-  - Regex: '^<kalahari/'
+  # Kalahari's headers, the tests' shared ones and other quoted ones
+  - Regex: '^"|^<kalahari(_tests)?/'
     Priority: 1
-  # Qt headers
-  - Regex: '^<(Q|qt)/'
+  - Regex: '^<catch2/'
     Priority: 2
-  # Third-party libraries
-  - Regex: '^<(spdlog|nlohmann|pybind11)/'
+  # Other libraries
+  - Regex: '^<(nlohmann|spdlog|pybind11|fmt|openssl)/|^<(zip|zipconf|sqlite3|Python)\.h>$'
     Priority: 3
-  # C++ standard library
-  - Regex: '^<'
+  # Qt (<QString>, <QtGlobal>, <QtCore/qglobal.h>)
+  - Regex: '^<Q[A-Za-z0-9]+>$|^<Qt[A-Za-z0-9]*/'
     Priority: 4
-  # Local headers (lowest priority)
-  - Regex: '.*'
+  # The C++ standard library and the C one
+  - Regex: '^<[a-z_0-9]+>$|^<(assert|ctype|errno|float|inttypes|limits|locale|math|setjmp|signal|stdarg|stddef|stdint|stdio|stdlib|string|time|uchar|wchar|wctype)\.h>$'
     Priority: 5
-SortIncludes: true
+  # The system's headers (<windows.h>, <unistd.h>, <sys/stat.h>)
+  - Regex: '^<'
+    Priority: 6
+SortIncludes: CaseSensitive
 
 # Comments
 CommentPragmas: '^ IWYU pragma:'

@@ -8,6 +8,7 @@
 /// OpenSpec #00035: KChapter Document Format
 
 #include <kalahari/core/chapter_document.h>
+
 #include <kalahari/core/busy_pulse.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/text_statistics.h>

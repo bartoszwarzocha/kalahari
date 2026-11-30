@@ -9,6 +9,7 @@
 #include "kalahari/gui/panels/search_panel.h"
 
 #include "kalahari/editor/find_replace_bar.h"
+#include "kalahari/editor/search_engine.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
 
@@ -27,6 +28,8 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+
+#include <optional>
 
 namespace kalahari::gui {
 

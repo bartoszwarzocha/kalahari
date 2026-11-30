@@ -7,17 +7,24 @@
 ///        does with them, and when the panel shows
 
 #include "kalahari/gui/spelling_panel_coordinator.h"
-#include "kalahari/gui/document_windows.h"
+
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/grammar_check_service.h"
 #include "kalahari/editor/spell_check_service.h"
 #include "kalahari/editor/text_footnotes.h"
+#include "kalahari/editor/text_issue.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/grammar_coordinator.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/spelling_issue_list.h"
 #include "kalahari/gui/panels/spelling_panel.h"
 #include "kalahari/gui/spelling_coordinator.h"
 
@@ -32,7 +39,11 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

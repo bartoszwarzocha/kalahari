@@ -20,10 +20,10 @@
 #ifndef KALAHARI_EDITOR_TEXT_TO_SPEECH_SERVICE_H
 #define KALAHARI_EDITOR_TEXT_TO_SPEECH_SERVICE_H
 
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
-#include <QList>
 
 namespace kalahari::editor {
 

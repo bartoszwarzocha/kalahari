@@ -9,10 +9,10 @@
 #ifndef KALAHARI_GUI_AUTO_CORRECT_REPLACEMENTS_H
 #define KALAHARI_GUI_AUTO_CORRECT_REPLACEMENTS_H
 
+#include <nlohmann/json.hpp>
+
 #include <QString>
 #include <QStringList>
-
-#include <nlohmann/json.hpp>
 
 #include <vector>
 

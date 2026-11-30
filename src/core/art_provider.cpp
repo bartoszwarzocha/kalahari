@@ -6,6 +6,7 @@
 /// @brief Implementation of ArtProvider - Central Visual Resource Manager
 
 #include "kalahari/core/art_provider.h"
+
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/package_card.h"
@@ -15,6 +16,8 @@
 
 #include <QFileInfo>
 #include <QSize>
+
+#include <string>
 
 namespace kalahari::core {
 

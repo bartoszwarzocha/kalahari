@@ -6,25 +6,31 @@
 /// @brief Images in the text: a picture that is a character of its line
 
 #include "kalahari/editor/text_images.h"
+
 #include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/editor/text_tables.h"
 
 #include <QFileInfo>
 #include <QImage>
-#include <QTransform>
 #include <QStringList>
 #include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextFragment>
+#include <QTransform>
 #include <QXmlStreamAttributes>
 #include <QXmlStreamReader>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <iterator>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -35,6 +35,7 @@
 
 #include <kalahari/editor/block_space.h>
 #include <kalahari/editor/text_captions.h>
+
 #include <QColor>
 #include <QSize>
 #include <QString>

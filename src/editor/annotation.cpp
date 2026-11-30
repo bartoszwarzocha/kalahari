@@ -6,6 +6,7 @@
 /// @brief Annotations on the text: comments, TODOs and notes
 
 #include <kalahari/editor/annotation.h>
+
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_captions.h>
@@ -22,6 +23,11 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

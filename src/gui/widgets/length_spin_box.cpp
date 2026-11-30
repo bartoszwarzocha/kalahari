@@ -6,6 +6,7 @@
 /// @brief Implementation of LengthSpinBox
 
 #include "kalahari/gui/widgets/length_spin_box.h"
+
 #include "kalahari/core/settings_manager.h"
 
 #include <QLocale>

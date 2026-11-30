@@ -6,14 +6,16 @@
 /// @brief The Statistics panel: the list of views and the view in front, as narrow as a panel
 /// can be
 
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_activity.h"
 #include "kalahari/core/writing_journal.h"
 #include "kalahari/gui/panels/writing_stats_panel.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_model.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>

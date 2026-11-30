@@ -5,24 +5,32 @@
 /// @file book_editor_view.cpp
 /// @brief BookEditor: scrolling, view modes, zoom, pages, typewriter scrolling, Focus, Distraction-Free mode
 
-#include <kalahari/editor/book_editor.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/text_statistics.h>
-#include <kalahari/editor/render_context.h>
-#include <QAbstractTextDocumentLayout>
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/view_modes.h>
+
+#include <QAbstractTextDocumentLayout>
 #include <QDateTime>
-#include <QTextLine>
 #include <QEasingCurve>
+#include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QVariantAnimation>
 #include <QScreen>
 #include <QScrollBar>
-#include <QLocale>
+#include <QTextLine>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <QWheelEvent>
+
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <optional>
 
 namespace kalahari::editor {
 

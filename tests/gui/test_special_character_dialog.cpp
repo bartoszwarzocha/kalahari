@@ -6,12 +6,11 @@
 /// @brief Insert > Special Character...: the window in its two views, the favorites and the
 ///        characters used last, the keys of a character and a replacement of auto-correct
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/auto_correct_replacements.h"
 #include "kalahari/gui/character_commands.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/character_dialogs.h"
@@ -19,6 +18,13 @@
 #include "kalahari/gui/shortcut_settings.h"
 #include "kalahari/gui/special_character_choices.h"
 #include "kalahari/gui/special_character_coordinator.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -38,11 +44,10 @@
 #include <QStatusBar>
 #include <QTreeWidget>
 
+#include <algorithm>
 #include <memory>
-#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

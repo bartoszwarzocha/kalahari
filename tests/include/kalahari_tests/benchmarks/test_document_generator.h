@@ -14,6 +14,7 @@
 
 #include <QString>
 #include <QStringList>
+
 #include <random>
 
 namespace kalahari::benchmarks {

@@ -6,14 +6,16 @@
 /// @brief Integration tests for BookEditor (OpenSpec #00042 Task 7.18)
 /// Phase 11: Rewritten for QTextDocument-based architecture
 
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/editor_types.h"
+#include "kalahari/editor/view_modes.h"
+
 #include <catch2/catch_test_macros.hpp>
+
 #include <QApplication>
 #include <QClipboard>
 #include <QTextDocument>
-
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/view_modes.h"
-#include "kalahari/editor/editor_appearance.h"
 
 using namespace kalahari::editor;
 

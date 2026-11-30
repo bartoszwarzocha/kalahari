@@ -6,14 +6,16 @@
 /// @brief A version of a text compared with the text as it is now: the comparison an editor
 /// shows, its changes, and the fragments of the version it leads to
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/version_comparison.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QTextBlock>
 #include <QTextDocument>
 
+#include <cstddef>
 #include <memory>
 
 using namespace kalahari::editor;

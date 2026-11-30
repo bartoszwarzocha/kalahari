@@ -10,26 +10,30 @@
 /// unpacked at all, and neither is one with a file without a name; when a file of the archive
 /// cannot be read or written, the writer gets a message, not a half unpacked plugin.
 
-#include <catch2/catch_test_macros.hpp>
+#include "test_support/plugin_signing.h"
 #include <kalahari/core/plugin_archive.h>
 #include <kalahari/core/plugin_manager.h>
 #include <kalahari/core/python_interpreter.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/unicode_paths.h>
 
-#include "test_support/plugin_signing.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <zip.h>
 
 #include <QCoreApplication>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QUuid>
 
-#include <zip.h>
-
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 

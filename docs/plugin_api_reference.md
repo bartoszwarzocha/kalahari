@@ -193,11 +193,11 @@ bus = kalahari_api.EventBus.get_instance()
 
 #### `subscribe(event_type: str, callback: callable) -> int`
 
-Subscribe to events of a specific type. The callback will be invoked whenever an event of that type is emitted.
+Subscribe to events of a specific type. The callback will be invoked whenever an event of that type is published.
 
 **Parameters:**
 - `event_type` (str): Event type to listen for
-- `callback` (callable): Function to call when event is emitted. Signature: `callback(event: Event) -> None`
+- `callback` (callable): Function to call when an event is published. Signature: `callback(event: Event) -> None`
 
 **Returns:** subscription id, passed to `unsubscribe()` to remove this callback
 
@@ -224,31 +224,31 @@ Remove one callback. Other callbacks for the same event type, including other pl
 bus.unsubscribe(sub_id)
 ```
 
-#### `emit(event: Event) -> None`
+#### `publish(event: Event) -> None`
 
-Emit an event synchronously. All registered callbacks for the event type will be invoked immediately in the calling thread.
+Publish an event synchronously. All registered callbacks for the event type will be invoked immediately in the calling thread.
 
 **Parameters:**
-- `event` (Event): Event to emit
+- `event` (Event): Event to publish
 
 **Example:**
 ```python
 evt = kalahari_api.Event("document:saved")
-bus.emit(evt)
+bus.publish(evt)
 ```
 
-#### `emit_async(event: Event) -> None`
+#### `publish_async(event: Event) -> None`
 
-Emit an event asynchronously. The event will be queued and callbacks will be invoked on the GUI thread (via wxTheApp->CallAfter). Safe to call from worker threads.
+Publish an event asynchronously. The event will be queued and callbacks will be invoked on the GUI thread (via QMetaObject::invokeMethod). Safe to call from worker threads.
 
 **Parameters:**
-- `event` (Event): Event to emit
+- `event` (Event): Event to publish
 
 **Example:**
 ```python
 # Safe to call from background thread
 evt = kalahari_api.Event("export:complete")
-bus.emit_async(evt)
+bus.publish_async(evt)
 ```
 
 #### `has_subscribers(event_type: str) -> bool`
@@ -294,9 +294,9 @@ bus.clear_all()  # Remove all listeners
 
 ### Standard Event Types
 
-Kalahari core emits the following standard events:
+Kalahari core publishes the following standard events:
 
-| Event Type | Description | When Emitted |
+| Event Type | Description | When Published |
 |------------|-------------|--------------|
 | `document:opened` | Document opened | After successful document load |
 | `document:saved` | Document saved | After successful save operation |
@@ -328,12 +328,12 @@ opened_id = bus.subscribe("document:opened", on_document_event)
 bus.subscribe("document:saved", on_document_event)
 bus.subscribe("goal:reached", on_goal_reached)
 
-# Emit events (typically done by core, shown here for demo)
+# Publish events (typically done by core, shown here for demo)
 evt1 = kalahari_api.Event("document:opened")
-bus.emit(evt1)
+bus.publish(evt1)
 
 evt2 = kalahari_api.Event("goal:reached")
-bus.emit(evt2)
+bus.publish(evt2)
 
 # Check subscriptions
 print(f"Document listeners: {bus.get_subscriber_count('document:opened')}")
@@ -401,8 +401,8 @@ kalahari_api Python Module
         ├── .get_instance()
         ├── .subscribe()
         ├── .unsubscribe()
-        ├── .emit()
-        ├── .emit_async()
+        ├── .publish()
+        ├── .publish_async()
         ├── .has_subscribers()
         ├── .get_subscriber_count()
         └── .clear_all()

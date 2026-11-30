@@ -17,14 +17,14 @@
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 
-#include <QListWidget>
-#include <QTreeWidget>
 #include <QComboBox>
 #include <QLineEdit>
-#include <QPushButton>
+#include <QListWidget>
 #include <QMap>
+#include <QPushButton>
 #include <QString>
 #include <QStringList>
+#include <QTreeWidget>
 
 namespace kalahari::gui {
 

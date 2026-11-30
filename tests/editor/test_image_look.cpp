@@ -6,14 +6,17 @@
 /// @brief The look of an image: its description, turn, mirror, crop, colors and frame, in
 ///        its format, in KML, as its picture is drawn and as the layout sizes it
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_images.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -25,7 +28,9 @@
 #include <QTextCharFormat>
 #include <QTextDocument>
 #include <QXmlStreamReader>
+
 #include <memory>
+#include <optional>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

@@ -6,20 +6,30 @@
 /// @brief BookEditor: the Table menu – rows, columns, cells, the header, sorting, moving,
 ///        turning text into a table and back, and the properties of a table
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/table_editing.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_sorting.h>
 #include <kalahari/editor/text_tables.h>
+
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextTable>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <numeric>
+#include <optional>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -6,8 +6,12 @@
 /// @brief A paragraph style of the book as the window of a style changes it
 
 #include "kalahari/gui/style_draft.h"
+
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/editor_types.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QLocale>
@@ -15,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 
 namespace kalahari::gui {

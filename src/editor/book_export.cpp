@@ -6,16 +6,23 @@
 /// @brief What the writers of DOCX and Markdown share: the texts read as the editor reads
 ///        them, the pieces of their paragraphs, the kinds of the styles and the pictures
 
-#include "kalahari/editor/detail/book_export_internal.h"
-
 #include "kalahari/editor/detail/book_editor_internal.h"
-
+#include "kalahari/editor/detail/book_export_internal.h"
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_export.h>
+#include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_document_model.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/tab_guides.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
+
+#include <zip.h>
 
 #include <QBuffer>
 #include <QFile>
@@ -28,10 +35,13 @@
 #include <QTextCursor>
 #include <QTextFragment>
 
-#include <zip.h>
-
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -8,16 +8,21 @@
 /// OpenSpec #00041: SQLite Project Database
 
 #include "kalahari/core/project_database.h"
+
 #include "kalahari/core/database_schema_manager.h"
+#include "kalahari/core/database_types.h"
 #include "kalahari/core/logger.h"
+#include "kalahari/core/writing_activity.h"
 #include "kalahari/core/writing_journal.h"
 
-#include <QSqlQuery>
-#include <QSqlError>
 #include <QDir>
-#include <QUuid>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QUuid>
+
+#include <functional>
 
 namespace kalahari::core {
 

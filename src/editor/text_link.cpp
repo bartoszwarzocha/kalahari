@@ -15,6 +15,9 @@
 #include <QTextFragment>
 #include <QUrl>
 
+#include <optional>
+#include <vector>
+
 namespace kalahari::editor {
 
 namespace {

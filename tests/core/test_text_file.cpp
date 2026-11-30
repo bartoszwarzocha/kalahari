@@ -5,8 +5,10 @@
 /// @file test_text_file.cpp
 /// @brief Plain text files read and written in their own encoding and line ends
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/text_file.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QFile>
 #include <QStringEncoder>
 #include <QTemporaryDir>

@@ -6,16 +6,24 @@
 /// @brief A book of the first .klh format, converted to the book project of this version
 
 #include <kalahari/core/old_book_conversion.h>
+
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
+
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonValue>
 #include <QUuid>
+
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <optional>
+#include <utility>
 
 namespace kalahari::core {
 

@@ -12,33 +12,36 @@
 /// instead of creating new QAction instances. CommandRegistry now owns all command actions.
 
 #include "kalahari/gui/toolbar_manager.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/dialogs/toolbar_manager_dialog.h"
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/command.h"
-#include "kalahari/gui/menu_builder.h"
-#include "kalahari/gui/utils/access_keys.h"
-#include "kalahari/gui/panels/editor_panel.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_appearance.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/dialogs/toolbar_manager_dialog.h"
+#include "kalahari/gui/menu_builder.h"
+#include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/utils/access_keys.h"
+
 #include <QApplication>
-#include <QJsonDocument>
-#include <QJsonArray>
-#include <QJsonObject>
-#include <QStatusBar>
-#include <QRegularExpression>
 #include <QFontComboBox>
-#include <QSpinBox>
-#include <QTimer>
-#include <QToolButton>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QMenuBar>
+#include <QRegularExpression>
+#include <QSpinBox>
+#include <QStatusBar>
+#include <QTimer>
+#include <QToolButton>
 
 #include <algorithm>
 #include <array>
+#include <functional>
+#include <vector>
 
 namespace kalahari::gui {
 

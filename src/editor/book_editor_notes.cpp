@@ -5,12 +5,17 @@
 /// @file book_editor_notes.cpp
 /// @brief BookEditor: footnotes and endnotes - inserting them, their text, their place
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
 #include <kalahari/editor/editor_render_pipeline.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/search_engine.h>
+#include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_highlight.h>
 
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
@@ -23,7 +28,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -9,8 +9,8 @@
 #ifndef KALAHARI_GUI_DIALOGS_LIST_DIALOGS_H
 #define KALAHARI_GUI_DIALOGS_LIST_DIALOGS_H
 
-#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/list_sets.h"
 
 #include <QSpinBox>

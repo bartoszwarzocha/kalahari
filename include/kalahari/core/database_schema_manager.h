@@ -13,8 +13,8 @@
 #ifndef KALAHARI_CORE_DATABASE_SCHEMA_MANAGER_H
 #define KALAHARI_CORE_DATABASE_SCHEMA_MANAGER_H
 
-#include <QString>
 #include <QSqlDatabase>
+#include <QString>
 
 namespace kalahari::core {
 

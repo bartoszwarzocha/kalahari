@@ -5,14 +5,19 @@
 /// @file test_text_footnotes.cpp
 /// @brief Footnotes and endnotes: the model, the numbers, the note's text and KML
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/core/chapter_document.h>
+#include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <kalahari/core/chapter_document.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/view_modes.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFont>
 #include <QFontMetricsF>
@@ -22,6 +27,12 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QXmlStreamReader>
+
+#include <cmath>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

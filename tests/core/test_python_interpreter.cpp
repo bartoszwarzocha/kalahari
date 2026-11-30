@@ -5,10 +5,16 @@
 /// @file test_python_interpreter.cpp
 /// @brief Unit tests for PythonInterpreter
 
-#include <catch2/catch_test_macros.hpp>
-#include <pybind11/embed.h>
 #include <kalahari/core/python_interpreter.h>
 #include <kalahari/core/unicode_paths.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <pybind11/embed.h>
+
+#include <filesystem>
+#include <string>
 
 using namespace kalahari::core;
 namespace py = pybind11;

@@ -6,8 +6,6 @@
 /// @brief The Paragraph and Styles panel: the band of the paragraph at the cursor, the
 ///        buttons of its formatting and the palette of the styles of the book
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/paragraph_styles.h"
@@ -15,6 +13,10 @@
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/paragraph_panel.h"
 #include "kalahari/gui/read_only_book.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -23,7 +25,8 @@
 #include <QListWidget>
 #include <QToolBar>
 #include <QToolButton>
-#include "kalahari_tests/test_support/window_parts.h"
+
+#include <string>
 
 using namespace kalahari;
 

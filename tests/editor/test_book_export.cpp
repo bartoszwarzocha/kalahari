@@ -10,17 +10,27 @@
 /// first test are copied there, to be opened in Word or LibreOffice.
 
 #include "test_support/export_samples.h"
-
-#include <catch2/catch_test_macros.hpp>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/page_start.h>
+#include <kalahari/core/unicode_paths.h>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_export.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_fields.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <zip.h>
 
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
+
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

@@ -7,14 +7,19 @@
 ///        server (a stand-in on localhost) finds in the paragraphs around the view, sent when
 ///        the writer stops typing, kept through the edits that do not touch them
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/grammar_check_service.h>
-#include <kalahari/editor/spell_check_service.h>
-#include <kalahari/editor/text_source_adapter.h>
-#include <kalahari/gui/utils/access_keys.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/grammar_check_service.h>
+#include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_highlight.h>
+#include <kalahari/editor/text_issue.h>
+#include <kalahari/editor/text_source_adapter.h>
+#include <kalahari/gui/utils/access_keys.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -26,6 +31,7 @@
 #include <QTimer>
 
 #include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

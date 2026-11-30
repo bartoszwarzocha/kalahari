@@ -52,27 +52,35 @@
 /// values given, the text brought to the front, typing before a field, the word count after
 /// a pause, the page view with the numbers of the pages, copying it as text and saving it.
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/benchmarks/test_document_generator.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/project_manager.h>
+#include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/search_engine.h>
-#include <kalahari/editor/text_sorting.h>
+#include <kalahari/editor/table_editing.h>
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_places.h>
+#include <kalahari/editor/text_sorting.h>
 #include <kalahari/editor/text_tables.h>
+#include <kalahari/editor/view_modes.h>
 #include <kalahari/editor/viewport_manager.h>
 #include <kalahari/gui/book_search_coordinator.h>
 #include <kalahari/gui/chapter_break_coordinator.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/benchmarks/test_document_generator.h"
+#include <kalahari/gui/panels/search_panel.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -83,11 +91,13 @@
 #include <QPixmap>
 #include <QScreen>
 #include <QTextDocument>
-#include <QTextTable>
 #include <QTextStream>
+#include <QTextTable>
 #include <QWheelEvent>
 
+#include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -96,6 +106,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+// After windows.h: the Windows headers below need its types
 #include <psapi.h>
 #ifdef _MSC_VER
 #pragma comment(lib, "psapi.lib")

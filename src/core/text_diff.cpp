@@ -6,11 +6,13 @@
 /// @brief Differences between two texts, paragraph by paragraph and word by word
 
 #include <kalahari/core/text_diff.h>
+
 #include <kalahari/core/text_statistics.h>
 
 #include <QHash>
 
 #include <algorithm>
+#include <cstddef>
 #include <utility>
 #include <vector>
 

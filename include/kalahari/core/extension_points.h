@@ -40,10 +40,10 @@
 #ifndef KALAHARI_CORE_EXTENSION_POINTS_H
 #define KALAHARI_CORE_EXTENSION_POINTS_H
 
-#include <string>
-#include <memory>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <string>
 #include <vector>
 
 // Forward declarations

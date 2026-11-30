@@ -10,7 +10,6 @@
 #define KALAHARI_GUI_DIALOGS_CHALLENGE_DIALOG_H
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
-
 #include <kalahari/core/writing_awards.h>
 
 #include <QDate>

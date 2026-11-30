@@ -7,9 +7,13 @@
 /// and where its files go
 
 #include "kalahari/gui/dialogs/delete_dialogs.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"

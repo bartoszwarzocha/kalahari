@@ -8,25 +8,30 @@
 /// OpenSpec #00038 - Phase 5: Extract Settings Management from MainWindow
 
 #include "kalahari/gui/settings_coordinator.h"
+
+#include "kalahari/core/card_data.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/settings_dialog.h"
-#include "kalahari/gui/shortcut_settings.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dock_coordinator.h"
 #include "kalahari/gui/panel_tabs.h"
 #include "kalahari/gui/panels/dashboard_panel.h"
 #include "kalahari/gui/panels/log_panel.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/settings_dialog.h"
+#include "kalahari/gui/shortcut_settings.h"
 #include "kalahari/gui/widgets/central_tabs.h"
-#include "kalahari/core/card_data.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/settings_manager.h"
+
 #include <QApplication>
+#include <QMainWindow>
+#include <QStatusBar>
 #include <QStringList>
 
 #include <algorithm>
-#include <QMainWindow>
-#include <QStatusBar>
+#include <cstddef>
+#include <functional>
+#include <utility>
 
 namespace kalahari::gui {
 

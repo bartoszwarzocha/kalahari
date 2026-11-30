@@ -7,14 +7,20 @@
 /// newer installed package refreshes them, an archive takes them along, and a book whose
 /// packages the program does not have opens read-only and is named after them
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/core/chapter_document.h>
+#include "kalahari_tests/test_support/window_parts.h"
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/database_types.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/package_card.h>
 #include <kalahari/core/project_database.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/icon_registrar.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <zip.h>
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -26,12 +32,10 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 
-#include <zip.h>
-
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::core;
 

@@ -10,6 +10,7 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/writing_awards.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/badge_painter.h"
@@ -35,7 +36,9 @@
 #include <QTabWidget>
 
 #include <algorithm>
-#include <cmath>
+#include <functional>
+#include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 

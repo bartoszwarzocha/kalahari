@@ -6,11 +6,14 @@
 /// @brief The statistics of writing: the writing days, the graph of a day, the days in a row,
 /// the hours of writing and the temperature of work
 
+#include <kalahari/core/settings_manager.h>
+#include <kalahari/core/writing_activity.h>
+#include <kalahari/core/writing_statistics.h>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include <kalahari/core/settings_manager.h>
-#include <kalahari/core/writing_statistics.h>
+#include <utility>
 
 using namespace kalahari::core;
 using Catch::Approx;

@@ -6,7 +6,9 @@
 /// @brief Implementation of ResourcePaths singleton
 
 #include "kalahari/core/resource_paths.h"
+
 #include "kalahari/core/logger.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>

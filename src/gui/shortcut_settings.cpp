@@ -6,13 +6,21 @@
 /// @brief The user's keys of the commands in the settings and in the files
 
 #include "kalahari/gui/shortcut_settings.h"
-#include "kalahari/gui/shortcut_rules.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/shortcut_rules.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QKeySequence>
 
 #include <map>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

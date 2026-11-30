@@ -9,12 +9,14 @@
 #define KALAHARI_CORE_THEME_MANAGER_H
 
 #include "kalahari/core/theme.h"
+
+#include <QColor>
 #include <QObject>
 #include <QString>
-#include <QColor>
+
 #include <atomic>
-#include <memory>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>

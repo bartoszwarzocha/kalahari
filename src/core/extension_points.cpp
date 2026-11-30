@@ -6,8 +6,15 @@
 /// @brief Implementation of plugin extension point registry
 
 #include "kalahari/core/extension_points.h"
+
 #include "kalahari/core/logger.h"
+
+#include <exception>
+#include <memory>
+#include <mutex>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace kalahari::core {
 

@@ -10,6 +10,7 @@
 
 #include <QString>
 #include <QStringList>
+
 #include <string>
 
 namespace kalahari::editor {

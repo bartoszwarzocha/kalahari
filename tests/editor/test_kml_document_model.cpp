@@ -7,16 +7,22 @@
 ///
 /// Tests reading KML into paragraphs: text, format runs and metadata.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/benchmark/catch_benchmark.hpp>
 #include <kalahari/editor/annotation.h>
-#include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/format_run.h>
-#include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/kml_document_model.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#ifdef CATCH_CONFIG_ENABLE_BENCHMARKING
+#include <catch2/benchmark/catch_benchmark.hpp>
+#endif
 
 #include <QFont>
+
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 
 using namespace kalahari::editor;
 

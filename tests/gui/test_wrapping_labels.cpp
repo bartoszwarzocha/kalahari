@@ -5,10 +5,11 @@
 /// @file test_wrapping_labels.cpp
 /// @brief Labels and buttons that wrap on a narrow panel instead of being cut off
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/widgets/path_label.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QChar>
 #include <QDir>

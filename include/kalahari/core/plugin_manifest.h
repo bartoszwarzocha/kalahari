@@ -30,9 +30,10 @@
 #ifndef KALAHARI_CORE_PLUGIN_MANIFEST_H
 #define KALAHARI_CORE_PLUGIN_MANIFEST_H
 
+#include <nlohmann/json.hpp>
+
 #include <string>
 #include <vector>
-#include <nlohmann/json.hpp>
 
 namespace kalahari::core {
 

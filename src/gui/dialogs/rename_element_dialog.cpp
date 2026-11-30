@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/dialogs/rename_element_dialog.h"
 
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+
 #include <QLineEdit>
 #include <QPushButton>
 #include <QVBoxLayout>

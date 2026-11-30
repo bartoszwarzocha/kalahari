@@ -15,21 +15,22 @@
 /// Chapter..., named after the texts of the open book ("New Story..."), keeps its key with the
 /// name of each kind of the installed book types.
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari/core/book_dictionary.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/recent_books_manager.h"
 #include "kalahari/editor/annotation.h"
 #include "kalahari/editor/annotation_cards.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/grammar_check_service.h"
 #include "kalahari/editor/spell_check_service.h"
+#include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/annotations_coordinator.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/diagnostic_menus.h"
@@ -49,6 +50,12 @@
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widget_keys.h"
 #include "kalahari/gui/widgets/color_menu.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -84,10 +91,11 @@
 #include <QTreeWidgetItemIterator>
 
 #include <algorithm>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string_view>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <utility>
 
 using namespace kalahari;
 using namespace kalahari::gui;

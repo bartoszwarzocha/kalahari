@@ -7,19 +7,25 @@
 ///        mirror, filter, the text flowing around it, the keys of its size) and cropping it
 ///        in the text
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_images.h>
+
 #include <QKeyEvent>
 #include <QPainter>
 #include <QTextBlock>
 #include <QTextDocument>
 #include <QTimer>
+
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

@@ -8,7 +8,9 @@
 /// OpenSpec #00033 Phase F: Info bar for standalone files
 
 #include "kalahari/gui/widgets/standalone_info_bar.h"
+
 #include "kalahari/gui/read_only_book.h"
+#include "kalahari/gui/widgets/info_bar.h"
 
 namespace kalahari::gui {
 

@@ -6,14 +6,11 @@
 /// @brief File > Export > DOCX, PDF, Markdown and EPUB: the window of the export, and the book it
 ///        exports as the program has it (the open texts with their unsaved changes)
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "test_support/dialog_checks.h"
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_project.h"
-#include "kalahari/core/project_manager.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/extension_points.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_export.h"
@@ -24,6 +21,12 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+#include "test_support/dialog_checks.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -31,10 +34,10 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
-#include <QFont>
 #include <QFileInfo>
-#include <QGuiApplication>
+#include <QFont>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -50,7 +53,6 @@
 #include <QTreeWidget>
 #include <QUuid>
 
-#include <algorithm>
 #include <cstdio>
 #include <map>
 #include <memory>

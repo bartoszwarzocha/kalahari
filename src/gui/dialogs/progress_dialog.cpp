@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/dialogs/progress_dialog.h"
 
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+
 #include <QCoreApplication>
 #include <QLabel>
 #include <QProgressBar>

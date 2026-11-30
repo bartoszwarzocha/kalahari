@@ -6,8 +6,6 @@
 /// @brief New Style and Modify Style in both of their variants, Format > Font and Format >
 ///        Paragraph for a style, and Manage Styles
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/paragraph_styles.h"
@@ -24,6 +22,11 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/style_tag_delegate.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -39,9 +42,9 @@
 #include <QToolBar>
 #include <QToolButton>
 
+#include <cstdio>
 #include <functional>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::StyleCoordinator;

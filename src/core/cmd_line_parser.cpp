@@ -6,10 +6,13 @@
 /// @brief Implementation of CmdLineParser
 
 #include <kalahari/core/cmd_line_parser.h>
+
 #include <kalahari/core/logger.h>
 #include <kalahari/version.h>
+
 #include <QCommandLineOption>
 #include <QCoreApplication>
+
 #include <algorithm>
 
 namespace kalahari::core {

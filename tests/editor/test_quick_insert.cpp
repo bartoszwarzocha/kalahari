@@ -6,11 +6,13 @@
 /// @brief Quick insert: the items the typed letters find, and the list at the cursor that @ and
 ///        # open in the text
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/quick_insert.h>
 #include <kalahari/editor/quick_insert_controller.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QColor>
 #include <QCoreApplication>

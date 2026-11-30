@@ -8,10 +8,13 @@
 /// the keys choose a tab and a drag moves it; in a window the program's tabs follow Qt's
 /// groups, Qt's take no room, and the settings put the tabs above or under the panels
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/panel_tabs.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QBoxLayout>
@@ -30,7 +33,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

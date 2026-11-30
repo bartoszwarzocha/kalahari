@@ -16,11 +16,11 @@
 #ifndef KALAHARI_EDITOR_TAG_DETECTOR_H
 #define KALAHARI_EDITOR_TAG_DETECTOR_H
 
-#include <QObject>
-#include <QString>
-#include <QList>
 #include <QColor>
+#include <QList>
+#include <QObject>
 #include <QRegularExpression>
+#include <QString>
 
 // Forward declarations
 namespace kalahari::editor {

@@ -7,7 +7,9 @@
 ///        that it is ready, or why it stopped
 
 #include "kalahari/gui/dialogs/grammar_setup_dialog.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/grammar_components.h"
 #include "kalahari/gui/grammar_setup.h"
 #include "kalahari/gui/issue_colors.h"
@@ -36,7 +38,9 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace kalahari::gui::dialogs {
 

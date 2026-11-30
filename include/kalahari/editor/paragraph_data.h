@@ -11,9 +11,11 @@
 #include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/grammar_error.h>
 #include <kalahari/editor/text_highlight.h>
+
 #include <QString>
 #include <QTextBlock>
 #include <QTextBlockUserData>
+
 #include <vector>
 
 namespace kalahari::editor {

@@ -12,8 +12,8 @@
 #ifndef KALAHARI_GUI_DOCK_COORDINATOR_H
 #define KALAHARI_GUI_DOCK_COORDINATOR_H
 
-#include <QObject>
 #include <QList>
+#include <QObject>
 #include <QPointer>
 
 class QMainWindow;

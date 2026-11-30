@@ -6,21 +6,25 @@
 /// @brief Implementation of IconRegistry - central icon management system
 
 #include "kalahari/core/icon_registry.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/resource_paths.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme.h"
+
+#include <cstddef>
+#include <optional>
 // Note: ThemeManager.h not included here - connection made externally by MainWindow
 // to avoid circular dependencies between kalahari_core.dll and kalahari.exe
+#include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSvgRenderer>
 #include <QPainter>
-#include <QTextStream>
-#include <QDir>
-#include <QCoreApplication>
 #include <QRandomGenerator>
+#include <QSvgRenderer>
 #include <QTemporaryFile>
+#include <QTextStream>
 
 using namespace kalahari::core;
 

@@ -9,11 +9,15 @@
 /// itself; the color of the marks reaches the editors through the theme (ThemeManager follows
 /// its settings).
 
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/word_repetitions.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/repetitions_coordinator.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>

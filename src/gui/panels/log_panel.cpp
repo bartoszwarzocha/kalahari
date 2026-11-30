@@ -6,27 +6,31 @@
 /// @brief Enhanced Log Panel implementation
 
 #include "kalahari/gui/panels/log_panel.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/widgets/tool_button_columns.h"
+
+#include "kalahari/core/art_provider.h"
 #include "kalahari/core/log_panel_sink.h"
 #include "kalahari/core/logger.h"
-#include "kalahari/core/theme_manager.h"
 #include "kalahari/core/settings_manager.h"
-#include "kalahari/core/art_provider.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/widgets/tool_button_columns.h"
 
-#include <QTextEdit>
-#include <QHBoxLayout>
-#include <QClipboard>
 #include <QApplication>
+#include <QClipboard>
 #include <QDesktopServices>
-#include <QUrl>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QScrollBar>
 #include <QShowEvent>
+#include <QTextEdit>
 #include <QTime>
+#include <QUrl>
+
 #include <algorithm>
+#include <cstddef>
+#include <memory>
 
 namespace kalahari::gui {
 

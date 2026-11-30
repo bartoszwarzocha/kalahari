@@ -8,6 +8,7 @@
 
 #include "kalahari/core/link_roles.h"
 
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/settings_manager.h"

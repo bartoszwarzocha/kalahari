@@ -9,6 +9,8 @@
 #include "kalahari/gui/widgets/character_grid.h"
 #include "kalahari/core/art_provider.h"
 
+#include "kalahari/gui/special_characters.h"
+
 #include <QApplication>
 #include <QFontMetrics>
 #include <QPainter>
@@ -18,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 namespace kalahari::gui {
 

@@ -17,9 +17,10 @@
 #ifndef KALAHARI_GUI_PANELS_LOG_PANEL_H
 #define KALAHARI_GUI_PANELS_LOG_PANEL_H
 
-#include <QWidget>
 #include <QColor>
 #include <QTimer>
+#include <QWidget>
+
 #include <deque>
 
 class QTextEdit;

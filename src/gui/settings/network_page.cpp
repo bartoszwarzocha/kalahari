@@ -10,12 +10,21 @@
 /// it (the usual one), at every new material with an address, or never. The program reads
 /// the setting each time a material with an address is added.
 
-#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/material_downloader.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QComboBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QRadioButton>
+#include <QVBoxLayout>
+
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

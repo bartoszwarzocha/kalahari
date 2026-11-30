@@ -8,15 +8,21 @@
 /// Reads KML in a single streaming pass, by the format rules of KmlFormatRegistry.
 
 #include "kalahari/editor/kml_document_model.h"
+
+#include "kalahari/core/logger.h"
+#include "kalahari/editor/annotation.h"
+#include "kalahari/editor/format_run.h"
 #include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/paragraph_format.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/tab_guides.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_fields.h"
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/editor/text_link.h"
-#include "kalahari/editor/tab_guides.h"
-#include "kalahari/core/logger.h"
+#include "kalahari/editor/text_lists.h"
+#include "kalahari/editor/text_tables.h"
 
 #include <QDateTime>
 #include <QTimeZone>
@@ -24,7 +30,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

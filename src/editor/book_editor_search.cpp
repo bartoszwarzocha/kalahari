@@ -5,15 +5,20 @@
 /// @file book_editor_search.cpp
 /// @brief BookEditor: find and replace
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
 #include <kalahari/editor/search_engine.h>
 #include <kalahari/editor/search_forms.h>
 #include <kalahari/editor/text_footnotes.h>
-#include "kalahari/editor/detail/book_editor_internal.h"
+
 #include <QScrollBar>
 #include <QTextBlock>
+
+#include <cstddef>
+#include <memory>
 #include <optional>
 
 namespace kalahari::editor {

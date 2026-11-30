@@ -6,6 +6,7 @@
 /// @brief The reading time of a text as the program shows it
 
 #include "kalahari/gui/utils/reading_time.h"
+
 #include "kalahari/core/text_statistics.h"
 
 #include <QCoreApplication>

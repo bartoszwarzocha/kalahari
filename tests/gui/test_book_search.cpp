@@ -7,19 +7,17 @@
 ///        or not, with the texts of their notes; the matches in the Search panel, going to them,
 ///        their following the changes, and Replace All in Book with its versions and Undo
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_dictionary.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/card_names.h"
-#include "kalahari/core/project_manager.h"
 #include "kalahari/core/chapter_versions.h"
 #include "kalahari/core/name_declension.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/find_replace_bar.h"
 #include "kalahari/editor/search_engine.h"
 #include "kalahari/editor/text_footnotes.h"
@@ -28,6 +26,11 @@
 #include "kalahari/gui/edit_coordinator.h"
 #include "kalahari/gui/panels/search_panel.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFile>
 #include <QJsonDocument>
@@ -43,6 +46,7 @@
 #include <cstdio>
 #include <functional>
 #include <optional>
+#include <vector>
 
 using namespace kalahari;
 using editor::SearchMatch;

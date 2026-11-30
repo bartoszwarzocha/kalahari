@@ -9,8 +9,8 @@
 #ifndef KALAHARI_GUI_DIALOGS_LINK_DIALOG_H
 #define KALAHARI_GUI_DIALOGS_LINK_DIALOG_H
 
-#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 
 #include <QHash>
 #include <QList>

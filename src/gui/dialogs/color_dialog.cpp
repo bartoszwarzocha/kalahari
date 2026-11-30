@@ -6,7 +6,10 @@
 /// @brief The program's own window for choosing a color
 
 #include "kalahari/gui/dialogs/color_dialog.h"
+
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/dialogs/color_palettes.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -34,6 +37,7 @@
 
 #include <array>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <vector>
 

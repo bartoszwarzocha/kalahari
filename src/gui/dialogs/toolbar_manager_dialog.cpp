@@ -8,21 +8,25 @@
 /// OpenSpec #00031: Toolbar System
 
 #include "kalahari/gui/dialogs/toolbar_manager_dialog.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/toolbar_manager.h"
-#include "kalahari/gui/utils/layout_utils.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/gui/utils/access_keys.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QSplitter>
+#include "kalahari/core/art_provider.h"
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/toolbar_manager.h"
+#include "kalahari/gui/utils/access_keys.h"
+#include "kalahari/gui/utils/layout_utils.h"
+
 #include <QGroupBox>
-#include <QLabel>
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeySequence>
+#include <QLabel>
 #include <QRegularExpression>
+#include <QSplitter>
+#include <QVBoxLayout>
+
+#include <optional>
 
 using namespace kalahari::gui::dialogs;
 

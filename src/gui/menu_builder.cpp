@@ -9,16 +9,24 @@
 /// QAction instances. Menu and toolbar now share the same action objects.
 
 #include "kalahari/gui/menu_builder.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/utils/access_keys.h"
+
 #include <QAction>
 #include <QApplication>
 #include <QMenuBar>
+
 #include <algorithm>
+#include <cstddef>
 #include <iterator>
 #include <map>
 #include <sstream>
+#include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 

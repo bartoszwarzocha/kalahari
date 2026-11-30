@@ -10,6 +10,10 @@
 
 #include <zip.h>
 
+#include <filesystem>
+#include <string>
+#include <string_view>
+
 namespace kalahari::core {
 
 std::string pathText(const std::filesystem::path& path) {

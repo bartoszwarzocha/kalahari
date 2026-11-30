@@ -15,10 +15,10 @@
 
 #include "kalahari/gui/command_registry.h"
 
+#include <nlohmann/json.hpp>
+
 #include <QString>
 #include <QStringList>
-
-#include <nlohmann/json.hpp>
 
 #include <optional>
 #include <string>

@@ -6,7 +6,8 @@
 /// @brief The Navigator's commands on the open book project: adding, renaming, moving and
 /// deleting elements, which ProjectManager saves at once, and the files that no element has
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/core/book_project.h>
@@ -14,6 +15,7 @@
 #include <kalahari/core/card_names.h>
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/chapter_document.h>
+#include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/file_trash.h>
 #include <kalahari/core/kind_words.h>
 #include <kalahari/core/name_declension.h>
@@ -22,7 +24,9 @@
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
+#include <kalahari/gui/add_target.h>
 #include <kalahari/gui/dialogs/add_to_book_dialog.h>
 #include <kalahari/gui/dialogs/delete_dialogs.h>
 #include <kalahari/gui/dialogs/file_preview_dialog.h>
@@ -30,6 +34,7 @@
 #include <kalahari/gui/dialogs/new_file_dialog.h>
 #include <kalahari/gui/icon_registrar.h>
 #include <kalahari/gui/material_downloader.h>
+#include <kalahari/gui/material_source.h>
 #include <kalahari/gui/navigator_coordinator.h>
 #include <kalahari/gui/notifications.h>
 #include <kalahari/gui/panels/card_panel.h>
@@ -43,7 +48,8 @@
 #include <kalahari/gui/utils/access_keys.h>
 #include <kalahari/gui/utils/file_location.h>
 
-#include "kalahari_tests/gui/context_menu_reader.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -78,12 +84,12 @@
 #include <QTextBrowser>
 #include <QTextEdit>
 #include <QTimer>
-#include <QtMath>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QTreeWidgetItemIterator>
 #include <QUrl>
+#include <QtMath>
 
 #include <cstdio>
 #include <functional>
@@ -92,7 +98,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 

@@ -6,20 +6,29 @@
 /// @brief Implementation of PythonInterpreter
 
 #include <kalahari/core/python_interpreter.h>
+
 #include <kalahari/core/logger.h>
 #include <kalahari/core/unicode_paths.h>
+
 #include <pybind11/embed.h>
+
 #include <QStandardPaths>
-#include <stdexcept>
+
 #include <chrono>    // For finalization timing diagnostics
-#include <vector>    // For dist-packages paths
-#include <algorithm> // For std::remove (pythonXX.zip path processing)
+#include <cstddef>
+#include <exception>
+#include <filesystem>
+#include <mutex>
+#include <stdexcept>
+#include <string>
 
 #ifdef _WIN32
 #include <windows.h>  // GetModuleFileNameW
 #else
-#include <unistd.h>   // readlink
+#include <algorithm>  // std::remove (pythonXX.zip path processing)
 #include <climits>    // PATH_MAX
+#include <unistd.h>   // readlink
+#include <vector>     // dist-packages paths
 #ifdef __APPLE__
 #include <mach-o/dyld.h>  // _NSGetExecutablePath
 #else

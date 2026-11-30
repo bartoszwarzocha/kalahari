@@ -20,7 +20,6 @@
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/material_source.h"
 
-#include <QWidget>
 #include <QColor>
 #include <QHash>
 #include <QIcon>
@@ -30,6 +29,7 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QWidget>
 
 #include <functional>
 #include <memory>

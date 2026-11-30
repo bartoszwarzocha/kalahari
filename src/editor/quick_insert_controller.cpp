@@ -6,7 +6,9 @@
 /// @brief Quick insert in a BookEditor: the list at the cursor
 
 #include <kalahari/editor/quick_insert_controller.h>
+
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/quick_insert.h>
 #include <kalahari/editor/text_fields.h>
 
@@ -29,6 +31,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdlib>
 #include <utility>
 
 namespace kalahari::editor {

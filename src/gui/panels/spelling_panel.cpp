@@ -7,7 +7,9 @@
 ///        in front, as cards
 
 #include "kalahari/gui/panels/spelling_panel.h"
+
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/text_issue.h"
@@ -36,7 +38,9 @@
 #include <array>
 #include <cstddef>
 #include <iterator>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

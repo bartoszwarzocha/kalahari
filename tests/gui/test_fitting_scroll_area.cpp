@@ -5,10 +5,12 @@
 /// @file test_fitting_scroll_area.cpp
 /// @brief A scroll area as large as its content, which scrolls only on a small screen
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QGuiApplication>

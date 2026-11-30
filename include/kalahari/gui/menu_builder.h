@@ -14,9 +14,11 @@
 #define KALAHARI_GUI_MENU_BUILDER_H
 
 #include "command_registry.h"
-#include <QMenuBar>
-#include <QMenu>
+
 #include <QMainWindow>
+#include <QMenu>
+#include <QMenuBar>
+
 #include <string>
 #include <vector>
 

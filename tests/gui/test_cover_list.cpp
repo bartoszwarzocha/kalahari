@@ -6,10 +6,9 @@
 /// @brief The materials of the cover in the program: their names, the list grouped by kind with
 /// its plan, their states, the kinds hidden in the Navigator, the card and the settings
 
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
-
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/icon_registrar.h"
@@ -19,8 +18,12 @@
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/cover_plan.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -36,13 +39,10 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
-#include <nlohmann/json.hpp>
-
 #include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using core::CoverMaterial;

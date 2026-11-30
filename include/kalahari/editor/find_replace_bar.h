@@ -18,9 +18,9 @@
 
 #include <QKeyCombination>
 #include <QList>
-#include <QWidget>
 #include <QString>
 #include <QStringList>
+#include <QWidget>
 
 #include <functional>
 

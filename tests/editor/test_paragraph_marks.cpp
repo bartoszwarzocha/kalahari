@@ -9,10 +9,12 @@
 ///        text, with their paragraphs as the text is edited, chosen with a click, a menu or
 ///        the context menu of the paragraph
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QContextMenuEvent>

@@ -6,8 +6,10 @@
 /// @brief A new book: the palette of the kinds of a user project, the window of its kinds, and
 /// a new book created without opening while another book is open
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
@@ -16,7 +18,8 @@
 #include <kalahari/gui/dialogs/user_project_dialog.h>
 #include <kalahari/gui/widgets/kind_palette.h>
 
-#include "kalahari_tests/gui/document_window.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCheckBox>
 #include <QCoreApplication>
@@ -38,7 +41,6 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using core::BookPlace;

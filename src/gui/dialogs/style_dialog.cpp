@@ -13,7 +13,9 @@
 #include "kalahari/editor/paragraph_format.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/dialogs/font_dialog.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/paragraph_dialog.h"
+#include "kalahari/gui/style_draft.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
 
@@ -41,9 +43,13 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

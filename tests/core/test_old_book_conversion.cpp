@@ -5,9 +5,13 @@
 /// @file test_old_book_conversion.cpp
 /// @brief Books of the first .klh format, converted to the book project of this version
 
-#include <catch2/catch_test_macros.hpp>
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/old_book_conversion.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDateTime>
 #include <QDir>
@@ -19,6 +23,7 @@
 #include <QTemporaryDir>
 
 #include <functional>
+#include <optional>
 #include <string>
 
 using namespace kalahari::core;

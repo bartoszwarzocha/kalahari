@@ -11,15 +11,18 @@
 /// indent of its level with its number in front of its first line; after an edit the numbers
 /// of the items below follow.
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/view_modes.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QImage>
 #include <QScrollBar>
@@ -28,8 +31,11 @@
 #include <QTextDocument>
 #include <QTextLayout>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
+#include <utility>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

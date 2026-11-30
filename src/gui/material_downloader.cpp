@@ -7,9 +7,9 @@
 
 #include "kalahari/gui/material_downloader.h"
 
-#include "kalahari/gui/material_source.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/material_source.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
@@ -23,6 +23,7 @@
 #include <QTextDocumentFragment>
 
 #include <memory>
+#include <string>
 
 namespace kalahari::gui {
 

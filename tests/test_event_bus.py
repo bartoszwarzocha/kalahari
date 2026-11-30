@@ -6,7 +6,7 @@ Tests cover:
 - Import kalahari_api module
 - Create Event objects
 - Subscribe to events from Python
-- Emit events from Python and C++
+- Publish events from Python and C++
 - Verify callbacks are called
 """
 
@@ -60,7 +60,7 @@ except Exception as e:
     sys.exit(1)
 
 # =============================================================================
-# Test 3: Event Subscription and Emission
+# Test 3: Event Subscription and Publishing
 # =============================================================================
 
 try:
@@ -78,16 +78,16 @@ try:
     bus.subscribe("test:python", on_event)
     print("✅ EventBus.subscribe() works")
 
-    # Emit event synchronously
+    # Publish event synchronously
     evt = kalahari_api.Event("test:python")
-    bus.emit(evt)
+    bus.publish(evt)
 
     assert len(events_received) == 1
     assert events_received[0]['type'] == "test:python"
-    print("✅ EventBus.emit() calls Python callback")
+    print("✅ EventBus.publish() calls Python callback")
 
 except Exception as e:
-    print(f"❌ Event emission/subscription test failed: {e}")
+    print(f"❌ Event publishing/subscription test failed: {e}")
     import traceback
     traceback.print_exc()
     sys.exit(1)
@@ -112,7 +112,7 @@ try:
     print("✅ Multiple subscriptions work")
 
     evt = kalahari_api.Event("multi:event")
-    bus.emit(evt)
+    bus.publish(evt)
 
     assert count1[0] == 1
     assert count2[0] == 1
@@ -123,7 +123,7 @@ try:
     bus.subscribe("multi:unsub", callback2)
     assert bus.unsubscribe(sub_id)
     assert not bus.unsubscribe(sub_id)
-    bus.emit(kalahari_api.Event("multi:unsub"))
+    bus.publish(kalahari_api.Event("multi:unsub"))
     assert count1[0] == 1
     assert count2[0] == 2
     print("✅ unsubscribe() removes only the given callback")
@@ -133,7 +133,7 @@ except Exception as e:
     sys.exit(1)
 
 # =============================================================================
-# Test 5: Async Emission
+# Test 5: Async Publishing
 # =============================================================================
 
 try:
@@ -144,11 +144,11 @@ try:
 
     bus.subscribe("async:test", on_async)
     evt = kalahari_api.Event("async:test")
-    bus.emit_async(evt)
-    print("✅ EventBus.emit_async() works (no exception)")
+    bus.publish_async(evt)
+    print("✅ EventBus.publish_async() works (no exception)")
 
 except Exception as e:
-    print(f"❌ Async emission test failed: {e}")
+    print(f"❌ Async publishing test failed: {e}")
     sys.exit(1)
 
 # =============================================================================

@@ -8,6 +8,7 @@
 ///        were cut from
 
 #include "kalahari/gui/paragraph_marks_coordinator.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/clipping.h"
@@ -28,6 +29,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 namespace kalahari::gui {

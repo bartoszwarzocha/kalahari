@@ -8,22 +8,24 @@
 #ifndef KALAHARI_CORE_PLUGIN_MANAGER_H
 #define KALAHARI_CORE_PLUGIN_MANAGER_H
 
-#include <kalahari/core/plugin_manifest.h>
 #include <kalahari/core/plugin_archive.h>
+#include <kalahari/core/plugin_manifest.h>
 #include <kalahari/core/python_plugin.h>
+
 // Qt's "slots" keyword would break Python's headers when Qt's come first
 #pragma push_macro("slots")
 #undef slots
 #include <pybind11/pybind11.h>
 #pragma pop_macro("slots")
-#include <string>
-#include <vector>
-#include <map>
-#include <mutex>
+
 #include <filesystem>
 #include <functional>
-#include <optional>
+#include <map>
 #include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace py = pybind11;
 

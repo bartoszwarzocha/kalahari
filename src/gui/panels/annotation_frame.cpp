@@ -6,7 +6,11 @@
 /// @brief The frame an annotation's text is written in, at its place in the text
 
 #include "kalahari/gui/panels/annotation_frame.h"
+
+#include "kalahari/editor/annotation.h"
 #include "kalahari/gui/panels/annotation_card.h"
+#include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/writing_frame.h"
 
 #include <QHBoxLayout>
 #include <QLabel>

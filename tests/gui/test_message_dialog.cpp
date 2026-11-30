@@ -5,16 +5,18 @@
 /// @file test_message_dialog.cpp
 /// @brief The program's own messages, questions, typed texts, progress and colors, in place of the system ones
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/gui/dialogs/color_dialog.h"
+#include "kalahari/gui/dialogs/color_palettes.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/progress_dialog.h"
-#include "kalahari/gui/dialogs/color_dialog.h"
-#include "kalahari/core/settings_manager.h"
-
 #include "kalahari_tests/editor/editor_test_utils.h"
 
-#include <QApplication>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAbstractButton>
+#include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
 #include <QGuiApplication>
@@ -22,7 +24,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QSpinBox>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
@@ -32,6 +33,7 @@
 #include <QScrollBar>
 #include <QSet>
 #include <QSlider>
+#include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
 #include <QTranslator>

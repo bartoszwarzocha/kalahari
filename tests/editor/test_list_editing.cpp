@@ -6,15 +6,21 @@
 /// @brief Lists in the editor: Numbering and Bullets, Enter, Backspace, Tab, the indents, the
 ///        numbering of an item, autocorrect and the context menu of an item
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/kalahari_text_document_layout.h>
-#include <kalahari/editor/text_lists.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/auto_correct.h>
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/text_lists.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QKeyEvent>
+
 #include <memory>
+#include <optional>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

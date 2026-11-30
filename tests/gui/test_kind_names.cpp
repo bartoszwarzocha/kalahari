@@ -6,11 +6,14 @@
 /// @brief The names of kinds in the texts of menu commands, and of types and kinds that the
 /// program does not have
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/kind_words.h>
 #include <kalahari/core/package_card.h>
 #include <kalahari/gui/kind_names.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 using namespace kalahari;
 

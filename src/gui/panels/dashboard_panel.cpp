@@ -10,16 +10,11 @@
 /// Redesign: Native Qt widgets (QGridLayout, QLabel, QFrame)
 
 #include "kalahari/gui/panels/dashboard_panel.h"
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/panels/annotation_colors.h"
-#include "kalahari/gui/panels/dashboard_layouts.h"
-#include "kalahari/gui/settings/settings_page.h"
-#include "kalahari/gui/utils/layout_utils.h"
-#include "kalahari/gui/widgets/loading_overlay.h"
-#include "kalahari/gui/widgets/path_label.h"
-#include "kalahari/gui/widgets/wrapping_label.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/package_card.h"
 #include "kalahari/core/project_manager.h"
@@ -27,26 +22,38 @@
 #include "kalahari/core/resource_paths.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/dashboard_layouts.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/layout_utils.h"
+#include "kalahari/gui/widgets/loading_overlay.h"
+#include "kalahari/gui/widgets/path_label.h"
+#include "kalahari/gui/widgets/wrapping_label.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGridLayout>
-#include <QFrame>
-#include <QKeySequence>
-#include <QLabel>
-#include <QFileInfo>
+#include <QApplication>
 #include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
+#include <QFrame>
+#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeySequence>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QResizeEvent>
-#include <QApplication>
 #include <QStyle>
 #include <QTimer>
 #include <QToolButton>
+#include <QVBoxLayout>
+
 #include <algorithm>
+#include <functional>
+#include <optional>
 
 namespace kalahari::gui {
 

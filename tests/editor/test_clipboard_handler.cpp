@@ -6,11 +6,14 @@
 /// @brief Unit tests for ClipboardHandler (OpenSpec #00042 Phase 4.13-4.16)
 /// Phase 11: Updated to test only format conversion utilities
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/clipboard_handler.h>
-#include <QGuiApplication>
-#include <QCoreApplication>
+#include <kalahari/editor/editor_types.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QClipboard>
+#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QMimeData>
 
 using namespace kalahari::editor;

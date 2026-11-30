@@ -5,9 +5,10 @@
 /// @file test_setting_toggle.cpp
 /// @brief Toggles that show an on/off setting
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/utils/setting_toggle.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 

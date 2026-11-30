@@ -6,11 +6,13 @@
 /// @brief Numbered captions, cross-references to them and the list of figures
 
 #include "kalahari/editor/text_captions.h"
+
 #include "kalahari/editor/kml_format_registry.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/text_fields.h"
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/editor/text_tables.h"
 
 #include <QCoreApplication>
@@ -27,7 +29,9 @@
 #include <QXmlStreamReader>
 
 #include <array>
+#include <cstddef>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {

@@ -131,6 +131,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
+
 #include <optional>
 
 namespace kalahari::core {

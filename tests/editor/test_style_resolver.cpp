@@ -10,12 +10,12 @@
 /// ProjectDatabase to validate inheritance, caching and circular-inheritance
 /// protection. Tier A is intentionally independent of Tier B.
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/catch_approx.hpp>
-
-#include <kalahari/editor/style_resolver.h>
-#include <kalahari/core/project_database.h>
 #include <kalahari/core/database_types.h>
+#include <kalahari/core/project_database.h>
+#include <kalahari/editor/style_resolver.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QColor>
 #include <QDir>
@@ -27,6 +27,7 @@
 #include <QVariantMap>
 
 #include <filesystem>
+#include <system_error>
 
 using Catch::Approx;
 using namespace kalahari::editor;

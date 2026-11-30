@@ -13,17 +13,23 @@
 /// - Navigation (next/previous)
 /// - Wrap around
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/search_engine.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+
 #include <QAbstractTextDocumentLayout>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
+
 #include <algorithm>
+#include <cstddef>
 #include <random>
+#include <vector>
 
 using namespace kalahari::editor;
 

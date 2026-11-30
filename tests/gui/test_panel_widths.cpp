@@ -8,8 +8,6 @@
 /// On a small screen (1366x768 at 150%) a side panel that cannot be narrow takes the editor's
 /// room: each of them wraps its rows and texts instead.
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/panels/annotation_colors.h"
@@ -25,6 +23,10 @@
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/height_for_width_scroll_area.h"
 #include "kalahari/gui/widgets/segmented_layout.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -40,11 +42,12 @@
 #include <QTreeWidgetItemIterator>
 #include <QWidget>
 
+#include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

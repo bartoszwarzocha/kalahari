@@ -7,7 +7,9 @@
 ///        of the text, and a search of all of them
 
 #include "kalahari/gui/widgets/quick_character_palette.h"
+
 #include "kalahari/gui/special_character_choices.h"
+#include "kalahari/gui/special_characters.h"
 
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -20,6 +22,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <initializer_list>
 #include <utility>
 
 namespace kalahari::gui {

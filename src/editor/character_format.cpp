@@ -6,9 +6,12 @@
 /// @brief The character formatting of Format > Font and the changes of Format > Change Case
 
 #include <kalahari/editor/character_format.h>
+
 #include <kalahari/editor/kml_format_registry.h>
+
 #include <QBrush>
 #include <QTextBoundaryFinder>
+
 #include <algorithm>
 #include <cmath>
 

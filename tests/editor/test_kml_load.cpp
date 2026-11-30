@@ -9,11 +9,12 @@
 /// edits. The cases come from the tests of the second KML parser (KmlParser), which only
 /// the tests used; they now pin down the reader the application uses.
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
-#include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/text_footnotes.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QDateTime>
 #include <QFont>
 #include <QTextBlock>
@@ -21,6 +22,9 @@
 #include <QTextDocument>
 #include <QTimeZone>
 #include <QVariantMap>
+
+#include <optional>
+#include <vector>
 
 using namespace kalahari::editor;
 

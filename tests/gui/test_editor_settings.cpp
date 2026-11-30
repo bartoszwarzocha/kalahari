@@ -6,13 +6,13 @@
 /// @brief The editors follow the editor settings, wherever they are changed; the Settings
 ///        dialog greys out the editor options the editor does not use yet
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/kalahari_text_document_layout.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
@@ -21,6 +21,12 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/setting_toggle.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAction>
 #include <QActionGroup>
@@ -42,7 +48,6 @@
 #include <map>
 #include <memory>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 

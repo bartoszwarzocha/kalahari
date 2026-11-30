@@ -12,13 +12,15 @@
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_tables.h>
-#include <functional>
-#include <utility>
+
 #include <QAbstractUndoItem>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextTable>
+
+#include <functional>
+#include <utility>
 
 namespace kalahari::editor {
 

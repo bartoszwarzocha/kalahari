@@ -10,8 +10,9 @@
 /// - Validation of SVG syntax
 /// - Edge cases (empty SVG, malformed XML)
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/utils/svg_converter.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 using namespace kalahari::core;
 

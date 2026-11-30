@@ -6,15 +6,22 @@
 /// @brief Names of kinds in the program's sentences: the forms of the packages, the markers of
 /// the sentences and of their translations
 
-#include <catch2/catch_test_macros.hpp>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/kind_words.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QXmlStreamReader>
+
+#include <initializer_list>
 #include <string>
+#include <utility>
 
 using namespace kalahari::core;
 

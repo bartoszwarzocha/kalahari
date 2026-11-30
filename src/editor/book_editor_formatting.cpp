@@ -5,16 +5,28 @@
 /// @file book_editor_formatting.cpp
 /// @brief BookEditor: character formatting, paragraph alignment and fonts
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/logger.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/character_format.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_lists.h>
+
 #include <QTextBoundaryFinder>
+
 #include <algorithm>
-#include <cmath>
 #include <array>
+#include <cmath>
+#include <functional>
+#include <iterator>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {

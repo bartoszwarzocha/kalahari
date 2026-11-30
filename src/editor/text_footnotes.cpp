@@ -6,11 +6,14 @@
 /// @brief Footnotes and endnotes: a number in the text with the text of its note inside it
 
 #include "kalahari/editor/text_footnotes.h"
+
 #include "kalahari/editor/kml_document_model.h"
 #include "kalahari/editor/kml_serializer.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/text_link.h"
 #include "kalahari/editor/text_lists.h"
 
+#include <QChar>
 #include <QFont>
 #include <QRandomGenerator>
 #include <QTextBlock>
@@ -24,7 +27,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

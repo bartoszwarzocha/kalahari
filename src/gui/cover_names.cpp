@@ -8,6 +8,8 @@
 #include "kalahari/gui/cover_names.h"
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/cover_material.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 

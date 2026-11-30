@@ -7,15 +7,15 @@
 ///        typed, in the quotation marks of the text's language, and Ctrl+Z right after a
 ///        change; Tools > Auto-correct as You Type turns all the replacements on and off
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/auto_correct.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/auto_correct_coordinator.h"
 #include "kalahari/gui/auto_correct_replacements.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/edit_coordinator.h"
@@ -24,6 +24,14 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/gui/utils/caps_lock.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -50,9 +58,8 @@
 
 #include <algorithm>
 #include <array>
-#include <nlohmann/json.hpp>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <utility>
 
 using namespace kalahari;
 using namespace kalahari::gui;

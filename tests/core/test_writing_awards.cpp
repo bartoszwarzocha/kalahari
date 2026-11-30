@@ -6,15 +6,17 @@
 /// @brief The badges of writing and the writer's challenges: what each kind counts, the month,
 /// the badges of a book and what the journal keeps
 
-#include <catch2/catch_test_macros.hpp>
-
+#include <kalahari/core/writing_activity.h>
 #include <kalahari/core/writing_awards.h>
 #include <kalahari/core/writing_journal.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QTemporaryDir>
 #include <QTime>
 
 #include <algorithm>
+#include <array>
 
 using namespace kalahari::core;
 

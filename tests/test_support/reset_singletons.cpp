@@ -6,8 +6,8 @@
 /// @brief Implementation of the test-only singleton reset helper (WS4.1).
 
 #include "kalahari_tests/test_support/reset_singletons.h"
-#include "kalahari_tests/test_support/window_parts.h"
 
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/settings_manager.h>

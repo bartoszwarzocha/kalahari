@@ -13,8 +13,9 @@
 
 #include <kalahari/editor/text_captions.h>
 
-#include <QWidget>
 #include <QString>
+#include <QWidget>
+
 #include <atomic>
 #include <functional>
 #include <memory>

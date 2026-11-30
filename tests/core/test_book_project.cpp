@@ -6,10 +6,15 @@
 /// @brief Book project and its .klh file: every field, kinds of other types and of packages
 /// that are not installed, files with problems and the example project
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/page_start.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -17,7 +22,9 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTimeZone>
+
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>

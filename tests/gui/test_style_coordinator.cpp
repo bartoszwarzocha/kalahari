@@ -7,9 +7,7 @@
 ///        style of the type changed and reset, a deleted style whose paragraphs go to its base
 ///        in the open and the saved texts, the undo of the last change, and the commands
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/book_styles.h"
@@ -18,12 +16,17 @@
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/style_coordinator.h"
 #include "kalahari/gui/style_draft.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QStringList>
 
 #include <functional>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <utility>
 
 using namespace kalahari;
 using gui::StyleCoordinator;

@@ -8,12 +8,14 @@
 #ifndef KALAHARI_CORE_THEME_H
 #define KALAHARI_CORE_THEME_H
 
+#include <nlohmann/json.hpp>
+
+#include <QColor>
+#include <QPalette>
+
 #include <map>
 #include <set>
 #include <string>
-#include <QColor>
-#include <QPalette>
-#include <nlohmann/json.hpp>
 
 namespace kalahari::core {
 

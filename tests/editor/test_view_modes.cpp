@@ -5,11 +5,14 @@
 /// @file test_view_modes.cpp
 /// @brief Unit tests for EditorAppearance and the view modes of BookEditor
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/view_modes.h>
-#include <kalahari/editor/book_editor.h>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+
 #include <QApplication>
 #include <QList>
 

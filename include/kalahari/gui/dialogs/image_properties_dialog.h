@@ -14,10 +14,10 @@
 
 #include <QFrame>
 #include <QImage>
+#include <QStringList>
 
 #include <array>
 #include <functional>
-#include <QStringList>
 
 class QAbstractButton;
 class QButtonGroup;

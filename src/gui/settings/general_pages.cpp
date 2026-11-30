@@ -5,16 +5,19 @@
 /// @file general_pages.cpp
 /// @brief Settings pages: General, Appearance > General and Dashboard, Advanced
 
-#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/core/recent_books_manager.h"
+#include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dock_coordinator.h"
 #include "kalahari/gui/document_coordinator.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panel_tabs.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/gui/widgets/central_tabs.h"
-#include "kalahari/core/recent_books_manager.h"
-#include "kalahari/core/theme_manager.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -22,6 +25,8 @@
 #include <QLabel>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+#include <utility>
 
 namespace kalahari::gui {
 

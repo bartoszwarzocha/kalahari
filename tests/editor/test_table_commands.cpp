@@ -7,20 +7,23 @@
 ///        moving rows, the conversions, the properties of a table, the columns' edges, and
 ///        the header and the rows on the pages
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_type_package.h>
+#include <kalahari/editor/block_space.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
-#include <kalahari/editor/block_space.h>
-#include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/table_editing.h>
+#include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_keys.h>
 #include <kalahari/editor/text_sorting.h>
 #include <kalahari/editor/text_tables.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QCoreApplication>
 #include <QKeyEvent>
@@ -30,8 +33,15 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextTable>
+
 #include <cmath>
+#include <cstddef>
+#include <functional>
 #include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

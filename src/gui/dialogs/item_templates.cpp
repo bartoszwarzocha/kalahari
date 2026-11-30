@@ -8,7 +8,11 @@
 /// OpenSpec #00033: Project File System - Phase C
 
 #include "kalahari/gui/dialogs/item_templates.h"
+
 #include <QCoreApplication>
+
+#include <algorithm>
+#include <vector>
 
 using namespace kalahari::gui::dialogs;
 

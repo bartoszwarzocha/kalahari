@@ -7,7 +7,12 @@
 ///        their paragraphs (the continuous views) and at the bottom of the pages (page flow)
 
 #include "kalahari/editor/detail/layout_notes_internal.h"
-
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/format_run.h>
+#include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_tables.h>
 
@@ -22,7 +27,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
 #include <limits>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

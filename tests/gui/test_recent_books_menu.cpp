@@ -5,16 +5,17 @@
 /// @file test_recent_books_menu.cpp
 /// @brief File > Recent Books submenu follows the recent books list
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/recent_books_manager.h>
 #include <kalahari/gui/command.h>
 #include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/recent_books_menu.h>
 
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAction>
 #include <QDir>
 #include <QMenu>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 

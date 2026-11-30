@@ -7,6 +7,7 @@
 
 #include "kalahari/gui/material_source.h"
 
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/material_kinds.h"
 
 #include <QBuffer>

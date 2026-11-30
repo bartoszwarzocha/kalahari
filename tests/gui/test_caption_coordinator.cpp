@@ -8,9 +8,8 @@
 ///        a caption with cross-references goes; one filter for every image of the book, in the
 ///        open texts and the saved ones, with Undo
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_captions.h"
@@ -18,7 +17,12 @@
 #include "kalahari/gui/caption_coordinator.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/caption_dialogs.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/image_filter_coordinator.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFile>
 #include <QStringList>
@@ -27,7 +31,8 @@
 
 #include <algorithm>
 #include <functional>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
+#include <vector>
 
 using namespace kalahari;
 using gui::CaptionCoordinator;

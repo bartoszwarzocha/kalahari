@@ -7,10 +7,6 @@
 ///        export and of the print, and the book as the program has it (the open texts with
 ///        their unsaved changes) for the file or the printer
 
-#include "kalahari/gui/own_fields.h"
-#include "kalahari/gui/book_export_coordinator.h"
-#include "kalahari/gui/plugin_coordinator.h"
-
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/cover_material.h"
@@ -21,12 +17,15 @@
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/volume_materials.h"
+#include "kalahari/editor/annotation.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_pages.h"
 #include "kalahari/editor/book_print.h"
 #include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/gui/book_export_coordinator.h"
 #include "kalahari/gui/book_styles.h"
 #include "kalahari/gui/caption_coordinator.h"
 #include "kalahari/gui/command_registry.h"
@@ -35,8 +34,10 @@
 #include "kalahari/gui/dialogs/export_book_dialog.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/footnote_coordinator.h"
+#include "kalahari/gui/own_fields.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/plugin_coordinator.h"
 #include "kalahari/gui/printer_driver.h"
 #include "kalahari/gui/publishing_set.h"
 #include "kalahari/gui/utils/language_names.h"
@@ -54,6 +55,9 @@
 
 #include <algorithm>
 #include <array>
+#include <exception>
+#include <functional>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <utility>

@@ -9,6 +9,8 @@
 
 #include "kalahari/core/book_dictionary.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/name_declension.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -17,9 +19,10 @@
 #include "kalahari/gui/name_labels.h"
 #include "kalahari/gui/own_fields.h"
 
-#include <QCoreApplication>
-
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
+#include <QCoreApplication>
 
 #include <algorithm>
 #include <functional>

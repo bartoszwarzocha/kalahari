@@ -6,7 +6,9 @@
 /// @brief Implementation of SvgConverter
 
 #include "kalahari/core/utils/svg_converter.h"
+
 #include "kalahari/core/logger.h"
+
 #include <QCoreApplication>
 #include <QDomDocument>
 #include <QRegularExpression>

@@ -6,9 +6,6 @@
 /// @brief The tab Writing Goals and Deadlines: the writer's goals in the settings, the goals of
 /// the book in the book, at once, and the window of a deadline
 
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/project_database.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -24,6 +21,12 @@
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_coordinator.h"
 #include "kalahari/gui/writing_stats_model.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -46,8 +49,6 @@
 #include <QTreeWidget>
 
 #include <functional>
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::WritingGoalsTab;

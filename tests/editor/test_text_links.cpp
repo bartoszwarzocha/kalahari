@@ -6,15 +6,19 @@
 /// @brief Links in the text: KML, Insert > Link, typing next to a link, the context menu,
 ///        Ctrl+click, the clipboard, the look and autocorrect of typed addresses
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/auto_correct.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/character_format.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_source_adapter.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -23,8 +27,10 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QTextBlock>
+
 #include <memory>
 #include <string>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

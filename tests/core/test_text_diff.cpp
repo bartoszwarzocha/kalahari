@@ -5,9 +5,10 @@
 /// @file test_text_diff.cpp
 /// @brief Differences between two texts, paragraph by paragraph and word by word
 
+#include <kalahari/core/text_diff.h>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_tostring.hpp>
-#include <kalahari/core/text_diff.h>
 
 #include <algorithm>
 #include <string>

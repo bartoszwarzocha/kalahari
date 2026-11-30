@@ -6,11 +6,29 @@
 /// @brief The keys of the publishers whose plugins the program loads: Kalahari's own
 
 #include <kalahari/core/trusted_keys.h>
-#include <kalahari/core/logger.h>
 
+#include <kalahari/core/logger.h>
+#include <kalahari/core/settings_manager.h>
+#include <kalahari/core/unicode_paths.h>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <openssl/evp.h>
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace kalahari::core {
 

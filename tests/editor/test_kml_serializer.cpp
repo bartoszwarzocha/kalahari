@@ -9,23 +9,28 @@
 /// Focus on round-trip correctness: load -> serialize -> load should preserve content. Loading
 /// goes through BookEditor::fromKml(), the path a chapter takes when it is opened.
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/kml_serializer.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <QDateTime>
-#include <QTextDocument>
-#include <QTextCursor>
-#include <QTextBlock>
-#include <QTextBlockFormat>
-#include <QFont>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <QBrush>
 #include <QColor>
+#include <QDateTime>
+#include <QFont>
+#include <QTextBlock>
+#include <QTextBlockFormat>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QTimeZone>
 #include <QVariantMap>
+
+#include <cstddef>
 #include <memory>
+#include <optional>
 
 using namespace kalahari::editor;
 

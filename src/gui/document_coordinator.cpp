@@ -8,53 +8,62 @@
 /// OpenSpec #00038 - Phase 7: Extract Document Operations from MainWindow
 
 #include "kalahari/gui/document_coordinator.h"
-#include "kalahari/gui/document_windows.h"
-#include "kalahari/gui/panels/navigator_panel.h"
-#include "kalahari/gui/panels/properties_panel.h"
-#include "kalahari/gui/panels/dashboard_panel.h"
-#include "kalahari/gui/panels/editor_panel.h"
-#include "kalahari/gui/panels/preview_panel.h"
-#include "kalahari/gui/panels/material_list_panel.h"
-#include "kalahari/gui/panels/book_dictionary_panel.h"
-#include "kalahari/gui/panels/material_page.h"
-#include "kalahari/gui/panels/plot_board_panel.h"
-#include "kalahari/gui/navigator_coordinator.h"
-#include "kalahari/gui/utils/tab_focus.h"
-#include "kalahari/gui/widgets/standalone_info_bar.h"
-#include "kalahari/gui/dialogs/new_item_dialog.h"
-#include "kalahari/gui/dialogs/user_project_dialog.h"
+
+#include "kalahari/core/archive_problem.h"
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/chapter_document.h"
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/project_database.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/recent_books_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/standalone_file.h"
+#include "kalahari/core/text_file.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/statistics_collector.h"
+#include "kalahari/editor/style_resolver.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/dialogs/new_item_dialog.h"
 #include "kalahari/gui/dialogs/open_book_dialog.h"
-#include "kalahari/gui/utils/program_folders.h"
+#include "kalahari/gui/dialogs/user_project_dialog.h"
+#include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/navigator_coordinator.h"
+#include "kalahari/gui/panels/book_dictionary_panel.h"
+#include "kalahari/gui/panels/dashboard_panel.h"
+#include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/material_list_panel.h"
+#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/panels/plot_board_panel.h"
+#include "kalahari/gui/panels/preview_panel.h"
+#include "kalahari/gui/panels/properties_panel.h"
 #include "kalahari/gui/read_only_book.h"
-#include "kalahari/core/chapter_document.h"
-#include "kalahari/core/project_manager.h"
-#include "kalahari/core/book_project.h"
-#include "kalahari/core/project_database.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/recent_books_manager.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/standalone_file.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/style_resolver.h"
-#include "kalahari/editor/statistics_collector.h"
-#include <QMainWindow>
-#include <QTabBar>
-#include <QTabWidget>
-#include <QStatusBar>
-#include <QTextEdit>
+#include "kalahari/gui/utils/program_folders.h"
+#include "kalahari/gui/utils/tab_focus.h"
+#include "kalahari/gui/widgets/standalone_info_bar.h"
+
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFile>
-#include <QDir>
+#include <QMainWindow>
+#include <QStatusBar>
+#include <QTabBar>
+#include <QTabWidget>
+#include <QTextEdit>
 #include <QTimer>
+
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
+#include <utility>
 
 Q_DECLARE_METATYPE(kalahari::core::StandaloneFile)
 

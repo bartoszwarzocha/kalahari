@@ -10,8 +10,9 @@
 /// and forces style refresh when sizes change via resourcesChanged() signal.
 
 #include "kalahari/gui/kalahari_style.h"
+
 #include "kalahari/core/art_provider.h"
-#include <algorithm>
+
 #include <QAbstractButton>
 #include <QApplication>
 #include <QPainter>
@@ -19,6 +20,8 @@
 #include <QStyleOption>
 #include <QToolButton>
 #include <QWidget>
+
+#include <algorithm>
 
 namespace kalahari::gui {
 

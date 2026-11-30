@@ -5,13 +5,17 @@
 /// @file book_editor_checking.cpp
 /// @brief BookEditor: spelling and grammar checks, the word read aloud
 
-#include <kalahari/editor/book_editor.h>
 #include <kalahari/core/book_dictionary.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/grammar_check_service.h>
+#include <kalahari/editor/grammar_error.h>
 #include <kalahari/editor/paragraph_data.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_issue.h>
+
 #include <QAction>
 #include <QElapsedTimer>
 #include <QFont>
@@ -26,10 +30,11 @@
 #include <QTextLayout>
 #include <QTextOption>
 #include <QTimer>
+
 #include <algorithm>
-#include <optional>
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <tuple>
 #include <utility>
 #include <vector>

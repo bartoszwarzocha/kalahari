@@ -27,12 +27,12 @@
 #ifndef KALAHARI_CORE_UTILS_ICON_DOWNLOADER_H
 #define KALAHARI_CORE_UTILS_ICON_DOWNLOADER_H
 
-#include <QObject>
+#include <QMap>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QObject>
 #include <QString>
 #include <QStringList>
-#include <QMap>
 
 namespace kalahari::core {
 

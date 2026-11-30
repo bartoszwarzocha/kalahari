@@ -6,8 +6,6 @@
 /// @brief Format > Bullets and Numbering... and Set Numbering Value...: the windows, their
 ///        fields and what the editor gets from them
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_lists.h"
@@ -18,8 +16,13 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
-
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -34,13 +37,10 @@
 #include <QTemporaryDir>
 #include <QTimer>
 
-#include <nlohmann/json.hpp>
-
 #include <cstdio>
 #include <optional>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::editor;

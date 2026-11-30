@@ -6,16 +6,20 @@
 /// @brief The lists of the kinds of materials on their tabs: the columns, the rows, the search,
 /// the filters, the tiles, the keys, and the Navigator that opens them
 
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
-
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/material_kinds.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/material_list.h"
 #include "kalahari/gui/material_list_coordinator.h"
 #include "kalahari/gui/panels/material_list_panel.h"
 #include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -35,7 +39,9 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
-#include "kalahari_tests/test_support/window_parts.h"
+
+#include <algorithm>
+#include <string>
 
 using namespace kalahari;
 using gui::MaterialList;

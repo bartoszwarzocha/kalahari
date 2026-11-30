@@ -6,13 +6,18 @@
 /// @brief Book project as its .klh file saves it
 
 #include <kalahari/core/book_project.h>
+
+#include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/card_data.h>
 #include <kalahari/core/card_field_set.h>
 #include <kalahari/core/clipping.h>
+#include <kalahari/core/cover_material.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/page_start.h>
 #include <kalahari/core/publishing_texts.h>
 #include <kalahari/core/source_description.h>
+
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -24,11 +29,13 @@
 #include <QSaveFile>
 #include <QUrl>
 #include <QUuid>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
 #include <iterator>
+#include <optional>
 #include <tuple>
 #include <type_traits>
 #include <utility>

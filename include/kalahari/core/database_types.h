@@ -14,8 +14,8 @@
 #ifndef KALAHARI_CORE_DATABASE_TYPES_H
 #define KALAHARI_CORE_DATABASE_TYPES_H
 
-#include <QString>
 #include <QDateTime>
+#include <QString>
 #include <QVariantMap>
 
 namespace kalahari::core {

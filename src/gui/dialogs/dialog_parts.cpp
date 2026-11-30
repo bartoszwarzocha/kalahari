@@ -7,6 +7,7 @@
 /// a list with a filter, a note with an icon, and the Copy button
 
 #include "kalahari/gui/dialogs/dialog_parts.h"
+
 #include "kalahari/core/art_provider.h"
 
 #include <QAbstractButton>
@@ -28,6 +29,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
 
 namespace kalahari::gui::dialogs {
 

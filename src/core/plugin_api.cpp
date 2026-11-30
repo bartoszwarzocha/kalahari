@@ -112,10 +112,10 @@ void defineEvents(py::module_& m) {
             "Subscribe to event type with Python callback; returns a subscription id")
         .def("unsubscribe", &EventBus::unsubscribe, py::arg("subscription_id"),
              "Remove the listener with the given subscription id; returns True if it was found")
-        .def("emit", &EventBus::emit, py::arg("event"),
-             "Emit event synchronously to all subscribers")
-        .def("emit_async", &EventBus::emitAsync, py::arg("event"),
-             "Emit event asynchronously (marshalled to GUI thread)")
+        .def("publish", &EventBus::publish, py::arg("event"),
+             "Publish event synchronously to all subscribers")
+        .def("publish_async", &EventBus::publishAsync, py::arg("event"),
+             "Publish event asynchronously (marshalled to GUI thread)")
         .def("has_subscribers", &EventBus::hasSubscribers, py::arg("event_type"),
              "Check if event type has subscribers")
         .def("get_subscriber_count", &EventBus::getSubscriberCount, py::arg("event_type"),

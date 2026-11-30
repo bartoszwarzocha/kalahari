@@ -9,12 +9,13 @@
 /// Contains all command registrations for the application.
 
 #include "kalahari/gui/command_registrar.h"
-#include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/command.h"
-#include "kalahari/gui/utils/access_keys.h"
-#include "kalahari/editor/editor_appearance.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/editor/character_format.h"
+#include "kalahari/editor/editor_appearance.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/utils/access_keys.h"
 
 #include <QCoreApplication>
 

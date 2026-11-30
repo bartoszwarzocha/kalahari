@@ -7,7 +7,9 @@
 /// window still finds it (Save All, the Navigator), closing the window returns its texts or
 /// closes them, the menu of a tab and the Window menu move them
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/document_windows.h>
@@ -15,8 +17,7 @@
 #include <kalahari/gui/widgets/central_tabs.h>
 #include <kalahari/gui/widgets/panel_tab_bar.h>
 
-#include "kalahari_tests/gui/context_menu_reader.h"
-#include "kalahari_tests/gui/document_window.h"
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -32,7 +33,6 @@
 #include <cstdio>
 #include <memory>
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::DetachedWindow;

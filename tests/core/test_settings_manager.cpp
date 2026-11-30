@@ -13,19 +13,27 @@
 /// - Error handling (corrupted JSON)
 /// - Thread-safety (basic check)
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/settings_schema.h>
 #include <kalahari/editor/editor_appearance.h>
+
+#include <catch2/catch_test_macros.hpp>
+
 #include <nlohmann/json.hpp>
+
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QStringList>
 #include <QTimer>
+
 #include <atomic>
+#include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <stdlib.h>  // _dupenv_s (MSVC)
+#include <string>
 #include <thread>
 #include <vector>
 

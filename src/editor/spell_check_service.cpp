@@ -6,6 +6,7 @@
 /// @brief The spelling dictionary every editor checks its text with (Hunspell)
 
 #include <kalahari/editor/spell_check_service.h>
+
 #include <kalahari/core/affix_expander.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/resource_paths.h>
@@ -25,9 +26,11 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <utility>
 #include <vector>
 

@@ -43,12 +43,13 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/text_statistics.h>
 
-#include <QString>
-#include <QJsonObject>
-#include <QJsonArray>
-#include <QDateTime>
 #include <QColor>
+#include <QDateTime>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QList>
+#include <QString>
+
 #include <optional>
 
 namespace kalahari::core {

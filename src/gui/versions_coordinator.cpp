@@ -6,18 +6,23 @@
 /// @brief Save Version and Version History, and what the window of the versions chose
 
 #include "kalahari/gui/versions_coordinator.h"
+
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/chapter_versions.h"
+#include "kalahari/core/kind_words.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/clipboard_handler.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/book_texts.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/version_history_dialog.h"
 #include "kalahari/gui/dialogs/version_name_dialog.h"
+#include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/read_only_book.h"
@@ -29,7 +34,9 @@
 #include <QTextBlock>
 #include <QTextDocument>
 
+#include <functional>
 #include <memory>
+#include <string>
 #include <utility>
 
 namespace kalahari::gui {

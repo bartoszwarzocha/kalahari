@@ -7,9 +7,12 @@
 ///        replacement of auto-correct that gives a character
 
 #include "kalahari/gui/dialogs/character_dialogs.h"
+
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/auto_correct_replacements.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/shortcut_settings.h"
 #include "kalahari/gui/special_characters.h"
@@ -24,7 +27,9 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui::dialogs {
 

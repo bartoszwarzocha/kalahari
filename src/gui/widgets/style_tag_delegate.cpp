@@ -6,7 +6,9 @@
 /// @brief The names of paragraph styles in a list, with a tag after a name
 
 #include "kalahari/gui/widgets/style_tag_delegate.h"
+
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/paragraph_styles.h"
 
 #include <QAbstractItemView>
 #include <QApplication>

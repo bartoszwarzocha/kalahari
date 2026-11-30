@@ -6,27 +6,30 @@
 /// @brief Clipboard operations implementation (OpenSpec #00042 Phase 4.13-4.16)
 
 #include <kalahari/editor/clipboard_handler.h>
+
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/kml_serializer.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_images.h>
-#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
-#include "kalahari/editor/detail/book_editor_internal.h"
+
+#include <QClipboard>
 #include <QColor>
 #include <QDir>
 #include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
 #include <QHash>
-#include <QClipboard>
-#include <QSet>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -38,11 +41,16 @@
 #include <QVariant>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {

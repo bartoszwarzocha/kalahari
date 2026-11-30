@@ -13,13 +13,14 @@
 #ifndef KALAHARI_GUI_COMMAND_H
 #define KALAHARI_GUI_COMMAND_H
 
-#include <QPixmap>
-#include <QIcon>
-#include <QString>
-#include <QKeySequence>
 #include <QAction>
-#include <QStyle>
 #include <QColor>
+#include <QIcon>
+#include <QKeySequence>
+#include <QPixmap>
+#include <QString>
+#include <QStyle>
+
 #include <functional>
 #include <string>
 

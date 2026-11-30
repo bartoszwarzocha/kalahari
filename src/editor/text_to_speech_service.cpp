@@ -6,6 +6,7 @@
 /// @brief Text-to-Speech service implementation (OpenSpec #00042 Phase 6.21-6.24)
 
 #include <kalahari/editor/text_to_speech_service.h>
+
 #include <kalahari/core/logger.h>
 
 // Qt TextToSpeech is optional - check at compile time

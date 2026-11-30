@@ -7,15 +7,20 @@
 
 #include "kalahari/gui/caption_settings.h"
 
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/text_captions.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCoreApplication>
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
-#include <nlohmann/json.hpp>
 
 namespace kalahari::gui {
 

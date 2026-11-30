@@ -5,17 +5,19 @@
 /// @file test_text_images.cpp
 /// @brief Images in the text: KML, the files of a book, the layout, drawing and editing
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_serializer.h>
-#include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/text_images.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/view_modes.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QBuffer>
@@ -33,8 +35,11 @@
 #include <QTextLayout>
 #include <QUrl>
 #include <QXmlStreamReader>
+
 #include <cmath>
 #include <memory>
+#include <optional>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

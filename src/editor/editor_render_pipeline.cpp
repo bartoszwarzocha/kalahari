@@ -6,25 +6,40 @@
 /// @brief Implementation of unified rendering pipeline (OpenSpec #00043 Phase 12.1)
 
 #include <kalahari/editor/editor_render_pipeline.h>
-#include <kalahari/editor/editor_types.h>
-#include <kalahari/editor/kalahari_text_document_layout.h>
-#include <kalahari/editor/viewport_manager.h>
-#include <kalahari/editor/search_engine.h>
-#include <kalahari/editor/text_source_adapter.h>
+
 #include <kalahari/core/logger.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/character_format.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/formatting_marks.h>
+#include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/render_context.h>
+#include <kalahari/editor/search_engine.h>
+#include <kalahari/editor/text_highlight.h>
+#include <kalahari/editor/text_source_adapter.h>
+#include <kalahari/editor/text_tables.h>
+#include <kalahari/editor/view_modes.h>
+#include <kalahari/editor/viewport_manager.h>
+
 #include <QFont>
 #include <QFontMetricsF>
 #include <QPaintDevice>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPixmap>
+#include <QTextBlock>
 #include <QTextLayout>
 #include <QTextLine>
-#include <QTextBlock>
-#include <QPixmap>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <map>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

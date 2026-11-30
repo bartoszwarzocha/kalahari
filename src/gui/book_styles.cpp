@@ -6,7 +6,11 @@
 /// @brief The paragraph styles of the open book
 
 #include "kalahari/gui/book_styles.h"
+
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/kind_names.h"
 
 namespace kalahari::gui {

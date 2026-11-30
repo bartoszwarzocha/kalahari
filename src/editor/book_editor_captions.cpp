@@ -5,14 +5,17 @@
 /// @file book_editor_captions.cpp
 /// @brief BookEditor: numbered captions of images, cross-references and the list of figures
 
-#include <kalahari/editor/book_editor.h>
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_tables.h>
+
 #include <QScopedValueRollback>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -20,7 +23,11 @@
 #include <QTextDocumentFragment>
 #include <QTextTable>
 #include <QTimer>
+
 #include <algorithm>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

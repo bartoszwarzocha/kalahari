@@ -7,15 +7,20 @@
 ///        short turns from the paragraphs in view, kept through the edits that leave their
 ///        words as they were, none under the word being typed
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/benchmarks/test_document_generator.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_keys.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/gui/utils/access_keys.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/benchmarks/test_document_generator.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QContextMenuEvent>
@@ -27,6 +32,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

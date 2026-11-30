@@ -13,6 +13,7 @@
 
 #include <QObject>
 #include <QStringList>
+
 #include <functional>
 
 class QMainWindow;

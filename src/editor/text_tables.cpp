@@ -6,10 +6,11 @@
 /// @brief Tables in the text: a table of the document, its cells made of paragraphs
 
 #include "kalahari/editor/text_tables.h"
-#include "kalahari/editor/block_space.h"
-#include "kalahari/editor/text_captions.h"
+
 #include "kalahari/editor/annotation.h"
+#include "kalahari/editor/block_space.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/text_captions.h"
 
 #include <QStringList>
 #include <QTextBlock>
@@ -20,6 +21,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <iterator>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

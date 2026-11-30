@@ -6,18 +6,21 @@
 /// @brief Image > Image Properties...: the pages of the window, the look they give the image,
 ///        their keys and the one size of the window
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/image_properties_dialog.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
-
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -45,8 +48,10 @@
 #include <QToolButton>
 #include <QTranslator>
 
+#include <functional>
 #include <map>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <optional>
+#include <string>
 
 using namespace kalahari;
 using namespace kalahari::editor;

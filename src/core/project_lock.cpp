@@ -8,16 +8,18 @@
 /// OpenSpec #00041: SQLite Project Database
 
 #include "kalahari/core/project_lock.h"
+
 #include "kalahari/core/logger.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTextStream>
-#include <QCoreApplication>
-#include <QDir>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+// After windows.h: the Windows headers below need its types
 #include <tlhelp32.h>
 #else
 #include <signal.h>

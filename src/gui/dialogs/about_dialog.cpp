@@ -6,13 +6,16 @@
 /// @brief Implementation of AboutDialog
 
 #include "kalahari/gui/dialogs/about_dialog.h"
+
+#include "kalahari/build_info.h"
 #include "kalahari/core/resource_paths.h"
 #include "kalahari/core/theme.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
-#include "kalahari/build_info.h"
 #include "kalahari/version.h"
+
 #include <QClipboard>
 #include <QDate>
 #include <QDateTime>

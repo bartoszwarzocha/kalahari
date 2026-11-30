@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run clang-tidy on the changed lines of a pull request.
 
-Reads a diff made with -U0 on stdin (after drop_comment_only_hunks.py) and runs
+Reads a diff made with -U0 on stdin (after drop_hunks_without_code.py) and runs
 clang-tidy only where the diff can get a finding, reporting only the changed lines
 (-line-filter):
 
@@ -16,7 +16,7 @@ clang-tidy only where the diff can get a finding, reporting only the changed lin
 
 Usage (.github/workflows/ci-linux.yml):
     git diff -U0 origin/main...HEAD -- '*.cpp' '*.h' \\
-        | python3 .github/scripts/drop_comment_only_hunks.py \\
+        | python3 .github/scripts/drop_hunks_without_code.py \\
         | python3 .github/scripts/clang_tidy_changed.py -p build -j 4
 
 A finding counts when it is located in the project's code (src/, include/, tests/), and

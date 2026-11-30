@@ -6,11 +6,11 @@
 /// @brief A read-only text, a chapter of a book open read-only: it is read, selected, copied
 /// and searched, and nothing changes it
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/find_replace_bar.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QClipboard>
@@ -19,9 +19,9 @@
 #include <QMimeData>
 
 #include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
-using namespace kalahari::test;
 
 namespace {
 

@@ -18,12 +18,12 @@
 
 #include <kalahari/core/writing_activity.h>
 
-#include <QHash>
-#include <QObject>
 #include <QDateTime>
+#include <QHash>
 #include <QList>
-#include <QTimer>
+#include <QObject>
 #include <QString>
+#include <QTimer>
 
 // Forward declarations
 namespace kalahari::editor {

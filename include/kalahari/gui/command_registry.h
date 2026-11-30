@@ -34,16 +34,18 @@
 #define KALAHARI_GUI_COMMAND_REGISTRY_H
 
 #include "kalahari/gui/command.h"
-#include <QObject>
+
 #include <QHash>
-#include <QList>
 #include <QKeySequence>
+#include <QList>
+#include <QObject>
+
 #include <map>
+#include <mutex>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include <string>
-#include <mutex>
 
 class QAction;
 

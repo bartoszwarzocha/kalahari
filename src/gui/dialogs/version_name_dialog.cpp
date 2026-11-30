@@ -6,6 +6,9 @@
 /// @brief The small window of Save Version, and of Change Description of a version
 
 #include "kalahari/gui/dialogs/version_name_dialog.h"
+
+#include "kalahari/core/kind_words.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 
 #include <QLabel>

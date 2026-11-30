@@ -8,11 +8,16 @@
 
 #include "kalahari/gui/chapter_break_coordinator.h"
 
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/document_windows.h"
@@ -30,6 +35,8 @@
 #include <QTextDocument>
 
 #include <algorithm>
+#include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 

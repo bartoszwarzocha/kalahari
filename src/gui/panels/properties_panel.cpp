@@ -9,14 +9,31 @@
 /// OpenSpec #00042 Task 7.4: PropertiesPanel Integration with BookEditor.
 
 #include "kalahari/gui/panels/properties_panel.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/bibliography.h"
+#include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/chapter_versions.h"
 #include "kalahari/core/cover_material.h"
-#include "kalahari/gui/cover_names.h"
-#include "kalahari/gui/widgets/cover_plan.h"
-#include "kalahari/gui/widgets/relations_box.h"
-#include "kalahari/gui/utils/reading_time.h"
+#include "kalahari/core/kind_words.h"
+#include "kalahari/core/link_roles.h"
+#include "kalahari/core/logger.h"
+#include "kalahari/core/package_card.h"
+#include "kalahari/core/page_start.h"
+#include "kalahari/core/project_manager.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/core/text_statistics.h"
+#include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/book_page_numbers.h"
+#include "kalahari/gui/cover_names.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/book_fields_box.h"
 #include "kalahari/gui/panels/card_page.h"
+#include "kalahari/gui/panels/card_parts.h"
 #include "kalahari/gui/panels/clipping_origin_box.h"
 #include "kalahari/gui/panels/cursor_card_box.h"
 #include "kalahari/gui/panels/editor_panel.h"
@@ -24,54 +41,43 @@
 #include "kalahari/gui/panels/paragraph_cards_box.h"
 #include "kalahari/gui/panels/plot_fields_box.h"
 #include "kalahari/gui/panels/series_page.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/section_words.h"
 #include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/reading_time.h"
 #include "kalahari/gui/version_texts.h"
+#include "kalahari/gui/widgets/cover_plan.h"
 #include "kalahari/gui/widgets/flow_layout.h"
-#include "kalahari/gui/panels/card_parts.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari/gui/widgets/relations_box.h"
 #include "kalahari/gui/widgets/sections_field.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/bibliography.h"
-#include "kalahari/core/link_roles.h"
-#include "kalahari/core/logger.h"
-#include "kalahari/core/package_card.h"
-#include "kalahari/core/page_start.h"
-#include "kalahari/core/project_manager.h"
-#include "kalahari/core/project_database.h"
-#include "kalahari/core/database_types.h"
-#include "kalahari/core/settings_manager.h"
-#include "kalahari/core/text_statistics.h"
-#include "kalahari/core/theme_manager.h"
-#include <QLabel>
-#include <QLineEdit>
+
 #include <QCheckBox>
-#include <QPushButton>
 #include <QComboBox>
-#include <QSignalBlocker>
-#include <QTextEdit>
-#include <QStackedWidget>
-#include <QTimer>
-#include <QLocale>
-#include <QVBoxLayout>
+#include <QDateTime>
+#include <QEvent>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include <QScrollArea>
-#include <QEvent>
-#include <QToolButton>
-#include <QDateTime>
+#include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSignalBlocker>
+#include <QStackedWidget>
+#include <QStyle>
+#include <QStyleOptionGroupBox>
+#include <QTextEdit>
+#include <QTimer>
 #include <QToolButton>
-
-#include <optional>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <initializer_list>
+#include <optional>
+#include <string>
 
 namespace kalahari::gui {
 

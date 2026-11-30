@@ -6,10 +6,13 @@
 /// @brief Move: a new place in the book for an element, with the elements inside it
 
 #include "kalahari/gui/dialogs/move_element_dialog.h"
+
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/section_words.h"

@@ -8,16 +8,16 @@
 /// OpenSpec #00041: SQLite Project Database
 
 #include "kalahari/core/backup_manager.h"
+
 #include "kalahari/core/logger.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
-#include <algorithm>
 
 namespace kalahari::core {
 

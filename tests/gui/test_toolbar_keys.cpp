@@ -6,9 +6,6 @@
 /// @brief After a command given in a toolbar the keys go back where they were (ToolbarKeys);
 ///        the font and the size typed in its fields go on the text at Enter
 
-#include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
@@ -16,6 +13,12 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/toolbar_keys.h"
 #include "kalahari/gui/toolbar_manager.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -34,7 +37,6 @@
 #include <QWindow>
 
 #include <algorithm>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

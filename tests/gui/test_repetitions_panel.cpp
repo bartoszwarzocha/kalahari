@@ -7,20 +7,28 @@
 ///        the texts: the words counted, marked and framed in the text, gone to from the panel,
 ///        skipped; Next Repetition; the whole book; Settings > Editor > Repetitions
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/chapter_document.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_highlight.h"
+#include "kalahari/editor/word_repetitions.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/repetitions_panel.h"
 #include "kalahari/gui/repetitions_coordinator.h"
 #include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -41,16 +49,13 @@
 #include <QToolButton>
 #include <QTreeWidget>
 
-#include <nlohmann/json.hpp>
-
-#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

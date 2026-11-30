@@ -7,11 +7,13 @@
 ///        ones inserted last, kept in the settings
 
 #include "kalahari/gui/special_character_choices.h"
+
 #include "kalahari/core/settings_manager.h"
 
-#include <QString>
-
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+
+#include <QString>
 
 #include <string>
 

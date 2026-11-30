@@ -6,7 +6,12 @@
 /// @brief SplitEditorPanel implementation (OpenSpec #00042)
 
 #include <kalahari/editor/split_editor_panel.h>
+
 #include <kalahari/core/art_provider.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/view_modes.h>
+
 #include <QDataStream>
 #include <QEvent>
 #include <QFocusEvent>

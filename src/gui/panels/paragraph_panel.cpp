@@ -6,15 +6,17 @@
 /// @brief The Paragraph and Styles panel
 
 #include "kalahari/gui/panels/paragraph_panel.h"
+
+#include "kalahari/core/art_provider.h"
+#include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/style_coordinator.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/style_tag_delegate.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/paragraph_styles.h"
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/settings_manager.h"
 
 #include <QAction>
 #include <QButtonGroup>
@@ -32,6 +34,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 
 namespace kalahari::gui {
 

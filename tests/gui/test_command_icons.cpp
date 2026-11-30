@@ -5,9 +5,9 @@
 /// @file test_command_icons.cpp
 /// @brief Every command in a menu has an icon, and every submenu, in the icon colors
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/icon_registry.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/document_windows.h"
@@ -15,6 +15,10 @@
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari/gui/recent_books_menu.h"
 #include "kalahari/gui/toolbar_manager.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QColor>
@@ -26,7 +30,6 @@
 #include <QMenuBar>
 #include <QPair>
 #include <QString>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari::gui;
 

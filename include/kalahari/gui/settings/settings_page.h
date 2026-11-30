@@ -13,12 +13,12 @@
 #ifndef KALAHARI_GUI_SETTINGS_SETTINGS_PAGE_H
 #define KALAHARI_GUI_SETTINGS_SETTINGS_PAGE_H
 
-#include <QString>
+#include <nlohmann/json.hpp>
+
 #include <QColor>
+#include <QString>
 #include <QVariant>
 #include <QWidget>
-
-#include <nlohmann/json.hpp>
 
 #include <deque>
 #include <functional>

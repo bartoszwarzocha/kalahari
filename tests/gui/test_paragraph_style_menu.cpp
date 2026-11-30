@@ -6,8 +6,6 @@
 /// @brief Format > Text Style: the styles every book has, with their keys, and the other
 ///        styles of the text in front after Code, one checked at a time
 
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/paragraph_styles.h"
@@ -16,6 +14,11 @@
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari/gui/paragraph_style_menu.h"
 #include "kalahari/gui/utils/access_keys.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
 #include <QActionGroup>
@@ -25,8 +28,6 @@
 #include <QStringList>
 
 #include <string>
-#include <vector>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using namespace kalahari::gui;

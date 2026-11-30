@@ -6,16 +6,19 @@
 /// @brief A paragraph style as the window of a style changes it: what it sets itself, what it
 ///        takes from its base style, the sentence of what it is, and the entry the book keeps
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/style_draft.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
+#include <catch2/catch_test_macros.hpp>
+
 #include <QList>
 #include <QString>
 #include <QVariantMap>
+
+#include <optional>
 
 using namespace kalahari;
 using gui::StyleDraft;

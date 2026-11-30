@@ -6,8 +6,7 @@
 /// @brief Where a material comes from: what comes to the Navigator from outside the program,
 /// the downloads for a material with a web address, and its card for each source
 
-#include "kalahari_tests/gui/document_window.h"
-
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -15,6 +14,8 @@
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/material_page.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -33,8 +34,9 @@
 #include <QToolButton>
 
 #include <cstdio>
+#include <functional>
 #include <optional>
-#include "kalahari_tests/test_support/window_parts.h"
+#include <string>
 
 using namespace kalahari;
 

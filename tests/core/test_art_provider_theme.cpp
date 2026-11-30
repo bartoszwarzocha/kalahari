@@ -25,13 +25,15 @@
 /// empty map and bailed, so toolbar/menu icons never re-themed regardless of the
 /// ordering fix. The last test pins that CommandRegistry actions keep the map.
 
-#include <catch2/catch_test_macros.hpp>
-
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/theme_manager.h>
 #include <kalahari/gui/command.h>
 #include <kalahari/gui/command_registry.h>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_tostring.hpp>
 
 #include <QAction>
 #include <QColor>
@@ -40,7 +42,6 @@
 #include <QVariantMap>
 
 #include <string>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using kalahari::core::ArtProvider;
 using kalahari::core::IconRegistry;

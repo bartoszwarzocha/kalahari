@@ -6,8 +6,9 @@
 /// @brief One program for the writer: a later start hands its request to the program that
 /// runs
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/gui/program_instance.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QDir>

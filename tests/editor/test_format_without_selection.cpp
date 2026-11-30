@@ -10,10 +10,13 @@
 /// strikethrough, the font and its size go on the whole word. Elsewhere they go on the text
 /// typed next at the cursor, until the cursor moves.
 
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
+
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
-#include <kalahari/editor/book_editor.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
 
 #include <QCoreApplication>
 #include <QFont>
@@ -23,6 +26,7 @@
 #include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextFragment>
+
 #include <memory>
 #include <optional>
 

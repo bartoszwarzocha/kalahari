@@ -9,6 +9,8 @@
 
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/paragraph_format.h"
+#include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/special_character_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
@@ -36,6 +38,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <functional>
+#include <optional>
 #include <utility>
 
 namespace kalahari::gui::dialogs {

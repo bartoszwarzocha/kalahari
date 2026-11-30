@@ -7,6 +7,9 @@
 
 #include "kalahari/gui/dialogs/deadline_dialog.h"
 
+#include "kalahari/core/writing_goals.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+
 #include <QComboBox>
 #include <QDateEdit>
 #include <QLineEdit>

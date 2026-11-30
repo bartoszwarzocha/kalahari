@@ -7,23 +7,24 @@
 ///
 /// Tests cover:
 /// - Singleton pattern
-/// - Event subscription and emission (sync)
+/// - Event subscription and publishing (sync)
 /// - Event queuing (async)
 /// - Thread-safety
 /// - Exception handling in callbacks
 /// - Subscriber counting
 
-// Disable Qt keywords (emit, signals, slots) to avoid conflicts with EventBus::emit()
-#ifndef QT_NO_KEYWORDS
-#define QT_NO_KEYWORDS
-#endif
+#include <kalahari/core/event_bus.h>
 
 #include <catch2/catch_test_macros.hpp>
-#include <kalahari/core/event_bus.h>
+
 #include <QCoreApplication>
-#include <thread>
-#include <chrono>
+
 #include <atomic>
+#include <chrono>
+#include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <thread>
 #include <vector>
 
 using namespace kalahari::core;
@@ -65,18 +66,18 @@ TEST_CASE("EventBus is a singleton", "[event-bus][singleton]") {
     }
 }
 
-TEST_CASE("Event subscription and synchronous emission", "[event-bus][sync]") {
+TEST_CASE("Event subscription and synchronous publishing", "[event-bus][sync]") {
     auto& bus = EventBus::getInstance();
     bus.clearAll();
 
-    SECTION("Subscribe and emit simple event") {
+    SECTION("Subscribe and publish simple event") {
         EventCounter counter("document:opened");
         bus.subscribe("document:opened", [&counter](const Event& evt) {
             counter.onEvent(evt);
         });
 
         Event evt("document:opened");
-        bus.emit(evt);
+        bus.publish(evt);
 
         REQUIRE(counter.getCount() == 1);
     }
@@ -89,7 +90,7 @@ TEST_CASE("Event subscription and synchronous emission", "[event-bus][sync]") {
         bus.subscribe("test:event", [&counter2](const Event& evt) { counter2.onEvent(evt); });
 
         Event evt("test:event");
-        bus.emit(evt);
+        bus.publish(evt);
 
         REQUIRE(counter1.getCount() == 1);
         REQUIRE(counter2.getCount() == 1);
@@ -105,11 +106,11 @@ TEST_CASE("Event subscription and synchronous emission", "[event-bus][sync]") {
         Event evt_a("type-a");
         Event evt_b("type-b");
 
-        bus.emit(evt_a);
+        bus.publish(evt_a);
         REQUIRE(counter1.getCount() == 1);
         REQUIRE(counter2.getCount() == 0);
 
-        bus.emit(evt_b);
+        bus.publish(evt_b);
         REQUIRE(counter1.getCount() == 1);
         REQUIRE(counter2.getCount() == 1);
     }
@@ -143,13 +144,13 @@ TEST_CASE("Event unsubscription", "[event-bus][unsubscribe]") {
         REQUIRE(id1 != id2);
 
         Event evt("test:event");
-        bus.emit(evt);
+        bus.publish(evt);
         REQUIRE(counter1.getCount() == 1);
         REQUIRE(counter2.getCount() == 1);
 
         REQUIRE(bus.unsubscribe(id1));
 
-        bus.emit(evt);
+        bus.publish(evt);
         REQUIRE(counter1.getCount() == 1); // Removed listener gets nothing new
         REQUIRE(counter2.getCount() == 2); // The other listener still receives events
         REQUIRE(bus.getSubscriberCount("test:event") == 1);
@@ -210,7 +211,7 @@ TEST_CASE("Exception handling in callbacks", "[event-bus][exceptions]") {
         });
 
         Event evt("test:event");
-        REQUIRE_NOTHROW(bus.emit(evt)); // Should not throw despite one callback error
+        REQUIRE_NOTHROW(bus.publish(evt)); // Should not throw despite one callback error
 
         // Other callbacks should still be called
         REQUIRE(counter1.getCount() == 1);
@@ -230,10 +231,10 @@ TEST_CASE("Listeners may use the bus while an event is delivered", "[event-bus][
         // Each of these locks the bus; before the fix this deadlocked
         seenSubscribers = bus.getSubscriberCount("reentrant:outer");
         bus.subscribe("reentrant:outer", [](const Event&) {});
-        bus.emit(Event("reentrant:nested"));
+        bus.publish(Event("reentrant:nested"));
     });
 
-    bus.emit(Event("reentrant:outer"));
+    bus.publish(Event("reentrant:outer"));
 
     REQUIRE(seenSubscribers == 1);
     REQUIRE(nestedCount == 1);
@@ -257,7 +258,7 @@ TEST_CASE("Event data payload", "[event-bus][payload]") {
         });
 
         Event evt("test:event", std::any(42));
-        bus.emit(evt);
+        bus.publish(evt);
 
         // Note: std::any type casting requires runtime type info
         // This test mainly verifies data is carried through
@@ -288,11 +289,11 @@ TEST_CASE("Thread-safety of event bus", "[event-bus][thread-safety]") {
         REQUIRE(bus.getSubscriberCount("concurrent:test") <= NUM_THREADS * SUBSCRIPTIONS_PER_THREAD);
     }
 
-    SECTION("Concurrent emissions are safe") {
+    SECTION("Concurrent publishing is safe") {
         bus.clearAll();
         std::atomic<int> total_received(0);
 
-        bus.subscribe("concurrent:emit", [&total_received](const Event&) {
+        bus.subscribe("concurrent:publish", [&total_received](const Event&) {
             total_received++;
         });
 
@@ -302,9 +303,9 @@ TEST_CASE("Thread-safety of event bus", "[event-bus][thread-safety]") {
         std::vector<std::thread> threads;
         for (int t = 0; t < NUM_THREADS; ++t) {
             threads.emplace_back([&bus]() {
-                Event evt("concurrent:emit");
+                Event evt("concurrent:publish");
                 for (int e = 0; e < EVENTS_PER_THREAD; ++e) {
-                    bus.emit(evt);
+                    bus.publish(evt);
                 }
             });
         }
@@ -335,32 +336,32 @@ TEST_CASE("Clear all subscriptions", "[event-bus][clear]") {
     }
 }
 
-TEST_CASE("Async event emission (queuing)", "[event-bus][async]") {
+TEST_CASE("Async event publishing (queuing)", "[event-bus][async]") {
     auto& bus = EventBus::getInstance();
     bus.clearAll();
 
-    SECTION("Async emit does not throw") {
+    SECTION("Async publish does not throw") {
         Event evt("async:test");
-        REQUIRE_NOTHROW(bus.emitAsync(evt));
+        REQUIRE_NOTHROW(bus.publishAsync(evt));
     }
 
     SECTION("Queued events are delivered by the Qt event loop") {
-        int emitted_count = 0;
+        int published_count = 0;
 
-        bus.subscribe("async:queue", [&emitted_count](const Event&) {
-            emitted_count++;
+        bus.subscribe("async:queue", [&published_count](const Event&) {
+            published_count++;
         });
 
         Event evt("async:queue");
-        bus.emitAsync(evt);
-        bus.emitAsync(evt);
-        bus.emitAsync(evt);
+        bus.publishAsync(evt);
+        bus.publishAsync(evt);
+        bus.publishAsync(evt);
 
         // Delivery is queued on the GUI thread, not immediate
-        REQUIRE(emitted_count == 0);
+        REQUIRE(published_count == 0);
 
         QCoreApplication::processEvents();
-        REQUIRE(emitted_count == 3);
+        REQUIRE(published_count == 3);
     }
 
     // Drain events still queued (e.g. by the first section) so they cannot reach

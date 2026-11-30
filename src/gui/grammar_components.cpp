@@ -8,6 +8,8 @@
 
 #include "kalahari/gui/grammar_components.h"
 
+#include <zip.h>
+
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -21,8 +23,6 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QUrlQuery>
-
-#include <zip.h>
 
 namespace kalahari::gui {
 

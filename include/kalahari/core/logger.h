@@ -19,10 +19,11 @@
 #ifndef KALAHARI_CORE_LOGGER_H
 #define KALAHARI_CORE_LOGGER_H
 
-#include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/ringbuffer_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
+#include <spdlog/spdlog.h>
+
 #include <memory>
 #include <string>
 

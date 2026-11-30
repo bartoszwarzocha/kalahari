@@ -7,8 +7,11 @@
 
 #include "kalahari/gui/panels/annotation_entry.h"
 
+#include "kalahari/editor/annotation.h"
+
 #include <algorithm>
 #include <tuple>
+#include <vector>
 
 namespace kalahari::gui {
 

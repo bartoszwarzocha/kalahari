@@ -5,16 +5,18 @@
 /// @file test_navigator_panel.cpp
 /// @brief The Navigator's tree of a book project and the places elements are dragged to
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/gui/panels/navigator_panel.h>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
+#include <kalahari/gui/panels/navigator_panel.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 
 #include <optional>
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using Spot = gui::NavigatorPanel::DropSpot;

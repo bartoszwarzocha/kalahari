@@ -11,11 +11,13 @@
 /// - BackupManager: backup creation, rotation, restore
 /// - ProjectDatabase: CRUD operations for all tables
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/core/project_database.h>
-#include <kalahari/core/database_schema_manager.h>
-#include <kalahari/core/project_lock.h>
 #include <kalahari/core/backup_manager.h>
+#include <kalahari/core/database_schema_manager.h>
+#include <kalahari/core/database_types.h>
+#include <kalahari/core/project_database.h>
+#include <kalahari/core/project_lock.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDateTime>
 #include <QDir>
@@ -28,8 +30,7 @@
 #include <QUuid>
 
 #include <filesystem>
-#include <thread>
-#include <chrono>
+#include <system_error>
 
 using namespace kalahari::core;
 namespace fs = std::filesystem;

@@ -7,8 +7,12 @@
 
 #include <kalahari/core/settings_schema.h>
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <algorithm>
+#include <map>
 #include <set>
+#include <string>
 
 namespace kalahari::core::settings_schema {
 
