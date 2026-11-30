@@ -421,7 +421,7 @@ TEST_CASE("Insert toolbar: Special Character comes to a toolbar customized befor
         without.removeAll(QStringLiteral("insert.specialChar"));
         manager.setToolbarCommands(insert, without);
     }
-    ToolbarManager next(kalahari::test::commands(), &window);
+    const ToolbarManager next(kalahari::test::commands(), &window);
     CHECK_FALSE(next.getToolbarCommands(insert).contains(QStringLiteral("insert.specialChar")));
     CHECK(next.getToolbarCommands(insert).contains(QStringLiteral("insert.clipping")));
 
@@ -433,7 +433,7 @@ TEST_CASE("Insert toolbar: every command of the Insert menu, in its groups",
           "[gui][toolbar]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString insert = QStringLiteral("insert");
     const QString panels = QStringLiteral("view");
@@ -487,7 +487,7 @@ TEST_CASE("Insert toolbar: every command of the Insert menu, in its groups",
         manager.setToolbarCommands(insert, without);
         manager.setToolbarCommands(panels, {QStringLiteral("view.navigator")});
     }
-    ToolbarManager next(kalahari::test::commands(), &window);
+    const ToolbarManager next(kalahari::test::commands(), &window);
     CHECK_FALSE(next.getToolbarCommands(insert).contains(QStringLiteral("insert.pageBreak")));
     CHECK(next.getToolbarCommands(panels) == QStringList{QStringLiteral("view.navigator")});
 
@@ -500,7 +500,7 @@ TEST_CASE("Book toolbar: Plot Board before Book Properties, also on a toolbar sa
     // Test of 22.11: where to open the plot board from
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString book = QStringLiteral("book");
 
@@ -508,7 +508,7 @@ TEST_CASE("Book toolbar: Plot Board before Book Properties, also on a toolbar sa
     {
         settings.set<std::string>("toolbars.configurations", "");
         QMainWindow window;
-        ToolbarManager manager(kalahari::test::commands(), &window);
+        const ToolbarManager manager(kalahari::test::commands(), &window);
         CHECK(manager.getToolbarCommands(book).join(QStringLiteral(" | ")).toStdString() ==
               "book.newChapter | book.newCharacter | book.newLocation | view.plotBoard | "
               "book.properties");
@@ -522,7 +522,7 @@ TEST_CASE("Book toolbar: Plot Board before Book Properties, also on a toolbar sa
     settings.set<int>("toolbars.addedCommands", 10);
     {
         QMainWindow window;
-        ToolbarManager manager(kalahari::test::commands(), &window);
+        const ToolbarManager manager(kalahari::test::commands(), &window);
         CHECK(manager.getToolbarCommands(book).join(QStringLiteral(" | ")).toStdString() ==
               "book.properties | book.newChapter | view.plotBoard");
         CHECK(settings.get<int>("toolbars.addedCommands", 0) == 13);
@@ -536,7 +536,7 @@ TEST_CASE("Statistics toolbar: Writing Schedule comes to a toolbar customized be
           "[gui][toolbar][statistics]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString stats = QStringLiteral("stats");
 

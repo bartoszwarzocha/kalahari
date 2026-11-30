@@ -128,7 +128,7 @@ QString remarkOf(const CoverPlan& plan, const QString& id) {
             return remark != nullptr ? remark->text() : QString();
         }
     }
-    return QString();
+    return {};
 }
 
 /// The place of @p id in the list of the cover, as its column reads
@@ -138,7 +138,7 @@ QString listPlaceOf(const QString& id) {
             return row.texts.value(QString::fromLatin1(MaterialList::COVER_PLACE));
         }
     }
-    return QString();
+    return {};
 }
 
 /// Choose the item of @p box with @p data, as a click does
@@ -186,7 +186,7 @@ QStringList menuKeys() {
 /// The switches of the parts above the plan have keys of their own, none of a menu: a key of
 /// both would only move the focus to the switch
 void checkPartKeys() {
-    CoverPlan plan;
+    const CoverPlan plan;
     const QStringList menus = menuKeys();
     QStringList keys;
     for (const QCheckBox* box : {plan.flapsBox(), plan.jacketBox(), plan.endpapersBox()}) {
@@ -212,7 +212,7 @@ nlohmann::json themeFile(const char* name) {
 TEST_CASE("Cover parts: the flaps and the jacket above the plan, their sheets and places",
           "[gui][cover][coverParts]") {
     gui::registerAllIcons();
-    KeptHidden kept;
+    const KeptHidden kept;
     test::OpenNovel novel(QStringLiteral("Dunes"));
     auto& pm = novel.pm;
     const QString blurb = addCover(QStringLiteral("Description 1"), CoverMaterial::BLURB,
@@ -324,8 +324,8 @@ TEST_CASE("Cover parts: the flaps and the jacket above the plan, their sheets an
 TEST_CASE("Cover parts: the endpapers, their fills on the plan and in the Properties",
           "[gui][cover][coverParts][endpapers]") {
     gui::registerAllIcons();
-    KeptHidden kept;
-    test::OpenNovel novel(QStringLiteral("Dunes"));
+    const KeptHidden kept;
+    const test::OpenNovel novel(QStringLiteral("Dunes"));
     auto& pm = novel.pm;
     QImage image(60, 90, QImage::Format_RGB32);
     image.fill(Qt::darkYellow);
@@ -444,7 +444,7 @@ TEST_CASE("Cover parts: the names of the fills and the places in groups",
 TEST_CASE("Cover parts: the card of a material, its places in groups, the note about the author",
           "[gui][cover][coverParts][card]") {
     gui::registerAllIcons();
-    KeptHidden kept;
+    const KeptHidden kept;
     test::OpenNovel novel(QStringLiteral("Dunes"));
     auto& pm = novel.pm;
     const QString tagline = addCover(QStringLiteral("Tagline 1"), CoverMaterial::TAGLINE,

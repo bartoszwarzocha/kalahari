@@ -523,7 +523,7 @@ TEST_CASE("Writing schedule: the keys choose a text and change its plan",
     const int before = view.xOf(day(11, 17));
     chart.key(Qt::Key_Right);
     CHECK(view.xOf(day(11, 17)) == before - view.dayWidth());
-    const int count = int(chart.edited.size());
+    const int count = static_cast<int>(chart.edited.size());
 
     // Enter opens its plan, Delete removes it
     chart.key(Qt::Key_Return);
@@ -605,7 +605,7 @@ TEST_CASE("Writing schedule: the access keys of the tab are not those of the men
           "[gui][statistics][schedule][keys]")
 {
     Schedule schedule;
-    WritingScheduleTab tab(&schedule.model);
+    const WritingScheduleTab tab(&schedule.model);
     SECTION("in English") { checkTabKeys(tab); }
     SECTION("in Polish, the translation the program ships")
     {
@@ -630,7 +630,7 @@ TEST_CASE("Writing schedule: the scale and the days off are kept for the next ti
     Schedule schedule;
     schedule.openBook();
     {
-        WritingScheduleTab tab(&schedule.model);
+        const WritingScheduleTab tab(&schedule.model);
         CHECK(tab.view()->scale() == ScheduleView::Scale::Weeks);
         CHECK(child<QToolButton>(tab, "scheduleWeeks")->isChecked());
         CHECK(tab.view()->daysOffShown());
@@ -639,7 +639,7 @@ TEST_CASE("Writing schedule: the scale and the days off are kept for the next ti
         child<QCheckBox>(tab, "scheduleDaysOff")->setChecked(false);
         CHECK_FALSE(tab.view()->daysOffShown());
     }
-    WritingScheduleTab again(&schedule.model);
+    const WritingScheduleTab again(&schedule.model);
     CHECK(again.view()->scale() == ScheduleView::Scale::Months);
     CHECK(child<QToolButton>(again, "scheduleMonths")->isChecked());
     CHECK_FALSE(again.view()->daysOffShown());
@@ -654,7 +654,7 @@ TEST_CASE("Writing schedule: the plan of a text in its window", "[gui][statistic
     core::TextPlan none;
     none.elementId = QStringLiteral("ch-3");
     {
-        gui::dialogs::TextPlanDialog dialog(QStringLiteral("Night"), none, 0, rules, NOW.date());
+        const gui::dialogs::TextPlanDialog dialog(QStringLiteral("Night"), none, 0, rules, NOW.date());
         CHECK(dialog.windowTitle() == QStringLiteral("Plan of the Text"));
         CHECK(child<QCheckBox>(dialog, "planWriting")->isChecked());
         CHECK_FALSE(child<QCheckBox>(dialog, "planRevision")->isChecked());
@@ -670,7 +670,7 @@ TEST_CASE("Writing schedule: the plan of a text in its window", "[gui][statistic
     // A text with a plan: its days, revisions, length; the note says what a day needs
     const core::TextPlan well =
         planOf("ch-2", day(11, 16), day(11, 27), day(12, 3), day(12, 4), 3000);
-    gui::dialogs::TextPlanDialog dialog(QStringLiteral("Well"), well, 1240, rules, NOW.date());
+    const gui::dialogs::TextPlanDialog dialog(QStringLiteral("Well"), well, 1240, rules, NOW.date());
     CHECK(dialog.plan() == well);
     const QString note = child<QLabel>(dialog, "planNote")->text();
     CHECK(note.contains(QStringLiteral("Writing: 10 writing days.")));
@@ -699,12 +699,12 @@ TEST_CASE("Writing schedule: Tools > Writing Schedule opens one tab with the tex
           "[gui][statistics][schedule]")
 {
     test::OpenNovel novel(QStringLiteral("Sand"));
-    QStatusBar statusBar;
+    const QStatusBar statusBar;
     QMainWindow window;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     auto* docks = new gui::DockCoordinator(novel.pm, kalahari::test::commands(), &window, &window);
     docks->createDocks();
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     QString opened;
     gui::WritingStatsCoordinator coordinator(
@@ -811,7 +811,7 @@ TEST_CASE("Writing schedule: Plan the Texts lays texts one after another by thei
 
     // The window: to the deadline of the book, the words a day before anything changes
     goals.deadline = friday;
-    SpreadPlanDialog dialog(caravan(), caravanPlan(), goals, rules, monday);
+    const SpreadPlanDialog dialog(caravan(), caravanPlan(), goals, rules, monday);
     CHECK(child<QRadioButton>(dialog, "spreadWithoutPlan")->isChecked());
     CHECK(child<QDateEdit>(dialog, "spreadFrom")->date() == monday);
     CHECK(child<QDateEdit>(dialog, "spreadTo")->date() == friday);
@@ -840,7 +840,7 @@ TEST_CASE("Writing schedule: Plan the Texts lays texts one after another by thei
     core::WritingPlan full = caravanPlan();
     full.set(planOf("ch-3", day(11, 23), day(11, 24)));
     full.set(planOf("ch-5", day(11, 23), day(11, 24)));
-    SpreadPlanDialog without(caravan(), full, core::BookGoals(), rules, monday);
+    const SpreadPlanDialog without(caravan(), full, core::BookGoals(), rules, monday);
     CHECK(child<QDateEdit>(without, "spreadTo")->date() == monday.addDays(27));
     CHECK(without.findChild<QLabel*>(QStringLiteral("spreadNoDeadline")) != nullptr);
     CHECK(child<QRadioButton>(without, "spreadBeingWritten")->isChecked());
@@ -911,13 +911,13 @@ TEST_CASE("Writing schedule: the daily goal from the schedule, in the goals and 
         QHash<QString, core::PlannedText> texts;
         for (const ScheduleRow& row : caravan()) {
             if (row.kind == ScheduleRow::Kind::Text) {
-                texts.insert(row.id, {row.words, row.status == QLatin1String("draft")});
+                texts.insert(row.id, {.words=row.words, .beingWritten=row.status == QLatin1String("draft")});
             }
         }
         return texts;
     });
     schedule.openBook();
-    core::WritingRules rules = schedule.model.rules();
+    const core::WritingRules rules = schedule.model.rules();
     REQUIRE(rules.isWritingDay(NOW.date()));
     const int own = rules.dailyGoalOn(NOW.date());
 
@@ -941,7 +941,7 @@ TEST_CASE("Writing schedule: the daily goal from the schedule, in the goals and 
     CHECK(texts == QStringList{QStringLiteral("ch-2"), QStringLiteral("ch-4")});
 
     // The tab of the goals: the option, what it gives today, one of the two options
-    gui::WritingGoalsTab goalsTab(&schedule.model);
+    const gui::WritingGoalsTab goalsTab(&schedule.model);
     auto* fromPlan = child<QCheckBox>(goalsTab, "dailyGoalFromPlan");
     auto* fromDeadline = child<QCheckBox>(goalsTab, "dailyGoalFromDeadline");
     CHECK(fromPlan->isChecked());

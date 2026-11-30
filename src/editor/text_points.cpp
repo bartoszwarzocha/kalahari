@@ -105,7 +105,7 @@ QHash<QString, QList<PointFragment>> templatePointFragments(const QTextDocument&
                      for (const QString& id : ids) {
                          auto it = open.find(id);
                          if (it == open.end()) {
-                             it = open.insert(id, PointFragment{start, start, 0});
+                             it = open.insert(id, PointFragment{.start=start, .end=start, .characters=0});
                          }
                          it->end = end;
                          it->characters += end - start;
@@ -171,7 +171,7 @@ std::vector<PointPiece> linkPieces(const QTextDocument& document, int from, int 
                      }
                      QTextCharFormat changed = format;
                      setTemplatePoints(changed, ids);
-                     pieces.push_back({start, end, changed});
+                     pieces.push_back({.start=start, .end=end, .format=changed});
                  });
     return pieces;
 }

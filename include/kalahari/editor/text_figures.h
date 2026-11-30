@@ -28,7 +28,7 @@ enum class FigureKind {
 
 /// @brief An image or a table of a text, with its caption
 struct FigureInText {
-    FigureKind kind = FigureKind::Image;
+    FigureKind kind = FigureKind::Image;  ///< An image or a table
     /// Its place among the figures of its kind in its text, from 1: the number Edit > Go To
     /// goes to it by (BookEditor::goToPlace())
     int ordinal = 0;

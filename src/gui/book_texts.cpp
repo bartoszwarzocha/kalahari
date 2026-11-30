@@ -35,9 +35,9 @@ void collectTexts(const core::ProjectManager& projects,
         if (!element.file.isEmpty() && projects.formOf(element) == core::ElementForm::Text) {
             const bool chapter = place == core::BookPlace::Main && mainKind &&
                                  projects.kindOf(element).kind == mainKind.kind;
-            texts.push_back({&element, place, chapter, false});
+            texts.push_back({.element=&element, .place=place, .chapter=chapter, .spread=false});
         } else if (spreads && projects.isSpread(element)) {
-            texts.push_back({&element, place, false, true});
+            texts.push_back({.element=&element, .place=place, .chapter=false, .spread=true});
         }
         collectTexts(projects, element.elements, place, mainKind, spreads, texts);
     }

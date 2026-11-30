@@ -7,6 +7,7 @@
 /// installers give to the program, what the program writes to the registry of Windows and runs
 /// on Linux, and the page Settings > Files > File Associations
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
@@ -49,7 +50,7 @@ QString sourceFile(const QString& path)
 QString registryValue(const std::vector<gui::WindowsRegistryValue>& values, const QString& key,
                       const QString& name = {})
 {
-    const auto found = std::find_if(values.begin(), values.end(), [&](const auto& value) {
+    const auto found = std::ranges::find_if(values, [&](const auto& value) {
         return value.key == key && value.name == name;
     });
     INFO("No value " << name.toStdString() << " of " << key.toStdString());
@@ -69,10 +70,10 @@ public:
     bool later = false;  ///< associate() keeps done for the test to call
     std::function<void(const QString&)> pending;
 
-    FileAssociation current(const gui::KalahariFileType& type) const override
+    [[nodiscard]] FileAssociation current(const gui::KalahariFileType& type) const override
     {
         const auto found = states.find(type.extension);
-        return found == states.end() ? FileAssociation{State::NoProgram, {}} : found->second;
+        return found == states.end() ? FileAssociation{.state=State::NoProgram, .program={}} : found->second;
     }
 
     void associate(std::function<void(const QString&)> done) override
@@ -80,7 +81,7 @@ public:
         ++associations;
         if (problem.isEmpty() && !settingsWindow) {
             for (const auto& type : gui::kalahariFileTypes()) {
-                states[type.extension] = {State::Kalahari, {}};
+                states[type.extension] = {.state=State::Kalahari, .program={}};
             }
         }
         if (later) {
@@ -90,7 +91,7 @@ public:
         }
     }
 
-    bool hasSettingsWindow() const override { return settingsWindow; }
+    [[nodiscard]] bool hasSettingsWindow() const override { return settingsWindow; }
 
     bool openSettingsWindow() override
     {
@@ -291,8 +292,8 @@ TEST_CASE("File associations: the page shows which program opens the files", "[g
 {
     const FakeSystemGuard guard;
     FakeSystem& system = *guard.system;
-    system.states[QStringLiteral("klh")] = {State::Kalahari, {}};
-    system.states[QStringLiteral("kchapter")] = {State::OtherProgram, QStringLiteral("Word")};
+    system.states[QStringLiteral("klh")] = {.state=State::Kalahari, .program={}};
+    system.states[QStringLiteral("kchapter")] = {.state=State::OtherProgram, .program=QStringLiteral("Word")};
 
     gui::FileAssociationsPage page;
     page.show();
@@ -304,8 +305,8 @@ TEST_CASE("File associations: the page shows which program opens the files", "[g
     CHECK_FALSE(page.isChanged());
     CHECK(page.apply().empty());
 
-    system.states[QStringLiteral("klh")] = {State::NoProgram, {}};
-    system.states[QStringLiteral("kchapter")] = {State::Unknown, QStringLiteral("No xdg-mime.")};
+    system.states[QStringLiteral("klh")] = {.state=State::NoProgram, .program={}};
+    system.states[QStringLiteral("kchapter")] = {.state=State::Unknown, .program=QStringLiteral("No xdg-mime.")};
     CHECK_FALSE(page.refresh());
     CHECK(labelText(page, QStringLiteral("fileAssociation_klh"))
               .startsWith(QStringLiteral("No program opens them")));
@@ -318,7 +319,7 @@ TEST_CASE("File associations: the page makes Kalahari the program of the files",
 {
     const FakeSystemGuard guard;
     FakeSystem& system = *guard.system;
-    system.states[QStringLiteral("kchapter")] = {State::OtherProgram, QStringLiteral("Word")};
+    system.states[QStringLiteral("kchapter")] = {.state=State::OtherProgram, .program=QStringLiteral("Word")};
 
     SECTION("The system lets the program do it")
     {
@@ -366,7 +367,7 @@ TEST_CASE("File associations: Windows lets only the writer choose the program",
     const FakeSystemGuard guard;
     FakeSystem& system = *guard.system;
     system.settingsWindow = true;  // the fake leaves the files to another program
-    system.states[QStringLiteral("klh")] = {State::OtherProgram, QStringLiteral("Notepad")};
+    system.states[QStringLiteral("klh")] = {.state=State::OtherProgram, .program=QStringLiteral("Notepad")};
 
     gui::FileAssociationsPage page;
     page.show();
@@ -399,8 +400,8 @@ TEST_CASE("File associations: the page in Polish", "[gui][associations]")
     const FakeSystemGuard guard;
     FakeSystem& system = *guard.system;
     system.settingsWindow = true;
-    system.states[QStringLiteral("klh")] = {State::Kalahari, {}};
-    system.states[QStringLiteral("kchapter")] = {State::OtherProgram, QStringLiteral("Word")};
+    system.states[QStringLiteral("klh")] = {.state=State::Kalahari, .program={}};
+    system.states[QStringLiteral("kchapter")] = {.state=State::OtherProgram, .program=QStringLiteral("Word")};
     {
         gui::FileAssociationsPage page;
         page.show();

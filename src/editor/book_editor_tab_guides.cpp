@@ -31,7 +31,7 @@ std::optional<size_t> nearestGuide(const std::vector<double>& guides, double at)
     if (guides.empty()) {
         return std::nullopt;
     }
-    const auto nearest = std::min_element(guides.cbegin(), guides.cend(),
+    const auto nearest = std::ranges::min_element(guides,
                                           [at](double first, double second) {
                                               return std::abs(first - at) < std::abs(second - at);
                                           });
@@ -72,7 +72,7 @@ bool BookEditor::setTabGuides(const std::vector<double>& guides) {
     QTextCursor step(m_textBuffer.get());
     step.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor=m_cursorPosition, .selection=m_selection}] { m_stepCursor = state; }));
     m_textBuffer->appendUndoItem(new StateUndoItem([this, before] { applyTabGuides(before); },
                                                    [this, after] { applyTabGuides(after); }));
     applyTabGuides(after);
@@ -122,7 +122,7 @@ std::optional<double> BookEditor::cursorMillimetres() const {
 
 TabGuideOutcome BookEditor::toggleTabGuideAtCursor() {
     if (refusesChange()) {
-        return {TabGuideResult::Refused};
+        return {.result=TabGuideResult::Refused};
     }
     ensureDocument();
     std::vector<double> guides = tabGuides();
@@ -134,57 +134,57 @@ TabGuideOutcome BookEditor::toggleTabGuideAtCursor() {
         const double removed = guides[*nearest];
         guides.erase(guides.begin() + static_cast<std::ptrdiff_t>(*nearest));
         setTabGuides(guides);
-        return {TabGuideResult::Removed, removed};
+        return {.result=TabGuideResult::Removed, .at=removed};
     }
 
     // else a new one comes, on the step nearest the cursor, inside the text
     const double place = std::round(at / TAB_GUIDE_STEP_MM) * TAB_GUIDE_STEP_MM;
     const double right = std::min(TAB_GUIDE_MAX_MM, textWidthMillimetres());
     if (place < TAB_GUIDE_STEP_MM || place >= right) {
-        return {TabGuideResult::AtEdge, place};
+        return {.result=TabGuideResult::AtEdge, .at=place};
     }
     if (static_cast<int>(guides.size()) >= MAX_TAB_GUIDES) {
-        return {TabGuideResult::Full, place};
+        return {.result=TabGuideResult::Full, .at=place};
     }
     guides.push_back(place);
     setTabGuides(guides);
     const std::vector<double> kept = tabGuides();
-    if (std::find(kept.cbegin(), kept.cend(), place) == kept.cend()) {
-        return {TabGuideResult::Blocked, place};  // too close to another one (not on a step)
+    if (std::ranges::find(kept, place) == kept.cend()) {
+        return {.result=TabGuideResult::Blocked, .at=place};  // too close to another one (not on a step)
     }
-    return {TabGuideResult::Added, place};
+    return {.result=TabGuideResult::Added, .at=place};
 }
 
 TabGuideOutcome BookEditor::moveTabGuide(int steps) {
     if (refusesChange()) {
-        return {TabGuideResult::Refused};
+        return {.result=TabGuideResult::Refused};
     }
     std::vector<double> guides = tabGuides();
     const std::optional<size_t> chosen = tabGuideToMove(guides);
     if (!chosen || steps == 0) {
-        return {chosen ? TabGuideResult::Blocked : TabGuideResult::NoGuides};
+        return {.result=chosen ? TabGuideResult::Blocked : TabGuideResult::NoGuides};
     }
 
     // Between the guides beside it, inside the text
     const size_t index = *chosen;
     m_movedTabGuideCursor = m_cursorPosition;
     m_movedTabGuide = guides[index];
-    const double moved = guides[index] + steps * TAB_GUIDE_STEP_MM;
+    const double moved = guides[index] + (steps * TAB_GUIDE_STEP_MM);
     const auto [lowest, highest] = roomOf(guides, index, textWidthMillimetres());
     // A step is a whole number of millimetres or a part of one: half of it is room enough
     const double tolerance = TAB_GUIDE_STEP_MM / 2.0;
     if (moved < lowest - tolerance || moved > highest + tolerance) {
-        return {TabGuideResult::Blocked, guides[index]};
+        return {.result=TabGuideResult::Blocked, .at=guides[index]};
     }
     guides[index] = moved;
     setTabGuides(guides);
     m_movedTabGuide = moved;
-    return {TabGuideResult::Moved, moved};
+    return {.result=TabGuideResult::Moved, .at=moved};
 }
 
 std::optional<size_t> BookEditor::tabGuideToMove(const std::vector<double>& guides) const {
     if (m_movedTabGuide && m_movedTabGuideCursor == m_cursorPosition) {
-        if (const auto same = std::find(guides.cbegin(), guides.cend(), *m_movedTabGuide);
+        if (const auto same = std::ranges::find(guides, *m_movedTabGuide);
             same != guides.cend()) {
             return static_cast<size_t>(same - guides.cbegin());
         }
@@ -194,13 +194,13 @@ std::optional<size_t> BookEditor::tabGuideToMove(const std::vector<double>& guid
 
 TabGuideOutcome BookEditor::clearTabGuides() {
     if (refusesChange()) {
-        return {TabGuideResult::Refused};
+        return {.result=TabGuideResult::Refused};
     }
     if (tabGuides().empty()) {
-        return {TabGuideResult::NoGuides};
+        return {.result=TabGuideResult::NoGuides};
     }
     setTabGuides({});
-    return {TabGuideResult::Cleared};
+    return {.result=TabGuideResult::Cleared};
 }
 
 }  // namespace kalahari::editor

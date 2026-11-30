@@ -538,14 +538,14 @@ void BookPages::place() {
         // picture goes across the fold
         if (item.spread()) {
             if (start % 2 == 0) {
-                m_pages.push_back(Page{{}, true});
+                m_pages.push_back(Page{.parts={}, .blank=true});
                 ++start;
             }
             item.firstPage = start;
             item.pages = 2;
-            m_pages.push_back(Page{{{index, 0}}, false});
-            m_pages.push_back(Page{{{index, 1}}, false});
-            m_spreads.push_back(PageSpread{item.source->elementId, item.source->title, start});
+            m_pages.push_back(Page{.parts={{index, 0}}, .blank=false});
+            m_pages.push_back(Page{.parts={{index, 1}}, .blank=false});
+            m_spreads.push_back(PageSpread{.elementId=item.source->elementId, .title=item.source->title, .page=start});
             continue;
         }
 
@@ -624,7 +624,7 @@ void BookPages::collect() {
         const auto [index, number] = m_headingBlocks[i];
         const Item& item = *m_items[index];
         if (item.spread()) {
-            m_headings[i].place = PagePlace{item.firstPage, QPointF()};  // its left page
+            m_headings[i].place = PagePlace{.page=item.firstPage, .point=QPointF()};  // its left page
             continue;
         }
         const QTextBlock block = item.document->findBlockByNumber(number);
@@ -655,7 +655,7 @@ void BookPages::collect() {
             }
             if (item.source->spreadCaption && !item.source->spreadLabel.trimmed().isEmpty()) {
                 captions.emplace(spreadCaptionId(item.source->elementId),
-                                 PagePlace{item.firstPage + 1, QPointF()});
+                                 PagePlace{.page=item.firstPage + 1, .point=QPointF()});
             }
             continue;
         }
@@ -818,7 +818,7 @@ void BookPages::paintMargins(QPainter* painter, int page) const {
     const Item& item = *m_items[shown.parts.back().first];
     // Both pages of a spread are alike: its numbers and running head on both, or on neither
     const bool opening =
-        !item.spread() && std::any_of(shown.parts.cbegin(), shown.parts.cend(),
+        !item.spread() && std::ranges::any_of(shown.parts,
                                       [](const auto& part) { return part.second == 0; });
     // Neither on the pages of a part's title nor on those of a text without a title (the
     // title page, the copyright page, the dedication, the motto)

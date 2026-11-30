@@ -533,7 +533,7 @@ bool CaptionCoordinator::editTableCaption(editor::BookEditor& editor, int positi
     }
     refresh();  // the numbers of the book as they are now
     const core::BookCaptions bookCaptions = captions();
-    QPointer<editor::BookEditor> text(&editor);
+    const QPointer<editor::BookEditor> text(&editor);
     dialogs::InsertCaptionDialog dialog(captionDialogData(editor, position, *current, true),
                                         m_window);
     if (dialog.exec() != QDialog::Accepted || !text) {

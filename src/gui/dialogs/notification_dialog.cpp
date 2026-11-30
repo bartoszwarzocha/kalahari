@@ -33,13 +33,13 @@ void NotificationDialog::addNotification(Kind kind, const QString& title, const 
     if (text.isEmpty()) {
         return;
     }
-    m_entries.append({kind, title, text});
+    m_entries.append({.kind=kind, .title=title, .text=text});
 
     const QString first = m_entries.first().title;
-    const bool oneTitle = std::all_of(m_entries.cbegin(), m_entries.cend(),
+    const bool oneTitle = std::ranges::all_of(m_entries,
                                       [&first](const Entry& entry)
                                       { return entry.title == first; });
-    const bool warning = std::any_of(m_entries.cbegin(), m_entries.cend(), [](const Entry& entry) {
+    const bool warning = std::ranges::any_of(m_entries, [](const Entry& entry) {
         return entry.kind == Kind::Warning;
     });
     QStringList paragraphs;

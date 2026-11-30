@@ -138,7 +138,7 @@ private:
         const QRect frame = option.rect.adjusted(BUBBLE_MARGIN, BUBBLE_MARGIN / 2, -BUBBLE_MARGIN,
                                                  -BUBBLE_MARGIN / 2);
         const int left = frame.left() + BUBBLE_PADDING;
-        const int headingLeft = left + ICON_SIZE + BUBBLE_GAP * 2;
+        const int headingLeft = left + ICON_SIZE + (BUBBLE_GAP * 2);
         const QFont font = option.font;
         QFont bold = font;
         bold.setBold(true);
@@ -153,8 +153,8 @@ private:
         QTextCharFormat titleFormat;
         titleFormat.setFont(bold);
         bubble.heading->setFormats(
-            {{0, static_cast<int>(time.size()), timeFormat},
-             {static_cast<int>(time.size()) + 2, static_cast<int>(title.size()), titleFormat}});
+            {{.start=0, .length=static_cast<int>(time.size()), .format=timeFormat},
+             {.start=static_cast<int>(time.size()) + 2, .length=static_cast<int>(title.size()), .format=titleFormat}});
         double y = frame.top() + BUBBLE_PADDING;
         bubble.iconAt = QPoint(left, static_cast<int>(y));
         bubble.headingAt = QPointF(headingLeft, y);

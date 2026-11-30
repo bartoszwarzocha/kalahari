@@ -3338,7 +3338,7 @@ std::vector<std::shared_ptr<core::IWindowEditorProvider>> NavigatorPanel::window
         }
         std::shared_ptr<core::IWindowEditorProvider> provider =
             core::windowEditorProvider(kind.kind->editor);
-        if (provider && std::find(providers.cbegin(), providers.cend(), provider) ==
+        if (provider && std::ranges::find(providers, provider) ==
                             providers.cend()) {
             providers.push_back(std::move(provider));
         }

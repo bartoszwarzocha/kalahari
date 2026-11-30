@@ -26,6 +26,7 @@ namespace kalahari::gui {
 class SettingsSearch {
 public:
     SettingsSearch() = default;
+    /// @brief The words of @p text, as the writer typed it
     explicit SettingsSearch(const QString& text);
 
     /// @brief No word typed

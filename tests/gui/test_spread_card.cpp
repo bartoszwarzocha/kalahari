@@ -194,7 +194,7 @@ TEST_CASE("Spread card: its settings saved, its picture, its keys and its place 
     }
 
     SECTION("A picture of the Workshop: its quality for print; the keys move it and zoom it") {
-        QTemporaryDir files;
+        const QTemporaryDir files;
         REQUIRE(files.isValid());
         QImage image(600, 200, QImage::Format_RGB32);
         image.fill(Qt::darkGreen);

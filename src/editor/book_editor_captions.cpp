@@ -277,7 +277,7 @@ QString BookEditor::tableCaptionNumberAt(int position, const QString& label) con
 {
     const QTextTable* table = m_textBuffer ? tableAt(*m_textBuffer, position) : nullptr;
     if (table == nullptr) {
-        return QString();
+        return {};
     }
     return captionNumberIn(captionBlockOfTable(*table), table->firstPosition(), label);
 }

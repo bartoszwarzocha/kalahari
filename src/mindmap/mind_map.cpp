@@ -25,7 +25,7 @@ bool MindMapNode::isOwn(bool root) const {
                                             QString::fromLatin1(IDEA_KIND),
                                             QString::fromLatin1(QUESTION_KIND),
                                             QString::fromLatin1(NOTE_KIND)};
-    return std::find(own.cbegin(), own.cend(), kindOrIdea(root)) != own.cend();
+    return std::ranges::find(own, kindOrIdea(root)) != own.cend();
 }
 
 MindMap::MindMap() : m_root(QStringLiteral("n1")) {
@@ -365,7 +365,7 @@ bool MindMap::removeAlone(const QString& id) {
 
 QString MindMap::topOf(const QString& id) const {
     if (node(id) == nullptr) {
-        return QString();
+        return {};
     }
     QString at = id;
     while (!m_parents.value(at).isEmpty()) {
@@ -376,7 +376,7 @@ QString MindMap::topOf(const QString& id) const {
 
 QString MindMap::nodeOfElement(const QString& elementId) const {
     if (elementId.isEmpty()) {
-        return QString();
+        return {};
     }
     for (const QString& id : nodeIds()) {
         const MindMapNode* own = node(id);
@@ -384,17 +384,17 @@ QString MindMap::nodeOfElement(const QString& elementId) const {
             return id;
         }
     }
-    return QString();
+    return {};
 }
 
 const MindMapFrame* MindMap::frame(const QString& id) const {
-    const auto it = std::find_if(m_frames.cbegin(), m_frames.cend(),
+    const auto it = std::ranges::find_if(m_frames,
                                  [&id](const MindMapFrame& frame) { return frame.id == id; });
     return it != m_frames.cend() ? &*it : nullptr;
 }
 
 const MindMapFrame* MindMap::frameOf(const QString& nodeId) const {
-    const auto it = std::find_if(m_frames.cbegin(), m_frames.cend(),
+    const auto it = std::ranges::find_if(m_frames,
                                  [&nodeId](const MindMapFrame& frame) {
                                      return frame.nodes.contains(nodeId);
                                  });
@@ -436,7 +436,7 @@ bool MindMap::setFrame(const MindMapFrame& frame) {
             other.nodes.removeIf([&nodes](const QString& id) { return nodes.contains(id); });
         }
     }
-    const auto it = std::find_if(m_frames.begin(), m_frames.end(),
+    const auto it = std::ranges::find_if(m_frames,
                                  [&own](const MindMapFrame& other) { return other.id == own.id; });
     if (it != m_frames.end()) {
         *it = own;
@@ -482,7 +482,7 @@ QStringList MindMap::attributeNames() const {
 }
 
 bool MindMap::hasNodesWithoutPlace() const {
-    return std::any_of(m_nodes.cbegin(), m_nodes.cend(),
+    return std::ranges::any_of(m_nodes,
                        [](const MindMapNode& own) { return !own.place; });
 }
 

@@ -18,7 +18,8 @@
 /// page and the right one after it, always (a page left empty before it when needed). Above
 /// the text the running head, below it the number of the page.
 
-#pragma once
+#ifndef KALAHARI_EDITOR_BOOK_PAGES_H
+#define KALAHARI_EDITOR_BOOK_PAGES_H
 
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_export.h>
@@ -126,7 +127,7 @@ public:
     const std::vector<PageComment>& comments() const { return m_comments; }
 
     /// @brief The spreads of the book, in reading order
-    const std::vector<PageSpread>& spreads() const { return m_spreads; }
+    [[nodiscard]] const std::vector<PageSpread>& spreads() const { return m_spreads; }
 
     /// @brief The images on the pages and those whose files are missing (left out)
     int images() const { return m_images; }
@@ -192,3 +193,5 @@ private:
 };
 
 }  // namespace kalahari::editor
+
+#endif  // KALAHARI_EDITOR_BOOK_PAGES_H

@@ -37,7 +37,7 @@ struct FootnoteEntry {
     QString textTitle;   ///< The title of its text (or document)
     int textOrder = 0;   ///< Where its text is in the book (the scope Book)
     QString id;          ///< Its id in its text
-    editor::NoteKind kind = editor::NoteKind::Footnote;
+    editor::NoteKind kind = editor::NoteKind::Footnote;  ///< A footnote or an endnote
     QString number;      ///< As its text shows it: "3", "ii"
     QString text;        ///< Its text, plain (editor::notePlainText())
     QString before;      ///< The words of its paragraph before its number (editor::lastWords())
@@ -84,12 +84,14 @@ public:
     static constexpr const char* LINES_SETTING = "editor.footnotes.panelLines";
     /// @brief The words before the number on a card
     static constexpr int BEFORE_WORDS = 6;
-    /// @brief The fewest and the most lines of a note's text on its card
+    /// @brief The fewest lines of a note's text on its card
     static constexpr int MIN_LINES = 1;
+    /// @brief The most lines of a note's text on its card
     static constexpr int MAX_LINES = 6;
 
-    /// @brief The theme colors of the kinds (Settings > Editor > Colors)
+    /// @brief The theme color of the footnotes (Settings > Editor > Colors)
     static constexpr const char* FOOTNOTE_COLOR_KEY = "footnotesPanelFootnote";
+    /// @brief The theme color of the endnotes (Settings > Editor > Colors)
     static constexpr const char* ENDNOTE_COLOR_KEY = "footnotesPanelEndnote";
 
     /// @param commands The commands of its window (Footnote Layout... in the menu)
@@ -112,6 +114,7 @@ public:
 
     /// @brief Whose notes it lists
     [[nodiscard]] FootnoteScope scope() const { return m_scope; }
+    /// @brief List the notes of @p scope
     void setScope(FootnoteScope scope);
 
     /// @brief Whether the whole book can be listed (a book is open)
@@ -128,14 +131,17 @@ public:
     /// @brief Whether its notes are only read (a book open read-only): Convert and Delete do
     ///        nothing then
     void setReadOnly(bool readOnly);
+    /// @brief Whether its notes are only read
     [[nodiscard]] bool isReadOnly() const { return m_readOnly; }
 
     /// @brief The kinds shown
     [[nodiscard]] FootnoteKinds kinds() const { return m_kinds; }
+    /// @brief Show the notes of @p kinds
     void setKinds(FootnoteKinds kinds);
 
     /// @brief The search text
     [[nodiscard]] QString searchText() const;
+    /// @brief Show the notes search text @p text finds
     void setSearchText(const QString& text);
 
     /// @brief Select a note's card, scrolled into view (empty: none)
@@ -163,9 +169,13 @@ public:
 
     /// @brief The list of the cards
     [[nodiscard]] QListView* list() const { return m_list; }
+    /// @brief The field of the search text
     [[nodiscard]] QLineEdit* searchEdit() const { return m_search; }
+    /// @brief What the panel says without notes
     [[nodiscard]] QLabel* emptyLabel() const { return m_empty; }
+    /// @brief The button that shows @p kinds
     [[nodiscard]] QAbstractButton* kindButton(FootnoteKinds kinds) const;
+    /// @brief The button of scope @p scope
     [[nodiscard]] QAbstractButton* scopeButton(FootnoteScope scope) const;
 
 signals:

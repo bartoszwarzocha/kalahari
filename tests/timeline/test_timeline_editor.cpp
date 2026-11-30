@@ -572,8 +572,8 @@ TEST_CASE("Timeline editor: the commands of its bar add, move, delete and undo e
     REQUIRE(kind);
     const QString id = book.addElement(kind, "Czas akcji", kalahari::core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
-    const kalahari::core::WindowEditorContext context{book, kalahari::test::commands(), id, {},
-                                                      {}};
+    const kalahari::core::WindowEditorContext context{.book=book, .commands=kalahari::test::commands(), .elementId=id, .openSettings={},
+                                                      .openElement={}};
     std::unique_ptr<QWidget> tab(provider->createEditor(context, nullptr));
     auto* editor = qobject_cast<TimelineEditor*>(tab.get());
     REQUIRE(editor != nullptr);

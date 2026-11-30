@@ -6,7 +6,8 @@
 /// @brief The beats of long work on the program's own thread (a book being opened), for what
 ///        waits for it to draw itself meanwhile
 
-#pragma once
+#ifndef KALAHARI_CORE_BUSY_PULSE_H
+#define KALAHARI_CORE_BUSY_PULSE_H
 
 namespace kalahari::core {
 
@@ -29,3 +30,5 @@ public:
 };
 
 }  // namespace kalahari::core
+
+#endif  // KALAHARI_CORE_BUSY_PULSE_H

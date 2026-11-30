@@ -135,9 +135,9 @@ void MindMapView::paintBackground(QPainter& painter) const {
         const int columns = placesUpTo(startX, width() + step, step);
         const int rows = placesUpTo(startY, height() + step, step);
         for (int row = 0; row < rows; ++row) {
-            const double y = startY + row * step;
+            const double y = startY + (row * step);
             for (int column = 0; column < columns; ++column) {
-                dots.append(QPointF(startX + column * step, y));
+                dots.append(QPointF(startX + (column * step), y));
             }
         }
         painter.drawPoints(dots.constData(), static_cast<int>(dots.size()));
@@ -151,11 +151,11 @@ void MindMapView::paintBackground(QPainter& painter) const {
         const int columns = placesUpTo(startX, width() + gap, gap);
         const int rows = placesUpTo(startY, height() + gap, gap);
         for (int column = 0; column < columns; ++column) {
-            const double at = std::floor(startX + column * gap) + 0.5;
+            const double at = std::floor(startX + (column * gap)) + 0.5;
             drawn.append(QLineF(at, 0.0, at, height()));
         }
         for (int row = 0; row < rows; ++row) {
-            const double at = std::floor(startY + row * gap) + 0.5;
+            const double at = std::floor(startY + (row * gap)) + 0.5;
             drawn.append(QLineF(0.0, at, width(), at));
         }
         painter.drawLines(drawn);
@@ -343,7 +343,7 @@ void MindMapView::paintRows(QPainter& painter, const NodeBox& box) const {
             painter.setFont(sign);
             double x = inner.left();
             for (const QString& marker : row.markers) {
-                const QRectF circle(x, drawn.rect.center().y() - MARKER / 2.0, MARKER, MARKER);
+                const QRectF circle(x, drawn.rect.center().y() - (MARKER / 2.0), MARKER, MARKER);
                 painter.setPen(Qt::NoPen);
                 painter.setBrush(m_look.markerColor(marker));
                 painter.drawEllipse(circle);
@@ -413,7 +413,7 @@ void MindMapView::paintSockets(QPainter& painter, const NodeBox& box) const {
                          (m_drag == Drag::None && m_hoverSocket &&
                           sameSocket(*m_hoverSocket, socket));
         if (hot) {
-            const double ring = radius + HOT / 2.0 / m_zoom;
+            const double ring = radius + (HOT / 2.0 / m_zoom);
             painter.setPen(screenPen(m_look.selection, HOT));
             painter.setBrush(Qt::NoBrush);
             painter.drawEllipse(socket.centre, ring, ring);

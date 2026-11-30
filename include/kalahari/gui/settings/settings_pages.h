@@ -80,6 +80,7 @@ signals:
 class NotificationsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page with the settings as they are now
     explicit NotificationsPage(QWidget* parent = nullptr);
 
     /// @brief The list of the places
@@ -337,6 +338,7 @@ private:
 class EditorTablesPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page with the settings as they are now
     explicit EditorTablesPage(QWidget* parent = nullptr);
 };
 
@@ -868,6 +870,7 @@ private:
 class FileAssociationsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page of the files the program opens
     explicit FileAssociationsPage(QWidget* parent = nullptr);
 
     /// @brief Show again which program opens each kind of files

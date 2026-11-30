@@ -48,13 +48,14 @@ constexpr const char* LINUX_DESKTOP_ID = "kalahari.desktop";
 
 /// @brief Which program opens a kind of files now
 struct FileAssociation {
+    /// @brief Which program it is
     enum class State {
         Kalahari,      ///< This program
         OtherProgram,  ///< Another program (program: its name)
         NoProgram,     ///< No program: the system asks the writer
         Unknown        ///< The system does not tell (program: why)
     };
-    State state = State::Unknown;
+    State state = State::Unknown;  ///< Which program it is
     QString program;  ///< The name of the other program, or why the state is unknown
 };
 
@@ -116,8 +117,8 @@ struct WindowsRegistryValue {
 
 /// @brief A command and its arguments
 struct SystemCommand {
-    QString program;
-    QStringList arguments;
+    QString program;        ///< The program run
+    QStringList arguments;  ///< Its arguments
 };
 
 /// @brief The menu entry of the program for the writer: @p entry (the text of kalahari.desktop)

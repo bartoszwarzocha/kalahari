@@ -75,6 +75,18 @@ QToolButton* scaleButton(QWidget* parent, const char* name)
 WritingScheduleTab::WritingScheduleTab(WritingStatsModel* model, QWidget* parent)
     : QWidget(parent)
     , m_model(model)
+    , m_title(new QLabel(this))
+    , m_days(scaleButton(this, "scheduleDays"))
+    , m_weeks(scaleButton(this, "scheduleWeeks"))
+    , m_months(scaleButton(this, "scheduleMonths"))
+    , m_today(new QPushButton(this))
+    , m_daysOff(new QCheckBox(this))
+    , m_spread(new QPushButton(this))
+    , m_goals(new QPushButton(this))
+    , m_settings(new QToolButton(this))
+    , m_intro(new QLabel(this))
+    , m_view(new ScheduleView(this))
+    , m_details(new QLabel(this))
 {
     setObjectName(QStringLiteral("writingScheduleTab"));
     auto* layout = new QVBoxLayout(this);
@@ -82,36 +94,27 @@ WritingScheduleTab::WritingScheduleTab(WritingStatsModel* model, QWidget* parent
 
     // The heading and the buttons of the chart
     auto* header = new QHBoxLayout();
-    m_title = new QLabel(this);
     QFont titleFont = m_title->font();
     titleFont.setBold(true);
     titleFont.setPointSizeF(titleFont.pointSizeF() * 1.2);
     m_title->setFont(titleFont);
     header->addWidget(m_title);
     header->addStretch(1);
-    m_days = scaleButton(this, "scheduleDays");
-    m_weeks = scaleButton(this, "scheduleWeeks");
-    m_months = scaleButton(this, "scheduleMonths");
     auto* scales = new QButtonGroup(this);
     scales->setExclusive(true);
     for (QToolButton* button : {m_days, m_weeks, m_months}) {
         scales->addButton(button);
         header->addWidget(button);
     }
-    m_today = new QPushButton(this);
     m_today->setObjectName(QStringLiteral("scheduleToday"));
     header->addWidget(m_today);
-    m_daysOff = new QCheckBox(this);
     m_daysOff->setObjectName(QStringLiteral("scheduleDaysOff"));
     header->addWidget(m_daysOff);
-    m_spread = new QPushButton(this);
     m_spread->setObjectName(QStringLiteral("scheduleSpread"));
     header->addWidget(m_spread);
-    m_goals = new QPushButton(this);
     m_goals->setObjectName(QStringLiteral("scheduleGoals"));
     m_goals->setIcon(core::ArtProvider::getInstance().getIcon(QStringLiteral("tools.writingGoals")));
     header->addWidget(m_goals);
-    m_settings = new QToolButton(this);
     m_settings->setObjectName(QStringLiteral("scheduleSettings"));
     m_settings->setAutoRaise(true);
     m_settings->setFocusPolicy(Qt::StrongFocus);
@@ -120,17 +123,14 @@ WritingScheduleTab::WritingScheduleTab(WritingStatsModel* model, QWidget* parent
     header->addWidget(m_settings);
     layout->addLayout(header);
 
-    m_intro = new QLabel(this);
     m_intro->setObjectName(QStringLiteral("scheduleIntro"));
     m_intro->setWordWrap(true);
     m_intro->setTextFormat(Qt::PlainText);
     m_intro->setForegroundRole(QPalette::PlaceholderText);
     layout->addWidget(m_intro);
 
-    m_view = new ScheduleView(this);
     layout->addWidget(m_view, 1);
 
-    m_details = new QLabel(this);
     m_details->setObjectName(QStringLiteral("scheduleDetails"));
     m_details->setWordWrap(true);
     m_details->setTextFormat(Qt::PlainText);

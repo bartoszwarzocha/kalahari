@@ -73,10 +73,14 @@ public:
     RelationMapDialog(const core::ProjectManager& book, const QStringList& kinds,
                       QWidget* parent = nullptr);
 
+    /// @brief The name of the new map
     [[nodiscard]] QString title() const;
+    /// @brief The cards, the relations and the layout chosen
     [[nodiscard]] RelationMapOptions options() const;
 
+    /// @brief The field of the name
     [[nodiscard]] QLineEdit* nameEdit() const { return m_name; }
+    /// @brief The boxes of the kinds of the cards
     [[nodiscard]] const QList<QCheckBox*>& kindBoxes() const { return m_kinds; }
 
 private:
@@ -108,10 +112,14 @@ class RelationMapOffer : public QFrame {
     Q_OBJECT
 
 public:
+    /// @brief The bar saying @p message
     RelationMapOffer(const QString& message, QWidget* parent);
 
+    /// @brief Create Relation Map
     [[nodiscard]] QPushButton* createButton() const { return m_create; }
+    /// @brief Not Now
     [[nodiscard]] QPushButton* laterButton() const { return m_later; }
+    /// @brief Do Not Ask Again
     [[nodiscard]] QPushButton* neverButton() const { return m_never; }
 
 signals:

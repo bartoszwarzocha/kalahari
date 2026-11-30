@@ -181,6 +181,15 @@ PlanPeriodsDialog::PlanPeriodsDialog(qint64 dayOne, const QList<PlanPeriod>& per
 
     StoryTimeStyle style = look.style;
     style.dates = DateStyle::Words;
+    addDayOne(dayOne, style);
+    addPeriods(periods, style);
+    addPeriodButtons();
+    //: In Polish: Zapisz
+    setAcceptText(tr("Save"));
+    updateNote();
+}
+
+void PlanPeriodsDialog::addDayOne(qint64 dayOne, const StoryTimeStyle& style) {
     m_day = new QLineEdit(StoryTime::day(dayOne).dateText(style), this);
     m_day->setObjectName(QStringLiteral("planDayOne"));
     //: In Polish: np. 14 kwietnia 1931
@@ -190,7 +199,9 @@ PlanPeriodsDialog::PlanPeriodsDialog(qint64 dayOne, const QList<PlanPeriod>& per
     m_note = noteLabel(this);
     contentLayout()->addWidget(m_note);
     connect(m_day, &QLineEdit::textChanged, this, &PlanPeriodsDialog::updateNote);
+}
 
+void PlanPeriodsDialog::addPeriods(const QList<PlanPeriod>& periods, const StoryTimeStyle& style) {
     m_periods = new QTableWidget(0, 2, this);
     m_periods->setObjectName(QStringLiteral("planPeriods"));
     //: The columns of the periods. In Polish: Nazwa / Czas
@@ -205,7 +216,9 @@ PlanPeriodsDialog::PlanPeriodsDialog(qint64 dayOne, const QList<PlanPeriod>& per
         addRow(period.name, period.time.dateText(style));
     }
     connect(m_periods, &QTableWidget::itemChanged, this, &PlanPeriodsDialog::updateNote);
+}
 
+void PlanPeriodsDialog::addPeriodButtons() {
     auto* buttons = new QWidget(this);
     auto* row = new QHBoxLayout(buttons);
     row->setContentsMargins(0, 0, 0, 0);
@@ -231,9 +244,6 @@ PlanPeriodsDialog::PlanPeriodsDialog(qint64 dayOne, const QList<PlanPeriod>& per
     });
     m_periodsNote = noteLabel(this);
     contentLayout()->addWidget(m_periodsNote);
-    //: In Polish: Zapisz
-    setAcceptText(tr("Save"));
-    updateNote();
 }
 
 void PlanPeriodsDialog::addRow(const QString& name, const QString& when) {
@@ -295,7 +305,7 @@ QList<PlanPeriod> PlanPeriodsDialog::periods() const {
             continue;
         }
         if (const std::optional<StoryTime> time = StoryTime::parse(when->text(), m_dayOne)) {
-            periods.append(PlanPeriod{name->text().simplified(), *time});
+            periods.append(PlanPeriod{.name=name->text().simplified(), .time=*time});
         }
     }
     return periods;

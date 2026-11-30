@@ -140,9 +140,9 @@ private:
         if (size <= 0) {
             return {};
         }
-        return QByteArray(std::max(static_cast<qsizetype>(size),
+        return {std::max(static_cast<qsizetype>(size),
                                    static_cast<qsizetype>(sizeof(DEVMODEW))),
-                          '\0');
+                          '\0'};
     }
 
     std::wstring m_name;
@@ -168,12 +168,12 @@ QList<Dialog::PaperSource> sourcesOf(const std::wstring& name) {
     }
     for (size_t i = 0; i < ids.size(); ++i) {
         // A name as long as its room has no end of its own
-        const wchar_t* start = names.data() + i * BIN_NAME_LENGTH;
+        const wchar_t* start = names.data() + (i * BIN_NAME_LENGTH);
         const wchar_t* end = std::find(start, start + BIN_NAME_LENGTH, L'\0');
         const QString shown =
             QString::fromWCharArray(start, static_cast<qsizetype>(end - start)).trimmed();
         if (!shown.isEmpty()) {
-            sources.append(Dialog::PaperSource{static_cast<int>(ids.at(i)), shown});
+            sources.append(Dialog::PaperSource{.id=static_cast<int>(ids.at(i)), .name=shown});
         }
     }
     return sources;
@@ -219,7 +219,7 @@ QPageSize paperOf(const DEVMODEW& mode) {
     if (has(mode, DM_PAPERSIZE) && mode.dmPaperSize > 0) {
         const QPageSize::PageSizeId id = QPageSize::id(static_cast<int>(mode.dmPaperSize));
         if (id != QPageSize::Custom) {
-            return QPageSize(id);
+            return {id};
         }
     }
     // A paper of the driver's own: its size, in tenths of a millimeter

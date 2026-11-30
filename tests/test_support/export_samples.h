@@ -5,7 +5,8 @@
 /// @file export_samples.h
 /// @brief The sample book of the export tests and the helpers that read what they write
 
-#pragma once
+#ifndef KALAHARI_TESTS_TEST_SUPPORT_EXPORT_SAMPLES_H
+#define KALAHARI_TESTS_TEST_SUPPORT_EXPORT_SAMPLES_H
 
 #include <kalahari/editor/book_export.h>
 
@@ -51,3 +52,5 @@ void keepSample(const QString& path, const QString& name = QString());
 int count(const QString& text, const QString& part);
 
 }  // namespace kalahari::test
+
+#endif  // KALAHARI_TESTS_TEST_SUPPORT_EXPORT_SAMPLES_H

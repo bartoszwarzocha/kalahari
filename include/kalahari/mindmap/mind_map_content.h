@@ -80,7 +80,7 @@ struct NodeRow {
 struct NodeContent {
     QString title;     ///< The title of its header
     QString kindName;  ///< "Postać", "Pomysł"
-    NodeColor color = NodeColor::Idea;
+    NodeColor color = NodeColor::Idea;  ///< The color of its header
     QString icon;          ///< The id of the icon of its header
     QList<NodeRow> rows;   ///< In order
     QImage image;          ///< Its picture; null: none
@@ -104,7 +104,7 @@ struct RelationLink {
     QString to;       ///< The node of the other card
     QString fromRow;  ///< The row of its socket at @p from (NodeRows::relationsRow())
     QString toRow;    ///< The row of its socket at @p to
-    SocketKind kind = SocketKind::Relations;
+    SocketKind kind = SocketKind::Relations;  ///< The sockets it joins
     QString label;                 ///< "dziadek – wnuczka"
     core::ShownRelation relation;  ///< As the card of @p from has it (CardRelations::of())
 };
@@ -118,7 +118,7 @@ struct CatalogEntry {
     QString thread;        ///< THREAD_KIND: the id of its thread
     QString title;         ///< "Amara", "Rozdział 2 › Scena 3", "Oś czasu › Wyprawa"
     QString group;         ///< "Postacie", "Teksty", "Sceny", "Wątki"
-    NodeColor color = NodeColor::Element;
+    NodeColor color = NodeColor::Element;  ///< The color of the header of its node
 };
 
 /// @brief What the nodes of a map show of the book of its window

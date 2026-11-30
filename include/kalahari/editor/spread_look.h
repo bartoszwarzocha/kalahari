@@ -13,7 +13,8 @@
 /// edges of paper. With room at the spine (gutter) each half of the picture moves away from
 /// the fold by half of it, so that the strip at the spine shows on both pages.
 
-#pragma once
+#ifndef KALAHARI_EDITOR_SPREAD_LOOK_H
+#define KALAHARI_EDITOR_SPREAD_LOOK_H
 
 #include <kalahari/editor/text_captions.h>
 
@@ -38,7 +39,7 @@ struct SpreadLook {
     bool toEdges = false;   ///< Over both pages to the edges of paper; false: in the margins
     bool fills = false;     ///< It fills its area, its edges cut off; false: the whole picture
     double cropX = 0.0;     ///< Of a picture that fills its area: where it lies, -1 to 1
-    double cropY = 0.0;
+    double cropY = 0.0;     ///< The same up and down
     int zoom = 100;         ///< Of a picture that fills its area, in percent (100-300)
     double gutter = 0.0;    ///< The room at the spine, in millimetres
     QString caption;        ///< The whole caption ("Map 1. The route..."); empty: none
@@ -99,8 +100,8 @@ QString spreadKml(const SpreadLook& look, const QString& alt, const QString& lab
 /// @brief How a page of a spread is drawn
 struct SpreadPaint {
     double dpi = 96.0;     ///< The painter's units: pixels at so many dots per inch
-    QColor paper = Qt::white;
-    QColor text = Qt::black;
+    QColor paper = Qt::white;  ///< The pages
+    QColor text = Qt::black;   ///< The caption and the numbers of the pages
     QFont font;            ///< Of the caption (in italics) and of the page numbers
     QColor fold;           ///< The band of the spine (the card only); invalid: none
     QColor guide;          ///< The frame of the area and the gutter (the card only); invalid:
@@ -122,3 +123,5 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
 inline constexpr double SPREAD_FOLD_MM = 8.0;
 
 }  // namespace kalahari::editor
+
+#endif  // KALAHARI_EDITOR_SPREAD_LOOK_H

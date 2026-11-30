@@ -62,7 +62,7 @@ QString markerSign(const QString& marker) {
 
 MindMapLook MindMapLook::current() {
     MindMapLook look;
-    core::SettingsManager& settings = core::SettingsManager::getInstance();
+    core::SettingsManager const& settings = core::SettingsManager::getInstance();
     look.shape = setting(MindMapSettings::SHAPE, "rounded") == "rectangle" ? NodeShape::Rectangle
                                                                            : NodeShape::Rounded;
     const std::string lines = setting(MindMapSettings::LINES, "curved");
@@ -131,7 +131,7 @@ QColor MindMapLook::paletteColor(const QString& key) const {
 
 QColor MindMapLook::markerColor(const QString& marker) const {
     const std::array<const char*, 5>& ids = markerIds();
-    const auto found = std::find_if(ids.cbegin(), ids.cend(), [&marker](const char* id) {
+    const auto found = std::ranges::find_if(ids, [&marker](const char* id) {
         return marker == QLatin1String(id);
     });
     return found != ids.cend() ? markers.at(static_cast<std::size_t>(found - ids.cbegin()))

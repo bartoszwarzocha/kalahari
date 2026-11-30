@@ -69,6 +69,7 @@ QStringList labelsOf(const json& value) {
 
 EditorImagesPage::EditorImagesPage(QWidget* parent)
     : SettingsPage(parent)
+    , m_spreadLabel(new QComboBox())
 {
     auto& settings = core::SettingsManager::getInstance();
 
@@ -284,15 +285,15 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
         //: Where the picture of a new spread lies. In Polish: Obraz zajmuje:
         tr("The picture takes:"),
         //: In Polish: W marginesach
-        {{tr("Within the margins"), QString::fromLatin1(SpreadData::MARGINS),
+        {{.text=tr("Within the margins"), .value=QString::fromLatin1(SpreadData::MARGINS),
           //: In Polish: Górny, dolny i zewnętrzne marginesy zostają; przez grzbiet obraz biegnie
           //: bez przerwy.
-          tr("The top, bottom and outer margins stay; across the spine the picture goes on "
+          .note=tr("The top, bottom and outer margins stay; across the spine the picture goes on "
              "without a break.")},
          //: In Polish: Do krawędzi papieru
-         {tr("To the edges of the paper"), QString::fromLatin1(SpreadData::EDGE),
+         {.text=tr("To the edges of the paper"), .value=QString::fromLatin1(SpreadData::EDGE),
           //: In Polish: Całe obie strony.
-          tr("Both pages, whole.")}},
+          .note=tr("Both pages, whole.")}},
         std::string());
     area->setObjectName(QStringLiteral("spreadArea"));
     bindChoice(area, SpreadData::AREA_KEY, SpreadData::MARGINS);
@@ -301,13 +302,13 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
         //: How the picture of a new spread fits its area. In Polish: Dopasowanie:
         tr("Fit:"),
         //: In Polish: Cały obraz
-        {{tr("The whole picture"), QString::fromLatin1(SpreadData::WHOLE),
+        {{.text=tr("The whole picture"), .value=QString::fromLatin1(SpreadData::WHOLE),
           //: In Polish: Nic nie ginie, wolne miejsce zostaje białe.
-          tr("Nothing is lost; the room left stays white.")},
+          .note=tr("Nothing is lost; the room left stays white.")},
          //: In Polish: Wypełnij
-         {tr("Fill"), QString::fromLatin1(SpreadData::FILL),
+         {.text=tr("Fill"), .value=QString::fromLatin1(SpreadData::FILL),
           //: In Polish: Obraz wypełnia pole, a brzegi poza nim są przycięte.
-          tr("The picture fills the area, and its edges beyond it are cut off.")}},
+          .note=tr("The picture fills the area, and its edges beyond it are cut off.")}},
         std::string());
     fit->setObjectName(QStringLiteral("spreadFit"));
     bindChoice(fit, SpreadData::FIT_KEY, SpreadData::WHOLE);
@@ -324,7 +325,6 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
                                                        "right page"),
                                            SpreadData::CAPTION_KEY);
     spreadCaption->setObjectName(QStringLiteral("spreadCaption"));
-    m_spreadLabel = new QComboBox();
     m_spreadLabel->setObjectName(QStringLiteral("spreadCaptionLabel"));
     //: The label of the caption of a new spread (for screen readers). In Polish: Etykieta
     //: podpisu nowej rozkładówki

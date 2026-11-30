@@ -56,10 +56,10 @@ constexpr std::array<DefaultColor, 21> DEFAULT_COLORS{{
     {"statsBadgeSilver", "#6F7D88", "#B9C3CC"},
     {"statsBadgeGold", "#B08400", "#E3B341"},
     {"statsBadgePlatinum", "#23879A", "#8FD8E8"},
-    {"statsPlanBar", "", "", 0.28},
-    {"statsPlanRevision", "#9C86CF", "#7D6AA8"},
-    {"statsPlanToday", "#D9480F", "#FF8C42"},
-    {"statsPlanLate", "#C62828", "#EF5350"},
+    {.key="statsPlanBar", .light="", .dark="", .themeShare=0.28},
+    {.key="statsPlanRevision", .light="#9C86CF", .dark="#7D6AA8"},
+    {.key="statsPlanToday", .light="#D9480F", .dark="#FF8C42"},
+    {.key="statsPlanLate", .light="#C62828", .dark="#EF5350"},
 }};
 
 /// @brief The entry of @p key; nullptr for a key not known

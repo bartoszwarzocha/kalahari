@@ -656,9 +656,9 @@ void NavigatorCoordinator::openSpreadCard(const core::ProjectElement& element) {
 core::WindowEditorContext NavigatorCoordinator::windowEditorContext(const QString& editorId,
                                                                     const QString& elementId) {
     return core::WindowEditorContext{
-        m_book, m_commands, elementId,
-        [this, editorId]() { emit windowEditorSettingsRequested(editorId); },
-        [this](const QString& otherId) { onRequestOpenLink(otherId); }};
+        .book=m_book, .commands=m_commands, .elementId=elementId,
+        .openSettings=[this, editorId]() { emit windowEditorSettingsRequested(editorId); },
+        .openElement=[this](const QString& otherId) { onRequestOpenLink(otherId); }};
 }
 
 void NavigatorCoordinator::offerAfterRelation(RelationsBox* box, const QString& cardId,
@@ -1598,7 +1598,7 @@ void NavigatorCoordinator::onRequestNewSpread() {
     const core::KindRef spread =
         pm.bookTypes().findKind(QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
                                 QString::fromLatin1(core::SpreadData::KIND));
-    if (!project || !spread) {
+    if ((project == nullptr) || !spread) {
         core::Logger::getInstance().warn(
             "NavigatorCoordinator: New spread requested but no project open or no kind of it");
         return;
@@ -1937,7 +1937,7 @@ void NavigatorCoordinator::sayDownloadFailed(const core::ProjectElement& materia
     if (m_notifications != nullptr) {
         //: The title of the notifications of the downloads of the materials. In Polish:
         //: Materiały
-        m_notifications->notify({tr("Materials"), text, Notification::Kind::Warning});
+        m_notifications->notify({.title=tr("Materials"), .text=text, .kind=Notification::Kind::Warning});
     } else {
         m_statusBar->showMessage(text, MATERIALS_MESSAGE_MS);
     }

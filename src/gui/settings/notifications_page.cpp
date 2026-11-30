@@ -45,20 +45,20 @@ NotificationsPage::NotificationsPage(QWidget* parent)
         where, tr("Show notifications:"),
         {
             //: In Polish: Na pasku na dole okna
-            {tr("In the bar at the bottom of the window"), value(NotificationPlace::Bar),
+            {.text=tr("In the bar at the bottom of the window"), .value=value(NotificationPlace::Bar),
              //: In Polish: Pod tekstem, z przyciskiem „Kopiuj”. Nie przerywa pisania; zostaje,
              //: dopóki nie zostanie zamknięty albo nie przyjdzie następne powiadomienie.
-             tr("Under the text, with Copy. It does not stop the writing; it stays until it is "
+             .note=tr("Under the text, with Copy. It does not stop the writing; it stays until it is "
                 "closed or the next notification comes.")},
             //: In Polish: W oknie programu
-            {tr("In the program's window"), value(NotificationPlace::Window),
+            {.text=tr("In the program's window"), .value=value(NotificationPlace::Window),
              //: In Polish: Okno nad oknem książki, z przyciskiem „Kopiuj”. Nie zabiera klawiszy
              //: tekstowi; kolejne powiadomienia dochodzą do niego, dopóki jest otwarte.
-             tr("A window over the book window, with Copy. It does not take the keys from the "
+             .note=tr("A window over the book window, with Copy. It does not take the keys from the "
                 "text; the next notifications are added to it while it is open.")},
             //: In Polish: Jako powiadomienia systemu
-            {tr("As notifications of the system"), value(NotificationPlace::System),
-             system
+            {.text=tr("As notifications of the system"), .value=value(NotificationPlace::System),
+             .note=system
                  //: In Polish: W rogu ekranu, jak powiadomienia innych programów, z ikoną
                  //: programu w zasobniku systemowym.
                  ? tr("In the corner of the screen, as the notifications of other programs, with "
@@ -68,10 +68,10 @@ NotificationsPage::NotificationsPage(QWidget* parent)
                  : tr("This system shows no notifications of programs here: the bar at the "
                       "bottom of the window shows them.")},
             //: In Polish: W panelu „Powiadomienia”
-            {tr("In the Notifications panel"), value(NotificationPlace::Panel),
+            {.text=tr("In the Notifications panel"), .value=value(NotificationPlace::Panel),
              //: In Polish: Panel po prawej otwiera się z nimi (Widok > Panele >
              //: Powiadomienia).
-             tr("The panel on the right opens with them (View > Panels > Notifications).")},
+             .note=tr("The panel on the right opens with them (View > Panels > Notifications).")},
         },
         NotificationCoordinator::PLACE_SETTING);
     m_placeList->setObjectName(QStringLiteral("notificationsPlace"));

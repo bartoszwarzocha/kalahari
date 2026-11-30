@@ -45,10 +45,14 @@ public:
     /// @param parent Owner
     ListSetTile(const ListSet& set, bool isDefault, QWidget* parent);
 
+    /// @brief The set it shows
     [[nodiscard]] const ListSet& set() const { return m_set; }
 
+    /// @brief What the arrow keys do
     void setMove(Move move) { m_move = std::move(move); }
+    /// @brief What the context menu shows
     void setMenu(Menu menu) { m_menu = std::move(menu); }
+    /// @brief Whether Enter and Return click it, as in a menu
     void setClickOnEnter(bool click) { m_clickOnEnter = click; }
 
     [[nodiscard]] QSize sizeHint() const override;

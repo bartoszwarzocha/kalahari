@@ -280,7 +280,7 @@ TEST_CASE("Paste Special: the submenu of the text's context menu under Paste",
          .pasteSpecial = [](QMenu& submenu, editor::BookEditor& editor) {
              PasteSpecialDialog::fillMenu(submenu, editor);
          }});
-    test::ContextMenuReader reader(text.get());
+    const test::ContextMenuReader reader(text.get());
     const QPoint place(20, 20);
     QContextMenuEvent event(QContextMenuEvent::Keyboard, place, text->mapToGlobal(place));
     QCoreApplication::sendEvent(text.get(), &event);
@@ -302,7 +302,7 @@ TEST_CASE("Paste Special: the submenu of the text's context menu under Paste",
 
     // Not in a read-only text
     text->setReadOnly(true);
-    test::ContextMenuReader readOnly(text.get());
+    const test::ContextMenuReader readOnly(text.get());
     QContextMenuEvent again(QContextMenuEvent::Keyboard, place, text->mapToGlobal(place));
     QCoreApplication::sendEvent(text.get(), &again);
     CHECK(test::waitUntil([] { return QApplication::activePopupWidget() == nullptr; }));

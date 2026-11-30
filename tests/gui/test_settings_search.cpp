@@ -6,6 +6,7 @@
 /// @brief The search of the Settings dialog: the tree narrowed to the pages of the words, the
 ///        options found marked, its keys
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
@@ -50,7 +51,7 @@ QTreeWidgetItem* itemOf(const SettingsDialog& dialog, const QString& category,
     QTreeWidgetItem* page = nullptr;
     for (QTreeWidgetItemIterator it(tree); *it != nullptr && page == nullptr; ++it) {
         const QTreeWidgetItem* parent = (*it)->parent();
-        if ((*it)->text(0) == title && (parent ? parent->text(0) : QString()) == category) {
+        if ((*it)->text(0) == title && ((parent != nullptr) ? parent->text(0) : QString()) == category) {
             page = *it;
         }
     }
@@ -69,9 +70,9 @@ bool shown(const QTreeWidgetItem* item) {
 QStringList shownPages(const SettingsDialog& dialog) {
     QStringList pages;
     auto* tree = dialog.findChild<QTreeWidget*>();
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); (*it) != nullptr; ++it) {
         if ((*it)->childCount() == 0 && shown(*it)) {
-            pages << ((*it)->parent() ? (*it)->parent()->text(0) + QStringLiteral(" > ") : QString()) +
+            pages << (((*it)->parent() != nullptr) ? (*it)->parent()->text(0) + QStringLiteral(" > ") : QString()) +
                          (*it)->text(0);
         }
     }
@@ -242,9 +243,9 @@ TEST_CASE("Settings search: the tree narrows to the pages of the words, their op
     REQUIRE(tree->currentItem() == pages);
     const std::vector<QWidget*> inAdvanced = dialog.markedOptions();
     REQUIRE_FALSE(inAdvanced.empty());
-    CHECK(std::all_of(inAdvanced.cbegin(), inAdvanced.cend(),
+    CHECK(std::ranges::all_of(inAdvanced,
                       [](const QWidget* option) { return option->isVisible(); }));
-    const auto opened = std::find_if(inAdvanced.cbegin(), inAdvanced.cend(), [](QWidget* option) {
+    const auto opened = std::ranges::find_if(inAdvanced, [](QWidget* option) {
         return qobject_cast<QCheckBox*>(option) != nullptr;
     });
     CHECK(opened != inAdvanced.cend());
@@ -259,7 +260,7 @@ TEST_CASE("Settings search: the tree narrows to the pages of the words, their op
 
     // A category's name shows all its pages; the name of a page shows it
     dialog.findSettings(QStringLiteral("statistics and goals"));
-    QStringList statistics = shownPages(dialog).filter(QStringLiteral("Statistics and Goals > "));
+    const QStringList statistics = shownPages(dialog).filter(QStringLiteral("Statistics and Goals > "));
     CHECK(statistics.size() == 4);
     dialog.findSettings(QStringLiteral("cursor"));
     CHECK(shown(cursor));
@@ -300,7 +301,7 @@ TEST_CASE("Settings search: the keys of the search", "[gui][settings][search][ke
 
     // Ctrl+F: the cursor in the search
     const auto shortcuts = dialog.findChildren<QShortcut*>();
-    const auto find = std::find_if(shortcuts.cbegin(), shortcuts.cend(), [](const QShortcut* each) {
+    const auto find = std::ranges::find_if(shortcuts, [](const QShortcut* each) {
         return each->key() == QKeySequence(Qt::ControlModifier | Qt::Key_F);
     });
     REQUIRE(find != shortcuts.cend());

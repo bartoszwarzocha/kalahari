@@ -84,7 +84,7 @@ ListSetTile* ListSetTile::nearest(const QList<ListSetTile*>& tiles, const ListSe
                            (key == Qt::Key_Left && at.x() < 0 && sameRow) ||
                            (key == Qt::Key_Down && at.y() >= row) ||
                            (key == Qt::Key_Up && at.y() <= -row);
-        const int distance = std::abs(at.x()) + 4 * std::abs(at.y());
+        const int distance = std::abs(at.x()) + (4 * std::abs(at.y()));
         if (other != from && ahead && distance < bestDistance) {
             best = other;
             bestDistance = distance;
@@ -145,15 +145,15 @@ void ListSetTile::paintEvent(QPaintEvent* /*event*/)
     const int step = metrics.horizontalAdvance(QStringLiteral("MM"));
     const int lineHeight = (height() - 2 * margin - metrics.height()) / TILE_LEVELS;
     for (int level = 0; level < TILE_LEVELS; ++level) {
-        const int centre = margin + lineHeight * level + lineHeight / 2;
+        const int centre = margin + (lineHeight * level) + (lineHeight / 2);
         const QString mark = editor::listMarkerText(
             m_set.definition, level,
             firstListNumbers(m_set.definition, level,
                              m_set.definition.levels[static_cast<size_t>(level)].start));
-        const int left = margin + step * level;
+        const int left = margin + (step * level);
         painter.setPen(colors.text().color());
-        painter.drawText(QPoint(left, centre + metrics.ascent() / 2 - 1), mark);
-        const int barLeft = left + metrics.horizontalAdvance(mark) + margin / 2;
+        painter.drawText(QPoint(left, centre + (metrics.ascent() / 2) - 1), mark);
+        const int barLeft = left + metrics.horizontalAdvance(mark) + (margin / 2);
         painter.fillRect(QRect(barLeft, centre - 1, std::max(0, width() - barLeft - margin), 2),
                          colors.mid());
     }
@@ -169,7 +169,7 @@ void ListSetTile::paintEvent(QPaintEvent* /*event*/)
     painter.setFont(this->font());
     painter.setPen(colors.placeholderText().color());
     const QRect captionRect(margin, height() - margin - fontMetrics().height(),
-                            width() - 2 * margin, fontMetrics().height());
+                            width() - (2 * margin), fontMetrics().height());
     painter.drawText(captionRect, Qt::AlignLeft | Qt::AlignVCenter,
                      fontMetrics().elidedText(caption, Qt::ElideRight, captionRect.width()));
 }

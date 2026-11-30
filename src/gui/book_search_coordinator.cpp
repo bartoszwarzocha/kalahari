@@ -867,7 +867,7 @@ int BookSearchCoordinator::replaceAllInBook() {
         }
         keepVersionBeforeReplaceAll(m_book, text.elementId, kml, query.text, replacement, count);
         keepText(text.elementId, replaced);
-        step.savedTexts.append({text.elementId, kml});
+        step.savedTexts.append({.elementId=text.elementId, .kml=kml});
         changed += count;
     }
     m_undo = step;
@@ -897,13 +897,13 @@ int BookSearchCoordinator::replaceAllInBook() {
     if (m_showNotice) {
         // Under the text in front, else under any tab
         //: In Polish: Cofn&ij / Cofnij zamianę w książce
-        const NoticeButton undoButton{tr("&Undo"), tr("Undo the replacement in the book"),
-                                      [this]() { undo(); }};
+        const NoticeButton undoButton{.text=tr("&Undo"), .toolTip=tr("Undo the replacement in the book"),
+                                      .action=[this]() { undo(); }};
         //: The second button of the bar after Replace All in Book, as File > Save All. In
         //: Polish: &Zapisz wszystko / Zapisz wszystkie zmienione teksty i dane książki
-        const NoticeButton saveAllButton{tr("&Save All"),
-                                         tr("Save all the changed texts and data of the book"),
-                                         [this]() { saveAll(); }};
+        const NoticeButton saveAllButton{.text=tr("&Save All"),
+                                         .toolTip=tr("Save all the changed texts and data of the book"),
+                                         .action=[this]() { saveAll(); }};
         m_showNotice(front, message, undoButton, saveAllButton);
     } else {
         say(message);
@@ -1000,7 +1000,7 @@ void BookSearchCoordinator::take(const Step& step, bool forward) {
         }
     }
     for (const SavedText& text : taken.savedTexts) {
-        back.savedTexts.append({text.elementId, projects.chapterText(text.elementId)});
+        back.savedTexts.append({.elementId=text.elementId, .kml=projects.chapterText(text.elementId)});
         keepText(text.elementId, text.kml);
     }
     m_taking = false;

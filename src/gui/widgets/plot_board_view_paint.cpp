@@ -558,7 +558,7 @@ void PlotBoardView::paintPlotLine(QPainter& painter, const PlotCard& card, const
     }
 }
 
-void PlotBoardView::paintPencil(QPainter& painter, const QRect& rect) const {
+void PlotBoardView::paintPencil(QPainter& painter, const QRect& rect) {
     const int side = std::max(MIN_ICON, rect.height() - ICON_INSET);
     const QPixmap pencil =
         core::ArtProvider::getInstance().getPixmap(QStringLiteral("edit.rename"), side);

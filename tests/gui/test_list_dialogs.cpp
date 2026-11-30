@@ -498,7 +498,7 @@ TEST_CASE("Bullets and Numbering: the text around the number and the numbers abo
 TEST_CASE("Settings > Editor > Lists: the defaults and the sets of the program",
           "[gui][lists][settings][sets]") {
     const KeptListSets kept;
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     gui::ListSet steps;
     steps.id = gui::list_sets::newId();

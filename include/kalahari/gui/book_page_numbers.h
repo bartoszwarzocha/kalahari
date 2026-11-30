@@ -46,10 +46,10 @@ struct TextFirstPage {
 /// @brief A place of a book with its pages, as counted: a text, the title of a part, the
 ///        contents, a spread
 struct BookPageRun {
-    QString elementId;
-    QString title;
+    QString elementId;    ///< The element of the place
+    QString title;        ///< Its title
     int index = 0;        ///< Its first page in its book, from 0
-    int pages = 1;
+    int pages = 1;        ///< How many pages it takes
     bool spread = false;  ///< A spread: a left page and the right one after it
 };
 

@@ -1689,7 +1689,7 @@ TEST_CASE("Properties: the origin of a clipping, Go to Its Place and Restore to 
 
 TEST_CASE("Properties: Show Clipping has no System Program, a clipping is a file of the program",
           "[gui][clippings]") {
-    ClippingBook clipped;
+    const ClippingBook clipped;
     ClippingLists window;
     BookEditor* storm = open(window.window, clipped.storm());
     storm->setSelection(rained());

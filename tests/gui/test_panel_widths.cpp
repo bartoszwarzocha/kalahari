@@ -116,12 +116,12 @@ const std::vector<SidePanel>& sidePanels() {
         {"Assistant", [] { return new AssistantPanel(); }},
         {"Log", [] { return new LogPanel(); }},
         {"Navigator", [] { return new NavigatorPanel(kalahari::test::book()); }},
-        {"Notifications",
-         [] {
+        {.name="Notifications",
+         .create=[] {
              // With a notification: the list and its buttons, not the sentence of an empty one
              auto* panel = new NotificationsPanel();
-             panel->addNotification({QStringLiteral("Statistics and Goals"),
-                                     QStringLiteral("Daily goal reached: 1,000 of 1,000 words.")});
+             panel->addNotification({.title=QStringLiteral("Statistics and Goals"),
+                                     .text=QStringLiteral("Daily goal reached: 1,000 of 1,000 words.")});
              return panel;
          }},
         {"Properties", [] { return new PropertiesPanel(kalahari::test::book()); }},

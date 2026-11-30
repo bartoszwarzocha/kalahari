@@ -43,11 +43,11 @@ struct PlanChronologyCard {
 
 /// @brief What the writer changed of a card in the chronology (F2)
 struct PlanChronologyEdit {
-    QString title;
-    QString description;
-    QString pov;
-    QString place;
-    QString time;
+    QString title;        ///< Its title
+    QString description;  ///< Its description
+    QString pov;          ///< Its point of view
+    QString place;        ///< Where it happens
+    QString time;         ///< The time of the action, as the writer typed it
 
     bool operator==(const PlanChronologyEdit&) const = default;
 };
@@ -114,8 +114,9 @@ signals:
     /// in its file, but no step of Undo
     void planViewChanged(const QJsonObject& plan);
 
-    /// @brief Ctrl+Z and Ctrl+Y in the chronology
+    /// @brief Ctrl+Z in the chronology
     void undoRequested();
+    /// @brief Ctrl+Y in the chronology
     void redoRequested();
 
     /// @brief Say @p message in the bar under the chronology

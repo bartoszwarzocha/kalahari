@@ -127,16 +127,16 @@ class ImagePropertiesDialog : public KalahariDialog {
 public:
     /// @brief The pages, in the order of the list
     enum Page {
-        ImagePage,
-        SizePage,
-        CropPage,
-        WrapPage,
-        SpacePage,
-        BorderPage,
-        ColorsPage,
-        DescriptionPage,
-        CaptionPage,
-        PageCount
+        ImagePage,        ///< The image
+        SizePage,         ///< Its size
+        CropPage,         ///< Its crop
+        WrapPage,         ///< How the text flows around it
+        SpacePage,        ///< Its room from the text
+        BorderPage,       ///< Its border
+        ColorsPage,       ///< Its colors
+        DescriptionPage,  ///< Its description
+        CaptionPage,      ///< Its caption
+        PageCount         ///< The number of the pages
     };
 
     /// @param data The image now (BookEditor::imagePropertiesData())

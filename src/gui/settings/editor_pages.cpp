@@ -872,17 +872,17 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
     QComboBox* numbering = addChoice(
         page, tr("Page numbers:"),
         //: How the pages of a text are numbered in the editor. In Polish: W całej książce
-        {{tr("Through the whole book"), QStringLiteral("book"),
+        {{.text=tr("Through the whole book"), .value=QStringLiteral("book"),
           //: In Polish: Strony są numerowane w całej książce, w kolejności czytania: pierwsza
           //: strona tekstu ma numer po ostatniej stronie tekstu przed nim. Pasek stanu podaje
           //: stronę książki i stronę tekstu.
-          tr("The pages are numbered through the whole book, in reading order: the first page "
+          .note=tr("The pages are numbered through the whole book, in reading order: the first page "
              "of a text has the number after the last page of the text before it. The status "
              "bar gives the page of the book and the page of the text.")},
          //: How the pages of a text are numbered in the editor. In Polish: Każdy tekst od 1
-         {tr("Each text from 1"), QStringLiteral("text"),
+         {.text=tr("Each text from 1"), .value=QStringLiteral("text"),
           //: In Polish: Każdy tekst ma swoje numery stron, od 1.
-          tr("Each text has its own page numbers, from 1.")}},
+          .note=tr("Each text has its own page numbers, from 1.")}},
         "editor.page.numbering");
     numbering->setObjectName(QStringLiteral("pageNumbering"));
 
@@ -911,16 +911,16 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
     QComboBox* textsStart = addChoice(
         margins, tr("Texts start on:"),
         //: Where a chapter starts in the printed book. In Polish: Prawej stronie
-        {{tr("A right page"), QString::fromLatin1(core::PAGE_START_RIGHT),
+        {{.text=tr("A right page"), .value=QString::fromLatin1(core::PAGE_START_RIGHT),
           //: In Polish: Przed tekstem, który zaczynałby się na lewej stronie, zostaje pusta
           //: lewa strona, jak w drukowanej książce.
-          tr("A text that would start on a left page has an empty left page before it, as in "
+          .note=tr("A text that would start on a left page has an empty left page before it, as in "
              "a printed book.")},
          //: Where a chapter starts in the printed book. In Polish: Następnej stronie, lewej lub
          //: prawej
-         {tr("The next page, left or right"), QString::fromLatin1(core::PAGE_START_NEXT),
+         {.text=tr("The next page, left or right"), .value=QString::fromLatin1(core::PAGE_START_NEXT),
           //: In Polish: Bez pustych stron między tekstami.
-          tr("No empty pages between the texts.")}},
+          .note=tr("No empty pages between the texts.")}},
         core::TEXTS_START_KEY);
     textsStart->setObjectName(QStringLiteral("textsStart"));
     //: In Polish: Dotyczy rozdziałów i innych tekstów, których rodzaj nie ma swojej strony;

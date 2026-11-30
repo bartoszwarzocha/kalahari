@@ -6,7 +6,8 @@
 /// @brief File > Import > DOCX, Markdown and Plain Text: the files, the place in the book, the
 /// texts they become and how, and the progress and the result of the import in one window
 
-#pragma once
+#ifndef KALAHARI_GUI_DIALOGS_IMPORT_BOOK_DIALOG_H
+#define KALAHARI_GUI_DIALOGS_IMPORT_BOOK_DIALOG_H
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_registry.h"
@@ -214,7 +215,7 @@ class ImportBookDialog : public ArchiveDialog {
     QTreeWidget* fileList() const;
 
     /// @brief Add..., which chooses the files of the format in the system window
-    QPushButton* addButton() const { return m_addButton; }
+    [[nodiscard]] QPushButton* addButton() const { return m_addButton; }
 
     /// @brief The list of the encodings of Markdown and plain text
     QComboBox* encodingBox() const { return m_encodingBox; }
@@ -548,3 +549,5 @@ class ImportBookDialog : public ArchiveDialog {
 }  // namespace dialogs
 }  // namespace gui
 }  // namespace kalahari
+
+#endif  // KALAHARI_GUI_DIALOGS_IMPORT_BOOK_DIALOG_H

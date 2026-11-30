@@ -20,7 +20,7 @@
 #include <filesystem>
 #include <fstream>
 #include <mutex>
-#include <stdlib.h>  // _dupenv_s, _wdupenv_s, free (MSVC)
+#include <cstdlib>  // _dupenv_s, _wdupenv_s, free (MSVC)
 #include <string>
 #include <utility>
 #include <vector>   // std::vector for log color keys

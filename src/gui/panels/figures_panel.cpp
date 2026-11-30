@@ -357,13 +357,14 @@ QString FigureEntry::key() const
 
 FiguresPanel::FiguresPanel(QWidget* parent)
     : QWidget(parent)
+    , m_search(new QLineEdit(this))
+    , m_kindGroup(new QButtonGroup(this))
 {
     setObjectName(QStringLiteral("figuresPanel"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN);
     layout->setSpacing(PANEL_MARGIN);
 
-    m_search = new QLineEdit(this);
     m_search->setObjectName(QStringLiteral("figuresSearch"));
     //: The search of the panel Images and Tables. In Polish: Szukaj w podpisach i nazwach...
     m_search->setPlaceholderText(tr("Search in the captions and names..."));
@@ -377,7 +378,6 @@ FiguresPanel::FiguresPanel(QWidget* parent)
     auto* buttonRow = new QWidget(this);
     auto* buttons = new FlowLayout(buttonRow, PANEL_MARGIN, PANEL_MARGIN);
     buttons->setContentsMargins(0, 0, 0, 0);
-    m_kindGroup = new QButtonGroup(this);
     const std::array<const char*, 3> kindObjects{"figuresAll", "figuresImages", "figuresTables"};
     for (size_t i = 0; i < m_kindButtons.size(); ++i) {
         auto* button = new QToolButton(buttonRow);
@@ -708,7 +708,7 @@ void FiguresPanel::updateEmptyText(bool anyShown)
 
 const FigureEntry* FiguresPanel::entryAt(int row) const
 {
-    if (row < 0 || row >= static_cast<int>(m_rowEntries.size())) {
+    if (row < 0 || std::cmp_greater_equal(row, m_rowEntries.size())) {
         return nullptr;
     }
     const int entry = m_rowEntries.at(static_cast<size_t>(row));

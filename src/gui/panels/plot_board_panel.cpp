@@ -759,7 +759,7 @@ QMenu* PlotBoardPanel::cardMenu(const QString& elementId) {
     //: The menu of a card: a scene break after the scene, or at the end of the text. In
     //: Polish: Nowa scena w &tekście
     addMenuAction(tr("New Scene in the &Text"), QStringLiteral("Alt+Shift+Ins"),
-                  changing && !(found->planned && !found->isScene()) &&
+                  changing && (!found->planned || found->isScene()) &&
                       PlotBoard::scenesVariant() != QLatin1String(PlotBoard::SCENES_PLAN),
                   [this, elementId]() { emit newSceneRequested(elementId); });
     m_menu->addSeparator();

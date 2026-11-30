@@ -812,7 +812,7 @@ TEST_CASE("Print: the window keeps its choices", "[gui][dialogs][print]") {
 TEST_CASE("Print: the sections, what they say while closed, and the keys that open them",
           "[gui][dialogs][print]") {
     using Section = PrintBookDialog::Section;
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.openSections", "printer,content,pages");
     settings.set<std::string>("editor.page.size", "A4");
@@ -892,14 +892,14 @@ TEST_CASE("Print: the sections, what they say while closed, and the keys that op
         dialog.section(Section::Printer)->setExpanded(false);
         dialog.section(Section::BookPage)->setExpanded(true);
         CHECK(settings.get<std::string>("print.openSections") == "content,pages,bookPage");
-        PrintBookDialog again(sampleBook(), samplePrinters(), pages.maker(), {});
+        const PrintBookDialog again(sampleBook(), samplePrinters(), pages.maker(), {});
         CHECK_FALSE(again.section(Section::Printer)->isExpanded());
         CHECK(again.section(Section::BookPage)->isExpanded());
     }
 }
 
 TEST_CASE("Print: the texts chosen in a window of their own", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     PageMaker pages;
     PrintBookDialog dialog(sampleBook(), samplePrinters(), pages.maker(), {});
     REQUIRE(dialog.chooseTextsButton() != nullptr);
@@ -940,13 +940,13 @@ TEST_CASE("Print: the texts chosen in a window of their own", "[gui][dialogs][pr
 TEST_CASE("Print: the paper sources, the qualities and the window of the driver",
           "[gui][dialogs][print]") {
     using DriverChoice = PrintBookDialog::DriverChoice;
-    SettingsKept kept;
+    const SettingsKept kept;
     PageMaker pages;
     QList<PrintBookDialog::Printer> printers = samplePrinters();
     // The default printer "Office" lists its trays and its qualities
-    printers[1].sources = {{7, QStringLiteral("Automatically Select")},
-                           {1, QStringLiteral("Tray 1")},
-                           {2, QStringLiteral("Tray 2")}};
+    printers[1].sources = {{.id=7, .name=QStringLiteral("Automatically Select")},
+                           {.id=1, .name=QStringLiteral("Tray 1")},
+                           {.id=2, .name=QStringLiteral("Tray 2")}};
     printers[1].source = 2;
     printers[1].qualities = {QSize(300, 300), QSize(600, 600), QSize(1200, 600)};
     printers[1].quality = QSize(600, 600);
@@ -1037,7 +1037,7 @@ TEST_CASE("Print: the paper sources, the qualities and the window of the driver"
 
 TEST_CASE("Print: the page of the book is the page of Settings", "[gui][dialogs][print]") {
     using Margin = PrintBookDialog::Margin;
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.openSections", "bookPage");
     settings.set<std::string>("editor.page.size", "A5");
@@ -1096,7 +1096,7 @@ TEST_CASE("Print: the page of the book is the page of Settings", "[gui][dialogs]
 
 TEST_CASE("Print: the preview of the whole sheet and of its width", "[gui][dialogs][print]") {
     using Zoom = PrintBookDialog::Zoom;
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.previewZoom", "wholeSheet");
     PageMaker pages;

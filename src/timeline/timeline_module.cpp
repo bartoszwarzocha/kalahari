@@ -182,7 +182,7 @@ gui::PlanTimelineTimes PlanChronologyModule::timelineTimes(
                     times.plan = plan.toJson();
                 }
                 found.insert(chapter,
-                             FoundTime{gui::PlanTextTime{
+                             FoundTime{.time=gui::PlanTextTime{
                                            .elementId = chapter,
                                            .time = text,
                                            .pov = event->characters.isEmpty()
@@ -190,7 +190,7 @@ gui::PlanTimelineTimes PlanChronologyModule::timelineTimes(
                                                       : index.nameOf(event->characters.first()),
                                            .place = index.nameOf(event->place),
                                            .timeline = title},
-                                       start});
+                                       .start=start});
             }
         }
     }

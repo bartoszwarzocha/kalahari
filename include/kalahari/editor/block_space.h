@@ -21,9 +21,10 @@ namespace kalahari::editor {
 /// @brief The room a block keeps above it and below it for an image or a table, in points,
 ///        besides the room of its paragraph
 struct BlockSpace {
-    double before = 0.0;
-    double after = 0.0;
+    double before = 0.0;  ///< Above it
+    double after = 0.0;   ///< Below it
 
+    /// @brief Whether it keeps no room
     [[nodiscard]] bool isEmpty() const { return before <= 0.0 && after <= 0.0; }
     bool operator==(const BlockSpace&) const = default;
 };

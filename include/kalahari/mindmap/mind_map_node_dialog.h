@@ -65,11 +65,12 @@ public:
     /// @brief The node as the writer changed it
     [[nodiscard]] MindMapNode node() const;
 
-    [[nodiscard]] QLineEdit* nameEdit() const { return m_name; }
-    [[nodiscard]] QComboBox* kindCombo() const { return m_kind; }
-    [[nodiscard]] QPlainTextEdit* noteEdit() const { return m_note; }
-    [[nodiscard]] QListWidget* rowList() const { return m_rows; }
-    [[nodiscard]] QComboBox* imageCombo() const { return m_image; }
+    [[nodiscard]] QLineEdit* nameEdit() const { return m_name; }       ///< Its name
+    [[nodiscard]] QComboBox* kindCombo() const { return m_kind; }      ///< Its kind; or nullptr
+    [[nodiscard]] QPlainTextEdit* noteEdit() const { return m_note; }  ///< Its note
+    [[nodiscard]] QListWidget* rowList() const { return m_rows; }      ///< Its rows of the book
+    [[nodiscard]] QComboBox* imageCombo() const { return m_image; }    ///< Its picture
+    /// @brief Add Attribute
     [[nodiscard]] QPushButton* addAttributeButton() const { return m_addAttribute; }
 
     /// @brief Add the row of an attribute named @p name with value @p value

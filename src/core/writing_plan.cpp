@@ -131,7 +131,7 @@ QString WritingPlan::settingKeyOf(const QString& goalsKey)
 
 const TextPlan* WritingPlan::find(const QString& elementId) const
 {
-    const auto it = std::find_if(texts.cbegin(), texts.cend(), [&elementId](const TextPlan& plan) {
+    const auto it = std::ranges::find_if(texts, [&elementId](const TextPlan& plan) {
         return plan.elementId == elementId;
     });
     return it != texts.cend() ? &*it : nullptr;
@@ -146,7 +146,7 @@ void WritingPlan::set(const TextPlan& plan)
         remove(plan.elementId);
         return;
     }
-    const auto it = std::find_if(texts.begin(), texts.end(), [&plan](const TextPlan& text) {
+    const auto it = std::ranges::find_if(texts, [&plan](const TextPlan& text) {
         return text.elementId == plan.elementId;
     });
     if (it != texts.end()) {
@@ -215,8 +215,8 @@ WritingPlan WritingPlan::fromJson(const QString& text)
     WritingPlan plan;
     const QJsonObject object = QJsonDocument::fromJson(text.toUtf8()).object();
     const QJsonArray list = object.value(QStringLiteral("texts")).toArray();
-    for (qsizetype i = 0; i < list.size(); ++i) {
-        const QJsonObject entry = list.at(i).toObject();
+    for (const auto & i : list) {
+        const QJsonObject entry = i.toObject();
         TextPlan item;
         item.elementId = entry.value(QStringLiteral("elementId")).toString();
         item.start = dayOf(entry, QStringLiteral("start"));
@@ -264,7 +264,7 @@ int dailyGoalForPlan(const WritingRules& rules, const WritingPlan& plan,
             counted->append(text.elementId);
         }
     }
-    return int(std::min<qint64>(goal, std::numeric_limits<int>::max()));
+    return static_cast<int>(std::min<qint64>(goal, std::numeric_limits<int>::max()));
 }
 
 QList<std::pair<QDate, QDate>> spreadOverWritingDays(const WritingRules& rules,
@@ -291,9 +291,9 @@ QList<std::pair<QDate, QDate>> spreadOverWritingDays(const WritingRules& rules,
     for (const int words : wordsLeft) {
         weights.append(std::max(0, words));
     }
-    qint64 total = std::accumulate(weights.cbegin(), weights.cend(), qint64(0));
+    qint64 total = std::accumulate(weights.cbegin(), weights.cend(), static_cast<qint64>(0));
     if (total == 0) {
-        std::fill(weights.begin(), weights.end(), qint64(1));
+        std::ranges::fill(weights, static_cast<qint64>(1));
         total = weights.size();
     }
     const qint64 count = days.size();
@@ -301,7 +301,7 @@ QList<std::pair<QDate, QDate>> spreadOverWritingDays(const WritingRules& rules,
     for (const qint64 weight : weights) {
         const qint64 after = before + weight;
         const qint64 first = std::min(count - 1, before * count / total);
-        const qint64 end = std::clamp((after * count + total - 1) / total - 1, first, count - 1);
+        const qint64 end = std::clamp(((after * count + total - 1) / total) - 1, first, count - 1);
         bars.append({days.at(first), days.at(end)});
         before = after;
     }

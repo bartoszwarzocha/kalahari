@@ -57,7 +57,7 @@ using Command = timeline::PlanChronologyView::Command;
 
 namespace {
 
-const qint64 DAY_ONE = timeline::CalendarDay{1931, 4, 14}.julianDay().value_or(0);
+const qint64 DAY_ONE = timeline::CalendarDay{.year=1931, .month=4, .day=14}.julianDay().value_or(0);
 
 void press(QWidget* widget, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
     QKeyEvent event(QEvent::KeyPress, key, modifiers);

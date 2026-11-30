@@ -106,24 +106,8 @@ TextPlanDialog::TextPlanDialog(const QString& title, const core::TextPlan& plan,
     grid->setColumnStretch(5, 1);
     contentLayout()->addWidget(stages);
 
-    m_length = new QSpinBox(this);
-    m_length->setObjectName(QStringLiteral("planLength"));
-    m_length->setRange(0, MAX_WORDS);
-    m_length->setSingleStep(500);
-    m_length->setGroupSeparatorShown(true);
-    //: The length of a text: none. In Polish: brak
-    m_length->setSpecialValueText(tr("none"));
-    //: In Polish: " słów"
-    m_length->setSuffix(tr(" words"));
-    m_length->setValue(std::clamp(plan.targetWords, 0, MAX_WORDS));
-    //: In Polish: &Długość: słowa gotowego tekstu
-    addField(tr("&Length: the words of the written text"), m_length);
-
-    m_note = new QLabel(this);
-    m_note->setObjectName(QStringLiteral("planNote"));
-    m_note->setWordWrap(true);
-    m_note->setTextFormat(Qt::PlainText);
-    contentLayout()->addWidget(m_note);
+    addLengthField(plan.targetWords);
+    addNote();
     contentLayout()->addStretch(1);
 
     //: In Polish: &Zapisz
@@ -147,6 +131,31 @@ TextPlanDialog::TextPlanDialog(const QString& title, const core::TextPlan& plan,
     connect(m_length, &QSpinBox::valueChanged, this, &TextPlanDialog::updateNote);
     updateFields();
     m_writing->setFocus();
+}
+
+void TextPlanDialog::addLengthField(int targetWords)
+{
+    m_length = new QSpinBox(this);
+    m_length->setObjectName(QStringLiteral("planLength"));
+    m_length->setRange(0, MAX_WORDS);
+    m_length->setSingleStep(500);
+    m_length->setGroupSeparatorShown(true);
+    //: The length of a text: none. In Polish: brak
+    m_length->setSpecialValueText(tr("none"));
+    //: In Polish: " słów"
+    m_length->setSuffix(tr(" words"));
+    m_length->setValue(std::clamp(targetWords, 0, MAX_WORDS));
+    //: In Polish: &Długość: słowa gotowego tekstu
+    addField(tr("&Length: the words of the written text"), m_length);
+}
+
+void TextPlanDialog::addNote()
+{
+    m_note = new QLabel(this);
+    m_note->setObjectName(QStringLiteral("planNote"));
+    m_note->setWordWrap(true);
+    m_note->setTextFormat(Qt::PlainText);
+    contentLayout()->addWidget(m_note);
 }
 
 core::TextPlan TextPlanDialog::plan() const

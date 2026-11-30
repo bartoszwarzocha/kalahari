@@ -80,7 +80,7 @@ SpreadGeometry spreadGeometry(const SpreadLook& look, const SpreadPage& page,
     geometry.area =
         look.toEdges
             ? QRectF(0.0, 0.0, 2.0 * width, height)
-            : QRectF(page.outer, page.top, 2.0 * width - 2.0 * page.outer,
+            : QRectF(page.outer, page.top, (2.0 * width) - (2.0 * page.outer),
                      height - page.top - page.bottom);
     if (pictureSize.isEmpty() || geometry.area.isEmpty()) {
         return geometry;
@@ -102,8 +102,8 @@ SpreadGeometry spreadGeometry(const SpreadLook& look, const SpreadPage& page,
     }
     const double placeX = look.fills ? (1.0 + std::clamp(look.cropX, -1.0, 1.0)) / 2.0 : 0.5;
     const double placeY = look.fills ? (1.0 + std::clamp(look.cropY, -1.0, 1.0)) / 2.0 : 0.5;
-    geometry.picture = QRectF(area.left() + (area.width() - drawnWidth) * placeX,
-                              area.top() + (area.height() - drawnHeight) * placeY, drawnWidth,
+    geometry.picture = QRectF(area.left() + ((area.width() - drawnWidth) * placeX),
+                              area.top() + ((area.height() - drawnHeight) * placeY), drawnWidth,
                               drawnHeight);
     return geometry;
 }
@@ -122,9 +122,9 @@ QPointF spreadCropMovedBy(const SpreadGeometry& geometry, double cropX, double c
     const double spareX = geometry.picture.width() - geometry.area.width();
     const double spareY = geometry.picture.height() - geometry.area.height();
     // Dragged right, the picture's left edge goes right: towards -1
-    const double x = spareX > 0.0 ? cropX - 2.0 * deltaMm.x() / spareX : cropX;
-    const double y = spareY > 0.0 ? cropY - 2.0 * deltaMm.y() / spareY : cropY;
-    return QPointF(std::clamp(x, -1.0, 1.0), std::clamp(y, -1.0, 1.0));
+    const double x = spareX > 0.0 ? cropX - (2.0 * deltaMm.x() / spareX) : cropX;
+    const double y = spareY > 0.0 ? cropY - (2.0 * deltaMm.y() / spareY) : cropY;
+    return {std::clamp(x, -1.0, 1.0), std::clamp(y, -1.0, 1.0)};
 }
 
 QString spreadCaptionText(const QString& label, const QString& text,
@@ -229,7 +229,7 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
         if (look.gutter > 0.0 && !geometry.picture.isEmpty()) {
             pen.setDashPattern({DASH / 3.0, DASH / 2.0});
             painter->setPen(pen);
-            for (const double x : {width - look.gutter / 2.0, width + look.gutter / 2.0}) {
+            for (const double x : {width - (look.gutter / 2.0), width + (look.gutter / 2.0)}) {
                 painter->drawLine(QPointF(x, 0.0), QPointF(x, height));
             }
         }
@@ -247,7 +247,7 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
         italic.setItalic(true);
         italic.setPointSizeF(font.pointSizeF() * CAPTION_SCALE);
         const double room =
-            (look.toEdges ? width - 2.0 * CAPTION_EDGE_MM : width - page.outer -
+            (look.toEdges ? width - (2.0 * CAPTION_EDGE_MM) : width - page.outer -
                                                                  CAPTION_EDGE_MM) * perMm;
         const QString text = QFontMetricsF(italic).elidedText(look.caption.simplified(),
                                                               Qt::ElideRight, room);
@@ -260,13 +260,13 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
             double top = 0.0;
             if (look.toEdges) {
                 // In a light frame over the picture, near the bottom right corner
-                top = (height - CAPTION_EDGE_MM) * perMm - lineHeight;
+                top = ((height - CAPTION_EDGE_MM) * perMm) - lineHeight;
                 const double used = line.line.naturalTextWidth();
                 const double padding = CAPTION_PADDING_MM * perMm;
                 QColor frame = paint.paper;
                 frame.setAlpha(CAPTION_FRAME_ALPHA);
-                painter->fillRect(QRectF(rightEdge - used - padding, top - padding / 2.0,
-                                         used + 2.0 * padding, lineHeight + padding),
+                painter->fillRect(QRectF(rightEdge - used - padding, top - (padding / 2.0),
+                                         used + (2.0 * padding), lineHeight + padding),
                                   frame);
             } else {
                 top = (height - page.bottom + CAPTION_GAP_MM) * perMm;
@@ -282,8 +282,8 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
         layOut(line, QString::number(paint.number), small, width * perMm, Qt::AlignHCenter);
         if (line.line.isValid()) {
             painter->setPen(paint.text);
-            line.layout.draw(painter, QPointF(0.0, (height - NUMBER_FROM_BOTTOM_MM) * perMm -
-                                                       line.line.height() / 2.0));
+            line.layout.draw(painter, QPointF(0.0, ((height - NUMBER_FROM_BOTTOM_MM) * perMm) -
+                                                       (line.line.height() / 2.0)));
         }
     }
     painter->restore();

@@ -27,6 +27,11 @@ constexpr int ICON_SIZE = 20;
 
 InfoBar::InfoBar(QWidget* parent)
     : QFrame(parent)
+    , m_iconLabel(new QLabel(this))
+    , m_messageLabel(new QLabel(this))
+    , m_actionButton(new QPushButton(this))
+    , m_secondButton(new QPushButton(this))
+    , m_closeButton(new QToolButton(this))
     , m_iconId(QStringLiteral("help.about"))
 {
     setObjectName(QStringLiteral("infoBar"));
@@ -38,28 +43,23 @@ InfoBar::InfoBar(QWidget* parent)
     layout->setContentsMargins(11, 6, 11, 6);
     layout->setSpacing(8);
 
-    m_iconLabel = new QLabel(this);
     m_iconLabel->setFixedSize(ICON_SIZE, ICON_SIZE);
     m_iconLabel->setScaledContents(true);
     layout->addWidget(m_iconLabel);
 
     // In a narrow bar (a small screen) the message takes more lines
-    m_messageLabel = new QLabel(this);
     m_messageLabel->setWordWrap(true);
     m_messageLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     layout->addWidget(m_messageLabel, 1);
 
-    m_actionButton = new QPushButton(this);
     m_actionButton->setCursor(Qt::PointingHandCursor);
     m_actionButton->hide();
     layout->addWidget(m_actionButton);
 
-    m_secondButton = new QPushButton(this);
     m_secondButton->setCursor(Qt::PointingHandCursor);
     m_secondButton->hide();
     layout->addWidget(m_secondButton);
 
-    m_closeButton = new QToolButton(this);
     m_closeButton->setAutoRaise(true);
     m_closeButton->setFixedSize(ICON_SIZE, ICON_SIZE);
     m_closeButton->setCursor(Qt::PointingHandCursor);

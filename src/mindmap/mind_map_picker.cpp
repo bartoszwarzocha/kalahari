@@ -47,14 +47,16 @@ QIcon dotOf(const QColor& color, qreal ratio) {
 }  // namespace
 
 MindMapPicker::MindMapPicker(const QString& title, QList<PickItem> items, QWidget* parent)
-    : QFrame(parent, Qt::Popup), m_items(std::move(items)) {
+    : QFrame(parent, Qt::Popup),
+      m_items(std::move(items)),
+      m_search(new QLineEdit(this)),
+      m_list(new QListWidget(this)) {
     setAttribute(Qt::WA_DeleteOnClose);
     setFrameShape(QFrame::StyledPanel);
     setAccessibleName(title);
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
     layout->setSpacing(4);
-    m_search = new QLineEdit(this);
     //: The search of the small window that adds a node to a mind map or connects nodes. In
     //: Polish: Szukaj…
     m_search->setPlaceholderText(tr("Search…"));
@@ -62,7 +64,6 @@ MindMapPicker::MindMapPicker(const QString& title, QList<PickItem> items, QWidge
     m_search->setAccessibleName(title);
     m_search->installEventFilter(this);
     layout->addWidget(m_search);
-    m_list = new QListWidget(this);
     m_list->setAccessibleName(title);
     m_list->setUniformItemSizes(false);
     m_list->installEventFilter(this);

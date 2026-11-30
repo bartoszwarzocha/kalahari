@@ -105,7 +105,7 @@ struct SystemNotifications {
         NotificationCoordinator::setSystemNotifier(
             [this](const QString& title, const QString& text, Notification::Kind kind) {
                 if (shows) {
-                    shown.append({title, text, kind});
+                    shown.append({.title=title, .text=text, .kind=kind});
                 }
                 return shows;
             });
@@ -145,28 +145,28 @@ void settle()
 
 Notification goal()
 {
-    return {QStringLiteral("Statistics and Goals"),
-            QStringLiteral("Daily goal reached: 1,000 of 1,000 words.")};
+    return {.title=QStringLiteral("Statistics and Goals"),
+            .text=QStringLiteral("Daily goal reached: 1,000 of 1,000 words.")};
 }
 
 Notification badge()
 {
-    return {QStringLiteral("Statistics and Goals"),
-            QStringLiteral("New badge: Streak: 7 days in a row (bronze).")};
+    return {.title=QStringLiteral("Statistics and Goals"),
+            .text=QStringLiteral("New badge: Streak: 7 days in a row (bronze).")};
 }
 
 Notification download()
 {
-    return {QStringLiteral("Materials"),
-            QStringLiteral("Nothing was downloaded for \"Dunes\": No answer."),
-            Notification::Kind::Warning};
+    return {.title=QStringLiteral("Materials"),
+            .text=QStringLiteral("Nothing was downloaded for \"Dunes\": No answer."),
+            .kind=Notification::Kind::Warning};
 }
 
 } // anonymous namespace
 
 TEST_CASE("Notifications: the places and their values", "[gui][notifications]")
 {
-    for (NotificationPlace place : {NotificationPlace::Bar, NotificationPlace::Window,
+    for (const NotificationPlace place : {NotificationPlace::Bar, NotificationPlace::Window,
                                     NotificationPlace::System, NotificationPlace::Panel}) {
         CHECK(NotificationCoordinator::placeOfValue(NotificationCoordinator::valueOfPlace(place)) ==
               place);
@@ -230,7 +230,7 @@ TEST_CASE("Notifications: in the bar at the bottom of the window by default",
     CHECK(bar->isVisible());
     CHECK(bar->message() == download().text);
     CHECK(bar->iconId() == QStringLiteral("common.warning"));
-    Notification plugin{QStringLiteral("Backup"), QStringLiteral("The copy is ready.")};
+    Notification plugin{.title=QStringLiteral("Backup"), .text=QStringLiteral("The copy is ready.")};
     plugin.titleInBar = true;
     book.notifications->notify(plugin);
     settle();
@@ -238,7 +238,7 @@ TEST_CASE("Notifications: in the bar at the bottom of the window by default",
     CHECK(bar->iconId() == QStringLiteral("help.about"));
 
     // An empty one shows nothing
-    book.notifications->notify(Notification{QStringLiteral("Backup"), QString()});
+    book.notifications->notify(Notification{.title=QStringLiteral("Backup"), .text=QString()});
     settle();
     CHECK(bar->message() == QStringLiteral("Backup: The copy is ready."));
 }
@@ -346,7 +346,7 @@ TEST_CASE("Notifications: the window keeps them also where they show elsewhere",
           "[gui][notifications]")
 {
     const SystemNotifications system;
-    Window book;
+    const Window book;
     choosePlace(NotificationPlace::System);
     book.notifications->notify(goal());
     settle();
@@ -401,7 +401,7 @@ TEST_CASE("Notifications: as notifications of the system, or in the bar where it
           "[gui][notifications]")
 {
     SystemNotifications system;
-    Window book;
+    const Window book;
     choosePlace(NotificationPlace::System);
     book.notifications->notify(goal());
     book.notifications->notify(badge());
@@ -434,7 +434,7 @@ TEST_CASE("Notifications: as notifications of the system, or in the bar where it
 TEST_CASE("Notifications: in the Notifications panel, which opens with them",
           "[gui][notifications]")
 {
-    Window book;
+    const Window book;
     choosePlace(NotificationPlace::Panel);
     QDockWidget* dock = book.docks->notificationsDock();
     REQUIRE(dock != nullptr);
@@ -519,7 +519,7 @@ TEST_CASE("Notifications: without a book window the caller shows them its own wa
 
 TEST_CASE("Notifications: the settings page, its sample and its colors", "[gui][notifications]")
 {
-    Window book;
+    const Window book;
     gui::NotificationsPage page;
     page.load();
     QComboBox* places = page.placeList();

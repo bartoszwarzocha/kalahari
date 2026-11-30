@@ -74,9 +74,9 @@ const QVector<MetadataTagDef>& metadataDefinitions()
             {QStringLiteral("id"), QStringLiteral("target")}
         },
         {
-            QStringLiteral("points"),
-            KmlPropTemplatePoints,
-            {QStringLiteral("ids")}
+            .tagName=QStringLiteral("points"),
+            .propertyId=KmlPropTemplatePoints,
+            .knownAttributes={QStringLiteral("ids")}
         }
     };
     return defs;

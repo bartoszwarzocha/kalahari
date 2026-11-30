@@ -321,9 +321,9 @@ TEST_CASE("Print: the sides drawn on a picture and printed on a PDF writer", "[p
 TEST_CASE("Print: the marks of a scene break as large as the text", "[print]") {
     // A printer or a PDF of more dots than the screen's resolves a font set on its painter
     // at its own resolution: the marks came out several times as large as the text
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    BookExport book = bookOf({textItem(
+    const BookExport book = bookOf({textItem(
         QStringLiteral("t"), QStringLiteral("Chapter 1"),
         QStringLiteral("<kml><p>Before the break, the wind moved the sand.</p><scene-break/>"
                        "<p>After the break, the caravan waited.</p></kml>"))});

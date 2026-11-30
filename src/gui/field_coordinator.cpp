@@ -476,7 +476,7 @@ QStringList FieldCoordinator::textsOf(const QString& id) const
         series = series || field.id == id;
     }
     for (const core::ProjectBook& volume : project->books) {
-        const bool own = std::any_of(volume.customFields.cbegin(), volume.customFields.cend(),
+        const bool own = std::ranges::any_of(volume.customFields,
                                      [&id](const core::BookCustomField& field) {
                                          return field.id == id;
                                      });
@@ -544,7 +544,7 @@ bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, 
     DeletedField step;
     step.field = *field;
     step.bookId = bookId;
-    const editor::CustomFieldValue value{field->name, field->value, field->description};
+    const editor::CustomFieldValue value{.name=field->name, .value=field->value, .description=field->description};
     QHash<QString, editor::BookEditor*> open;
     for (const OpenText& text : openTexts()) {
         if (!text.elementId.isEmpty()) {
@@ -566,10 +566,10 @@ bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, 
         if (count == 0) {
             continue;
         }
-        const bool clean = std::find(dirty.cbegin(), dirty.cend(), elementId) == dirty.cend();
+        const bool clean = std::ranges::find(dirty, elementId) == dirty.cend();
         m_book.setChapterContent(elementId, changed);
         const bool saved = clean && m_book.saveChapterContent(elementId);
-        step.savedTexts.append({elementId, kml, saved});
+        step.savedTexts.append({.elementId=elementId, .kml=kml, .saved=saved});
     }
     if (!own_fields::remove(m_book, id, bookId)) {
         // The book could not be saved: the texts as they were
@@ -627,11 +627,11 @@ bool FieldCoordinator::canUndoDelete() const
     }
     const auto& changed = m_deleted->editors;
     const auto& saved = m_deleted->savedTexts;
-    return std::all_of(changed.cbegin(), changed.cend(),
+    return std::ranges::all_of(changed,
                        [&editors](const QPointer<editor::BookEditor>& editor) {
                            return editor != nullptr && editors.contains(editor.data());
                        }) &&
-           std::none_of(saved.cbegin(), saved.cend(),
+           std::ranges::none_of(saved,
                         [&open](const SavedText& text) { return open.contains(text.elementId); });
 }
 
@@ -664,7 +664,7 @@ bool FieldCoordinator::undoDelete()
 bool FieldCoordinator::undoesFor(const editor::BookEditor& text) const
 {
     return !m_undoing && m_deleted.has_value() && canUndoDelete() &&
-           std::any_of(m_sharing.cbegin(), m_sharing.cend(),
+           std::ranges::any_of(m_sharing,
                        [&text](const auto& shared) { return shared.first == &text; });
 }
 

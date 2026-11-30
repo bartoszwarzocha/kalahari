@@ -87,9 +87,20 @@ public:
     /// @brief Open the window of day one and the threads
     void editTimeline();
 
-    /// @brief The commands of the bar (New Event, Event…, Open the Chapter, Earlier, Later,
-    ///        To the Lane Above, To the Lane Below, Delete the Event, Undo, Redo)
-    enum class Command { New, Edit, Chapter, Earlier, Later, LaneUp, LaneDown, Delete, Undo, Redo };
+    /// @brief The commands of the bar
+    enum class Command {
+        New,       ///< New Event
+        Edit,      ///< Event…
+        Chapter,   ///< Open the Chapter
+        Earlier,   ///< Earlier
+        Later,     ///< Later
+        LaneUp,    ///< To the Lane Above
+        LaneDown,  ///< To the Lane Below
+        Delete,    ///< Delete the Event
+        Undo,      ///< Undo
+        Redo       ///< Redo
+    };
+    /// @brief The action of command @p command on the bar
     [[nodiscard]] QAction* command(Command command) const;
 
 protected:

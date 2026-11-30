@@ -17,7 +17,7 @@
 #include <catch2/reporters/catch_reporter_registrars.hpp>
 
 #include <filesystem>
-#include <stdlib.h>  // _putenv_s, _set_abort_behavior (MSVC), setenv (POSIX)
+#include <cstdlib>  // _putenv_s, _set_abort_behavior (MSVC), setenv (POSIX)
 #include <string>
 
 #ifdef _WIN32

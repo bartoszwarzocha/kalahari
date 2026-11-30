@@ -49,9 +49,9 @@ enum class ListSetGroup {
 struct ListSet {
     QString id;    ///< Unique among the sets
     QString name;  ///< The writer's name of an own set; empty for a built-in one
-    editor::ListDefinition definition;
-    ListSetPlace place = ListSetPlace::BuiltIn;
-    ListSetGroup group = ListSetGroup::Own;
+    editor::ListDefinition definition;           ///< Its levels
+    ListSetPlace place = ListSetPlace::BuiltIn;  ///< Whose it is and where it is kept
+    ListSetGroup group = ListSetGroup::Own;      ///< Its group in the windows
 
     /// @brief Its name as the windows show it: the writer's, or the marks of its first three
     ///        levels ("1. – a) – i.")
@@ -73,8 +73,8 @@ inline constexpr const char* NUMBERED_DEFAULT_KEY = "editor.lists.numberedSet";
 inline constexpr const char* BULLETED_DEFAULT_KEY = "editor.lists.bulletedSet";
 
 /// @brief The ids of the built-in sets that are the defaults: 1. – a) – i. and • – ◦ – ▪
-inline constexpr const char* NUMBERED_ID = "numbered";
-inline constexpr const char* BULLETED_ID = "bulleted";
+inline constexpr const char* NUMBERED_ID = "numbered";  ///< 1. – a) – i.
+inline constexpr const char* BULLETED_ID = "bulleted";  ///< • – ◦ – ▪
 
 /// @brief The program's own sets, in the order of their groups: numbered, multilevel, bulleted
 [[nodiscard]] QList<ListSet> builtIn();

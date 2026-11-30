@@ -91,7 +91,7 @@ const std::array<const char*, 5> JACKET_COLUMNS{
 
 /// Whether @p place is a column of @p columns
 bool isColumn(const std::array<const char*, 5>& columns, const QString& place) {
-    return std::any_of(columns.cbegin(), columns.cend(),
+    return std::ranges::any_of(columns,
                        [&place](const char* column) { return place == QLatin1String(column); });
 }
 
@@ -472,8 +472,8 @@ void EndpaperSpread::paintEvent(QPaintEvent* event) {
     } else if (fill == QLatin1String(Endpaper::PICTURE)) {
         // One picture over both pages, cut to the shape of the spread
         const QSize scaled = m_picture.size().scaled(area.size(), Qt::KeepAspectRatioByExpanding);
-        const QRect target(area.center().x() - scaled.width() / 2,
-                           area.center().y() - scaled.height() / 2, scaled.width(),
+        const QRect target(area.center().x() - (scaled.width() / 2),
+                           area.center().y() - (scaled.height() / 2), scaled.width(),
                            scaled.height());
         painter.save();
         painter.setClipRect(area);
@@ -507,11 +507,11 @@ void EndpaperSpread::paintEvent(QPaintEvent* event) {
     clear.setAlpha(0);
     shadow.setAlpha(FOLD_ALPHA);
     const qreal middle = area.center().x() + 0.5;
-    QLinearGradient fold(middle - FOLD_WIDTH / 2.0, 0, middle + FOLD_WIDTH / 2.0, 0);
+    QLinearGradient fold(middle - (FOLD_WIDTH / 2.0), 0, middle + (FOLD_WIDTH / 2.0), 0);
     fold.setColorAt(0, clear);
     fold.setColorAt(0.5, shadow);
     fold.setColorAt(1, clear);
-    painter.fillRect(QRectF(middle - FOLD_WIDTH / 2.0, area.top(), FOLD_WIDTH, area.height()),
+    painter.fillRect(QRectF(middle - (FOLD_WIDTH / 2.0), area.top(), FOLD_WIDTH, area.height()),
                      fold);
 
     const bool marked = m_current || hasFocus();
@@ -551,73 +551,11 @@ CoverPlan::CoverPlan(QWidget* parent)
     layout->setContentsMargins(8, 8, 8, 8);
     layout->setSpacing(8);
 
-    // The parts of the cover of the book, and what the plan shows
-    auto* options = new QWidget(this);
-    auto* optionsLayout = new FlowLayout(options, 12, 4);
-    optionsLayout->setContentsMargins(0, 0, 0, 0);
-    auto* partsFrame = new QFrame(options);
-    partsFrame->setObjectName(QStringLiteral("coverPlanParts"));
-    partsFrame->setFrameShape(QFrame::StyledPanel);
-    auto* partsLayout = new QHBoxLayout(partsFrame);
-    partsLayout->setContentsMargins(8, 3, 8, 3);
-    partsLayout->setSpacing(14);
-    //: Before the boxes of the parts of the cover above its plan. In Polish: Części:
-    auto* partsLabel = new QLabel(tr("Parts:"), partsFrame);
-    partsLabel->setForegroundRole(QPalette::PlaceholderText);
-    partsLayout->addWidget(partsLabel);
-    //: A part of the cover of the book: the flaps of a paperback. Its access key differs from
-    //: those of the menus. In Polish: Sk&rzydełka okładki
-    m_flaps = new QCheckBox(tr("Cover flap&s"), partsFrame);
-    m_flaps->setObjectName(QStringLiteral("coverPlanFlaps"));
-    m_flaps->setChecked(true);
-    //: A part of the cover of the book: the jacket of a hardback, always with its flaps. Its
-    //: access key differs from those of the menus. In Polish: Obwol&uta
-    m_jacket = new QCheckBox(tr("&Jacket"), partsFrame);
-    m_jacket->setObjectName(QStringLiteral("coverPlanJacket"));
-    //: A part of the cover of the book: the endpapers, at the front and at the back. Its
-    //: access key differs from those of the menus. In Polish: Wykle&jki
-    m_endpapers = new QCheckBox(tr("End&papers"), partsFrame);
-    m_endpapers->setObjectName(QStringLiteral("coverPlanEndpapers"));
-    partsLayout->addWidget(m_flaps);
-    partsLayout->addWidget(m_jacket);
-    partsLayout->addWidget(m_endpapers);
-    //: Shows the materials rejected on the plan of the cover. In Polish: Pokaż odrzucone
-    m_rejected = new QCheckBox(tr("Show rejected"), options);
-    m_rejected->setObjectName(QStringLiteral("coverPlanRejected"));
-    optionsLayout->addWidget(partsFrame);
-    optionsLayout->addWidget(m_rejected);
-    layout->addWidget(options);
+    addOptions(layout);
 
-    // The sheets of the parts on tabs
-    m_tabs = new QTabBar(this);
-    m_tabs->setObjectName(QStringLiteral("coverPlanSheets"));
-    m_tabs->setExpanding(false);
-    m_tabs->setDrawBase(true);
-    m_tabs->setUsesScrollButtons(true);
-    //: The tabs of the sheets of the plan of the cover. In Polish: Arkusze planu
-    m_tabs->setAccessibleName(tr("Sheets of the plan"));
-    layout->addWidget(m_tabs);
+    addSheetTabs(layout);
 
-    // The designs of the sheet, one of them behind it
-    m_designs = new QWidget(this);
-    m_designs->setObjectName(QStringLiteral("coverPlanDesigns"));
-    auto* designsRow = new FlowLayout(m_designs, 6, 4);
-    designsRow->setContentsMargins(0, 0, 0, 0);
-    m_designsLabel = new QLabel(m_designs);
-    m_designsLabel->setForegroundRole(QPalette::PlaceholderText);
-    //: Above the plan of the cover or of the jacket, without a design. In Polish: brak projektu
-    m_noDesign = new QLabel(tr("no design"), m_designs);
-    m_noDesign->setForegroundRole(QPalette::PlaceholderText);
-    auto* designs = new QWidget(m_designs);
-    m_designsLayout = new QHBoxLayout(designs);
-    m_designsLayout->setContentsMargins(0, 0, 0, 0);
-    m_designsLayout->setSpacing(4);
-    m_designButtons = new QButtonGroup(this);
-    m_designButtons->setExclusive(true);
-    designsRow->addWidget(m_designsLabel);
-    designsRow->addWidget(m_noDesign);
-    designsRow->addWidget(designs);
-    layout->addWidget(m_designs);
+    addDesigns(layout);
 
     auto* sheet = new CoverSheet(this);
     m_sheet = sheet;
@@ -628,16 +566,7 @@ CoverPlan::CoverPlan(QWidget* parent)
     m_sheetLayout->setSpacing(0);
     layout->addWidget(m_sheet, 1);
 
-    // The endpapers: each spread with its settings
-    m_endpaperSheet = new QWidget(this);
-    m_endpaperSheet->setObjectName(QStringLiteral("coverPlanEndpaperSheet"));
-    auto* endpapersLayout = new QVBoxLayout(m_endpaperSheet);
-    endpapersLayout->setContentsMargins(0, 0, 0, 0);
-    endpapersLayout->setSpacing(14);
-    endpapersLayout->addWidget(newEndpaperRow(QString::fromLatin1(FRONT_ENDPAPER)));
-    endpapersLayout->addWidget(newEndpaperRow(QString::fromLatin1(BACK_ENDPAPER)));
-    endpapersLayout->addStretch();
-    layout->addWidget(m_endpaperSheet, 1);
+    addEndpaperSheet(layout);
 
     m_unplacedLabel = new QLabel(this);
     m_unplacedLabel->setObjectName(QStringLiteral("coverPlanUnplacedLabel"));
@@ -694,6 +623,93 @@ CoverPlan::CoverPlan(QWidget* parent)
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::editorColorsChanged, this,
             [this]() { updateEndpapers(); });
     rebuild();
+}
+
+void CoverPlan::addOptions(QVBoxLayout* layout) {
+    // The parts of the cover of the book, and what the plan shows
+    auto* options = new QWidget(this);
+    auto* optionsLayout = new FlowLayout(options, 12, 4);
+    optionsLayout->setContentsMargins(0, 0, 0, 0);
+    auto* partsFrame = new QFrame(options);
+    partsFrame->setObjectName(QStringLiteral("coverPlanParts"));
+    partsFrame->setFrameShape(QFrame::StyledPanel);
+    auto* partsLayout = new QHBoxLayout(partsFrame);
+    partsLayout->setContentsMargins(8, 3, 8, 3);
+    partsLayout->setSpacing(14);
+    //: Before the boxes of the parts of the cover above its plan. In Polish: Części:
+    auto* partsLabel = new QLabel(tr("Parts:"), partsFrame);
+    partsLabel->setForegroundRole(QPalette::PlaceholderText);
+    partsLayout->addWidget(partsLabel);
+    //: A part of the cover of the book: the flaps of a paperback. Its access key differs from
+    //: those of the menus. In Polish: Sk&rzydełka okładki
+    m_flaps = new QCheckBox(tr("Cover flap&s"), partsFrame);
+    m_flaps->setObjectName(QStringLiteral("coverPlanFlaps"));
+    m_flaps->setChecked(true);
+    //: A part of the cover of the book: the jacket of a hardback, always with its flaps. Its
+    //: access key differs from those of the menus. In Polish: Obwol&uta
+    m_jacket = new QCheckBox(tr("&Jacket"), partsFrame);
+    m_jacket->setObjectName(QStringLiteral("coverPlanJacket"));
+    //: A part of the cover of the book: the endpapers, at the front and at the back. Its
+    //: access key differs from those of the menus. In Polish: Wykle&jki
+    m_endpapers = new QCheckBox(tr("End&papers"), partsFrame);
+    m_endpapers->setObjectName(QStringLiteral("coverPlanEndpapers"));
+    partsLayout->addWidget(m_flaps);
+    partsLayout->addWidget(m_jacket);
+    partsLayout->addWidget(m_endpapers);
+    //: Shows the materials rejected on the plan of the cover. In Polish: Pokaż odrzucone
+    m_rejected = new QCheckBox(tr("Show rejected"), options);
+    m_rejected->setObjectName(QStringLiteral("coverPlanRejected"));
+    optionsLayout->addWidget(partsFrame);
+    optionsLayout->addWidget(m_rejected);
+    layout->addWidget(options);
+}
+
+void CoverPlan::addSheetTabs(QVBoxLayout* layout) {
+    // The sheets of the parts on tabs
+    m_tabs = new QTabBar(this);
+    m_tabs->setObjectName(QStringLiteral("coverPlanSheets"));
+    m_tabs->setExpanding(false);
+    m_tabs->setDrawBase(true);
+    m_tabs->setUsesScrollButtons(true);
+    //: The tabs of the sheets of the plan of the cover. In Polish: Arkusze planu
+    m_tabs->setAccessibleName(tr("Sheets of the plan"));
+    layout->addWidget(m_tabs);
+}
+
+void CoverPlan::addDesigns(QVBoxLayout* layout) {
+    // The designs of the sheet, one of them behind it
+    m_designs = new QWidget(this);
+    m_designs->setObjectName(QStringLiteral("coverPlanDesigns"));
+    auto* designsRow = new FlowLayout(m_designs, 6, 4);
+    designsRow->setContentsMargins(0, 0, 0, 0);
+    m_designsLabel = new QLabel(m_designs);
+    m_designsLabel->setForegroundRole(QPalette::PlaceholderText);
+    //: Above the plan of the cover or of the jacket, without a design. In Polish: brak projektu
+    m_noDesign = new QLabel(tr("no design"), m_designs);
+    m_noDesign->setForegroundRole(QPalette::PlaceholderText);
+    auto* designs = new QWidget(m_designs);
+    m_designsLayout = new QHBoxLayout(designs);
+    m_designsLayout->setContentsMargins(0, 0, 0, 0);
+    m_designsLayout->setSpacing(4);
+    m_designButtons = new QButtonGroup(this);
+    m_designButtons->setExclusive(true);
+    designsRow->addWidget(m_designsLabel);
+    designsRow->addWidget(m_noDesign);
+    designsRow->addWidget(designs);
+    layout->addWidget(m_designs);
+}
+
+void CoverPlan::addEndpaperSheet(QVBoxLayout* layout) {
+    // The endpapers: each spread with its settings
+    m_endpaperSheet = new QWidget(this);
+    m_endpaperSheet->setObjectName(QStringLiteral("coverPlanEndpaperSheet"));
+    auto* endpapersLayout = new QVBoxLayout(m_endpaperSheet);
+    endpapersLayout->setContentsMargins(0, 0, 0, 0);
+    endpapersLayout->setSpacing(14);
+    endpapersLayout->addWidget(newEndpaperRow(QString::fromLatin1(FRONT_ENDPAPER)));
+    endpapersLayout->addWidget(newEndpaperRow(QString::fromLatin1(BACK_ENDPAPER)));
+    endpapersLayout->addStretch();
+    layout->addWidget(m_endpaperSheet, 1);
 }
 
 QWidget* CoverPlan::newEndpaperRow(const QString& side) {

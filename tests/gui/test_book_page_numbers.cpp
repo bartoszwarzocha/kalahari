@@ -160,7 +160,7 @@ TEST_CASE("Book pages: the texts numbered through the book, with mirror margins 
     CHECK(firstPage(numbers, end) == TextFirstPage{endIndex, endIndex + 1, false});
     CHECK(panel->getBookEditor()->firstPageNumber() == 3);
     CHECK_FALSE(panel->getBookEditor()->appearance().pageMargins.firstPageLeft);
-    panel->getBookEditor()->setCursorPosition({0, 0});
+    panel->getBookEditor()->setCursorPosition({.paragraph=0, .offset=0});
     CHECK(panel->pageStatus() == QStringLiteral("Page 3 (1 of %1)").arg(roadPages));
 
     // Go To: the number the page shows
@@ -188,7 +188,7 @@ TEST_CASE("Book pages: the texts numbered through the book, with mirror margins 
     REQUIRE(pm.setFirstPage(end, core::PageStart::Left));
     window.navigator.refreshFirstPage(end);
     endIndex = 2 + roadPages;
-    endIndex += 1 - endIndex % 2;  // on a left page
+    endIndex += 1 - (endIndex % 2);  // on a left page
     CHECK(firstPage(numbers, end) == TextFirstPage{endIndex, endIndex + 1, true});
 
     // Each text from 1: the sides stay

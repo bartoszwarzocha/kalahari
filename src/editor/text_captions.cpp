@@ -336,7 +336,7 @@ QTextBlock captionBlockOfTable(const QTextTable& table)
     if (isCaptionBlock(after) && !isCaptionAbove(after.blockFormat()) && tableOf(after) == nullptr) {
         return after;
     }
-    return QTextBlock();
+    return {};
 }
 
 QTextTable* tableOfCaption(const QTextBlock& captionBlock)
@@ -466,8 +466,8 @@ std::vector<CaptionPiece> piecesOf(const QTextBlock& block, std::vector<CaptionE
             } else if (field != nullptr) {
                 pieces.push_back(numberPiece(field->id));
                 if (numbers != nullptr) {
-                    numbers->push_back({field->id, field->label, {},
-                                        fragment.position() + static_cast<int>(i)});
+                    numbers->push_back({.id=field->id, .label=field->label, .pieces={},
+                                        .position=fragment.position() + static_cast<int>(i)});
                 }
             } else if (named != nullptr) {
                 pieces.push_back(referencePiece(*named));

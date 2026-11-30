@@ -54,6 +54,25 @@ BookFieldsBox::BookFieldsBox(core::ProjectManager& book, QWidget* parent)
     layout->setSpacing(FIELD_SPACING);
     layout->setContentsMargins(GROUP_MARGIN, GROUP_MARGIN, GROUP_MARGIN, GROUP_MARGIN);
 
+    addFieldRows(layout);
+    addButtons(layout);
+    addSettingsButton();
+    updateIcons();
+    connect(&core::ArtProvider::getInstance(), &core::ArtProvider::resourcesChanged, this,
+            &BookFieldsBox::updateIcons);
+
+    // A field made, changed or deleted elsewhere (Insert > Field..., another volume)
+    connect(&m_book, &core::ProjectManager::customFieldsChanged, this, [this]() {
+        if (!m_saving) {
+            refresh();
+        }
+    });
+    connect(&m_book, &core::ProjectManager::currentBookChanged, this, &BookFieldsBox::refresh);
+    refresh();
+}
+
+void BookFieldsBox::addFieldRows(QVBoxLayout* layout)
+{
     //: In Polish: Książka nie ma jeszcze własnych pól.
     m_empty = new QLabel(tr("The book has no own fields yet."), this);
     m_empty->setObjectName(QStringLiteral("bookFieldsEmpty"));
@@ -73,7 +92,10 @@ BookFieldsBox::BookFieldsBox(core::ProjectManager& book, QWidget* parent)
     m_seriesNote->setTextFormat(Qt::PlainText);
     m_seriesNote->setForegroundRole(QPalette::PlaceholderText);
     layout->addWidget(m_seriesNote);
+}
 
+void BookFieldsBox::addButtons(QVBoxLayout* layout)
+{
     // The buttons in two rows on a narrow panel
     auto* buttonRow = new QWidget(this);
     auto* buttons = new FlowLayout(buttonRow, FIELD_SPACING, FIELD_SPACING);
@@ -92,7 +114,10 @@ BookFieldsBox::BookFieldsBox(core::ProjectManager& book, QWidget* parent)
     connect(m_add, &QPushButton::clicked, this, &BookFieldsBox::requestNewField);
     connect(m_insert, &QPushButton::clicked, this,
             [this]() { emit requestInsertField(m_lastField); });
+}
 
+void BookFieldsBox::addSettingsButton()
+{
     // Its settings: the gear at the end of the line of its title; Tab reaches it after the
     // buttons
     m_settings = new QToolButton(this);
@@ -104,26 +129,13 @@ BookFieldsBox::BookFieldsBox(core::ProjectManager& book, QWidget* parent)
     m_settings->setToolTip(tr("Field Settings"));
     m_settings->setAccessibleName(m_settings->toolTip());
     connect(m_settings, &QToolButton::clicked, this, &BookFieldsBox::requestSettings);
-    updateIcons();
-    connect(&core::ArtProvider::getInstance(), &core::ArtProvider::resourcesChanged, this,
-            &BookFieldsBox::updateIcons);
-
-    // A field made, changed or deleted elsewhere (Insert > Field..., another volume)
-    connect(&m_book, &core::ProjectManager::customFieldsChanged, this, [this]() {
-        if (!m_saving) {
-            refresh();
-        }
-    });
-    connect(&m_book, &core::ProjectManager::currentBookChanged, this, &BookFieldsBox::refresh);
-    refresh();
 }
 
 void BookFieldsBox::refresh()
 {
     const QList<OwnField> fields =
         m_book.isProjectOpen() ? own_fields::of(m_book) : QList<OwnField>{};
-    const bool same = std::equal(fields.cbegin(), fields.cend(), m_fields.cbegin(),
-                                 m_fields.cend(), [](const OwnField& field, const Row& row) {
+    const bool same = std::ranges::equal(fields, m_fields, [](const OwnField& field, const Row& row) {
                                      return field.id == row.id && field.name == row.name &&
                                             ofSeries(field) == row.series;
                                  });
@@ -173,13 +185,13 @@ void BookFieldsBox::rebuild(const QList<OwnField>& fields)
         label->setBuddy(edit);
         label->setToolTip(field.description);
         m_rows->addRow(label, edit);
-        m_fields.append({field.id, field.name, ofSeries(field), edit});
+        m_fields.append({.id=field.id, .name=field.name, .series=ofSeries(field), .edit=edit});
         if (ofSeries(field)) {
             //: An own field named in the note of the fields of the series. In Polish: „%1”
             seriesNames.append(tr("“%1”").arg(field.name));
         }
     }
-    if (!std::any_of(m_fields.cbegin(), m_fields.cend(),
+    if (!std::ranges::any_of(m_fields,
                      [this](const Row& row) { return row.id == m_lastField; })) {
         m_lastField.clear();
     }
@@ -222,7 +234,7 @@ void BookFieldsBox::updateButtons()
 
 void BookFieldsBox::save(const QString& id)
 {
-    const auto row = std::find_if(m_fields.cbegin(), m_fields.cend(),
+    const auto row = std::ranges::find_if(m_fields,
                                   [&id](const Row& field) { return field.id == id; });
     if (row == m_fields.cend() || m_book.isReadOnly()) {
         return;

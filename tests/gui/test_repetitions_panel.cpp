@@ -599,7 +599,7 @@ TEST_CASE("Repetitions: marked in the text in front with the panel closed",
     CHECK(desk.dock->isHidden());
 
     // Writing: counted again a moment after it stops
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph=0, .offset=0});
     editor->insertText(QStringLiteral("Las. "));
     CHECK(waitUntil([editor]() { return editor->repetitionMarks().size() == 5; }));
     CHECK(marked(*editor).contains(QStringLiteral("Las 0:0")));
@@ -612,7 +612,7 @@ TEST_CASE("Repetitions: marked in the text in front with the panel closed",
     // Not marked: nothing counted while the panel is closed
     settings().set<bool>(Coordinator::HIGHLIGHT_KEY, false);
     CHECK(waitUntil([other]() { return other->repetitionMarks().empty(); }));
-    other->setCursorPosition({0, 0});
+    other->setCursorPosition({.paragraph=0, .offset=0});
     other->insertText(QStringLiteral("Night. "));
     test::runEventLoop(1000);  // longer than the pause after the writing
     CHECK(other->repetitionMarks().empty());

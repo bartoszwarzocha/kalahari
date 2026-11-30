@@ -593,11 +593,11 @@ private:
     QLabel* m_spreadFirstPageHint = nullptr;  ///< Why
     QLabel* m_chapterPagesLabel = nullptr;    ///< Of a spread: its pages in the book
     QGroupBox* m_spreadGroup = nullptr;       ///< Of a spread: its settings in short
-    QLabel* m_spreadPicture = nullptr;
-    QLabel* m_spreadArea = nullptr;
-    QLabel* m_spreadFit = nullptr;
-    QLabel* m_spreadGutter = nullptr;
-    const BookPageNumbers* m_pageNumbers = nullptr;
+    QLabel* m_spreadPicture = nullptr;  ///< Its picture
+    QLabel* m_spreadArea = nullptr;     ///< Where the picture lies
+    QLabel* m_spreadFit = nullptr;      ///< How the picture fits its area
+    QLabel* m_spreadGutter = nullptr;   ///< The room at the spine
+    const BookPageNumbers* m_pageNumbers = nullptr;  ///< The pages of the book; nullptr: none
     QGroupBox* m_chapterNotesGroup = nullptr;
     QTextEdit* m_chapterNotesEdit = nullptr;
     LinkedMaterialsBox* m_chapterMaterials = nullptr;  ///< The materials of the element

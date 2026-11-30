@@ -36,7 +36,10 @@ constexpr int ID_ROLE = Qt::UserRole + 1;
 MindMapNodeDialog::MindMapNodeDialog(const MindMap& map, const MindMapNode& node,
                                      const MindMapContent& content, const QString& mapTitle,
                                      const core::ProjectManager* book, QWidget* parent)
-    : KalahariDialog(parent), m_node(node), m_attributeNames(map.attributeNames()) {
+    : KalahariDialog(parent),
+      m_node(node),
+      m_attributeNames(map.attributeNames()),
+      m_name(new QLineEdit(this)) {
     const bool root = node.id == map.root();
     MindMapNode without = node;
     without.text.clear();
@@ -50,7 +53,6 @@ MindMapNodeDialog::MindMapNodeDialog(const MindMap& map, const MindMapNode& node
                    .arg(title));
     setHeadingIcon(QString::fromLatin1(MindMapIcons::PROPERTIES));
 
-    m_name = new QLineEdit(this);
     m_name->setText(title);
     m_name->setPlaceholderText(m_titleWithout);
     //: In Polish: Nazwa

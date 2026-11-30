@@ -51,6 +51,7 @@ private:
 ///        was before the step, redo what it is after it
 class StateUndoItem final : public QAbstractUndoItem {
 public:
+    /// @brief Undo calls @p before, redo calls @p after
     StateUndoItem(std::function<void()> before, std::function<void()> after)
         : m_before(std::move(before)), m_after(std::move(after)) {}
 

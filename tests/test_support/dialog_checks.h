@@ -6,7 +6,8 @@
 /// @brief Checks of the windows of the tests: the keys of their tabs and sections, their size
 ///        on a small screen, the font of another system, the windows in Polish
 
-#pragma once
+#ifndef KALAHARI_TESTS_TEST_SUPPORT_DIALOG_CHECKS_H
+#define KALAHARI_TESTS_TEST_SUPPORT_DIALOG_CHECKS_H
 
 #include "kalahari_tests/polish.h"
 
@@ -58,3 +59,5 @@ private:
 };
 
 }  // namespace kalahari::test
+
+#endif  // KALAHARI_TESTS_TEST_SUPPORT_DIALOG_CHECKS_H

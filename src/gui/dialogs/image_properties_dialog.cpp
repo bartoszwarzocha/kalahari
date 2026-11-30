@@ -431,7 +431,7 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
         qreal y = from;
         while (y + thickness <= to + 0.01) {
             const bool last = lastShort && y + pitch + thickness > to + 0.01;
-            line(left, last ? left + (right - left) * 0.6 : right, y);
+            line(left, last ? left + ((right - left) * 0.6) : right, y);
             y += pitch;
         }
         return y;
@@ -439,16 +439,16 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     const auto image = [&painter, &palette](const QRectF& box) {
         painter.fillRect(box, palette.color(QPalette::Highlight));
         QPainterPath mountain;
-        mountain.moveTo(box.left() + box.width() * 0.12, box.bottom() - box.height() * 0.15);
-        mountain.lineTo(box.left() + box.width() * 0.42, box.top() + box.height() * 0.35);
-        mountain.lineTo(box.left() + box.width() * 0.62, box.top() + box.height() * 0.6);
-        mountain.lineTo(box.left() + box.width() * 0.75, box.top() + box.height() * 0.45);
-        mountain.lineTo(box.right() - box.width() * 0.12, box.bottom() - box.height() * 0.15);
+        mountain.moveTo(box.left() + (box.width() * 0.12), box.bottom() - (box.height() * 0.15));
+        mountain.lineTo(box.left() + (box.width() * 0.42), box.top() + (box.height() * 0.35));
+        mountain.lineTo(box.left() + (box.width() * 0.62), box.top() + (box.height() * 0.6));
+        mountain.lineTo(box.left() + (box.width() * 0.75), box.top() + (box.height() * 0.45));
+        mountain.lineTo(box.right() - (box.width() * 0.12), box.bottom() - (box.height() * 0.15));
         mountain.closeSubpath();
         painter.fillPath(mountain, palette.color(QPalette::HighlightedText));
     };
     const auto pageEdge = [&painter, &palette, &rect](qreal y) {
-        QPen pen(palette.color(QPalette::Mid), 1.0, Qt::DashLine);
+        const QPen pen(palette.color(QPalette::Mid), 1.0, Qt::DashLine);
         painter.setPen(pen);
         painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y));
     };
@@ -459,9 +459,9 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     if (square) {
         // Two lines across the column, the image on its side with lines beside it, then
         // across the column again below it
-        qreal y = lines(top, top + 2.0 * pitch - 1.0, column.left(), column.right(), true);
+        qreal y = lines(top, top + (2.0 * pitch) - 1.0, column.left(), column.right(), true);
         const QRectF box(wrap == ImageWrap::SquareLeft ? column.left()
-                                                       : column.right() - column.width() * 0.42,
+                                                       : column.right() - (column.width() * 0.42),
                          y + roomAbove, column.width() * 0.42, 4.0 * pitch);
         image(box);
         const qreal besideLeft = wrap == ImageWrap::SquareLeft ? box.right() + roomBeside
@@ -475,20 +475,20 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
         // The end of a page: in the text the image goes on to the next page with the text,
         // and leaves the rest empty; above and below the text the text after it fills that
         // rest
-        const qreal edge = top + column.height() * 0.45;
-        const qreal filled = wrap == ImageWrap::TopBottom ? edge - 1.0 : top + 2.0 * pitch - 1.0;
+        const qreal edge = top + (column.height() * 0.45);
+        const qreal filled = wrap == ImageWrap::TopBottom ? edge - 1.0 : top + (2.0 * pitch) - 1.0;
         lines(top, filled, column.left(), column.right(), wrap != ImageWrap::TopBottom);
         pageEdge(edge);
         const qreal width = column.width() * 0.6;
-        const QRectF box(column.center().x() - width / 2.0, edge + margin * 0.5,
+        const QRectF box(column.center().x() - (width / 2.0), edge + (margin * 0.5),
                          width, 3.0 * pitch);
         image(box);
         lines(box.bottom() + roomBelow, bottom, column.left(), column.right(), true);
     } else {
         // In a paragraph of its own: lines, the room above, the image, the room below, lines
-        const qreal y = lines(top, top + 3.0 * pitch - 1.0, column.left(), column.right(), true);
+        const qreal y = lines(top, top + (3.0 * pitch) - 1.0, column.left(), column.right(), true);
         const qreal width = column.width() * 0.6;
-        const QRectF box(column.center().x() - width / 2.0, y - pitch + thickness + roomAbove,
+        const QRectF box(column.center().x() - (width / 2.0), y - pitch + thickness + roomAbove,
                          width, 4.0 * pitch);
         image(box);
         lines(box.bottom() + roomBelow, bottom, column.left(), column.right(), true);

@@ -7,7 +7,8 @@
 ///        choices in the settings (the widths in letters and the remarks under the options are
 ///        those of dialog_parts.h)
 
-#pragma once
+#ifndef KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_PARTS_H
+#define KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_PARTS_H
 
 #include <array>
 #include <cstddef>
@@ -41,3 +42,5 @@ std::string nameOfValue(const std::array<std::pair<Value, const char*>, Size>& n
 }
 
 }  // namespace kalahari::gui::dialogs::book_output
+
+#endif  // KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_PARTS_H

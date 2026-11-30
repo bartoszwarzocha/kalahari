@@ -10,7 +10,8 @@
 /// as {plugin id: {setting id: value}}. A value of another kind than the default, outside the
 /// limits or not one of the choices is not taken; a stored one like that reads as the default.
 
-#pragma once
+#ifndef KALAHARI_CORE_PLUGIN_SETTINGS_H
+#define KALAHARI_CORE_PLUGIN_SETTINGS_H
 
 #include <nlohmann/json.hpp>
 
@@ -51,3 +52,5 @@ bool setPluginSettingValue(const std::string& pluginId, const PluginSettingInfo&
 void forgetPluginSettings(const std::string& pluginId);
 
 }  // namespace kalahari::core
+
+#endif  // KALAHARI_CORE_PLUGIN_SETTINGS_H

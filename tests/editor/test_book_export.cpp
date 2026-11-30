@@ -231,7 +231,7 @@ TEST_CASE("DOCX: an image the text flows around is anchored to its paragraph",
 
 TEST_CASE("DOCX: the room around an image is in the spacing of its paragraph and its caption",
           "[export][docx][images]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -256,7 +256,7 @@ TEST_CASE("DOCX: the room around an image is in the spacing of its paragraph and
 
 TEST_CASE("DOCX: the room around a table is in the spacing of the paragraphs next to it",
           "[export][docx][tables]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -565,7 +565,7 @@ TEST_CASE("Markdown: images named in the book's folder without a copy", "[export
 
 TEST_CASE("Export: multilevel lists and the book's own fields in DOCX, EPUB and Markdown",
           "[export][lists][fields]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const TextField narrator{.type = FieldType::Custom, .format = QString(),
                              .key = QStringLiteral("field-1"), .name = QStringLiteral("Narrator")};

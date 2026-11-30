@@ -12,7 +12,8 @@
 /// keeps only the ids: every call goes to the plugin through its extension points
 /// (core::ICommandProvider, core::IPanelProvider).
 
-#pragma once
+#ifndef KALAHARI_GUI_PLUGIN_COORDINATOR_H
+#define KALAHARI_GUI_PLUGIN_COORDINATOR_H
 
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/plugin_host.h>
@@ -179,3 +180,5 @@ void unloadPlugins();
 
 }  // namespace gui
 }  // namespace kalahari
+
+#endif  // KALAHARI_GUI_PLUGIN_COORDINATOR_H

@@ -114,9 +114,9 @@ private:
     /// @brief The editor of a note's text, its tab in front, the text opened when it is closed
     [[nodiscard]] editor::BookEditor* editorFor(const FootnoteEntry& entry);
     /// @brief The notes of an editor, as the panel lists them
-    [[nodiscard]] std::vector<FootnoteEntry> entriesOf(const editor::BookEditor& editor,
+    [[nodiscard]] static std::vector<FootnoteEntry> entriesOf(const editor::BookEditor& editor,
                                                        const QString& elementId,
-                                                       const QString& title, int order) const;
+                                                       const QString& title, int order);
     /// @brief The notes of the book (of the volume of the text in front)
     [[nodiscard]] std::vector<FootnoteEntry> bookEntries() const;
     /// @brief The title of the text of a tab

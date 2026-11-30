@@ -853,7 +853,7 @@ TEST_CASE("Dashboard: the spinner turns evenly with the time, one turn a second"
     showOffScreen(covered);
     QElapsedTimer clock;
     {
-        LoadingOverlay loading(&covered);
+        const LoadingOverlay loading(&covered);
         clock.start();
         while (clock.elapsed() < LoadingOverlay::TURN_MS / 4) {
             QApplication::processEvents();
@@ -876,7 +876,7 @@ TEST_CASE("Dashboard: the card of a book being opened is darkened with a spinner
     dashboard.resize(1000, 700);
     showOffScreen(dashboard);
     settle();
-    QWidget* card = dashboard.findChild<QWidget*>(QStringLiteral("recentFileCard"));
+    auto* card = dashboard.findChild<QWidget*>(QStringLiteral("recentFileCard"));
     REQUIRE(card != nullptr);
     REQUIRE(card->isVisible());
 

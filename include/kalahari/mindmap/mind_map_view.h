@@ -60,9 +60,9 @@ class MindMapView : public QWidget {
 public:
     /// @brief A link of the map: a branch (to node @p to), a connection or a relation
     struct LinkRef {
-        LinkLine::Type type = LinkLine::Type::Branch;
-        QString from;
-        QString to;
+        LinkLine::Type type = LinkLine::Type::Branch;  ///< What it joins
+        QString from;                  ///< The node it starts at
+        QString to;                    ///< The node it ends at
         qsizetype connection = -1;     ///< A connection: in MindMap::connections()
         core::ShownRelation relation;  ///< A relation: as the card of @p from has it
 
@@ -84,6 +84,7 @@ public:
 
     /// @brief How the map looks: after the settings or the theme changed
     void setLook(const MindMapLook& look);
+    /// @brief How the map looks
     [[nodiscard]] const MindMapLook& look() const { return m_look; }
 
     /// @brief The title of the map, which its main topic shows without a text of its own
@@ -102,8 +103,9 @@ public:
     /// @brief Show the whole map
     void showAll(bool animated = true);
 
-    /// @brief The point of the map at @p point of the widget, and back
+    /// @brief The point of the map at @p point of the widget
     [[nodiscard]] QPointF toMap(const QPointF& point) const;
+    /// @brief The point of the widget at @p point of the map
     [[nodiscard]] QPointF toView(const QPointF& point) const;
 
     /// @brief Change the title of node @p id in its place
@@ -269,7 +271,7 @@ private:
                     Qt::KeyboardModifiers modifiers);
     void finishLink(const QPointF& mapPoint, const QPoint& globalPoint);
     [[nodiscard]] std::optional<SocketBox> targetOf(const QPointF& mapPoint) const;
-    [[nodiscard]] bool ownKey(const QKeyEvent& key) const;
+    [[nodiscard]] static bool ownKey(const QKeyEvent& key);
 
     MindMapDocument& m_document;
     MindMapContent& m_content;

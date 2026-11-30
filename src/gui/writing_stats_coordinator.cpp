@@ -486,7 +486,7 @@ void WritingStatsCoordinator::showMessage(const QString& message)
     // The notifications of one moment show together, in the order they came
     //: The title of the notifications of the goals, the deadlines, the badges and the
     //: challenges. In Polish: Statystyki i cele
-    m_notifications->notify({tr("Statistics and Goals"), message});
+    m_notifications->notify({.title=tr("Statistics and Goals"), .text=message});
 }
 
 void WritingStatsCoordinator::connectMessages()

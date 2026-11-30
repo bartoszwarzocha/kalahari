@@ -140,12 +140,12 @@ QString createRelationMap(core::ProjectManager& book, const QString& title,
     const core::KindRef kind = mindMapKind(book);
     if (!kind) {
         core::Logger::getInstance().warn("createRelationMap: the book has no mind maps");
-        return QString();
+        return {};
     }
     QString id = book.addElement(kind, title, core::BookPlace::Workshop);
     const core::ProjectElement* element = id.isEmpty() ? nullptr : book.findElement(id);
     if (element == nullptr) {
-        return QString();
+        return {};
     }
     MindMap map;
     map.setLayout(MindMapLayout::Right);
@@ -168,14 +168,13 @@ QString createRelationMap(core::ProjectManager& book, const QString& title,
 
 RelationMapDialog::RelationMapDialog(const core::ProjectManager& book, const QStringList& kinds,
                                      QWidget* parent)
-    : KalahariDialog(parent) {
+    : KalahariDialog(parent), m_name(new QLineEdit(this)) {
     //: The window that makes a map of the relations of the cards. In Polish: Nowa mapa relacji
     setHeading(tr("New Relation Map"),
                //: In Polish: Karty Warsztatu na mapie myśli, z relacjami, które mają.
                tr("The cards of the Workshop on a mind map, with the relations they have."));
     setHeadingIcon(QString::fromLatin1(MindMapIcons::RELATION_MAP));
 
-    m_name = new QLineEdit(this);
     //: The name of a new map of relations. In Polish: Relacje postaci
     m_name->setText(tr("Relations of the characters"));
     //: In Polish: Nazwa
@@ -356,7 +355,7 @@ RelationMapOffer* offerRelationMap(const core::WindowEditorContext& context, con
                                             {{QStringLiteral("kind"), gui::wordsOf(book, *card)}})
                                 .arg(card->title, name, other->title);
     auto* offer = new RelationMapOffer(message, parent);
-    const core::WindowEditorContext kept = context;
+    const core::WindowEditorContext& kept = context;
     QObject::connect(offer, &RelationMapOffer::createRequested, parent,
                      [kept, kind, parent]() { askNewRelationMap(kept, {kind}, parent); });
     return offer;

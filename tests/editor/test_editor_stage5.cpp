@@ -960,7 +960,7 @@ TEST_CASE("Stage5 page view: the line of a cursor moved pages down stays in view
     QStringList paragraphs;
     for (int i = 0; i < 120; ++i) {
         const QString word = i % 2 == 0 ? QStringLiteral("WMWMWM") : QStringLiteral("iliili");
-        paragraphs << QStringList(30 + (i % 7) * 10, word).join(QLatin1Char(' '));
+        paragraphs << QStringList(30 + ((i % 7) * 10), word).join(QLatin1Char(' '));
     }
     auto editor = editorWith(kmlOf(paragraphs));
     editor->setViewMode(ViewMode::Page);
@@ -968,7 +968,7 @@ TEST_CASE("Stage5 page view: the line of a cursor moved pages down stays in view
 
     for (int paragraph = 9; paragraph < 120; paragraph += 11) {
         CAPTURE(paragraph);
-        editor->setCursorPosition({paragraph, 0});
+        editor->setCursorPosition({.paragraph=paragraph, .offset=0});
         const QRectF moved = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
         const qreal scroll = editor->scrollOffset();
         editorImage(*editor);

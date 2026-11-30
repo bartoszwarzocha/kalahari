@@ -297,8 +297,8 @@ void EditorRenderPipeline::computePageLayout() {
             std::max(0.0, m_context.viewportSize.width() - m_context.scrollBarWidth);
         const double height =
             std::max(0.0, m_context.viewportSize.height() - m_context.topBarHeight);
-        computed.pageWidthPixels = std::max(1.0, width / scale - 2.0 * gap);
-        computed.pageHeightPixels = std::max(1.0, height / scale - 2.0 * gap);
+        computed.pageWidthPixels = std::max(1.0, (width / scale) - (2.0 * gap));
+        computed.pageHeightPixels = std::max(1.0, (height / scale) - (2.0 * gap));
     }
 
     // Margins taking more than the page leaves for text are scaled down together
@@ -533,7 +533,8 @@ void EditorRenderPipeline::setConfigPageLayout(const QSizeF& pageSize, const QMa
 }
 
 void EditorRenderPipeline::setConfigFillsView(bool fills) {
-    if (m_context.pageMode.fillsView == fills) return;
+    if (m_context.pageMode.fillsView == fills) { return;
+}
 
     m_context.pageMode.fillsView = fills;
     recomputePage();
@@ -1370,7 +1371,7 @@ void EditorRenderPipeline::renderTabGuides(QPainter* painter, const QRectF& text
         if (position <= 0.0 || position >= m_context.computed.textWidth) {
             continue;  // beyond the right edge of the text: no line of it reaches it
         }
-        const double x = textArea.left() + position * scale;
+        const double x = textArea.left() + (position * scale);
         painter->drawLine(QPointF(x, top), QPointF(x, bottom));
     }
     painter->restore();
@@ -1986,7 +1987,8 @@ void EditorRenderPipeline::renderFragmentHighlight(QPainter* painter) {
 }
 
 void EditorRenderPipeline::renderPointMarks(QPainter* painter) {
-    if (m_pointMarks.empty() || !m_textSource) return;
+    if (m_pointMarks.empty() || !m_textSource) { return;
+}
 
     const size_t count = m_textSource->paragraphCount();
     const auto firstVisible = static_cast<int>(m_context.computed.firstVisibleParagraph);
@@ -1995,29 +1997,31 @@ void EditorRenderPipeline::renderPointMarks(QPainter* painter) {
     for (const PointMark& mark : m_pointMarks) {
         const int first = std::max(mark.start.paragraph, firstVisible);
         const int last = std::min(mark.end.paragraph, lastVisible);
-        for (int paragraph = first; paragraph <= last && static_cast<size_t>(paragraph) < count;
+        for (int paragraph = first; paragraph <= last && std::cmp_less(paragraph, count);
              ++paragraph) {
             const auto index = static_cast<size_t>(paragraph);
             const int length = static_cast<int>(m_textSource->paragraphText(index).length());
             const int start = paragraph == mark.start.paragraph ? mark.start.offset : 0;
             const int end =
                 paragraph == mark.end.paragraph ? std::min(mark.end.offset, length) : length;
-            if (start >= end) continue;
+            if (start >= end) { continue;
+}
 
             const double widgetY = paragraphWidgetY(index);
             if (mark.fill.isValid()) {
                 fillTextRange(painter, index, start, end, widgetY, mark.fill, false);
             }
-            if (!mark.bar.isValid()) continue;
+            if (!mark.bar.isValid()) { continue;
+}
             // Beside each line of the fragment, on the margin of the line's page
             const double paragraphY = m_textSource->paragraphY(index);
             for (const LinePiece& piece : linePieces(index, start, end)) {
                 const double textLeft =
                     documentToWidget(QPointF(0.0, paragraphY + piece.line.y())).x();
                 const double right =
-                    textLeft - (POINT_BAR_GAP + mark.lane * POINT_BAR_STEP) * scale;
+                    textLeft - ((POINT_BAR_GAP + mark.lane * POINT_BAR_STEP) * scale);
                 const double width = std::max(1.0, POINT_BAR_WIDTH * scale);
-                painter->fillRect(QRectF(right - width, widgetY + piece.line.y() * scale, width,
+                painter->fillRect(QRectF(right - width, widgetY + (piece.line.y() * scale), width,
                                          piece.line.height() * scale),
                                   mark.bar);
             }
@@ -2437,7 +2441,7 @@ void EditorRenderPipeline::renderPages(QPainter* painter, const QRect& clipRect)
                                   computed.pageHeightPixels * scale));
         renderSheet(painter, sheet);
 
-        const QRectF textRect(QPointF(computed.originX + pageShiftX(page) * scale,
+        const QRectF textRect(QPointF(computed.originX + (pageShiftX(page) * scale),
                                       documentToWidget(QPointF(0.0, pageTextTop(page))).y()),
                               QSizeF(computed.textWidth * scale, computed.textAreaHeight * scale));
         renderTabGuides(painter, textRect, clipRect);

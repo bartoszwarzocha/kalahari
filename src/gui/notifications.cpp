@@ -100,7 +100,7 @@ Combined combine(const QList<Notification>& notifications)
         return combined;
     }
     const QString first = notifications.first().title;
-    const bool oneTitle = std::all_of(notifications.cbegin(), notifications.cend(),
+    const bool oneTitle = std::ranges::all_of(notifications,
                                       [&first](const Notification& notification)
                                       { return notification.title == first; });
     QStringList parts;
@@ -239,10 +239,10 @@ bool NotificationCoordinator::showSampleFront(NotificationPlace where)
     }
     //: The title of the sample notification of Settings > Notifications. In Polish:
     //: Powiadomienia
-    const Notification sample{tr("Notifications"),
+    const Notification sample{.title=tr("Notifications"),
                               //: The sample notification of Settings > Notifications. In Polish:
                               //: Tak wyglądają powiadomienia programu.
-                              tr("This is how the program's notifications look.")};
+                              .text=tr("This is how the program's notifications look.")};
     if (where == NotificationPlace::Panel && front->m_panel != nullptr) {
         front->m_panel->addNotification(sample);
     }

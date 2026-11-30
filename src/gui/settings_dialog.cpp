@@ -64,7 +64,7 @@ void openAdvancedOf(QWidget* page, const std::vector<QWidget*>& options) {
     if (advanced == nullptr || !advanced->isHidden()) {
         return;
     }
-    if (std::any_of(options.cbegin(), options.cend(),
+    if (std::ranges::any_of(options,
                     [advanced](const QWidget* option) { return advanced->isAncestorOf(option); })) {
         settingsPage->advancedSettingsButton()->setChecked(true);
     }
@@ -441,7 +441,7 @@ void SettingsDialog::showPage(QTreeWidgetItem* item) {
     if (!item) {
         return;
     }
-    if (m_factories.find(item) == m_factories.end()) {
+    if (!m_factories.contains(item)) {
         // A category: show its first page the search leaves
         for (int child = 0; child < item->childCount(); ++child) {
             if (!item->child(child)->isHidden()) {
@@ -529,7 +529,7 @@ void SettingsDialog::search() {
     const bool searching = !m_searchWords.isEmpty();
     if (searching) {
         // The options of every page: the pages not opened yet are built once, for the search
-        for (QTreeWidgetItemIterator it(m_navTree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(m_navTree); (*it) != nullptr; ++it) {
             buildPage(*it);
         }
     }
@@ -538,7 +538,7 @@ void SettingsDialog::search() {
     for (int top = 0; top < m_navTree->topLevelItemCount(); ++top) {
         QTreeWidgetItem* item = m_navTree->topLevelItem(top);
         bool shown = !searching;
-        if (m_factories.find(item) != m_factories.end()) {
+        if (m_factories.contains(item)) {
             shown = !searching || searchPage(item, QString());
         } else {
             // A category with the words shows all its pages
@@ -567,8 +567,8 @@ void SettingsDialog::search() {
         current = nullptr;
     }
     if (current == nullptr) {
-        for (QTreeWidgetItemIterator it(m_navTree); *it; ++it) {
-            if (!(*it)->isHidden() && m_factories.find(*it) != m_factories.end() &&
+        for (QTreeWidgetItemIterator it(m_navTree); (*it) != nullptr; ++it) {
+            if (!(*it)->isHidden() && m_factories.contains(*it) &&
                 ((*it)->parent() == nullptr || !(*it)->parent()->isHidden())) {
                 current = *it;
                 break;
@@ -621,7 +621,7 @@ void SettingsDialog::showMarks(QTreeWidgetItem* item) {
         if (!options.empty()) {
             // The first option found in view, once the page has its size
             auto* scrollArea = qobject_cast<QScrollArea*>(container);
-            QPointer<QWidget> first = options.front();
+            const QPointer<QWidget> first = options.front();
             QTimer::singleShot(0, scrollArea, [scrollArea, first]() {
                 if (first != nullptr) {
                     scrollArea->ensureWidgetVisible(first);
@@ -631,7 +631,7 @@ void SettingsDialog::showMarks(QTreeWidgetItem* item) {
     }
     // Without a search every page is in the tree again, in a plain font
     if (m_searchWords.isEmpty()) {
-        for (QTreeWidgetItemIterator it(m_navTree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(m_navTree); (*it) != nullptr; ++it) {
             QFont font = (*it)->font(0);
             if (font.bold()) {
                 font.setBold(false);

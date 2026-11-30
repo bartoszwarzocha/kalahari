@@ -74,8 +74,9 @@ struct WritingPlan {
     /// @brief Removes the plan of @p elementId; false when it had none
     bool remove(const QString& elementId);
 
-    /// @brief The first and the last planned day of the book; invalid when nothing is planned
+    /// @brief The first planned day of the book; invalid when nothing is planned
     [[nodiscard]] QDate firstDay() const;
+    /// @brief The last planned day of the book; invalid when nothing is planned
     [[nodiscard]] QDate lastDay() const;
 
     /// @brief As the setting keeps it

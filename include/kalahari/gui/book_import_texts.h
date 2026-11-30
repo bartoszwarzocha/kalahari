@@ -11,7 +11,8 @@
 /// the book (a part a group with its texts inside), or a file of the book outside its text
 /// ("Other files"). What they add is what Undo import takes out.
 
-#pragma once
+#ifndef KALAHARI_GUI_BOOK_IMPORT_TEXTS_H
+#define KALAHARI_GUI_BOOK_IMPORT_TEXTS_H
 
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
@@ -91,3 +92,5 @@ void clearNewBookStart(core::ProjectManager& book, const std::vector<ImportedTex
 bool removeImported(core::ProjectManager& book, const ImportedElements& imported);
 
 }  // namespace kalahari::gui
+
+#endif  // KALAHARI_GUI_BOOK_IMPORT_TEXTS_H

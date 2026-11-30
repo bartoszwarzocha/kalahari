@@ -22,6 +22,7 @@ class QPushButton;
 class QSpinBox;
 class QTableWidget;
 class QToolButton;
+class QVBoxLayout;
 
 namespace kalahari::gui {
 
@@ -68,14 +69,14 @@ public:
     /// @brief Move the point chosen by @p step places (Alt+Up, Alt+Down)
     void movePoint(int step);
 
-    [[nodiscard]] QLineEdit* nameEdit() const { return m_nameEdit; }
-    [[nodiscard]] QSpinBox* targetSpin() const { return m_targetSpin; }
-    [[nodiscard]] QTableWidget* pointsTable() const { return m_pointsTable; }
-    [[nodiscard]] QLineEdit* patternEdit() const { return m_patternEdit; }
-    [[nodiscard]] QTableWidget* fieldsTable() const { return m_fieldsTable; }
-    [[nodiscard]] QLabel* noteLabel() const { return m_note; }
-    [[nodiscard]] QPushButton* keepButton() const { return m_keepButton; }
-    [[nodiscard]] QPushButton* dropButton() const { return m_dropButton; }
+    [[nodiscard]] QLineEdit* nameEdit() const { return m_nameEdit; }        ///< Its name
+    [[nodiscard]] QSpinBox* targetSpin() const { return m_targetSpin; }     ///< Its length
+    [[nodiscard]] QTableWidget* pointsTable() const { return m_pointsTable; }  ///< Its points
+    [[nodiscard]] QLineEdit* patternEdit() const { return m_patternEdit; }  ///< Its pattern
+    [[nodiscard]] QTableWidget* fieldsTable() const { return m_fieldsTable; }  ///< Its fields
+    [[nodiscard]] QLabel* noteLabel() const { return m_note; }           ///< The note over them
+    [[nodiscard]] QPushButton* keepButton() const { return m_keepButton; }  ///< Keep
+    [[nodiscard]] QPushButton* dropButton() const { return m_dropButton; }  ///< Drop
 
 signals:
     /// @brief Keep (Ctrl+Enter): the changes are to be kept
@@ -92,6 +93,14 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief The note over the fields, the name and the target length
+    void addFields(QVBoxLayout* layout);
+    /// @brief The points of a synopsis, with their buttons
+    void addPoints(QVBoxLayout* layout);
+    /// @brief The pattern of a sentence, with its fields
+    void addPattern(QVBoxLayout* layout);
+    /// @brief Keep and Drop
+    void addActions(QVBoxLayout* layout);
     /// @brief The fields of the pattern, after the pattern: those it had keep their texts
     void updateFields();
     /// @brief The buttons of the points enabled for the point chosen

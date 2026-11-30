@@ -131,7 +131,7 @@ editor::BookEditor::NewImageOptions settingsNewImageOptions() {
     options.widthPercent = width > 0 && width <= 100 ? width : 0;
     options.wrap = imageWrapOfSetting(settings.get<std::string>(IMAGE_LAYOUT_KEY, "inline"));
     const auto space = [&settings](const char* key, double fallback) {
-        const double points = settings.get<double>(key, fallback);
+        const auto points = settings.get<double>(key, fallback);
         return std::isfinite(points) ? std::clamp(points, 0.0, editor::MAX_IMAGE_SPACE) : fallback;
     };
     options.spaceAbove = space(IMAGE_SPACE_ABOVE_KEY, editor::DEFAULT_IMAGE_SPACE_ABOVE);
@@ -152,7 +152,7 @@ editor::BookEditor::NewImageOptions settingsNewImageOptions() {
 editor::BookEditor::NewTableOptions settingsNewTableOptions() {
     const auto& settings = core::SettingsManager::getInstance();
     const auto space = [&settings](const char* key, double fallback) {
-        const double points = settings.get<double>(key, fallback);
+        const auto points = settings.get<double>(key, fallback);
         return std::isfinite(points) ? std::clamp(points, 0.0, editor::MAX_TABLE_SPACE) : fallback;
     };
     editor::BookEditor::NewTableOptions options;

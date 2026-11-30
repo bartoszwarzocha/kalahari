@@ -178,9 +178,10 @@ public:
 
     /// @brief How many times the texts of the book have an own field, and how many texts
     struct FieldUses {
-        int count = 0;
-        int texts = 0;
+        int count = 0;  ///< How many times
+        int texts = 0;  ///< In how many texts
     };
+    /// @brief How many times the texts of the book have own field @p id, and in how many texts
     [[nodiscard]] FieldUses usesOf(const QString& id) const;
 
     /// @brief Whether the last field deleted can still come back

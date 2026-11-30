@@ -96,15 +96,15 @@ int SectionHeader::titleWidth() const
 
 int SectionHeader::titleIndent() const
 {
-    return padding() + arrowSize() + fontMetrics().averageCharWidth() * GAP_LETTERS;
+    return padding() + arrowSize() + (fontMetrics().averageCharWidth() * GAP_LETTERS);
 }
 
 QSize SectionHeader::sizeHint() const
 {
     const int gap = fontMetrics().averageCharWidth() * GAP_LETTERS;
-    return {titleIndent() + titleWidth() + gap * 2 +
-                fontMetrics().averageCharWidth() * SUMMARY_LETTERS + padding(),
-            QFontMetrics(boldOf(font())).height() + padding() * 2};
+    return {titleIndent() + titleWidth() + (gap * 2) +
+                (fontMetrics().averageCharWidth() * SUMMARY_LETTERS) + padding(),
+            QFontMetrics(boldOf(font())).height() + (padding() * 2)};
 }
 
 QSize SectionHeader::minimumSizeHint() const
@@ -177,8 +177,8 @@ void SectionHeader::paintEvent(QPaintEvent* /*event*/)
     // The summary of a closed section at the right, cut where it does not fit
     if (!isChecked() && !m_summary.isEmpty()) {
         painter.setFont(font());
-        const QRect summaryRect(titleRect.right() + gap * 2, 0,
-                                this->width() - titleRect.right() - gap * 2 - pad, height());
+        const QRect summaryRect(titleRect.right() + (gap * 2), 0,
+                                this->width() - titleRect.right() - (gap * 2) - pad, height());
         if (summaryRect.width() > 0) {
             painter.setPen(palette().color(QPalette::PlaceholderText));
             painter.drawText(summaryRect, Qt::AlignRight | Qt::AlignVCenter | Qt::TextSingleLine,
@@ -201,15 +201,15 @@ void SectionHeader::paintEvent(QPaintEvent* /*event*/)
 
 CollapsibleSection::CollapsibleSection(const QString& title, QWidget* parent)
     : QWidget(parent)
+    , m_header(new SectionHeader(title, this))
+    , m_body(new QWidget(this))
+    , m_grid(new QGridLayout(m_body))
 {
     auto* layout = new QVBoxLayout(this);
     // Room for the line under the section
     layout->setContentsMargins(0, 0, 0, 1);
     layout->setSpacing(0);
-    m_header = new SectionHeader(title, this);
     layout->addWidget(m_header);
-    m_body = new QWidget(this);
-    m_grid = new QGridLayout(m_body);
     m_grid->setColumnStretch(1, 1);
     // The fields under the title, with the room of the header around them
     const int pad = fontMetrics().height() / 3;
@@ -256,7 +256,7 @@ QWidget* CollapsibleSection::firstField() const
             radio != nullptr && !radio->isChecked() && radio->autoExclusive()) {
             const QList<QRadioButton*> together =
                 radio->parentWidget()->findChildren<QRadioButton*>(Qt::FindDirectChildrenOnly);
-            if (std::any_of(together.cbegin(), together.cend(), [](const QRadioButton* other) {
+            if (std::ranges::any_of(together, [](const QRadioButton* other) {
                     return other->isChecked() && other->autoExclusive() && other->isEnabled() &&
                            !other->isHidden();
                 })) {

@@ -73,10 +73,13 @@ public:
     ///        one step to undo
     void spreadPlan();
 
-    /// @brief Undo and Redo of the changes of the plan
+    /// @brief Whether a change of the plan can be undone
     [[nodiscard]] bool canUndo() const { return !m_undo.isEmpty(); }
+    /// @brief Whether a change of the plan undone can be made again
     [[nodiscard]] bool canRedo() const { return !m_redo.isEmpty(); }
+    /// @brief Undo the last change of the plan
     void undo();
+    /// @brief Make the last change undone again
     void redo();
 
     // EditTarget
@@ -124,10 +127,8 @@ private:
 
     WritingStatsModel* m_model = nullptr;
     std::function<QList<ScheduleRow>()> m_rowsSource;
-    ScheduleView* m_view = nullptr;
+    // The parts of the tab, in the order they are made: the order of the keys (Tab)
     QLabel* m_title = nullptr;
-    QLabel* m_intro = nullptr;
-    QLabel* m_details = nullptr;
     QToolButton* m_days = nullptr;
     QToolButton* m_weeks = nullptr;
     QToolButton* m_months = nullptr;
@@ -136,6 +137,9 @@ private:
     QPushButton* m_spread = nullptr;
     QPushButton* m_goals = nullptr;
     QToolButton* m_settings = nullptr;
+    QLabel* m_intro = nullptr;
+    ScheduleView* m_view = nullptr;
+    QLabel* m_details = nullptr;
     QList<core::WritingPlan> m_undo;  ///< The plans before the changes, the last one last
     QList<core::WritingPlan> m_redo;  ///< The plans undone, the last one undone last
     bool m_storing = false;           ///< The plan changes in the model by this tab

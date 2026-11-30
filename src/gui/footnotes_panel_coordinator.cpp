@@ -179,7 +179,7 @@ std::vector<FootnoteEntry> FootnotesPanelCoordinator::entries() const
 std::vector<FootnoteEntry> FootnotesPanelCoordinator::entriesOf(const editor::BookEditor& editor,
                                                                 const QString& elementId,
                                                                 const QString& title,
-                                                                int order) const
+                                                                int order) 
 {
     std::vector<FootnoteEntry> entries;
     const QTextDocument* document = editor.textDocument();
@@ -350,7 +350,7 @@ bool FootnotesPanelCoordinator::deleteNote(const FootnoteEntry& entry)
 {
     // The card after it, else the one before it, is selected next
     const std::vector<FootnoteEntry> shown = m_panel->shownEntries();
-    const auto at = std::find_if(shown.cbegin(), shown.cend(), [&entry](const FootnoteEntry& e) {
+    const auto at = std::ranges::find_if(shown, [&entry](const FootnoteEntry& e) {
         return e.key() == entry.key();
     });
     QString next;

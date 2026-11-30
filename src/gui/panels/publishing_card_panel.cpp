@@ -118,13 +118,14 @@ bool isMenuKey(const QKeyEvent& event) {
 
 PublishingCardPanel::PublishingCardPanel(core::ProjectManager& book, CommandRegistry& commands,
                                          QWidget* parent)
-    : EditorPanel(book, commands, parent), m_book(book) {
+    : EditorPanel(book, commands, parent),
+      m_book(book),
+      m_saveTimer(new QTimer(this)),
+      m_fieldsTimer(new QTimer(this)) {
     setObjectName(QStringLiteral("publishingCard"));
-    m_saveTimer = new QTimer(this);
     m_saveTimer->setSingleShot(true);
     m_saveTimer->setInterval(SAVE_DELAY_MS);
     connect(m_saveTimer, &QTimer::timeout, this, &PublishingCardPanel::saveNow);
-    m_fieldsTimer = new QTimer(this);
     m_fieldsTimer->setSingleShot(true);
     m_fieldsTimer->setInterval(SAVE_DELAY_MS);
     connect(m_fieldsTimer, &QTimer::timeout, this, [this]() { savePublishing(m_data); });
@@ -509,7 +510,7 @@ void PublishingCardPanel::fillTiles() {
         check->setText(item.name);
         check->setChecked(item.on);
         check->setEnabled(!readOnly);
-        const auto version = std::find_if(item.versions.cbegin(), item.versions.cend(),
+        const auto version = std::ranges::find_if(item.versions,
                                           [&item](const PublishingSetVersion& each) {
                                               return each.id == item.elementId;
                                           });
@@ -1164,8 +1165,8 @@ void PublishingCardPanel::buildFields() {
         addWords(pattern.mid(from, match.capturedStart() - from));
         from = match.capturedEnd();
         const QString id = match.captured(1).mid(1, match.capturedLength(1) - 2);
-        const auto definition = std::find_if(
-            templ.fields.cbegin(), templ.fields.cend(),
+        const auto definition = std::ranges::find_if(
+            templ.fields,
             [&id](const core::PublishingTemplateField& each) { return each.id == id; });
         if (definition == templ.fields.cend() || m_fields.contains(id)) {
             continue;
@@ -1210,7 +1211,7 @@ QString PublishingCardPanel::composed() const {
     if (!templ || m_data.part != QLatin1String(PublishingTexts::PITCH)) {
         return {};
     }
-    const bool any = std::any_of(m_data.fields.cbegin(), m_data.fields.cend(),
+    const bool any = std::ranges::any_of(m_data.fields,
                                  [](const QString& value) { return !value.trimmed().isEmpty(); });
     return any ? PublishingTexts::composePitch(templ->pattern.text(m_book.bookLanguage()),
                                                m_data.fields)

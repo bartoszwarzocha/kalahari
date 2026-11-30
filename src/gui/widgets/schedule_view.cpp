@@ -67,7 +67,7 @@ QDate mondayOf(const QDate& day)
 /// @brief @p a over @p b in the share @p share of @p a
 QColor blend(const QColor& a, const QColor& b, double share)
 {
-    const auto mix = [share](int from, int to) { return qRound(to + (from - to) * share); };
+    const auto mix = [share](int from, int to) { return qRound(to + ((from - to) * share)); };
     return {mix(a.red(), b.red()), mix(a.green(), b.green()), mix(a.blue(), b.blue())};
 }
 
@@ -115,7 +115,7 @@ ScheduleView::ScheduleView(QWidget* parent)
 
 QSize ScheduleView::sizeHint() const
 {
-    return {m_leftWidth + 60 * DAY_PIXELS_WEEKS, headerHeight() + 12 * rowHeight()};
+    return {m_leftWidth + (60 * DAY_PIXELS_WEEKS), headerHeight() + (12 * rowHeight())};
 }
 
 // =============================================================================
@@ -166,7 +166,7 @@ void ScheduleView::setScale(Scale scale)
         return;
     }
     const int lanes = std::max(1, viewport()->width() - m_leftWidth);
-    const QDate middle = dateAt(m_leftWidth + lanes / 2);
+    const QDate middle = dateAt(m_leftWidth + (lanes / 2));
     m_scale = scale;
     updateAxis();
     scrollToDay(middle, 0.5);
@@ -191,7 +191,7 @@ void ScheduleView::setReadOnly(bool readOnly)
 
 void ScheduleView::setCurrentRow(int row)
 {
-    const int clamped = m_rows.isEmpty() ? -1 : std::clamp(row, 0, int(m_rows.size()) - 1);
+    const int clamped = m_rows.isEmpty() ? -1 : std::clamp(row, 0, static_cast<int>(m_rows.size()) - 1);
     if (clamped == m_current) {
         return;
     }
@@ -254,7 +254,7 @@ void ScheduleView::scrollToDay(const QDate& day, double share)
         return;
     }
     const int lanes = std::max(0, viewport()->width() - m_leftWidth);
-    const int x = static_cast<int>(m_first.daysTo(day)) * dayWidth() - qRound(lanes * share);
+    const int x = (static_cast<int>(m_first.daysTo(day)) * dayWidth()) - qRound(lanes * share);
     horizontalScrollBar()->setValue(x);
 }
 
@@ -294,7 +294,7 @@ int ScheduleView::dayWidth() const
 
 int ScheduleView::headerHeight() const
 {
-    return 3 * (fontMetrics().height() + 4) + 2;
+    return (3 * (fontMetrics().height() + 4)) + 2;
 }
 
 int ScheduleView::rowHeight() const
@@ -307,7 +307,7 @@ int ScheduleView::xOf(const QDate& day) const
     if (!day.isValid() || !m_first.isValid()) {
         return m_leftWidth;
     }
-    return m_leftWidth + int(m_first.daysTo(day)) * dayWidth() - horizontalScrollBar()->value();
+    return m_leftWidth + (static_cast<int>(m_first.daysTo(day)) * dayWidth()) - horizontalScrollBar()->value();
 }
 
 QDate ScheduleView::dateAt(int x) const
@@ -316,12 +316,12 @@ QDate ScheduleView::dateAt(int x) const
         return {};
     }
     const int offset = x - m_leftWidth + horizontalScrollBar()->value();
-    return m_first.addDays(int(std::floor(double(offset) / dayWidth())));
+    return m_first.addDays(static_cast<int>(std::floor(static_cast<double>(offset) / dayWidth())));
 }
 
 QRect ScheduleView::rowRect(int row) const
 {
-    return {0, headerHeight() + row * rowHeight() - verticalScrollBar()->value(),
+    return {0, headerHeight() + (row * rowHeight()) - verticalScrollBar()->value(),
             viewport()->width(), rowHeight()};
 }
 
@@ -364,16 +364,16 @@ void ScheduleView::updateLeftWidth()
         status = std::max(status,
                           metrics.horizontalAdvance(PlotBoard::statusName(QString::fromLatin1(name))));
     }
-    m_columns[StatusColumn] = status + 4 * PADDING;
+    m_columns[StatusColumn] = status + (4 * PADDING);
     m_columns[WordsColumn] =
         metrics.horizontalAdvance(QStringLiteral("%1 / %1").arg(stats_painter::number(888888)))
-        + 2 * PADDING;
+        + (2 * PADDING);
     const QDate wide(2026, 12, 28);
     m_columns[PlanColumn] =
         metrics.horizontalAdvance(dayText(wide) + QStringLiteral("–") + dayText(wide))
-        + 2 * PADDING;
+        + (2 * PADDING);
     int width = 0;
-    for (int column : m_columns) {
+    for (const int column : m_columns) {
         width += column;
     }
     m_leftWidth = width;
@@ -423,7 +423,7 @@ void ScheduleView::updateAxis()
     }
     // The chart fills the window
     const int lanes = std::max(0, viewport()->width() - m_leftWidth);
-    const int days = lanes / dayWidth() + 1;
+    const int days = (lanes / dayWidth()) + 1;
     if (first.daysTo(last) + 1 < days) {
         last = first.addDays(days - 1);
     }
@@ -434,14 +434,14 @@ void ScheduleView::updateAxis()
         m_scrolledOnce = true;
         showDate(today);
     } else if (kept.isValid()) {
-        horizontalScrollBar()->setValue(int(m_first.daysTo(kept)) * dayWidth());
+        horizontalScrollBar()->setValue(static_cast<int>(m_first.daysTo(kept)) * dayWidth());
     }
 }
 
 void ScheduleView::updateScrollBars()
 {
     const int lanes = std::max(0, viewport()->width() - m_leftWidth);
-    const int total = m_first.isValid() ? int(m_first.daysTo(m_last) + 1) * dayWidth() : 0;
+    const int total = m_first.isValid() ? static_cast<int>(m_first.daysTo(m_last) + 1) * dayWidth() : 0;
     QScrollBar* across = horizontalScrollBar();
     across->setRange(0, std::max(0, total - lanes));
     across->setPageStep(std::max(1, lanes));
@@ -454,7 +454,7 @@ void ScheduleView::updateScrollBars()
     across->setSingleStep(step);
     const int body = std::max(0, viewport()->height() - headerHeight());
     QScrollBar* down = verticalScrollBar();
-    down->setRange(0, std::max(0, int(m_rows.size()) * rowHeight() - body));
+    down->setRange(0, std::max(0, (static_cast<int>(m_rows.size()) * rowHeight()) - body));
     down->setPageStep(std::max(1, body));
     down->setSingleStep(rowHeight());
 }
@@ -496,7 +496,7 @@ void ScheduleView::applyDrag(const QDate& day)
         || m_drag.row >= m_rows.size()) {
         return;
     }
-    const int delta = int(m_drag.pressDay.daysTo(day));
+    const int delta = static_cast<int>(m_drag.pressDay.daysTo(day));
     const core::TextPlan& before = m_drag.before;
     core::TextPlan plan = before;
     const bool writing = m_drag.bar == Bar::Writing;
@@ -698,7 +698,7 @@ QString ScheduleView::describe(int row) const
                               : tr("late"));
             } else if (plan.hasWriting() && m_facts.today.isValid() && plan.start > m_facts.today) {
                 //: In Polish: zaczyna się za %n dzień / dni
-                parts << tr("starts in %n days", nullptr, int(m_facts.today.daysTo(plan.start)));
+                parts << tr("starts in %n days", nullptr, static_cast<int>(m_facts.today.daysTo(plan.start)));
             } else if (plan.hasWriting() && m_facts.today.isValid() && plan.end >= m_facts.today
                        && target > words && shown.status == QLatin1String("draft")) {
                 const int left = target - words;
@@ -856,7 +856,7 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
     // The icon and the title
     if (!shown.iconId.isEmpty()) {
         const QIcon icon = core::ArtProvider::getInstance().getIcon(shown.iconId);
-        icon.paint(&painter, QRect(x, rect.center().y() - ICON_SIZE / 2, ICON_SIZE, ICON_SIZE));
+        icon.paint(&painter, QRect(x, rect.center().y() - (ICON_SIZE / 2), ICON_SIZE, ICON_SIZE));
     }
     x += ICON_SIZE + PADDING;
     QFont font = painter.font();
@@ -875,8 +875,8 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
     if (shown.kind == ScheduleRow::Kind::Text && !shown.status.isEmpty()) {
         const QColor color = m_statusColors.value(shown.status, m_muted);
         const QString name = PlotBoard::statusName(shown.status);
-        const int width = metrics.horizontalAdvance(name) + 2 * PADDING;
-        const QRect chip(x + PADDING / 2, rect.center().y() - metrics.height() / 2 - 1, width,
+        const int width = metrics.horizontalAdvance(name) + (2 * PADDING);
+        const QRect chip(x + (PADDING / 2), rect.center().y() - (metrics.height() / 2) - 1, width,
                          metrics.height() + 2);
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing);
@@ -970,7 +970,7 @@ void ScheduleView::paintTextBars(QPainter& painter, int row) const
             //: In Polish: bez planu – przeciągnij w wierszu albo naciśnij Enter
             hint = tr("no plan – drag in the row or press Enter");
         }
-        painter.drawText(QRect(m_leftWidth + 2 * PADDING, rect.top(), 2000, rect.height()),
+        painter.drawText(QRect(m_leftWidth + (2 * PADDING), rect.top(), 2000, rect.height()),
                          Qt::AlignVCenter | Qt::AlignLeft, hint);
     }
     painter.setRenderHint(QPainter::Antialiasing);
@@ -987,7 +987,7 @@ void ScheduleView::paintTextBars(QPainter& painter, int row) const
         painter.drawRoundedRect(bar, 3.0, 3.0);
         double share = 0.0;
         if (plan.targetWords > 0) {
-            share = std::clamp(double(text.words) / plan.targetWords, 0.0, 1.0);
+            share = std::clamp(static_cast<double>(text.words) / plan.targetWords, 0.0, 1.0);
         } else if (final) {
             share = 1.0;
         }
@@ -1052,8 +1052,8 @@ void ScheduleView::paintTextBars(QPainter& painter, int row) const
             if (it.value() <= 0 || it.key() < m_first || it.key() > m_last) {
                 continue;
             }
-            const int height = std::clamp(2 + it.value() * 4 / TALL_TICK_WORDS, 2, 6);
-            const int x = xOf(it.key()) + std::max(0, dayWidth() / 2 - width / 2);
+            const int height = std::clamp(2 + (it.value() * 4 / TALL_TICK_WORDS), 2, 6);
+            const int x = xOf(it.key()) + std::max(0, (dayWidth() / 2) - (width / 2));
             painter.drawRect(QRect(x, rect.bottom() - 1 - height, width, height));
         }
     }
@@ -1074,10 +1074,10 @@ void ScheduleView::paintDeadlines(QPainter& painter, int row) const
     painter.setRenderHint(QPainter::Antialiasing);
     const double size = std::min(12.0, rect.height() - 14.0);
     for (const core::WritingDeadline& deadline : deadlines) {
-        const QPointF center(xOf(deadline.date) + dayWidth() / 2.0, rect.center().y());
+        const QPointF center(xOf(deadline.date) + (dayWidth() / 2.0), rect.center().y());
         drawDiamond(painter, center, size, m_colors.goal, m_colors.background);
         painter.setPen(m_colors.text);
-        painter.drawText(QRect(int(center.x() + size), rect.top(), 2000, rect.height()),
+        painter.drawText(QRect(static_cast<int>(center.x() + size), rect.top(), 2000, rect.height()),
                          Qt::AlignVCenter | Qt::AlignLeft,
                          QStringLiteral("%1 – %2").arg(deadline.name, dayText(deadline.date)));
     }
@@ -1086,7 +1086,7 @@ void ScheduleView::paintDeadlines(QPainter& painter, int row) const
 
 void ScheduleView::paintLines(QPainter& painter, const QRect& body) const
 {
-    const int bottom = std::min(body.bottom(), headerHeight() + int(m_rows.size()) * rowHeight()
+    const int bottom = std::min(body.bottom(), headerHeight() + (static_cast<int>(m_rows.size()) * rowHeight())
                                                    - verticalScrollBar()->value());
     const auto line = [&](const QDate& day, bool atEnd, const QPen& pen) {
         if (!day.isValid() || day < m_first || day > m_last) {
@@ -1165,11 +1165,11 @@ void ScheduleView::paintHeader(QPainter& painter) const
         };
         const QList<Label> labels{
             //: Over the line of the forecast of the end of the book. In Polish: prognoza
-            {m_facts.forecast, true, m_muted, tr("forecast")},
+            {.day=m_facts.forecast, .atEnd=true, .color=m_muted, .text=tr("forecast")},
             //: Over the line of the deadline of the book. In Polish: termin
-            {m_facts.bookDeadline, true, m_colors.goal, tr("deadline")},
+            {.day=m_facts.bookDeadline, .atEnd=true, .color=m_colors.goal, .text=tr("deadline")},
             //: Over the line of today. In Polish: dziś
-            {m_facts.today, false, m_colors.planToday, tr("today")},
+            {.day=m_facts.today, .atEnd=false, .color=m_colors.planToday, .text=tr("today")},
         };
         painter.setRenderHint(QPainter::Antialiasing);
         for (const Label& label : labels) {
@@ -1177,8 +1177,8 @@ void ScheduleView::paintHeader(QPainter& painter) const
                 continue;
             }
             const int x = label.atEnd ? xOf(label.day.addDays(1)) : xOf(label.day);
-            const int width = metrics.horizontalAdvance(label.text) + 2 * PADDING;
-            const QRect pill(x - width / 2, 2 * line + 1, width, line - 2);
+            const int width = metrics.horizontalAdvance(label.text) + (2 * PADDING);
+            const QRect pill(x - (width / 2), (2 * line) + 1, width, line - 2);
             painter.setPen(Qt::NoPen);
             painter.setBrush(label.color);
             painter.drawRoundedRect(pill, 3, 3);
@@ -1201,7 +1201,7 @@ void ScheduleView::paintHeader(QPainter& painter) const
                      Qt::AlignVCenter | Qt::AlignLeft, tr("Text"));
     x = m_columns[TitleColumn];
     //: In Polish: Stan
-    painter.drawText(QRect(x + PADDING / 2, captions.top(), m_columns[StatusColumn], line),
+    painter.drawText(QRect(x + (PADDING / 2), captions.top(), m_columns[StatusColumn], line),
                      Qt::AlignVCenter | Qt::AlignLeft, tr("State"));
     x += m_columns[StatusColumn];
     //: In Polish: Słowa
@@ -1375,7 +1375,7 @@ void ScheduleView::keyPressEvent(QKeyEvent* event)
         break;
     case Qt::Key_End:
         if (modifiers == Qt::NoModifier || modifiers == Qt::ControlModifier) {
-            setCurrentRow(int(m_rows.size()) - 1);
+            setCurrentRow(static_cast<int>(m_rows.size()) - 1);
             return;
         }
         break;
@@ -1384,7 +1384,7 @@ void ScheduleView::keyPressEvent(QKeyEvent* event)
         const int step = event->key() == Qt::Key_Left ? -1 : 1;
         if (!alt) {
             horizontalScrollBar()->setValue(horizontalScrollBar()->value()
-                                            + step * horizontalScrollBar()->singleStep());
+                                            + (step * horizontalScrollBar()->singleStep()));
             return;
         }
         if (text.isEmpty() || m_readOnly) {

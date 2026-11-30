@@ -316,6 +316,7 @@ public:
     /// @brief The node of element @p elementId (MindMapNode::ELEMENT_KIND); empty: none
     [[nodiscard]] QString nodeOfElement(const QString& elementId) const;
 
+    /// @brief The frames of the map
     [[nodiscard]] const QList<MindMapFrame>& frames() const { return m_frames; }
 
     /// @brief The frame with id @p id; nullptr: none
@@ -341,6 +342,7 @@ public:
     [[nodiscard]] const std::optional<RelationMapOptions>& relationMap() const {
         return m_relationMap;
     }
+    /// @brief The options of the map of relations it is; none: the map is no map of relations
     void setRelationMap(const std::optional<RelationMapOptions>& options) {
         m_relationMap = options;
     }
@@ -386,13 +388,15 @@ public:
     void setZoom(double zoom);
     /// @brief The point of the map in the middle of the window; none: not seen yet
     [[nodiscard]] const std::optional<QPointF>& centre() const { return m_centre; }
+    /// @brief The point of the map in the middle of the window
     void setCentre(const std::optional<QPointF>& centre) { m_centre = centre; }
 
     /// @brief Whether a node has no place on the map yet (MindMapNode::place)
     [[nodiscard]] bool hasNodesWithoutPlace() const;
 
-    /// @brief The smallest and the largest zoom
+    /// @brief The smallest zoom
     static constexpr double MIN_ZOOM = 0.2;
+    /// @brief The largest zoom
     static constexpr double MAX_ZOOM = 4.0;
 
     /// @brief Give each node in @p places that has no place in the free layout that place

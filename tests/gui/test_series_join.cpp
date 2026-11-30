@@ -593,7 +593,7 @@ namespace {
 /// their keys
 QStringList menuTextsOf(gui::NavigatorPanel& panel, QTreeWidgetItem* item) {
     REQUIRE(item != nullptr);
-    test::ContextMenuReader reader(&panel);
+    const test::ContextMenuReader reader(&panel);
     panel.tree()->scrollToItem(item);
     emit panel.tree()->customContextMenuRequested(panel.tree()->visualItemRect(item).center());
     REQUIRE(reader.menusRead() == 1);

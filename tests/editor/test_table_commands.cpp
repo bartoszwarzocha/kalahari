@@ -1272,7 +1272,7 @@ TEST_CASE("Table commands: the rows laid out again after a change are as the tex
         editor->setTablePropertiesData(*data);
     });
     change("the room above and below the table", [&] {
-        editor->setCursorPosition({13, 0});
+        editor->setCursorPosition({.paragraph=13, .offset=0});
         std::optional<TablePropertiesData> data = editor->tablePropertiesData();
         REQUIRE(data);
         data->table.spaceAbove = 30.0;
@@ -1398,8 +1398,8 @@ TEST_CASE("Table space: the layout leaves the room above and below a table",
 
 TEST_CASE("Table space: a new table takes the room it is given", "[editor][tables][insert][space]") {
     auto editor = editorWith(kml(QStringLiteral("<p>Text</p>")));
-    editor->setCursorPosition({0, 4});
-    editor->insertTable(2, 2, false, BookEditor::NewTableOptions{12.0, 3.0});
+    editor->setCursorPosition({.paragraph=0, .offset=4});
+    editor->insertTable(2, 2, false, BookEditor::NewTableOptions{.spaceAbove=12.0, .spaceBelow=3.0});
     TableProperties properties = tablePropertiesOf(firstTable(*editor)->format());
     CHECK(properties.spaceAbove == Approx(12.0));
     CHECK(properties.spaceBelow == Approx(3.0));
@@ -1407,8 +1407,8 @@ TEST_CASE("Table space: a new table takes the room it is given", "[editor][table
 
     // Text to Table too, and without the room given the default one
     auto converted = editorWith(kml(QStringLiteral("<p>a\tb</p><p>c\td</p>")));
-    select(*converted, {0, 0}, {1, 3});
-    converted->convertTextToTable(QChar(u'\t'), 2, false, BookEditor::NewTableOptions{0.0, 20.0});
+    select(*converted, {.paragraph=0, .offset=0}, {.paragraph=1, .offset=3});
+    converted->convertTextToTable(QChar(u'\t'), 2, false, BookEditor::NewTableOptions{.spaceAbove=0.0, .spaceBelow=20.0});
     properties = tablePropertiesOf(firstTable(*converted)->format());
     CHECK(properties.spaceAbove == Approx(0.0));
     CHECK(properties.spaceBelow == Approx(20.0));
@@ -1426,10 +1426,10 @@ TEST_CASE("Table caption: Insert Caption gives the table a numbered caption abov
           "[editor][tables][captions]") {
     auto editor = editorWith(kml(QStringLiteral(
         "<p>Before</p><table><tr><td><p>A</p></td><td><p>B</p></td></tr></table><p>After</p>")));
-    QTextDocument& document = *editor->textDocument();
+    QTextDocument const& document = *editor->textDocument();
 
     // The cursor in a cell: the table is the target; no caption yet
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph=2, .offset=0});
     const std::optional<int> target = editor->captionTargetTable();
     REQUIRE(target);
     CHECK(*target == firstTable(*editor)->firstPosition());
@@ -1463,7 +1463,7 @@ TEST_CASE("Table caption: Insert Caption gives the table a numbered caption abov
     CHECK(editor->captionEntries().size() == 1);
 
     // The cursor in the caption: the table is still the target
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph=1, .offset=2});
     CHECK(editor->captionTargetTable() == std::optional<int>(table->firstPosition()));
 
     // Below it: the paragraph moves, the number stays

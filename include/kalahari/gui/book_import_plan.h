@@ -10,7 +10,8 @@
 /// texts importRows() makes of them. The writer checks the texts, changes their titles and
 /// kinds; importedTexts() writes their KML for addImportedTexts() (book_import_texts.h).
 
-#pragma once
+#ifndef KALAHARI_GUI_BOOK_IMPORT_PLAN_H
+#define KALAHARI_GUI_BOOK_IMPORT_PLAN_H
 
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
@@ -235,3 +236,5 @@ QHash<QString, QString> fileMapping(const editor::ImportDocument& document,
                                     const QHash<QString, QString>& byName);
 
 }  // namespace kalahari::gui
+
+#endif  // KALAHARI_GUI_BOOK_IMPORT_PLAN_H

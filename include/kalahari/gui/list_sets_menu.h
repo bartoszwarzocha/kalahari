@@ -64,6 +64,7 @@ public:
     ListSetsMenu(Kind kind, CommandRegistry& commands, EditorInFront editorInFront,
                  BookInFront bookInFront, QWidget* parent);
 
+    /// @brief The kind of the sets it shows
     [[nodiscard]] Kind kind() const { return m_kind; }
 
     /// @brief Make the items anew (as it opens)

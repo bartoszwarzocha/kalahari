@@ -989,7 +989,7 @@ TEST_CASE("ProjectManager saves the points ticked off of a synopsis with its tex
     CHECK(pm.findElement(id)->publishing.done == QStringList{QStringLiteral("hero")});
     CHECK(savedPoints() == QStringList{QStringLiteral("hero")});
     const std::vector<QString> dirty = pm.getDirtyElements();
-    CHECK(std::find(dirty.cbegin(), dirty.cend(), id) != dirty.cend());
+    CHECK(std::ranges::find(dirty, id) != dirty.cend());
     // Saved with its text
     pm.setChapterContent(id, written);
     REQUIRE(pm.saveAllDirty());

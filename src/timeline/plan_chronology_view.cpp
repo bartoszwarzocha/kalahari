@@ -68,24 +68,7 @@ PlanChronologyView::PlanChronologyView(QWidget* parent)
     bar->setObjectName(QStringLiteral("planChronologyCommands"));
     buildCommands(bar);
     layout->addWidget(bar);
-    m_grid = new PlanChronologyGrid(this);
-    //: The line of the cards of the chronology without a time. In Polish: Bez czasu akcji:
-    m_grid->setUntimedTitle(tr("Without a time of the action:"));
-    layout->addWidget(m_grid, 1);
-    m_note = new QLabel(this);
-    m_note->setObjectName(QStringLiteral("planChronologyNote"));
-    m_note->setWordWrap(true);
-    m_note->setForegroundRole(QPalette::PlaceholderText);
-    m_note->setContentsMargins(NOTE_MARGIN_X, NOTE_MARGIN_Y, NOTE_MARGIN_X, NOTE_MARGIN_Y);
-    //: The note under the chronology. In Polish: Numer na karcie to jej miejsce w kolejności
-    //: czytania: 3.2 – tekst 3, scena 2. Obwódka oznacza retrospekcję: scenę opowiedzianą po
-    //: scenie, która dzieje się później. Przerywana ramka – karta w planie albo wydarzenie
-    //: poza tekstem.
-    m_note->setText(tr("The number on a card is its place in the order of reading: 3.2 – text "
-                       "3, scene 2. A ring marks a flashback: a scene told after a scene that "
-                       "happens later. A dashed frame – a card in the plan or an event outside "
-                       "the text."));
-    layout->addWidget(m_note);
+    buildCards(layout);
 
     connect(m_grid, &PlanChronologyGrid::currentChanged, this, [this]() {
         const ChronologyItem* item = currentItem();
@@ -107,6 +90,27 @@ PlanChronologyView::PlanChronologyView(QWidget* parent)
     m_plan.setView(view);
     m_plan.setDayOne(QDate::currentDate().toJulianDay());
     refresh();
+}
+
+void PlanChronologyView::buildCards(QVBoxLayout* layout) {
+    m_grid = new PlanChronologyGrid(this);
+    //: The line of the cards of the chronology without a time. In Polish: Bez czasu akcji:
+    m_grid->setUntimedTitle(tr("Without a time of the action:"));
+    layout->addWidget(m_grid, 1);
+    m_note = new QLabel(this);
+    m_note->setObjectName(QStringLiteral("planChronologyNote"));
+    m_note->setWordWrap(true);
+    m_note->setForegroundRole(QPalette::PlaceholderText);
+    m_note->setContentsMargins(NOTE_MARGIN_X, NOTE_MARGIN_Y, NOTE_MARGIN_X, NOTE_MARGIN_Y);
+    //: The note under the chronology. In Polish: Numer na karcie to jej miejsce w kolejności
+    //: czytania: 3.2 – tekst 3, scena 2. Obwódka oznacza retrospekcję: scenę opowiedzianą po
+    //: scenie, która dzieje się później. Przerywana ramka – karta w planie albo wydarzenie
+    //: poza tekstem.
+    m_note->setText(tr("The number on a card is its place in the order of reading: 3.2 – text "
+                       "3, scene 2. A ring marks a flashback: a scene told after a scene that "
+                       "happens later. A dashed frame – a card in the plan or an event outside "
+                       "the text."));
+    layout->addWidget(m_note);
 }
 
 QAction* PlanChronologyView::command(Command which) const {
@@ -307,7 +311,7 @@ const ChronologyItem* PlanChronologyView::currentItem() const {
     return &m_layout->items().at(m_grid->current());
 }
 
-QString PlanChronologyView::eventIdOf(const ChronologyItem& item) const {
+QString PlanChronologyView::eventIdOf(const ChronologyItem& item) {
     return item.outside ? item.id.mid(QLatin1String(EVENT_PREFIX).size()) : QString();
 }
 
@@ -608,8 +612,8 @@ void PlanChronologyView::editCard(int index) {
         return;
     }
     const ChronologyItem item = m_layout->items().at(index);
-    gui::PlanChronologyEdit edit{item.title, item.description, item.pov, item.place,
-                                 item.timeText};
+    const gui::PlanChronologyEdit edit{.title=item.title, .description=item.description, .pov=item.pov, .place=item.place,
+                                 .time=item.timeText};
     PlanCardDialog dialog(edit, item.outside, m_plan.dayOne(), m_periods, suggestions(false),
                           suggestions(true), m_look, this);
     if (dialog.exec() != QDialog::Accepted) {
@@ -730,8 +734,8 @@ void PlanChronologyView::shift(int steps) {
         if (time) {
             // Copies: the change makes the layout again while its signal is handled
             const QString id = item->id;
-            const gui::PlanChronologyEdit edit{item->title, item->description, item->pov,
-                                               item->place, *time};
+            const gui::PlanChronologyEdit edit{.title=item->title, .description=item->description, .pov=item->pov,
+                                               .place=item->place, .time=*time};
             emit cardEdited(id, edit);
         }
         return;
@@ -773,8 +777,8 @@ void PlanChronologyView::removeCurrent() {
         if (!item->timeText.isEmpty()) {
             // Copies: the change makes the layout again while its signal is handled
             const QString id = item->id;
-            const gui::PlanChronologyEdit edit{item->title, item->description, item->pov,
-                                               item->place, QString()};
+            const gui::PlanChronologyEdit edit{.title=item->title, .description=item->description, .pov=item->pov,
+                                               .place=item->place, .time=QString()};
             emit cardEdited(id, edit);
         }
         return;

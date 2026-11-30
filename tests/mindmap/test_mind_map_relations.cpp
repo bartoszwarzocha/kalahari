@@ -77,7 +77,7 @@ TEST_CASE("Mind map of relations: the cards with their relations, in generations
     auto& book = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(book.createProject(dir.path(), "Karawana", "Anna", "pl", true, "kalahari.novel"));
-    const kalahari::core::WindowEditorContext context{book, kalahari::test::commands(), {}, {}, {}};
+    const kalahari::core::WindowEditorContext context{.book=book, .commands=kalahari::test::commands(), .elementId={}, .openSettings={}, .openElement={}};
 
     const QString amara = addCard(book, "character", QStringLiteral("Amara"),
                                   QStringLiteral("woman"));
@@ -152,7 +152,7 @@ TEST_CASE("Mind map of relations: the cards with their relations, in generations
 
     // Open: the cards without the main topic, placed in generations, the relations drawn
     const kalahari::core::WindowEditorContext mapContext{
-        book, kalahari::test::commands(), id, {}, {}};
+        .book=book, .commands=kalahari::test::commands(), .elementId=id, .openSettings={}, .openElement={}};
     std::unique_ptr<QWidget> tab(provider->createEditor(mapContext, nullptr));
     auto* editor = qobject_cast<MindMapEditor*>(tab.get());
     REQUIRE(editor != nullptr);

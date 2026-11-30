@@ -75,6 +75,9 @@ EditorListsPage::EditorListsPage(const core::ProjectManager& book, CommandRegist
     : SettingsPage(parent)
     , m_book(book)
     , m_commands(commands)
+    , m_numbered(new QComboBox(this))
+    , m_bulleted(new QComboBox(this))
+    , m_list(new QListWidget(this))
 {
     //: The top of Settings > Editor > Lists. In Polish: Zestaw to układ wszystkich dziewięciu
     //: poziomów listy naraz: rodzaj numerów albo punktor, tekst wokół numeru i wcięcia.
@@ -85,10 +88,8 @@ EditorListsPage::EditorListsPage(const core::ProjectManager& book, CommandRegist
     // The sets F12 and Shift+F12 give
     //: In Polish: Domyślne zestawy
     QFormLayout* defaults = addGroup(tr("Default Sets"));
-    m_numbered = new QComboBox(this);
     m_numbered->setObjectName(QStringLiteral("numberedSet"));
     m_numbered->setMinimumContentsLength(MIN_SET_CHARACTERS);
-    m_bulleted = new QComboBox(this);
     m_bulleted->setObjectName(QStringLiteral("bulletedSet"));
     m_bulleted->setMinimumContentsLength(MIN_SET_CHARACTERS);
     fillDefaults();
@@ -116,7 +117,6 @@ EditorListsPage::EditorListsPage(const core::ProjectManager& book, CommandRegist
     // The writer's sets of the program
     //: In Polish: Zestawy programu (dla wszystkich książek)
     QFormLayout* program = addGroup(tr("Sets of the Program (for Every Book)"));
-    m_list = new QListWidget(this);
     m_list->setObjectName(QStringLiteral("programSets"));
     m_list->setMinimumHeight(m_list->fontMetrics().lineSpacing() * MIN_SET_ROWS);
     //: The accessible name of the list of the program's sets. In Polish: Zestawy programu
@@ -311,7 +311,7 @@ int EditorListsPage::importSets(const QString& path) {
     }
     int added = 0;
     for (ListSet set : *imported) {
-        const bool known = std::any_of(sets.cbegin(), sets.cend(), [&set](const ListSet& old) {
+        const bool known = std::ranges::any_of(sets, [&set](const ListSet& old) {
             return old.name == set.name && old.definition == set.definition;
         });
         if (known) {

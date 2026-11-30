@@ -534,6 +534,7 @@ public:
     ///        frame, put into the text when the frame closes
     class HandWriting {
     public:
+        /// @brief The writer's own writing in @p editor, until it is destroyed
         explicit HandWriting(BookEditor& editor) : m_writing(editor.m_handWriting, true) {}
 
     private:
@@ -1346,8 +1347,8 @@ public:
         /// The room it keeps from the text above it, below it and beside it, in points (unless
         /// it has a room of its own)
         double spaceAbove = DEFAULT_IMAGE_SPACE_ABOVE;
-        double spaceBelow = DEFAULT_IMAGE_SPACE_BELOW;
-        double spaceBeside = DEFAULT_IMAGE_SPACE_BESIDE;
+        double spaceBelow = DEFAULT_IMAGE_SPACE_BELOW;    ///< Below it
+        double spaceBeside = DEFAULT_IMAGE_SPACE_BESIDE;  ///< Beside it
         QString captionLabel;  ///< A numbered caption of this label under it; empty: none
         /// The copy of a file with more dots per inch at the image's width in the text is made
         /// smaller to these; 0: the copy is the file itself
@@ -1363,7 +1364,7 @@ public:
     struct NewTableOptions {
         /// The room it keeps from the text above it and below it, in points
         double spaceAbove = DEFAULT_TABLE_SPACE_ABOVE;
-        double spaceBelow = DEFAULT_TABLE_SPACE_BELOW;
+        double spaceBelow = DEFAULT_TABLE_SPACE_BELOW;  ///< Below it
         bool operator==(const NewTableOptions&) const = default;
     };
 
@@ -3442,7 +3443,7 @@ private:
     /// @brief A new caption's block right before a table (@p above) or right after it, the
     ///        cursor in it: an empty paragraph the table needs there (at the start of the text,
     ///        between two tables) becomes the caption
-    QTextBlock insertTableCaptionBlock(QTextCursor& cursor, const QTextTable& table,
+    static QTextBlock insertTableCaptionBlock(QTextCursor& cursor, const QTextTable& table,
                                        const QTextBlockFormat& format,
                                        const QTextCharFormat& charFormat, bool above);
 

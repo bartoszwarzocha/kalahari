@@ -193,9 +193,9 @@ MindMapNode nodeFromJson(const QJsonObject& json) {
     }
     for (const auto& value : json.value(ATTRIBUTES).toArray()) {
         const QJsonObject item = value.toObject();
-        node.attributes.append(NodeAttribute{item.value(NAME).toString(),
-                                             item.value(VALUE).toString(),
-                                             unknownOf(item, {NAME, VALUE})});
+        node.attributes.append(NodeAttribute{.name=item.value(NAME).toString(),
+                                             .value=item.value(VALUE).toString(),
+                                             .extra=unknownOf(item, {NAME, VALUE})});
     }
     node.attributes.removeIf(
         [](const NodeAttribute& attribute) { return attribute.name.trimmed().isEmpty(); });
@@ -221,9 +221,9 @@ QJsonObject frameToJson(const MindMapFrame& frame) {
 }
 
 MindMapFrame frameFromJson(const QJsonObject& json) {
-    return MindMapFrame{json.value(ID).toString(), json.value(TITLE).toString(),
-                        textsOf(json.value(NODES)), json.value(COLOR).toString(),
-                        unknownOf(json, {ID, TITLE, NODES, COLOR})};
+    return MindMapFrame{.id=json.value(ID).toString(), .title=json.value(TITLE).toString(),
+                        .nodes=textsOf(json.value(NODES)), .color=json.value(COLOR).toString(),
+                        .extra=unknownOf(json, {ID, TITLE, NODES, COLOR})};
 }
 
 QJsonObject relationsToJson(const RelationMapOptions& options) {

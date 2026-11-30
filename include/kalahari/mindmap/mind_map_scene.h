@@ -52,7 +52,7 @@ struct NodeMetrics {
 
 /// @brief A row of a node as it is drawn
 struct RowBox {
-    NodeRow row;
+    NodeRow row;        ///< The row of the node
     QRectF rect;        ///< In the coordinates of the map
     QStringList lines;  ///< A text across the node, wrapped
 };
@@ -61,9 +61,9 @@ struct RowBox {
 struct SocketBox {
     QString node;  ///< Its node
     QString row;   ///< Its row (NodeRows); empty: the branch, at the header
-    SocketKind kind = SocketKind::Branch;
+    SocketKind kind = SocketKind::Branch;  ///< The links it joins
     bool right = false;  ///< On the right edge (the output of a branch)
-    QPointF centre;
+    QPointF centre;      ///< In the coordinates of the map
     QString otherKind;  ///< A row of relations: the kind of the other cards
     QString group;      ///< A row of relations: "family" or empty
     QString cardKind;   ///< A row of relations: the kind of the card of its node
@@ -73,18 +73,18 @@ struct SocketBox {
 
 /// @brief A node as it is drawn
 struct NodeBox {
-    QString id;
+    QString id;     ///< The node (MindMapNode::id)
     QRectF rect;    ///< In the coordinates of the map
     QRectF header;  ///< Its header
     QRectF fold;    ///< The arrow that folds it, in the header
     QRectF title;   ///< The text of its header
     QRectF icon;    ///< The icon of its kind
     QRectF image;   ///< Its picture; empty: none
-    NodeContent content;
-    QList<RowBox> rows;
-    QList<SocketBox> sockets;
-    bool root = false;
-    bool folded = false;
+    NodeContent content;       ///< What it shows of the book
+    QList<RowBox> rows;        ///< Its rows as drawn
+    QList<SocketBox> sockets;  ///< Its sockets
+    bool root = false;         ///< The main topic
+    bool folded = false;       ///< Only its header shows
     QColor branch;        ///< The color of the branches that leave it
     QString elidedTitle;  ///< Its title as it fits its header
 
@@ -94,33 +94,34 @@ struct NodeBox {
 
 /// @brief A link as it is drawn: a branch, a connection or a relation of two cards
 struct LinkLine {
+    /// @brief What the link joins
     enum class Type {
         Branch,      ///< From a node to one of its nodes
         Connection,  ///< MindMap::connections()
         Relation     ///< MindMapContent::relationLinks()
     };
-    Type type = Type::Branch;
-    QString from;
-    QString to;
+    Type type = Type::Branch;  ///< What it joins
+    QString from;              ///< The node it starts at
+    QString to;                ///< The node it ends at
     qsizetype index = -1;  ///< Connection: in MindMap::connections(); relation: in relations()
-    SocketKind kind = SocketKind::Branch;
-    QColor color;
-    QPainterPath path;
-    QPointF start;
-    QPointF end;
-    bool startRight = true;
-    bool endRight = false;
-    QString label;
-    QPointF labelCentre;
+    SocketKind kind = SocketKind::Branch;  ///< The sockets it joins
+    QColor color;             ///< Its line
+    QPainterPath path;        ///< Its line, in the coordinates of the map
+    QPointF start;            ///< Where it leaves its first node
+    QPointF end;              ///< Where it enters its second node
+    bool startRight = true;   ///< It leaves the right edge of its first node
+    bool endRight = false;    ///< It enters the right edge of its second node
+    QString label;            ///< Its label; empty: none
+    QPointF labelCentre;      ///< The middle of its label
 };
 
 /// @brief A frame as it is drawn
 struct FrameBox {
-    QString id;
+    QString id;    ///< The frame (MindMapFrame::id)
     QRectF rect;   ///< Around its nodes, with its title
     QRectF title;  ///< The strip of its title, which drags the frame
-    QString text;
-    QColor color;
+    QString text;  ///< Its title
+    QColor color;  ///< Its fill
 };
 
 /// @brief The drawing of a map in a look, with what its nodes show of the book
@@ -132,11 +133,12 @@ public:
     /// @brief The drawing of @p map in @p look with @p font, its nodes showing @p content, with
     /// the relations @p relations of its cards
     MindMapScene(const MindMap& map, const MindMapLook& look, const QFont& font,
-                 const Content& content, QList<RelationLink> relations);
+                 Content content, QList<RelationLink> relations);
 
-    [[nodiscard]] const QList<NodeBox>& nodes() const { return m_nodes; }
-    [[nodiscard]] const QList<LinkLine>& links() const { return m_links; }
-    [[nodiscard]] const QList<FrameBox>& frames() const { return m_frames; }
+    [[nodiscard]] const QList<NodeBox>& nodes() const { return m_nodes; }    ///< As drawn
+    [[nodiscard]] const QList<LinkLine>& links() const { return m_links; }   ///< As drawn
+    [[nodiscard]] const QList<FrameBox>& frames() const { return m_frames; } ///< As drawn
+    /// @brief The relations of its cards, as given
     [[nodiscard]] const QList<RelationLink>& relations() const { return m_relations; }
 
     /// @brief Node @p id as it is drawn; nullptr: none
@@ -164,9 +166,11 @@ public:
     /// @brief All that is drawn
     [[nodiscard]] QRectF bounds() const { return m_bounds; }
 
-    /// @brief The font of the headers, of the rows and of the labels
+    /// @brief The font of the headers
     [[nodiscard]] const QFont& titleFont() const { return m_titleFont; }
+    /// @brief The font of the rows
     [[nodiscard]] const QFont& textFont() const { return m_textFont; }
+    /// @brief The font of the labels of the links
     [[nodiscard]] const QFont& labelFont() const { return m_labelFont; }
 
     /// @brief Move nodes @p ids by @p delta, with their links and frames, as a drag shows them
@@ -204,9 +208,9 @@ private:
     void addFrames();
     void updateBounds();
     static void translate(NodeBox& node, const QPointF& delta);
-    [[nodiscard]] QPointF socketPoint(const NodeBox& box, const QString& row, bool right) const;
-    [[nodiscard]] QStringList wrap(const QString& text, const QFont& font, double width,
-                                   int most) const;
+    [[nodiscard]] static QPointF socketPoint(const NodeBox& box, const QString& row, bool right);
+    [[nodiscard]] static QStringList wrap(const QString& text, const QFont& font, double width,
+                                   int most);
 
     const MindMap& m_map;
     MindMapLook m_look;

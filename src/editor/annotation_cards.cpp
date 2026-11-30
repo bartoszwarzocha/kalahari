@@ -508,8 +508,8 @@ std::vector<AnnotationCardBox> AnnotationCards::cardsOf(const QTextBlock& block,
     // As far from the text's right edge as from its left (test of 22.11); a card narrower
     // than the narrowest in the middle
     const qreal side = m_sideMargin >= 0.0 ? m_sideMargin : INDENT * m.em;
-    const qreal cardWidth = std::max(MIN_WIDTH * m.em, width - 2.0 * side);
-    const qreal left = width - 2.0 * side >= cardWidth ? side
+    const qreal cardWidth = std::max(MIN_WIDTH * m.em, width - (2.0 * side));
+    const qreal left = width - (2.0 * side) >= cardWidth ? side
                                                        : std::max(0.0, (width - cardWidth) / 2.0);
 
     qreal y = top + TOP_GAP * m.em;
@@ -653,7 +653,7 @@ void drawCardText(QPainter* painter, const QTextLayout& layout, int shown, bool 
         }
         line.setNumColumns(source.textLength());
         line.setPosition(
-            QPointF(0.0, (source.y() + source.height() / 2.0) * scale - line.height() / 2.0));
+            QPointF(0.0, ((source.y() + source.height() / 2.0) * scale) - (line.height() / 2.0)));
     }
     view.endLayout();
 

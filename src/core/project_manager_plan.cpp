@@ -104,34 +104,34 @@ QString ProjectManager::addPlannedText(const KindRef& kind, const QString& title
                                        qsizetype index) {
     auto& logger = Logger::getInstance();
     if (!m_project || refusesChange("addPlannedText")) {
-        return QString();
+        return {};
     }
     if (!kind || kind.kind->form != ElementForm::Text || kind.kind->retired ||
         place == BookPlace::Workshop) {
         logger.error("addPlannedText: Only a text of the book can be in the plan");
-        return QString();
+        return {};
     }
     const ElementPlace at =
-        index < 0 ? newPlaceOf(kind, place, groupId) : ElementPlace{place, groupId, index};
+        index < 0 ? newPlaceOf(kind, place, groupId) : ElementPlace{.place=place, .groupId=groupId, .index=index};
     QList<ProjectElement>* list = listForNew(kind, place, at.groupId);
     if (list == nullptr) {
-        return QString();
+        return {};
     }
     if (at.index < 0 || at.index > list->size() ||
         !BookProject::canBeAt(bookTypes(), *list, kind, at.index)) {
         logger.error("addPlannedText: An element of {} cannot be at place {} of its list",
                      kind.reference().toStdString(), at.index);
-        return QString();
+        return {};
     }
     const BookProject previous = *m_project;
     ProjectElement element;
     element.id = m_project->newElementId();
-    element.kind = KindReference{kind.package->id, kind.kind->id};
+    element.kind = KindReference{.packageId=kind.package->id, .kindId=kind.kind->id};
     element.title = title;
     list->insert(at.index, element);
     if (!saveManifest()) {
         *m_project = previous;
-        return QString();
+        return {};
     }
     logger.info("addPlannedText: Added '{}' to the plan ({}, id: {})", title.toStdString(),
                 kind.reference().toStdString(), element.id.toStdString());
@@ -142,25 +142,25 @@ QString ProjectManager::createTextFile(const QString& elementId,
                                        const std::optional<QString>& kml) {
     auto& logger = Logger::getInstance();
     if (!m_project || refusesChange("createTextFile")) {
-        return QString();
+        return {};
     }
     ProjectElement* element = m_project->findElement(elementId);
     const std::optional<ElementPlace> at = m_project->placeOf(elementId);
     if (element == nullptr || !at || !isPlannedText(*element)) {
         logger.error("createTextFile: {} is not a text in the plan", elementId.toStdString());
-        return QString();
+        return {};
     }
     const KindRef kind = kindOf(*element);
     ProjectElement withFile = *element;
     withFile.file = newChapterFile(kind, at->place);
     withFile.status = QStringLiteral("draft");
     QString text = kml.value_or(QString());
-    if (!kml && book()) {
+    if (!kml && (book() != nullptr)) {
         text = startingText(kind, *book());
     }
     if (!writeChapterFile(withFile, text)) {
         m_elementStates.remove(elementId);
-        return QString();
+        return {};
     }
     const ProjectElement before = *element;
     element->file = withFile.file;
@@ -171,7 +171,7 @@ QString ProjectManager::createTextFile(const QString& elementId,
         }
         QFile::remove(filePathOf(withFile));
         m_elementStates.remove(elementId);
-        return QString();
+        return {};
     }
     logger.info("createTextFile: '{}' has its file {}", withFile.title.toStdString(),
                 withFile.file.toStdString());

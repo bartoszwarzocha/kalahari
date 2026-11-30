@@ -205,8 +205,8 @@ core::KindRef pictureKind(const core::ProjectManager& book) {
 
 /// Whether a key of the settings changes how the card looks: the page, the paper, the font
 bool isLookKey(const std::string& key) {
-    return key.rfind("editor.", 0) == 0 || key.rfind("themes.", 0) == 0 ||
-           key.rfind("appearance.", 0) == 0;
+    return key.starts_with("editor.") || key.starts_with("themes.") ||
+           key.starts_with("appearance.");
 }
 
 }  // namespace
@@ -295,14 +295,14 @@ bool SpreadPagesView::movable() const {
 }
 
 int SpreadPagesView::labelsHeight() const {
-    return fontMetrics().height() + 2 * VIEW_MARGIN;
+    return fontMetrics().height() + (2 * VIEW_MARGIN);
 }
 
 QSizeF SpreadPagesView::actualPagesSize() const {
     // At 100% the pages have their size on paper (as the editor's page view)
     const double scale = editor::BookEditor::paperScaleOf(screen());
-    return QSizeF(2.0 * m_page.size.width() / MM_PER_INCH * logicalDpiX() * scale,
-                  m_page.size.height() / MM_PER_INCH * logicalDpiY() * scale);
+    return {2.0 * m_page.size.width() / MM_PER_INCH * logicalDpiX() * scale,
+                  m_page.size.height() / MM_PER_INCH * logicalDpiY() * scale};
 }
 
 QRectF SpreadPagesView::pagesRect() const {
@@ -336,8 +336,8 @@ double SpreadPagesView::drawnDpi() const {
 QSize SpreadPagesView::sizeHint() const {
     if (m_actual) {
         const QSizeF pages = actualPagesSize();
-        return {static_cast<int>(std::ceil(pages.width())) + 2 * VIEW_MARGIN,
-                static_cast<int>(std::ceil(pages.height())) + 2 * VIEW_MARGIN + labelsHeight()};
+        return {static_cast<int>(std::ceil(pages.width())) + (2 * VIEW_MARGIN),
+                static_cast<int>(std::ceil(pages.height())) + (2 * VIEW_MARGIN) + labelsHeight()};
     }
     return {VIEW_HINT_WIDTH, heightForWidth(VIEW_HINT_WIDTH)};
 }
@@ -355,7 +355,7 @@ int SpreadPagesView::heightForWidth(int width) const {
         return width / 2;
     }
     const double ratio = m_page.size.height() / (2.0 * m_page.size.width());
-    return static_cast<int>(std::ceil((width - 2 * VIEW_MARGIN) * ratio)) + 2 * VIEW_MARGIN +
+    return static_cast<int>(std::ceil((width - 2 * VIEW_MARGIN) * ratio)) + (2 * VIEW_MARGIN) +
            labelsHeight();
 }
 
@@ -573,7 +573,7 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
 
     // The keys are here
     if (hasFocus()) {
-        QPen focus(palette().color(QPalette::Highlight), 2.0, Qt::DashLine);
+        const QPen focus(palette().color(QPalette::Highlight), 2.0, Qt::DashLine);
         painter.setPen(focus);
         painter.drawRect(pages.adjusted(-2.0, -2.0, 2.0, 2.0));
     }
@@ -649,7 +649,7 @@ QSize SpreadStrip::sizeHint() const {
     }
     const QSize mini = miniSize();
     return {std::max(1, pairs) * (2 * mini.width() + PAIR_GAP),
-            mini.height() + 2 * fontMetrics().height() + 2 * MINI_MARK_WIDTH};
+            mini.height() + (2 * fontMetrics().height()) + (2 * MINI_MARK_WIDTH)};
 }
 
 QSize SpreadStrip::minimumSizeHint() const {
@@ -690,7 +690,7 @@ void SpreadStrip::paintEvent(QPaintEvent* /*event*/) {
         painter.setBrush(Qt::NoBrush);
         painter.drawRect(box.adjusted(0, 0, -1, -1));
         // Its number and what is on it
-        const QRect number(box.left() - PAIR_GAP / 2, box.bottom() + MINI_MARK_WIDTH,
+        const QRect number(box.left() - (PAIR_GAP / 2), box.bottom() + MINI_MARK_WIDTH,
                            box.width() + PAIR_GAP, metrics.height());
         painter.setFont(bold);
         painter.setPen(palette().color(QPalette::WindowText));
@@ -719,7 +719,7 @@ void SpreadStrip::paintEvent(QPaintEvent* /*event*/) {
                 ++i;
             }
         }
-        x += 2 * mini.width() + PAIR_GAP;
+        x += (2 * mini.width()) + PAIR_GAP;
     }
 }
 
@@ -729,17 +729,20 @@ void SpreadStrip::paintEvent(QPaintEvent* /*event*/) {
 
 SpreadCard::SpreadCard(core::ProjectManager& book, const BookPageNumbers* pages,
                        const QString& elementId, QWidget* parent)
-    : QWidget(parent), m_book(book), m_pages(pages), m_elementId(elementId) {
+    : QWidget(parent),
+      m_book(book),
+      m_pages(pages),
+      m_elementId(elementId),
+      m_settingsTimer(new QTimer(this)),
+      m_saveTimer(new QTimer(this)) {
     setObjectName(QStringLiteral("spreadCard"));
     setProperty("elementId", elementId);
     setProperty("tabIconId", QStringLiteral("book.spread"));
     m_page = pageOfBook();
 
-    m_saveTimer = new QTimer(this);
     m_saveTimer->setSingleShot(true);
     m_saveTimer->setInterval(SAVE_DELAY_MS);
     connect(m_saveTimer, &QTimer::timeout, this, &SpreadCard::saveNow);
-    m_settingsTimer = new QTimer(this);
     m_settingsTimer->setSingleShot(true);
     m_settingsTimer->setInterval(SETTINGS_DELAY_MS);
     connect(m_settingsTimer, &QTimer::timeout, this, [this]() {
@@ -754,33 +757,7 @@ SpreadCard::SpreadCard(core::ProjectManager& book, const BookPageNumbers* pages,
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(createBar());
-
-    // The desk: the pages and the strip under them, the settings beside them
-    m_desk = new QScrollArea(this);
-    m_desk->setObjectName(QStringLiteral("spreadDesk"));
-    m_desk->setWidgetResizable(true);
-    m_desk->setFrameShape(QFrame::NoFrame);
-    m_desk->setFocusPolicy(Qt::NoFocus);
-    auto* desk = new SpreadDesk(m_desk);
-    desk->setObjectName(QStringLiteral("spreadDeskContents"));
-    auto* row = new QHBoxLayout(desk);
-    row->setContentsMargins(CARD_MARGIN, CARD_MARGIN, CARD_MARGIN, CARD_MARGIN);
-    row->setSpacing(CARD_SPACING);
-    auto* column = new QVBoxLayout();
-    column->setSpacing(CARD_SPACING);
-    // Made in the order of the keys: the pages, the settings, the strip's buttons
-    m_view = new SpreadPagesView(desk);
-    m_view->setTextFont(fontOfBook(m_book));
-    QWidget* settings = createSettings();
-    settings->setParent(desk);
-    m_stripBox = createStripBox(desk);
-    column->addWidget(m_view);
-    column->addWidget(m_stripBox);
-    column->addStretch(1);
-    row->addLayout(column, 1);
-    row->addWidget(settings, 0, Qt::AlignTop);
-    m_desk->setWidget(desk);
-    layout->addWidget(m_desk, 1);
+    layout->addWidget(createDesk(), 1);
     m_stripBox->setVisible(m_pages != nullptr);
 
     // The keys go from the bar to the pages, the settings and the buttons of the strip
@@ -830,6 +807,34 @@ SpreadCard::~SpreadCard() {
 // =============================================================================
 // The parts of the card
 // =============================================================================
+
+QScrollArea* SpreadCard::createDesk() {
+    m_desk = new QScrollArea(this);
+    m_desk->setObjectName(QStringLiteral("spreadDesk"));
+    m_desk->setWidgetResizable(true);
+    m_desk->setFrameShape(QFrame::NoFrame);
+    m_desk->setFocusPolicy(Qt::NoFocus);
+    auto* desk = new SpreadDesk(m_desk);
+    desk->setObjectName(QStringLiteral("spreadDeskContents"));
+    auto* row = new QHBoxLayout(desk);
+    row->setContentsMargins(CARD_MARGIN, CARD_MARGIN, CARD_MARGIN, CARD_MARGIN);
+    row->setSpacing(CARD_SPACING);
+    auto* column = new QVBoxLayout();
+    column->setSpacing(CARD_SPACING);
+    // Made in the order of the keys: the pages, the settings, the strip's buttons
+    m_view = new SpreadPagesView(desk);
+    m_view->setTextFont(fontOfBook(m_book));
+    QWidget* settings = createSettings();
+    settings->setParent(desk);
+    m_stripBox = createStripBox(desk);
+    column->addWidget(m_view);
+    column->addWidget(m_stripBox);
+    column->addStretch(1);
+    row->addLayout(column, 1);
+    row->addWidget(settings, 0, Qt::AlignTop);
+    m_desk->setWidget(desk);
+    return m_desk;
+}
 
 QWidget* SpreadCard::createBar() {
     auto& art = core::ArtProvider::getInstance();
@@ -1261,7 +1266,7 @@ void SpreadCard::connectFields() {
     connect(m_view, &SpreadPagesView::zoomStepped, this, [edited](int step) {
         edited(
             [step](core::SpreadData& spread) {
-                spread.zoom = std::clamp(spread.zoom + step * ZOOM_STEP, core::SpreadData::MIN_ZOOM,
+                spread.zoom = std::clamp(spread.zoom + (step * ZOOM_STEP), core::SpreadData::MIN_ZOOM,
                                        core::SpreadData::MAX_ZOOM);
             },
             true);
@@ -1520,7 +1525,7 @@ void SpreadCard::showPlace() {
     const QString title = element != nullptr ? element->title : QString();
     const std::vector<BookPageRun> runs =
         m_pages != nullptr ? m_pages->runsOfBook(m_elementId) : std::vector<BookPageRun>();
-    const auto own = std::find_if(runs.cbegin(), runs.cend(), [this](const BookPageRun& run) {
+    const auto own = std::ranges::find_if(runs, [this](const BookPageRun& run) {
         return run.elementId == m_elementId;
     });
     if (own == runs.cend()) {
@@ -1545,7 +1550,7 @@ void SpreadCard::showPlace() {
         total = std::max(total, run.index + run.pages);
     }
     const auto runAt = [&runs](int index) -> const BookPageRun* {
-        const auto found = std::find_if(runs.cbegin(), runs.cend(), [index](const BookPageRun& run) {
+        const auto found = std::ranges::find_if(runs, [index](const BookPageRun& run) {
             return run.index <= index && index < run.index + run.pages;
         });
         return found != runs.cend() ? &*found : nullptr;

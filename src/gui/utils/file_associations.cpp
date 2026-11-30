@@ -118,19 +118,19 @@ bool registeredUnder(HKEY root)
 /// Windows 8 and later: the program registers itself, the writer chooses the default
 class WindowsFileAssociations final : public FileAssociationSystem {
 public:
-    FileAssociation current(const KalahariFileType& type) const override
+    [[nodiscard]] FileAssociation current(const KalahariFileType& type) const override
     {
         const QString extension = u'.' + type.extension;
         const QString program = associationText(extension, ASSOCSTR_EXECUTABLE);
         if (program.isEmpty()) {
-            return {FileAssociation::State::NoProgram, {}};
+            return {.state=FileAssociation::State::NoProgram, .program={}};
         }
         if (samePath(program, QCoreApplication::applicationFilePath())) {
-            return {FileAssociation::State::Kalahari, {}};
+            return {.state=FileAssociation::State::Kalahari, .program={}};
         }
         const QString name = associationText(extension, ASSOCSTR_FRIENDLYAPPNAME);
-        return {FileAssociation::State::OtherProgram,
-                name.isEmpty() ? QFileInfo(program).fileName() : name};
+        return {.state=FileAssociation::State::OtherProgram,
+                .program=name.isEmpty() ? QFileInfo(program).fileName() : name};
     }
 
     void associate(std::function<void(const QString&)> done) override
@@ -170,7 +170,7 @@ public:
         done({});
     }
 
-    bool hasSettingsWindow() const override { return true; }
+    [[nodiscard]] bool hasSettingsWindow() const override { return true; }
 
     bool openSettingsWindow() override
     {
@@ -321,12 +321,12 @@ private:
 const std::vector<KalahariFileType>& kalahariFileTypes()
 {
     static const std::vector<KalahariFileType> TYPES{
-        {QStringLiteral("klh"), QStringLiteral("application/x-kalahari-book"),
-         QStringLiteral("Kalahari.Book"),
-         QStringLiteral("io.github.bartoszwarzocha.kalahari.book")},
-        {QStringLiteral("kchapter"), QStringLiteral("application/x-kalahari-document"),
-         QStringLiteral("Kalahari.Document"),
-         QStringLiteral("io.github.bartoszwarzocha.kalahari.document")},
+        {.extension=QStringLiteral("klh"), .mimeType=QStringLiteral("application/x-kalahari-book"),
+         .progId=QStringLiteral("Kalahari.Book"),
+         .contentType=QStringLiteral("io.github.bartoszwarzocha.kalahari.book")},
+        {.extension=QStringLiteral("kchapter"), .mimeType=QStringLiteral("application/x-kalahari-document"),
+         .progId=QStringLiteral("Kalahari.Document"),
+         .contentType=QStringLiteral("io.github.bartoszwarzocha.kalahari.document")},
     };
     return TYPES;
 }
@@ -364,26 +364,26 @@ std::vector<WindowsRegistryValue> windowsRegistration(const QString& program,
         const KalahariFileType& type = types[index];
         const QString progId = classes + type.progId;
         const QString extension = u'.' + type.extension;
-        values.push_back({progId, {}, typeNames.value(static_cast<qsizetype>(index))});
+        values.push_back({.key=progId, .name={}, .value=typeNames.value(static_cast<qsizetype>(index))});
         values.push_back(
-            {progId + QStringLiteral("\\DefaultIcon"), {}, program + QStringLiteral(",0")});
-        values.push_back({progId + QStringLiteral("\\shell\\open\\command"),
-                          {},
-                          QStringLiteral("\"%1\" \"%2\"").arg(program, QStringLiteral("%1"))});
-        values.push_back({classes + extension, {}, type.progId});
+            {.key=progId + QStringLiteral("\\DefaultIcon"), .name={}, .value=program + QStringLiteral(",0")});
+        values.push_back({.key=progId + QStringLiteral("\\shell\\open\\command"),
+                          .name={},
+                          .value=QStringLiteral("\"%1\" \"%2\"").arg(program, QStringLiteral("%1"))});
+        values.push_back({.key=classes + extension, .name={}, .value=type.progId});
         values.push_back(
-            {classes + extension + QStringLiteral("\\OpenWithProgids"), type.progId, {}});
-        values.push_back({associations, extension, type.progId});
+            {.key=classes + extension + QStringLiteral("\\OpenWithProgids"), .name=type.progId, .value={}});
+        values.push_back({.key=associations, .name=extension, .value=type.progId});
     }
-    values.push_back({CAPABILITIES_KEY, QStringLiteral("ApplicationName"),
-                      QString::fromLatin1(WINDOWS_REGISTERED_NAME)});
+    values.push_back({.key=CAPABILITIES_KEY, .name=QStringLiteral("ApplicationName"),
+                      .value=QString::fromLatin1(WINDOWS_REGISTERED_NAME)});
     //: The description of Kalahari in Windows Settings > Apps > Default apps. In Polish:
     //: Pisanie, planowanie i wydawanie książek
-    values.push_back({CAPABILITIES_KEY, QStringLiteral("ApplicationDescription"),
-                      QCoreApplication::translate("kalahari::gui::FileAssociations",
+    values.push_back({.key=CAPABILITIES_KEY, .name=QStringLiteral("ApplicationDescription"),
+                      .value=QCoreApplication::translate("kalahari::gui::FileAssociations",
                                                   "Write, plan and publish books")});
-    values.push_back({QStringLiteral("Software\\RegisteredApplications"),
-                      QString::fromLatin1(WINDOWS_REGISTERED_NAME), CAPABILITIES_KEY});
+    values.push_back({.key=QStringLiteral("Software\\RegisteredApplications"),
+                      .name=QString::fromLatin1(WINDOWS_REGISTERED_NAME), .value=CAPABILITIES_KEY});
     return values;
 }
 
@@ -425,26 +425,26 @@ std::vector<SystemCommand> linuxAssociateCommands(bool install, const QString& m
                            QStringLiteral("user"), QStringLiteral("--novendor")};
     std::vector<SystemCommand> commands;
     if (install) {
-        commands.push_back({QStringLiteral("xdg-mime"), user + QStringList{mimeFile}});
+        commands.push_back({.program=QStringLiteral("xdg-mime"), .arguments=user + QStringList{mimeFile}});
         if (!iconFile.isEmpty()) {
             const QStringList size{QStringLiteral("--size"), QStringLiteral("256"), iconFile};
-            commands.push_back({QStringLiteral("xdg-icon-resource"),
-                                user + size + QStringList{QStringLiteral("kalahari")}});
+            commands.push_back({.program=QStringLiteral("xdg-icon-resource"),
+                                .arguments=user + size + QStringList{QStringLiteral("kalahari")}});
             // The icon of the files: the one named after their type (shared-mime-info)
             for (const KalahariFileType& type : kalahariFileTypes()) {
                 commands.push_back(
-                    {QStringLiteral("xdg-icon-resource"),
-                     user + QStringList{QStringLiteral("--context"), QStringLiteral("mimetypes")} +
+                    {.program=QStringLiteral("xdg-icon-resource"),
+                     .arguments=user + QStringList{QStringLiteral("--context"), QStringLiteral("mimetypes")} +
                          size + QStringList{linuxMimeTypeIcon(type)}});
             }
         }
-        commands.push_back({QStringLiteral("xdg-desktop-menu"), user + QStringList{desktopFile}});
+        commands.push_back({.program=QStringLiteral("xdg-desktop-menu"), .arguments=user + QStringList{desktopFile}});
     }
     QStringList defaults{QStringLiteral("default"), QString::fromLatin1(LINUX_DESKTOP_ID)};
     for (const KalahariFileType& type : kalahariFileTypes()) {
         defaults.append(type.mimeType);
     }
-    commands.push_back({QStringLiteral("xdg-mime"), defaults});
+    commands.push_back({.program=QStringLiteral("xdg-mime"), .arguments=defaults});
     return commands;
 }
 
@@ -452,12 +452,12 @@ FileAssociation linuxAssociation(const QString& output, const QString& name)
 {
     const QString id = output.trimmed();
     if (id.isEmpty()) {
-        return {FileAssociation::State::NoProgram, {}};
+        return {.state=FileAssociation::State::NoProgram, .program={}};
     }
     if (id == QLatin1String(LINUX_DESKTOP_ID)) {
-        return {FileAssociation::State::Kalahari, {}};
+        return {.state=FileAssociation::State::Kalahari, .program={}};
     }
-    return {FileAssociation::State::OtherProgram, name.isEmpty() ? id : name};
+    return {.state=FileAssociation::State::OtherProgram, .program=name.isEmpty() ? id : name};
 }
 
 }  // namespace kalahari::gui

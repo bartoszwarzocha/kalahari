@@ -86,14 +86,16 @@ public:
     static constexpr const char* PICTURES_SETTING = "editor.figures.panelPictures";
     /// @brief The setting: the lines of a caption's text on its card
     static constexpr const char* LINES_SETTING = "editor.figures.panelLines";
-    /// @brief The fewest and the most lines of a caption on its card
+    /// @brief The fewest lines of a caption on its card
     static constexpr int MIN_LINES = 1;
+    /// @brief The most lines of a caption on its card
     static constexpr int MAX_LINES = 6;
     /// @brief The lines of a caption by default
     static constexpr int DEFAULT_LINES = 2;
 
-    /// @brief The theme colors of the kinds (Settings > Editor > Colors)
+    /// @brief The theme color of the images (Settings > Editor > Colors)
     static constexpr const char* IMAGE_COLOR_KEY = "figuresPanelImage";
+    /// @brief The theme color of the tables (Settings > Editor > Colors)
     static constexpr const char* TABLE_COLOR_KEY = "figuresPanelTable";
 
     /// @brief Gives the picture of an image as it is shown, in these pixels (null: none)
@@ -121,6 +123,7 @@ public:
 
     /// @brief Whose figures it lists
     [[nodiscard]] FigureScope scope() const { return m_scope; }
+    /// @brief List the figures of @p scope
     void setScope(FigureScope scope);
 
     /// @brief Whether the whole book can be listed (a book is open)
@@ -136,14 +139,17 @@ public:
     /// @brief Whether its figures are only read (a book open read-only): Properties and
     ///        Insert Caption are greyed out then
     void setReadOnly(bool readOnly);
+    /// @brief Whether its figures are only read
     [[nodiscard]] bool isReadOnly() const { return m_readOnly; }
 
     /// @brief The kinds shown
     [[nodiscard]] FigureKinds kinds() const { return m_kinds; }
+    /// @brief Show the figures of @p kinds
     void setKinds(FigureKinds kinds);
 
     /// @brief The search text
     [[nodiscard]] QString searchText() const;
+    /// @brief Show the figures search text @p text finds
     void setSearchText(const QString& text);
 
     /// @brief Select a figure's card, scrolled into view (empty: none)
@@ -175,9 +181,13 @@ public:
 
     /// @brief The list of the cards
     [[nodiscard]] QListView* list() const { return m_list; }
+    /// @brief The field of the search text
     [[nodiscard]] QLineEdit* searchEdit() const { return m_search; }
+    /// @brief What the panel says without figures
     [[nodiscard]] QLabel* emptyLabel() const { return m_empty; }
+    /// @brief The button that shows @p kinds
     [[nodiscard]] QAbstractButton* kindButton(FigureKinds kinds) const;
+    /// @brief The button of scope @p scope
     [[nodiscard]] QAbstractButton* scopeButton(FigureScope scope) const;
 
 signals:

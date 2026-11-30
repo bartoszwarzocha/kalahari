@@ -778,7 +778,7 @@ bool KmlSerializer::hasMetadata(const QTextCharFormat& format) const
 {
     // Check if any metadata property is set
     const auto& defs = KmlFormatRegistry::metadataTagDefinitions();
-    return std::any_of(defs.cbegin(), defs.cend(), [&format](const MetadataTagDef& def) {
+    return std::ranges::any_of(defs, [&format](const MetadataTagDef& def) {
         return format.property(def.propertyId).isValid();
     });
 }

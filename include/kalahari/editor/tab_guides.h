@@ -25,7 +25,7 @@ inline constexpr double TAB_GUIDE_STEP_MM = 1.0;
 /// @brief The closest two guides may be, and the farthest from the left edge of the text a
 ///        guide may be (millimetres)
 inline constexpr double TAB_GUIDE_MIN_GAP_MM = 2.0;
-inline constexpr double TAB_GUIDE_MAX_MM = 500.0;
+inline constexpr double TAB_GUIDE_MAX_MM = 500.0;  ///< The farthest from the left edge
 
 /// @brief The most guides a text has
 inline constexpr int MAX_TAB_GUIDES = 20;
@@ -45,7 +45,7 @@ enum class TabGuideResult {
 
 /// @brief What a command of the tab guides did, and the guide it did it with
 struct TabGuideOutcome {
-    TabGuideResult result = TabGuideResult::NoGuides;
+    TabGuideResult result = TabGuideResult::NoGuides;  ///< What it did
     double at = 0.0;  ///< Millimetres from the left edge of the text (Added, Removed, Moved,
                       ///< Blocked)
 };

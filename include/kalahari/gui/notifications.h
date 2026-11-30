@@ -34,11 +34,14 @@ class NotificationDialog;
 ///        material that could not be downloaded
 struct Notification {
     /// @brief What it is about; it chooses the icon
-    enum class Kind { Information, Warning };
+    enum class Kind {
+        Information,  ///< An information
+        Warning       ///< A warning
+    };
 
     QString title;  ///< What it is about ("Statistics and Goals", the title a plugin gives)
     QString text;   ///< The notification, plain text
-    Kind kind = Kind::Information;
+    Kind kind = Kind::Information;  ///< What it is about
     /// The bar at the bottom of the window, which has no heading, shows "title: text": the
     /// text is not clear without its title (a message of a plugin)
     bool titleInBar = false;

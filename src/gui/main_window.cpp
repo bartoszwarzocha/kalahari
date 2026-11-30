@@ -858,7 +858,7 @@ MainWindow::MainWindow(QWidget* parent)
             const bool object =
                 std::find(objectCommands.begin(), objectCommands.end(), id) != objectCommands.end();
             const bool paste = id == "edit.pasteSpecial" ||
-                               std::find(pasteCommands.begin(), pasteCommands.end(), id) !=
+                               std::ranges::find(pasteCommands, id) !=
                                    pasteCommands.end();
             command->disabledReason = [this, object, paste]() {
                 const editor::BookEditor* text = m_editCoordinator->textWithKeys();
@@ -1044,8 +1044,8 @@ MainWindow::MainWindow(QWidget* parent)
                const BookSearchCoordinator::NoticeButton& second) {
             m_documentCoordinator->showNotice(
                 editor, message,
-                DocumentCoordinator::NoticeAction{first.text, first.toolTip, first.action},
-                DocumentCoordinator::NoticeAction{second.text, second.toolTip, second.action});
+                DocumentCoordinator::NoticeAction{.text=first.text, .toolTip=first.toolTip, .action=first.action},
+                DocumentCoordinator::NoticeAction{.text=second.text, .toolTip=second.toolTip, .action=second.action});
         },
         statusBar(), this, this);
     m_bookSearchCoordinator->connectCommands();
@@ -1954,7 +1954,7 @@ void MainWindow::registerCommands() {
                     return false;
                 }
                 const QList<core::KindRef> offered = projects.kindsFor(core::BookPlace::Workshop);
-                return std::any_of(offered.cbegin(), offered.cend(),
+                return std::ranges::any_of(offered,
                                    [&editorId](const core::KindRef& kind) {
                                        return kind && kind.kind->editor == editorId &&
                                               core::ProjectManager::canAdd(kind);
@@ -2021,7 +2021,7 @@ void MainWindow::registerCommands() {
             }
             const QList<core::KindRef> kinds =
                 project->kindsIn(projects.bookTypes(), core::BookPlace::Main);
-            return std::any_of(kinds.cbegin(), kinds.cend(), [](const core::KindRef& kind) {
+            return std::ranges::any_of(kinds, [](const core::KindRef& kind) {
                 return kind.kind->editor == QLatin1String(core::SpreadData::EDITOR);
             });
         };
@@ -2631,7 +2631,7 @@ void MainWindow::onViewModeContinuous() {
 
     // The description of a card is a text field, without pages
     EditorPanel* editor = getCurrentEditor();
-    if (editor && editor->getBookEditor() && !editor->hasFieldLook()) {
+    if ((editor != nullptr) && (editor->getBookEditor() != nullptr) && !editor->hasFieldLook()) {
         editor->getBookEditor()->setViewMode(editor::ViewMode::Continuous);
         statusBar()->showMessage(tr("View mode: Continuous"), 2000);
     }
@@ -2645,7 +2645,7 @@ void MainWindow::onViewModePage() {
 
     // The description of a card is a text field, without pages
     EditorPanel* editor = getCurrentEditor();
-    if (editor && editor->getBookEditor() && !editor->hasFieldLook()) {
+    if ((editor != nullptr) && (editor->getBookEditor() != nullptr) && !editor->hasFieldLook()) {
         editor->getBookEditor()->setViewMode(editor::ViewMode::Page);
         statusBar()->showMessage(tr("View mode: Page Layout"), 2000);
     }

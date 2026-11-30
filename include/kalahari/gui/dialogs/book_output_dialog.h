@@ -6,7 +6,8 @@
 /// @brief The base of the windows that put the texts of the book on pages, the export and the
 ///        print: the tabs of the texts and of the layout they share
 
-#pragma once
+#ifndef KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_DIALOG_H
+#define KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_DIALOG_H
 
 #include "kalahari/editor/book_export.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
@@ -320,3 +321,5 @@ private:
 } // namespace dialogs
 } // namespace gui
 } // namespace kalahari
+
+#endif  // KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_DIALOG_H

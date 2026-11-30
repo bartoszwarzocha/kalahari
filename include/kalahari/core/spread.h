@@ -30,8 +30,8 @@ namespace kalahari::core {
 /// @brief The settings of a spread, saved with its element as "spread"
 struct SpreadData {
     /// @brief The kind of the spreads in the base package, and the editor of their tabs
-    static constexpr const char* KIND = "spread";
-    static constexpr const char* EDITOR = "spread";
+    static constexpr const char* KIND = "spread";    ///< The kind of the element
+    static constexpr const char* EDITOR = "spread";  ///< The editor of its tab
 
     /// @name Where the picture lies (area)
     /// @{
@@ -50,18 +50,18 @@ struct SpreadData {
     static constexpr double MAX_GUTTER = 15.0;
 
     /// @brief The size of a picture that fills its area, in percent of the smallest that does
-    static constexpr int MIN_ZOOM = 100;
-    static constexpr int MAX_ZOOM = 300;
+    static constexpr int MIN_ZOOM = 100;  ///< The smallest that fills the area
+    static constexpr int MAX_ZOOM = 300;  ///< Three times larger
 
     /// @name The settings of new spreads (Settings > Editor > Images, Spreads)
     /// @{
-    static constexpr const char* AREA_KEY = "editor.spread.area";
-    static constexpr const char* FIT_KEY = "editor.spread.fit";
-    static constexpr const char* GUTTER_KEY = "editor.spread.gutter";
-    static constexpr const char* CAPTION_KEY = "editor.spread.caption";
-    static constexpr const char* CAPTION_LABEL_KEY = "editor.spread.captionLabel";
-    static constexpr const char* PAGE_NUMBERS_KEY = "editor.spread.pageNumbers";
-    static constexpr const char* IN_CONTENTS_KEY = "editor.spread.inContents";
+    static constexpr const char* AREA_KEY = "editor.spread.area";            ///< area
+    static constexpr const char* FIT_KEY = "editor.spread.fit";              ///< fit
+    static constexpr const char* GUTTER_KEY = "editor.spread.gutter";        ///< gutter
+    static constexpr const char* CAPTION_KEY = "editor.spread.caption";      ///< A caption
+    static constexpr const char* CAPTION_LABEL_KEY = "editor.spread.captionLabel";  ///< Its label
+    static constexpr const char* PAGE_NUMBERS_KEY = "editor.spread.pageNumbers";  ///< pageNumbers
+    static constexpr const char* IN_CONTENTS_KEY = "editor.spread.inContents";    ///< inContents
     /// @}
 
     QString picture;          ///< The material whose picture it shows; empty: none yet
@@ -69,8 +69,8 @@ struct SpreadData {
     QString fit = WHOLE;      ///< WHOLE or FILL
     /// Of a picture that fills its area: where it lies, from -1 (its left or top edge at the
     /// area's) through 0 (in the middle) to 1 (its right or bottom edge at the area's)
-    double cropX = 0.0;
-    double cropY = 0.0;
+    double cropX = 0.0;  ///< Across
+    double cropY = 0.0;  ///< Up and down
     int zoom = MIN_ZOOM;      ///< Of a picture that fills its area, MIN_ZOOM-MAX_ZOOM
     double gutter = 0.0;      ///< The room at the spine, 0-MAX_GUTTER mm: each half of the
                               ///< picture moves away from the fold by half of it, and the strip

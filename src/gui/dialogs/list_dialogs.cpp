@@ -250,11 +250,11 @@ void ListPreview::showList(const ListDefinition& definition, int level)
         path[static_cast<size_t>(upper)] = top.start + 1;
         return editor::listMarkerText(definition, lower, path);
     };
-    m_rows = {{topMark(top.start), texts.at(0), top},
-              {topMark(top.start + 1), texts.at(1), top},
-              {nestedMark(nested.start), texts.at(2), nested},
-              {nestedMark(nested.start + 1), texts.at(3), nested},
-              {topMark(top.start + 2), texts.at(4), top}};
+    m_rows = {{.mark=topMark(top.start), .text=texts.at(0), .level=top},
+              {.mark=topMark(top.start + 1), .text=texts.at(1), .level=top},
+              {.mark=nestedMark(nested.start), .text=texts.at(2), .level=nested},
+              {.mark=nestedMark(nested.start + 1), .text=texts.at(3), .level=nested},
+              {.mark=topMark(top.start + 2), .text=texts.at(4), .level=top}};
     updateGeometry();
     update();
 }
@@ -266,8 +266,8 @@ void ListPreview::showLevels(const ListDefinition& definition)
     m_rows.clear();
     const auto row = [&](int level, int item, const QString& text) {
         const ListLevel& format = definition.levels[static_cast<size_t>(level)];
-        editor::ListPath path = firstListNumbers(definition, level, format.start + item);
-        m_rows.append({editor::listMarkerText(definition, level, path), text, format});
+        const editor::ListPath path = firstListNumbers(definition, level, format.start + item);
+        m_rows.append({.mark=editor::listMarkerText(definition, level, path), .text=text, .level=format});
     };
     row(0, 0, texts.at(0));
     row(1, 0, texts.at(1));
@@ -712,15 +712,16 @@ void BulletsNumberingDialog::makeDefault(const QString& id)
 
 void BulletsNumberingDialog::showSetMenu(const QString& id, const QPoint& globalPos)
 {
-    const auto found = std::find_if(m_sets.cbegin(), m_sets.cend(),
+    const auto found = std::ranges::find_if(m_sets,
                                     [&id](const ListSet& set) { return set.id == id; });
     if (found == m_sets.cend()) {
         return;
     }
     const ListSet& set = *found;
     QMenu menu(this);
-    const bool own = set.place != ListSetPlace::BuiltIn &&
-                     !(set.place == ListSetPlace::Book && (m_book == nullptr || m_book->isReadOnly()));
+    const bool lockedInBook =
+        set.place == ListSetPlace::Book && (m_book == nullptr || m_book->isReadOnly());
+    const bool own = set.place != ListSetPlace::BuiltIn && !lockedInBook;
     if (own) {
         //: In Polish: Zmień &nazwę...
         menu.addAction(tr("Re&name..."), this, [this, id]() { renameSet(id); });

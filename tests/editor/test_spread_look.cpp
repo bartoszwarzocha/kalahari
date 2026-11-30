@@ -39,7 +39,7 @@ ExportItem spreadItem(const QString& id, const QString& title) {
 }  // namespace
 
 TEST_CASE("Spread: where its picture lies", "[editor][spread]") {
-    SpreadPage page;  // 148 x 210 mm, margins 20 / 22 / 18
+    const SpreadPage page;  // 148 x 210 mm, margins 20 / 22 / 18
     SpreadLook look;
 
     SECTION("Within the margins, the whole picture as large as the area allows") {

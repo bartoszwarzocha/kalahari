@@ -123,7 +123,7 @@ inline constexpr double MAX_ROW_HEIGHT = 1584.0;
 /// @brief The room above and below a table without its own, in points (a new table takes
 ///        that of Settings > Editor > Tables)
 inline constexpr double DEFAULT_TABLE_SPACE_ABOVE = 6.0;
-inline constexpr double DEFAULT_TABLE_SPACE_BELOW = 6.0;
+inline constexpr double DEFAULT_TABLE_SPACE_BELOW = 6.0;  ///< Below it
 
 /// @brief The most room above or below a table, in points (an inch)
 inline constexpr double MAX_TABLE_SPACE = 72.0;

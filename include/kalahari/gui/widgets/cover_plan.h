@@ -48,7 +48,7 @@ struct CoverPlanItem {
     QString text;     ///< Its text; empty: a picture
     QString author;
     QString picture;  ///< Absolute path of its picture; empty: none
-    int rotation = 0;
+    int rotation = 0; ///< Its picture turned clockwise: 0, 90, 180 or 270 degrees
     QString iconId;   ///< Its icon, as the list shows it
 };
 
@@ -56,10 +56,10 @@ struct CoverPlanItem {
 /// of another kind with pictures ("Pictures")
 struct CoverPlanPicture {
     QString id;       ///< The material
-    QString title;
+    QString title;    ///< Its title
     QString group;    ///< The name of its list: "Cover", "Pictures"
     QString picture;  ///< Absolute path of its picture
-    int rotation = 0;
+    int rotation = 0; ///< Its picture turned clockwise: 0, 90, 180 or 270 degrees
 
     bool operator==(const CoverPlanPicture&) const = default;
 };
@@ -102,14 +102,18 @@ class EndpaperSpread : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief An endpaper without a fill, until setEndpaper()
     explicit EndpaperSpread(QWidget* parent = nullptr);
 
     /// @brief Show @p endpaper, with the picture @p picture of its fill (PICTURE, TILE)
     void setEndpaper(const core::Endpaper& endpaper, const QImage& picture);
 
+    /// @brief The endpaper shown
     [[nodiscard]] const core::Endpaper& endpaper() const { return m_endpaper; }
 
+    /// @brief Whether the spread is the one chosen: its frame in the color of the selection
     void setCurrent(bool current);
+    /// @brief Whether the spread is the one chosen
     [[nodiscard]] bool isCurrent() const { return m_current; }
 
     [[nodiscard]] bool hasHeightForWidth() const override { return true; }
@@ -117,6 +121,7 @@ public:
     [[nodiscard]] QSize sizeHint() const override;
 
 signals:
+    /// @brief The left button pressed on the spread
     void clicked();
 
 protected:
@@ -158,23 +163,23 @@ class CoverPlan : public QWidget {
 public:
     /// @name The sheets of the plan, on its tabs
     /// @{
-    static constexpr const char* COVER_SHEET = "cover";
-    static constexpr const char* JACKET_SHEET = "jacket";
-    static constexpr const char* ENDPAPERS_SHEET = "endpapers";
+    static constexpr const char* COVER_SHEET = "cover";          ///< The cover itself
+    static constexpr const char* JACKET_SHEET = "jacket";        ///< The jacket
+    static constexpr const char* ENDPAPERS_SHEET = "endpapers";  ///< The endpapers
     /// @}
 
     /// @name The sides of the endpapers
     /// @{
-    static constexpr const char* FRONT_ENDPAPER = "front";
-    static constexpr const char* BACK_ENDPAPER = "back";
+    static constexpr const char* FRONT_ENDPAPER = "front";  ///< At the front of the book
+    static constexpr const char* BACK_ENDPAPER = "back";    ///< At the back of the book
     /// @}
 
     /// @name The colors of the theme ("editor" section) a new pattern and an endpaper without
     /// a fill take
     /// @{
-    static constexpr const char* PATTERN_COLOR_KEY = "coverEndpaperPattern";
-    static constexpr const char* PAPER_COLOR_KEY = "coverEndpaperPaper";
-    static constexpr const char* BLANK_COLOR_KEY = "coverEndpaperBlank";
+    static constexpr const char* PATTERN_COLOR_KEY = "coverEndpaperPattern";  ///< A pattern
+    static constexpr const char* PAPER_COLOR_KEY = "coverEndpaperPaper";      ///< Under it
+    static constexpr const char* BLANK_COLOR_KEY = "coverEndpaperBlank";      ///< No fill
     /// @}
 
     explicit CoverPlan(QWidget* parent = nullptr);
@@ -227,9 +232,9 @@ public:
     [[nodiscard]] QString currentEndpaper() const { return m_currentEndpaper; }
 
     /// @brief The boxes of the parts of the cover above the plan
-    [[nodiscard]] QCheckBox* flapsBox() const { return m_flaps; }
-    [[nodiscard]] QCheckBox* jacketBox() const { return m_jacket; }
-    [[nodiscard]] QCheckBox* endpapersBox() const { return m_endpapers; }
+    [[nodiscard]] QCheckBox* flapsBox() const { return m_flaps; }          ///< Flaps
+    [[nodiscard]] QCheckBox* jacketBox() const { return m_jacket; }        ///< A jacket
+    [[nodiscard]] QCheckBox* endpapersBox() const { return m_endpapers; }  ///< Endpapers
 
     /// @brief The box that shows the materials rejected
     [[nodiscard]] QCheckBox* rejectedBox() const { return m_rejected; }
@@ -319,6 +324,14 @@ private:
     void rebuildSheet();
     void updateEndpapers();
     void showEndpaperSettings(const QString& side);
+    /// @brief The parts of the cover of the book, and what the plan shows
+    void addOptions(QVBoxLayout* layout);
+    /// @brief The sheets of the parts on tabs
+    void addSheetTabs(QVBoxLayout* layout);
+    /// @brief The designs of the sheet, one of them behind it
+    void addDesigns(QVBoxLayout* layout);
+    /// @brief The endpapers: each spread with its settings
+    void addEndpaperSheet(QVBoxLayout* layout);
     QWidget* newEndpaperRow(const QString& side);
     [[nodiscard]] EndpaperControls& controlsOf(const QString& side);
     [[nodiscard]] const EndpaperControls& controlsOf(const QString& side) const;

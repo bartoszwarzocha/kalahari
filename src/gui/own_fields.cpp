@@ -46,7 +46,7 @@ OwnField ownOf(const core::BookCustomField& field, const QMap<QString, QString>&
 /// @brief By name, as the lists show them
 void sortByName(QList<OwnField>& fields)
 {
-    std::stable_sort(fields.begin(), fields.end(), [](const OwnField& a, const OwnField& b) {
+    std::ranges::stable_sort(fields, [](const OwnField& a, const OwnField& b) {
         return a.name.localeAwareCompare(b.name) < 0;
     });
 }
@@ -73,7 +73,7 @@ struct Fields {
 /// @brief The field of an id in a list; null: none
 core::BookCustomField* fieldIn(QList<core::BookCustomField>& fields, const QString& id)
 {
-    const auto found = std::find_if(fields.begin(), fields.end(),
+    const auto found = std::ranges::find_if(fields,
                                     [&id](const core::BookCustomField& field) { return field.id == id; });
     return found != fields.end() ? &*found : nullptr;
 }
@@ -107,13 +107,13 @@ QMap<QString, editor::CustomFieldValue> values(const core::ProjectManager& book,
         for (const core::BookCustomField& field : book.seriesCustomFields()) {
             const auto own = volume.seriesFieldValues.constFind(field.id);
             shown.insert(field.id,
-                         {field.name,
-                          own != volume.seriesFieldValues.cend() ? *own : field.value,
-                          field.description});
+                         {.name=field.name,
+                          .value=own != volume.seriesFieldValues.cend() ? *own : field.value,
+                          .description=field.description});
         }
     }
     for (const core::BookCustomField& field : volume.customFields) {
-        shown.insert(field.id, {field.name, field.value, field.description});
+        shown.insert(field.id, {.name=field.name, .value=field.value, .description=field.description});
     }
     return shown;
 }
@@ -215,7 +215,7 @@ bool isNameTaken(const core::ProjectManager& book, const QString& name, const QS
 {
     const QString wanted = name.simplified();
     const QList<OwnField> fields = of(book, bookId);
-    return std::any_of(fields.cbegin(), fields.cend(), [&](const OwnField& field) {
+    return std::ranges::any_of(fields, [&](const OwnField& field) {
         return field.id != exceptId &&
                field.name.simplified().compare(wanted, Qt::CaseInsensitive) == 0;
     });

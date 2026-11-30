@@ -241,8 +241,8 @@ QList<MaterialRow> headingsOf(const QList<MaterialRow>& rows) {
     QList<MaterialRow> headings;
     QList<int> counts;
     const auto count = [&headings, &counts](const MaterialRow& row, bool volume) {
-        const auto same = std::find_if(
-            headings.cbegin(), headings.cend(), [&row, volume](const MaterialRow& heading) {
+        const auto same = std::ranges::find_if(
+            std::as_const(headings), [&row, volume](const MaterialRow& heading) {
                 return heading.volumeHeading == volume && isUnder(row, heading);
             });
         if (same != headings.cend()) {

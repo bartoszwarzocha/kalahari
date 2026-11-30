@@ -525,8 +525,9 @@ void MindMapEditor::updateBar() {
                          (link && link->type == LinkLine::Type::Connection));
     m_fold->setEnabled(selected);
     m_frame->setEnabled(selected);
-    m_remove->setEnabled(something && !(one && m_document->selected() == map.root() && !link &&
-                                        m_view->selectedFrame().isEmpty()));
+    const bool onlyRoot = one && m_document->selected() == map.root() && !link &&
+                          m_view->selectedFrame().isEmpty();
+    m_remove->setEnabled(something && !onlyRoot);
     m_undo->setEnabled(m_document->canUndo());
     m_undo->setToolTip(m_document->canUndo()
                            //: The tooltip of Undo; %1 is what it undoes. In Polish: Cofnij: %1

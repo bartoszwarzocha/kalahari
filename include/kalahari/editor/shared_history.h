@@ -5,7 +5,8 @@
 /// @file shared_history.h
 /// @brief A step that changed more texts than one at once, undone and redone in all of them
 
-#pragma once
+#ifndef KALAHARI_EDITOR_SHARED_HISTORY_H
+#define KALAHARI_EDITOR_SHARED_HISTORY_H
 
 namespace kalahari::editor {
 
@@ -38,3 +39,5 @@ protected:
 };
 
 }  // namespace kalahari::editor
+
+#endif  // KALAHARI_EDITOR_SHARED_HISTORY_H

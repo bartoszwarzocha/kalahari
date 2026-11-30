@@ -114,7 +114,7 @@ QString plotValue(const core::ScenePlot& plot, const QString& row) {
     if (row == QLatin1String(NodeRows::TIME)) {
         return plot.time;
     }
-    return QString();
+    return {};
 }
 
 }  // namespace
@@ -170,7 +170,7 @@ QString MindMapContent::statusName(const QString& status) {
 
 QString MindMapContent::cardKindOf(const QString& elementId) const {
     if (m_book == nullptr || elementId.isEmpty()) {
-        return QString();
+        return {};
     }
     const core::ProjectElement* element = m_book->findElement(elementId);
     return element != nullptr && m_book->isCard(*element) ? element->kind.toString() : QString();
@@ -206,7 +206,7 @@ NodeColor MindMapContent::colorOf(const core::ProjectElement& element) const {
 QString MindMapContent::sceneTitle(const QString& textId, int scene, bool planned) const {
     const core::ProjectElement* text = m_book != nullptr ? m_book->findElement(textId) : nullptr;
     if (text == nullptr) {
-        return QString();
+        return {};
     }
     QString title;
     if (planned) {
@@ -237,7 +237,7 @@ QString MindMapContent::titleOf(const MindMap& map, const MindMapNode& node,
         return mapTitle;
     }
     if (m_book == nullptr || node.link.isEmpty()) {
-        return QString();
+        return {};
     }
     const core::ProjectElement* element = m_book->findElement(node.link);
     if (element == nullptr) {
@@ -299,8 +299,8 @@ QList<std::pair<QString, MindMapContent::ThreadInfo>> MindMapContent::threadsOf(
         const QJsonObject thread = value.toObject();
         const QString id = thread.value(QStringLiteral("id")).toString();
         if (!id.isEmpty()) {
-            threads.append({id, ThreadInfo{thread.value(QStringLiteral("name")).toString(),
-                                           events.value(id)}});
+            threads.append({id, ThreadInfo{.name=thread.value(QStringLiteral("name")).toString(),
+                                           .events=events.value(id)}});
         }
     }
     return threads;
@@ -339,7 +339,7 @@ bool MindMapContent::shows(const RelationMapOptions& options, const QString& kin
 
 QString MindMapContent::groupOf(const QString& relationId, const QString& kind) const {
     if (m_book == nullptr) {
-        return QString();
+        return {};
     }
     const std::optional<core::RelationInfo> info = m_book->cardRelations().find(relationId, kind);
     return info && info->groupText(QStringLiteral("en")).compare(FAMILY, Qt::CaseInsensitive) == 0
@@ -371,7 +371,7 @@ QList<NodeRow> MindMapContent::relationRows(const QString& kind) const {
     if (m_book != nullptr) {
         const core::CardRelations relations = m_book->cardRelations();
         QStringList others = cardKinds();
-        std::stable_sort(others.begin(), others.end(), [&kind](const QString& a, const QString& b) {
+        std::ranges::stable_sort(others, [&kind](const QString& a, const QString& b) {
             return rowRankOf(kind, a) < rowRankOf(kind, b);
         });
         for (const QString& other : std::as_const(others)) {
@@ -381,15 +381,15 @@ QList<NodeRow> MindMapContent::relationRows(const QString& kind) const {
             }
             QStringList groups;
             if (other == kind) {
-                const bool family = std::any_of(
-                    between.cbegin(), between.cend(), [](const core::RelationInfo& info) {
+                const bool family = std::ranges::any_of(
+                    between, [](const core::RelationInfo& info) {
                         return info.groupText(QStringLiteral("en"))
                                    .compare(FAMILY, Qt::CaseInsensitive) == 0;
                     });
                 if (family) {
                     groups.append(FAMILY);
                 }
-                if (std::any_of(between.cbegin(), between.cend(),
+                if (std::ranges::any_of(between,
                                 [](const core::RelationInfo& info) {
                                     return info.groupText(QStringLiteral("en"))
                                                .compare(FAMILY, Qt::CaseInsensitive) != 0;
@@ -461,18 +461,18 @@ QList<RowChoice> MindMapContent::rowChoices(const MindMapNode& node) const {
     const QString time = tr("Time of the action");
     if (node.kind == QLatin1String(MindMapNode::SCENE_KIND)) {
         //: A row of a node of a scene on a mind map. In Polish: Opis
-        choices = {{QString::fromLatin1(NodeRows::DESCRIPTION), tr("Description")},
-                   {QString::fromLatin1(NodeRows::POV), pov},
-                   {QString::fromLatin1(NodeRows::PLACE), place},
-                   {QString::fromLatin1(NodeRows::TIME), time},
-                   {QString::fromLatin1(NodeRows::STATUS), status},
-                   {QString::fromLatin1(NodeRows::WORDS), words}};
+        choices = {{.id=QString::fromLatin1(NodeRows::DESCRIPTION), .label=tr("Description")},
+                   {.id=QString::fromLatin1(NodeRows::POV), .label=pov},
+                   {.id=QString::fromLatin1(NodeRows::PLACE), .label=place},
+                   {.id=QString::fromLatin1(NodeRows::TIME), .label=time},
+                   {.id=QString::fromLatin1(NodeRows::STATUS), .label=status},
+                   {.id=QString::fromLatin1(NodeRows::WORDS), .label=words}};
         return choices;
     }
     if (node.kind == QLatin1String(MindMapNode::THREAD_KIND)) {
         //: A row of a node of a thread of a timeline on a mind map: how many events it has.
         //: In Polish: Wydarzenia
-        choices = {{QString::fromLatin1(NodeRows::EVENTS), tr("Events")}};
+        choices = {{.id=QString::fromLatin1(NodeRows::EVENTS), .label=tr("Events")}};
         return choices;
     }
     if (m_book->isCard(*element)) {
@@ -480,25 +480,25 @@ QList<RowChoice> MindMapContent::rowChoices(const MindMapNode& node) const {
         if (kind) {
             for (const core::CardField& field : m_book->cardFields(kind)) {
                 choices.append(
-                    {QString::fromLatin1(NodeRows::FIELD) + field.id, field.name.text(language())});
+                    {.id=QString::fromLatin1(NodeRows::FIELD) + field.id, .label=field.name.text(language())});
             }
         }
-        choices.append({QString::fromLatin1(NodeRows::DESCRIPTION), inShort});
+        choices.append({.id=QString::fromLatin1(NodeRows::DESCRIPTION), .label=inShort});
         for (const NodeRow& row : relationRows(element->kind.toString())) {
-            choices.append({row.id, row.label});
+            choices.append({.id=row.id, .label=row.label});
         }
         return choices;
     }
     if (colorOf(*element) == NodeColor::Text) {
-        choices = {{QString::fromLatin1(NodeRows::STATUS), status},
-                   {QString::fromLatin1(NodeRows::WORDS), words},
-                   {QString::fromLatin1(NodeRows::POV), pov},
-                   {QString::fromLatin1(NodeRows::PLACE), place},
-                   {QString::fromLatin1(NodeRows::TIME), time},
-                   {QString::fromLatin1(NodeRows::DESCRIPTION), inShort}};
+        choices = {{.id=QString::fromLatin1(NodeRows::STATUS), .label=status},
+                   {.id=QString::fromLatin1(NodeRows::WORDS), .label=words},
+                   {.id=QString::fromLatin1(NodeRows::POV), .label=pov},
+                   {.id=QString::fromLatin1(NodeRows::PLACE), .label=place},
+                   {.id=QString::fromLatin1(NodeRows::TIME), .label=time},
+                   {.id=QString::fromLatin1(NodeRows::DESCRIPTION), .label=inShort}};
         return choices;
     }
-    choices.append({QString::fromLatin1(NodeRows::DESCRIPTION), inShort});
+    choices.append({.id=QString::fromLatin1(NodeRows::DESCRIPTION), .label=inShort});
     return choices;
 }
 
@@ -523,7 +523,7 @@ QStringList MindMapContent::defaultRows(const MindMapNode& node) const {
         const core::CardField* shown = kind ? m_book->subtitleField(kind) : nullptr;
         if (shown == nullptr && kind) {
             const QList<core::CardField>& fields = m_book->cardFields(kind);
-            const auto first = std::find_if(fields.cbegin(), fields.cend(),
+            const auto first = std::ranges::find_if(fields,
                                             [](const core::CardField& field) {
                                                 return field.inList;
                                             });
@@ -572,7 +572,7 @@ void MindMapContent::addCardRows(const MindMapNode& node, const core::ProjectEle
                 content.rows.append(rowOf(id, QString(), card.description, true));
             }
         } else if (id.startsWith(QLatin1String(NodeRows::RELATIONS))) {
-            const auto found = std::find_if(relations.cbegin(), relations.cend(),
+            const auto found = std::ranges::find_if(relations,
                                             [&id](const NodeRow& row) { return row.id == id; });
             if (found != relations.cend()) {
                 content.rows.append(*found);
@@ -586,7 +586,7 @@ void MindMapContent::addTextRows(const MindMapNode& node, const core::ProjectEle
     Q_UNUSED(node)
     const QList<RowChoice> choices = rowChoices(node);
     const auto labelOf = [&choices](const QString& id) {
-        const auto found = std::find_if(choices.cbegin(), choices.cend(),
+        const auto found = std::ranges::find_if(choices,
                                         [&id](const RowChoice& choice) { return choice.id == id; });
         return found != choices.cend() ? found->label : id;
     };
@@ -642,7 +642,7 @@ void MindMapContent::addSceneRows(const MindMapNode& node, const QStringList& ro
     }
     const QList<RowChoice> choices = rowChoices(node);
     for (const QString& id : rows) {
-        const auto choice = std::find_if(choices.cbegin(), choices.cend(),
+        const auto choice = std::ranges::find_if(choices,
                                          [&id](const RowChoice& each) { return each.id == id; });
         if (choice == choices.cend()) {
             continue;
@@ -698,7 +698,7 @@ void MindMapContent::addThreadRows(const MindMapNode& node, const QStringList& r
 
 QImage MindMapContent::imageOf(const MindMapNode& node, const MindMapLook& look) const {
     if (m_book == nullptr) {
-        return QImage();
+        return {};
     }
     QString image = node.image;
     if (image.isEmpty()) {
@@ -706,7 +706,7 @@ QImage MindMapContent::imageOf(const MindMapNode& node, const MindMapLook& look)
                                : QString::fromLatin1(MindMapNode::NO_IMAGE);
     }
     if (image == QLatin1String(MindMapNode::NO_IMAGE)) {
-        return QImage();
+        return {};
     }
     const auto picture = [this](const QString& materialId) {
         const core::ProjectElement* material = m_book->findElement(materialId);
@@ -730,11 +730,11 @@ QImage MindMapContent::imageOf(const MindMapNode& node, const MindMapLook& look)
     const core::ProjectElement* card = m_book->findElement(node.link);
     if (card == nullptr || !m_book->isCard(*card) ||
         node.kind != QLatin1String(MindMapNode::ELEMENT_KIND)) {
-        return QImage();
+        return {};
     }
     const core::CardPortrait* portrait = card->card.mainPortrait();
     if (portrait == nullptr) {
-        return QImage();
+        return {};
     }
     if (!portrait->isComposed()) {
         return picture(portrait->image);
@@ -890,7 +890,7 @@ QList<RelationLink> MindMapContent::relationLinks(const MindMap& map) const {
         }
     }
     // The same order each time: by the nodes
-    std::sort(links.begin(), links.end(), [](const RelationLink& a, const RelationLink& b) {
+    std::ranges::sort(links, [](const RelationLink& a, const RelationLink& b) {
         return std::tie(a.from, a.to, a.relation.linkRole) <
                std::tie(b.from, b.to, b.relation.linkRole);
     });
@@ -936,8 +936,8 @@ QList<CatalogEntry> MindMapContent::catalog() const {
     for (const QString& kind : cardKinds()) {
         for (const core::ProjectElement* card : relations.cards()) {
             if (card->kind.toString() == kind) {
-                entries.append(CatalogEntry{element, card->id, -1, false, QString(), card->title,
-                                            pluralOf(kind), colorOf(*card)});
+                entries.append(CatalogEntry{.kind=element, .elementId=card->id, .scene=-1, .planned=false, .thread=QString(), .title=card->title,
+                                            .group=pluralOf(kind), .color=colorOf(*card)});
             }
         }
     }
@@ -953,22 +953,22 @@ QList<CatalogEntry> MindMapContent::catalog() const {
         if (!kind || kind.kind->form != core::ElementForm::Text || m_book->isCard(*text)) {
             continue;
         }
-        entries.append(CatalogEntry{element, text->id, -1, false, QString(), text->title, texts,
-                                    NodeColor::Text});
+        entries.append(CatalogEntry{.kind=element, .elementId=text->id, .scene=-1, .planned=false, .thread=QString(), .title=text->title, .group=texts,
+                                    .color=NodeColor::Text});
         const qsizetype written = scenesOf(text->id).size();
         if (written > 1) {
             for (int scene = 0; scene < written; ++scene) {
                 sceneEntries.append(CatalogEntry{
-                    QString::fromLatin1(MindMapNode::SCENE_KIND), text->id, scene, false, QString(),
-                    QStringLiteral("%1 › %2").arg(text->title, sceneTitle(text->id, scene, false)),
-                    scenes, NodeColor::Scene});
+                    .kind=QString::fromLatin1(MindMapNode::SCENE_KIND), .elementId=text->id, .scene=scene, .planned=false, .thread=QString(),
+                    .title=QStringLiteral("%1 › %2").arg(text->title, sceneTitle(text->id, scene, false)),
+                    .group=scenes, .color=NodeColor::Scene});
             }
         }
         for (int scene = 0; scene < text->plot.planned.size(); ++scene) {
             sceneEntries.append(CatalogEntry{
-                QString::fromLatin1(MindMapNode::SCENE_KIND), text->id, scene, true, QString(),
-                QStringLiteral("%1 › %2").arg(text->title, sceneTitle(text->id, scene, true)),
-                scenes, NodeColor::Scene});
+                .kind=QString::fromLatin1(MindMapNode::SCENE_KIND), .elementId=text->id, .scene=scene, .planned=true, .thread=QString(),
+                .title=QStringLiteral("%1 › %2").arg(text->title, sceneTitle(text->id, scene, true)),
+                .group=scenes, .color=NodeColor::Scene});
         }
     }
     entries.append(sceneEntries);
@@ -984,9 +984,9 @@ QList<CatalogEntry> MindMapContent::catalog() const {
                 if (kind && kind.kind->editor == TIMELINE_EDITOR) {
                     for (const auto& [id, thread] : threadsOf(item.id)) {
                         entries.append(CatalogEntry{
-                            QString::fromLatin1(MindMapNode::THREAD_KIND), item.id, -1, false, id,
-                            QStringLiteral("%1 › %2").arg(item.title, thread.name), threads,
-                            NodeColor::Thread});
+                            .kind=QString::fromLatin1(MindMapNode::THREAD_KIND), .elementId=item.id, .scene=-1, .planned=false, .thread=id,
+                            .title=QStringLiteral("%1 › %2").arg(item.title, thread.name), .group=threads,
+                            .color=NodeColor::Thread});
                     }
                 }
                 for (const core::ProjectElement& inside : item.elements) {

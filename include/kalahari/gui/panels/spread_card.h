@@ -53,43 +53,51 @@ class SpreadPagesView : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief How far an arrow moves a picture that fills its area, in millimetres (Shift:
-    ///        FAST_STEP_MM)
+    /// @brief How far an arrow moves a picture that fills its area, in millimetres
     static constexpr double STEP_MM = 1.0;
+    /// @brief How far Shift with an arrow moves it, in millimetres
     static constexpr double FAST_STEP_MM = 10.0;
 
     /// @brief The colors of the paper and of the hints of the card
     struct Colors {
-        QColor paper = Qt::white;
-        QColor text = Qt::black;
+        QColor paper = Qt::white;  ///< The pages
+        QColor text = Qt::black;   ///< The caption and the numbers of the pages
         QColor fold;   ///< The band of the spine; invalid: none
         QColor guide;  ///< The frame of the area; invalid: none
     };
 
+    /// @brief Empty pages, until setLook() gives them a spread
     explicit SpreadPagesView(QWidget* parent = nullptr);
 
     /// @brief What the pages show: the look of the spread on the page of the book
     void setLook(const editor::SpreadLook& look, const editor::SpreadPage& page);
+    /// @brief The look setLook() gave
     [[nodiscard]] const editor::SpreadLook& look() const { return m_look; }
 
     /// @brief Its picture as turned, perhaps smaller than its file; null: none
     void setPicture(const QImage& picture);
 
+    /// @brief The colors the pages are drawn in (the theme's)
     void setColors(const Colors& colors);
+    /// @brief The colors setColors() gave
     [[nodiscard]] const Colors& colors() const { return m_colors; }
 
     /// @brief The font of the book's text: of the caption and the numbers of the pages, at
     ///        its size on paper
     void setTextFont(const QFont& font);
 
-    /// @brief The band of the spine and the frame of the area, shown or not
+    /// @brief The band of the spine, shown or not
     void setFoldShown(bool shown);
+    /// @brief The frame of the area, shown or not
     void setGuidesShown(bool shown);
+    /// @brief Whether the band of the spine is shown
     [[nodiscard]] bool foldShown() const { return m_fold; }
+    /// @brief Whether the frame of the area is shown
     [[nodiscard]] bool guidesShown() const { return m_guides; }
 
     /// @brief The real size of the pages (100%); false: the pages fit the view
     void setActualSize(bool actual);
+    /// @brief Whether the pages have their real size (setActualSize())
     [[nodiscard]] bool actualSize() const { return m_actual; }
 
     /// @brief The number of its left page (the right one has the next); 0: unknown
@@ -169,16 +177,19 @@ public:
         bool right = false;  ///< The right half of the spread's picture
     };
 
+    /// @brief No pages, until setPages() gives them
     explicit SpreadStrip(QWidget* parent = nullptr);
 
     /// @brief The pages shown in reading order, from a left page (or page 1, a right one);
     ///        empty: none counted yet
     void setPages(const std::vector<Page>& pages);
+    /// @brief The pages setPages() gave
     [[nodiscard]] const std::vector<Page>& pages() const { return m_pages; }
 
     /// @brief A small picture of the spread, for its two pages
     void setPicture(const QImage& picture);
 
+    /// @brief The colors of the pages, of their text and of the frame of the spread's own
     void setColors(const QColor& paper, const QColor& text, const QColor& mark);
 
     /// @brief The height of a page to its width
@@ -194,8 +205,11 @@ private:
     /// @brief The size of a small page
     [[nodiscard]] QSize miniSize() const;
 
+    /// The height of a page to its width until setPageRatio(): about that of the A sizes
+    static constexpr double DEFAULT_PAGE_RATIO = 1.42;
+
     std::vector<Page> m_pages;
-    double m_ratio = 1.42;
+    double m_ratio = DEFAULT_PAGE_RATIO;
     QImage m_picture;
     QColor m_paper = Qt::white;
     QColor m_text = Qt::black;
@@ -210,8 +224,9 @@ public:
     /// @brief How much Ctrl+] and Ctrl+[ change the zoom of a picture that fills its area
     static constexpr int ZOOM_STEP = 5;
 
-    /// @brief What the dots per inch of the picture are good for (Quality for Print)
+    /// @brief The dots per inch of a picture good for a print house (Quality for Print)
     static constexpr int PRINT_DPI = 300;
+    /// @brief The dots per inch of a picture good for a print at home
     static constexpr int HOME_PRINT_DPI = 200;
 
     /// @brief How long after the last change of a drag, an arrow or a key of the caption the
@@ -221,7 +236,9 @@ public:
     /// @brief The captions of the book: the context of the spread's caption (its number) and
     ///        the labels to choose from (CaptionCoordinator)
     struct Captions {
-        std::function<editor::CaptionContext(const QString& elementId)> context;
+        /// @brief The context of the caption of an element (by its id): its number
+        std::function<editor::CaptionContext(const QString&)> context;
+        /// @brief The labels of the captions of the book
         std::function<QStringList()> labels;
     };
 
@@ -231,10 +248,9 @@ public:
     SpreadCard(core::ProjectManager& book, const BookPageNumbers* pages,
                const QString& elementId, QWidget* parent = nullptr);
     ~SpreadCard() override;
+    Q_DISABLE_COPY_MOVE(SpreadCard)
 
-    SpreadCard(const SpreadCard&) = delete;
-    SpreadCard& operator=(const SpreadCard&) = delete;
-
+    /// @brief The spread of the card
     [[nodiscard]] QString elementId() const { return m_elementId; }
 
     /// @brief Show the spread as the book has it now, its pictures and its pages
@@ -252,25 +268,42 @@ public:
 
     /// @name The parts of the card (tests)
     /// @{
-    [[nodiscard]] SpreadPagesView* view() const { return m_view; }
-    [[nodiscard]] SpreadStrip* strip() const { return m_strip; }
-    [[nodiscard]] QComboBox* pictureBox() const { return m_pictureBox; }
+    [[nodiscard]] SpreadPagesView* view() const { return m_view; }    ///< The two pages
+    [[nodiscard]] SpreadStrip* strip() const { return m_strip; }      ///< The pages around
+    [[nodiscard]] QComboBox* pictureBox() const { return m_pictureBox; }  ///< Its picture
+    /// @brief Area: the edge of the paper
     [[nodiscard]] QRadioButton* edgeButton() const { return m_edgeButton; }
+    /// @brief Area: the margins
     [[nodiscard]] QRadioButton* marginsButton() const { return m_marginsButton; }
+    /// @brief Fit: the picture fills the area
     [[nodiscard]] QRadioButton* fillButton() const { return m_fillButton; }
+    /// @brief Fit: the whole picture in the area
     [[nodiscard]] QRadioButton* wholeButton() const { return m_wholeButton; }
+    /// @brief The gutter: the part of the picture lost in the binding
     [[nodiscard]] LengthSpinBox* gutterBox() const { return m_gutterBox; }
+    /// @brief Whether the spread has a caption
     [[nodiscard]] QCheckBox* captionBox() const { return m_captionBox; }
+    /// @brief The label of the caption
     [[nodiscard]] QComboBox* labelBox() const { return m_labelBox; }
+    /// @brief The text of the caption
     [[nodiscard]] QLineEdit* captionField() const { return m_captionField; }
+    /// @brief Whether its pages show their numbers
     [[nodiscard]] QCheckBox* numbersBox() const { return m_numbersBox; }
+    /// @brief Whether it is in the table of contents
     [[nodiscard]] QCheckBox* contentsBox() const { return m_contentsBox; }
+    /// @brief The band of the spine shown
     [[nodiscard]] QToolButton* foldButton() const { return m_foldButton; }
+    /// @brief The frame of the area shown
     [[nodiscard]] QToolButton* guidesButton() const { return m_guidesButton; }
+    /// @brief The whole spread in the view
     [[nodiscard]] QToolButton* wholeSpreadButton() const { return m_wholeSpreadButton; }
+    /// @brief The real size of the pages
     [[nodiscard]] QToolButton* actualSizeButton() const { return m_actualSizeButton; }
+    /// @brief The spread earlier in its list
     [[nodiscard]] QPushButton* earlierButton() const { return m_earlierButton; }
+    /// @brief The spread later in its list
     [[nodiscard]] QPushButton* laterButton() const { return m_laterButton; }
+    /// @brief The picture in the middle, without zoom
     [[nodiscard]] QPushButton* centerButton() const { return m_centerButton; }
     /// @brief The line of the quality for print: "Quality for print: 312 dpi – ..."; empty
     ///        without a picture
@@ -295,6 +328,8 @@ signals:
 
 private:
     QWidget* createBar();
+    /// @brief The desk: the pages and the strip under them, the settings beside them
+    QScrollArea* createDesk();
     QWidget* createSettings();
     void addPictureRows(QFormLayout* form, QWidget* parent);
     void addLookRows(QFormLayout* form, QWidget* parent);

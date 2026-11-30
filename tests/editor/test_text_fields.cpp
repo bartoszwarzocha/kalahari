@@ -442,10 +442,10 @@ TEST_CASE("Fields: an own field shows its value, its name in brackets without on
           "[editor][fields][own]") {
     FieldContext context = bookContext();
     context.customFields.insert(QStringLiteral("field-1"),
-                                {QStringLiteral("Narrator"), QStringLiteral("Ilias"),
-                                 QStringLiteral("Who tells the story")});
+                                {.name=QStringLiteral("Narrator"), .value=QStringLiteral("Ilias"),
+                                 .description=QStringLiteral("Who tells the story")});
     context.customFields.insert(QStringLiteral("field-2"),
-                                {QStringLiteral("Publisher"), QString()});
+                                {.name=QStringLiteral("Publisher"), .value=QString()});
     const TextField narrator{.type = FieldType::Custom,
                              .format = QString(),
                              .key = QStringLiteral("field-1"),
@@ -493,7 +493,7 @@ TEST_CASE("Fields: an own field in KML, counted and replaced", "[editor][fields]
 
     // As text, in their formats; the other field stays
     int count = 0;
-    const CustomFieldValue value{QStringLiteral("Narrator"), QStringLiteral("Ilias <I>")};
+    const CustomFieldValue value{.name=QStringLiteral("Narrator"), .value=QStringLiteral("Ilias <I>")};
     CHECK(customFieldsReplacedInKml(kml, QStringLiteral("field-1"), value, QStringLiteral("en"),
                                     true, &count) ==
           QStringLiteral("<kml><p>By Ilias &lt;I&gt;, <b>ILIAS &lt;I&gt;</b> and "
@@ -521,7 +521,7 @@ TEST_CASE("Fields: the own fields of the editor become text in one undo step",
         "<i><field type=\"custom\" id=\"field-1\" name=\"Narrator\"/></i>.</p></kml>"));
     FieldContext context = bookContext();
     context.customFields.insert(QStringLiteral("field-1"),
-                                {QStringLiteral("Narrator"), QStringLiteral("Ilias")});
+                                {.name=QStringLiteral("Narrator"), .value=QStringLiteral("Ilias")});
     editor->setFieldContext(context);
     CHECK(shownFields(*editor) == "Ilias|Ilias");
     const QString before = editor->toKml();

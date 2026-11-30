@@ -2496,7 +2496,7 @@ bool ProjectManager::setStatus(const QString& elementId, const QString& status) 
     ProjectElement* element = findElement(elementId);
     // A spread has a status too, kept in the .klh file only
     const bool spread = element != nullptr && isSpread(*element);
-    if (!element || (!stateOf(elementId) && !spread) || !textStatuses().contains(status) ||
+    if ((element == nullptr) || ((stateOf(elementId) == nullptr) && !spread) || !textStatuses().contains(status) ||
         isBookFile(elementId)) {
         Logger::getInstance().warn("setStatus: Cannot set the status {} of {}",
                                    status.toStdString(), elementId.toStdString());
@@ -3740,8 +3740,8 @@ QString ProjectManager::chapterText(const QString& elementId) const {
 
 QString ProjectManager::savedChapterText(const QString& elementId) const {
     const ProjectElement* element = findElement(elementId);
-    if (!element || element->file.isEmpty() || formOf(*element) != ElementForm::Text) {
-        return QString();
+    if ((element == nullptr) || element->file.isEmpty() || formOf(*element) != ElementForm::Text) {
+        return {};
     }
     const std::optional<ChapterDocument> chapter = ChapterDocument::load(filePathOf(*element));
     return chapter ? chapter->kml() : QString();

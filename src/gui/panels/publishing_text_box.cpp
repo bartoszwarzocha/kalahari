@@ -141,34 +141,7 @@ PublishingTextBox::PublishingTextBox(core::ProjectManager& book, QWidget* parent
     m_templateEditor->hide();
     layout->addWidget(m_templateEditor);
 
-    // Over the points: how many the text covers, Show in the Text and the gear
-    m_pointsHeader = new QWidget(this);
-    auto* header = new QHBoxLayout(m_pointsHeader);
-    header->setContentsMargins(0, 0, 0, 0);
-    m_pointsSummary = hintOf(m_pointsHeader);
-    m_pointsSummary->setObjectName(QStringLiteral("publishingPointsSummary"));
-    header->addWidget(m_pointsSummary, 1);
-    m_showInText = new QToolButton(m_pointsHeader);
-    m_showInText->setObjectName(QStringLiteral("publishingShowInText"));
-    m_showInText->setCheckable(true);
-    m_showInText->setAutoRaise(true);
-    //: The button over the points of a synopsis that fills the fragments of all of them in the
-    //: text while it is on. In Polish: Pokaż w tekście
-    m_showInText->setToolTip(tr("Show in the Text"));
-    m_showInText->setAccessibleName(m_showInText->toolTip());
-    card::keepIcon(m_showInText, QStringLiteral("common.preview"), core::IconContext::Menu);
-    header->addWidget(m_showInText);
-    m_settingsButton = new QToolButton(m_pointsHeader);
-    m_settingsButton->setObjectName(QStringLiteral("publishingPointsSettings"));
-    m_settingsButton->setAutoRaise(true);
-    //: The gear over the points of a synopsis. In Polish: Ustawienia tekstów dla wydawnictwa
-    m_settingsButton->setToolTip(tr("Settings of Texts for Publishers"));
-    m_settingsButton->setAccessibleName(m_settingsButton->toolTip());
-    card::keepIcon(m_settingsButton, QStringLiteral("dock.settings"), core::IconContext::Menu);
-    header->addWidget(m_settingsButton);
-    layout->addWidget(m_pointsHeader);
-    connect(m_showInText, &QToolButton::toggled, this, &PublishingTextBox::applyLook);
-    connect(m_settingsButton, &QToolButton::clicked, this, &PublishingTextBox::settingsRequested);
+    addPointsHeader(layout);
     // The colors of the points follow the theme
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::editorColorsChanged, this,
             [this]() {
@@ -252,6 +225,37 @@ PublishingTextBox::PublishingTextBox(core::ProjectManager& book, QWidget* parent
         });
     }
     hide();
+}
+
+void PublishingTextBox::addPointsHeader(QVBoxLayout* layout) {
+    // Over the points: how many the text covers, Show in the Text and the gear
+    m_pointsHeader = new QWidget(this);
+    auto* header = new QHBoxLayout(m_pointsHeader);
+    header->setContentsMargins(0, 0, 0, 0);
+    m_pointsSummary = hintOf(m_pointsHeader);
+    m_pointsSummary->setObjectName(QStringLiteral("publishingPointsSummary"));
+    header->addWidget(m_pointsSummary, 1);
+    m_showInText = new QToolButton(m_pointsHeader);
+    m_showInText->setObjectName(QStringLiteral("publishingShowInText"));
+    m_showInText->setCheckable(true);
+    m_showInText->setAutoRaise(true);
+    //: The button over the points of a synopsis that fills the fragments of all of them in the
+    //: text while it is on. In Polish: Pokaż w tekście
+    m_showInText->setToolTip(tr("Show in the Text"));
+    m_showInText->setAccessibleName(m_showInText->toolTip());
+    card::keepIcon(m_showInText, QStringLiteral("common.preview"), core::IconContext::Menu);
+    header->addWidget(m_showInText);
+    m_settingsButton = new QToolButton(m_pointsHeader);
+    m_settingsButton->setObjectName(QStringLiteral("publishingPointsSettings"));
+    m_settingsButton->setAutoRaise(true);
+    //: The gear over the points of a synopsis. In Polish: Ustawienia tekstów dla wydawnictwa
+    m_settingsButton->setToolTip(tr("Settings of Texts for Publishers"));
+    m_settingsButton->setAccessibleName(m_settingsButton->toolTip());
+    card::keepIcon(m_settingsButton, QStringLiteral("dock.settings"), core::IconContext::Menu);
+    header->addWidget(m_settingsButton);
+    layout->addWidget(m_pointsHeader);
+    connect(m_showInText, &QToolButton::toggled, this, &PublishingTextBox::applyLook);
+    connect(m_settingsButton, &QToolButton::clicked, this, &PublishingTextBox::settingsRequested);
 }
 
 PublishingTextBox::~PublishingTextBox() {
@@ -778,7 +782,7 @@ bool PublishingTextBox::eventFilter(QObject* watched, QEvent* event) {
 }
 
 bool PublishingTextBox::pointKey(qsizetype index, const QKeyEvent& event) {
-    if (event.modifiers() & ~Qt::KeypadModifier) {
+    if (event.modifiers() & ~Qt::KeypadModifier != 0) {
         return false;
     }
     const QString& id = m_pointIds.at(index);
@@ -897,7 +901,7 @@ void PublishingTextBox::editTemplate(const core::PublishingTemplate& templ) {
 void PublishingTextBox::keepTemplate() {
     QList<core::PublishingTemplate> own = PublishingTexts::ownTemplates();
     const core::PublishingTemplate kept = m_templateEditor->keptTemplate(own);
-    const auto same = std::find_if(own.begin(), own.end(), [&kept](const auto& templ) {
+    const auto same = std::ranges::find_if(own, [&kept](const auto& templ) {
         return templ.id == kept.id;
     });
     if (same != own.end()) {

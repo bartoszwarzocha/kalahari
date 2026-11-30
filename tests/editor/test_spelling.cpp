@@ -528,7 +528,7 @@ TEST_CASE("Spelling: the words for a misspelled one in the submenu Suggestions, 
     auto editor = shownEditor({QStringLiteral("The wrod is bad.")}, spelling.get());
     REQUIRE(checked(*editor));
     REQUIRE_FALSE(spelling->knownSuggestions(QStringLiteral("wrod")).has_value());
-    editor->setCursorPosition({0, 6});
+    editor->setCursorPosition({.paragraph=0, .offset=6});
 
     // The menu as it shows, and once the words are found
     const OffScreenPopups offScreen;
@@ -577,7 +577,7 @@ TEST_CASE("Spelling: the words for a misspelled one in the submenu Suggestions, 
     CHECK(itemsAfterwards == shownMenu.actions);
     CHECK(wordsAfterwards.contains(QStringLiteral("word")));
     CHECK_FALSE(wordsAfterwards.contains(QStringLiteral("Loading...")));
-    CHECK(std::all_of(boldAfterwards.cbegin(), boldAfterwards.cend(), [](bool bold) { return bold; }));
+    CHECK(std::ranges::all_of(boldAfterwards, [](bool bold) { return bold; }));
 
     // Found once, the words are in the submenu as it opens
     const QStringList texts = runPopupMenu([&editor]() { pressMenuKey(*editor); }, QStringLiteral("word"));

@@ -221,8 +221,8 @@ int SpreadPlanDialog::defaultLengthOf(const QList<ScheduleRow>& rows,
     if (goals.targetWords <= 0 || texts == 0) {
         return DEFAULT_TEXT_WORDS;
     }
-    const double share = double(goals.targetWords) / double(texts);
-    return std::clamp(int(std::lround(share / 100.0)) * 100, 100, MAX_WORDS);
+    const double share = static_cast<double>(goals.targetWords) / static_cast<double>(texts);
+    return std::clamp(static_cast<int>(std::lround(share / 100.0)) * 100, 100, MAX_WORDS);
 }
 
 void SpreadPlanDialog::updateFields()
@@ -249,9 +249,9 @@ void SpreadPlanDialog::updateFields()
                 replaced += found != nullptr && found->hasWriting() ? 1 : 0;
             }
         }
-        const int leftWords = int(std::min<qint64>(left, MAX_WORDS));
+        const int leftWords = static_cast<int>(std::min<qint64>(left, MAX_WORDS));
         //: In Polish: %n tekst / %n teksty / %n tekstów
-        const QString textsText = tr("%n texts", nullptr, int(ids.size()));
+        const QString textsText = tr("%n texts", nullptr, static_cast<int>(ids.size()));
         //: In Polish: %n dzień pisania / %n dni pisania
         const QString daysText = tr("%n writing days", nullptr, days);
         //: %1: the texts, %2: the words they still need, %3: the writing days, %4: the words

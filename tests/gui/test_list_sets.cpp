@@ -197,7 +197,7 @@ TEST_CASE("List sets: the defaults of F12 and Shift+F12", "[gui][lists][sets]") 
 }
 
 TEST_CASE("List sets: exported to a file and imported", "[gui][lists][sets]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QList<ListSet> sets{ownSet(QStringLiteral("Steps"), steps(), ListSetPlace::Program),
                               ownSet(QStringLiteral("Plain"), ListDefinition::numbered(),

@@ -12,7 +12,8 @@
 /// (gui::installPluginHost()); the module of the plugins reads and calls them. Everything runs
 /// on the main thread, which the plugins' calls are on.
 
-#pragma once
+#ifndef KALAHARI_CORE_PLUGIN_HOST_H
+#define KALAHARI_CORE_PLUGIN_HOST_H
 
 #include <functional>
 #include <optional>
@@ -113,3 +114,5 @@ private:
 };
 
 }  // namespace kalahari::core
+
+#endif  // KALAHARI_CORE_PLUGIN_HOST_H

@@ -36,7 +36,7 @@ class ExportText {
 public:
     /// @brief Read the text of @p item (an item without a text: an empty document); its fields
     ///        show what @p fields says (exportFieldContext())
-    explicit ExportText(const ExportItem& item, const FieldContext& fields = FieldContext{});
+    explicit ExportText(const ExportItem& item, FieldContext  fields = FieldContext{});
 
     ExportText(const ExportText&) = delete;
     ExportText& operator=(const ExportText&) = delete;

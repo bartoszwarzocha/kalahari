@@ -238,7 +238,7 @@ void BookEditor::scrollToCursorLine()
     // out (a paint does that): the blocks down to it are laid out first, so the line is
     // where it will stay, and so is the text at the top of the view kept in place
     auto* kalahariLayout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
-    if (kalahariLayout && m_viewMode == ViewMode::Page) {
+    if ((kalahariLayout != nullptr) && m_viewMode == ViewMode::Page) {
         kalahariLayout->ensureLaidOut(0, block.blockNumber());
     }
 

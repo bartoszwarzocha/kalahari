@@ -371,7 +371,7 @@ TEST_CASE("Own windows: About has the copyright sign and the years up to this on
             .arg(AboutDialog::copyrightYears(QDate::currentDate().year()));
     CHECK(AboutDialog::copyright() == copyright);
 
-    AboutDialog dialog;
+    const AboutDialog dialog;
     const auto* label = dialog.findChild<QLabel*>(QStringLiteral("aboutCopyright"));
     REQUIRE(label != nullptr);
     CHECK(label->text() == copyright);
@@ -556,7 +556,7 @@ TEST_CASE("Own windows: in Polish About keeps the name and the address of the au
                              "https://bwdsp.com.pl/"));
     CHECK(AboutDialog::copyright().endsWith(QStringLiteral("Bartosz W. Warzocha")));
     {
-        AboutDialog dialog;
+        const AboutDialog dialog;
         CHECK(dialog.tabs()->tabText(3) == QStringLiteral("Licencja"));
         // The About tab: the authors in the words of 25.11, the row of the company as the
         // attribution reads

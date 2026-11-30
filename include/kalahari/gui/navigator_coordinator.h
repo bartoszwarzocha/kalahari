@@ -679,7 +679,7 @@ private:
     PropertiesPanel* m_propertiesPanel;
     QTabWidget* m_centralTabs;
     QStatusBar* m_statusBar;
-    QPointer<NotificationCoordinator> m_notifications;
+    QPointer<NotificationCoordinator> m_notifications;  ///< The notifications of its window
 
     /// @brief Tracks dirty state per chapter elementId
     QMap<QString, bool> m_dirtyChapters;

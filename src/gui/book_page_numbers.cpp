@@ -51,7 +51,7 @@ constexpr std::array<std::string_view, 12> LAYOUT_KEYS = {
 
 /// @brief Whether a setting lays the text out otherwise
 bool isLayoutKey(const std::string& key) {
-    return std::any_of(LAYOUT_KEYS.cbegin(), LAYOUT_KEYS.cend(),
+    return std::ranges::any_of(LAYOUT_KEYS,
                        [&key](std::string_view start) { return key.starts_with(start); });
 }
 
@@ -152,7 +152,7 @@ std::optional<TextFirstPage> BookPageNumbers::firstPageOf(const QString& element
 
 std::vector<BookPageRun> BookPageNumbers::runsOfBook(const QString& elementId) const {
     std::vector<BookPageRun> runs;
-    const auto own = std::find_if(m_units.cbegin(), m_units.cend(),
+    const auto own = std::ranges::find_if(m_units,
                                   [&elementId](const Unit& unit) { return unit.elementId == elementId; });
     if (own == m_units.cend() || !m_firstPages.contains(elementId)) {
         return runs;
@@ -163,9 +163,9 @@ std::vector<BookPageRun> BookPageNumbers::runsOfBook(const QString& elementId) c
             continue;
         }
         const auto counted = m_counted.constFind(unit.elementId);
-        runs.push_back(BookPageRun{unit.elementId, unit.title, first->index,
-                                   counted != m_counted.constEnd() ? counted->pages : 1,
-                                   unit.kind == UnitKind::Spread});
+        runs.push_back(BookPageRun{.elementId=unit.elementId, .title=unit.title, .index=first->index,
+                                   .pages=counted != m_counted.constEnd() ? counted->pages : 1,
+                                   .spread=unit.kind == UnitKind::Spread});
     }
     return runs;
 }
@@ -266,7 +266,7 @@ void BookPageNumbers::addUnits(const QList<core::ProjectElement>& elements, int 
         qsizetype next = 0;
         size_t partAt = 0;  ///< The index of the part's unit in units
     };
-    std::vector<Level> levels{Level{&elements, 0, units.size()}};
+    std::vector<Level> levels{Level{.elements=&elements, .next=0, .partAt=units.size()}};
     while (!levels.empty()) {
         Level& level = levels.back();
         if (level.next == level.elements->size()) {
@@ -280,19 +280,19 @@ void BookPageNumbers::addUnits(const QList<core::ProjectElement>& elements, int 
         const core::ProjectElement& element = level.elements->at(level.next++);
         const core::ElementForm form = m_book.formOf(element);
         if (form == core::ElementForm::Group) {
-            levels.push_back(Level{&element.elements, 0, units.size()});
-            units.push_back(Unit{UnitKind::Group, element.id, element.title,
-                                 m_book.pageStartOf(element), volume});
+            levels.push_back(Level{.elements=&element.elements, .next=0, .partAt=units.size()});
+            units.push_back(Unit{.kind=UnitKind::Group, .elementId=element.id, .title=element.title,
+                                 .start=m_book.pageStartOf(element), .volume=volume});
         } else if (form == core::ElementForm::Text && !element.file.isEmpty()) {
-            units.push_back(Unit{UnitKind::Text, element.id, element.title,
-                                 m_book.pageStartOf(element), volume});
+            units.push_back(Unit{.kind=UnitKind::Text, .elementId=element.id, .title=element.title,
+                                 .start=m_book.pageStartOf(element), .volume=volume});
         } else if (form == core::ElementForm::Window &&
                    element.kind.kindId == QLatin1String(CONTENTS_KIND)) {
-            units.push_back(Unit{UnitKind::Contents, element.id, element.title,
-                                 m_book.pageStartOf(element), volume});
+            units.push_back(Unit{.kind=UnitKind::Contents, .elementId=element.id, .title=element.title,
+                                 .start=m_book.pageStartOf(element), .volume=volume});
         } else if (m_book.isSpread(element)) {
-            units.push_back(Unit{UnitKind::Spread, element.id, element.title,
-                                 core::PageStart::Left, volume});
+            units.push_back(Unit{.kind=UnitKind::Spread, .elementId=element.id, .title=element.title,
+                                 .start=core::PageStart::Left, .volume=volume});
         }
     }
 }
@@ -302,7 +302,7 @@ bool BookPageNumbers::showsPages() const {
         return false;
     }
     const QList<QWidget*> pages = DocumentWindows::of(*m_centralTabs).pages();
-    return std::any_of(pages.cbegin(), pages.cend(), [this](QWidget* page) {
+    return std::ranges::any_of(pages, [this](QWidget* page) {
         const auto* panel = qobject_cast<EditorPanel*>(page);
         return (panel != nullptr &&
                 panel->getBookEditor()->viewMode() == editor::ViewMode::Page) ||
@@ -356,11 +356,11 @@ QString BookPageNumbers::contentsKml(const Unit& contents) const {
 bool BookPageNumbers::isCountedNow(size_t index) {
     const Unit& unit = m_units[index];
     if (unit.kind == UnitKind::Group) {
-        m_counted.insert(unit.elementId, Counted{QString(), 1});  // the page of its title
+        m_counted.insert(unit.elementId, Counted{.signature=QString(), .pages=1});  // the page of its title
         return true;
     }
     if (unit.kind == UnitKind::Spread) {
-        m_counted.insert(unit.elementId, Counted{QString(), 2});  // its left and right pages
+        m_counted.insert(unit.elementId, Counted{.signature=QString(), .pages=2});  // its left and right pages
         return true;
     }
     const auto known = m_counted.constFind(unit.elementId);
@@ -387,7 +387,7 @@ bool BookPageNumbers::isCountedNow(size_t index) {
     if (!kml) {
         return true;
     }
-    m_waiting.push_back(Waiting{index, *kml, signature});
+    m_waiting.push_back(Waiting{.unit=index, .kml=*kml, .signature=signature});
     return false;
 }
 
@@ -410,7 +410,7 @@ void BookPageNumbers::countOne() {
     const Waiting next = m_waiting.front();
     m_waiting.erase(m_waiting.begin());
     const Unit& unit = m_units[next.unit];
-    m_counted.insert(unit.elementId, Counted{next.signature, countPages(unit.elementId, next.kml)});
+    m_counted.insert(unit.elementId, Counted{.signature=next.signature, .pages=countPages(unit.elementId, next.kml)});
 }
 
 int BookPageNumbers::countPages(const QString& elementId, const QString& kml) {
@@ -461,8 +461,8 @@ void BookPageNumbers::place() {
             ++index;
         }
         m_firstPages.insert(unit.elementId,
-                            TextFirstPage{index, throughBook ? index + 1 : 1,
-                                          (mirrored || spread) && index % 2 == 1});
+                            TextFirstPage{.index=index, .number=throughBook ? index + 1 : 1,
+                                          .left=(mirrored || spread) && index % 2 == 1});
         const auto counted = m_counted.constFind(unit.elementId);
         index += counted != m_counted.constEnd() ? counted.value().pages : 1;
     }

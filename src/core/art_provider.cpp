@@ -202,7 +202,7 @@ QIcon ArtProvider::getThemedIcon(const QString& cmdId,
         cmdId, m_iconTheme, 32, effectivePrimary, effectiveSecondary);
 }
 
-QIcon ArtProvider::getApplicationIcon() const {
+QIcon ArtProvider::getApplicationIcon() {
     // The sizes scripts/make_app_icons.py makes, each drawn for its size
     static constexpr int APPLICATION_ICON_SIZES[] = {16, 24, 32, 48, 64, 128, 256, 512};
 

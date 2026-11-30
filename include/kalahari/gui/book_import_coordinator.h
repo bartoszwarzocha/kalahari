@@ -6,7 +6,8 @@
 /// @brief File > Import > DOCX, Markdown and Plain Text: the window of the import, with the
 ///        choice of the files in it, and the texts added to the open book or to a new one
 
-#pragma once
+#ifndef KALAHARI_GUI_BOOK_IMPORT_COORDINATOR_H
+#define KALAHARI_GUI_BOOK_IMPORT_COORDINATOR_H
 
 #include "kalahari/gui/book_import_plan.h"
 #include "kalahari/gui/dialogs/import_book_dialog.h"
@@ -107,3 +108,5 @@ class BookImportCoordinator : public QObject {
 };
 
 }  // namespace kalahari::gui
+
+#endif  // KALAHARI_GUI_BOOK_IMPORT_COORDINATOR_H

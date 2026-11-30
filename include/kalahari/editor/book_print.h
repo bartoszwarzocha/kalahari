@@ -12,7 +12,8 @@
 /// booklet lie on a sheet turned sideways, with the spine of the pages in its middle: a
 /// booklet's stack of sheets, folded in half, reads in order.
 
-#pragma once
+#ifndef KALAHARI_EDITOR_BOOK_PRINT_H
+#define KALAHARI_EDITOR_BOOK_PRINT_H
 
 #include <QRectF>
 #include <QSizeF>
@@ -124,3 +125,5 @@ bool printSheetSides(QPagedPaintDevice* device, const BookPages& pages,
                      const std::function<bool(int printed)>& progress = {});
 
 }  // namespace kalahari::editor
+
+#endif  // KALAHARI_EDITOR_BOOK_PRINT_H

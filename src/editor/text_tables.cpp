@@ -277,7 +277,7 @@ BlockSpace blockSpace(const QTextBlock& block)
 {
     const BlockSpace image = imageBlockSpace(block);
     const BlockSpace table = tableBlockSpace(block);
-    return BlockSpace{image.before + table.before, image.after + table.after};
+    return BlockSpace{.before=image.before + table.before, .after=image.after + table.after};
 }
 
 bool isTableBreakAt(const QTextDocument& document, int position)

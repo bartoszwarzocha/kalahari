@@ -73,11 +73,11 @@ CheckedLook checkedLook(const QStyleOption* option, const QWidget* widget)
 void drawCheckedPanel(CheckedLook look, const QStyleOption& option, QPainter& painter)
 {
     const QPalette::ColorGroup group =
-        (option.state & QStyle::State_Enabled) ? QPalette::Active : QPalette::Disabled;
+        ((option.state & QStyle::State_Enabled) != 0) ? QPalette::Active : QPalette::Disabled;
     const QColor highlight = option.palette.color(group, QPalette::Highlight);
     const QColor button = option.palette.color(group, QPalette::Button);
     const bool hovered =
-        (option.state & QStyle::State_MouseOver) && (option.state & QStyle::State_Enabled);
+        ((option.state & QStyle::State_MouseOver) != 0) && ((option.state & QStyle::State_Enabled) != 0);
     QColor fill = look == CheckedLook::Filled ? highlight
                                               : mixed(button, highlight, CHECKED_ICON_TINT);
     if (hovered) {
@@ -174,7 +174,7 @@ void KalahariStyle::drawControl(ControlElement element,
     if ((element == CE_ToolButtonLabel || element == CE_PushButtonLabel) &&
         checkedLook(option, widget) == CheckedLook::Filled) {
         const QPalette::ColorGroup group =
-            (option->state & State_Enabled) ? QPalette::Active : QPalette::Disabled;
+            ((option->state & State_Enabled) != 0) ? QPalette::Active : QPalette::Disabled;
         const QColor text = option->palette.color(group, QPalette::HighlightedText);
         if (const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option)) {
             QStyleOptionToolButton checked(*tool);

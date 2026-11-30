@@ -289,7 +289,7 @@ TEST_CASE("Texts for publishers: fragments of a synopsis linked to its points, t
     CHECK(text->templatePointLook().colors.size() == 8);
 
     // "Leila" linked to the hero (Insert in the point does the same as its button)
-    text->setSelection({{0, 0}, {0, 5}});
+    text->setSelection({.start={.paragraph=0, .offset=0}, .end={.paragraph=0, .offset=5}});
     CHECK(box->linkSelection(QStringLiteral("hero")));
     CHECK(text->toKml().contains(QStringLiteral("<points ids=\"hero\">Leila</points>")));
     CHECK(box->pointsSummary()->text() == QStringLiteral("In the text: 1 of 5 · Done: 0 of 5"));
@@ -310,7 +310,7 @@ TEST_CASE("Texts for publishers: fragments of a synopsis linked to its points, t
 
     // Enter in the point selects its fragment; undo takes the link back
     text->clearSelection();
-    text->setCursorPosition({0, 20});
+    text->setCursorPosition({.paragraph=0, .offset=20});
     CHECK(box->goToNextFragment(QStringLiteral("hero")));
     CHECK(text->selection().normalized().start == editor::CursorPosition{0, 0});
     CHECK(text->selection().normalized().end == editor::CursorPosition{0, 5});
@@ -330,7 +330,7 @@ TEST_CASE("Texts for publishers: fragments of a synopsis linked to its points, t
     CHECK(text->templatePointFragments().isEmpty());
 
     // The set warns of the points without fragments while the text is not saved too
-    text->setSelection({{0, 6}, {0, 10}});
+    text->setSelection({.start={.paragraph=0, .offset=6}, .end={.paragraph=0, .offset=10}});
     REQUIRE(text->linkToTemplatePoint(QStringLiteral("event"), true));
     pm.setEditorText(id, text->toKml());
     QStringList unlinked;
@@ -357,7 +357,7 @@ TEST_CASE("Texts for publishers: fragments of a synopsis linked to its points, t
     press(box->points().constFirst(), Qt::Key_Down);
     CHECK(box->points().at(1)->hasFocus());
     CHECK(text->templatePointLook().current == QStringLiteral("event"));
-    text->setSelection({{0, 14}, {0, 18}});
+    text->setSelection({.start={.paragraph=0, .offset=14}, .end={.paragraph=0, .offset=18}});
     press(box->points().at(1), Qt::Key_Insert);
     CHECK(text->templatePointFragments().value(QStringLiteral("event")).size() == 2);
     press(box->points().at(1), Qt::Key_Delete);

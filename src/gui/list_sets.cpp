@@ -51,7 +51,7 @@ ListLevel numberLevel(int level, ListNumberFormat format, const QString& suffix,
     result.suffix = suffix;
     result.prefix = prefix;
     result.shownLevels = shownLevels;
-    result.textIndent += SHOWN_LEVEL_ROOM * shownLevels + (prefix.isEmpty() ? 0.0 : SHOWN_LEVEL_ROOM);
+    result.textIndent += (SHOWN_LEVEL_ROOM * shownLevels) + (prefix.isEmpty() ? 0.0 : SHOWN_LEVEL_ROOM);
     return result;
 }
 
@@ -113,15 +113,15 @@ ListDefinition outlineSet()
         const char* suffix;
     };
     constexpr std::array<Format, editor::LIST_LEVELS> FORMATS = {{
-        {ListNumberFormat::UpperRoman, "", "."},
-        {ListNumberFormat::UpperAlpha, "", "."},
-        {ListNumberFormat::Decimal, "", "."},
-        {ListNumberFormat::LowerAlpha, "", ")"},
-        {ListNumberFormat::Decimal, "(", ")"},
-        {ListNumberFormat::LowerAlpha, "(", ")"},
-        {ListNumberFormat::LowerRoman, "", "."},
-        {ListNumberFormat::LowerAlpha, "", "."},
-        {ListNumberFormat::LowerRoman, "", "."},
+        {.format=ListNumberFormat::UpperRoman, .prefix="", .suffix="."},
+        {.format=ListNumberFormat::UpperAlpha, .prefix="", .suffix="."},
+        {.format=ListNumberFormat::Decimal, .prefix="", .suffix="."},
+        {.format=ListNumberFormat::LowerAlpha, .prefix="", .suffix=")"},
+        {.format=ListNumberFormat::Decimal, .prefix="(", .suffix=")"},
+        {.format=ListNumberFormat::LowerAlpha, .prefix="(", .suffix=")"},
+        {.format=ListNumberFormat::LowerRoman, .prefix="", .suffix="."},
+        {.format=ListNumberFormat::LowerAlpha, .prefix="", .suffix="."},
+        {.format=ListNumberFormat::LowerRoman, .prefix="", .suffix="."},
     }};
     ListDefinition definition;
     for (int level = 0; level < editor::LIST_LEVELS; ++level) {
@@ -203,7 +203,7 @@ QList<ListSet> builtIn()
 
 QList<ListSet> program()
 {
-    const nlohmann::json stored =
+    const auto stored =
         core::SettingsManager::getInstance().get<nlohmann::json>(PROGRAM_SETS_KEY, nlohmann::json::array());
     if (!stored.is_array()) {
         return {};

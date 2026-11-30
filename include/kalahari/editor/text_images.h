@@ -116,7 +116,9 @@ inline constexpr int IMAGE_WRAP_PROPERTY = QTextFormat::UserProperty + 195;
 /// @brief The room an image alone in its paragraph keeps from the text above it, below it and
 ///        beside it, in points (double each; without them: the defaults below)
 inline constexpr int IMAGE_SPACE_ABOVE_PROPERTY = QTextFormat::UserProperty + 196;
+/// @brief The room an image keeps from the text below it, in points
 inline constexpr int IMAGE_SPACE_BELOW_PROPERTY = QTextFormat::UserProperty + 197;
+/// @brief The room an image keeps from the text beside it, in points
 inline constexpr int IMAGE_SPACE_BESIDE_PROPERTY = QTextFormat::UserProperty + 198;
 
 /// @brief The folder of a book's images, in its main folder
@@ -161,7 +163,7 @@ inline constexpr double MAX_IMAGE_BORDER_PADDING = 72.0;
 
 /// @brief The room an image keeps from the text around it (points): by default, and at most
 inline constexpr double DEFAULT_IMAGE_SPACE_ABOVE = 6.0;
-inline constexpr double DEFAULT_IMAGE_SPACE_BELOW = 6.0;
+inline constexpr double DEFAULT_IMAGE_SPACE_BELOW = 6.0;   ///< Below it, by default
 inline constexpr double DEFAULT_IMAGE_SPACE_BESIDE = 8.5;  ///< About 3 mm
 inline constexpr double MAX_IMAGE_SPACE = 72.0;
 
@@ -251,8 +253,8 @@ struct ImageProperties {
     /// The room it keeps from the text above it, below it and beside it, in points: alone in
     /// its paragraph (imageBlockSpace()); beside only when the text flows beside it
     double spaceAbove = DEFAULT_IMAGE_SPACE_ABOVE;
-    double spaceBelow = DEFAULT_IMAGE_SPACE_BELOW;
-    double spaceBeside = DEFAULT_IMAGE_SPACE_BESIDE;
+    double spaceBelow = DEFAULT_IMAGE_SPACE_BELOW;    ///< Below it
+    double spaceBeside = DEFAULT_IMAGE_SPACE_BESIDE;  ///< Beside it
 
     /// @brief Whether the picture is drawn as the file has it: not cropped, turned, mirrored
     ///        or recolored

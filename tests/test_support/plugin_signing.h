@@ -8,7 +8,8 @@
 /// The tests make an Ed25519 key once per run, trust it (core::TrustedKeys::addTestKey())
 /// and sign the plugin files they load with it, as Kalahari signs its add-ons.
 
-#pragma once
+#ifndef KALAHARI_TESTS_TEST_SUPPORT_PLUGIN_SIGNING_H
+#define KALAHARI_TESTS_TEST_SUPPORT_PLUGIN_SIGNING_H
 
 #include <filesystem>
 #include <string>
@@ -29,3 +30,5 @@ void signPlugin(const std::filesystem::path& kplugin);
 void signPluginWithStrangerKey(const std::filesystem::path& kplugin);
 
 }  // namespace kalahari::test
+
+#endif  // KALAHARI_TESTS_TEST_SUPPORT_PLUGIN_SIGNING_H

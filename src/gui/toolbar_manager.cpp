@@ -87,31 +87,31 @@ constexpr std::array<AddedCommand, 39> ADDED_COMMANDS{{
     {"view", "view.statistics", 7},
     {"views", "view.repetitionMarks", 8},
     {"insert", "insert.specialChar", 9},
-    {"view", "view.footnotes", 10},
-    {"insert", "insert.caption", 10},
-    {"insert", "insert.crossReference", 10},
-    {"insert", "insert.figureList", 10},
-    {"insert", "insert.endnote", 10},
-    {"insert", "insert.annotation", 10},
-    {"insert", "insert.comment", 10},
-    {"insert", "insert.todo", 10},
-    {"insert", "insert.note", 10},
-    {"insert", "insert.quickCharacter", 10},
-    {"insert", "insert.noBreakSpace", 10},
-    {"insert", "insert.nonBreakingHyphen", 10},
-    {"insert", "insert.optionalHyphen", 10},
-    {"insert", "insert.enDash", 10},
-    {"insert", "insert.emDash", 10},
-    {"insert", "insert.quickInsert", 10},
-    {"insert", "insert.clipping", 10},
-    {"insert", "insert.dateTime", 10},
-    {"insert", "insert.field", 10},
-    {"insert", "insert.horizontalLine", 10},
-    {"insert", "insert.sceneBreak", 10},
-    {"insert", "insert.pageBreak", 10},
-    {"book", "view.plotBoard", 11},
-    {"view", "view.figures", 12},
-    {"stats", "tools.writingSchedule", 13},
+    {.toolbar="view", .command="view.footnotes", .version=10},
+    {.toolbar="insert", .command="insert.caption", .version=10},
+    {.toolbar="insert", .command="insert.crossReference", .version=10},
+    {.toolbar="insert", .command="insert.figureList", .version=10},
+    {.toolbar="insert", .command="insert.endnote", .version=10},
+    {.toolbar="insert", .command="insert.annotation", .version=10},
+    {.toolbar="insert", .command="insert.comment", .version=10},
+    {.toolbar="insert", .command="insert.todo", .version=10},
+    {.toolbar="insert", .command="insert.note", .version=10},
+    {.toolbar="insert", .command="insert.quickCharacter", .version=10},
+    {.toolbar="insert", .command="insert.noBreakSpace", .version=10},
+    {.toolbar="insert", .command="insert.nonBreakingHyphen", .version=10},
+    {.toolbar="insert", .command="insert.optionalHyphen", .version=10},
+    {.toolbar="insert", .command="insert.enDash", .version=10},
+    {.toolbar="insert", .command="insert.emDash", .version=10},
+    {.toolbar="insert", .command="insert.quickInsert", .version=10},
+    {.toolbar="insert", .command="insert.clipping", .version=10},
+    {.toolbar="insert", .command="insert.dateTime", .version=10},
+    {.toolbar="insert", .command="insert.field", .version=10},
+    {.toolbar="insert", .command="insert.horizontalLine", .version=10},
+    {.toolbar="insert", .command="insert.sceneBreak", .version=10},
+    {.toolbar="insert", .command="insert.pageBreak", .version=10},
+    {.toolbar="book", .command="view.plotBoard", .version=11},
+    {.toolbar="view", .command="view.figures", .version=12},
+    {.toolbar="stats", .command="tools.writingSchedule", .version=13},
 }};
 
 /// Commands of a built-in toolbar in a new order
@@ -678,7 +678,7 @@ void ToolbarManager::createViewMenuActions(QMenu* viewMenu) {
     // the Panels submenu)
     auto* toolbarsMenu = new QMenu(MenuBuilder::menuText("Toolbars"), viewMenu);
     const QList<QAction*> viewItems = viewMenu->actions();
-    const auto panels = std::find_if(viewItems.cbegin(), viewItems.cend(), [](const QAction* item) {
+    const auto panels = std::ranges::find_if(viewItems, [](const QAction* item) {
         return item->menu() != nullptr && item->text() == MenuBuilder::menuText("Panels");
     });
     QAction* before = panels != viewItems.cend() && std::next(panels) != viewItems.cend()

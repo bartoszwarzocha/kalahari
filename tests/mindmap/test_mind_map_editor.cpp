@@ -6,6 +6,7 @@
 /// @brief The editor of mind maps: the map open on its tab with Undo, its drawing, the map and
 /// the list worked with the keys and the mouse, Node Properties and the module the program knows
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
@@ -320,7 +321,7 @@ TEST_CASE("Mind map view: the keys add, change and delete nodes", "[mindmap][vie
     }();
     REQUIRE(branch >= 0);
     const QPointF place = document.map().node(compass)->place.value();
-    view.selectLink(MindMapView::LinkRef{LinkLine::Type::Branch, root, compass, -1, {}});
+    view.selectLink(MindMapView::LinkRef{.type=LinkLine::Type::Branch, .from=root, .to=compass, .connection=-1, .relation={}});
     press(&view, Qt::Key_Delete);
     CHECK(document.map().parentOf(compass).isEmpty());
     CHECK(document.map().node(compass)->place.value() == place);
@@ -359,8 +360,8 @@ TEST_CASE("Mind map view: the mouse drags the nodes and the links between their 
     const auto socketOf = [&view](const QString& node, bool right) {
         const NodeBox* box = view.scene()->box(node);
         REQUIRE(box != nullptr);
-        const auto socket = std::find_if(
-            box->sockets.cbegin(), box->sockets.cend(),
+        const auto socket = std::ranges::find_if(
+            box->sockets,
             [right](const SocketBox& each) { return each.row.isEmpty() && each.right == right; });
         REQUIRE(socket != box->sockets.cend());
         return view.toView(socket->centre);
@@ -422,7 +423,7 @@ TEST_CASE("Mind map node properties: the name, the kind, the note and the attrib
     node.attributes = {owner};
     REQUIRE(map.setNode(node));
     MindMapNode other = *map.node(well);
-    other.attributes = {NodeAttribute{QStringLiteral("Motyw"), QStringLiteral("woda"), {}}};
+    other.attributes = {NodeAttribute{.name=QStringLiteral("Motyw"), .value=QStringLiteral("woda"), .extra={}}};
     REQUIRE(map.setNode(other));
     CHECK(map.attributeNames().contains(QStringLiteral("Motyw")));
     const MindMapContent content(nullptr);
@@ -524,7 +525,7 @@ TEST_CASE("Mind map module: the program finds its editor, its new files and its 
     MindMap added;
     REQUIRE(added.load(book.filePathOf(*element)));
 
-    const kalahari::core::WindowEditorContext context{book, kalahari::test::commands(), id, {}, {}};
+    const kalahari::core::WindowEditorContext context{.book=book, .commands=kalahari::test::commands(), .elementId=id, .openSettings={}, .openElement={}};
     const std::unique_ptr<QWidget> tab(provider->createEditor(context, nullptr));
     auto* editor = qobject_cast<MindMapEditor*>(tab.get());
     REQUIRE(editor != nullptr);

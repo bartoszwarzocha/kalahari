@@ -177,6 +177,8 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief The line over the points: how many the text covers, Show in the Text and the gear
+    void addPointsHeader(QVBoxLayout* layout);
     /// @brief The template of the text; nullopt for none
     [[nodiscard]] std::optional<core::PublishingTemplate> currentTemplate() const;
     /// @brief The fields after what the book keeps of the text

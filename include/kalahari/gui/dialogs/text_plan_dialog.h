@@ -51,6 +51,11 @@ public:
     [[nodiscard]] bool isRemoved() const { return m_removed; }
 
 private:
+    /// @brief The field of the length of the text, showing @p targetWords
+    void addLengthField(int targetWords);
+    /// @brief The note under the fields (updateNote())
+    void addNote();
+
     /// @brief The fields of a stage on only when it is planned; the end not before the start
     void updateFields();
 

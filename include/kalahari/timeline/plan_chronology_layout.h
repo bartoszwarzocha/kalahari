@@ -32,6 +32,7 @@ struct PlanPeriod {
 
     /// @brief The periods of a plan file ("periods": [{ "name": ..., "time": {...} }])
     [[nodiscard]] static QList<PlanPeriod> fromJson(const QJsonArray& json);
+    /// @brief The periods @p periods as a plan file keeps them
     [[nodiscard]] static QJsonArray toJson(const QList<PlanPeriod>& periods);
 };
 
@@ -41,10 +42,10 @@ struct ChronologyItem {
     bool outside = false;  ///< An event outside the text
     bool planned = false;  ///< In the plan: no text yet
     QString number;        ///< Its place in the order of reading ("3.2"); empty outside the text
-    QString title;
-    QString description;
+    QString title;         ///< Its title
+    QString description;   ///< Its description
     QString pov;           ///< Point of view; of an event its first character
-    QString place;
+    QString place;         ///< Where it happens
     QString timeText;      ///< The time of the action as the writer typed it
     QString textTitle;     ///< The title of its text
     QColor color;          ///< Its own color; invalid: none
@@ -55,7 +56,7 @@ struct ChronologyItem {
 
 /// @brief A column of the chronology: a time, or a gap without cards between two times
 struct ChronologyColumn {
-    bool gap = false;
+    bool gap = false;    ///< A gap without cards
     QString label;       ///< "Dzień 3", "Wiosna 1931"; of a gap "≈ 27 lat"
     qint64 from = 0;     ///< Julian day of its first day
     qint64 to = 0;       ///< Julian day of its last day
@@ -69,11 +70,11 @@ struct ChronologyLane {
 
 /// @brief How the chronology shows the cards
 struct ChronologyOptions {
-    TimelineView::Scale scale = TimelineView::Scale::Days;
+    TimelineView::Scale scale = TimelineView::Scale::Days;  ///< What a column is
     TimelineView::Lanes lanes = TimelineView::Lanes::Characters;  ///< Characters: points of view
     bool compress = true;  ///< Gaps without cards are one narrow column
-    qint64 dayOne = 0;
-    StoryTimeStyle style;
+    qint64 dayOne = 0;     ///< Julian day of day one of the story
+    StoryTimeStyle style;  ///< How the labels write the times
 };
 
 /// @brief Where the chronology puts each card
@@ -93,8 +94,11 @@ public:
     ///        text; their times are read already (timeOf())
     ChronologyLayout(QList<ChronologyItem> items, const ChronologyOptions& options);
 
+    /// @brief The cards, as given
     [[nodiscard]] const QList<ChronologyItem>& items() const { return m_items; }
+    /// @brief The columns, in the order of the time
     [[nodiscard]] const QList<ChronologyColumn>& columns() const { return m_columns; }
+    /// @brief The bands, top to bottom
     [[nodiscard]] const QList<ChronologyLane>& lanes() const { return m_lanes; }
 
     /// @brief The cards in band @p lane and column @p column, in the order of their time
@@ -103,8 +107,9 @@ public:
     /// @brief The cards without a time the program reads, in the order of reading
     [[nodiscard]] const QList<int>& untimed() const { return m_untimed; }
 
-    /// @brief The band and the column of card @p item; -1 for a card without a time
+    /// @brief The band of card @p item; -1 for a card without a time
     [[nodiscard]] int laneOf(int item) const;
+    /// @brief The column of card @p item; -1 for a card without a time
     [[nodiscard]] int columnOf(int item) const;
 
     /// @brief The card of id @p id; -1: none

@@ -507,7 +507,7 @@ private:
     void paintPlotLine(QPainter& painter, const PlotCard& card, const QRect& inner,
                        int right) const;
     void paintCurrentRing(QPainter& painter, const QRect& rect) const;
-    void paintPencil(QPainter& painter, const QRect& rect) const;
+    static void paintPencil(QPainter& painter, const QRect& rect);
     void paintPlanButton(QPainter& painter, const PlotCard& card, const QRect& rect) const;
     void paintNote(QPainter& painter, const NotePlace& note) const;
     /// @brief The color of the texts on the board between the cards (@p quiet: of the notes),

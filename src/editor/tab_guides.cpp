@@ -24,7 +24,7 @@ std::vector<double> normalizedTabGuides(std::vector<double> guides) {
         guide = std::clamp(std::round(guide / TAB_GUIDE_STEP_MM) * TAB_GUIDE_STEP_MM, 0.0,
                            TAB_GUIDE_MAX_MM);
     }
-    std::sort(guides.begin(), guides.end());
+    std::ranges::sort(guides);
     std::vector<double> kept;
     for (const double guide : guides) {
         if (guide <= 0.0 || (!kept.empty() && guide - kept.back() < TAB_GUIDE_MIN_GAP_MM)) {

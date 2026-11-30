@@ -158,7 +158,7 @@ void PlotBoardPage::addViewGroup() {
                 //: In Polish: konspekcie
                 {tr("the outline"), QLatin1String(PlotBoard::VIEW_OUTLINE), {}},
                 //: The view of the scenes in the order of the story. In Polish: chronologii
-                {tr("the chronology"), QLatin1String(PlotBoard::VIEW_CHRONOLOGY), {}},
+                {.text=tr("the chronology"), .value=QLatin1String(PlotBoard::VIEW_CHRONOLOGY), .note={}},
                 //: In Polish: ostatnio używanym
                 {tr("the view used last"), QLatin1String(PlotBoard::START_LAST), {}}});
     //: The note under the view a tab opens on. In Polish: Książka > Plan książki otwiera

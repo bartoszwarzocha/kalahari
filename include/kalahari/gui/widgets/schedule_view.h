@@ -32,9 +32,14 @@ namespace kalahari::gui {
 
 /// @brief A row of the schedule: the book, a part of it or a text
 struct ScheduleRow {
-    enum class Kind { Book, Part, Text };
+    /// @brief What the row is
+    enum class Kind {
+        Book,  ///< The whole book
+        Part,  ///< A part of it
+        Text   ///< A text
+    };
 
-    Kind kind = Kind::Text;
+    Kind kind = Kind::Text;  ///< What the row is
     QString id;        ///< The element; empty for the book
     QString title;     ///< Its title
     QString kindName;  ///< Of a text the name of its kind ("Chapter", "Prologue")
@@ -63,39 +68,54 @@ class ScheduleView : public QAbstractScrollArea {
 
 public:
     /// @brief The scale of the time axis
-    enum class Scale { Days, Weeks, Months };
+    enum class Scale {
+        Days,   ///< A column for each day
+        Weeks,  ///< A column for each week
+        Months  ///< A column for each month
+    };
 
     /// @brief A bar of a text
-    enum class Bar { Writing, Revision };
+    enum class Bar {
+        Writing,  ///< Its writing
+        Revision  ///< Its revisions
+    };
 
+    /// @brief An empty chart, until setRows() and setPlan()
     explicit ScheduleView(QWidget* parent = nullptr);
 
     /// @brief The book, its parts and its texts, in the order of the book
     void setRows(const QList<ScheduleRow>& rows);
+    /// @brief The rows setRows() gave
     [[nodiscard]] const QList<ScheduleRow>& rows() const { return m_rows; }
 
     /// @brief The plan it shows
     void setPlan(const core::WritingPlan& plan);
+    /// @brief The plan it shows, with the writer's changes
     [[nodiscard]] const core::WritingPlan& plan() const { return m_plan; }
 
     /// @brief Today, the deadlines, the forecast and the days written
     void setFacts(const ScheduleFacts& facts);
+    /// @brief The facts setFacts() gave
     [[nodiscard]] const ScheduleFacts& facts() const { return m_facts; }
 
     /// @brief The scale of the axis; the day in the middle stays in the middle
     void setScale(Scale scale);
+    /// @brief The scale of the axis
     [[nodiscard]] Scale scale() const { return m_scale; }
 
     /// @brief Whether the days off are shaded
     void setDaysOffShown(bool shown);
+    /// @brief Whether the days off are shaded
     [[nodiscard]] bool daysOffShown() const { return m_daysOffShown; }
 
     /// @brief The plan does not change: the book is open read-only
     void setReadOnly(bool readOnly);
+    /// @brief Whether the plan does not change
     [[nodiscard]] bool isReadOnly() const { return m_readOnly; }
 
     /// @brief The chosen row; -1 when there are none
     [[nodiscard]] int currentRow() const { return m_current; }
+    /// @brief Choose row @p row and scroll to it
     void setCurrentRow(int row);
 
     /// @brief The text of the chosen row; empty when it is the book or a part
@@ -117,14 +137,15 @@ public:
     /// @{
     [[nodiscard]] QDate firstDay() const { return m_first; }  ///< The first day of the axis
     [[nodiscard]] QDate lastDay() const { return m_last; }    ///< The last day of the axis
-    [[nodiscard]] int dayWidth() const;
-    [[nodiscard]] int leftWidth() const { return m_leftWidth; }
-    [[nodiscard]] int headerHeight() const;
-    [[nodiscard]] int rowHeight() const;
+    [[nodiscard]] int dayWidth() const;   ///< The width of a day on the chart
+    [[nodiscard]] int leftWidth() const { return m_leftWidth; }  ///< The column of the titles
+    [[nodiscard]] int headerHeight() const;  ///< The height of the axis above the rows
+    [[nodiscard]] int rowHeight() const;     ///< The height of a row
     /// @brief The left edge of @p day on the chart
     [[nodiscard]] int xOf(const QDate& day) const;
     /// @brief The day at @p x on the chart
     [[nodiscard]] QDate dateAt(int x) const;
+    /// @brief Row @p row on the chart
     [[nodiscard]] QRect rowRect(int row) const;
     /// @brief The bar @p bar of the text of row @p row; empty without one
     [[nodiscard]] QRect barRect(int row, Bar bar) const;
@@ -134,7 +155,7 @@ public:
     /// planned and not final, revisions of a text not final
     [[nodiscard]] bool isLate(int row, Bar bar) const;
 
-    QSize sizeHint() const override;
+    [[nodiscard]] QSize sizeHint() const override;
 
 signals:
     /// @brief The writer changed the plan: the whole new plan

@@ -7,7 +7,8 @@
 ///        texts, the pages, the sheet, the page of the book and the look of the text, and the
 ///        progress and the result of the print in one window
 
-#pragma once
+#ifndef KALAHARI_GUI_DIALOGS_PRINT_BOOK_DIALOG_H
+#define KALAHARI_GUI_DIALOGS_PRINT_BOOK_DIALOG_H
 
 #include "kalahari/editor/book_print.h"
 #include "kalahari/gui/dialogs/book_output_dialog.h"
@@ -98,7 +99,14 @@ public:
     enum class PrinterState { Ready, Printing, Stopped, Error };
 
     /// @brief The sections of the window, in their order
-    enum class Section { Printer, Content, Pages, Sheet, BookPage, Look };
+    enum class Section {
+        Printer,   ///< The printer and its settings
+        Content,   ///< The texts printed
+        Pages,     ///< The pages printed
+        Sheet,     ///< The sheet of paper
+        BookPage,  ///< The page of the book
+        Look       ///< The look of the text
+    };
 
     /// @brief How the preview shows a sheet
     enum class Zoom {
@@ -107,7 +115,14 @@ public:
     };
 
     /// @brief A margin of the page of the book
-    enum class Margin { Top, Bottom, Left, Right, Inner, Outer };
+    enum class Margin {
+        Top,     ///< Above the text
+        Bottom,  ///< Below it
+        Left,    ///< Left of it (no mirrored margins)
+        Right,   ///< Right of it (no mirrored margins)
+        Inner,   ///< At the binding (mirrored margins)
+        Outer    ///< At the edge of the book (mirrored margins)
+    };
 
     /// @brief A paper source of a printer (a tray), as its driver names it
     struct PaperSource {
@@ -164,8 +179,8 @@ public:
         QByteArray settings;  ///< All its settings, for the print
         QPageSize paper;      ///< Invalid: it did not say
         int copies = 0;       ///< 0: it did not say
-        std::optional<bool> collate;
-        std::optional<bool> color;
+        std::optional<bool> collate;   ///< The copies collated; none: it did not say
+        std::optional<bool> color;     ///< In color; none: it did not say
         std::optional<Duplex> duplex;  ///< None, LongEdge or ShortEdge
         int source = -1;  ///< The id of the paper source; -1: it did not say
         QSize quality;    ///< Invalid: it did not say
@@ -235,12 +250,15 @@ public:
     QRadioButton* rangeButton() const { return m_rangeButton; }
     QLineEdit* rangeField() const { return m_rangeField; }
     QComboBox* parityBox() const { return m_parityBox; }
-    QCheckBox* reverseBox() const { return m_reverseBox; }
+    QCheckBox* reverseBox() const { return m_reverseBox; }  ///< The last page first
     QComboBox* duplexBox() const { return m_duplexBox; }
     QComboBox* colorBox() const { return m_colorBox; }
     QComboBox* paperBox() const { return m_paperBox; }
+    /// @brief The window of the driver of the printer
     [[nodiscard]] QPushButton* driverButton() const { return m_driverButton; }
+    /// @brief The paper source (a tray)
     [[nodiscard]] QComboBox* sourceBox() const { return m_sourceBox; }
+    /// @brief The quality of the print
     [[nodiscard]] QComboBox* qualityBox() const { return m_qualityBox; }
 
     /// @brief The line under the printer: its state, its color, its sides; or that the system
@@ -273,14 +291,20 @@ public:
     /// @brief The fields of the page of the book: those of Settings > Editor > Pages and
     ///        Margins
     [[nodiscard]] QComboBox* pageSizeBox() const { return m_pageSizeBox; }
+    /// @brief The width of the page of the book
     [[nodiscard]] LengthSpinBox* pageWidthBox() const { return m_pageWidthBox; }
+    /// @brief The height of the page of the book
     [[nodiscard]] LengthSpinBox* pageHeightBox() const { return m_pageHeightBox; }
+    /// @brief The field of margin @p margin
     [[nodiscard]] LengthSpinBox* marginBox(Margin margin) const;
+    /// @brief Mirrored margins: inner and outer instead of left and right
     [[nodiscard]] QCheckBox* mirrorBox() const { return m_mirrorBox; }
 
     /// @brief How the preview shows a sheet
     [[nodiscard]] Zoom zoom() const { return m_zoom; }
+    /// @brief Show the sheet as @p zoom says
     void setZoom(Zoom zoom);
+    /// @brief The button of the bar of the preview that chooses @p zoom
     [[nodiscard]] QAbstractButton* zoomButton(Zoom zoom) const;
 
     /// @brief The scroll bar of a sheet as wide as the preview
@@ -477,3 +501,5 @@ private:
 } // namespace dialogs
 } // namespace gui
 } // namespace kalahari
+
+#endif  // KALAHARI_GUI_DIALOGS_PRINT_BOOK_DIALOG_H

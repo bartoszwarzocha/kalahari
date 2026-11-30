@@ -82,7 +82,7 @@ bool SettingsSearch::matches(const QString& text) const {
         return false;
     }
     const QString searched = folded(text);
-    return std::all_of(m_words.cbegin(), m_words.cend(),
+    return std::ranges::all_of(m_words,
                        [&searched](const QString& word) { return searched.contains(word); });
 }
 
@@ -147,13 +147,13 @@ std::vector<QWidget*> optionsFound(QWidget* page, const SettingsSearch& search) 
             continue;
         }
         const QStringList texts = optionTexts(widget);
-        if (std::any_of(texts.cbegin(), texts.cend(),
+        if (std::ranges::any_of(texts,
                         [&search](const QString& text) { return search.matches(text); })) {
             found.push_back(widget);
         }
     }
     // In the order the page shows them: from the top, then from the left
-    std::stable_sort(found.begin(), found.end(), [page](const QWidget* first, const QWidget* second) {
+    std::ranges::stable_sort(found, [page](const QWidget* first, const QWidget* second) {
         const QPoint a = first->mapTo(page, QPoint(0, 0));
         const QPoint b = second->mapTo(page, QPoint(0, 0));
         return a.y() != b.y() ? a.y() < b.y() : a.x() < b.x();

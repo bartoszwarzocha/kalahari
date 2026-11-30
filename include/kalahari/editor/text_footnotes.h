@@ -286,7 +286,7 @@ std::vector<Footnote> notesOfKml(const QString& kml);
 
 /// @brief A note with the words of its paragraph just before its number (the Footnotes panel)
 struct NoteInText {
-    Footnote note;
+    Footnote note;   ///< The note
     QString before;  ///< At most the words asked for, "…" first when the paragraph has more
 
     bool operator==(const NoteInText&) const = default;

@@ -447,7 +447,7 @@ void EditCoordinator::addTextCommands(const std::vector<std::string>& ids, const
 QString EditCoordinator::fallbackReason(const Command& command) const {
     const editor::BookEditor* front = m_editorInFront ? m_editorInFront() : nullptr;
     const bool textCommand =
-        std::any_of(m_textCommands.cbegin(), m_textCommands.cend(),
+        std::ranges::any_of(m_textCommands,
                     [&command](const auto& entry) { return entry.first == command.id; });
     if (textCommand) {
         const editor::BookEditor* text = textWithKeys();
@@ -459,7 +459,7 @@ QString EditCoordinator::fallbackReason(const Command& command) const {
         }
         return text->isReadOnly() ? cannotChange() : QString();
     }
-    const bool ofText = std::any_of(TEXT_CATEGORIES.cbegin(), TEXT_CATEGORIES.cend(),
+    const bool ofText = std::ranges::any_of(TEXT_CATEGORIES,
                                     [&command](const char* category) {
                                         return command.category == category;
                                     });

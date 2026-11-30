@@ -150,7 +150,7 @@ TEST_CASE("Writing plan: each volume of a series keeps its own", "[core][statist
 TEST_CASE("Writing plan: the daily goal of the texts planned for today",
           "[core][statistics][plan][goal]")
 {
-    WritingRules rules;  // Monday to Friday
+    const WritingRules rules;  // Monday to Friday
     const QDate monday(2026, 11, 23);
     WritingPlan plan;
     // In writing to Friday: 1,760 words left over five writing days
@@ -165,13 +165,13 @@ TEST_CASE("Writing plan: the daily goal of the texts planned for today",
     plan.set(planOf("gone", QDate(2026, 11, 16), QDate(2026, 11, 27), {}, {}, 5000));
     plan.set(planOf("oasis", QDate(2026, 11, 16), QDate(2026, 11, 27), {}, {}, 1000));
     QHash<QString, PlannedText> texts;
-    texts.insert(QStringLiteral("well"), {1240, true});
-    texts.insert(QStringLiteral("market"), {1800, true});
-    texts.insert(QStringLiteral("gorge"), {0, true});
-    texts.insert(QStringLiteral("storm"), {3120, false});
-    texts.insert(QStringLiteral("epilogue"), {0, true});
-    texts.insert(QStringLiteral("prologue"), {400, true});
-    texts.insert(QStringLiteral("oasis"), {1200, true});
+    texts.insert(QStringLiteral("well"), {.words=1240, .beingWritten=true});
+    texts.insert(QStringLiteral("market"), {.words=1800, .beingWritten=true});
+    texts.insert(QStringLiteral("gorge"), {.words=0, .beingWritten=true});
+    texts.insert(QStringLiteral("storm"), {.words=3120, .beingWritten=false});
+    texts.insert(QStringLiteral("epilogue"), {.words=0, .beingWritten=true});
+    texts.insert(QStringLiteral("prologue"), {.words=400, .beingWritten=true});
+    texts.insert(QStringLiteral("oasis"), {.words=1200, .beingWritten=true});
 
     QStringList counted;
     CHECK(dailyGoalForPlan(rules, plan, texts, monday, &counted) == 352 + 700);

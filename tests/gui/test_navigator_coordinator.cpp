@@ -1091,7 +1091,7 @@ TEST_CASE("Navigator commands: Add and New Chapter start from the element in the
 
 TEST_CASE("Navigator commands: New Spread goes right after the element in front, its card "
           "open", "[gui][navigator][spread]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     const QString first = navigator.added(QStringLiteral("chapter"));
     const QString last = navigator.added(QStringLiteral("chapter"));
@@ -1356,7 +1356,7 @@ TEST_CASE("Navigator: a kind chosen by its name gets the small window of its tit
         REQUIRE(file.open(QIODevice::WriteOnly));
         REQUIRE(file.write("PNG") == 3);
     }
-    TestFileChooser chooser(picture);
+    const TestFileChooser chooser(picture);
     const auto byName = [](const QString& kindId) {
         gui::AddTarget target = onWorkshop();
         target.kind = novelKind(kindId);

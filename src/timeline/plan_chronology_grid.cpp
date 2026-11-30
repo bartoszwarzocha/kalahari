@@ -125,16 +125,16 @@ void PlanChronologyGrid::layOut() {
     QFont small = font();
     small.setPointSizeF(std::max(1.0, small.pointSizeF() - FOOT_SMALLER));
     const QFontMetricsF smallMetrics(small);
-    m_headerHeight = metrics.height() + 2 * PADDING;
+    m_headerHeight = metrics.height() + (2 * PADDING);
     // The title, the time and the place, the foot
-    m_cardHeight = STRIP + PADDING / 2 + 2 * (metrics.height() + LINE_SPACING) +
+    m_cardHeight = STRIP + (PADDING / 2) + (2 * (metrics.height() + LINE_SPACING)) +
                    smallMetrics.height() + PADDING;
     m_rects.fill(QRectF(), m_layout->items().size());
 
     double x = HEAD_WIDTH;
     for (const ChronologyColumn& column : m_layout->columns()) {
         m_columnX.append(x);
-        const double width = column.gap ? GAP_WIDTH : CARD_WIDTH + 2 * PADDING;
+        const double width = column.gap ? GAP_WIDTH : CARD_WIDTH + (2 * PADDING);
         m_columnWidth.append(width);
         x += width;
     }
@@ -152,11 +152,11 @@ void PlanChronologyGrid::layOut() {
             for (int i = 0; i < cards.size(); ++i) {
                 m_rects[cards.at(i)] =
                     QRectF(m_columnX.at(column) + PADDING,
-                           y + PADDING + i * (m_cardHeight + CARD_SPACING), CARD_WIDTH,
+                           y + PADDING + (i * (m_cardHeight + CARD_SPACING)), CARD_WIDTH,
                            m_cardHeight);
             }
         }
-        const double height = 2 * PADDING + most * m_cardHeight + (most - 1) * CARD_SPACING;
+        const double height = (2 * PADDING) + (most * m_cardHeight) + ((most - 1) * CARD_SPACING);
         m_laneHeight.append(height);
         y += height;
     }
@@ -166,10 +166,10 @@ void PlanChronologyGrid::layOut() {
     if (!untimed.isEmpty()) {
         y += PADDING;
         m_untimedTitleRect = QRectF(PADDING, y, std::max(m_width, 1.0), metrics.height());
-        y += metrics.height() + PADDING / 2;
+        y += metrics.height() + (PADDING / 2);
         const double right = std::max(m_width, static_cast<double>(viewport()->width()));
         double left = PADDING;
-        for (int item : untimed) {
+        for (const int item : untimed) {
             if (left > PADDING && left + CARD_WIDTH > right - PADDING) {
                 left = PADDING;
                 y += m_cardHeight + CARD_SPACING;
@@ -275,7 +275,7 @@ void PlanChronologyGrid::paintHeads(QPainter& painter) const {
         painter.setPen(m_look.text);
         painter.drawText(head.adjusted(PADDING, 0, -PADDING, 0), Qt::AlignCenter,
                          metrics.elidedText(shown.label, Qt::ElideRight,
-                                            head.width() - 2 * PADDING));
+                                            head.width() - (2 * PADDING)));
     }
     painter.setPen(QPen(m_look.mid, 1.0));
     painter.drawLine(QPointF(0, m_headerHeight), QPointF(viewport()->width(), m_headerHeight));
@@ -331,7 +331,7 @@ void PlanChronologyGrid::paintCard(QPainter& painter, int item, const QRectF& re
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(shape);
 
-    const QRectF inside = rect.adjusted(PADDING, STRIP + PADDING / 2, -PADDING, -PADDING / 2);
+    const QRectF inside = rect.adjusted(PADDING, STRIP + (PADDING / 2), -PADDING, -PADDING / 2);
     const QFontMetricsF metrics(font());
     QFont bold = font();
     bold.setBold(true);
@@ -476,9 +476,9 @@ void PlanChronologyGrid::moveToRow(int step) {
     }
     int nearest = -1;
     double best = std::numeric_limits<double>::max();
-    for (int item : all.at(target)) {
+    for (const int item : all.at(target)) {
         const double distance = std::abs(rectOf(item).center().x() - here.center().x()) +
-                                std::abs(rectOf(item).center().y() - here.center().y()) / 4;
+                                (std::abs(rectOf(item).center().y() - here.center().y()) / 4);
         if (distance < best) {
             best = distance;
             nearest = item;

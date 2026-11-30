@@ -19,6 +19,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QToolButton;
+class QVBoxLayout;
 
 namespace kalahari::core {
 class ProjectManager;
@@ -61,9 +62,9 @@ public:
     /// @brief The line said when the book has no own fields
     [[nodiscard]] QLabel* emptyLabel() const { return m_empty; }
 
-    [[nodiscard]] QPushButton* addButton() const { return m_add; }
-    [[nodiscard]] QPushButton* insertButton() const { return m_insert; }
-    [[nodiscard]] QToolButton* settingsButton() const { return m_settings; }
+    [[nodiscard]] QPushButton* addButton() const { return m_add; }          ///< Add Field...
+    [[nodiscard]] QPushButton* insertButton() const { return m_insert; }    ///< Insert in Text...
+    [[nodiscard]] QToolButton* settingsButton() const { return m_settings; }  ///< The gear
 
     /// @brief The field whose value had the keys last; empty: none
     [[nodiscard]] QString lastField() const { return m_lastField; }
@@ -81,6 +82,12 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief The note without fields, the rows of the fields and the note of the series
+    void addFieldRows(QVBoxLayout* layout);
+    /// @brief Add Field... and Insert in Text..., in two rows on a narrow panel
+    void addButtons(QVBoxLayout* layout);
+    /// @brief The gear at the end of the line of the title: Tab reaches it after the buttons
+    void addSettingsButton();
     /// @brief The rows anew, for other fields
     void rebuild(const QList<OwnField>& fields);
     /// @brief Keep the value of the field @p id, when it is not what the book has

@@ -198,8 +198,8 @@ struct Search {
                   if (barOfWindow) {
                       window.documents.showNotice(
                           editor, message,
-                          {first.text, first.toolTip, first.action},
-                          {second.text, second.toolTip, second.action});
+                          {.text=first.text, .toolTip=first.toolTip, .action=first.action},
+                          {.text=second.text, .toolTip=second.toolTip, .action=second.action});
                   }
               },
               &window.statusBar, &window.window) {
@@ -958,14 +958,14 @@ QPushButton* barButton(const QWidget& bar, const QString& text) {
 TEST_CASE("Find in Book: Replace All in Book saves nothing; the bar says so, with Save All, and "
           "a text not open opens with the change to save",
           "[gui][search][book]") {
-    VersionSettings versionSettings;
+    const VersionSettings versionSettings;
     SearchedBook book;
     Window window;
-    SaveAllCommand saveAll(window);
+    const SaveAllCommand saveAll(window);
     Search search(window);
     search.barOfWindow = true;
     search.find(QStringLiteral("storm"));
-    QLineEdit* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
+    auto* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
     REQUIRE(replacement != nullptr);
     replacement->setText(QStringLiteral("gale"));
 

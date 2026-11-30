@@ -159,25 +159,25 @@ TEST_CASE("Text points: typed text joins a fragment only inside it",
     auto editor = editorWith(kmlOf({QStringLiteral("The <points ids=\"hero\">quick</points> fox")}));
 
     SECTION("inside") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph=0, .offset=6});
         editor->insertText(QStringLiteral("X"));
         CHECK(fragmentsOf(*editor) == std::string("hero 4-10/6"));
     }
 
     SECTION("before its first character") {
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph=0, .offset=4});
         editor->insertText(QStringLiteral("X"));
         CHECK(fragmentsOf(*editor) == std::string("hero 5-10/5"));
     }
 
     SECTION("after its last character") {
-        editor->setCursorPosition({0, 9});
+        editor->setCursorPosition({.paragraph=0, .offset=9});
         editor->insertText(QStringLiteral("X"));
         CHECK(fragmentsOf(*editor) == std::string("hero 4-9/5"));
     }
 
     SECTION("deleted, the fragment goes") {
-        editor->setSelection({{0, 3}, {0, 10}});
+        editor->setSelection({.start={.paragraph=0, .offset=3}, .end={.paragraph=0, .offset=10}});
         REQUIRE(editor->deleteSelectedText());
         CHECK(editor->plainText() == QStringLiteral("Thefox"));
         CHECK(fragmentsOf(*editor).empty());
@@ -187,10 +187,10 @@ TEST_CASE("Text points: typed text joins a fragment only inside it",
 TEST_CASE("Text points: copied and pasted with the text", "[editor][publishing][points]") {
     auto editor = editorWith(kmlOf({QStringLiteral("The <points ids=\"hero\">quick</points> fox"),
                                     QStringLiteral("End")}));
-    editor->setSelection({{0, 4}, {0, 9}});
+    editor->setSelection({.start={.paragraph=0, .offset=4}, .end={.paragraph=0, .offset=9}});
     const auto data = editor->createMimeDataFromSelection();
     editor->clearSelection();
-    editor->setCursorPosition({1, 3});
+    editor->setCursorPosition({.paragraph=1, .offset=3});
     editor->insertFromMimeData(data.get());
     CHECK(editor->plainText() == QStringLiteral("The quick fox\nEndquick"));
     CHECK(fragmentsOf(*editor) == std::string("hero 4-9/5, hero 17-22/5"));

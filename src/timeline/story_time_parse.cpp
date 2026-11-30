@@ -348,12 +348,12 @@ std::optional<StoryTime> monthsSplitAt(const QString& text, qsizetype dash, Era 
     }
     std::optional<DateParts> start = wholeDate(startText, era);
     if (!start && monthOf(startText) > 0) {
-        start = DateParts{0, monthOf(startText), end->year};
+        start = DateParts{.day=0, .month=monthOf(startText), .year=end->year};
     }
     if (!start || start->day > 0 || start->month == 0 || !start->year) {
         return std::nullopt;
     }
-    const int count = (*end->year - *start->year) * MONTHS + (end->month - start->month) + 1;
+    const int count = ((*end->year - *start->year) * MONTHS) + (end->month - start->month) + 1;
     if (count < 2) {
         return std::nullopt;
     }
@@ -406,27 +406,27 @@ std::optional<PartOfYear> partOfYearAt(const QString& text, QString& rest) {
     constexpr int SEASON = 3;
     constexpr int HALF = 6;
     static const std::array<std::pair<PartOfYear, QRegularExpression>, 7> names{{
-        {{3, SEASON},
+        {{.firstMonth=3, .count=SEASON},
          QRegularExpression(QStringLiteral(
              "^(?:na |w |in |in the |the )?(?:wiosna|wiosne|wiosny|wiosnie|spring)\\b"))},
-        {{6, SEASON},
+        {{.firstMonth=6, .count=SEASON},
          QRegularExpression(QStringLiteral(
              "^(?:w |in |in the |the )?(?:lato|latem|lecie|summer)\\b"))},
-        {{9, SEASON},
+        {{.firstMonth=9, .count=SEASON},
          QRegularExpression(QStringLiteral(
              "^(?:na |w |in |in the |the )?(?:jesien|jesienia|jesieni|autumn|fall)\\b"))},
-        {{12, SEASON},
+        {{.firstMonth=12, .count=SEASON},
          QRegularExpression(QStringLiteral(
              "^(?:na |w |in |in the |the )?(?:zima|zime|zimy|zimie|winter)\\b"))},
-        {{1, HALF},
+        {{.firstMonth=1, .count=HALF},
          QRegularExpression(QStringLiteral(
              "^(?:(?:w )?(?:pierwsza|pierwszej|i|1\\.?) (?:polowa|polowie|polowy)|(?:in )?"
              "(?:the )?first half)\\b"))},
-        {{7, HALF},
+        {{.firstMonth=7, .count=HALF},
          QRegularExpression(QStringLiteral(
              "^(?:(?:w )?(?:druga|drugiej|ii|2\\.?) (?:polowa|polowie|polowy)|(?:in )?"
              "(?:the )?second half)\\b"))},
-        {{1, MONTHS},
+        {{.firstMonth=1, .count=MONTHS},
          QRegularExpression(QStringLiteral("^(?:w |in |in the |the )?(?:rok|roku|year)\\b"))},
     }};
     for (const auto& [part, name] : names) {
@@ -444,7 +444,7 @@ std::optional<PartOfYear> partOfYearAt(const QString& text, QString& rest) {
 /// The run of @p part in year @p year: winter from December of the year before
 std::optional<StoryTime> runOf(const PartOfYear& part, int year) {
     if (part.count == MONTHS) {
-        const std::optional<qint64> first = CalendarDay{year, 1, 1}.julianDay();
+        const std::optional<qint64> first = CalendarDay{.year=year, .month=1, .day=1}.julianDay();
         if (!first) {
             return std::nullopt;
         }
@@ -483,7 +483,7 @@ std::optional<StoryTime> partOfYear(const QString& text, qint64 dayOne) {
     if (const QRegularExpressionMatch match = winter.match(rest);
         match.hasMatch() && part->firstMonth == MONTHS && part->count != MONTHS) {
         const int from = match.captured(1).toInt();
-        const int to = match.captured(2).size() == 2 ? from / 100 * 100 + match.captured(2).toInt()
+        const int to = match.captured(2).size() == 2 ? (from / 100 * 100) + match.captured(2).toInt()
                                                      : match.captured(2).toInt();
         if (to % 100 != (from + 1) % 100) {
             return std::nullopt;
@@ -539,7 +539,7 @@ int polishOrdinal(const QString& text) {
         const qsizetype ten = tens.indexOf(base(words.first()));
         const qsizetype unit = units.indexOf(base(words.last()));
         if (ten >= 0 && unit >= 0) {
-            return (static_cast<int>(ten) + 2) * TEN + static_cast<int>(unit) + 1;
+            return ((static_cast<int>(ten) + 2) * TEN) + static_cast<int>(unit) + 1;
         }
     }
     return 0;
@@ -581,7 +581,7 @@ int englishNumber(const QString& text, bool ordinal) {
         const qsizetype ten = tens.indexOf(words.first());
         const qsizetype unit = unitWords.indexOf(words.last());
         if (ten >= 0 && unit >= 0) {
-            return (static_cast<int>(ten) + 2) * TEN + static_cast<int>(unit) + 1;
+            return ((static_cast<int>(ten) + 2) * TEN) + static_cast<int>(unit) + 1;
         }
     }
     return 0;
@@ -595,10 +595,10 @@ std::optional<StoryTime> dayInWords(const QString& text, qint64 dayOne) {
     static const QRegularExpression englishAfter(QStringLiteral("^(?:on )?day (.+)$"));
     static const QRegularExpression englishBefore(QStringLiteral("^(?:on )?(?:the )?(.+) day$"));
     int number = 0;
-    if (QRegularExpressionMatch match = polishAfter.match(text); match.hasMatch()) {
+    if (const QRegularExpressionMatch match = polishAfter.match(text); match.hasMatch()) {
         number = polishOrdinal(match.captured(1));
     }
-    if (QRegularExpressionMatch match = polishBefore.match(text);
+    if (const QRegularExpressionMatch match = polishBefore.match(text);
         number == 0 && match.hasMatch()) {
         // "pierwszym dniu": the case after "w"
         QString words = match.captured(1);
@@ -606,11 +606,11 @@ std::optional<StoryTime> dayInWords(const QString& text, qint64 dayOne) {
         words.replace(QRegularExpression(QStringLiteral("im\\b")), QStringLiteral("i"));
         number = polishOrdinal(words);
     }
-    if (QRegularExpressionMatch match = englishAfter.match(text);
+    if (const QRegularExpressionMatch match = englishAfter.match(text);
         number == 0 && match.hasMatch()) {
         number = englishNumber(match.captured(1), false);
     }
-    if (QRegularExpressionMatch match = englishBefore.match(text);
+    if (const QRegularExpressionMatch match = englishBefore.match(text);
         number == 0 && match.hasMatch()) {
         number = englishNumber(match.captured(1), true);
     }

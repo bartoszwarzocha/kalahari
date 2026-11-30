@@ -66,6 +66,7 @@ public:
     [[nodiscard]] MindMapDocument& document() { return *m_document; }
     [[nodiscard]] MindMapView* view() const { return m_view; }
     [[nodiscard]] MindMapList* list() const { return m_list; }
+    /// @brief What the nodes of the map show of the book
     [[nodiscard]] MindMapContent& content() { return *m_content; }
 
     /// @brief Say @p message in the bar under the map; with @p undoable it offers Undo

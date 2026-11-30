@@ -117,8 +117,8 @@ namespace exporting {
 // A text of the export
 // =============================================================================
 
-ExportText::ExportText(const ExportItem& item, const FieldContext& fields)
-    : m_document(std::make_unique<QTextDocument>()), m_fields(fields) {
+ExportText::ExportText(const ExportItem& item, FieldContext  fields)
+    : m_document(std::make_unique<QTextDocument>()), m_fields(std::move(fields)) {
     m_document->setUndoRedoEnabled(false);
     if (item.kind == ExportItemKind::Text && !item.kml.isEmpty()) {
         KmlDocumentModel model;

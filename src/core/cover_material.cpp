@@ -296,7 +296,7 @@ Endpaper Endpaper::fromJson(const QJsonObject& json, const QString& field,
     if (const QJsonValue colors = rest.take(QLatin1String("colors")); !colors.isUndefined()) {
         const QJsonArray array = colors.toArray();
         const bool good = colors.isArray() && array.size() == 2 &&
-                          std::all_of(array.begin(), array.end(), [](const QJsonValue& each) {
+                          std::ranges::all_of(array, [](const QJsonValue& each) {
                               return each.isString() && (each.toString().isEmpty() ||
                                                          isColorText(each.toString()));
                           });

@@ -619,12 +619,12 @@ TEST_CASE("Book windows: a command that runs is not greyed out in the menus for 
         return ids;
     };
     // Without a book, and with one
-    CHECK(greyed().join(QLatin1Char(' ')).toStdString() == std::string());
+    CHECK(greyed().join(QLatin1Char(' ')).toStdString().empty());
     REQUIRE(window->book().createProject(folder.path(), QStringLiteral("Rain"),
                                          QStringLiteral("Author"), QStringLiteral("en"), false,
                                          QStringLiteral("kalahari.novel")));
     QCoreApplication::processEvents();
-    CHECK(greyed().join(QLatin1Char(' ')).toStdString() == std::string());
+    CHECK(greyed().join(QLatin1Char(' ')).toStdString().empty());
     for (const char* id : {"file.import.docx", "file.import.markdown", "file.import.text"}) {
         INFO(id);
         QAction* action = window->commands().getAction(std::string(id));
@@ -727,14 +727,14 @@ TEST_CASE("Book windows: a greyed out item of the menus says why", "[gui][window
     REQUIRE(waitFor([&window] { return QApplication::activeWindow() == window.get(); }));
 
     SECTION("no book is open") {
-        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString() == "");
+        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString().empty());
     }
 
     SECTION("a book is open, the Dashboard in front") {
         REQUIRE(window->book().createProject(folder.path(), QStringLiteral("Rain"),
                                              QStringLiteral("Author"), QStringLiteral("en"),
                                              false, QStringLiteral("kalahari.novel")));
-        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString() == "");
+        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString().empty());
     }
 
     SECTION("a chapter is in front, with the keys in its text or in a field") {
@@ -752,7 +752,7 @@ TEST_CASE("Book windows: a greyed out item of the menus says why", "[gui][window
         REQUIRE(text != nullptr);
         text->setFocus(Qt::OtherFocusReason);
         REQUIRE(waitFor([text] { return QApplication::focusWidget() == text; }));
-        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString() == "");
+        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString().empty());
 
         // The Navigator's filter: the commands of the text are greyed out there
         auto* navigator = window->findChild<gui::NavigatorPanel*>();
@@ -762,7 +762,7 @@ TEST_CASE("Book windows: a greyed out item of the menus says why", "[gui][window
         REQUIRE(field->isVisible());
         field->setFocus(Qt::OtherFocusReason);
         REQUIRE(waitFor([field] { return QApplication::focusWidget() == field; }));
-        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString() == "");
+        CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString().empty());
         const QAction* selectWord = window->commands().getAction(std::string("edit.selectWord"));
         REQUIRE(selectWord != nullptr);
         CHECK_FALSE(selectWord->isEnabled());

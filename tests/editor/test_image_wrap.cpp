@@ -214,7 +214,7 @@ TEST_CASE("Image wrap: the next paragraph goes beside an image on the left, belo
             ++beside;
             CHECK(line.x() >= box.right() + 5.0);
             CHECK(line.x() + line.width() <= textWidth + 1.0);
-        } else if (across || top >= box.bottom() + 3.0 * line.height()) {
+        } else if (across || top >= box.bottom() + (3.0 * line.height())) {
             ++below;
             CHECK(line.width() > textWidth * 0.9);
             CHECK(line.x() < 1.0);
@@ -357,7 +357,7 @@ TEST_CASE("Image wrap: no line goes on an image above and below the text higher 
     // The text after the image fills the rest of its page and goes on after the image's
     // page; the two last lines of a paragraph kept together went to the top of the image's
     // page, on the image
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("tall.png"), QSize(500, 3000));
     int checked = 0;
     for (int sentences = 2; sentences <= 26; ++sentences) {
@@ -472,7 +472,7 @@ TEST_CASE("Image space: KML and the format keep the room around an image unless 
 
 TEST_CASE("Image space: the room is around the image and its caption, outside the caption",
           "[editor][images][wrap]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(100, 100));
     auto editor = editorWith(
         QStringLiteral("<kml><p>Text.</p>"
@@ -542,7 +542,7 @@ TEST_CASE("Image space: the layout leaves the room above and below an image and 
 
 TEST_CASE("Image space: a caption added or taken away moves the room of its image",
           "[editor][images][wrap][layout]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(100, 100));
     auto editor = editorWith(
         QStringLiteral("<kml><p><img src=\"images/photo.png\" space-above=\"0pt\" space-below=\"30pt\"/></p>"
@@ -569,9 +569,9 @@ TEST_CASE("Image space: a caption added or taken away moves the room of its imag
 
 TEST_CASE("Image space: a new image keeps the room of the settings unless it has its own",
           "[editor][images][wrap][editing]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(QStringLiteral("<kml><p></p></kml>"), book.path());
-    QTemporaryDir outside;
+    const QTemporaryDir outside;
     QImage picture(QSize(40, 40), QImage::Format_RGB32);
     picture.fill(Qt::blue);
     const QString file = outside.path() + QStringLiteral("/new.png");
@@ -581,7 +581,7 @@ TEST_CASE("Image space: a new image keeps the room of the settings unless it has
     options.spaceBelow = 2.0;
     options.spaceBeside = 20.0;
     editor->setNewImageOptions(options);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph=0, .offset=0});
     REQUIRE(editor->insertImageFile(file));
     REQUIRE(editor->selectedImage());
     const std::optional<ImageProperties> image = imageAt(*editor->textDocument(), *editor->selectedImage());

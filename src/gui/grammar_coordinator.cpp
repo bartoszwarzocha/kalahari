@@ -580,7 +580,7 @@ void GrammarCoordinator::onSetupFinished() {
         // A notification of the whole program, as the preparation is (once, also with several
         // book windows), unless its window says it; without a book window, the status bar
         //: The title of the notification that grammar checking is ready. In Polish: Gramatyka
-        const Notification ready{tr("Grammar"), tr("Grammar checking is ready")};
+        const Notification ready{.title=tr("Grammar"), .text=tr("Grammar checking is ready")};
         if (m_setupDialog == nullptr && openSetupWindows() == 0 &&
             !NotificationCoordinator::notifyFront(ready)) {
             showMessage(ready.text, READY_MESSAGE_MS);

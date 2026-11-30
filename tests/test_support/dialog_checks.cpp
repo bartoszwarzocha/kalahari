@@ -10,6 +10,7 @@
 
 #include "kalahari/gui/widgets/collapsible_section.h"
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
@@ -150,7 +151,7 @@ QString sectionKeyProblems(const QWidget& dialog) {
         if (text.isEmpty()) {
             continue;
         }
-        const auto in = std::find_if(sections.cbegin(), sections.cend(),
+        const auto in = std::ranges::find_if(sections,
                                      [widget](const gui::CollapsibleSection* section) {
                                          return section->body()->isAncestorOf(widget);
                                      });

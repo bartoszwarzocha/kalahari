@@ -248,7 +248,7 @@ TEST_CASE("The channel is the same for every start of the program", "[gui][progr
 TEST_CASE("A book opened in Finder is a request like a later start's", "[gui][program_instance]")
 {
     // macOS sends the file opened in Finder to the application as an event
-    ProgramInstance program(testKey());
+    const ProgramInstance program(testKey());
     QStringList requests;
     QObject::connect(&program, &ProgramInstance::requested,
                      [&requests](const QString& path) { requests << path; });

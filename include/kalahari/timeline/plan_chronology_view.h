@@ -34,6 +34,7 @@ class QPainter;
 class QPlainTextEdit;
 class QTableWidget;
 class QToolButton;
+class QVBoxLayout;
 
 namespace kalahari::timeline {
 
@@ -49,21 +50,24 @@ class PlanChronologyGrid : public QAbstractScrollArea {
 
 public:
     static constexpr double HEAD_WIDTH = 128.0;    ///< The names of the bands
-    static constexpr double CARD_WIDTH = 156.0;
-    static constexpr double CARD_SPACING = 6.0;
-    static constexpr double PADDING = 8.0;
+    static constexpr double CARD_WIDTH = 156.0;    ///< A card
+    static constexpr double CARD_SPACING = 6.0;    ///< Between two cards of a column
+    static constexpr double PADDING = 8.0;         ///< The margin of the columns, bands, cards
     static constexpr double GAP_WIDTH = 34.0;      ///< A gap between two times
 
+    /// @brief No cards, until setChronology()
     explicit PlanChronologyGrid(QWidget* parent = nullptr);
 
     /// @brief Show @p layout; @p noLaneName names the band of the cards without a point of view
     /// (a place), @p oneLaneName the one band
     void setChronology(std::shared_ptr<const ChronologyLayout> layout, const TimelineLook& look,
                        const QString& noLaneName, const QString& oneLaneName);
+    /// @brief The layout shown; nullptr: none yet
     [[nodiscard]] const ChronologyLayout* chronology() const { return m_layout.get(); }
 
     /// @brief The card chosen (an index of the layout); -1: none
     [[nodiscard]] int current() const { return m_current; }
+    /// @brief Choose card @p item (-1: none)
     void setCurrent(int item);
 
     /// @brief Where card @p item is, in the coordinates of the content
@@ -76,6 +80,7 @@ public:
     void setUntimedTitle(const QString& title) { m_untimedTitle = title; }
 
 signals:
+    /// @brief Another card was chosen (current())
     void currentChanged();
     /// @brief Enter or a double click on card @p item
     void activated(int item);
@@ -136,6 +141,7 @@ public:
                    const QStringList& places, const TimelineLook& look,
                    QWidget* parent = nullptr);
 
+    /// @brief The card as the window leaves it
     [[nodiscard]] gui::PlanChronologyEdit result() const;
 
 private:
@@ -158,6 +164,7 @@ class PlanPeriodsDialog : public gui::dialogs::KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief The window showing day one @p dayOne (a Julian day) and the periods @p periods
     PlanPeriodsDialog(qint64 dayOne, const QList<PlanPeriod>& periods, const TimelineLook& look,
                       QWidget* parent = nullptr);
 
@@ -167,6 +174,12 @@ public:
     [[nodiscard]] QList<PlanPeriod> periods() const;
 
 private:
+    /// @brief The field of day one @p dayOne (a Julian day), as @p style writes it, and its note
+    void addDayOne(qint64 dayOne, const StoryTimeStyle& style);
+    /// @brief The table of the periods @p periods, their times as @p style writes them
+    void addPeriods(const QList<PlanPeriod>& periods, const StoryTimeStyle& style);
+    /// @brief Add Period and Remove Period, and the note under them
+    void addPeriodButtons();
     void addRow(const QString& name, const QString& when);
     void updateNote();
 
@@ -190,8 +203,19 @@ class PlanChronologyView : public gui::PlanChronology {
 
 public:
     /// @brief The commands of the bar
-    enum class Command { NewEvent, Edit, Open, Earlier, Later, Delete, Undo, Redo, Count };
+    enum class Command {
+        NewEvent,  ///< A new event outside the text (Insert)
+        Edit,      ///< Edit the Card (F2)
+        Open,      ///< Open the Text (Enter)
+        Earlier,   ///< A step earlier (Ctrl+Left)
+        Later,     ///< A step later (Ctrl+Right)
+        Delete,    ///< An event, or the time of the action of a card
+        Undo,      ///< Undo
+        Redo,      ///< Redo
+        Count      ///< The number of the commands
+    };
 
+    /// @brief No cards, until setCards() and setPlan()
     explicit PlanChronologyView(QWidget* parent = nullptr);
 
     void setCards(const QList<gui::PlanChronologyCard>& cards) override;
@@ -203,7 +227,9 @@ public:
     [[nodiscard]] QString hint() const override;
     void focusCards() override;
 
+    /// @brief The cards
     [[nodiscard]] PlanChronologyGrid* grid() const { return m_grid; }
+    /// @brief The action of command @p which on the bar
     [[nodiscard]] QAction* command(Command which) const;
     /// @brief The plan of the time as the view has it now, as its file keeps it
     [[nodiscard]] QJsonObject plan() const;
@@ -226,6 +252,8 @@ protected:
 private:
     void buildOptions(QWidget* row);
     void buildCommands(QWidget* bar);
+    /// @brief The cards and the note under them, in @p layout
+    void buildCards(QVBoxLayout* layout);
     void refresh();
     void updateCommands();
     void showMenu(int item, const QPoint& globalPos);
@@ -238,7 +266,7 @@ private:
                     const QString& undoText, const QString& message);
     void changeView(const std::function<void(TimelineView&)>& change);
     [[nodiscard]] const ChronologyItem* currentItem() const;
-    [[nodiscard]] QString eventIdOf(const ChronologyItem& item) const;
+    [[nodiscard]] static QString eventIdOf(const ChronologyItem& item);
     [[nodiscard]] QStringList suggestions(bool places) const;
 
     QList<gui::PlanChronologyCard> m_cards;

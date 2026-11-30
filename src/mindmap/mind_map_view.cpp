@@ -62,6 +62,8 @@ MindMapView::MindMapView(MindMapDocument& document, MindMapContent& content,
       m_content(content),
       m_book(book),
       m_look(MindMapLook::current()),
+      m_zoom(std::clamp(m_document.map().zoom(), MindMap::MIN_ZOOM, MindMap::MAX_ZOOM)),
+      m_zoomTarget(m_zoom),
       m_zoomTimer(new QTimer(this)),
       m_viewTimer(new QTimer(this)),
       m_viewAnimation(new QVariantAnimation(this)),
@@ -72,8 +74,6 @@ MindMapView::MindMapView(MindMapDocument& document, MindMapContent& content,
     setAttribute(Qt::WA_OpaquePaintEvent, true);
     //: The accessible name of the map of a mind map. In Polish: Mapa myśli
     setAccessibleName(tr("Mind map"));
-    m_zoom = std::clamp(m_document.map().zoom(), MindMap::MIN_ZOOM, MindMap::MAX_ZOOM);
-    m_zoomTarget = m_zoom;
 
     m_zoomTimer->setInterval(FRAME_MS);
     connect(m_zoomTimer, &QTimer::timeout, this, [this]() {
@@ -95,7 +95,7 @@ MindMapView::MindMapView(MindMapDocument& document, MindMapContent& content,
     m_viewAnimation->setEasingCurve(QEasingCurve::OutCubic);
     connect(m_viewAnimation, &QVariantAnimation::valueChanged, this, [this](const QVariant& at) {
         const double k = at.toDouble();
-        m_zoom = m_fromZoom + (m_toZoom - m_fromZoom) * k;
+        m_zoom = m_fromZoom + ((m_toZoom - m_fromZoom) * k);
         m_zoomTarget = m_zoom;
         m_offset = m_fromOffset + (m_toOffset - m_fromOffset) * k;
         viewMoved();
@@ -152,7 +152,7 @@ void MindMapView::refresh() {
     placeNewNodes();
     // A node that is not drawn (the main topic of a map of relations) is not selected
     const QStringList& selection = m_document.selection();
-    if (std::any_of(selection.cbegin(), selection.cend(),
+    if (std::ranges::any_of(selection,
                     [this](const QString& id) { return m_scene->box(id) == nullptr; })) {
         m_document.clearSelection();
     }
@@ -241,7 +241,7 @@ void MindMapView::placeNewNodes() {
     const auto freeFrom = [&taken](QPointF at, const QSizeF& size) {
         for (int guard = 0; guard < 200; ++guard) {
             const QRectF wanted(at, size);
-            const auto hit = std::find_if(taken.cbegin(), taken.cend(), [&wanted](const QRectF& r) {
+            const auto hit = std::ranges::find_if(taken, [&wanted](const QRectF& r) {
                 return r
                     .adjusted(-NodeMetrics::GAP_ALONG / 2.0, -NodeMetrics::GAP_ALONG / 2.0,
                               NodeMetrics::GAP_ALONG / 2.0, NodeMetrics::GAP_ALONG / 2.0)
@@ -284,7 +284,7 @@ void MindMapView::placeNewNodes() {
                  QPointF(m_scene->sizeOf(parent).width() + NodeMetrics::GAP_ACROSS, 0.0);
         } else if (!related.isEmpty()) {
             at = *placeOf(related) +
-                 QPointF(0.0, m_scene->sizeOf(related).height() + 2.0 * NodeMetrics::GAP_ALONG);
+                 QPointF(0.0, m_scene->sizeOf(related).height() + (2.0 * NodeMetrics::GAP_ALONG));
         } else {
             double bottom = 0.0;
             double left = 0.0;
@@ -298,7 +298,7 @@ void MindMapView::placeNewNodes() {
                 }
                 any = true;
             }
-            at = any ? QPointF(left, bottom + 3.0 * NodeMetrics::GAP_ALONG)
+            at = any ? QPointF(left, bottom + (3.0 * NodeMetrics::GAP_ALONG))
                      : QPointF(-size.width() / 2.0, -size.height() / 2.0);
         }
         at = freeFrom(at, size);
@@ -459,7 +459,7 @@ void MindMapView::wheelEvent(QWheelEvent* event) {
     finishAnimations();
     const bool trackpad = !event->pixelDelta().isNull() && event->phase() != Qt::NoScrollPhase;
     if ((trackpad && !(event->modifiers() & Qt::ControlModifier)) ||
-        (event->modifiers() & Qt::ShiftModifier)) {
+        ((event->modifiers() & Qt::ShiftModifier) != 0)) {
         // A trackpad moves the map; Shift and the wheel move it across
         QPointF by = trackpad ? QPointF(event->pixelDelta()) : QPointF(event->angleDelta());
         if (!trackpad) {
@@ -782,7 +782,7 @@ void MindMapView::placeEditor() {
     if (m_editor->font() != font) {
         m_editor->setFont(font);
     }
-    const double lineHeight = QFontMetricsF(font).height() + 2.0 * EDITOR_ROOM;
+    const double lineHeight = QFontMetricsF(font).height() + (2.0 * EDITOR_ROOM);
     QRectF place;
     if (!m_editingNode.isEmpty()) {
         const NodeBox* box = m_scene->box(m_editingNode);
@@ -810,12 +810,12 @@ void MindMapView::placeEditor() {
         const QPointF centre = toView(m_scene->links().at(line).labelCentre);
         const double width = std::max(LEAST_LABEL_WIDTH * m_zoom,
                                       QFontMetricsF(font).horizontalAdvance(m_editor->text()) +
-                                          4.0 * EDITOR_ROOM);
-        place = QRectF(centre.x() - width / 2.0, centre.y() - lineHeight / 2.0, width, lineHeight);
+                                          (4.0 * EDITOR_ROOM));
+        place = QRectF(centre.x() - (width / 2.0), centre.y() - (lineHeight / 2.0), width, lineHeight);
     }
     const double height = std::max(lineHeight, std::min(place.height(), lineHeight * 1.4));
     m_editor->setGeometry(static_cast<int>(std::floor(place.left())),
-                          static_cast<int>(std::floor(place.center().y() - height / 2.0)),
+                          static_cast<int>(std::floor(place.center().y() - (height / 2.0))),
                           static_cast<int>(std::ceil(place.width())),
                           static_cast<int>(std::ceil(height)));
 }

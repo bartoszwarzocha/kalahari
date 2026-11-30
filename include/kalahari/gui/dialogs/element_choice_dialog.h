@@ -5,7 +5,8 @@
 /// @file element_choice_dialog.h
 /// @brief Choose an element of the book: a list of the book and of the Workshop with a filter
 
-#pragma once
+#ifndef KALAHARI_GUI_DIALOGS_ELEMENT_CHOICE_DIALOG_H
+#define KALAHARI_GUI_DIALOGS_ELEMENT_CHOICE_DIALOG_H
 
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 
@@ -69,3 +70,5 @@ private:
 }  // namespace dialogs
 }  // namespace gui
 }  // namespace kalahari
+
+#endif  // KALAHARI_GUI_DIALOGS_ELEMENT_CHOICE_DIALOG_H

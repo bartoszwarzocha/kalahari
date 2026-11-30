@@ -827,7 +827,7 @@ void EditorPanel::applySettings() {
 }
 
 void EditorPanel::applyNewLists() {
-    if (!m_bookEditor) {
+    if (m_bookEditor == nullptr) {
         return;
     }
     // The sets of the book only for a text of the book

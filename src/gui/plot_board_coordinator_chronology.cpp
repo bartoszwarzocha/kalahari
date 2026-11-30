@@ -194,7 +194,7 @@ void PlotBoardCoordinator::offerTimelineTimes() {
             !element->plot.time.trimmed().isEmpty()) {
             continue;
         }
-        CardText was = cardTextOf(each.elementId);
+        const CardText was = cardTextOf(each.elementId);
         CardText now = was;
         now.plot.time = each.time;
         if (now.plot.pov.trimmed().isEmpty()) {

@@ -575,7 +575,7 @@ QWidget* PlotOutlineDelegate::createEditor(QWidget* parent, const QStyleOptionVi
 void PlotOutlineDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
                                 const QModelIndex& index) const {
     paintCell(painter, option, index);
-    const QColor color = index.data(PlotOutlineModel::COLOR_ROLE).value<QColor>();
+    const auto color = index.data(PlotOutlineModel::COLOR_ROLE).value<QColor>();
     if (!color.isValid()) {
         return;
     }

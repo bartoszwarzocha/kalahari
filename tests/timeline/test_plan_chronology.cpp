@@ -22,7 +22,7 @@ using namespace kalahari::timeline;
 
 namespace {
 
-const qint64 DAY_ONE = CalendarDay{1931, 4, 14}.julianDay().value_or(0);
+const qint64 DAY_ONE = CalendarDay{.year=1931, .month=4, .day=14}.julianDay().value_or(0);
 
 /// A card of the book @p id with time @p time and point of view @p pov
 ChronologyItem cardOf(const QString& id, const QString& time, const QString& pov = QString(),
@@ -185,8 +185,8 @@ TEST_CASE("Book plan chronology: the periods of the writer are times the cards m
         StoryTime::parse(QStringLiteral("16 April 1931"), DAY_ONE);
     REQUIRE(winter);
     REQUIRE(back);
-    const QList<PlanPeriod> periods{{QStringLiteral("Wyprawa"), *winter},
-                                    {QStringLiteral("Powrót"), *back}};
+    const QList<PlanPeriod> periods{{.name=QStringLiteral("Wyprawa"), .time=*winter},
+                                    {.name=QStringLiteral("Powrót"), .time=*back}};
 
     SECTION("a card says the name of a period, any letters, with a part of its day") {
         CHECK(ChronologyLayout::timeOf(QStringLiteral("Wyprawa"), DAY_ONE, periods) == winter);

@@ -66,7 +66,7 @@ void MindMapDocument::keepSelection() {
 }
 
 bool MindMapDocument::change(const QString& what, const std::function<bool(MindMap&)>& change) {
-    Step before{m_map.toJson(), m_selected, what, nullptr, nullptr};
+    Step before{.map=m_map.toJson(), .selected=m_selected, .what=what, .undoBook=nullptr, .redoBook=nullptr};
     if (!change(m_map)) {
         m_map.fromJson(before.map);
         return false;
@@ -85,7 +85,7 @@ bool MindMapDocument::changeWithBook(const QString& what,
                                      const std::function<bool(MindMap&)>& change,
                                      const std::function<bool()>& doBook,
                                      const std::function<bool()>& undoBook) {
-    Step before{m_map.toJson(), m_selected, what, undoBook, doBook};
+    Step before{.map=m_map.toJson(), .selected=m_selected, .what=what, .undoBook=undoBook, .redoBook=doBook};
     if (change && !change(m_map)) {
         m_map.fromJson(before.map);
         return false;
@@ -145,7 +145,7 @@ void MindMapDocument::undo() {
         return;
     }
     const Step step = m_undo.takeLast();
-    m_redo.append(Step{m_map.toJson(), m_selected, step.what, step.undoBook, step.redoBook});
+    m_redo.append(Step{.map=m_map.toJson(), .selected=m_selected, .what=step.what, .undoBook=step.undoBook, .redoBook=step.redoBook});
     if (step.undoBook && !step.undoBook()) {
         emit bookStepFailed(step.what);
     }
@@ -157,7 +157,7 @@ void MindMapDocument::redo() {
         return;
     }
     const Step step = m_redo.takeLast();
-    m_undo.append(Step{m_map.toJson(), m_selected, step.what, step.undoBook, step.redoBook});
+    m_undo.append(Step{.map=m_map.toJson(), .selected=m_selected, .what=step.what, .undoBook=step.undoBook, .redoBook=step.redoBook});
     if (step.redoBook && !step.redoBook()) {
         emit bookStepFailed(step.what);
     }
@@ -584,7 +584,7 @@ bool MindMapDocument::setPlaces(const QHash<QString, QPointF>& places, const QSt
 }
 
 bool MindMapDocument::toggleFolded(const QStringList& ids) {
-    const bool anyFolded = std::any_of(ids.cbegin(), ids.cend(), [this](const QString& id) {
+    const bool anyFolded = std::ranges::any_of(ids, [this](const QString& id) {
         const MindMapNode* node = m_map.node(id);
         return node != nullptr && node->folded;
     });

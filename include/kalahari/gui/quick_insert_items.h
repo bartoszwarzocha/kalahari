@@ -47,7 +47,7 @@ inline constexpr const char* ITEMS = "editor.quickInsert.items";
 inline constexpr const char* SOURCE_CARDS = "cards";
 inline constexpr const char* SOURCE_FRAGMENTS = "fragments";
 inline constexpr const char* SOURCE_CHARACTERS = "characters";
-inline constexpr const char* SOURCE_FIELDS = "fields";
+inline constexpr const char* SOURCE_FIELDS = "fields";  ///< The fields
 }  // namespace quick_insert_keys
 
 /// @brief The typographic characters quick insert has before the writer changes them, named in

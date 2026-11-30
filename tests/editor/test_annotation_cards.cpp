@@ -110,7 +110,7 @@ private:
         void drawPolygon(const QPointF* /*points*/, int /*count*/,
                          PolygonDrawMode /*mode*/) override {}
         void drawTextItem(const QPointF& /*p*/, const QTextItem& item) override {
-            texts.append({item.text(), item.font(), state->transform().m11()});
+            texts.append({.text=item.text(), .font=item.font(), .scale=state->transform().m11()});
         }
         [[nodiscard]] Type type() const override { return QPaintEngine::User; }
         QList<DrawnText> texts;

@@ -94,7 +94,7 @@ TEST_CASE("Spread: a new one as the Settings say, its changes saved", "[core][sp
     const ChangedSetting<bool> caption(SpreadData::CAPTION_KEY, true);
     const ChangedSetting<std::string> label(SpreadData::CAPTION_LABEL_KEY, "Map");
 
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});

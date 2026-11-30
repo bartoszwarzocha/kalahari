@@ -6,7 +6,8 @@
 /// @brief KalahariTextDocumentLayout: what its sources share of the page flow (included only
 ///        by the layout's sources)
 
-#pragma once
+#ifndef KALAHARI_EDITOR_LAYOUT_FLOW_INTERNAL_H
+#define KALAHARI_EDITOR_LAYOUT_FLOW_INTERNAL_H
 
 #include <QtGlobal>
 
@@ -59,3 +60,5 @@ inline constexpr int KEEP_LINES_ROUNDS = 4;
 inline constexpr qreal UNWRAPPED_LINE_WIDTH = 10000.0;
 
 }  // namespace kalahari::editor
+
+#endif  // KALAHARI_EDITOR_LAYOUT_FLOW_INTERNAL_H

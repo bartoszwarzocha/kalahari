@@ -8,6 +8,7 @@
 // Python before Qt: Qt's macro "slots" would change a name in the headers of Python
 #include <pybind11/embed.h>
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/resource_paths.h>
@@ -32,7 +33,7 @@ namespace {
 /// The line of the check about @p part, or an empty text
 QString lineOf(const InstallationCheck& check, const QString& part)
 {
-    const auto found = std::find_if(check.lines.begin(), check.lines.end(),
+    const auto found = std::ranges::find_if(check.lines,
                                     [&part](const QString& line) {
                                         return line.mid(8).startsWith(part + QLatin1Char(':'));
                                     });
@@ -45,7 +46,7 @@ QString lineOf(const InstallationCheck& check, const QString& part)
 /// give them the C API of Python (tests/CMakeLists.txt)
 bool debugPython()
 {
-    pybind11::gil_scoped_acquire gil;
+    const pybind11::gil_scoped_acquire gil;
     return pybind11::hasattr(pybind11::module_::import("sys"), "gettotalrefcount");
 }
 
@@ -54,8 +55,8 @@ bool debugPython()
 TEST_CASE("The log is in the folder of the program where the writer may write there",
           "[gui][installation]")
 {
-    QTemporaryDir program;
-    QTemporaryDir settings;
+    const QTemporaryDir program;
+    const QTemporaryDir settings;
     REQUIRE(program.isValid());
     REQUIRE(settings.isValid());
     const std::filesystem::path settingsFolder(settings.path().toStdWString());
@@ -73,7 +74,7 @@ TEST_CASE("The log is in the folder of the program where the writer may write th
 TEST_CASE("The log is in the folder of the settings where the program may not write",
           "[gui][installation]")
 {
-    QTemporaryDir settings;
+    const QTemporaryDir settings;
     REQUIRE(settings.isValid());
     const std::filesystem::path settingsFolder(settings.path().toStdWString());
     // A folder that is not there is not one to write to, for any user (also for root, who
@@ -113,7 +114,7 @@ TEST_CASE("The check of an installation names each part", "[gui][installation]")
         CHECK(lineOf(check, part).startsWith(QStringLiteral("OK")));
     }
     const bool everyPartWorks =
-        std::all_of(check.lines.begin(), check.lines.end(),
+        std::ranges::all_of(check.lines,
                     [](const QString& line) { return line.startsWith(QStringLiteral("OK")); });
     CHECK(check.passed == everyPartWorks);
 }

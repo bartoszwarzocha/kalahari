@@ -693,9 +693,9 @@ TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access
 
 TEST_CASE("Import Text: the window opens higher than its content, the lists take the height",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
     QStringList titles;
     for (int i = 1; i <= 30; ++i) {
         titles << QStringLiteral("Rozdział %1").arg(i);
@@ -1119,8 +1119,8 @@ Opened openedBy(gui::CommandRegistry& commands, const char* id) {
 TEST_CASE("Import Text: the command opens the window of the import at once, Add... chooses "
           "the files",
           "[gui][import]") {
-    SettingsKept kept;
-    Novel novel;
+    const SettingsKept kept;
+    const Novel novel;
     // Test of 24.11: no system window before the window of the import
     gui::CommandRegistry commands;
     for (const char* id : {"file.import.docx", "file.import.markdown", "file.import.text"}) {

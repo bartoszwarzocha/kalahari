@@ -1440,7 +1440,7 @@ TEST_CASE("Import: the files of other programs", "[import][docx][markdown][text]
 
 TEST_CASE("Import: the text around the numbers of a Word list and the numbers above",
           "[import][docx][export][lists]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     ExportItem chapter;
     chapter.title = QStringLiteral("Regulamin");

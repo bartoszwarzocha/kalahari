@@ -184,7 +184,7 @@ TEST_CASE("Tab guides: read from the KML of a text and written back before its p
             "<kml><tab-guides><guide at=\"40\"/></tab-guides><p>One</p><scene-break/>"
             "<p>Two</p></kml>");
         const std::optional<kalahari::core::SceneText> moved =
-            kalahari::core::ChapterDocument::withSceneMoved({scenes, {}}, 0, 1);
+            kalahari::core::ChapterDocument::withSceneMoved({.kml=scenes, .opening={}}, 0, 1);
         REQUIRE(moved.has_value());
         CHECK(moved->kml.startsWith(QStringLiteral("<kml><tab-guides><guide at=\"40\"/>")));
         CHECK(moved->kml.indexOf(QStringLiteral("Two")) <
@@ -218,7 +218,7 @@ TEST_CASE("Tab guides: a Tab goes to the next guide, counted from the left edge 
 TEST_CASE("Tab guides: set, taken away and moved at the cursor, each an undo step",
           "[editor][tabguides][commands]") {
     auto editor = editorOf(QStringLiteral("<kml><p indent-first=\"0\">Name\tJohn</p></kml>"));
-    editor->setCursorPosition({0, 4});  // after "Name"
+    editor->setCursorPosition({.paragraph=0, .offset=4});  // after "Name"
     const std::optional<double> at = editor->cursorMillimetres();
     REQUIRE(at.has_value());
     CHECK(*at == Approx(millimetresAt(*editor, 0, 4)).margin(0.1));
@@ -260,7 +260,7 @@ TEST_CASE("Tab guides: set, taken away and moved at the cursor, each an undo ste
 
     // The guide nearest the cursor, not past the one beside it
     REQUIRE(editor->setTabGuides({30.0, 33.0}));
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph=0, .offset=0});
     CHECK(editor->moveTabGuide(1).at == 31.0);
     outcome = editor->moveTabGuide(1);
     CHECK(outcome.result == TabGuideResult::Blocked);
@@ -291,7 +291,7 @@ TEST_CASE("Tab guides: while the cursor stays, the guide moved goes on moving",
           "[editor][tabguides][commands]") {
     auto editor = editorOf(
         QStringLiteral("<kml><p indent-first=\"0\">A line long enough for the guides</p></kml>"));
-    editor->setCursorPosition({0, 20});
+    editor->setCursorPosition({.paragraph=0, .offset=20});
     const std::optional<double> at = editor->cursorMillimetres();
     REQUIRE(at.has_value());
     REQUIRE(*at > 20.0);
@@ -306,7 +306,7 @@ TEST_CASE("Tab guides: while the cursor stays, the guide moved goes on moving",
     CHECK(editor->tabGuides() == std::vector<double>{cursor - 8.0, cursor + 5.0});
 
     // With the cursor moved, the guide nearest it
-    editor->setCursorPosition({0, 21});
+    editor->setCursorPosition({.paragraph=0, .offset=21});
     CHECK(editor->moveTabGuide(1).at == cursor + 6.0);
 }
 
@@ -318,7 +318,7 @@ TEST_CASE("Tab guides: dashed lines down the text, in the color of the Settings"
                                               "<p indent-first=\"0\">\tJohn</p></kml>"),
                                mode);
         // The guide is where the text after the Tab starts
-        const qreal x = caretX(*editor, {0, 1});
+        const qreal x = caretX(*editor, {.paragraph=0, .offset=1});
         const int ink = guideInk(*editor, x);
         CHECK(ink > editor->height() / 4);  // down the view, dashed
         CHECK(ink < editor->height() * 3);  // a line, not a fill

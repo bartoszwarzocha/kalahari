@@ -90,6 +90,15 @@ core::KindRef kindOfList(const QString& list) {
                      : core::KindRef{};
 }
 
+/// Whether the Materials list elements of @p kind: a kind of the resources of the Workshop, but
+/// not @p publishing, the kind of the texts for publishers (on the card For Publishers)
+bool inMaterials(const core::KindRef& kind, const core::KindRef& publishing) {
+    if (!kind || kind.kind->workshopGroup != core::WorkshopGroup::Resources) {
+        return false;
+    }
+    return !publishing || kind.kind != publishing.kind;
+}
+
 /// The kinds of the Materials, in the order of the Navigator: those of the book's type, then
 /// those of the elements of the Workshop of other types and of earlier versions
 QList<core::KindRef> materialKinds(const core::ProjectManager& book) {
@@ -102,8 +111,7 @@ QList<core::KindRef> materialKinds(const core::ProjectManager& book) {
     // The texts for publishers are on the card For Publishers, not in a list of the Materials
     const core::KindRef publishing = pm.publishingKind();
     const auto add = [&kinds, &publishing](const core::KindRef& kind) {
-        if (kind && kind.kind->workshopGroup == core::WorkshopGroup::Resources &&
-            !(publishing && kind.kind == publishing.kind) &&
+        if (inMaterials(kind, publishing) &&
             std::none_of(kinds.cbegin(), kinds.cend(),
                          [&kind](const core::KindRef& known) { return known.kind == kind.kind; })) {
             kinds.append(kind);
@@ -135,8 +143,7 @@ QList<const core::ProjectElement*> elementsOf(const core::ProjectManager& book,
     const core::KindRef publishing = pm.publishingKind();
     for (const core::ProjectElement& element : project->workshop.elements) {
         const core::KindRef kind = pm.kindOf(element);
-        if (kind && kind.kind->workshopGroup == core::WorkshopGroup::Resources &&
-            !(publishing && kind.kind == publishing.kind) &&
+        if (inMaterials(kind, publishing) &&
             (sources ? kind.kind->isMaterial() && !element.source.isEmpty()
                      : list.isEmpty() || kind.reference() == list)) {
             elements << &element;
@@ -910,9 +917,8 @@ void MaterialList::addVolumeColumn(const core::ProjectManager& book, const QStri
         return;
     }
     const QString part = partColumnOf(list);
-    const auto before =
-        std::find_if(columns.cbegin(), columns.cend(),
-                     [&part](const MaterialColumn& each) { return each.id == part; });
+    const auto before = std::ranges::find_if(
+        std::as_const(columns), [&part](const MaterialColumn& each) { return each.id == part; });
     //: The volume of a series a material of the cover is for, or the whole series. In Polish:
     //: Tom
     columns.insert(before - columns.cbegin(), MaterialColumn{.id = QString::fromLatin1(VOLUME),

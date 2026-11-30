@@ -185,8 +185,8 @@ void drawCenteredLine(QPainter* painter, const QString& text, const QFont& font,
         return;
     }
     const QTextLine line = layout.lineAt(0);
-    layout.draw(painter, QPointF(area.left() + (area.width() - line.naturalTextWidth()) / 2.0,
-                                 area.top() + (area.height() - line.height()) / 2.0));
+    layout.draw(painter, QPointF(area.left() + ((area.width() - line.naturalTextWidth()) / 2.0),
+                                 area.top() + ((area.height() - line.height()) / 2.0)));
 }
 
 /// Whether a format is of a character whose number the layout counts: a field, a note's number
@@ -1475,10 +1475,10 @@ std::pair<QTextBlock, QTextBlock> KalahariTextDocumentLayout::changedBlocks(int 
     const auto ofImage = [](const QTextBlock& block) {
         return holdsImageAlone(block) || isCaptionBlock(block);
     };
-    if (!firstTable && ofImage(first.previous())) {
+    if ((firstTable == nullptr) && ofImage(first.previous())) {
         first = first.previous();
     }
-    if (!lastTable && ofImage(last.next())) {
+    if ((lastTable == nullptr) && ofImage(last.next())) {
         last = last.next();
     }
     if (firstTable) {
@@ -2183,7 +2183,7 @@ qreal KalahariTextDocumentLayout::paginateBlock(const QTextBlock& block, qreal t
             // takes the top of its page (reserveTop()), as flowLineTop() places a line
             const qreal page = std::floor((placed + FLOW_EPSILON) / pitch);
             if (breakBefore[static_cast<size_t>(i)] != 0 &&
-                placed - page * pitch > areaTopOf(page) + FLOW_EPSILON) {
+                placed - (page * pitch) > areaTopOf(page) + FLOW_EPSILON) {
                 placed = flowLineTop(nextPageTop(placed), boxHeight, needed);
             }
             if (ownNotes != nullptr) {

@@ -72,7 +72,7 @@ TEST_CASE("Python keeps its compiled modules in the cache of the user", "[python
     CHECK(folder.filename() == "python");
     CHECK(folder.parent_path().filename() == "kalahari");
 
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     const py::object prefix = py::module_::import("sys").attr("pycache_prefix");
     REQUIRE_FALSE(prefix.is_none());
     CHECK(pathOfText(prefix.cast<std::string>()) == folder);

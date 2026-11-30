@@ -55,7 +55,7 @@ QString socketName(SocketKind kind) {
         //: In Polish: przedmioty
         return QCoreApplication::translate("kalahari::mindmap::MindMapView", "items");
     }
-    return QString();
+    return {};
 }
 
 /// The elements of the book among the links dragged from the Navigator
@@ -78,12 +78,12 @@ QStringList elementsOf(const core::ProjectManager* book, const QMimeData* data) 
 // The keys
 // =============================================================================
 
-bool MindMapView::ownKey(const QKeyEvent& key) const {
+bool MindMapView::ownKey(const QKeyEvent& key) {
     const Qt::KeyboardModifiers modifiers = key.modifiers() & ~Qt::KeypadModifier;
     const int code = key.key();
     const bool plain = modifiers == Qt::NoModifier;
     const bool shift = modifiers == Qt::ShiftModifier;
-    const bool control = modifiers & Qt::ControlModifier;
+    const bool control = modifiers & Qt::ControlModifier != 0;
     const bool alt = modifiers == Qt::AltModifier;
     const bool enter = code == Qt::Key_Return || code == Qt::Key_Enter;
     const bool arrow = code == Qt::Key_Left || code == Qt::Key_Right || code == Qt::Key_Up ||
@@ -140,11 +140,11 @@ void MindMapView::keyPressEvent(QKeyEvent* event) {
             m_document.select(next);
         }
     };
-    if (modifiers & Qt::ControlModifier) {
+    if (modifiers & Qt::ControlModifier != 0) {
         const double step = NodeMetrics::GRID;
         switch (code) {
         case Qt::Key_Z:
-            tellUndone(modifiers & Qt::ShiftModifier);
+            tellUndone(modifiers & Qt::ShiftModifier != 0);
             break;
         case Qt::Key_Y:
             tellUndone(true);
@@ -299,9 +299,9 @@ void MindMapView::mousePressEvent(QMouseEvent* event) {
         QWidget::mousePressEvent(event);
         return;
     }
-    const bool adding = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
+    const bool adding = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier) != 0;
     m_drag = Drag::Pending;
-    if (std::optional<SocketBox> socket = m_scene->socketAt(point, reach(SOCKET_REACH))) {
+    if (const std::optional<SocketBox> socket = m_scene->socketAt(point, reach(SOCKET_REACH))) {
         m_linkStart = socket;
         m_pending = Drag::Link;
         return;
@@ -364,7 +364,7 @@ std::optional<SocketBox> MindMapView::targetOf(const QPointF& mapPoint) const {
             continue;
         }
         const QPointF way = socket.centre - mapPoint;
-        const double distance = way.x() * way.x() + way.y() * way.y();
+        const double distance = (way.x() * way.x()) + (way.y() * way.y());
         if (distance < nearest) {
             nearest = distance;
             best = socket;
@@ -432,7 +432,7 @@ void MindMapView::mouseReleaseEvent(QMouseEvent* event) {
     if (m_drag == Drag::Pending) {
         // A click: what it was on is selected
         m_drag = Drag::None;
-        const bool adding = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
+        const bool adding = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier) != 0;
         if (m_pending == Drag::Pan) {
             clearSelection();
         } else if (m_pending == Drag::Nodes && !adding && m_document.selection().size() > 1) {
@@ -471,7 +471,7 @@ void MindMapView::finishDrag(const QPointF& mapPoint, const QPoint& globalPoint,
         break;
     case Drag::Band: {
         const QRectF band = QRectF(m_pressMap, mapPoint).normalized();
-        QStringList ids = modifiers & (Qt::ControlModifier | Qt::ShiftModifier)
+        QStringList ids = (modifiers & (Qt::ControlModifier | Qt::ShiftModifier) != 0)
                               ? m_document.selection()
                               : QStringList();
         if (m_scene) {

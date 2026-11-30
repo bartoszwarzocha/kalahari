@@ -373,8 +373,8 @@ protected:
             case Qt::Key_Down:
                 // A sheet as wide as the preview scrolls
                 if (scrolls()) {
-                    m_bar->setValue(m_bar->value() + (event->key() == Qt::Key_Down ? 1 : -1) *
-                                                         m_bar->singleStep());
+                    m_bar->setValue(m_bar->value() + ((event->key() == Qt::Key_Down ? 1 : -1) *
+                                                         m_bar->singleStep()));
                     event->accept();
                     return;
                 }
@@ -391,7 +391,7 @@ protected:
             return;
         }
         m_bar->setValue(m_bar->value() -
-                        event->angleDelta().y() * m_bar->singleStep() / WHEEL_STEP);
+                        (event->angleDelta().y() * m_bar->singleStep() / WHEEL_STEP));
         event->accept();
     }
 
@@ -435,9 +435,9 @@ private:
         const bool width = m_zoom == PrintBookDialog::Zoom::Width;
         int range = 0;
         if (width && hasSheet()) {
-            const double room = std::max(0, this->width() - 2 * PREVIEW_MARGIN);
+            const double room = std::max(0, this->width() - (2 * PREVIEW_MARGIN));
             const double high = room * m_sheet.paper.height() / m_sheet.paper.width();
-            range = std::max(0, static_cast<int>(std::ceil(high)) + 2 * PREVIEW_MARGIN -
+            range = std::max(0, static_cast<int>(std::ceil(high)) + (2 * PREVIEW_MARGIN) -
                                     height());
         }
         m_bar->setRange(0, range);
@@ -522,6 +522,8 @@ PrintBookDialog::PrintBookDialog(const Book& book, const QList<Printer>& printer
     , m_pageMaker(std::move(pageMaker))
     , m_printing(std::move(printing))
     , m_turnQuestion(std::move(turnQuestion))
+    , m_layoutTimer(new QTimer(this))
+    , m_sectionsColumn(new QWidget(this))
 {
     const auto& settings = core::SettingsManager::getInstance();
     //: The title of the window of File > Print. In Polish: Drukuj
@@ -536,7 +538,6 @@ PrintBookDialog::PrintBookDialog(const Book& book, const QList<Printer>& printer
     auto* body = new QHBoxLayout();
     body->setContentsMargins(0, 0, 0, 0);
     body->addWidget(newPreview(), 1);
-    m_sectionsColumn = new QWidget(this);
     auto* column = new QVBoxLayout(m_sectionsColumn);
     column->setContentsMargins(0, 0, 0, 0);
     column->setSpacing(0);
@@ -572,7 +573,6 @@ PrintBookDialog::PrintBookDialog(const Book& book, const QList<Printer>& printer
     //: The button of the window of the print. In Polish: Drukuj
     setAcceptText(tr("Print"));
 
-    m_layoutTimer = new QTimer(this);
     m_layoutTimer->setSingleShot(true);
     m_layoutTimer->setInterval(0);
     connect(m_layoutTimer, &QTimer::timeout, this, &PrintBookDialog::layOutNow);
@@ -955,7 +955,7 @@ void PrintBookDialog::addBookPageSection()
                 break;
         }
         marginsLayout->addWidget(label, place / 2, (place % 2) * 2);
-        marginsLayout->addWidget(field, place / 2, (place % 2) * 2 + 1);
+        marginsLayout->addWidget(field, place / 2, ((place % 2) * 2) + 1);
         m_marginBoxes.append(field);
         const std::string key = marginKeys().at(m_marginBoxes.size() - 1);
         connect(field, &QDoubleSpinBox::valueChanged, this, [field, key]() {
@@ -1399,7 +1399,7 @@ void PrintBookDialog::showSummaries()
         length("editor.margins.pageTop"), length("editor.margins.pageBottom"),
         length(mirrored ? "editor.margins.pageInner" : "editor.margins.pageLeft"),
         length(mirrored ? "editor.margins.pageOuter" : "editor.margins.pageRight")};
-    const bool same = std::all_of(margins.cbegin(), margins.cend(), [&margins](const QString& each) {
+    const bool same = std::ranges::all_of(margins, [&margins](const QString& each) {
         return each == margins.constFirst();
     });
     //: The summary of the page of the book: its margins; %1: one length, or the top, the
@@ -1582,16 +1582,16 @@ void PrintBookDialog::showSpreadNote(const editor::SheetSide& shown, editor::She
     const std::vector<editor::PageSpread> none;
     const std::vector<editor::PageSpread>& spreads = pages != nullptr ? pages->spreads() : none;
     const auto has = [&shown](int page) {
-        return std::find(shown.cbegin(), shown.cend(), page) != shown.cend();
+        return std::ranges::find(shown, page) != shown.cend();
     };
     // The spread with a page on the side shown
     const auto onSide =
-        std::find_if(spreads.cbegin(), spreads.cend(), [&has](const editor::PageSpread& spread) {
+        std::ranges::find_if(spreads, [&has](const editor::PageSpread& spread) {
             return has(spread.page) || has(spread.page + 1);
         });
     const bool chosen =
-        std::any_of(spreads.cbegin(), spreads.cend(), [this](const editor::PageSpread& spread) {
-            return std::find(m_chosenPages.cbegin(), m_chosenPages.cend(), spread.page) !=
+        std::ranges::any_of(spreads, [this](const editor::PageSpread& spread) {
+            return std::ranges::find(m_chosenPages, spread.page) !=
                    m_chosenPages.cend();
         });
     m_spreadButton->setVisible(chosen);
@@ -1630,7 +1630,7 @@ void PrintBookDialog::showSpread()
     const auto sideOf = [this](int page) {
         for (size_t side = 0; side < m_sides.size(); ++side) {
             const editor::SheetSide& each = m_sides[side];
-            if (std::find(each.cbegin(), each.cend(), page) != each.cend()) {
+            if (std::ranges::find(each, page) != each.cend()) {
                 return static_cast<int>(side);
             }
         }
@@ -1646,18 +1646,18 @@ void PrintBookDialog::showSpread()
     if (sides.empty()) {
         return;
     }
-    std::sort(sides.begin(), sides.end());
+    std::ranges::sort(sides);
     // The spread in front first, unless the side shown has it: then the next one
     const int shownCurrent = sideOf(m_laidOut.current);
-    const bool currentIsSpread = std::any_of(
-        sides.cbegin(), sides.cend(),
+    const bool currentIsSpread = std::ranges::any_of(
+        sides,
         [this](const std::pair<int, int>& each) { return each.second == m_laidOut.current; });
     if (currentIsSpread && shownCurrent >= 0 && shownCurrent != m_shownSide) {
         showSide(shownCurrent);
         return;
     }
     const auto next =
-        std::find_if(sides.cbegin(), sides.cend(),
+        std::ranges::find_if(sides,
                      [this](const std::pair<int, int>& each) { return each.first > m_shownSide; });
     showSide(next != sides.cend() ? next->first : sides.front().first);
 }
@@ -2015,7 +2015,7 @@ void PrintBookDialog::showPages()
     // The first time: the sheet of the spread in front, else the first one
     if (m_shownSide < 0 && m_laidOut.pages != nullptr) {
         const std::vector<editor::PageSpread>& spreads = m_laidOut.pages->spreads();
-        if (std::any_of(spreads.cbegin(), spreads.cend(),
+        if (std::ranges::any_of(spreads,
                         [this](const editor::PageSpread& spread) {
                             return spread.page == m_laidOut.current;
                         })) {

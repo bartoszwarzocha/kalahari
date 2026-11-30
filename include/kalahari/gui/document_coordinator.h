@@ -137,7 +137,7 @@ public:
     /// @brief A button of a notice (showNotice())
     struct NoticeAction {
         QString text;                  ///< With a mnemonic; empty: no button
-        QString toolTip;
+        QString toolTip;               ///< Its tooltip
         std::function<void()> action;  ///< What it does; the notice goes before it
     };
 

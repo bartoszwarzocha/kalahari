@@ -118,7 +118,7 @@ bool BookEditor::goToTemplatePointFragment(const QString& id, int index)
     clearSelection();
     setCursorPosition(end);
     m_selectionAnchor = start;
-    setSelection({start, end});
+    setSelection({.start=start, .end=end});
     ensureCursorVisible();
     return true;
 }
@@ -162,10 +162,10 @@ void BookEditor::syncTemplatePointMarks()
         const auto fragments = editor::templatePointFragments(*m_textBuffer);
         for (qsizetype place = 0; place < look.order.size(); ++place) {
             for (const PointFragment& fragment : fragments.value(look.order.at(place))) {
-                pieces.push_back({fragment, place});
+                pieces.push_back({.fragment=fragment, .place=place});
             }
         }
-        std::stable_sort(pieces.begin(), pieces.end(), [](const Piece& a, const Piece& b) {
+        std::ranges::stable_sort(pieces, [](const Piece& a, const Piece& b) {
             return a.fragment.start != b.fragment.start ? a.fragment.start < b.fragment.start
                                                         : a.place < b.place;
         });
@@ -174,7 +174,7 @@ void BookEditor::syncTemplatePointMarks()
         std::vector<int> laneEnds;  // where the fragment of each lane of the bars ends
         for (const Piece& piece : pieces) {
             // The first lane free at its start: fragments side by side get bars side by side
-            auto lane = std::find_if(laneEnds.begin(), laneEnds.end(),
+            auto lane = std::ranges::find_if(laneEnds,
                                      [&piece](int end) { return end <= piece.fragment.start; });
             if (lane == laneEnds.end()) {
                 lane = laneEnds.insert(laneEnds.end(), piece.fragment.end);

@@ -6,6 +6,7 @@
 /// @brief The writer's own fields of a book and of its series: the model, the texts, the
 ///        deletion with Undo, the Properties panel and quick insert
 
+#include <algorithm>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
@@ -345,7 +346,7 @@ TEST_CASE("Own fields: the note of the fields of the series in the Properties pa
     core::NewBook request;
     request.title = QStringLiteral("Dunes");
     REQUIRE_FALSE(pm.addBook(request).isEmpty());
-    gui::BookFieldsBox box(pm);
+    const gui::BookFieldsBox box(pm);
     REQUIRE(own_fields::add(pm, seriesField(QStringLiteral("City"), QStringLiteral("Tau"))));
     REQUIRE(own_fields::add(pm, seriesField(QStringLiteral("Publisher"), QString())));
     CHECK_FALSE(box.seriesNote()->isHidden());
@@ -373,7 +374,7 @@ TEST_CASE("Own fields: quick insert offers them after #, as fields", "[gui][fiel
 
     // After # by default, in a text of the book only
     const auto hasFields = [](const QList<editor::QuickInsertItem>& list) {
-        return std::any_of(list.cbegin(), list.cend(), [](const editor::QuickInsertItem& item) {
+        return std::ranges::any_of(list, [](const editor::QuickInsertItem& item) {
             return item.source == editor::QuickInsertSource::Field;
         });
     };

@@ -205,12 +205,12 @@ QString englishCount(int count, const char* one, const char* many) {
 
 /// The index of month @p month of year @p year among all months, and back
 int monthIndex(int year, int month) {
-    return year * MONTHS + (month - 1);
+    return (year * MONTHS) + (month - 1);
 }
 
 CalendarDay monthOfIndex(int index) {
     const int year = index >= 0 ? index / MONTHS : (index - (MONTHS - 1)) / MONTHS;
-    return CalendarDay{year, index - year * MONTHS + 1, 1};
+    return CalendarDay{.year=year, .month=index - (year * MONTHS) + 1, .day=1};
 }
 
 /// The Julian day of the last day of the month of @p day
@@ -241,7 +241,7 @@ QString monthsText(const CalendarDay& from, const CalendarDay& to, TimeLanguage 
     constexpr int HALF = 6;
     constexpr int WINTER = 12;
     if (count == SEASON && from.month % SEASON == 0) {
-        const int season = from.month == WINTER ? 3 : from.month / SEASON - 1;
+        const int season = from.month == WINTER ? 3 : (from.month / SEASON) - 1;
         return QStringLiteral("%1 %2").arg(seasonName(season, language),
                                            StoryTime::yearText(to.year, language));
     }
@@ -369,7 +369,7 @@ std::optional<StoryTime> StoryTime::monthsInRow(int year, int month, int count) 
     if (month < 1 || month > MONTHS || count < 1) {
         return std::nullopt;
     }
-    const std::optional<qint64> first = CalendarDay{year, month, 1}.julianDay();
+    const std::optional<qint64> first = CalendarDay{.year=year, .month=month, .day=1}.julianDay();
     const std::optional<qint64> last =
         lastDayOfMonth(monthOfIndex(monthIndex(year, month) + count - 1));
     if (!first || !last) {

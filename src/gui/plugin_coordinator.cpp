@@ -645,7 +645,7 @@ void installPluginHost() {
     // them; in the bar after its title, which says what it is about. Without a book window,
     // in a message window
     host.setMessageSink([](const std::string& title, const std::string& text) {
-        Notification notification{qt(title), qt(text)};
+        Notification notification{.title=qt(title), .text=qt(text)};
         notification.titleInBar = true;
         if (!NotificationCoordinator::notifyFront(notification)) {
             dialogs::MessageDialog::information(MainWindow::frontWindow(), qt(title), qt(text));

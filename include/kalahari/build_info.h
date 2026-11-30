@@ -9,7 +9,8 @@
 /// another than at the build before. The About dialog shows it and copies it, to tell which
 /// program a test or a report of a fault is about.
 
-#pragma once
+#ifndef KALAHARI_BUILD_INFO_H
+#define KALAHARI_BUILD_INFO_H
 
 namespace kalahari::build {
 
@@ -29,3 +30,5 @@ namespace kalahari::build {
 [[nodiscard]] const char* configuration();
 
 }  // namespace kalahari::build
+
+#endif  // KALAHARI_BUILD_INFO_H

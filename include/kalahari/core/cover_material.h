@@ -80,11 +80,11 @@ struct CoverMaterial {
 
     /// @name Places on the jacket (CoverParts::jacket), which always has flaps
     /// @{
-    static constexpr const char* JACKET_FRONT = "jacketFront";
-    static constexpr const char* JACKET_SPINE = "jacketSpine";
-    static constexpr const char* JACKET_BACK = "jacketBack";
-    static constexpr const char* JACKET_FRONT_FLAP = "jacketFrontFlap";
-    static constexpr const char* JACKET_BACK_FLAP = "jacketBackFlap";
+    static constexpr const char* JACKET_FRONT = "jacketFront";          ///< Its front
+    static constexpr const char* JACKET_SPINE = "jacketSpine";          ///< Its spine
+    static constexpr const char* JACKET_BACK = "jacketBack";            ///< Its back
+    static constexpr const char* JACKET_FRONT_FLAP = "jacketFrontFlap"; ///< Its front flap
+    static constexpr const char* JACKET_BACK_FLAP = "jacketBackFlap";   ///< Its back flap
     static constexpr const char* JACKET_WHOLE = "jacketWhole";  ///< The whole jacket: a design
     /// @}
 
@@ -210,17 +210,19 @@ struct Endpaper {
 
     /// @name The patterns of the program
     /// @{
-    static constexpr const char* DOTS = "dots";
-    static constexpr const char* STRIPES = "stripes";
-    static constexpr const char* GRID = "grid";
-    static constexpr const char* DIAGONAL = "diagonal";
-    static constexpr const char* CHECKER = "checker";
-    static constexpr const char* WAVES = "waves";
+    static constexpr const char* DOTS = "dots";          ///< Dots
+    static constexpr const char* STRIPES = "stripes";    ///< Stripes
+    static constexpr const char* GRID = "grid";          ///< A grid of lines
+    static constexpr const char* DIAGONAL = "diagonal";  ///< Diagonal lines
+    static constexpr const char* CHECKER = "checker";    ///< A checkerboard
+    static constexpr const char* WAVES = "waves";        ///< Waves
     /// @}
 
     /// @brief The size of a repeated picture at first, in percent of the width of a page
     static constexpr int DEFAULT_SCALE = 25;
+    /// @brief The smallest size of a repeated picture, in percent of the width of a page
     static constexpr int MIN_SCALE = 5;
+    /// @brief The largest size of a repeated picture, in percent of the width of a page
     static constexpr int MAX_SCALE = 100;
 
     QString fill;            ///< PICTURE...; empty: none
@@ -243,7 +245,10 @@ struct Endpaper {
     /// not know
     [[nodiscard]] QString shownPattern() const;
 
+    /// @brief The endpaper as its field of the .klh file keeps it
     [[nodiscard]] QJsonObject toJson() const;
+    /// @brief The endpaper of field @p field of the .klh file (its path in the messages); what
+    /// is wrong in it is added to @p problems
     static Endpaper fromJson(const QJsonObject& json, const QString& field,
                              QStringList& problems);
 
@@ -272,7 +277,10 @@ struct CoverParts {
     /// @brief How the back endpaper is filled: as the front one when it says so
     [[nodiscard]] const Endpaper& backShown() const { return back.sameAsFront ? front : back; }
 
+    /// @brief The parts as the field "coverParts" of the .klh file keeps them
     [[nodiscard]] QJsonObject toJson() const;
+    /// @brief The parts of field @p field of the .klh file (its path in the messages); what is
+    /// wrong in it is added to @p problems
     static CoverParts fromJson(const QJsonObject& json, const QString& field,
                                QStringList& problems);
 

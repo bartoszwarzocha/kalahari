@@ -6,6 +6,7 @@
 /// @brief The Footnotes panel: its cards, kinds, search, scope, keys and menu, and what it
 ///        lists and does in the texts of a book
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
 #include "kalahari_tests/gui/document_window.h"
@@ -122,12 +123,11 @@ QStringList textsOf(const QMenu& menu) {
 /// The texts of a book with footnotes and endnotes, saved
 struct NotedBook {
     OpenNovel book{QStringLiteral("Notes")};
-    QString storm;
+    QString storm{book.chapterId};
     QString calm;
     QString after;
 
     NotedBook() {
-        storm = book.chapterId;
         calm = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Main),
                                   QStringLiteral("The Calm"), core::BookPlace::Main);
         after = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Main),
@@ -186,7 +186,7 @@ struct Notes {
     /// counts as unreachable)
     [[nodiscard]] FootnoteEntry entry(const QString& id) const {
         const std::vector<FootnoteEntry> entries = coordinator.entries();
-        const auto it = std::find_if(entries.cbegin(), entries.cend(),
+        const auto it = std::ranges::find_if(entries,
                                      [&id](const FootnoteEntry& each) { return each.id == id; });
         if (it == entries.cend()) {
             FAIL("no note " << id.toStdString());
@@ -440,7 +440,7 @@ TEST_CASE("Footnotes panel: the cards follow the settings and the theme",
 
 TEST_CASE("Footnotes panel: the notes of the text in front and of the whole book",
           "[gui][footnotes][panel][book]") {
-    NotedBook noted;
+    const NotedBook noted;
     Window window;
     Notes notes(window);
     CHECK(notes.coordinator.entries().empty());
@@ -469,10 +469,10 @@ TEST_CASE("Footnotes panel: the notes of the text in front and of the whole book
     CHECK(still.textOrder < hot.textOrder);
 
     // A closed text numbered as its editor numbers it once open
-    editor::BookEditor& calm = open(window, noted.calm);
+    editor::BookEditor const& calm = open(window, noted.calm);
     CHECK(still.number == calm.noteNumber(QStringLiteral("c1")));
     CHECK(calmEnd.number == calm.noteNumber(QStringLiteral("ce")));
-    editor::BookEditor& after = open(window, noted.after);
+    editor::BookEditor const& after = open(window, noted.after);
     CHECK(hot.number == after.noteNumber(QStringLiteral("a1")));
 
     // A text changed: the list follows it

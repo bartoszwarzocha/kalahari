@@ -94,9 +94,9 @@ public:
 
     /// @brief A button of a notice: its text with a mnemonic, its tooltip and what it does
     struct NoticeButton {
-        QString text;
-        QString toolTip;
-        std::function<void()> action;
+        QString text;                  ///< With a mnemonic
+        QString toolTip;               ///< Its tooltip
+        std::function<void()> action;  ///< What it does
     };
 
     /// @brief Says something under the text of a tab, with two buttons; without a tab under

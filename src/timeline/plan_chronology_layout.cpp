@@ -36,7 +36,7 @@ QString capitalized(QString text) {
 /// Julian day of the day before the first day of the month after @p day's
 qint64 lastDayOfMonth(const CalendarDay& day) {
     const CalendarDay next =
-        day.month == MONTHS ? CalendarDay{day.year + 1, 1, 1} : CalendarDay{day.year, day.month + 1, 1};
+        day.month == MONTHS ? CalendarDay{.year=day.year + 1, .month=1, .day=1} : CalendarDay{.year=day.year, .month=day.month + 1, .day=1};
     return next.julianDay().value_or(day.julianDay().value_or(0)) - 1;
 }
 
@@ -84,7 +84,7 @@ QList<PlanPeriod> PlanPeriod::fromJson(const QJsonArray& json) {
         const std::optional<StoryTime> time =
             StoryTime::fromJson(object.value(QStringLiteral("time")).toObject());
         if (!name.isEmpty() && time) {
-            periods.append(PlanPeriod{name, *time});
+            periods.append(PlanPeriod{.name=name, .time=*time});
         }
     }
     return periods;
@@ -137,7 +137,7 @@ std::pair<qint64, qint64> ChronologyLayout::daysOf(const StoryTime& time) {
                 time.isSpan() ? time.last : lastDayOfMonth(CalendarDay::of(time.first))};
     case StoryTime::Precision::Year: {
         const CalendarDay day = CalendarDay::of(time.first);
-        return {time.first, lastDayOfMonth(CalendarDay{day.year, MONTHS, 1})};
+        return {time.first, lastDayOfMonth(CalendarDay{.year=day.year, .month=MONTHS, .day=1})};
     }
     case StoryTime::Precision::Day:
         break;
@@ -233,8 +233,7 @@ void ChronologyLayout::layOutLanes(const ChronologyOptions& options) {
         return (options.lanes == TimelineView::Lanes::Places ? item.place : item.pov).simplified();
     };
     bool none = false;
-    for (int i = 0; i < m_items.size(); ++i) {
-        const ChronologyItem& item = m_items.at(i);
+    for (const auto & item : m_items) {
         if (!item.time) {
             continue;
         }
@@ -246,7 +245,7 @@ void ChronologyLayout::layOutLanes(const ChronologyOptions& options) {
         if (std::ranges::none_of(m_lanes,
                                  [&key](const ChronologyLane& lane) { return lane.key == key; })) {
             m_lanes.append(ChronologyLane{
-                key, options.lanes == TimelineView::Lanes::One ? QString() : nameOf(item)});
+                .key=key, .name=options.lanes == TimelineView::Lanes::One ? QString() : nameOf(item)});
         }
     }
     // The cards without a point of view (a place) in the last band

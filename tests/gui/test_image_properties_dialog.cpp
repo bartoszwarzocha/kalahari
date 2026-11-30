@@ -385,7 +385,7 @@ TEST_CASE("Image Properties window: how the text flows around the image",
     ImagePropertiesData given = dataOf(pictures.add(QStringLiteral("bridge.png"), {800, 400}));
     given.canWrap = true;
     const auto choiceOf = [](ImagePropertiesDialog& dialog, ImageWrap wrap) {
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::WrapPage);
+        QWidget const& page = *dialog.pages()->widget(ImagePropertiesDialog::WrapPage);
         return page.findChild<QRadioButton*>(
             QStringLiteral("imageWrap%1").arg(static_cast<int>(wrap)));
     };
@@ -401,7 +401,7 @@ TEST_CASE("Image Properties window: how the text flows around the image",
         dialog.show();
         dialog.showPage(ImagePropertiesDialog::WrapPage);
         settle();
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::WrapPage);
+        QWidget const& page = *dialog.pages()->widget(ImagePropertiesDialog::WrapPage);
         CHECK(page.findChildren<QRadioButton*>().size() == 4);
         for (const ImageWrap wrap : {ImageWrap::Inline, ImageWrap::SquareLeft,
                                      ImageWrap::SquareRight, ImageWrap::TopBottom}) {
@@ -454,7 +454,7 @@ TEST_CASE("Image Properties window: the space around the image, its own or of th
         dialog.show();
         dialog.showPage(ImagePropertiesDialog::SpacePage);
         settle();
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SpacePage);
+        QWidget const& page = *dialog.pages()->widget(ImagePropertiesDialog::SpacePage);
         // The room of a new image; beside only with the text beside the image
         for (int side = 0; side < 3; ++side) {
             REQUIRE(fieldOfSide(dialog, side) != nullptr);

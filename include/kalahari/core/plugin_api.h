@@ -10,7 +10,8 @@
 /// the program's own interpreter, and as the extension module of src/bindings, which Python
 /// scripts import.
 
-#pragma once
+#ifndef KALAHARI_CORE_PLUGIN_API_H
+#define KALAHARI_CORE_PLUGIN_API_H
 
 #include "kalahari/core/plugin_settings.h"
 
@@ -95,3 +96,5 @@ void definePluginApi(PyObject* module);
 inline constexpr const char* PLUGIN_API_VERSION = "1.0.0";
 
 }  // namespace kalahari::core
+
+#endif  // KALAHARI_CORE_PLUGIN_API_H

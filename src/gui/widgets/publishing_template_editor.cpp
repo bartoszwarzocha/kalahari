@@ -77,7 +77,7 @@ QString newPointId(const QStringList& taken) {
 QString freeName(const QString& base, const QList<PublishingTemplate>& own,
                  const QString& except) {
     auto taken = [&own, &except](const QString& name) {
-        return std::any_of(own.cbegin(), own.cend(), [&name, &except](const PublishingTemplate& t) {
+        return std::ranges::any_of(own, [&name, &except](const PublishingTemplate& t) {
             return t.id != except && shown(t.name) == name;
         });
     };
@@ -100,7 +100,7 @@ QTableWidget* tableOf(const QStringList& columns, QWidget* parent) {
                            QAbstractItemView::AnyKeyPressed);
     table->setTabKeyNavigation(false);
     table->setMinimumHeight(table->horizontalHeader()->sizeHint().height() +
-                            TABLE_ROWS * table->verticalHeader()->defaultSectionSize());
+                            (TABLE_ROWS * table->verticalHeader()->defaultSectionSize()));
     return table;
 }
 
@@ -128,6 +128,13 @@ PublishingTemplateEditor::PublishingTemplateEditor(QWidget* parent)
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
 
+    addFields(layout);
+    addPoints(layout);
+    addPattern(layout);
+    addActions(layout);
+}
+
+void PublishingTemplateEditor::addFields(QVBoxLayout* layout) {
     m_note = new QLabel(this);
     m_note->setObjectName(QStringLiteral("publishingTemplateNote"));
     m_note->setWordWrap(true);
@@ -152,7 +159,9 @@ PublishingTemplateEditor::PublishingTemplateEditor(QWidget* parent)
     targetLabel->setBuddy(m_targetSpin);
     fields->addRow(targetLabel, target);
     layout->addLayout(fields);
+}
 
+void PublishingTemplateEditor::addPoints(QVBoxLayout* layout) {
     // The points of a synopsis, with their buttons
     m_pointsArea = new QWidget(this);
     auto* points = new QVBoxLayout(m_pointsArea);
@@ -188,7 +197,9 @@ PublishingTemplateEditor::PublishingTemplateEditor(QWidget* parent)
     connect(m_downButton, &QToolButton::clicked, this, [this]() { movePoint(1); });
     connect(m_pointsTable, &QTableWidget::currentCellChanged, this,
             &PublishingTemplateEditor::updatePointButtons);
+}
 
+void PublishingTemplateEditor::addPattern(QVBoxLayout* layout) {
     // The pattern of a sentence, with its fields
     m_patternArea = new QWidget(this);
     auto* pattern = new QFormLayout(m_patternArea);
@@ -207,7 +218,9 @@ PublishingTemplateEditor::PublishingTemplateEditor(QWidget* parent)
     pattern->addRow(tr("Fiel&ds:"), m_fieldsTable);
     layout->addWidget(m_patternArea);
     connect(m_patternEdit, &QLineEdit::textEdited, this, &PublishingTemplateEditor::updateFields);
+}
 
+void PublishingTemplateEditor::addActions(QVBoxLayout* layout) {
     auto* actions = new QHBoxLayout();
     actions->addStretch(1);
     //: Keeps the changes of a template. In Polish: Zachowaj (Ctrl+Enter)
@@ -292,7 +305,7 @@ PublishingTemplate PublishingTemplateEditor::edited() const {
             }
             ids << id;
             templ.points.append(
-                {id, ownText(name), ownText(cellText(*m_pointsTable, row, POINT_HINT_COLUMN))});
+                {.id=id, .name=ownText(name), .hint=ownText(cellText(*m_pointsTable, row, POINT_HINT_COLUMN))});
         }
     }
     if (m_patternArea->isVisibleTo(this)) {
@@ -301,8 +314,8 @@ PublishingTemplate PublishingTemplateEditor::edited() const {
         for (int row = 0; row < m_fieldsTable->rowCount(); ++row) {
             const QString id = cellText(*m_fieldsTable, row, FIELD_ID_COLUMN);
             const QString name = cellText(*m_fieldsTable, row, FIELD_NAME_COLUMN);
-            templ.fields.append({id, ownText(name.trimmed().isEmpty() ? id : name),
-                                 ownText(cellText(*m_fieldsTable, row, FIELD_HINT_COLUMN))});
+            templ.fields.append({.id=id, .name=ownText(name.trimmed().isEmpty() ? id : name),
+                                 .hint=ownText(cellText(*m_fieldsTable, row, FIELD_HINT_COLUMN))});
         }
     }
     return templ;
@@ -312,7 +325,7 @@ PublishingTemplate PublishingTemplateEditor::keptTemplate(
     const QList<PublishingTemplate>& own) const {
     PublishingTemplate templ = edited();
     const bool known = templ.isOwn() &&
-                       std::any_of(own.cbegin(), own.cend(), [&templ](const PublishingTemplate& t) {
+                       std::ranges::any_of(own, [&templ](const PublishingTemplate& t) {
                            return t.id == templ.id;
                        });
     if (!known) {
@@ -341,7 +354,7 @@ PublishingTemplate PublishingTemplateEditor::newTemplate(const QString& part,
     templ.targetWords = PublishingTexts::defaultTargetOf(part, true);
     if (PublishingTexts::hasPoints(part)) {
         //: The name of a new point of a template. In Polish: Punkt %1
-        templ.points.append({QStringLiteral("p1"), ownText(tr("Point %1").arg(1)), {}});
+        templ.points.append({.id=QStringLiteral("p1"), .name=ownText(tr("Point %1").arg(1)), .hint={}});
     }
     return templ;
 }

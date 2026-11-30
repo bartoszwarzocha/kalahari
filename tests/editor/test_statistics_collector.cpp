@@ -581,11 +581,11 @@ TEST_CASE("StatisticsCollector: a large change at once is not writing", "[editor
                      [&skipped](int words) { skipped.append(words); });
 
     // Typed over a selection of more words than the limit: they are not deleted
-    editor.setSelection({{0, 0}, {0, 5}});
+    editor.setSelection({.start={.paragraph=0, .offset=0}, .end={.paragraph=0, .offset=5}});
     editor.typeText(QStringLiteral("One two three four five six seven"));
     waitForCount();
     REQUIRE(collector.wordCount() == 7);
-    editor.setSelection({{0, 0}, {0, int(editor.plainText().length())}});
+    editor.setSelection({.start={.paragraph=0, .offset=0}, .end={.paragraph=0, .offset=static_cast<int>(editor.plainText().length())}});
     editor.typeText(QStringLiteral("x"));
     waitForCount();
     CHECK(collector.wordCount() == 1);
@@ -612,7 +612,7 @@ TEST_CASE("StatisticsCollector: only the writer's own writing is words written o
     StatisticsCollector collector;
     collector.setBookEditor(&editor);
     collector.startSession();
-    editor.setCursorPosition({0, 7});
+    editor.setCursorPosition({.paragraph=0, .offset=7});
 
     // Typed
     editor.typeText(QStringLiteral(" three"));
@@ -650,8 +650,8 @@ TEST_CASE("StatisticsCollector: only the writer's own writing is words written o
 
     // Cut, and its Undo: deleted, and written back
     const QString text = editor.plainText();
-    const int six = int(text.indexOf(QStringLiteral(" six")));
-    editor.setSelection({{0, six}, {0, six + 4}});
+    const int six = static_cast<int>(text.indexOf(QStringLiteral(" six")));
+    editor.setSelection({.start={.paragraph=0, .offset=six}, .end={.paragraph=0, .offset=six + 4}});
     editor.cut();
     CHECK(collector.wordCount() == 7);
     CHECK(collector.wordsDeletedThisSession() == 2);
@@ -663,7 +663,7 @@ TEST_CASE("StatisticsCollector: only the writer's own writing is words written o
     {
         const BookEditor::HandWriting hand(editor);
         CHECK(editor.isWriting());
-        editor.setCursorPosition({0, int(editor.plainText().length())});
+        editor.setCursorPosition({.paragraph=0, .offset=static_cast<int>(editor.plainText().length())});
         editor.insertText(QStringLiteral(" nine"));
     }
     CHECK_FALSE(editor.isWriting());

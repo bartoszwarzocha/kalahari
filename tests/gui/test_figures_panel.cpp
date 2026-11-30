@@ -6,6 +6,7 @@
 /// @brief The panel Images and Tables: its cards, kinds, search, scope, keys and menu, and what
 ///        it lists and does in the texts of a book
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
 #include "kalahari_tests/gui/document_window.h"
@@ -153,11 +154,10 @@ void addPicture(const QString& folder, const QString& source) {
 /// first, a numbered figure in the next one
 struct FiguredBook {
     OpenNovel book{QStringLiteral("Figures")};
-    QString storm;
+    QString storm{book.chapterId};
     QString calm;
 
     FiguredBook() {
-        storm = book.chapterId;
         calm = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Main),
                                   QStringLiteral("The Calm"), core::BookPlace::Main);
         REQUIRE_FALSE(calm.isEmpty());
@@ -210,7 +210,7 @@ struct Figures {
     /// counts as unreachable)
     [[nodiscard]] FigureEntry entry(const QString& key) const {
         const std::vector<FigureEntry> entries = coordinator.entries();
-        const auto it = std::find_if(entries.cbegin(), entries.cend(),
+        const auto it = std::ranges::find_if(entries,
                                      [&key](const FigureEntry& each) { return each.key() == key; });
         if (it == entries.cend()) {
             FAIL("no figure " << key.toStdString());
@@ -474,13 +474,13 @@ TEST_CASE("Images and Tables panel: the cards follow the settings and the theme"
 
 TEST_CASE("Images and Tables panel: the figures of the text in front and of the whole book",
           "[gui][figures][panel][book]") {
-    FiguredBook figured;
+    const FiguredBook figured;
     Window window;
     Figures figures(window);
     CHECK(figures.coordinator.entries().empty());
 
     // The text in front, its captions numbered as its editor numbers them
-    editor::BookEditor& storm = open(window, figured.storm);
+    editor::BookEditor const& storm = open(window, figured.storm);
     figures.coordinator.refresh();
     const QString first = figured.storm + QStringLiteral("/i1");
     const QString table = figured.storm + QStringLiteral("/t1");
@@ -503,7 +503,7 @@ TEST_CASE("Images and Tables panel: the figures of the text in front and of the 
     CHECK(closed.textTitle == QStringLiteral("The Calm"));
     CHECK(closed.figure.caption == QStringLiteral("The dunes"));
     CHECK(closed.figure.title != bridge.figure.title);
-    editor::BookEditor& calm = open(window, figured.calm);
+    editor::BookEditor const& calm = open(window, figured.calm);
     figures.coordinator.refresh();
     // At once, before its editor is given the numbers of the book
     CHECK(figures.entry(dunes).figure == closed.figure);
@@ -537,7 +537,7 @@ TEST_CASE("Images and Tables panel: going to a figure, and its properties and ca
     FiguredBook figured;
     Window window;
     Figures figures(window);
-    editor::BookEditor& storm = open(window, figured.storm);
+    editor::BookEditor const& storm = open(window, figured.storm);
     figures.panel.setScope(FigureScope::Book);
     figures.coordinator.refresh();
     const int tabs = window.tabs->count();

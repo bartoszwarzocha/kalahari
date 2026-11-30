@@ -121,9 +121,11 @@ public:
     /// @brief The id of the own field chosen; empty: none
     [[nodiscard]] QString chosenOwnField() const;
 
-    /// @brief New Field..., Change... and Delete of the tab Own
+    /// @brief New Field... of the tab Own
     void newOwnField();
+    /// @brief Change... of the tab Own: the own field chosen
     void changeOwnField();
+    /// @brief Delete of the tab Own: the own field chosen
     void deleteOwnField();
 
 private:
@@ -199,10 +201,15 @@ public:
     /// @brief The field as the window has it
     [[nodiscard]] OwnField field() const;
 
+    /// @brief The name of the field
     [[nodiscard]] QLineEdit* nameField() const { return m_name; }
+    /// @brief Its value: of the book; of a field of the series, of all the volumes
     [[nodiscard]] QLineEdit* valueField() const { return m_value; }
+    /// @brief The other value of a field of the series in this book
     [[nodiscard]] QLineEdit* volumeValueField() const { return m_volumeValue; }
+    /// @brief The field is of all the volumes of the series
     [[nodiscard]] QRadioButton* seriesChoice() const { return m_inSeries; }
+    /// @brief A field of the series has another value in this book
     [[nodiscard]] QCheckBox* ownValueChoice() const { return m_ownValue; }
 
     void accept() override;
@@ -239,7 +246,9 @@ public:
     /// @brief Its places become the text of its value; false: empty fields
     [[nodiscard]] bool asText() const;
 
+    /// @brief Its places become the text of its value
     [[nodiscard]] QRadioButton* textChoice() const { return m_asText; }
+    /// @brief Its places become empty fields
     [[nodiscard]] QRadioButton* emptyChoice() const { return m_keep; }
 
     /// @brief What the window says, to copy (Copy)

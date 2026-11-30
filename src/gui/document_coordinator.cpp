@@ -1422,7 +1422,7 @@ void DocumentCoordinator::showNotice(EditorPanel* editor, const QString& message
         clearNotice();
         return;
     }
-    showNotice(editor, message, NoticeAction{actionText, actionToolTip, std::move(action)},
+    showNotice(editor, message, NoticeAction{.text=actionText, .toolTip=actionToolTip, .action=std::move(action)},
                NoticeAction{});
 }
 

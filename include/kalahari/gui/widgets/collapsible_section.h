@@ -39,6 +39,7 @@ public:
     /// @brief The summary shown at the right while the section is closed; also the
     ///        description of the header for screen readers
     void setSummary(const QString& summary);
+    /// @brief The summary setSummary() gave
     [[nodiscard]] QString summary() const { return m_summary; }
 
     /// @brief Where the title starts: the fields of the section start there too
@@ -99,6 +100,7 @@ public:
 
     /// @brief The summary of the fields in the header while the section is closed
     void setSummary(const QString& summary);
+    /// @brief The summary setSummary() gave
     [[nodiscard]] QString summary() const;
 
     /// @brief The first field of the section that Tab reaches (of a group of radio buttons

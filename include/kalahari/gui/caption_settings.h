@@ -42,8 +42,8 @@ inline constexpr const char* IMAGE_WIDTH_KEY = "editor.images.width";
 /// @brief The room a new image keeps from the text above it, below it and beside it, in
 ///        points (Image Properties, Spacing)
 inline constexpr const char* IMAGE_SPACE_ABOVE_KEY = "editor.images.spaceAbove";
-inline constexpr const char* IMAGE_SPACE_BELOW_KEY = "editor.images.spaceBelow";
-inline constexpr const char* IMAGE_SPACE_BESIDE_KEY = "editor.images.spaceBeside";
+inline constexpr const char* IMAGE_SPACE_BELOW_KEY = "editor.images.spaceBelow";    ///< Below
+inline constexpr const char* IMAGE_SPACE_BESIDE_KEY = "editor.images.spaceBeside";  ///< Beside
 /// @brief Whether a new image gets a numbered caption under it
 inline constexpr const char* IMAGE_CAPTION_KEY = "editor.images.addCaption";
 /// @brief The label of that caption; empty: the first label of the captions of new books
@@ -65,7 +65,7 @@ inline constexpr const char* IMAGE_MANUSCRIPT_KEY = "editor.images.manuscript";
 /// @brief The room a new table keeps from the text above it and below it, in points (Table
 ///        Properties, Table)
 inline constexpr const char* TABLE_SPACE_ABOVE_KEY = "editor.tables.spaceAbove";
-inline constexpr const char* TABLE_SPACE_BELOW_KEY = "editor.tables.spaceBelow";
+inline constexpr const char* TABLE_SPACE_BELOW_KEY = "editor.tables.spaceBelow";  ///< Below
 /// @brief Where Insert Caption puts the caption of a table without one: "above" or "below" it
 inline constexpr const char* TABLE_CAPTION_POSITION_KEY = "editor.tables.captionPosition";
 

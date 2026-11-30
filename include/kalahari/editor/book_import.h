@@ -15,7 +15,8 @@
 /// The import is the reverse of the export (book_export.h): a file the program exported comes
 /// back with its parts, texts, styles, notes and comments.
 
-#pragma once
+#ifndef KALAHARI_EDITOR_BOOK_IMPORT_H
+#define KALAHARI_EDITOR_BOOK_IMPORT_H
 
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/auto_correct.h>
@@ -480,3 +481,5 @@ QString importKml(const ImportDocument& document, const ImportPiece& piece,
 QString importPlainText(const ImportBlock& block);
 
 }  // namespace kalahari::editor
+
+#endif  // KALAHARI_EDITOR_BOOK_IMPORT_H

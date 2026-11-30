@@ -587,7 +587,7 @@ std::vector<NoteInText> notesInKml(const QString& kml, int words) {
                 note.id = newFootnoteId(ids);
             }
             ids.insert(note.id);
-            notes.push_back({std::move(note), lastWords(paragraph, words)});
+            notes.push_back({.note=std::move(note), .before=lastWords(paragraph, words)});
         } else if (name == u"br") {
             paragraph.append(QLatin1Char(' '));
         } else if (blocks.contains(name.toString())) {

@@ -239,6 +239,8 @@ private:
 
 FootnotesPanel::FootnotesPanel(CommandRegistry& commands, QWidget* parent)
     : QWidget(parent)
+    , m_search(new QLineEdit(this))
+    , m_kindGroup(new QButtonGroup(this))
     , m_commands(commands)
 {
     setObjectName(QStringLiteral("footnotesPanel"));
@@ -246,7 +248,6 @@ FootnotesPanel::FootnotesPanel(CommandRegistry& commands, QWidget* parent)
     layout->setContentsMargins(PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN);
     layout->setSpacing(PANEL_MARGIN);
 
-    m_search = new QLineEdit(this);
     m_search->setObjectName(QStringLiteral("footnotesSearch"));
     //: The search of the Footnotes panel. In Polish: Szukaj w przypisach...
     m_search->setPlaceholderText(tr("Search in the notes..."));
@@ -260,7 +261,6 @@ FootnotesPanel::FootnotesPanel(CommandRegistry& commands, QWidget* parent)
     auto* buttonRow = new QWidget(this);
     auto* buttons = new FlowLayout(buttonRow, PANEL_MARGIN, PANEL_MARGIN);
     buttons->setContentsMargins(0, 0, 0, 0);
-    m_kindGroup = new QButtonGroup(this);
     const std::array<QString, 3> kindNames{
         //: The button of the Footnotes panel that shows every note. In Polish: Wszystkie
         tr("All"),
@@ -576,7 +576,7 @@ void FootnotesPanel::updateEmptyText(bool anyShown)
 
 const FootnoteEntry* FootnotesPanel::entryAt(int row) const
 {
-    if (row < 0 || row >= static_cast<int>(m_rowEntries.size())) {
+    if (row < 0 || std::cmp_greater_equal(row, m_rowEntries.size())) {
         return nullptr;
     }
     const int entry = m_rowEntries.at(static_cast<size_t>(row));

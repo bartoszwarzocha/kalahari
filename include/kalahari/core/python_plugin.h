@@ -23,7 +23,8 @@
 /// Every call takes the GIL; an exception of the plugin becomes a std::runtime_error with the
 /// plugin's words, which the program shows to the writer.
 
-#pragma once
+#ifndef KALAHARI_CORE_PYTHON_PLUGIN_H
+#define KALAHARI_CORE_PYTHON_PLUGIN_H
 
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/plugin_settings.h"
@@ -139,3 +140,5 @@ private:
 #endif
 
 }  // namespace kalahari::core
+
+#endif  // KALAHARI_CORE_PYTHON_PLUGIN_H

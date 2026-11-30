@@ -144,37 +144,37 @@ struct MindMapColorKeys {
 /// registerMindMapModule()
 struct MindMapIcons {
     // The kinds of the nodes, in their headers
-    static constexpr const char* KIND_TOPIC = "mindmap.kind.topic";
-    static constexpr const char* KIND_IDEA = "mindmap.kind.idea";
-    static constexpr const char* KIND_QUESTION = "mindmap.kind.question";
-    static constexpr const char* KIND_NOTE = "mindmap.kind.note";
-    static constexpr const char* KIND_SCENE = "mindmap.kind.scene";
-    static constexpr const char* KIND_THREAD = "mindmap.kind.thread";
-    static constexpr const char* KIND_ELEMENT = "mindmap.kind.element";
+    static constexpr const char* KIND_TOPIC = "mindmap.kind.topic";        ///< The main topic
+    static constexpr const char* KIND_IDEA = "mindmap.kind.idea";          ///< An idea
+    static constexpr const char* KIND_QUESTION = "mindmap.kind.question";  ///< A question
+    static constexpr const char* KIND_NOTE = "mindmap.kind.note";          ///< A note
+    static constexpr const char* KIND_SCENE = "mindmap.kind.scene";        ///< A scene of a text
+    static constexpr const char* KIND_THREAD = "mindmap.kind.thread";      ///< A thread
+    static constexpr const char* KIND_ELEMENT = "mindmap.kind.element";    ///< Another element
     // The commands of the bar and of the menus
-    static constexpr const char* ADD = "mindmap.add";
-    static constexpr const char* BRANCH = "mindmap.branch";
-    static constexpr const char* BELOW = "mindmap.below";
-    static constexpr const char* RENAME = "mindmap.rename";
-    static constexpr const char* FOLD = "mindmap.fold";
-    static constexpr const char* UNFOLD = "mindmap.unfold";
-    static constexpr const char* FRAME = "mindmap.frame";
-    static constexpr const char* ARRANGE = "mindmap.arrange";
-    static constexpr const char* REMOVE = "mindmap.delete";
-    static constexpr const char* CONNECT = "mindmap.connect";
-    static constexpr const char* PROPERTIES = "mindmap.properties";
-    static constexpr const char* OPEN = "mindmap.open";
-    static constexpr const char* COPY = "mindmap.copy";
-    static constexpr const char* PASTE = "mindmap.paste";
-    static constexpr const char* REVERSE = "mindmap.reverse";
-    static constexpr const char* LABEL = "mindmap.label";
-    static constexpr const char* ZOOM_IN = "mindmap.zoomIn";
-    static constexpr const char* ZOOM_OUT = "mindmap.zoomOut";
-    static constexpr const char* FIT = "mindmap.fit";
-    static constexpr const char* RELATION_MAP = "mindmap.relationMap";
-    static constexpr const char* UNDO = "edit.undo";
-    static constexpr const char* REDO = "edit.redo";
-    static constexpr const char* SETTINGS = "dock.settings";
+    static constexpr const char* ADD = "mindmap.add";                  ///< A new node beside
+    static constexpr const char* BRANCH = "mindmap.branch";            ///< A new child node
+    static constexpr const char* BELOW = "mindmap.below";              ///< A new node below
+    static constexpr const char* RENAME = "mindmap.rename";            ///< Its text edited
+    static constexpr const char* FOLD = "mindmap.fold";                ///< Its branch folded
+    static constexpr const char* UNFOLD = "mindmap.unfold";            ///< Its branch unfolded
+    static constexpr const char* FRAME = "mindmap.frame";              ///< A frame around nodes
+    static constexpr const char* ARRANGE = "mindmap.arrange";          ///< The map laid out
+    static constexpr const char* REMOVE = "mindmap.delete";            ///< The selection deleted
+    static constexpr const char* CONNECT = "mindmap.connect";          ///< A link between nodes
+    static constexpr const char* PROPERTIES = "mindmap.properties";    ///< Node Properties
+    static constexpr const char* OPEN = "mindmap.open";                ///< Its element opened
+    static constexpr const char* COPY = "mindmap.copy";                ///< The selection copied
+    static constexpr const char* PASTE = "mindmap.paste";              ///< Nodes pasted
+    static constexpr const char* REVERSE = "mindmap.reverse";          ///< A link reversed
+    static constexpr const char* LABEL = "mindmap.label";              ///< A link's label
+    static constexpr const char* ZOOM_IN = "mindmap.zoomIn";           ///< The view enlarged
+    static constexpr const char* ZOOM_OUT = "mindmap.zoomOut";         ///< The view reduced
+    static constexpr const char* FIT = "mindmap.fit";                  ///< The map fitted
+    static constexpr const char* RELATION_MAP = "mindmap.relationMap"; ///< A map of relations
+    static constexpr const char* UNDO = "edit.undo";                   ///< Undo
+    static constexpr const char* REDO = "edit.redo";                   ///< Redo
+    static constexpr const char* SETTINGS = "dock.settings";           ///< Settings > Mind Maps
 };
 
 /// @brief The markers of the nodes, in the order of the menus: QUESTION, IMPORTANT, IDEA, DONE,
@@ -186,10 +186,10 @@ struct MindMapIcons {
 
 /// @brief How the maps look now: the settings and the colors of the theme in use
 struct MindMapLook {
-    NodeShape shape = NodeShape::Rounded;
-    LineStyle lines = LineStyle::Curved;
-    BranchColors colors = BranchColors::None;
-    MapBackground background = MapBackground::Grid;
+    NodeShape shape = NodeShape::Rounded;            ///< The shape of the nodes
+    LineStyle lines = LineStyle::Curved;             ///< The lines between them
+    BranchColors colors = BranchColors::None;        ///< The colors of the branches
+    MapBackground background = MapBackground::Grid;  ///< The background of the map
     bool editorFont = false;  ///< The font of the editor, else the font of the program
     double textScale = 1.0;   ///< 0.92 small, 1 medium, 1.1 large
     bool portraits = true;    ///< The nodes of the cards show their main portraits
@@ -217,8 +217,8 @@ struct MindMapLook {
     QColor frameLine;      ///< Its edge and its title
     std::array<QColor, 6> palette;
     std::array<QColor, 5> markers;
-    std::array<QColor, 11> kinds;   ///< By NodeColor
-    std::array<QColor, 5> sockets;  ///< By SocketKind
+    std::array<QColor, MindMapColorKeys::KINDS.size()> kinds;      ///< By NodeColor
+    std::array<QColor, MindMapColorKeys::SOCKETS.size()> sockets;  ///< By SocketKind
 
     /// @brief The color of the header of a node of @p color
     [[nodiscard]] QColor kindColor(NodeColor color) const {

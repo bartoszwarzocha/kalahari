@@ -80,7 +80,7 @@ void checkPython(InstallationCheck& check)
             QStringLiteral("%1 (%2)").arg(QString::fromStdString(python.getPythonVersion()),
                                           home));
 
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     QStringList failed;
     for (const char* module : PYTHON_MODULES) {
         try {

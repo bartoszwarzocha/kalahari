@@ -260,12 +260,12 @@ void MindMapView::openAddNode(const std::optional<QPointF>& mapPoint, const QStr
     for (qsizetype i = 0; i < kinds.size(); ++i) {
         //: The heading of the kinds of the new nodes in Add Node over a mind map. In Polish:
         //: Nowy
-        items.append(PickItem{MindMapContent::ownKindName(kinds.at(i)), tr("New"),
-                              m_look.kindColor(colors.at(static_cast<std::size_t>(i)))});
+        items.append(PickItem{.text=MindMapContent::ownKindName(kinds.at(i)), .group=tr("New"),
+                              .color=m_look.kindColor(colors.at(static_cast<std::size_t>(i)))});
     }
     const QList<CatalogEntry> catalog = m_content.catalog();
     for (const CatalogEntry& entry : catalog) {
-        items.append(PickItem{entry.title, entry.group, m_look.kindColor(entry.color)});
+        items.append(PickItem{.text=entry.title, .group=entry.group, .color=m_look.kindColor(entry.color)});
     }
     //: The small window over a mind map that adds a node. In Polish: Dodaj węzeł
     auto* picker = new MindMapPicker(tr("Add Node"), items, this);
@@ -434,11 +434,11 @@ void MindMapView::joinSockets(const SocketBox& from, const SocketBox& to,
     QList<PickItem> items;
     const QString language = gui::programLanguage();
     for (const core::RelationInfo& choice : choices) {
-        items.append(PickItem{choice.choiceText(language), relationsTitle(*kind), QColor()});
+        items.append(PickItem{.text=choice.choiceText(language), .group=relationsTitle(*kind), .color=QColor()});
     }
     //: The last item of the relations over a mind map, which opens the window Relation. In
     //: Polish: Inna relacja…
-    items.append(PickItem{tr("Other relation…"), QString(), QColor()});
+    items.append(PickItem{.text=tr("Other relation…"), .group=QString(), .color=QColor()});
     //: The small window over a mind map that picks the relation of two cards. In Polish:
     //: Relacja
     auto* picker = new MindMapPicker(tr("Relation"), items, this);
@@ -605,7 +605,7 @@ void MindMapView::connectTo() {
         if (box.id != from) {
             targets.append(box.id);
             items.append(
-                PickItem{box.content.title, QString(), m_look.kindColor(box.content.color)});
+                PickItem{.text=box.content.title, .group=QString(), .color=m_look.kindColor(box.content.color)});
         }
     }
     //: The small window over a mind map that connects the node selected with another. In
@@ -712,7 +712,7 @@ void MindMapView::removeSelected() {
     const bool card = first != nullptr && m_scene != nullptr &&
                       m_scene->box(first->id) != nullptr &&
                       !m_scene->box(first->id)->content.cardKind.isEmpty();
-    const bool branches = std::any_of(ids.cbegin(), ids.cend(), [&map](const QString& id) {
+    const bool branches = std::ranges::any_of(ids, [&map](const QString& id) {
         const MindMapNode* node = map.node(id);
         return node != nullptr && !node->children.isEmpty();
     });
@@ -935,7 +935,7 @@ QHash<QString, QPointF> MindMapView::generationPlaces(const QRectF& anchor) cons
             own.append(box.id);
         }
     }
-    std::stable_sort(others.begin(), others.end(), [this](const QString& a, const QString& b) {
+    std::ranges::stable_sort(others, [this](const QString& a, const QString& b) {
         return rankOf(m_scene->box(a)->content.cardKind) <
                rankOf(m_scene->box(b)->content.cardKind);
     });
@@ -949,7 +949,7 @@ QHash<QString, QPointF> MindMapView::generationPlaces(const QRectF& anchor) cons
     // A child below the parents seen before it: each column in the order of their parents
     QHash<QString, double> order;
     for (auto& [column, ids] : columns) {
-        std::stable_sort(ids.begin(), ids.end(),
+        std::ranges::stable_sort(ids,
                          [&order, &parents](const QString& a, const QString& b) {
                              const auto mean = [&order, &parents](const QString& id) {
                                  double sum = 0.0;
@@ -974,18 +974,18 @@ QHash<QString, QPointF> MindMapView::generationPlaces(const QRectF& anchor) cons
     for (const auto& [column, ids] : columns) {
         double height = 0.0;
         for (const QString& id : ids) {
-            height += m_scene->sizeOf(id).height() + NodeMetrics::GAP_ALONG * ARRANGE_GAPS;
+            height += m_scene->sizeOf(id).height() + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS);
         }
         heights.insert(column, height);
         tallest = std::max(tallest, height);
     }
-    const double top = anchor.center().y() - tallest / 2.0;
+    const double top = anchor.center().y() - (tallest / 2.0);
     for (const auto& [column, ids] : columns) {
-        double y = top + (tallest - heights.value(column)) / 2.0;
-        const double x = left + column * (NodeMetrics::WIDTH + GENERATION_GAP);
+        double y = top + ((tallest - heights.value(column)) / 2.0);
+        const double x = left + (column * (NodeMetrics::WIDTH + GENERATION_GAP));
         for (const QString& id : ids) {
             places.insert(id, QPointF(x, y));
-            y += m_scene->sizeOf(id).height() + NodeMetrics::GAP_ALONG * ARRANGE_GAPS;
+            y += m_scene->sizeOf(id).height() + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS);
         }
     }
     return places;
@@ -1004,7 +1004,7 @@ QHash<QString, QPointF> MindMapView::gridPlaces(const QPointF& topLeft) const {
             ids.append(box.id);
         }
     }
-    std::stable_sort(ids.begin(), ids.end(), [this](const QString& a, const QString& b) {
+    std::ranges::stable_sort(ids, [this](const QString& a, const QString& b) {
         return rankOf(m_scene->box(a)->content.cardKind) <
                rankOf(m_scene->box(b)->content.cardKind);
     });
@@ -1016,11 +1016,11 @@ QHash<QString, QPointF> MindMapView::gridPlaces(const QPointF& topLeft) const {
         for (qsizetype i = first; i < std::min(first + across, ids.size()); ++i) {
             const QString& id = ids.at(i);
             const double x = topLeft.x() +
-                             static_cast<double>(i - first) * (NodeMetrics::WIDTH + GENERATION_GAP);
+                             (static_cast<double>(i - first) * (NodeMetrics::WIDTH + GENERATION_GAP));
             places.insert(id, QPointF(x, y));
             tallest = std::max(tallest, m_scene->sizeOf(id).height());
         }
-        y += tallest + NodeMetrics::GAP_ALONG * ARRANGE_GAPS * 2.0;
+        y += tallest + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS * 2.0);
     }
     return places;
 }
