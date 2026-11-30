@@ -27,6 +27,7 @@ namespace {
 constexpr double STRIP = 4.0;          ///< The color of a card at its top
 constexpr double RADIUS = 4.0;
 constexpr double RING = 3.0;           ///< The ring of a flashback, outside the card
+constexpr double STRONG_LINE = 2.0;    ///< The ring, and the frame of the card chosen
 constexpr double LINE_SPACING = 2.0;
 constexpr double SCROLL_STEP = 24.0;
 constexpr int FOOT_SMALLER = 1;        ///< The foot of a card: a point smaller
@@ -308,7 +309,7 @@ void PlanChronologyGrid::paintCard(QPainter& painter, int item, const QRectF& re
     const ChronologyItem& card = m_layout->items().at(item);
     const bool selected = item == m_current;
     if (card.flashback) {
-        painter.setPen(QPen(m_look.flashback, 2.0));
+        painter.setPen(QPen(m_look.flashback, STRONG_LINE));
         painter.setBrush(Qt::NoBrush);
         painter.drawRoundedRect(rect.adjusted(-RING, -RING, RING, RING), RADIUS + RING,
                                 RADIUS + RING);
@@ -323,7 +324,7 @@ void PlanChronologyGrid::paintCard(QPainter& painter, int item, const QRectF& re
         painter.restore();
     }
     // A card in the plan and an event outside the text: a dashed frame
-    QPen frame(selected ? m_look.selection : m_look.mid, selected ? 2.0 : 1.0);
+    QPen frame(selected ? m_look.selection : m_look.mid, selected ? STRONG_LINE : 1.0);
     if (card.planned || card.outside) {
         frame.setStyle(Qt::DashLine);
     }

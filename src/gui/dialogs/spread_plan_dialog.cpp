@@ -31,6 +31,10 @@ constexpr int MAX_WORDS = 10'000'000;
 /// @brief The length of a text without its own, without a length of the book
 constexpr int DEFAULT_TEXT_WORDS = 3000;
 
+/// The words of a text: the step of their field, and the hundreds a share is rounded to
+constexpr int WORDS_STEP = 500;
+constexpr int WORDS_ROUNDING = 100;
+
 /// @brief The last day without a deadline of the book: four weeks from the first
 constexpr int DAYS_WITHOUT_DEADLINE = 27;
 
@@ -119,7 +123,7 @@ SpreadPlanDialog::SpreadPlanDialog(const QList<ScheduleRow>& rows, const core::W
     m_length = new QSpinBox(this);
     m_length->setObjectName(QStringLiteral("spreadLength"));
     m_length->setRange(0, MAX_WORDS);
-    m_length->setSingleStep(500);
+    m_length->setSingleStep(WORDS_STEP);
     m_length->setGroupSeparatorShown(true);
     //: The length of a text: none. In Polish: brak
     m_length->setSpecialValueText(tr("none"));
@@ -222,7 +226,8 @@ int SpreadPlanDialog::defaultLengthOf(const QList<ScheduleRow>& rows,
         return DEFAULT_TEXT_WORDS;
     }
     const double share = static_cast<double>(goals.targetWords) / static_cast<double>(texts);
-    return std::clamp(static_cast<int>(std::lround(share / 100.0)) * 100, 100, MAX_WORDS);
+    return std::clamp(static_cast<int>(std::lround(share / WORDS_ROUNDING)) * WORDS_ROUNDING,
+                      WORDS_ROUNDING, MAX_WORDS);
 }
 
 void SpreadPlanDialog::updateFields()

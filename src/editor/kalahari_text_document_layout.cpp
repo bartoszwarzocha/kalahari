@@ -185,8 +185,8 @@ void drawCenteredLine(QPainter* painter, const QString& text, const QFont& font,
         return;
     }
     const QTextLine line = layout.lineAt(0);
-    layout.draw(painter, QPointF(area.left() + ((area.width() - line.naturalTextWidth()) / 2.0),
-                                 area.top() + ((area.height() - line.height()) / 2.0)));
+    layout.draw(painter, QPointF(area.left() + ((area.width() - line.naturalTextWidth()) / 2),
+                                 area.top() + ((area.height() - line.height()) / 2)));
 }
 
 /// Whether a format is of a character whose number the layout counts: a field, a note's number

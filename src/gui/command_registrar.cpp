@@ -45,6 +45,9 @@ static void setTexts(Command& cmd, const char* menuText) {
 
 namespace {
 
+/// The place of Link to a Template Point in the Tools menu
+constexpr int LINK_TO_POINT_MENU_ORDER = 80;
+
 /// The callback of a command of the tab guides; none without CommandCallbacks::onTabGuide
 std::function<void()> tabGuideCallback(const CommandCallbacks& callbacks,
                                        TabGuideCommand command) {
@@ -1056,7 +1059,7 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
         setTexts(cmd, QT_TRANSLATE_NOOP("CommandRegistrar", "Link to a Template Point"));
         cmd.category = "TOOLS";
         cmd.menuPath = "TOOLS/Link to a Template Point";
-        cmd.menuOrder = 80;
+        cmd.menuOrder = LINK_TO_POINT_MENU_ORDER;
         cmd.phase = 0;
         cmd.showInMenu = false;
         cmd.showInToolbar = false;

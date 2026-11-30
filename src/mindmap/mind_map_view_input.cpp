@@ -58,6 +58,13 @@ QString socketName(SocketKind kind) {
     return {};
 }
 
+/// The modifiers of @p event without the keypad's: a key of the keypad acts as the same key
+Qt::KeyboardModifiers modifiersOf(const QInputEvent& event) {
+    Qt::KeyboardModifiers modifiers = event.modifiers();
+    modifiers.setFlag(Qt::KeypadModifier, false);
+    return modifiers;
+}
+
 /// The elements of the book among the links dragged from the Navigator
 QStringList elementsOf(const core::ProjectManager* book, const QMimeData* data) {
     QStringList elements;
@@ -79,11 +86,11 @@ QStringList elementsOf(const core::ProjectManager* book, const QMimeData* data) 
 // =============================================================================
 
 bool MindMapView::ownKey(const QKeyEvent& key) {
-    const Qt::KeyboardModifiers modifiers = key.modifiers() & ~Qt::KeypadModifier;
+    const Qt::KeyboardModifiers modifiers = modifiersOf(key);
     const int code = key.key();
     const bool plain = modifiers == Qt::NoModifier;
     const bool shift = modifiers == Qt::ShiftModifier;
-    const bool control = modifiers & Qt::ControlModifier != 0;
+    const bool control = modifiers.testFlag(Qt::ControlModifier);
     const bool alt = modifiers == Qt::AltModifier;
     const bool enter = code == Qt::Key_Return || code == Qt::Key_Enter;
     const bool arrow = code == Qt::Key_Left || code == Qt::Key_Right || code == Qt::Key_Up ||
@@ -121,7 +128,7 @@ void MindMapView::keyPressEvent(QKeyEvent* event) {
         return;
     }
     finishAnimations();
-    const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+    const Qt::KeyboardModifiers modifiers = modifiersOf(*event);
     const int code = event->key();
     const bool enter = code == Qt::Key_Return || code == Qt::Key_Enter;
     const QString selected = m_document.selected();
@@ -140,11 +147,11 @@ void MindMapView::keyPressEvent(QKeyEvent* event) {
             m_document.select(next);
         }
     };
-    if (modifiers & Qt::ControlModifier != 0) {
+    if (modifiers.testFlag(Qt::ControlModifier)) {
         const double step = NodeMetrics::GRID;
         switch (code) {
         case Qt::Key_Z:
-            tellUndone(modifiers & Qt::ShiftModifier != 0);
+            tellUndone(modifiers.testFlag(Qt::ShiftModifier));
             break;
         case Qt::Key_Y:
             tellUndone(true);
@@ -299,7 +306,7 @@ void MindMapView::mousePressEvent(QMouseEvent* event) {
         QWidget::mousePressEvent(event);
         return;
     }
-    const bool adding = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier) != 0;
+    const bool adding = event->modifiers().testAnyFlags(Qt::ControlModifier | Qt::ShiftModifier);
     m_drag = Drag::Pending;
     if (const std::optional<SocketBox> socket = m_scene->socketAt(point, reach(SOCKET_REACH))) {
         m_linkStart = socket;
@@ -432,7 +439,7 @@ void MindMapView::mouseReleaseEvent(QMouseEvent* event) {
     if (m_drag == Drag::Pending) {
         // A click: what it was on is selected
         m_drag = Drag::None;
-        const bool adding = event->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier) != 0;
+        const bool adding = event->modifiers().testAnyFlags(Qt::ControlModifier | Qt::ShiftModifier);
         if (m_pending == Drag::Pan) {
             clearSelection();
         } else if (m_pending == Drag::Nodes && !adding && m_document.selection().size() > 1) {
@@ -471,7 +478,7 @@ void MindMapView::finishDrag(const QPointF& mapPoint, const QPoint& globalPoint,
         break;
     case Drag::Band: {
         const QRectF band = QRectF(m_pressMap, mapPoint).normalized();
-        QStringList ids = (modifiers & (Qt::ControlModifier | Qt::ShiftModifier) != 0)
+        QStringList ids = modifiers.testAnyFlags(Qt::ControlModifier | Qt::ShiftModifier)
                               ? m_document.selection()
                               : QStringList();
         if (m_scene) {
@@ -531,7 +538,7 @@ void MindMapView::finishLink(const QPointF& mapPoint, const QPoint& globalPoint)
     }
     if (start.kind == SocketKind::Branch && start.right) {
         // From the output to an empty place: a new node there, joined
-        openAddNode(mapPoint - QPointF(0.0, NodeMetrics::HEADER / 2.0), start.node, globalPoint);
+        openAddNode(mapPoint - QPointF(0.0, NodeMetrics::HEADER / 2), start.node, globalPoint);
         return;
     }
     //: In the bar under a mind map, when a link is dropped on an empty place. In Polish:
@@ -578,7 +585,7 @@ void MindMapView::mouseDoubleClickEvent(QMouseEvent* event) {
         return;
     }
     // On an empty place: Add Node, the new node there
-    openAddNode(point - QPointF(NodeMetrics::WIDTH / 2.0, NodeMetrics::HEADER / 2.0), QString(),
+    openAddNode(point - QPointF(NodeMetrics::WIDTH / 2, NodeMetrics::HEADER / 2), QString(),
                 event->globalPosition().toPoint());
 }
 
@@ -633,7 +640,7 @@ void MindMapView::dragEnterEvent(QDragEnterEvent* event) {
     }
     m_dropping = true;
     m_dropAt = toMap(event->position()) -
-               QPointF(NodeMetrics::WIDTH / 2.0, NodeMetrics::HEADER / 2.0);
+               QPointF(NodeMetrics::WIDTH / 2, NodeMetrics::HEADER / 2);
     event->acceptProposedAction();
     update();
 }
@@ -644,7 +651,7 @@ void MindMapView::dragMoveEvent(QDragMoveEvent* event) {
         return;
     }
     m_dropAt = toMap(event->position()) -
-               QPointF(NodeMetrics::WIDTH / 2.0, NodeMetrics::HEADER / 2.0);
+               QPointF(NodeMetrics::WIDTH / 2, NodeMetrics::HEADER / 2);
     event->acceptProposedAction();
     update();
 }
@@ -665,7 +672,7 @@ void MindMapView::dropEvent(QDropEvent* event) {
     }
     event->acceptProposedAction();
     const QPointF place = toMap(event->position()) -
-                          QPointF(NodeMetrics::WIDTH / 2.0, NodeMetrics::HEADER / 2.0);
+                          QPointF(NodeMetrics::WIDTH / 2, NodeMetrics::HEADER / 2);
     setFocus(Qt::OtherFocusReason);
     addCards(elements, place);
     update();

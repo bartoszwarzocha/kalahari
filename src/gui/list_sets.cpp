@@ -309,7 +309,8 @@ ListDefinition defaultDefinition(ListKind kind, const core::ProjectManager* book
 
 QString newId()
 {
-    return QStringLiteral("set-") + QUuid::createUuid().toString(QUuid::Id128).left(12);
+    constexpr int UUID_CHARACTERS = 12;  // of a new uuid: unique enough among the sets
+    return QStringLiteral("set-") + QUuid::createUuid().toString(QUuid::Id128).left(UUID_CHARACTERS);
 }
 
 QString groupTitle(const ListSet& set)

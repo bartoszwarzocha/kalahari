@@ -297,8 +297,8 @@ void EditorRenderPipeline::computePageLayout() {
             std::max(0.0, m_context.viewportSize.width() - m_context.scrollBarWidth);
         const double height =
             std::max(0.0, m_context.viewportSize.height() - m_context.topBarHeight);
-        computed.pageWidthPixels = std::max(1.0, (width / scale) - (2.0 * gap));
-        computed.pageHeightPixels = std::max(1.0, (height / scale) - (2.0 * gap));
+        computed.pageWidthPixels = std::max(1.0, (width / scale) - (2 * gap));
+        computed.pageHeightPixels = std::max(1.0, (height / scale) - (2 * gap));
     }
 
     // Margins taking more than the page leaves for text are scaled down together

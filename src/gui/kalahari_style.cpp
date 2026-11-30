@@ -36,6 +36,10 @@ constexpr float CHECKED_ICON_TINT = 0.3F;
 /// How much of the button's color a checked button under the mouse gets, over the highlight
 constexpr float CHECKED_HOVER_SHADE = 0.15F;
 
+/// The frame of a checked button: on the edge pixels, its corners slightly round
+constexpr double HALF_PIXEL = 0.5;
+constexpr double FRAME_RADIUS = 2.0;
+
 /// @brief @p color mixed into @p base by @p amount (0: @p base, 1: @p color)
 QColor mixed(const QColor& base, const QColor& color, float amount)
 {
@@ -87,7 +91,9 @@ void drawCheckedPanel(CheckedLook look, const QStyleOption& option, QPainter& pa
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setPen(QPen(highlight, 1.0));
     painter.setBrush(fill);
-    painter.drawRoundedRect(QRectF(option.rect).adjusted(0.5, 0.5, -0.5, -0.5), 2.0, 2.0);
+    painter.drawRoundedRect(
+        QRectF(option.rect).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
+        FRAME_RADIUS, FRAME_RADIUS);
     painter.restore();
 }
 

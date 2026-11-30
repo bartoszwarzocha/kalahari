@@ -42,6 +42,8 @@
 #include <QPen>
 #include <QPixmap>
 #include <QPlainTextEdit>
+#include <QPointF>
+#include <QPolygonF>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QShortcut>
@@ -53,6 +55,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -106,6 +109,31 @@ constexpr int PAGE_ITEM_ROOM = 8;
 
 /// The width of the fields of numbers
 constexpr int NUMBER_FIELD_WIDTH = 90;
+
+/// A page of the window: the room between its picture and its fields, between the groups of
+/// its fields, and between the choices of a column
+constexpr int PAGE_SPACING = 12;
+constexpr int COLUMN_SPACING = 8;
+constexpr int CHOICE_SPACING = 6;
+
+/// The previews of the wrapping and the room: their frame lies on their edge pixels
+constexpr double HALF_PIXEL = 0.5;
+
+/// The lines of the text of a preview: how faint they are, the share of the column the last line
+/// of a paragraph takes, and what the sums of their heights may be off by
+constexpr float TEXT_LINE_ALPHA = 0.4F;
+constexpr double LAST_LINE_SHARE = 0.6;
+constexpr double ROUNDING_ROOM = 0.01;
+
+/// The image of a preview wrapped square: its share of the column's width, in lines high
+constexpr double SQUARE_IMAGE_SHARE = 0.42;
+constexpr int SQUARE_IMAGE_LINES = 4;
+
+/// The mountain on the image of a preview: its corners in parts of the image, from its lower
+/// left one
+constexpr std::array<QPointF, 5> MOUNTAIN{QPointF(0.12, 0.85), QPointF(0.42, 0.35),
+                                          QPointF(0.62, 0.6), QPointF(0.75, 0.45),
+                                          QPointF(0.88, 0.85)};
 
 /// The widths of a border's line (points)
 constexpr double LINE_WIDTHS[] = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
@@ -406,7 +434,7 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     painter.fillRect(rect, palette.color(QPalette::Base));
     painter.setPen(QPen(palette.color(QPalette::Mid), 1.0));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRect(rect.adjusted(0.5, 0.5, -0.5, -0.5));
+    painter.drawRect(rect.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL));
 
     const qreal margin = std::max(4.0, std::round(rect.width() * 0.08));
     const QRectF column = rect.adjusted(margin, margin, -margin, -margin);
@@ -421,7 +449,7 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     const qreal roomBeside = room(beside, editor::DEFAULT_IMAGE_SPACE_BESIDE);
 
     QColor lineColor = palette.color(QPalette::Text);
-    lineColor.setAlphaF(0.4F);
+    lineColor.setAlphaF(TEXT_LINE_ALPHA);
     const auto line = [&painter, &lineColor, thickness](qreal left, qreal right, qreal top) {
         if (right - left >= 1.0) {
             painter.fillRect(QRectF(left, top, right - left, thickness), lineColor);
@@ -429,21 +457,21 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     };
     const auto lines = [&](qreal from, qreal to, qreal left, qreal right, bool lastShort) {
         qreal y = from;
-        while (y + thickness <= to + 0.01) {
-            const bool last = lastShort && y + pitch + thickness > to + 0.01;
-            line(left, last ? left + ((right - left) * 0.6) : right, y);
+        while (y + thickness <= to + ROUNDING_ROOM) {
+            const bool last = lastShort && y + pitch + thickness > to + ROUNDING_ROOM;
+            line(left, last ? left + ((right - left) * LAST_LINE_SHARE) : right, y);
             y += pitch;
         }
         return y;
     };
     const auto image = [&painter, &palette](const QRectF& box) {
         painter.fillRect(box, palette.color(QPalette::Highlight));
+        QPolygonF corners;
+        for (const QPointF& corner : MOUNTAIN) {
+            corners << box.topLeft() + QPointF(box.width() * corner.x(), box.height() * corner.y());
+        }
         QPainterPath mountain;
-        mountain.moveTo(box.left() + (box.width() * 0.12), box.bottom() - (box.height() * 0.15));
-        mountain.lineTo(box.left() + (box.width() * 0.42), box.top() + (box.height() * 0.35));
-        mountain.lineTo(box.left() + (box.width() * 0.62), box.top() + (box.height() * 0.6));
-        mountain.lineTo(box.left() + (box.width() * 0.75), box.top() + (box.height() * 0.45));
-        mountain.lineTo(box.right() - (box.width() * 0.12), box.bottom() - (box.height() * 0.15));
+        mountain.addPolygon(corners);
         mountain.closeSubpath();
         painter.fillPath(mountain, palette.color(QPalette::HighlightedText));
     };
@@ -459,10 +487,10 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     if (square) {
         // Two lines across the column, the image on its side with lines beside it, then
         // across the column again below it
-        qreal y = lines(top, top + (2.0 * pitch) - 1.0, column.left(), column.right(), true);
-        const QRectF box(wrap == ImageWrap::SquareLeft ? column.left()
-                                                       : column.right() - (column.width() * 0.42),
-                         y + roomAbove, column.width() * 0.42, 4.0 * pitch);
+        qreal y = lines(top, top + (2 * pitch) - 1.0, column.left(), column.right(), true);
+        const qreal width = column.width() * SQUARE_IMAGE_SHARE;
+        const QRectF box(wrap == ImageWrap::SquareLeft ? column.left() : column.right() - width,
+                         y + roomAbove, width, SQUARE_IMAGE_LINES * pitch);
         image(box);
         const qreal besideLeft = wrap == ImageWrap::SquareLeft ? box.right() + roomBeside
                                                                : column.left();
@@ -754,14 +782,14 @@ QWidget* ImagePropertiesDialog::createImagePage()
     auto* page = new QWidget(this);
     auto* layout = new QHBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(PAGE_SPACING);
     m_previews[0] = new ImagePreview(LARGE_PREVIEW, page);
     //: In Polish: Podgląd obrazu
     m_previews[0]->setAccessibleName(tr("Preview of the image"));
     layout->addWidget(m_previews[0], 0, Qt::AlignTop);
 
     auto* column = new QVBoxLayout();
-    column->setSpacing(8);
+    column->setSpacing(COLUMN_SPACING);
     m_fileInfo = new QLabel(page);
     m_fileInfo->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_fileName = new QLabel(page);
@@ -1073,7 +1101,7 @@ QWidget* ImagePropertiesDialog::createCropPage()
     auto* page = new QWidget(this);
     auto* layout = new QHBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(PAGE_SPACING);
     m_previews[1] = new ImagePreview(LARGE_PREVIEW, page);
     m_previews[1]->setShowsCrop(true);
     //: In Polish: Podgląd przycięcia
@@ -1200,7 +1228,7 @@ QWidget* ImagePropertiesDialog::createWrapPage()
     auto* page = new QWidget(this);
     auto* layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(6);
+    layout->setSpacing(CHOICE_SPACING);
     m_wraps = new QButtonGroup(page);
     for (const auto& [wrap, text] : imageWrapChoices()) {
         auto* choice = new QRadioButton(text, page);
@@ -1229,14 +1257,14 @@ QWidget* ImagePropertiesDialog::createSpacePage()
     auto* page = new QWidget(this);
     auto* layout = new QHBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(PAGE_SPACING);
     m_spacePicture = new WrapPicture(SPACE_PREVIEW, page);
     //: In Polish: Podgląd odstępów obrazu
     m_spacePicture->setAccessibleName(tr("Preview of the space around the image"));
     layout->addWidget(m_spacePicture, 0, Qt::AlignTop);
 
     auto* column = new QVBoxLayout();
-    column->setSpacing(8);
+    column->setSpacing(COLUMN_SPACING);
     auto* fields = new QFormLayout();
     const QString names[] = {
         //: The room between the image (or its caption above it) and the text above it. In
@@ -1296,7 +1324,7 @@ QWidget* ImagePropertiesDialog::createBorderPage()
     auto* page = new QWidget(this);
     auto* layout = new QHBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(PAGE_SPACING);
     m_previews[2] = new ImagePreview(LARGE_PREVIEW, page);
     //: In Polish: Podgląd obramowania
     m_previews[2]->setAccessibleName(tr("Preview of the border"));

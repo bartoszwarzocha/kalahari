@@ -22,11 +22,14 @@ namespace kalahari::editor {
 
 namespace {
 
+constexpr char16_t EN_DASH = u'–';  ///< "–"
+constexpr char16_t EM_DASH = u'—';  ///< "—"
+
 /// The characters between a caption's number and its text: ". ", ": ", " – "
 bool isSeparatorAfterNumber(QChar character)
 {
     return character.isSpace() || character == u'.' || character == u':' ||
-           character == u'-' || character == QChar(0x2013) || character == QChar(0x2014);
+           character == u'-' || character == EN_DASH || character == EM_DASH;
 }
 
 /// The text after a caption's number, without the separator that starts it

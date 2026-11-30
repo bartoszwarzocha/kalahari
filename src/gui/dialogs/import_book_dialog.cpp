@@ -57,6 +57,9 @@ namespace dialogs {
 
 namespace {
 
+/// The row of the texts in the grid of the window: the one that takes the rest of the height
+constexpr int TEXTS_ROW = 5;
+
 constexpr int ROW_ROLE = Qt::UserRole;   ///< The index of a row of the list of the texts
 constexpr int PATH_ROLE = Qt::UserRole;  ///< The path of a row of the list of the files
 /// The id of a format of a plugin in the list of the formats (PluginImportFormat::id)
@@ -848,8 +851,8 @@ void ImportBookDialog::buildDivisionTab() {
     m_fullNote.widget = newNote(texts, &m_fullNote.icon, &m_fullNote.text);
     m_fullNote.widget->hide();
     textsLayout->addWidget(m_fullNote.widget, 2, 0, 1, 2);
-    split->addWidget(texts, 5, 0, 1, 2);
-    stretchRow(split, 5);
+    split->addWidget(texts, TEXTS_ROW, 0, 1, 2);
+    stretchRow(split, TEXTS_ROW);
     connect(allButton, &QPushButton::clicked, this, &ImportBookDialog::checkAll);
     connect(noneButton, &QPushButton::clicked, this, &ImportBookDialog::checkNone);
 }

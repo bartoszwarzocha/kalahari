@@ -62,6 +62,17 @@ constexpr std::array<DefaultColor, 21> DEFAULT_COLORS{{
     {.key="statsPlanLate", .light="#C62828", .dark="#EF5350"},
 }};
 
+/// The colors of the graphs after the background (DEFAULT_COLORS[0]), in the order of
+/// DEFAULT_COLORS
+constexpr std::array<QColor StatsColors::*, DEFAULT_COLORS.size() - 1> TAKEN_COLORS{
+    &StatsColors::grid,        &StatsColors::frame,        &StatsColors::line,
+    &StatsColors::goal,        &StatsColors::done,         &StatsColors::muchFast,
+    &StatsColors::muchSlow,    &StatsColors::littleFast,   &StatsColors::littleSlow,
+    &StatsColors::hoursLow,    &StatsColors::hoursHigh,    &StatsColors::text,
+    &StatsColors::bronze,      &StatsColors::silver,       &StatsColors::gold,
+    &StatsColors::platinum,    &StatsColors::planBar,      &StatsColors::planRevision,
+    &StatsColors::planToday,   &StatsColors::planLate};
+
 /// @brief The entry of @p key; nullptr for a key not known
 const DefaultColor* defaultOf(const std::string& key)
 {
@@ -200,26 +211,9 @@ StatsColors StatsColors::current()
         return themes.editorColor(entry.key, QColor(QString::fromLatin1(dark ? entry.dark
                                                                                 : entry.light)));
     };
-    colors.grid = take(DEFAULT_COLORS[1]);
-    colors.frame = take(DEFAULT_COLORS[2]);
-    colors.line = take(DEFAULT_COLORS[3]);
-    colors.goal = take(DEFAULT_COLORS[4]);
-    colors.done = take(DEFAULT_COLORS[5]);
-    colors.muchFast = take(DEFAULT_COLORS[6]);
-    colors.muchSlow = take(DEFAULT_COLORS[7]);
-    colors.littleFast = take(DEFAULT_COLORS[8]);
-    colors.littleSlow = take(DEFAULT_COLORS[9]);
-    colors.hoursLow = take(DEFAULT_COLORS[10]);
-    colors.hoursHigh = take(DEFAULT_COLORS[11]);
-    colors.text = take(DEFAULT_COLORS[12]);
-    colors.bronze = take(DEFAULT_COLORS[13]);
-    colors.silver = take(DEFAULT_COLORS[14]);
-    colors.gold = take(DEFAULT_COLORS[15]);
-    colors.platinum = take(DEFAULT_COLORS[16]);
-    colors.planBar = take(DEFAULT_COLORS[17]);
-    colors.planRevision = take(DEFAULT_COLORS[18]);
-    colors.planToday = take(DEFAULT_COLORS[19]);
-    colors.planLate = take(DEFAULT_COLORS[20]);
+    for (std::size_t i = 0; i < TAKEN_COLORS.size(); ++i) {
+        colors.*TAKEN_COLORS.at(i) = take(DEFAULT_COLORS.at(i + 1));
+    }
     colors.fillOpacity = core::SettingsManager::getInstance().get<int>(
         fillOpacitySetting(themes.getCurrentTheme().name), defaultFillOpacity(dark));
     return colors;

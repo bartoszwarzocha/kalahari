@@ -39,6 +39,10 @@ constexpr double ARRANGE_GAPS = 2.0;
 constexpr double GENERATION_GAP = 110.0;
 constexpr int MOST_ROUNDS = 64;
 constexpr qsizetype MOST_IN_COLUMN = 5;  ///< The places and items in a column of generations
+/// The order of a card without parents on the map: after all the others
+constexpr double WITHOUT_PARENTS = 1e9;
+/// The little squares of the colors of the palette in the menu
+constexpr int SWATCH_SIZE = 16;
 
 /// A shortcut shown beside an action of the menu; the keys themselves are the map's
 void showKeys(QAction* action, const QKeySequence& keys) {
@@ -106,6 +110,181 @@ QString relationsTitle(SocketKind kind) {
     return QCoreApplication::translate("kalahari::mindmap::MindMapView", "Relations");
 }
 
+/// The characters on a map of relations and their relations that make generations
+struct Family {
+    QStringList characters;                      ///< Their nodes
+    QList<std::pair<QString, QString>> parents;  ///< Parent, child
+    QList<std::pair<QString, QString>> same;     ///< Two in the same generation
+};
+
+/// Add relation @p relation of node @p id with node @p other to @p family, when it is one of
+/// those that make generations
+void addRelation(Family& family, const QString& id, const QString& other,
+                 const QString& relation) {
+    if (relation == QLatin1String("parent")) {
+        family.parents.append({other, id});
+    } else if (relation == QLatin1String("child")) {
+        family.parents.append({id, other});
+    } else if (relation == QLatin1String("spouse") || relation == QLatin1String("partner") ||
+               relation == QLatin1String("sibling")) {
+        family.same.append({id, other});
+    }
+}
+
+/// The characters of the cards of @p scene and their relations in @p book
+Family familyOn(const MindMapScene& scene, const core::ProjectManager& book) {
+    Family family;
+    QHash<QString, QString> nodeOfCard;
+    for (const NodeBox& box : scene.nodes()) {
+        if (box.content.cardKind.endsWith(QLatin1String(":character")) &&
+            !box.content.elementId.isEmpty()) {
+            family.characters.append(box.id);
+            nodeOfCard.insert(box.content.elementId, box.id);
+        }
+    }
+    const core::CardRelations relations = book.cardRelations();
+    for (const QString& id : std::as_const(family.characters)) {
+        const QString card = scene.box(id)->content.elementId;
+        for (const core::ShownRelation& relation : relations.of(card)) {
+            if (const QString other = nodeOfCard.value(relation.otherId); !other.isEmpty()) {
+                addRelation(family, id, other, relation.relation);
+            }
+        }
+    }
+    return family;
+}
+
+/// One round of the generations of @p family: each child after its parents, two of the same
+/// generation in the later one of theirs; whether a generation changed
+bool settleGenerations(const Family& family, QHash<QString, int>& generation) {
+    bool changed = false;
+    for (const auto& [parent, child] : family.parents) {
+        if (generation.value(child) < generation.value(parent) + 1) {
+            generation[child] = generation.value(parent) + 1;
+            changed = true;
+        }
+    }
+    for (const auto& [a, b] : family.same) {
+        const int both = std::max(generation.value(a), generation.value(b));
+        if (generation.value(a) != both || generation.value(b) != both) {
+            generation[a] = both;
+            generation[b] = both;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+/// The generation of each character of @p family, from 0
+QHash<QString, int> generationsOf(const Family& family) {
+    QHash<QString, int> generation;
+    for (const QString& id : family.characters) {
+        generation.insert(id, 0);
+    }
+    int round = 0;
+    while (round < MOST_ROUNDS && settleGenerations(family, generation)) {
+        ++round;
+    }
+    return generation;
+}
+
+/// The columns of a map of relations in generations: the generations of the characters of
+/// @p family, then the other cards of @p scene by kind, a few in a column, then the writer's
+/// own nodes; not the main topic @p root
+std::map<int, QStringList> generationColumns(const MindMapScene& scene, const QString& root,
+                                             const Family& family,
+                                             const QHash<QString, int>& generation) {
+    std::map<int, QStringList> columns;
+    int last = 0;
+    for (const QString& id : family.characters) {
+        columns[generation.value(id)].append(id);
+        last = std::max(last, generation.value(id));
+    }
+    // The items and the places of the characters together, by kind, in columns of a few
+    QStringList others;
+    QStringList own;
+    for (const NodeBox& box : scene.nodes()) {
+        if (box.id == root || family.characters.contains(box.id)) {
+            continue;
+        }
+        if (box.content.cardKind.isEmpty()) {
+            own.append(box.id);
+        } else {
+            others.append(box.id);
+        }
+    }
+    std::ranges::stable_sort(others, [&scene](const QString& a, const QString& b) {
+        return rankOf(scene.box(a)->content.cardKind) < rankOf(scene.box(b)->content.cardKind);
+    });
+    int next = last + 1;
+    for (qsizetype first = 0; first < others.size(); first += MOST_IN_COLUMN) {
+        columns[next++] = others.mid(first, MOST_IN_COLUMN);
+    }
+    if (!own.isEmpty()) {
+        columns[next] = own;
+    }
+    return columns;
+}
+
+/// The mean place of the parents of node @p id in @p order; WITHOUT_PARENTS without parents
+/// there
+double meanParentOrder(const QHash<QString, double>& order,
+                       const QList<std::pair<QString, QString>>& parents, const QString& id) {
+    double sum = 0.0;
+    int count = 0;
+    for (const auto& [parent, child] : parents) {
+        if (child == id && order.contains(parent)) {
+            sum += order.value(parent);
+            ++count;
+        }
+    }
+    return count > 0 ? sum / count : WITHOUT_PARENTS;
+}
+
+/// Each of @p columns in the order of the parents of its nodes in the columns before it
+void orderByParents(std::map<int, QStringList>& columns,
+                    const QList<std::pair<QString, QString>>& parents) {
+    QHash<QString, double> order;
+    for (auto& [column, ids] : columns) {
+        std::ranges::stable_sort(ids, [&order, &parents](const QString& a, const QString& b) {
+            return meanParentOrder(order, parents, a) < meanParentOrder(order, parents, b);
+        });
+        for (qsizetype i = 0; i < ids.size(); ++i) {
+            order.insert(ids.at(i), static_cast<double>(i));
+        }
+    }
+}
+
+/// The places of the nodes of @p columns right of @p anchor, each column in the middle of the
+/// height of the tallest
+QHash<QString, QPointF> columnPlaces(const MindMapScene& scene,
+                                     const std::map<int, QStringList>& columns,
+                                     const QRectF& anchor) {
+    const double step = NodeMetrics::GAP_ALONG * ARRANGE_GAPS;
+    double tallest = 0.0;
+    QHash<int, double> heights;
+    for (const auto& [column, ids] : columns) {
+        double height = 0.0;
+        for (const QString& id : ids) {
+            height += scene.sizeOf(id).height() + step;
+        }
+        heights.insert(column, height);
+        tallest = std::max(tallest, height);
+    }
+    const double left = anchor.right() + GENERATION_GAP;
+    const double top = anchor.center().y() - (tallest / 2);
+    QHash<QString, QPointF> places;
+    for (const auto& [column, ids] : columns) {
+        double y = top + ((tallest - heights.value(column)) / 2);
+        const double x = left + (column * (NodeMetrics::WIDTH + GENERATION_GAP));
+        for (const QString& id : ids) {
+            places.insert(id, QPointF(x, y));
+            y += scene.sizeOf(id).height() + step;
+        }
+    }
+    return places;
+}
+
 }  // namespace
 
 // =============================================================================
@@ -135,8 +314,8 @@ QPointF MindMapView::freePlace(const QPointF& wanted, double height, bool up) co
 }
 
 QPointF MindMapView::newPlace() const {
-    return freePlace(toMap(QPointF(width() / 2.0, height() / 2.0)) -
-                         QPointF(NodeMetrics::WIDTH / 2.0, NodeMetrics::HEADER / 2.0),
+    return freePlace(toMap(QRectF(rect()).center()) -
+                         QPointF(NodeMetrics::WIDTH / 2, NodeMetrics::HEADER / 2),
                      NEW_HEIGHT, false);
 }
 
@@ -812,7 +991,7 @@ void MindMapView::arrange(MindMapLayout layout) {
     QHash<QString, QPointF> places;
     for (auto it = laid.cbegin(); it != laid.cend(); ++it) {
         const QSizeF size = m_scene->sizeOf(it.key());
-        places.insert(it.key(), it->centre - QPointF(size.width(), size.height()) / 2.0 + shift);
+        places.insert(it.key(), it->centre - (QPointF(size.width(), size.height()) / 2) + shift);
     }
     //: What Undo undoes in a mind map. In Polish: uporządkowanie mapy
     animateTo(places, tr("arranging the map"), used);
@@ -853,142 +1032,17 @@ void MindMapView::arrangeGenerations() {
 }
 
 QHash<QString, QPointF> MindMapView::generationPlaces(const QRectF& anchor) const {
-    const MindMap& map = m_document.map();
-    QHash<QString, QPointF> places;
     if (!m_scene || m_book == nullptr) {
-        return places;
+        return {};
     }
     // The characters: a parent one generation before its child; spouses, partners and
     // siblings in the same generation
-    QStringList characters;
-    QHash<QString, QString> nodeOfCard;
-    for (const NodeBox& box : m_scene->nodes()) {
-        if (box.content.cardKind.endsWith(QLatin1String(":character")) &&
-            !box.content.elementId.isEmpty()) {
-            characters.append(box.id);
-            nodeOfCard.insert(box.content.elementId, box.id);
-        }
-    }
-    QList<std::pair<QString, QString>> parents;  // Parent, child
-    QList<std::pair<QString, QString>> same;
-    const core::CardRelations relations = m_book->cardRelations();
-    for (const QString& id : std::as_const(characters)) {
-        const QString card = m_scene->box(id)->content.elementId;
-        for (const core::ShownRelation& relation : relations.of(card)) {
-            const QString other = nodeOfCard.value(relation.otherId);
-            if (other.isEmpty()) {
-                continue;
-            }
-            if (relation.relation == QLatin1String("parent")) {
-                parents.append({other, id});
-            } else if (relation.relation == QLatin1String("child")) {
-                parents.append({id, other});
-            } else if (relation.relation == QLatin1String("spouse") ||
-                       relation.relation == QLatin1String("partner") ||
-                       relation.relation == QLatin1String("sibling")) {
-                same.append({id, other});
-            }
-        }
-    }
-    QHash<QString, int> generation;
-    for (const QString& id : std::as_const(characters)) {
-        generation.insert(id, 0);
-    }
-    for (int round = 0; round < MOST_ROUNDS; ++round) {
-        bool changed = false;
-        for (const auto& [parent, child] : std::as_const(parents)) {
-            if (generation.value(child) < generation.value(parent) + 1) {
-                generation[child] = generation.value(parent) + 1;
-                changed = true;
-            }
-        }
-        for (const auto& [a, b] : std::as_const(same)) {
-            const int both = std::max(generation.value(a), generation.value(b));
-            if (generation.value(a) != both || generation.value(b) != both) {
-                generation[a] = both;
-                generation[b] = both;
-                changed = true;
-            }
-        }
-        if (!changed) {
-            break;
-        }
-    }
-    // The columns: the main topic, the generations, then the other cards by kind, then the
-    // writer's nodes
-    std::map<int, QStringList> columns;
-    int last = 0;
-    for (const QString& id : std::as_const(characters)) {
-        columns[generation.value(id)].append(id);
-        last = std::max(last, generation.value(id));
-    }
-    // The items and the places of the characters together, by kind, in columns of a few
-    QStringList others;
-    QStringList own;
-    for (const NodeBox& box : m_scene->nodes()) {
-        if (box.id == map.root() || characters.contains(box.id)) {
-            continue;
-        }
-        if (!box.content.cardKind.isEmpty()) {
-            others.append(box.id);
-        } else {
-            own.append(box.id);
-        }
-    }
-    std::ranges::stable_sort(others, [this](const QString& a, const QString& b) {
-        return rankOf(m_scene->box(a)->content.cardKind) <
-               rankOf(m_scene->box(b)->content.cardKind);
-    });
-    int next = last + 1;
-    for (qsizetype first = 0; first < others.size(); first += MOST_IN_COLUMN) {
-        columns[next++] = others.mid(first, MOST_IN_COLUMN);
-    }
-    if (!own.isEmpty()) {
-        columns[next] = own;
-    }
+    const Family family = familyOn(*m_scene, *m_book);
+    std::map<int, QStringList> columns =
+        generationColumns(*m_scene, m_document.map().root(), family, generationsOf(family));
     // A child below the parents seen before it: each column in the order of their parents
-    QHash<QString, double> order;
-    for (auto& [column, ids] : columns) {
-        std::ranges::stable_sort(ids,
-                         [&order, &parents](const QString& a, const QString& b) {
-                             const auto mean = [&order, &parents](const QString& id) {
-                                 double sum = 0.0;
-                                 int count = 0;
-                                 for (const auto& [parent, child] : parents) {
-                                     if (child == id && order.contains(parent)) {
-                                         sum += order.value(parent);
-                                         ++count;
-                                     }
-                                 }
-                                 return count > 0 ? sum / count : 1e9;
-                             };
-                             return mean(a) < mean(b);
-                         });
-        for (qsizetype i = 0; i < ids.size(); ++i) {
-            order.insert(ids.at(i), static_cast<double>(i));
-        }
-    }
-    const double left = anchor.right() + GENERATION_GAP;
-    double tallest = 0.0;
-    QHash<int, double> heights;
-    for (const auto& [column, ids] : columns) {
-        double height = 0.0;
-        for (const QString& id : ids) {
-            height += m_scene->sizeOf(id).height() + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS);
-        }
-        heights.insert(column, height);
-        tallest = std::max(tallest, height);
-    }
-    const double top = anchor.center().y() - (tallest / 2.0);
-    for (const auto& [column, ids] : columns) {
-        double y = top + ((tallest - heights.value(column)) / 2.0);
-        const double x = left + (column * (NodeMetrics::WIDTH + GENERATION_GAP));
-        for (const QString& id : ids) {
-            places.insert(id, QPointF(x, y));
-            y += m_scene->sizeOf(id).height() + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS);
-        }
-    }
-    return places;
+    orderByParents(columns, family.parents);
+    return columnPlaces(*m_scene, columns, anchor);
 }
 
 QHash<QString, QPointF> MindMapView::gridPlaces(const QPointF& topLeft) const {
@@ -1020,7 +1074,7 @@ QHash<QString, QPointF> MindMapView::gridPlaces(const QPointF& topLeft) const {
             places.insert(id, QPointF(x, y));
             tallest = std::max(tallest, m_scene->sizeOf(id).height());
         }
-        y += tallest + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS * 2.0);
+        y += tallest + (NodeMetrics::GAP_ALONG * ARRANGE_GAPS * 2);
     }
     return places;
 }
@@ -1108,7 +1162,7 @@ void MindMapView::addMenuOfFrame(QMenu& menu, const QString& frameId) {
     connect(plain, &QAction::triggered, this, [setColor]() { setColor(QString()); });
     for (std::size_t i = 0; i < m_look.palette.size(); ++i) {
         const QString key = QString::number(i + 1);
-        QPixmap swatch(16, 16);
+        QPixmap swatch(SWATCH_SIZE, SWATCH_SIZE);
         swatch.fill(m_look.palette.at(i));
         //: A color of the palette of a frame; %1 is its number. In Polish: Kolor %1
         QAction* action = colors->addAction(QIcon(swatch), tr("Color %1").arg(key));

@@ -43,6 +43,7 @@ namespace {
 
 constexpr int PANEL_MARGIN = 6;   ///< Around the parts of the panel
 constexpr int CARD_MARGIN = 4;    ///< Around a card in the list
+constexpr double HALF_PIXEL = 0.5;  ///< The frame of a picture lies on its edge pixels
 constexpr int CARD_PADDING = 6;   ///< Inside a card
 constexpr int BAR_WIDTH = 4;      ///< The bar of the color of the kind
 constexpr int CARD_RADIUS = 4;    ///< The corners of a card
@@ -284,7 +285,7 @@ private:
                             shown);
         painter->drawImage(target, picture);
         painter->setPen(QPen(palette.color(QPalette::Mid), 1));
-        painter->drawRect(target.adjusted(0.5, 0.5, -0.5, -0.5));
+        painter->drawRect(target.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL));
     }
 
     /// @brief A table as a drawing of its first rows and columns, the first row tinted

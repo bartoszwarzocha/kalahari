@@ -21,6 +21,9 @@ namespace kalahari::gui {
 namespace {
 
 constexpr int MINIMUM_HEIGHT = 40;  ///< Height of a bar with a message in one line
+/// The button of the bar, in percent of its color: pressed (and its border), under the mouse
+constexpr int PRESSED_DARKER = 125;
+constexpr int HOVER_LIGHTER = 112;
 constexpr int ICON_SIZE = 20;
 
 } // anonymous namespace
@@ -231,8 +234,8 @@ QString InfoBar::actionButtonStyle() const
                        "border-radius: 3px; padding: 4px 14px; font-weight: bold; } "
                        "QPushButton:hover { background-color: %4; } "
                        "QPushButton:pressed { background-color: %3; } ")
-                   .arg(fill.name(), label.name(), fill.darker(125).name(),
-                        fill.lighter(112).name()) +
+                   .arg(fill.name(), label.name(), fill.darker(PRESSED_DARKER).name(),
+                        fill.lighter(HOVER_LIGHTER).name()) +
                disabledRule;
     }
     return QString("QPushButton { background-color: %1; color: %2; border: 1px solid %3; "

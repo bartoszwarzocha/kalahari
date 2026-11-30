@@ -83,6 +83,11 @@ namespace kalahari::gui {
 
 namespace {
 
+/// @brief The margins of a page and of its groups, and the room between the groups (pixels)
+constexpr int PAGE_MARGIN = 11;
+/// @brief The room between the rows of a group (pixels)
+constexpr int GROUP_SPACING = 6;
+
 /// @brief @p number as the system writes numbers: 12 345 in Polish, 12,345 in English, as the
 ///        status bar and the counts of the editor write them
 QString numberText(int number) {
@@ -493,8 +498,8 @@ QWidget* PropertiesPanel::createChapterPage() {
     m_spreadGroup = new QGroupBox(tr("Spread"), scrollContent);
     m_spreadGroup->setObjectName(QStringLiteral("spreadGroup"));
     auto* spreadLayout = new QFormLayout(m_spreadGroup);
-    spreadLayout->setSpacing(6);
-    spreadLayout->setContentsMargins(11, 11, 11, 11);
+    spreadLayout->setSpacing(GROUP_SPACING);
+    spreadLayout->setContentsMargins(PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN);
     const auto addSpreadRow = [this, spreadLayout](const QString& label) {
         auto* value = new QLabel(m_spreadGroup);
         value->setWordWrap(true);
@@ -1106,8 +1111,8 @@ QWidget* PropertiesPanel::createEndpaperPage() {
     auto* page = new QWidget();
     page->setObjectName(QStringLiteral("propertiesEndpaperPage"));
     auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(11, 11, 11, 11);
-    layout->setSpacing(11);
+    layout->setContentsMargins(PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN);
+    layout->setSpacing(PAGE_MARGIN);
     m_endpaperTitle = new QLabel(page);
     m_endpaperTitle->setObjectName(QStringLiteral("propertiesEndpaperTitle"));
     m_endpaperTitle->setWordWrap(true);

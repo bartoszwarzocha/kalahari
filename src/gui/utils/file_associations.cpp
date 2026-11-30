@@ -100,7 +100,8 @@ bool samePath(const QString& first, const QString& second)
 /// A string of the association of @p extension (".klh"); empty when Windows has none
 QString associationText(const QString& extension, ASSOCSTR what)
 {
-    std::array<wchar_t, 2048> buffer{};
+    constexpr std::size_t LONGEST_TEXT = 2048;  // characters: a path or a command, and more
+    std::array<wchar_t, LONGEST_TEXT> buffer{};
     auto size = static_cast<DWORD>(buffer.size());
     const std::wstring name = extension.toStdWString();
     const HRESULT result = AssocQueryStringW(ASSOCF_INIT_IGNOREUNKNOWN, what, name.c_str(), L"open",

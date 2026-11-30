@@ -115,18 +115,14 @@ const std::array<std::pair<editor::SheetLayout, const char*>, 3>& sheetLayoutNam
 }
 
 /// The sections as the settings keep which are open (print.openSections)
-const std::array<std::pair<PrintBookDialog::Section, const char*>, 6>& sectionNames() {
-    using Section = PrintBookDialog::Section;
-    static const std::array<std::pair<Section, const char*>, 6> names = {{
-        {Section::Printer, "printer"},
-        {Section::Content, "content"},
-        {Section::Pages, "pages"},
-        {Section::Sheet, "sheet"},
-        {Section::BookPage, "bookPage"},
-        {Section::Look, "look"},
-    }};
-    return names;
-}
+constexpr std::array SECTION_NAMES{
+    std::pair{PrintBookDialog::Section::Printer, "printer"},
+    std::pair{PrintBookDialog::Section::Content, "content"},
+    std::pair{PrintBookDialog::Section::Pages, "pages"},
+    std::pair{PrintBookDialog::Section::Sheet, "sheet"},
+    std::pair{PrintBookDialog::Section::BookPage, "bookPage"},
+    std::pair{PrintBookDialog::Section::Look, "look"},
+};
 
 /// The zooms of the preview as the settings keep them (print.previewZoom)
 const std::array<std::pair<PrintBookDialog::Zoom, const char*>, 2>& zoomNames() {
@@ -138,12 +134,9 @@ const std::array<std::pair<PrintBookDialog::Zoom, const char*>, 2>& zoomNames() 
 }
 
 /// The margins of the page and their settings, in the order of PrintBookDialog::Margin
-const std::array<const char*, 6>& marginKeys() {
-    static const std::array<const char*, 6> keys = {
-        "editor.margins.pageTop",  "editor.margins.pageBottom", "editor.margins.pageLeft",
-        "editor.margins.pageRight", "editor.margins.pageInner", "editor.margins.pageOuter"};
-    return keys;
-}
+constexpr std::array MARGIN_KEYS{
+    "editor.margins.pageTop",   "editor.margins.pageBottom", "editor.margins.pageLeft",
+    "editor.margins.pageRight", "editor.margins.pageInner",  "editor.margins.pageOuter"};
 
 /// @p remark under radio button @p button, in line with its text
 QLabel* indented(QLabel* remark, const QRadioButton* button) {
@@ -656,7 +649,7 @@ PrintBookDialog::PrintBookDialog(const Book& book, const QList<Printer>& printer
     const QStringList open =
         QString::fromStdString(settings.get<std::string>("print.openSections"))
             .split(QLatin1Char(','), Qt::SkipEmptyParts);
-    for (const auto& [which, name] : sectionNames()) {
+    for (const auto& [which, name] : SECTION_NAMES) {
         CollapsibleSection* each = section(which);
         each->setExpanded(open.contains(QLatin1String(name)));
         connect(each, &CollapsibleSection::expandedChanged, this,
@@ -957,7 +950,7 @@ void PrintBookDialog::addBookPageSection()
         marginsLayout->addWidget(label, place / 2, (place % 2) * 2);
         marginsLayout->addWidget(field, place / 2, ((place % 2) * 2) + 1);
         m_marginBoxes.append(field);
-        const std::string key = marginKeys().at(m_marginBoxes.size() - 1);
+        const std::string key = MARGIN_KEYS.at(m_marginBoxes.size() - 1);
         connect(field, &QDoubleSpinBox::valueChanged, this, [field, key]() {
             core::SettingsManager::getInstance().set<double>(key, field->storedValue());
         });
@@ -1256,7 +1249,7 @@ void PrintBookDialog::showBookPage()
     show(m_pageHeightBox, settings.get<double>("editor.page.customHeight"));
     for (qsizetype i = 0; i < m_marginBoxes.size(); ++i) {
         show(m_marginBoxes.at(i),
-             settings.get<double>(marginKeys().at(static_cast<size_t>(i))));
+             settings.get<double>(MARGIN_KEYS.at(static_cast<size_t>(i))));
     }
     {
         const QSignalBlocker blocker(m_mirrorBox);
@@ -1427,7 +1420,7 @@ void PrintBookDialog::showSummaries()
 void PrintBookDialog::rememberSections() const
 {
     QStringList open;
-    for (const auto& [which, name] : sectionNames()) {
+    for (const auto& [which, name] : SECTION_NAMES) {
         if (section(which)->isExpanded()) {
             open << QLatin1String(name);
         }

@@ -75,6 +75,9 @@ constexpr double CENTIMETRES_PER_INCH = 2.54;
 /// Positions closer than this are the same (document units)
 constexpr double SAME_PLACE = 0.5;
 
+/// @brief A quarter of a turn of a picture (degrees)
+constexpr int QUARTER_TURN = 90;
+
 /// @brief A number of a style's properties; @p fallback when it has none
 double numberOf(const QVariantMap& properties, const char* name, double fallback) {
     bool ok = false;
@@ -84,7 +87,7 @@ double numberOf(const QVariantMap& properties, const char* name, double fallback
 
 /// @brief The quarter turns of a picture turned by @p degrees, clockwise (0 to 3)
 int quarterTurns(int degrees) {
-    return ((degrees / 90) % 4 + 4) % 4;
+    return (((degrees / QUARTER_TURN) % 4) + 4) % 4;
 }
 
 /// @brief Whether the first paragraph with text of a model is a heading: the text keeps its

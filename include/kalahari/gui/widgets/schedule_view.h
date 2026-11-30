@@ -237,6 +237,58 @@ private:
 
     /// @brief A day as the chart writes it: short ("16 Nov") or with the year
     [[nodiscard]] static QString dayText(const QDate& day, bool withYear = false);
+    /// @brief The days from @p from to @p to as the chart writes them, with the year at the end
+    [[nodiscard]] static QString dayRange(const QDate& from, const QDate& to);
+
+    /// @name The axis (paintHeader())
+    /// @{
+    /// @brief The months from @p from to @p to, their names from @p left on
+    void paintMonths(QPainter& painter, const QDate& from, const QDate& to, int left,
+                     int line) const;
+    /// @brief The days or the weeks from @p from to @p to
+    void paintDays(QPainter& painter, const QDate& from, const QDate& to, int line) const;
+    /// @brief Today, the deadline and the forecast, as labels over their lines
+    void paintDayLabels(QPainter& painter, int line) const;
+    /// @brief The captions of the columns on the left, at @p top
+    void paintCaptions(QPainter& painter, int top, int line) const;
+    /// @}
+
+    /// @name The bars of a text (paintTextBars())
+    /// @{
+    /// @brief The hint of a text without a plan
+    void paintNoPlan(QPainter& painter, int row) const;
+    /// @brief The bar of the writing with the share of its words written; where a label
+    ///        after it may start, 0 without the bar
+    int paintWritingBar(QPainter& painter, int row, const core::TextPlan& plan) const;
+    /// @brief The hatched bar of the revisions; where a label after it may start, 0 without it
+    int paintRevisionBar(QPainter& painter, int row) const;
+    /// @brief What the label after the bars says: late, the words missing, the words written
+    [[nodiscard]] QString barLabel(int row, const core::TextPlan& plan) const;
+    /// @brief Label @p label at @p left in @p small, bold when the text is late
+    void paintBarLabel(QPainter& painter, int row, int left, const QFont& small,
+                       const QString& label) const;
+    /// @brief The marks of the days the text was written on, under its bars
+    void paintWrittenDays(QPainter& painter, int row) const;
+    /// @}
+
+    /// @name What describe() says of a row
+    /// @{
+    /// @brief The words of the row, with the words planned when there is a plan
+    [[nodiscard]] QString wordsTextOf(int row) const;
+    /// @brief Of the book: its words, its deadline, the forecast, the days planned
+    [[nodiscard]] QStringList describeBook(int row) const;
+    /// @brief Of a part: its texts, its words, the days planned
+    [[nodiscard]] QStringList describePart(int row) const;
+    /// @brief Of a text: its plan or that it has none, the days it was written on
+    [[nodiscard]] QStringList describeText(int row) const;
+    /// @brief Of the plan @p plan of a text: its writing, its words, its state, its revisions
+    [[nodiscard]] QStringList describePlan(int row, const core::TextPlan& plan) const;
+    /// @brief The state of the writing of a text: final, late, starting, the words a day left;
+    ///        empty: none of them
+    [[nodiscard]] QString writingState(int row, const core::TextPlan& plan) const;
+    /// @brief The days the text @p id was written on
+    [[nodiscard]] int writtenDaysOf(const QString& id) const;
+    /// @}
 
     QList<ScheduleRow> m_rows;
     core::WritingPlan m_plan;

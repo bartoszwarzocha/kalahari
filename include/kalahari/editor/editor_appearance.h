@@ -241,8 +241,10 @@ struct EditorColors {
 
     /// @brief The dashed lines of the tab guides across the pages
     struct TabGuideColors {
-        QColor light{143, 168, 208};             ///< On the light paper
-        QColor dark{111, 134, 176};              ///< On the dark paper
+        static constexpr QRgb DEFAULT_LIGHT = qRgb(143, 168, 208);  ///< light by default
+        static constexpr QRgb DEFAULT_DARK = qRgb(111, 134, 176);   ///< dark by default
+        QColor light{DEFAULT_LIGHT};  ///< On the light paper
+        QColor dark{DEFAULT_DARK};    ///< On the dark paper
     } tabGuides;
 
     /// @brief The tab guides' color on the paper of a mode
@@ -253,10 +255,14 @@ struct EditorColors {
     /// @brief The hints of the card of a spread, which only the program shows: the band of the
     /// spine and the frame of the picture's area
     struct SpreadColors {
-        QColor foldLight{217, 72, 15};     ///< The band of the spine on the light paper
-        QColor foldDark{255, 138, 80};     ///< On the dark paper
-        QColor guideLight{29, 111, 196};   ///< The frame of the area on the light paper
-        QColor guideDark{108, 182, 255};   ///< On the dark paper
+        static constexpr QRgb DEFAULT_FOLD_LIGHT = qRgb(217, 72, 15);    ///< foldLight by default
+        static constexpr QRgb DEFAULT_FOLD_DARK = qRgb(255, 138, 80);    ///< foldDark by default
+        static constexpr QRgb DEFAULT_GUIDE_LIGHT = qRgb(29, 111, 196);  ///< guideLight by default
+        static constexpr QRgb DEFAULT_GUIDE_DARK = qRgb(108, 182, 255);  ///< guideDark by default
+        QColor foldLight{DEFAULT_FOLD_LIGHT};    ///< The band of the spine on the light paper
+        QColor foldDark{DEFAULT_FOLD_DARK};      ///< On the dark paper
+        QColor guideLight{DEFAULT_GUIDE_LIGHT};  ///< The frame of the area on the light paper
+        QColor guideDark{DEFAULT_GUIDE_DARK};    ///< On the dark paper
     } spreads;
 
     /// @brief The band of the spine of a spread on the paper of a mode
@@ -410,6 +416,9 @@ struct DistractionFreeSettings {
 /// The continuous views show them; the page view shows the marks alone, so the pages keep
 /// their lines as printed.
 struct AnnotationCardSettings {
+    static constexpr int DEFAULT_FONT_PERCENT = 70;         ///< fontPercent by default
+    static constexpr qreal DEFAULT_SIDE_MARGIN_MM = 4.0;    ///< sideMarginMm by default
+
     bool show{false};               ///< Cards under the paragraphs; else the marks alone
     bool comments{true};            ///< Cards of the comments...
     bool todos{true};               ///< ...of the to-dos...
@@ -420,9 +429,9 @@ struct AnnotationCardSettings {
                                     ///< else its mark alone
     bool startCollapsed{false};     ///< Collapsed when the chapter opens
     int longLines{0};               ///< A longer text is cut to so many lines (0: whole)
-    int fontPercent{70};            ///< Size of the cards' text, in % of the text's
-    qreal sideMarginMm{4.0};        ///< The room on each side of the cards, from the edges of
-                                    ///< the text (millimetres)
+    int fontPercent{DEFAULT_FONT_PERCENT};  ///< Size of the cards' text, in % of the text's
+    qreal sideMarginMm{DEFAULT_SIDE_MARGIN_MM};  ///< The room on each side of the cards, from
+                                                 ///< the edges of the text (millimetres)
     int tintPercent{100};           ///< How much of the kind's color they have, in % of the usual
     bool highlightFragment{true};   ///< The fragment lights up while the mouse is on its card
     bool inDistractionFree{true};   ///< Shown in Distraction-Free writing too

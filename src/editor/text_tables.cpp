@@ -584,10 +584,10 @@ std::vector<KmlAttribute> tableKmlAttributes(const TableProperties& properties)
             attributes.emplace_back(QStringLiteral("border-color"), borders.color.name());
         }
     }
-    if (std::abs(properties.spaceAbove - DEFAULT_TABLE_SPACE_ABOVE) > 0.001) {
+    if (!qFuzzyCompare(properties.spaceAbove, DEFAULT_TABLE_SPACE_ABOVE)) {
         attributes.emplace_back(QStringLiteral("space-above"), kmlLength(properties.spaceAbove));
     }
-    if (std::abs(properties.spaceBelow - DEFAULT_TABLE_SPACE_BELOW) > 0.001) {
+    if (!qFuzzyCompare(properties.spaceBelow, DEFAULT_TABLE_SPACE_BELOW)) {
         attributes.emplace_back(QStringLiteral("space-below"), kmlLength(properties.spaceBelow));
     }
     return attributes;

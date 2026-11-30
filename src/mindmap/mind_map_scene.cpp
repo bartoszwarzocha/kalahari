@@ -25,6 +25,8 @@ namespace {
 constexpr double FOLD_SIDE = 14.0;
 constexpr double ICON_SIDE = 14.0;
 constexpr double HEADER_GAP = 5.0;
+/// The space between the arrow that folds a node and the icon of its kind
+constexpr double FOLD_ICON_GAP = 2.0;
 /// The space between the lines of a text across a node
 constexpr double LINE_GAP = 2.0;
 /// A wide row has this much room above and below its lines
@@ -138,9 +140,9 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
     const QPointF place = node.place.value_or(QPointF());
     const double width = NodeMetrics::WIDTH;
     box.header = QRectF(place, QSizeF(width, NodeMetrics::HEADER));
-    box.fold = QRectF(place.x() + HEADER_GAP, place.y() + ((NodeMetrics::HEADER - FOLD_SIDE) / 2.0),
+    box.fold = QRectF(place.x() + HEADER_GAP, place.y() + ((NodeMetrics::HEADER - FOLD_SIDE) / 2),
                       FOLD_SIDE, FOLD_SIDE);
-    box.icon = QRectF(box.fold.right() + 2.0, place.y() + ((NodeMetrics::HEADER - ICON_SIDE) / 2.0),
+    box.icon = QRectF(box.fold.right() + FOLD_ICON_GAP, place.y() + ((NodeMetrics::HEADER - ICON_SIDE) / 2),
                       ICON_SIDE, ICON_SIDE);
     box.title = QRectF(box.icon.right() + HEADER_GAP, place.y(),
                        place.x() + width - HEADER_GAP - (box.icon.right() + HEADER_GAP),
@@ -153,7 +155,7 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
                          (!box.content.rows.isEmpty() || !box.content.image.isNull());
     if (hasBody) {
         y += NodeMetrics::PADDING;
-        const double inner = width - (2.0 * NodeMetrics::PADDING);
+        const double inner = width - (2 * NodeMetrics::PADDING);
         if (!box.content.image.isNull()) {
             box.image = QRectF(place.x() + NodeMetrics::PADDING, y, inner, NodeMetrics::IMAGE);
             y += NodeMetrics::IMAGE + NodeMetrics::PADDING;
@@ -169,7 +171,7 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
                 drawn.lines = wrap(row.value, m_textFont, inner, NodeMetrics::WIDE_LINES);
                 height = std::max(NodeMetrics::ROW,
                                   (static_cast<double>(drawn.lines.size()) * lineHeight) +
-                                      (2.0 * WIDE_ROOM));
+                                      (2 * WIDE_ROOM));
             }
             drawn.rect = QRectF(place.x(), y, width, height);
             y += height;
@@ -181,7 +183,7 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
     box.branch = branchColorOf(m_map, m_look, node.id);
 
     // The sockets: the branch at the header, the relations at their rows
-    const double headerY = place.y() + (NodeMetrics::HEADER / 2.0);
+    const double headerY = place.y() + (NodeMetrics::HEADER / 2);
     if (!box.root) {
         box.sockets.append(SocketBox{.node=node.id, .row=QString(), .kind=SocketKind::Branch, .right=false,
                                      .centre=QPointF(place.x(), headerY), .otherKind=QString(), .group=QString(), .cardKind=QString()});
@@ -264,7 +266,7 @@ QPainterPath MindMapScene::pathBetween(const QPointF& start, bool startRight, co
         return path;
     }
     if (style == LineStyle::Elbow) {
-        double middle = (start.x() + end.x()) / 2.0;
+        double middle = (start.x() + end.x()) / 2;
         if (startRight == endRight) {
             middle = startRight ? std::max(start.x(), end.x()) + ELBOW
                                 : std::min(start.x(), end.x()) - ELBOW;
@@ -445,9 +447,9 @@ QRectF MindMapScene::labelRect(qsizetype index) const {
     }
     const LinkLine& link = m_links.at(index);
     const QFontMetricsF metrics(m_labelFont);
-    const double width = metrics.horizontalAdvance(link.label) + (2.0 * LABEL_ROOM_X);
-    const double height = metrics.height() + (2.0 * LABEL_ROOM_Y);
-    return {link.labelCentre.x() - (width / 2.0), link.labelCentre.y() - (height / 2.0), width,
+    const double width = metrics.horizontalAdvance(link.label) + (2 * LABEL_ROOM_X);
+    const double height = metrics.height() + (2 * LABEL_ROOM_Y);
+    return {link.labelCentre.x() - (width / 2), link.labelCentre.y() - (height / 2), width,
                   height};
 }
 
@@ -584,7 +586,7 @@ qsizetype MindMapScene::linkAt(const QPointF& point, double reach) const {
         }
     }
     QPainterPathStroker stroker;
-    stroker.setWidth(2.0 * reach);
+    stroker.setWidth(2 * reach);
     for (qsizetype i = m_links.size() - 1; i >= 0; --i) {
         const QPainterPath& path = m_links.at(i).path;
         if (!path.boundingRect().adjusted(-reach, -reach, reach, reach).contains(point)) {
@@ -624,7 +626,7 @@ QString MindMapScene::nodeToward(const QString& id, int dx, int dy) const {
             continue;
         }
         const double across = dx != 0 ? std::abs(way.y()) : std::abs(way.x());
-        const double score = along + 2.0 * across;
+        const double score = along + 2 * across;
         if (score < bestScore) {
             bestScore = score;
             best = other.id;

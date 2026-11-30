@@ -52,6 +52,89 @@ constexpr double FORMAT1_SCALE_Y = 1.6;
 /// The room of the field of the text being changed
 constexpr double EDITOR_ROOM = 2.0;
 constexpr double LEAST_LABEL_WIDTH = 120.0;
+/// The zoom stops when it is this close to where it goes
+constexpr double ZOOM_REACHED = 0.002;
+/// The most places tried for a node that has none, below the one before
+constexpr int MOST_PLACES_TRIED = 200;
+/// A move of the view smaller than this (pixels) is none
+constexpr double LEAST_MOVE = 0.5;
+/// The editor of the title of a frame, from the ends of its strip
+constexpr double FRAME_TITLE_INDENT = 6.0;
+
+/// The place of node @p id: in @p places, else its own on @p map; none: not placed yet
+std::optional<QPointF> placeOf(const MindMap& map, const QHash<QString, QPointF>& places,
+                               const QString& id) {
+    if (const auto found = places.constFind(id); found != places.cend()) {
+        return *found;
+    }
+    const MindMapNode* node = map.node(id);
+    return node != nullptr ? node->place : std::nullopt;
+}
+
+/// @p at moved down until a node of @p size there keeps its gap from each of @p taken
+QPointF clearOf(const QList<QRectF>& taken, QPointF at, const QSizeF& size) {
+    const double half = NodeMetrics::GAP_ALONG / 2;
+    for (int tried = 0; tried < MOST_PLACES_TRIED; ++tried) {
+        const QRectF wanted(at, size);
+        const auto hit = std::ranges::find_if(taken, [&wanted, half](const QRectF& rect) {
+            return rect.adjusted(-half, -half, half, half).intersects(wanted);
+        });
+        if (hit == taken.cend()) {
+            break;
+        }
+        at.setY(hit->bottom() + NodeMetrics::GAP_ALONG);
+    }
+    return at;
+}
+
+/// Under all of @p taken, at their left; with none, a node of @p size in the middle of the map
+QPointF belowAll(const QList<QRectF>& taken, const QSizeF& size) {
+    if (taken.isEmpty()) {
+        return {-size.width() / 2, -size.height() / 2};
+    }
+    double bottom = taken.constFirst().bottom();
+    double left = taken.constFirst().left();
+    for (const QRectF& rect : taken) {
+        bottom = std::max(bottom, rect.bottom());
+        left = std::min(left, rect.left());
+    }
+    return {left, bottom + (3 * NodeMetrics::GAP_ALONG)};
+}
+
+/// The nodes of @p map in the order they are placed: the tree of the main topic, then each
+/// loose node with its tree
+QStringList placingOrder(const MindMap& map) {
+    QStringList order{map.root()};
+    order += map.descendantsOf(map.root());
+    for (const QString& loose : map.looseNodes()) {
+        order.append(loose);
+        order += map.descendantsOf(loose);
+    }
+    return order;
+}
+
+/// The other end of @p relation from node @p id; empty when @p id is at neither end
+QString otherEnd(const RelationLink& relation, const QString& id) {
+    if (relation.from == id) {
+        return relation.to;
+    }
+    if (relation.to == id) {
+        return relation.from;
+    }
+    return {};
+}
+
+/// A node of a relation of node @p id that has a place (placeOf()); empty: none
+QString relatedPlaced(const MindMap& map, const QHash<QString, QPointF>& places,
+                      const QList<RelationLink>& relations, const QString& id) {
+    for (const RelationLink& relation : relations) {
+        const QString other = otherEnd(relation, id);
+        if (!other.isEmpty() && placeOf(map, places, other)) {
+            return other;
+        }
+    }
+    return {};
+}
 
 }  // namespace
 
@@ -78,7 +161,7 @@ MindMapView::MindMapView(MindMapDocument& document, MindMapContent& content,
     m_zoomTimer->setInterval(FRAME_MS);
     connect(m_zoomTimer, &QTimer::timeout, this, [this]() {
         m_zoom += (m_zoomTarget - m_zoom) * ZOOM_EASE;
-        if (std::abs(m_zoomTarget - m_zoom) < 0.002) {
+        if (std::abs(m_zoomTarget - m_zoom) < ZOOM_REACHED) {
             m_zoom = m_zoomTarget;
             m_zoomTimer->stop();
         }
@@ -181,127 +264,16 @@ void MindMapView::placeNewNodes() {
     if (!map.hasNodesWithoutPlace() || !m_scene) {
         return;
     }
-    QHash<QString, QPointF> places;
-    const MindMapNode* root = map.node(map.root());
-    if (root != nullptr && !root->place && map.relationMap()) {
-        // A new map of relations: its cards in generations, or in a grid, right of the main
-        // topic, which it does not draw
-        const QSizeF size = m_scene->sizeOf(map.root());
-        const QRectF anchor(QPointF(-size.width(), -size.height()) / 2.0, size);
-        places.insert(map.root(), anchor.topLeft());
-        const QHash<QString, QPointF> cards =
-            map.relationMap()->generations && hasFamilies()
-                ? generationPlaces(anchor)
-                : gridPlaces(QPointF(anchor.right() + NodeMetrics::GAP_ACROSS, anchor.top()));
-        for (auto it = cards.cbegin(); it != cards.cend(); ++it) {
-            const MindMapNode* node = map.node(it.key());
-            if (node != nullptr && !node->place) {
-                places.insert(it.key(), it.value());
-            }
-        }
-    } else if (root != nullptr && !root->place) {
-        // A new map, or one of format 1: every node where the layout of the map puts it, the
-        // main topic in the middle; the places of format 1 further apart, as the nodes are
-        // boxes now
-        MindMapLayoutOptions options;
-        options.everyNode = true;
-        options.gaps = NEW_GAPS;
-        options.placeScale = QPointF(FORMAT1_SCALE_X, FORMAT1_SCALE_Y);
-        const QHash<QString, MindMapPlace> laid = layOutMindMap(
-            map, map.layout(),
-            [this](const MindMapNode& node, int /*depth*/) { return m_scene->sizeOf(node.id); },
-            options);
-        for (auto it = laid.cbegin(); it != laid.cend(); ++it) {
-            const MindMapNode* node = map.node(it.key());
-            if (node != nullptr && !node->place) {
-                const QSizeF size = m_scene->sizeOf(it.key());
-                places.insert(it.key(), it->centre - QPointF(size.width(), size.height()) / 2.0);
-            }
-        }
-    }
+    QHash<QString, QPointF> places = startingPlaces();
     // The others (added by the list, pasted): right of their parents under their last nodes;
     // a loose node under all
-    QList<QRectF> taken;
-    for (const NodeBox& box : m_scene->nodes()) {
-        const MindMapNode* node = map.node(box.id);
-        if (node != nullptr && node->place) {
-            taken.append(box.rect);
-        }
-    }
-    for (auto it = places.cbegin(); it != places.cend(); ++it) {
-        taken.append(QRectF(it.value(), m_scene->sizeOf(it.key())));
-    }
-    const auto placeOf = [&](const QString& id) -> std::optional<QPointF> {
-        if (const auto found = places.constFind(id); found != places.cend()) {
-            return *found;
-        }
-        const MindMapNode* node = map.node(id);
-        return node != nullptr ? node->place : std::nullopt;
-    };
-    const auto freeFrom = [&taken](QPointF at, const QSizeF& size) {
-        for (int guard = 0; guard < 200; ++guard) {
-            const QRectF wanted(at, size);
-            const auto hit = std::ranges::find_if(taken, [&wanted](const QRectF& r) {
-                return r
-                    .adjusted(-NodeMetrics::GAP_ALONG / 2.0, -NodeMetrics::GAP_ALONG / 2.0,
-                              NodeMetrics::GAP_ALONG / 2.0, NodeMetrics::GAP_ALONG / 2.0)
-                    .intersects(wanted);
-            });
-            if (hit == taken.cend()) {
-                break;
-            }
-            at.setY(hit->bottom() + NodeMetrics::GAP_ALONG);
-        }
-        return at;
-    };
-    QStringList order{map.root()};
-    order += map.descendantsOf(map.root());
-    for (const QString& loose : map.looseNodes()) {
-        order.append(loose);
-        order += map.descendantsOf(loose);
-    }
-    for (const QString& id : std::as_const(order)) {
-        if (placeOf(id)) {
+    QList<QRectF> taken = placedRects(places);
+    for (const QString& id : placingOrder(map)) {
+        if (placeOf(map, places, id)) {
             continue;
         }
         const QSizeF size = m_scene->sizeOf(id);
-        QPointF at;
-        const QString parent = map.parentOf(id);
-        // A card that came to a map of relations: under a card it has a relation with
-        QString related;
-        for (const RelationLink& relation : m_scene->relations()) {
-            const QString other = relation.from == id ? relation.to
-                                  : relation.to == id ? relation.from
-                                                      : QString();
-            if (!other.isEmpty() && placeOf(other)) {
-                related = other;
-                break;
-            }
-        }
-        if (const std::optional<QPointF> parentPlace = parent.isEmpty() ? std::nullopt
-                                                                        : placeOf(parent)) {
-            at = *parentPlace +
-                 QPointF(m_scene->sizeOf(parent).width() + NodeMetrics::GAP_ACROSS, 0.0);
-        } else if (!related.isEmpty()) {
-            at = *placeOf(related) +
-                 QPointF(0.0, m_scene->sizeOf(related).height() + (2.0 * NodeMetrics::GAP_ALONG));
-        } else {
-            double bottom = 0.0;
-            double left = 0.0;
-            bool any = false;
-            for (const QRectF& rect : std::as_const(taken)) {
-                if (!any || rect.bottom() > bottom) {
-                    bottom = rect.bottom();
-                }
-                if (!any || rect.left() < left) {
-                    left = rect.left();
-                }
-                any = true;
-            }
-            at = any ? QPointF(left, bottom + (3.0 * NodeMetrics::GAP_ALONG))
-                     : QPointF(-size.width() / 2.0, -size.height() / 2.0);
-        }
-        at = freeFrom(at, size);
+        const QPointF at = clearOf(taken, wantedPlace(id, places, taken), size);
         places.insert(id, at);
         taken.append(QRectF(at, size));
     }
@@ -315,6 +287,91 @@ void MindMapView::placeNewNodes() {
         }
     });
     rebuild();
+}
+
+QHash<QString, QPointF> MindMapView::startingPlaces() const {
+    const MindMap& map = m_document.map();
+    const MindMapNode* root = map.node(map.root());
+    if (root == nullptr || root->place) {
+        return {};
+    }
+    return map.relationMap() ? relationMapPlaces() : laidOutPlaces();
+}
+
+QHash<QString, QPointF> MindMapView::relationMapPlaces() const {
+    // A new map of relations: its cards in generations, or in a grid, right of the main topic,
+    // which it does not draw
+    const MindMap& map = m_document.map();
+    const QSizeF size = m_scene->sizeOf(map.root());
+    const QRectF anchor(QPointF(-size.width(), -size.height()) / 2, size);
+    QHash<QString, QPointF> places{{map.root(), anchor.topLeft()}};
+    const QHash<QString, QPointF> cards =
+        map.relationMap()->generations && hasFamilies()
+            ? generationPlaces(anchor)
+            : gridPlaces(QPointF(anchor.right() + NodeMetrics::GAP_ACROSS, anchor.top()));
+    for (auto it = cards.cbegin(); it != cards.cend(); ++it) {
+        const MindMapNode* node = map.node(it.key());
+        if (node != nullptr && !node->place) {
+            places.insert(it.key(), it.value());
+        }
+    }
+    return places;
+}
+
+QHash<QString, QPointF> MindMapView::laidOutPlaces() const {
+    // A new map, or one of format 1: every node where the layout of the map puts it, the main
+    // topic in the middle; the places of format 1 further apart, as the nodes are boxes now
+    const MindMap& map = m_document.map();
+    MindMapLayoutOptions options;
+    options.everyNode = true;
+    options.gaps = NEW_GAPS;
+    options.placeScale = QPointF(FORMAT1_SCALE_X, FORMAT1_SCALE_Y);
+    const QHash<QString, MindMapPlace> laid = layOutMindMap(
+        map, map.layout(),
+        [this](const MindMapNode& node, int /*depth*/) { return m_scene->sizeOf(node.id); },
+        options);
+    QHash<QString, QPointF> places;
+    for (auto it = laid.cbegin(); it != laid.cend(); ++it) {
+        const MindMapNode* node = map.node(it.key());
+        if (node != nullptr && !node->place) {
+            const QSizeF size = m_scene->sizeOf(it.key());
+            places.insert(it.key(), it->centre - (QPointF(size.width(), size.height()) / 2));
+        }
+    }
+    return places;
+}
+
+QList<QRectF> MindMapView::placedRects(const QHash<QString, QPointF>& places) const {
+    const MindMap& map = m_document.map();
+    QList<QRectF> taken;
+    for (const NodeBox& box : m_scene->nodes()) {
+        const MindMapNode* node = map.node(box.id);
+        if (node != nullptr && node->place) {
+            taken.append(box.rect);
+        }
+    }
+    for (auto it = places.cbegin(); it != places.cend(); ++it) {
+        taken.append(QRectF(it.value(), m_scene->sizeOf(it.key())));
+    }
+    return taken;
+}
+
+QPointF MindMapView::wantedPlace(const QString& id, const QHash<QString, QPointF>& places,
+                                 const QList<QRectF>& taken) const {
+    const MindMap& map = m_document.map();
+    const QString parent = map.parentOf(id);
+    if (const std::optional<QPointF> parentPlace =
+            parent.isEmpty() ? std::nullopt : placeOf(map, places, parent)) {
+        return *parentPlace +
+               QPointF(m_scene->sizeOf(parent).width() + NodeMetrics::GAP_ACROSS, 0.0);
+    }
+    // A card that came to a map of relations: under a card it has a relation with
+    if (const QString related = relatedPlaced(map, places, m_scene->relations(), id);
+        !related.isEmpty()) {
+        return *placeOf(map, places, related) +
+               QPointF(0.0, m_scene->sizeOf(related).height() + (2 * NodeMetrics::GAP_ALONG));
+    }
+    return belowAll(taken, m_scene->sizeOf(id));
 }
 
 void MindMapView::setLook(const MindMapLook& look) {
@@ -379,7 +436,7 @@ void MindMapView::viewMoved() {
 
 void MindMapView::saveView() {
     const double zoom = m_zoom;
-    const QPointF centre = toMap(QPointF(width() / 2.0, height() / 2.0));
+    const QPointF centre = toMap(QRectF(rect()).center());
     m_document.changeView([zoom, centre](MindMap& map) {
         map.setZoom(zoom);
         map.setCentre(centre);
@@ -406,12 +463,12 @@ void MindMapView::setZoomAt(double zoom, const QPointF& viewPoint, bool animated
 }
 
 void MindMapView::zoomBy(int steps) {
-    setZoomAt(m_zoomTarget * std::pow(BUTTON_FACTOR, steps), QPointF(width() / 2.0, height() / 2.0),
+    setZoomAt(m_zoomTarget * std::pow(BUTTON_FACTOR, steps), QRectF(rect()).center(),
               true);
 }
 
 void MindMapView::resetZoom() {
-    setZoomAt(1.0, QPointF(width() / 2.0, height() / 2.0), true);
+    setZoomAt(1.0, QRectF(rect()).center(), true);
 }
 
 void MindMapView::animateView(double zoom, const QPointF& offset) {
@@ -442,7 +499,7 @@ void MindMapView::showAll(bool animated) {
     const double zoom = std::clamp(std::min({1.0, (width() - FIT_ROOM) / all.width(),
                                              (height() - FIT_ROOM) / all.height()}),
                                    MindMap::MIN_ZOOM, MindMap::MAX_ZOOM);
-    const QPointF offset = QPointF(width() / 2.0, height() / 2.0) - all.center() * zoom;
+    const QPointF offset = QRectF(rect()).center() - all.center() * zoom;
     if (animated) {
         animateView(zoom, offset);
         return;
@@ -463,7 +520,7 @@ void MindMapView::wheelEvent(QWheelEvent* event) {
         // A trackpad moves the map; Shift and the wheel move it across
         QPointF by = trackpad ? QPointF(event->pixelDelta()) : QPointF(event->angleDelta());
         if (!trackpad) {
-            by = QPointF(by.y() + by.x(), 0.0) / 2.0;
+            by = QPointF(by.y() + by.x(), 0.0) / 2;
         }
         m_offset += by;
         viewMoved();
@@ -471,8 +528,8 @@ void MindMapView::wheelEvent(QWheelEvent* event) {
         return;
     }
     // The wheel zooms around the mouse, smoothly
-    const double steps = event->angleDelta().y() / static_cast<double>(WHEEL_STEP);
-    if (std::abs(steps) > 1e-6) {
+    if (const int delta = event->angleDelta().y(); delta != 0) {
+        const double steps = delta / static_cast<double>(WHEEL_STEP);
         setZoomAt(m_zoomTarget * std::pow(WHEEL_FACTOR, steps), event->position(), true);
     }
     event->accept();
@@ -498,7 +555,7 @@ void MindMapView::ensureShown(const QString& id) {
     } else if (shown.bottom() > seen.bottom()) {
         dy = std::max(seen.bottom() - shown.bottom(), seen.top() - shown.top());
     }
-    if (std::abs(dx) > 0.5 || std::abs(dy) > 0.5) {
+    if (std::abs(dx) > LEAST_MOVE || std::abs(dy) > LEAST_MOVE) {
         m_offset += QPointF(dx, dy);
         viewMoved();
     }
@@ -510,7 +567,7 @@ void MindMapView::showEvent(QShowEvent* event) {
         m_shown = true;
         const std::optional<QPointF>& centre = m_document.map().centre();
         if (centre) {
-            m_offset = QPointF(width() / 2.0, height() / 2.0) - *centre * m_zoom;
+            m_offset = QRectF(rect()).center() - *centre * m_zoom;
             update();
         } else {
             showAll(false);
@@ -523,12 +580,12 @@ void MindMapView::resizeEvent(QResizeEvent* event) {
         // The middle of the map stays in the middle
         const QPointF before(event->oldSize().width() / 2.0, event->oldSize().height() / 2.0);
         const QPointF centre = (before - m_offset) / m_zoom;
-        m_offset = QPointF(width() / 2.0, height() / 2.0) - centre * m_zoom;
+        m_offset = QRectF(rect()).center() - centre * m_zoom;
     } else if (!m_shown && isVisible() && width() > 0 && height() > 0) {
         m_shown = true;
         const std::optional<QPointF>& centre = m_document.map().centre();
         if (centre) {
-            m_offset = QPointF(width() / 2.0, height() / 2.0) - *centre * m_zoom;
+            m_offset = QRectF(rect()).center() - *centre * m_zoom;
         } else {
             showAll(false);
         }
@@ -800,7 +857,7 @@ void MindMapView::placeEditor() {
             finishEditing(false);
             return;
         }
-        place = toView(frame->title.adjusted(6.0, 0.0, -6.0, 0.0));
+        place = toView(frame->title.adjusted(FRAME_TITLE_INDENT, 0.0, -FRAME_TITLE_INDENT, 0.0));
     } else {
         const qsizetype line = m_scene->linkOfConnection(m_editingLabel);
         if (line < 0) {
@@ -811,11 +868,11 @@ void MindMapView::placeEditor() {
         const double width = std::max(LEAST_LABEL_WIDTH * m_zoom,
                                       QFontMetricsF(font).horizontalAdvance(m_editor->text()) +
                                           (4.0 * EDITOR_ROOM));
-        place = QRectF(centre.x() - (width / 2.0), centre.y() - (lineHeight / 2.0), width, lineHeight);
+        place = QRectF(centre.x() - (width / 2), centre.y() - (lineHeight / 2), width, lineHeight);
     }
     const double height = std::max(lineHeight, std::min(place.height(), lineHeight * 1.4));
     m_editor->setGeometry(static_cast<int>(std::floor(place.left())),
-                          static_cast<int>(std::floor(place.center().y() - (height / 2.0))),
+                          static_cast<int>(std::floor(place.center().y() - (height / 2))),
                           static_cast<int>(std::ceil(place.width())),
                           static_cast<int>(std::ceil(height)));
 }

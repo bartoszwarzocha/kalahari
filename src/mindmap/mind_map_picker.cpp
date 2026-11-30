@@ -39,7 +39,7 @@ QIcon dotOf(const QColor& color, qreal ratio) {
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(Qt::NoPen);
         painter.setBrush(color);
-        painter.drawEllipse(QRectF(1.0, 1.0, DOT - 2.0, DOT - 2.0));
+        painter.drawEllipse(QRectF(0.0, 0.0, DOT, DOT).adjusted(1.0, 1.0, -1.0, -1.0));
     }
     return QIcon(pixmap);
 }

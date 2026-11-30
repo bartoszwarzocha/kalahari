@@ -35,6 +35,14 @@ constexpr double SHADOW_OPACITY = 0.45;
 constexpr double LINE = 2.2;
 constexpr double SELECTED_LINE = 3.6;
 constexpr double DASH = 4.0;
+constexpr double DASH_GAP = DASH / 1.5;  ///< The gap between the dashes of a connection
+/// The dots stand no closer than this (pixels)
+constexpr double LEAST_DOTS_STEP = LEAST_GRID * 1.5;
+/// The arrow that folds a node: how much of the text's color it has, and its width
+constexpr double FOLD_ARROW_OPACITY = 0.8;
+constexpr double FOLD_ARROW_WIDTH = 1.6;
+/// The corners of a picture are this much less round than those of its node
+constexpr double PICTURE_CORNERS = 1.5;
 /// On the screen: the ring of what is selected, of a socket under the mouse
 constexpr double SELECTION = 2.0;
 constexpr double SELECTION_GAP = 2.0;
@@ -123,7 +131,7 @@ void MindMapView::paintBackground(QPainter& painter) const {
     double step = NodeMetrics::GRID * m_zoom;
     const double major = step * NodeMetrics::MAJOR_GRID;
     if (m_look.background == MapBackground::Dots) {
-        while (step < LEAST_GRID * 1.5) {
+        while (step < LEAST_DOTS_STEP) {
             step *= NodeMetrics::MAJOR_GRID;
         }
         QPen pen(m_look.dots, DOT);
@@ -205,7 +213,7 @@ void MindMapView::paintLinks(QPainter& painter) const {
         QPen pen(link.color, i == selected ? SELECTED_LINE : LINE);
         pen.setCapStyle(Qt::RoundCap);
         if (link.type == LinkLine::Type::Connection) {
-            pen.setDashPattern({DASH, DASH / 1.5});
+            pen.setDashPattern({DASH, DASH_GAP});
         }
         painter.setPen(pen);
         painter.setOpacity(matches(link.from) && matches(link.to) ? 1.0 : DIMMED);
@@ -229,7 +237,7 @@ void MindMapView::paintLabels(QPainter& painter) const {
         painter.setPen(screenPen(i == selected ? m_look.selection : link.color,
                                  i == selected ? SELECTION : 1.0));
         painter.setBrush(m_look.node);
-        painter.drawRoundedRect(box, box.height() / 2.0, box.height() / 2.0);
+        painter.drawRoundedRect(box, box.height() / 2, box.height() / 2);
         painter.setPen(m_look.text);
         painter.drawText(box, Qt::AlignCenter, link.label);
     }
@@ -279,7 +287,7 @@ void MindMapView::paintNode(QPainter& painter, const NodeBox& box) const {
     painter.drawPath(body);
 
     // The header: the arrow that folds it, the icon of its kind, its title
-    QPen arrow(faded(m_look.headerText, 0.8), 1.6);
+    QPen arrow(faded(m_look.headerText, FOLD_ARROW_OPACITY), FOLD_ARROW_WIDTH);
     arrow.setCapStyle(Qt::RoundCap);
     arrow.setJoinStyle(Qt::RoundJoin);
     painter.setPen(arrow);
@@ -287,10 +295,10 @@ void MindMapView::paintNode(QPainter& painter, const NodeBox& box) const {
     const double a = box.fold.width() * 0.22;
     if (box.folded) {
         painter.drawPolyline(QPolygonF(
-            {c + QPointF(-a / 2.0, -a), c + QPointF(a / 2.0, 0.0), c + QPointF(-a / 2.0, a)}));
+            {c + QPointF(-a / 2, -a), c + QPointF(a / 2, 0.0), c + QPointF(-a / 2, a)}));
     } else {
         painter.drawPolyline(QPolygonF(
-            {c + QPointF(-a, -a / 2.0), c + QPointF(0.0, a / 2.0), c + QPointF(a, -a / 2.0)}));
+            {c + QPointF(-a, -a / 2), c + QPointF(0.0, a / 2), c + QPointF(a, -a / 2)}));
     }
     paintIcon(painter, box.content.icon, box.icon);
     if (box.id != m_editingNode) {
@@ -310,7 +318,7 @@ void MindMapView::paintNode(QPainter& painter, const NodeBox& box) const {
                                         (image.height() - shown.height()) / 2.0),
                                 shown);
             QPainterPath clip;
-            clip.addRoundedRect(box.image, radius / 1.5, radius / 1.5);
+            clip.addRoundedRect(box.image, radius / PICTURE_CORNERS, radius / PICTURE_CORNERS);
             painter.save();
             painter.setClipPath(clip, Qt::IntersectClip);
             painter.drawImage(box.image, image, source);
@@ -427,7 +435,7 @@ void MindMapView::paintDrag(QPainter& painter) const {
         const QPointF end = m_linkTarget ? m_linkTarget->centre : m_dragMap;
         const bool endRight = m_linkTarget ? m_linkTarget->right : !m_linkStart->right;
         QPen pen(m_look.socketColor(m_linkStart->kind), LINE);
-        pen.setDashPattern({DASH, DASH / 1.5});
+        pen.setDashPattern({DASH, DASH_GAP});
         pen.setCapStyle(Qt::RoundCap);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);

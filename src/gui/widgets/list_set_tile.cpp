@@ -25,6 +25,10 @@ namespace {
 /// @brief The levels a tile shows
 constexpr int TILE_LEVELS = 3;
 
+/// The size of a tile, in lines of the font
+constexpr double TILE_WIDTH_LINES = 7.5;
+constexpr double TILE_HEIGHT_LINES = 5.4;
+
 /// @brief The text of a set's name: "%1 (default)" for the default set of its kind
 QString defaultName(const QString& name)
 {
@@ -67,7 +71,7 @@ ListSetTile::ListSetTile(const ListSet& set, bool isDefault, QWidget* parent)
 QSize ListSetTile::sizeHint() const
 {
     const int line = fontMetrics().height();
-    return {qRound(line * 7.5), qRound(line * 5.4)};
+    return {qRound(line * TILE_WIDTH_LINES), qRound(line * TILE_HEIGHT_LINES)};
 }
 
 ListSetTile* ListSetTile::nearest(const QList<ListSetTile*>& tiles, const ListSetTile* from,

@@ -6,6 +6,9 @@
 /// @brief Default values of all application settings
 
 #include <kalahari/core/settings_schema.h>
+#include <kalahari/editor/editor_appearance.h>
+#include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -26,6 +29,10 @@ constexpr int PITCH_CHARACTERS = 200;
 constexpr int PITCH_WORDS = 35;
 constexpr int SYNOPSIS_CHARACTERS = 1800;
 constexpr int SYNOPSIS_WORDS = 300;
+
+/// The default target length of the note about the author on the cover
+constexpr int BIO_CHARACTERS = 500;
+constexpr int BIO_WORDS = 80;
 
 std::map<std::string, json> buildDefaults() {
     return {
@@ -237,8 +244,8 @@ std::map<std::string, json> buildDefaults() {
         {"materials.cover.targets.tagline.words", 10},
         {"materials.cover.targets.opinion.characters", 200},
         {"materials.cover.targets.opinion.words", 35},
-        {"materials.cover.targets.bio.characters", 500},
-        {"materials.cover.targets.bio.words", 80},
+        {"materials.cover.targets.bio.characters", BIO_CHARACTERS},
+        {"materials.cover.targets.bio.words", BIO_WORDS},
         // The texts for publishers (Settings > Navigator > Texts for Publishers): the default
         // target length of a sentence about the book and of a synopsis without a template in
         // each unit (that of the cover), whether a synopsis gives its length in standard pages
@@ -536,9 +543,9 @@ std::map<std::string, json> buildDefaults() {
         {"editor.images.alignment", "center"},
         {"editor.images.width", 0},
         // The room a new image keeps from the text above it, below it and beside it (points)
-        {"editor.images.spaceAbove", 6.0},
-        {"editor.images.spaceBelow", 6.0},
-        {"editor.images.spaceBeside", 8.5},
+        {"editor.images.spaceAbove", editor::DEFAULT_IMAGE_SPACE_ABOVE},
+        {"editor.images.spaceBelow", editor::DEFAULT_IMAGE_SPACE_BELOW},
+        {"editor.images.spaceBeside", editor::DEFAULT_IMAGE_SPACE_BESIDE},
         {"editor.images.addCaption", true},
         {"editor.images.captionLabel", ""},
         {"editor.images.askCaption", true},
@@ -560,8 +567,8 @@ std::map<std::string, json> buildDefaults() {
         // New tables (Settings > Editor > Tables): the room they keep from the text above and
         // below them (points), and where Insert Caption puts the caption of a table ("above",
         // "below")
-        {"editor.tables.spaceAbove", 6.0},
-        {"editor.tables.spaceBelow", 6.0},
+        {"editor.tables.spaceAbove", editor::DEFAULT_TABLE_SPACE_ABOVE},
+        {"editor.tables.spaceBelow", editor::DEFAULT_TABLE_SPACE_BELOW},
         {"editor.tables.captionPosition", "above"},
         // The captions of new books: their labels (an empty list: Figure, Photo, Illustration,
         // Map, Diagram, Table in the user's language), the number format ("1", "a", "A", "i", "I"),
@@ -739,8 +746,9 @@ std::map<std::string, json> buildDefaults() {
         {"editor.annotationCards.collapsedLook", "mark"},
         {"editor.annotationCards.afterOpening", "expanded"},
         {"editor.annotationCards.longLines", 0},
-        {"editor.annotationCards.fontSize", 70},
-        {"editor.annotationCards.sideMargin", 4.0},
+        {"editor.annotationCards.fontSize", editor::AnnotationCardSettings::DEFAULT_FONT_PERCENT},
+        {"editor.annotationCards.sideMargin",
+         editor::AnnotationCardSettings::DEFAULT_SIDE_MARGIN_MM},
         {"editor.annotationCards.tint", 100},
         {"editor.annotationCards.highlightFragment", true},
         {"editor.annotationCards.distractionFree", "show"},

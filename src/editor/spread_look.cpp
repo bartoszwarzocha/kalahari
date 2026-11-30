@@ -43,6 +43,16 @@ constexpr double LINE_WIDTH_MM = 0.25;
 constexpr double DASH = 4.0;
 constexpr int FOLD_LINE_ALPHA = 56;
 
+/// @brief The gap between the dashes of the frame of the area
+constexpr double AREA_DASH_GAP = DASH * 0.7;
+
+/// @brief The size of the caption and the numbers when the font of the book has none (points)
+constexpr double FALLBACK_POINTS = 10.0;
+
+/// @brief A quarter of a turn (degrees): a picture turned by it, or by three, lies on its side
+constexpr int QUARTER_TURN = 90;
+constexpr int FULL_TURN = 360;
+
 /// @brief A line of text laid out as the text of the pages is: its size does not depend on the
 ///        painter's device
 struct Line {
@@ -68,8 +78,8 @@ void layOut(Line& line, const QString& text, const QFont& font, double width,
 }  // namespace
 
 QSize turnedSize(const QSize& size, int rotation) {
-    const int quarter = ((rotation % 360) + 360) % 360;
-    return quarter == 90 || quarter == 270 ? size.transposed() : size;
+    const int turn = ((rotation % FULL_TURN) + FULL_TURN) % FULL_TURN;
+    return turn == QUARTER_TURN || turn == 3 * QUARTER_TURN ? size.transposed() : size;
 }
 
 SpreadGeometry spreadGeometry(const SpreadLook& look, const SpreadPage& page,
@@ -79,8 +89,8 @@ SpreadGeometry spreadGeometry(const SpreadLook& look, const SpreadPage& page,
     const double height = page.size.height();
     geometry.area =
         look.toEdges
-            ? QRectF(0.0, 0.0, 2.0 * width, height)
-            : QRectF(page.outer, page.top, (2.0 * width) - (2.0 * page.outer),
+            ? QRectF(0.0, 0.0, 2 * width, height)
+            : QRectF(page.outer, page.top, (2 * width) - (2 * page.outer),
                      height - page.top - page.bottom);
     if (pictureSize.isEmpty() || geometry.area.isEmpty()) {
         return geometry;
@@ -205,7 +215,7 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
     if (paint.fold.isValid()) {
         QColor band = paint.fold;
         band.setAlpha(FOLD_ALPHA);
-        painter->fillRect(QRectF(width - SPREAD_FOLD_MM, 0.0, 2.0 * SPREAD_FOLD_MM, height)
+        painter->fillRect(QRectF(width - SPREAD_FOLD_MM, 0.0, 2 * SPREAD_FOLD_MM, height)
                               .intersected(ownPage),
                           band);
         QPen pen(paint.fold, LINE_WIDTH_MM, Qt::DashLine);
@@ -220,14 +230,14 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
     }
     if (paint.guide.isValid()) {
         QPen pen(paint.guide, LINE_WIDTH_MM, Qt::DashLine);
-        pen.setDashPattern({DASH, DASH * 0.7});
+        pen.setDashPattern({DASH, AREA_DASH_GAP});
         painter->setPen(pen);
         painter->setBrush(Qt::NoBrush);
         if (!look.toEdges) {
             painter->drawRect(geometry.area);
         }
         if (look.gutter > 0.0 && !geometry.picture.isEmpty()) {
-            pen.setDashPattern({DASH / 3.0, DASH / 2.0});
+            pen.setDashPattern({DASH / 3, DASH / 2});
             painter->setPen(pen);
             for (const double x : {width - (look.gutter / 2.0), width + (look.gutter / 2.0)}) {
                 painter->drawLine(QPointF(x, 0.0), QPointF(x, height));
@@ -240,7 +250,7 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
     // in the painter's own units, as the text of the pages is
     QFont font = paint.font;
     if (font.pointSizeF() <= 0.0) {
-        font.setPointSizeF(10.0);
+        font.setPointSizeF(FALLBACK_POINTS);
     }
     if (right && !look.caption.trimmed().isEmpty()) {
         QFont italic = font;
@@ -265,8 +275,8 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
                 const double padding = CAPTION_PADDING_MM * perMm;
                 QColor frame = paint.paper;
                 frame.setAlpha(CAPTION_FRAME_ALPHA);
-                painter->fillRect(QRectF(rightEdge - used - padding, top - (padding / 2.0),
-                                         used + (2.0 * padding), lineHeight + padding),
+                painter->fillRect(QRectF(rightEdge - used - padding, top - (padding / 2),
+                                         used + (2 * padding), lineHeight + padding),
                                   frame);
             } else {
                 top = (height - page.bottom + CAPTION_GAP_MM) * perMm;
@@ -283,7 +293,7 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
         if (line.line.isValid()) {
             painter->setPen(paint.text);
             line.layout.draw(painter, QPointF(0.0, ((height - NUMBER_FROM_BOTTOM_MM) * perMm) -
-                                                       (line.line.height() / 2.0)));
+                                                       (line.line.height() / 2)));
         }
     }
     painter->restore();

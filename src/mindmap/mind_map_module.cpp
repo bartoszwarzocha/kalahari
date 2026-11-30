@@ -73,7 +73,8 @@ std::vector<core::WindowEditorCommand> MindMapModule::commands() const {
     //: the cards. In Polish: Nowa mapa &relacji...
     command.menuText = QCoreApplication::translate("kalahari::mindmap::MindMapModule",
                                                    "New &Relation Map...");
-    command.menuOrder = 65;  // After New Mind Map... (60)
+    constexpr int MENU_ORDER = 65;  // After New Mind Map... (60)
+    command.menuOrder = MENU_ORDER;
     command.run = [](const core::WindowEditorContext& context, QWidget* parent) {
         askNewRelationMap(context, {}, parent);
     };

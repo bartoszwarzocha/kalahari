@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <span>
 #include <utility>
 
 namespace kalahari::gui {
@@ -80,6 +81,57 @@ constexpr int FOLD_ALPHA = 56;
 /// How faint the design behind the front is, so that the cards are read
 constexpr double DESIGN_OPACITY = 0.35;
 
+/// The marks of the patterns, in parts of a cell: a stripe, the line of the grid and of the
+/// waves, a diagonal line and the radius of a dot
+constexpr double STRIPE_PART = 0.4;
+constexpr double LINE_PART = 0.08;
+constexpr double DIAGONAL_PART = 0.12;
+constexpr double DOT_PART = 0.18;
+
+/// The lines of the cloth of a hardback under its jacket
+constexpr double CLOTH_ALPHA = 0.25;
+
+/// The darkest place of the shadow of the fold: in its middle
+constexpr double FOLD_DARKEST = 0.5;
+
+/// The small text of the plan, against the font of the program
+constexpr double SMALL_TEXT = 0.9;
+
+/// The boxes of the parts of the cover: their frame's margins and the room between them
+constexpr int PARTS_MARGIN_X = 8;
+constexpr int PARTS_SPACING = 14;
+
+/// The room between the designs above the plan
+constexpr int DESIGNS_SPACING = 6;
+
+/// The endpapers: the room between the two, and between a spread and its settings
+constexpr int ENDPAPERS_SPACING = 14;
+constexpr int ENDPAPER_ROW_SPACING = 12;
+
+/// The settings of an endpaper: their frame's margins and the room between their rows
+constexpr int SETTINGS_MARGIN_X = 10;
+constexpr int SETTINGS_MARGIN_Y = 8;
+constexpr int SETTINGS_SPACING = 6;
+
+/// The list of the pictures of an endpaper: the characters it shows at least
+constexpr int PICTURE_CHARACTERS = 16;
+
+/// The room around the icon of the button of a pattern
+constexpr int PATTERN_ICON_ROOM = 6;
+
+/// The room between the colors of a pattern
+constexpr int COLORS_SPACING = 10;
+
+/// The margin of the place for the author bio on the back flap of the jacket
+constexpr int BIO_PLACE_MARGIN = 6;
+
+/// The width of the spine's column, and the most of a card without a place, in characters
+constexpr int SPINE_CHARACTERS = 12;
+constexpr int UNPLACED_CARD_CHARACTERS = 40;
+
+/// The largest the picture of an endpaper is read for its spread
+constexpr int ENDPAPER_PICTURE_SIZE = 1600;
+
 /// The columns of the sheets from the left: the back flap, the back, the spine, the front and
 /// the front flap
 const std::array<const char*, 5> COVER_COLUMNS{CoverMaterial::BACK_FLAP, CoverMaterial::BACK,
@@ -90,7 +142,7 @@ const std::array<const char*, 5> JACKET_COLUMNS{
     CoverMaterial::JACKET_FRONT, CoverMaterial::JACKET_FRONT_FLAP};
 
 /// Whether @p place is a column of @p columns
-bool isColumn(const std::array<const char*, 5>& columns, const QString& place) {
+bool isColumn(std::span<const char* const> columns, const QString& place) {
     return std::ranges::any_of(columns,
                        [&place](const char* column) { return place == QLatin1String(column); });
 }
@@ -109,6 +161,50 @@ bool isFlap(const QString& place) {
 bool isFront(const QString& place) {
     return place == QLatin1String(CoverMaterial::FRONT) ||
            place == QLatin1String(CoverMaterial::JACKET_FRONT);
+}
+
+/// The share of the width of the sheet a column takes: the spine its own width, a flap less
+/// than a board
+constexpr int FLAP_STRETCH = 2;
+constexpr int BOARD_STRETCH = 3;
+
+/// The share of the width of the sheet of the column of @p place (FLAP_STRETCH...)
+int columnStretch(const QString& place) {
+    if (isSpine(place)) {
+        return 0;
+    }
+    return isFlap(place) ? FLAP_STRETCH : BOARD_STRETCH;
+}
+
+/// Whether @p item shows on the plan: a material that goes on the cover; a rejected one only
+/// with @p rejected
+bool shownOnPlan(const CoverPlanItem& item, bool rejected) {
+    return CoverMaterial::goesOnCover(item.part) &&
+           (rejected || item.state != QLatin1String(CoverMaterial::REJECTED));
+}
+
+/// Whether @p item is a design: a picture of the whole cover or jacket
+bool isDesign(const CoverPlanItem& item) {
+    return item.part == QLatin1String(CoverMaterial::DESIGN);
+}
+
+/// Whether the place of @p item is a column of the cover or of the jacket
+bool hasColumn(const CoverPlanItem& item) {
+    return isColumn(COVER_COLUMNS, item.place) || isColumn(JACKET_COLUMNS, item.place);
+}
+
+/// Whether the place of @p item is one of a part of the cover @p parts turn off
+bool onPartTurnedOff(const CoverPlanItem& item, const CoverParts& parts) {
+    const bool known = hasColumn(item) || CoverMaterial::isWhole(item.place);
+    return known && !CoverMaterial::isOn(item.place, parts);
+}
+
+/// Delete the items of @p layout and their widgets, at once
+void deleteItems(QLayout* layout) {
+    while (QLayoutItem* item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
 }
 
 /// The color "#RRGGBB" @p text, else @p fallback
@@ -136,13 +232,13 @@ QImage patternCell(const QString& pattern, const QColor& ink, const QColor& pape
         return line;
     };
     if (pattern == QLatin1String(Endpaper::STRIPES)) {
-        painter.fillRect(QRectF(0, 0, s * 0.4, s), ink);
+        painter.fillRect(QRectF(0, 0, s * STRIPE_PART, s), ink);
     } else if (pattern == QLatin1String(Endpaper::GRID)) {
-        painter.setPen(pen(0.08));
+        painter.setPen(pen(LINE_PART));
         painter.drawLine(QPointF(0, 0), QPointF(s, 0));
         painter.drawLine(QPointF(0, 0), QPointF(0, s));
     } else if (pattern == QLatin1String(Endpaper::DIAGONAL)) {
-        painter.setPen(pen(0.12));
+        painter.setPen(pen(DIAGONAL_PART));
         painter.drawLine(QPointF(0, s), QPointF(s, 0));
         painter.drawLine(QPointF(-h, h), QPointF(h, -h));
         painter.drawLine(QPointF(h, s + h), QPointF(s + h, h));
@@ -153,12 +249,12 @@ QImage patternCell(const QString& pattern, const QColor& ink, const QColor& pape
         QPainterPath wave(QPointF(0, h));
         wave.quadTo(QPointF(s / 4, s / 4), QPointF(h, h));
         wave.quadTo(QPointF(s * 3 / 4, s * 3 / 4), QPointF(s, h));
-        painter.setPen(pen(0.08));
+        painter.setPen(pen(LINE_PART));
         painter.drawPath(wave);
     } else {
         painter.setPen(Qt::NoPen);
         painter.setBrush(ink);
-        painter.drawEllipse(QPointF(h, h), s * 0.18, s * 0.18);
+        painter.drawEllipse(QPointF(h, h), s * DOT_PART, s * DOT_PART);
     }
     return image;
 }
@@ -213,7 +309,7 @@ protected:
         if (m_cloth) {
             // The cover of a hardback under its jacket: cloth, faint lines across its boards
             QColor thread = colors.color(QPalette::Mid);
-            thread.setAlphaF(0.25);
+            thread.setAlphaF(CLOTH_ALPHA);
             painter.setPen(thread);
             for (const QWidget* column : columns) {
                 if (!column->isVisible() || column->property("flap").toBool()) {
@@ -507,11 +603,11 @@ void EndpaperSpread::paintEvent(QPaintEvent* event) {
     clear.setAlpha(0);
     shadow.setAlpha(FOLD_ALPHA);
     const qreal middle = area.center().x() + 0.5;
-    QLinearGradient fold(middle - (FOLD_WIDTH / 2.0), 0, middle + (FOLD_WIDTH / 2.0), 0);
+    QLinearGradient fold(middle - (FOLD_WIDTH / 2), 0, middle + (FOLD_WIDTH / 2), 0);
     fold.setColorAt(0, clear);
-    fold.setColorAt(0.5, shadow);
+    fold.setColorAt(FOLD_DARKEST, shadow);
     fold.setColorAt(1, clear);
-    painter.fillRect(QRectF(middle - (FOLD_WIDTH / 2.0), area.top(), FOLD_WIDTH, area.height()),
+    painter.fillRect(QRectF(middle - (FOLD_WIDTH / 2), area.top(), FOLD_WIDTH, area.height()),
                      fold);
 
     const bool marked = m_current || hasFocus();
@@ -634,8 +730,8 @@ void CoverPlan::addOptions(QVBoxLayout* layout) {
     partsFrame->setObjectName(QStringLiteral("coverPlanParts"));
     partsFrame->setFrameShape(QFrame::StyledPanel);
     auto* partsLayout = new QHBoxLayout(partsFrame);
-    partsLayout->setContentsMargins(8, 3, 8, 3);
-    partsLayout->setSpacing(14);
+    partsLayout->setContentsMargins(PARTS_MARGIN_X, 3, PARTS_MARGIN_X, 3);
+    partsLayout->setSpacing(PARTS_SPACING);
     //: Before the boxes of the parts of the cover above its plan. In Polish: Części:
     auto* partsLabel = new QLabel(tr("Parts:"), partsFrame);
     partsLabel->setForegroundRole(QPalette::PlaceholderText);
@@ -680,7 +776,7 @@ void CoverPlan::addDesigns(QVBoxLayout* layout) {
     // The designs of the sheet, one of them behind it
     m_designs = new QWidget(this);
     m_designs->setObjectName(QStringLiteral("coverPlanDesigns"));
-    auto* designsRow = new FlowLayout(m_designs, 6, 4);
+    auto* designsRow = new FlowLayout(m_designs, DESIGNS_SPACING, 4);
     designsRow->setContentsMargins(0, 0, 0, 0);
     m_designsLabel = new QLabel(m_designs);
     m_designsLabel->setForegroundRole(QPalette::PlaceholderText);
@@ -705,7 +801,7 @@ void CoverPlan::addEndpaperSheet(QVBoxLayout* layout) {
     m_endpaperSheet->setObjectName(QStringLiteral("coverPlanEndpaperSheet"));
     auto* endpapersLayout = new QVBoxLayout(m_endpaperSheet);
     endpapersLayout->setContentsMargins(0, 0, 0, 0);
-    endpapersLayout->setSpacing(14);
+    endpapersLayout->setSpacing(ENDPAPERS_SPACING);
     endpapersLayout->addWidget(newEndpaperRow(QString::fromLatin1(FRONT_ENDPAPER)));
     endpapersLayout->addWidget(newEndpaperRow(QString::fromLatin1(BACK_ENDPAPER)));
     endpapersLayout->addStretch();
@@ -719,7 +815,7 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     row->setObjectName(QStringLiteral("coverPlanEndpaper_") + side);
     auto* rowLayout = new QHBoxLayout(row);
     rowLayout->setContentsMargins(0, 0, 0, 0);
-    rowLayout->setSpacing(12);
+    rowLayout->setSpacing(ENDPAPER_ROW_SPACING);
 
     // The spread: its name and where it is, the two pages
     auto* spreadColumn = new QWidget(row);
@@ -763,7 +859,7 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
         label->setAlignment(Qt::AlignHCenter);
         label->setForegroundRole(QPalette::PlaceholderText);
         QFont small = label->font();
-        small.setPointSizeF(small.pointSizeF() * 0.9);
+        small.setPointSizeF(small.pointSizeF() * SMALL_TEXT);
         label->setFont(small);
         pagesLayout->addWidget(label, 1);
     }
@@ -780,8 +876,9 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     controls.settings->setBackgroundRole(QPalette::Window);
     controls.settings->setAutoFillBackground(true);
     auto* settingsLayout = new QVBoxLayout(controls.settings);
-    settingsLayout->setContentsMargins(10, 8, 10, 8);
-    settingsLayout->setSpacing(6);
+    settingsLayout->setContentsMargins(SETTINGS_MARGIN_X, SETTINGS_MARGIN_Y, SETTINGS_MARGIN_X,
+                                       SETTINGS_MARGIN_Y);
+    settingsLayout->setSpacing(SETTINGS_SPACING);
     if (!front) {
         //: The back endpaper is filled as the front one. In Polish: Tak jak przednia
         controls.same = new QCheckBox(tr("Same as the front one"), controls.settings);
@@ -793,7 +890,7 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     }
     controls.form = new QFormLayout();
     controls.form->setContentsMargins(0, 0, 0, 0);
-    controls.form->setSpacing(6);
+    controls.form->setSpacing(SETTINGS_SPACING);
     settingsLayout->addLayout(controls.form);
     settingsLayout->addStretch();
 
@@ -809,7 +906,7 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     controls.picture = new QComboBox(pictureRow);
     controls.picture->setObjectName(QStringLiteral("coverPlanPicture_") + side);
     controls.picture->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    controls.picture->setMinimumContentsLength(16);
+    controls.picture->setMinimumContentsLength(PICTURE_CHARACTERS);
     //: Adds a picture from the disk to the materials of the cover and puts it on the endpaper.
     //: In Polish: Obraz z dysku...
     controls.fromDisk = new QPushButton(tr("Picture from Disk..."), pictureRow);
@@ -846,7 +943,8 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
         button->setCheckable(true);
         button->setProperty("pattern", pattern);
         button->setFixedSize(PATTERN_BUTTON, PATTERN_BUTTON);
-        button->setIconSize(QSize(PATTERN_BUTTON - 6, PATTERN_BUTTON - 6));
+        button->setIconSize(
+            QSize(PATTERN_BUTTON - PATTERN_ICON_ROOM, PATTERN_BUTTON - PATTERN_ICON_ROOM));
         button->setToolTip(CoverNames::patternName(pattern));
         button->setAccessibleName(CoverNames::patternName(pattern));
         controls.patternButtons->addButton(button);
@@ -875,7 +973,7 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     controls.colors = new QWidget(controls.settings);
     auto* colorsLayout = new QHBoxLayout(controls.colors);
     colorsLayout->setContentsMargins(0, 0, 0, 0);
-    colorsLayout->setSpacing(10);
+    colorsLayout->setSpacing(COLORS_SPACING);
     //: The color of the pattern of an endpaper, on its button. In Polish: wzór
     controls.patternColor = swatch("coverPlanPatternColor", tr("pattern"),
                                    &Endpaper::patternColor, controls.colors, &patternColorOf);
@@ -1329,132 +1427,29 @@ void CoverPlan::rebuildDesigns(const QList<const CoverPlanItem*>& designs) {
 }
 
 void CoverPlan::rebuildSheet() {
-    const bool words = CoverMaterial::countsWords();
     const bool rejected = m_rejected->isChecked();
     const bool jacket = m_sheetShown == QLatin1String(JACKET_SHEET);
     const bool endpapers = m_sheetShown == QLatin1String(ENDPAPERS_SHEET);
-    const auto visible = [rejected](const CoverPlanItem& item) {
-        return CoverMaterial::goesOnCover(item.part) &&
-               (rejected || item.state != QLatin1String(CoverMaterial::REJECTED));
-    };
-    const auto isDesign = [](const CoverPlanItem& item) {
-        return item.part == QLatin1String(CoverMaterial::DESIGN);
-    };
-
-    // The designs of the sheet: of the jacket on the jacket, any other above the cover
-    QList<const CoverPlanItem*> designs;
-    for (const CoverPlanItem& item : std::as_const(m_items)) {
-        if (visible(item) && isDesign(item) &&
-            CoverMaterial::isJacketPlace(item.place) == jacket &&
-            CoverMaterial::isOn(item.place, m_parts)) {
-            designs << &item;
-        }
-    }
-    rebuildDesigns(endpapers ? QList<const CoverPlanItem*>{} : designs);
+    rebuildDesigns(endpapers ? QList<const CoverPlanItem*>{} : sheetDesigns(jacket, rejected));
 
     // The columns, each with its cards; the cards without a place under the plan
     m_cards.clear();
     m_columnOf.clear();
     m_columns.clear();
-    while (QLayoutItem* item = m_sheetLayout->takeAt(0)) {
-        delete item->widget();
-        delete item;
-    }
-    while (QLayoutItem* item = m_unplacedLayout->takeAt(0)) {
-        delete item->widget();
-        delete item;
-    }
+    deleteItems(m_sheetLayout);
+    deleteItems(m_unplacedLayout);
     auto* sheet = static_cast<CoverSheet*>(m_sheet);
     sheet->setFront(nullptr);
     sheet->setCloth(!jacket && m_parts.jacket);
-    const auto connectCard = [this](CoverPlanCard* card) {
-        card->installEventFilter(this);
-        connect(card, &CoverPlanCard::clicked, this,
-                [this](const QString& id) { choose(id, false); });
-        connect(card, &CoverPlanCard::doubleClicked, this, &CoverPlan::activated);
-        connect(card, &CoverPlanCard::menuRequested, this, &CoverPlan::menuRequested);
-    };
+    QList<CoverPlanCard*> unplaced;
     if (!endpapers) {
         for (const char* placeName : jacket ? JACKET_COLUMNS : COVER_COLUMNS) {
             const QString place = QString::fromLatin1(placeName);
-            if (!CoverMaterial::isOn(place, m_parts)) {
-                continue;
+            if (CoverMaterial::isOn(place, m_parts)) {
+                addColumn(place, rejected);
             }
-            QList<const CoverPlanItem*> here;
-            int length = 0;
-            bool bio = false;
-            for (const CoverPlanItem& item : std::as_const(m_items)) {
-                if (visible(item) && !isDesign(item) && item.place == place) {
-                    here << &item;
-                    length += CoverMaterial::lengthOf(item.text, words);
-                    bio = bio || item.part == QLatin1String(CoverMaterial::BIO);
-                }
-            }
-            const bool spine = isSpine(place);
-            QWidget* column = newColumn(
-                place, static_cast<int>(here.size()),
-                length > 0 ? CoverNames::lengthText(length, words) : QString(), m_sheet);
-            auto* columnLayout = static_cast<QVBoxLayout*>(column->layout());
-            // The back flap of the jacket waits for a note about the author
-            if (!bio && place == QLatin1String(CoverMaterial::JACKET_BACK_FLAP)) {
-                //: On the back flap of the jacket without a note about the author. In
-                //: Polish: Miejsce na notkę biograficzną
-                auto* ghost = new QLabel(tr("A place for the author bio"), column);
-                ghost->setObjectName(QStringLiteral("coverPlanBioPlace"));
-                ghost->setWordWrap(true);
-                ghost->setFrameShape(QFrame::StyledPanel);
-                ghost->setMargin(6);
-                ghost->setForegroundRole(QPalette::PlaceholderText);
-                columnLayout->addWidget(ghost);
-            }
-            QList<CoverPlanCard*> cards;
-            for (const CoverPlanItem* item : here) {
-                auto* card = new CoverPlanCard(*item, spine, column);
-                columnLayout->addWidget(card);
-                connectCard(card);
-                m_cards.insert(item->id, card);
-                m_columnOf.insert(item->id, place);
-                cards << card;
-            }
-            columnLayout->addStretch();
-            if (spine) {
-                column->setFixedWidth(fontMetrics().averageCharWidth() * 12);
-            }
-            m_sheetLayout->addWidget(column, spine ? 0 : (isFlap(place) ? 2 : 3));
-            if (isFront(place)) {
-                sheet->setFront(column);
-            }
-            m_columns << cards;
         }
-    }
-
-    // Under the sheet: the materials without a place, or of a part turned off, which say so
-    QList<CoverPlanCard*> unplaced;
-    if (!endpapers) {
-        for (const CoverPlanItem& item : std::as_const(m_items)) {
-            if (!visible(item)) {
-                continue;
-            }
-            const bool known = isColumn(COVER_COLUMNS, item.place) ||
-                               isColumn(JACKET_COLUMNS, item.place) ||
-                               CoverMaterial::isWhole(item.place);
-            const bool off = known && !CoverMaterial::isOn(item.place, m_parts);
-            const bool waits = isDesign(item) ? off
-                                              : (!isColumn(COVER_COLUMNS, item.place) &&
-                                                 !isColumn(JACKET_COLUMNS, item.place)) ||
-                                                    off;
-            if (!waits) {
-                continue;
-            }
-            auto* card = new CoverPlanCard(item, false, m_unplaced,
-                                           off ? CoverNames::partOffText(item.place, m_parts)
-                                               : QString());
-            card->setMaximumWidth(fontMetrics().averageCharWidth() * 40);
-            m_unplacedLayout->addWidget(card);
-            connectCard(card);
-            m_cards.insert(item.id, card);
-            unplaced << card;
-        }
+        unplaced = addUnplacedCards(rejected);
     }
     m_columns << unplaced;
     //: The materials of the cover without a place, under its plan: %1 their number. In
@@ -1464,6 +1459,102 @@ void CoverPlan::rebuildSheet() {
     m_unplacedLabel->setText(QStringLiteral("<b>%1</b>").arg(unplacedText.toHtmlEscaped()));
     m_unplacedLabel->setVisible(!unplaced.isEmpty());
     m_unplaced->setVisible(!unplaced.isEmpty());
+}
+
+QList<const CoverPlanItem*> CoverPlan::sheetDesigns(bool jacket, bool rejected) const {
+    // The designs of the sheet: of the jacket on the jacket, any other above the cover
+    QList<const CoverPlanItem*> designs;
+    for (const CoverPlanItem& item : std::as_const(m_items)) {
+        if (shownOnPlan(item, rejected) && isDesign(item) &&
+            CoverMaterial::isJacketPlace(item.place) == jacket &&
+            CoverMaterial::isOn(item.place, m_parts)) {
+            designs << &item;
+        }
+    }
+    return designs;
+}
+
+void CoverPlan::addColumn(const QString& place, bool rejected) {
+    const bool words = CoverMaterial::countsWords();
+    QList<const CoverPlanItem*> here;
+    int length = 0;
+    bool bio = false;
+    for (const CoverPlanItem& item : std::as_const(m_items)) {
+        if (shownOnPlan(item, rejected) && !isDesign(item) && item.place == place) {
+            here << &item;
+            length += CoverMaterial::lengthOf(item.text, words);
+            bio = bio || item.part == QLatin1String(CoverMaterial::BIO);
+        }
+    }
+    const bool spine = isSpine(place);
+    QWidget* column =
+        newColumn(place, static_cast<int>(here.size()),
+                  length > 0 ? CoverNames::lengthText(length, words) : QString(), m_sheet);
+    auto* columnLayout = static_cast<QVBoxLayout*>(column->layout());
+    // The back flap of the jacket waits for a note about the author
+    if (!bio && place == QLatin1String(CoverMaterial::JACKET_BACK_FLAP)) {
+        columnLayout->addWidget(newBioPlace(column));
+    }
+    QList<CoverPlanCard*> cards;
+    for (const CoverPlanItem* item : here) {
+        auto* card = new CoverPlanCard(*item, spine, column);
+        columnLayout->addWidget(card);
+        keepCard(card, item->id);
+        m_columnOf.insert(item->id, place);
+        cards << card;
+    }
+    columnLayout->addStretch();
+    if (spine) {
+        column->setFixedWidth(fontMetrics().averageCharWidth() * SPINE_CHARACTERS);
+    }
+    m_sheetLayout->addWidget(column, columnStretch(place));
+    if (isFront(place)) {
+        static_cast<CoverSheet*>(m_sheet)->setFront(column);
+    }
+    m_columns << cards;
+}
+
+QList<CoverPlanCard*> CoverPlan::addUnplacedCards(bool rejected) {
+    // Under the sheet: the materials without a place, or of a part turned off, which say so
+    QList<CoverPlanCard*> unplaced;
+    for (const CoverPlanItem& item : std::as_const(m_items)) {
+        if (!shownOnPlan(item, rejected)) {
+            continue;
+        }
+        const bool off = onPartTurnedOff(item, m_parts);
+        if (!off && (isDesign(item) || hasColumn(item))) {
+            continue;
+        }
+        auto* card = new CoverPlanCard(
+            item, false, m_unplaced, off ? CoverNames::partOffText(item.place, m_parts) : QString());
+        card->setMaximumWidth(fontMetrics().averageCharWidth() * UNPLACED_CARD_CHARACTERS);
+        m_unplacedLayout->addWidget(card);
+        keepCard(card, item.id);
+        unplaced << card;
+    }
+    return unplaced;
+}
+
+void CoverPlan::keepCard(CoverPlanCard* card, const QString& id) {
+    card->installEventFilter(this);
+    connect(card, &CoverPlanCard::clicked, this, [this](const QString& chosen) {
+        choose(chosen, false);
+    });
+    connect(card, &CoverPlanCard::doubleClicked, this, &CoverPlan::activated);
+    connect(card, &CoverPlanCard::menuRequested, this, &CoverPlan::menuRequested);
+    m_cards.insert(id, card);
+}
+
+QLabel* CoverPlan::newBioPlace(QWidget* column) {
+    //: On the back flap of the jacket without a note about the author. In
+    //: Polish: Miejsce na notkę biograficzną
+    auto* place = new QLabel(tr("A place for the author bio"), column);
+    place->setObjectName(QStringLiteral("coverPlanBioPlace"));
+    place->setWordWrap(true);
+    place->setFrameShape(QFrame::StyledPanel);
+    place->setMargin(BIO_PLACE_MARGIN);
+    place->setForegroundRole(QPalette::PlaceholderText);
+    return place;
 }
 
 QImage CoverPlan::pictureOf(const QString& id, const QSize& size) const {
@@ -1499,7 +1590,10 @@ void CoverPlan::updateEndpapers() {
         const bool back = side == QLatin1String(BACK_ENDPAPER);
         const Endpaper& shown = back ? m_parts.backShown() : m_parts.front;
         controlsOf(side).spread->setEndpaper(
-            shown, shown.picture.isEmpty() ? QImage() : pictureOf(shown.picture, QSize(1600, 1600)));
+            shown, shown.picture.isEmpty()
+                       ? QImage()
+                       : pictureOf(shown.picture,
+                                   QSize(ENDPAPER_PICTURE_SIZE, ENDPAPER_PICTURE_SIZE)));
         showEndpaperSettings(side);
     }
     m_updating = false;

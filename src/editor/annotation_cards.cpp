@@ -653,7 +653,7 @@ void drawCardText(QPainter* painter, const QTextLayout& layout, int shown, bool 
         }
         line.setNumColumns(source.textLength());
         line.setPosition(
-            QPointF(0.0, ((source.y() + source.height() / 2.0) * scale) - (line.height() / 2.0)));
+            QPointF(0.0, ((source.y() + (source.height() / 2)) * scale) - (line.height() / 2)));
     }
     view.endLayout();
 

@@ -211,7 +211,21 @@ private:
 
     // The view (mind_map_view.cpp)
     void rebuild();
+    /// Give the nodes without a place one: those of a new map as its layout or the relations
+    /// say, the others next to their parents or the cards they have relations with
     void placeNewNodes();
+    /// The places of the nodes of a new map (its main topic has none yet); empty: none
+    [[nodiscard]] QHash<QString, QPointF> startingPlaces() const;
+    /// The places of a new map of relations: its cards in generations or in a grid
+    [[nodiscard]] QHash<QString, QPointF> relationMapPlaces() const;
+    /// The places of a new map, or of one of format 1, as the layout of the map puts them
+    [[nodiscard]] QHash<QString, QPointF> laidOutPlaces() const;
+    /// Where the nodes with a place are, and those of @p places
+    [[nodiscard]] QList<QRectF> placedRects(const QHash<QString, QPointF>& places) const;
+    /// Where node @p id wants to be: right of its parent, under a card it has a relation with,
+    /// or under all of @p taken
+    [[nodiscard]] QPointF wantedPlace(const QString& id, const QHash<QString, QPointF>& places,
+                                      const QList<QRectF>& taken) const;
     /// The places of the cards of the family in generations, from right of @p anchor: a parent
     /// one column before its child, the other cards and the writer's nodes in later columns
     [[nodiscard]] QHash<QString, QPointF> generationPlaces(const QRectF& anchor) const;

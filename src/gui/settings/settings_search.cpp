@@ -34,6 +34,9 @@ namespace {
 
 constexpr QChar SMALL_L_STROKE(0x0142);    ///< "ł", which has no accent to drop
 constexpr QChar CAPITAL_L_STROKE(0x0141);  ///< "Ł"
+
+/// The frame of a mark lies on its edge pixels
+constexpr double HALF_PIXEL = 0.5;
 constexpr int MARK_MARGIN_X = 4;           ///< Pixels of a mark beside its option
 constexpr int MARK_MARGIN_Y = 2;           ///< Pixels of a mark above and below its option
 constexpr qreal MARK_RADIUS = 4.0;
@@ -241,7 +244,7 @@ void SearchMarks::paintEvent(QPaintEvent* /*event*/) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     QColor border = markColor();
-    border.setAlpha(255);
+    border.setAlphaF(1.0);
     QColor fill = border;
     fill.setAlpha(MARK_FILL_ALPHA);
     painter.setPen(QPen(border, MARK_BORDER));
@@ -249,7 +252,7 @@ void SearchMarks::paintEvent(QPaintEvent* /*event*/) {
     const QWidget* page = parentWidget();
     for (const QPointer<QWidget>& option : m_options) {
         if (option != nullptr && option->isVisibleTo(page)) {
-            painter.drawRoundedRect(QRectF(markOf(option)).adjusted(0.5, 0.5, -0.5, -0.5),
+            painter.drawRoundedRect(QRectF(markOf(option)).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
                                     MARK_RADIUS, MARK_RADIUS);
         }
     }

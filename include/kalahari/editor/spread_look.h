@@ -33,6 +33,8 @@ namespace kalahari::editor {
 
 /// @brief A spread as its pages show it
 struct SpreadLook {
+    static constexpr int MIN_ZOOM = 100;  ///< The smallest zoom: the picture just fills its area
+
     QString picture;        ///< The source of its picture among the images of the book
                             ///< (ImageStore, BookExport::pictures); empty: none
     int rotation = 0;       ///< The turn of its picture, clockwise: 0, 90, 180 or 270 degrees
@@ -40,7 +42,7 @@ struct SpreadLook {
     bool fills = false;     ///< It fills its area, its edges cut off; false: the whole picture
     double cropX = 0.0;     ///< Of a picture that fills its area: where it lies, -1 to 1
     double cropY = 0.0;     ///< The same up and down
-    int zoom = 100;         ///< Of a picture that fills its area, in percent (100-300)
+    int zoom = MIN_ZOOM;    ///< Of a picture that fills its area, in percent (100-300)
     double gutter = 0.0;    ///< The room at the spine, in millimetres
     QString caption;        ///< The whole caption ("Map 1. The route..."); empty: none
     bool pageNumbers = false;  ///< The numbers of its pages and the running head show
@@ -50,10 +52,19 @@ struct SpreadLook {
 
 /// @brief The page of the book, in millimetres
 struct SpreadPage {
-    QSizeF size{148.0, 210.0};  ///< Of one page
-    double top = 20.0;          ///< The margins the picture keeps within (SpreadLook::toEdges
-    double bottom = 22.0;       ///< false); the inner margin plays no part: the picture goes
-    double outer = 18.0;        ///< across the spine
+    /// @name Until it is given: a page of A5 with these margins
+    /// @{
+    static constexpr double DEFAULT_WIDTH = 148.0;   ///< Of a page of A5
+    static constexpr double DEFAULT_HEIGHT = 210.0;  ///< Of a page of A5
+    static constexpr double DEFAULT_TOP = 20.0;      ///< The top margin
+    static constexpr double DEFAULT_BOTTOM = 22.0;   ///< The bottom margin
+    static constexpr double DEFAULT_OUTER = 18.0;    ///< The outer margin
+    /// @}
+
+    QSizeF size{DEFAULT_WIDTH, DEFAULT_HEIGHT};  ///< Of one page
+    double top = DEFAULT_TOP;        ///< The margins the picture keeps within (SpreadLook::toEdges
+    double bottom = DEFAULT_BOTTOM;  ///< false); the inner margin plays no part: the picture goes
+    double outer = DEFAULT_OUTER;    ///< across the spine
 
     bool operator==(const SpreadPage&) const = default;
 };
@@ -99,7 +110,9 @@ QString spreadKml(const SpreadLook& look, const QString& alt, const QString& lab
 
 /// @brief How a page of a spread is drawn
 struct SpreadPaint {
-    double dpi = 96.0;     ///< The painter's units: pixels at so many dots per inch
+    static constexpr double SCREEN_DPI = 96.0;  ///< The dots per inch of a screen at 100%
+
+    double dpi = SCREEN_DPI;  ///< The painter's units: pixels at so many dots per inch
     QColor paper = Qt::white;  ///< The pages
     QColor text = Qt::black;   ///< The caption and the numbers of the pages
     QFont font;            ///< Of the caption (in italics) and of the page numbers

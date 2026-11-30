@@ -20,6 +20,8 @@ namespace kalahari::timeline {
 namespace {
 
 constexpr int MONTHS = 12;
+/// The years of a century: "1931/32" is a winter of two years of one century
+constexpr int CENTURY = 100;
 
 /// The text without Polish diacritics, in lower case, with single spaces, its dashes as en
 /// dashes and its minus signs as hyphens, so that "Dzień −2" and "dzien -2" read the same
@@ -483,9 +485,9 @@ std::optional<StoryTime> partOfYear(const QString& text, qint64 dayOne) {
     if (const QRegularExpressionMatch match = winter.match(rest);
         match.hasMatch() && part->firstMonth == MONTHS && part->count != MONTHS) {
         const int from = match.captured(1).toInt();
-        const int to = match.captured(2).size() == 2 ? (from / 100 * 100) + match.captured(2).toInt()
+        const int to = match.captured(2).size() == 2 ? (from / CENTURY * CENTURY) + match.captured(2).toInt()
                                                      : match.captured(2).toInt();
-        if (to % 100 != (from + 1) % 100) {
+        if (to % CENTURY != (from + 1) % CENTURY) {
             return std::nullopt;
         }
         return runOf(*part, from + 1);

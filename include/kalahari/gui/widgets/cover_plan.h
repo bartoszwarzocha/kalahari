@@ -322,6 +322,16 @@ private:
     void rebuildTabs();
     void rebuildDesigns(const QList<const CoverPlanItem*>& designs);
     void rebuildSheet();
+    /// The designs the sheet shows: of the jacket on the jacket, the others on the cover
+    [[nodiscard]] QList<const CoverPlanItem*> sheetDesigns(bool jacket, bool rejected) const;
+    /// The column of @p place on the sheet, with its cards
+    void addColumn(const QString& place, bool rejected);
+    /// The cards under the sheet: the materials without a place, or of a part turned off
+    QList<CoverPlanCard*> addUnplacedCards(bool rejected);
+    /// Card @p card of material @p id: its clicks, its menu and its keys go to the plan
+    void keepCard(CoverPlanCard* card, const QString& id);
+    /// The place for the note about the author on the back flap of the jacket without one
+    QLabel* newBioPlace(QWidget* column);
     void updateEndpapers();
     void showEndpaperSettings(const QString& side);
     /// @brief The parts of the cover of the book, and what the plan shows

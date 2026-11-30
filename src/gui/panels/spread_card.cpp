@@ -108,6 +108,27 @@ constexpr int MINI_MARK_WIDTH = 2;
 /// The card waits for the settings written together
 constexpr int SETTINGS_DELAY_MS = 100;
 
+/// The frame of the pages lies on their edge pixels: half a pixel outside them
+constexpr double HALF_PIXEL = 0.5;
+
+/// The pages without a picture: their first line larger than the font of the program, and the
+/// second one this many lines below it
+constexpr double BIG_TEXT = 1.3;
+constexpr double LINE_STEP = 1.2;
+
+/// The frame of the pages with the keys in the view: its width and its room around them
+constexpr double FOCUS_LINE = 2.0;
+constexpr double FOCUS_ROOM = 2.0;
+
+/// The lines of the text of a small page, from its sides
+constexpr int MINI_TEXT_INDENT = 5;
+
+/// The icons of the lists of the card
+constexpr int ICON_SIZE = 16;
+
+/// The lists of the pictures and of the labels: the characters they show at least
+constexpr int LIST_CHARACTERS = 12;
+
 /// The desk under the pages: the color around the paper of the editor
 class SpreadDesk : public QWidget {
 public:
@@ -301,7 +322,7 @@ int SpreadPagesView::labelsHeight() const {
 QSizeF SpreadPagesView::actualPagesSize() const {
     // At 100% the pages have their size on paper (as the editor's page view)
     const double scale = editor::BookEditor::paperScaleOf(screen());
-    return {2.0 * m_page.size.width() / MM_PER_INCH * logicalDpiX() * scale,
+    return {2 * m_page.size.width() / MM_PER_INCH * logicalDpiX() * scale,
                   m_page.size.height() / MM_PER_INCH * logicalDpiY() * scale};
 }
 
@@ -311,7 +332,7 @@ QRectF SpreadPagesView::pagesRect() const {
     }
     const QRectF room = QRectF(rect()).adjusted(VIEW_MARGIN, VIEW_MARGIN, -VIEW_MARGIN,
                                                 -VIEW_MARGIN - labelsHeight());
-    const double ratio = m_page.size.height() / (2.0 * m_page.size.width());
+    const double ratio = m_page.size.height() / (2 * m_page.size.width());
     QSizeF size;
     if (m_actual) {
         size = actualPagesSize();
@@ -321,7 +342,7 @@ QRectF SpreadPagesView::pagesRect() const {
             size = QSizeF(room.height() / ratio, room.height());
         }
     }
-    const double left = room.left() + std::max(0.0, (room.width() - size.width()) / 2.0);
+    const double left = room.left() + std::max(0.0, (room.width() - size.width()) / 2);
     return {left, room.top(), size.width(), size.height()};
 }
 
@@ -330,7 +351,7 @@ double SpreadPagesView::drawnDpi() const {
     if (pages.isEmpty() || m_page.size.isEmpty()) {
         return 0.0;
     }
-    return pages.width() / (2.0 * m_page.size.width()) * MM_PER_INCH;
+    return pages.width() / (2 * m_page.size.width()) * MM_PER_INCH;
 }
 
 QSize SpreadPagesView::sizeHint() const {
@@ -354,7 +375,7 @@ int SpreadPagesView::heightForWidth(int width) const {
     if (m_page.size.isEmpty()) {
         return width / 2;
     }
-    const double ratio = m_page.size.height() / (2.0 * m_page.size.width());
+    const double ratio = m_page.size.height() / (2 * m_page.size.width());
     return static_cast<int>(std::ceil((width - 2 * VIEW_MARGIN) * ratio)) + (2 * VIEW_MARGIN) +
            labelsHeight();
 }
@@ -519,7 +540,7 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
     paint.line = !m_fold;
     for (const bool right : {false, true}) {
         painter.save();
-        painter.translate(pages.left() + (right ? pages.width() / 2.0 : 0.0), pages.top());
+        painter.translate(pages.left() + (right ? pages.width() / 2 : 0.0), pages.top());
         paint.number = m_look.pageNumbers && m_firstPage > 0 ? m_firstPage + (right ? 1 : 0)
                                                              : 0;
         editor::paintSpreadPage(&painter, m_look, m_page, m_picture, right, paint);
@@ -529,7 +550,7 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
     edge.setAlpha(EDGE_ALPHA);
     painter.setPen(QPen(edge, 1.0));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRect(pages.adjusted(-0.5, -0.5, 0.5, 0.5));
+    painter.drawRect(pages.adjusted(-HALF_PIXEL, -HALF_PIXEL, HALF_PIXEL, HALF_PIXEL));
 
     // Without a picture: what to do
     if (m_picture.isNull()) {
@@ -537,7 +558,7 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
         hint.setAlpha(HINT_ALPHA);
         painter.setPen(hint);
         QFont big = this->font();
-        big.setPointSizeF(big.pointSizeF() * 1.3);
+        big.setPointSizeF(big.pointSizeF() * BIG_TEXT);
         const QFontMetricsF metrics(big);
         const QRectF top(pages.left(), pages.center().y() - metrics.height(), pages.width(),
                          metrics.height());
@@ -547,7 +568,7 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
         painter.drawText(top, Qt::AlignCenter, tr("Spread without a picture"));
         painter.setFont(this->font());
         //: Under it. In Polish: Wybierz obraz na liście „Obraz:” albo „Obraz z dysku...”
-        painter.drawText(top.translated(0.0, metrics.height() * 1.2), Qt::AlignCenter,
+        painter.drawText(top.translated(0.0, metrics.height() * LINE_STEP), Qt::AlignCenter,
                          tr("Choose a picture in the list \"Picture:\" or \"Picture from "
                             "disk...\""));
     }
@@ -555,27 +576,27 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
     // The names of the pages under them
     painter.setFont(this->font());
     painter.setPen(m_colors.text);
-    const QRectF labels(pages.left(), pages.bottom() + VIEW_MARGIN, pages.width() / 2.0,
+    const QRectF labels(pages.left(), pages.bottom() + VIEW_MARGIN, pages.width() / 2,
                         fontMetrics().height());
     if (m_firstPage > 0) {
         //: Under the left page of a spread; %1: its number. In Polish: strona %1 · lewa
         painter.drawText(labels, Qt::AlignCenter, tr("page %1 · left").arg(m_firstPage));
         //: Under the right page. In Polish: strona %1 · prawa
-        painter.drawText(labels.translated(pages.width() / 2.0, 0.0), Qt::AlignCenter,
+        painter.drawText(labels.translated(pages.width() / 2, 0.0), Qt::AlignCenter,
                          tr("page %1 · right").arg(m_firstPage + 1));
     } else {
         //: Under the left page of a spread while the pages are counted. In Polish: lewa strona
         painter.drawText(labels, Qt::AlignCenter, tr("left page"));
         //: In Polish: prawa strona
-        painter.drawText(labels.translated(pages.width() / 2.0, 0.0), Qt::AlignCenter,
+        painter.drawText(labels.translated(pages.width() / 2, 0.0), Qt::AlignCenter,
                          tr("right page"));
     }
 
     // The keys are here
     if (hasFocus()) {
-        const QPen focus(palette().color(QPalette::Highlight), 2.0, Qt::DashLine);
+        const QPen focus(palette().color(QPalette::Highlight), FOCUS_LINE, Qt::DashLine);
         painter.setPen(focus);
-        painter.drawRect(pages.adjusted(-2.0, -2.0, 2.0, 2.0));
+        painter.drawRect(pages.adjusted(-FOCUS_ROOM, -FOCUS_ROOM, FOCUS_ROOM, FOCUS_ROOM));
     }
 }
 
@@ -626,7 +647,7 @@ void SpreadStrip::setColors(const QColor& paper, const QColor& text, const QColo
 }
 
 void SpreadStrip::setPageRatio(double ratio) {
-    if (ratio > 0.0 && std::abs(ratio - m_ratio) > 1e-6) {
+    if (ratio > 0.0 && !qFuzzyCompare(ratio, m_ratio)) {
         m_ratio = ratio;
         updateGeometry();
         adjustSize();
@@ -682,7 +703,8 @@ void SpreadStrip::paintEvent(QPaintEvent* /*event*/) {
             const double step = box.height() / (MINI_TEXT_LINES + 2.0);
             for (int line = 1; line <= MINI_TEXT_LINES; ++line) {
                 const int y = box.top() + static_cast<int>(step * line);
-                painter.drawLine(box.left() + 5, y, box.right() - 5, y);
+                painter.drawLine(box.left() + MINI_TEXT_INDENT, y, box.right() - MINI_TEXT_INDENT,
+                                 y);
             }
         }
         painter.setPen(QPen(page.own && m_mark.isValid() ? m_mark : faint,
@@ -870,7 +892,7 @@ QWidget* SpreadCard::createBar() {
 
     m_headIcon = new QLabel(bar);
     m_headIcon->setPixmap(art.getIcon(QStringLiteral("book.spread"), core::IconContext::Menu)
-                              .pixmap(QSize(16, 16)));
+                              .pixmap(QSize(ICON_SIZE, ICON_SIZE)));
     layout->addWidget(m_headIcon);
     m_head = new QLabel(bar);
     m_head->setObjectName(QStringLiteral("spreadHead"));
@@ -976,7 +998,7 @@ void SpreadCard::addPictureRows(QFormLayout* form, QWidget* parent) {
     m_pictureBox = new QComboBox(field);
     m_pictureBox->setObjectName(QStringLiteral("spreadPictureBox"));
     m_pictureBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_pictureBox->setMinimumContentsLength(12);
+    m_pictureBox->setMinimumContentsLength(LIST_CHARACTERS);
     //: For screen readers. In Polish: Obraz rozkładówki
     m_pictureBox->setAccessibleName(tr("Picture of the spread"));
     layout->addWidget(m_pictureBox);
@@ -1088,7 +1110,7 @@ void SpreadCard::addCaptionRows(QFormLayout* form, QWidget* parent) {
     m_labelBox = new QComboBox(caption);
     m_labelBox->setObjectName(QStringLiteral("spreadLabelBox"));
     m_labelBox->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_labelBox->setMinimumContentsLength(12);
+    m_labelBox->setMinimumContentsLength(LIST_CHARACTERS);
     //: For screen readers. In Polish: Etykieta podpisu
     m_labelBox->setAccessibleName(tr("Label of the caption"));
     layout->addWidget(m_labelBox);
@@ -1496,7 +1518,7 @@ void SpreadCard::showLook() {
         return;
     }
     const double perMm = STRIP_DPI / MM_PER_INCH;
-    QImage small(QSize(static_cast<int>(std::ceil(2.0 * m_page.size.width() * perMm)),
+    QImage small(QSize(static_cast<int>(std::ceil(2 * m_page.size.width() * perMm)),
                        static_cast<int>(std::ceil(m_page.size.height() * perMm))),
                  QImage::Format_ARGB32_Premultiplied);
     const SpreadPagesView::Colors& colors = m_view->colors();
@@ -1631,7 +1653,7 @@ void SpreadCard::showQuality() {
     m_quality->setText(tr("Quality for print: %1 dpi – %2").arg(dpi).arg(verdict));
     m_qualityIcon->setPixmap(core::ArtProvider::getInstance()
                                  .getIcon(iconId, core::IconContext::Menu)
-                                 .pixmap(QSize(16, 16)));
+                                 .pixmap(QSize(ICON_SIZE, ICON_SIZE)));
     m_quality->show();
     m_qualityIcon->show();
 }

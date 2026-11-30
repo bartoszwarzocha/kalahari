@@ -1198,7 +1198,8 @@ QWidget* TablePropertiesDialog::createTableTab()
     });
     spaceLayout->addWidget(aboveLabel);
     spaceLayout->addWidget(m_spaceAbove);
-    spaceLayout->addSpacing(12);
+    constexpr int ABOVE_BELOW_GAP = 12;  // between the room above and the room below
+    spaceLayout->addSpacing(ABOVE_BELOW_GAP);
     spaceLayout->addWidget(belowLabel);
     spaceLayout->addWidget(m_spaceBelow);
     spaceLayout->addStretch(1);

@@ -31,6 +31,12 @@ constexpr const char* SCALE_DAYS = "days";
 constexpr const char* SCALE_WEEKS = "weeks";
 constexpr const char* SCALE_MONTHS = "months";
 
+/// @brief The margins of the tab (the bottom one smaller: the line under the chart is there)
+constexpr int TAB_MARGIN = 6;
+
+/// @brief The title of the tab, larger than the font of the program
+constexpr double TITLE_SCALE = 1.2;
+
 /// @brief The days of the record before today that give the pace of the forecast, as on the
 /// tab Writing Goals and Deadlines
 constexpr int PACE_DAYS = 27;
@@ -90,13 +96,13 @@ WritingScheduleTab::WritingScheduleTab(WritingStatsModel* model, QWidget* parent
 {
     setObjectName(QStringLiteral("writingScheduleTab"));
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 6, 6, 4);
+    layout->setContentsMargins(TAB_MARGIN, TAB_MARGIN, TAB_MARGIN, 4);
 
     // The heading and the buttons of the chart
     auto* header = new QHBoxLayout();
     QFont titleFont = m_title->font();
     titleFont.setBold(true);
-    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.2);
+    titleFont.setPointSizeF(titleFont.pointSizeF() * TITLE_SCALE);
     m_title->setFont(titleFont);
     header->addWidget(m_title);
     header->addStretch(1);

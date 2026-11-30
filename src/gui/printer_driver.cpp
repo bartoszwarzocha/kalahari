@@ -53,6 +53,9 @@ namespace {
 /// The room for the name of a paper source that DeviceCapabilities gives, in characters
 constexpr int BIN_NAME_LENGTH = 24;
 
+/// The sizes of the paper of a driver are in tenths of a millimetre
+constexpr double TENTHS_PER_MM = 10.0;
+
 /// Whether @p bytes hold the settings of a driver: a DEVMODE with what the driver adds
 bool holdsDevMode(const QByteArray& bytes) {
     if (bytes.size() < static_cast<qsizetype>(sizeof(DEVMODEW))) {
@@ -225,7 +228,7 @@ QPageSize paperOf(const DEVMODEW& mode) {
     // A paper of the driver's own: its size, in tenths of a millimeter
     if (has(mode, DM_PAPERWIDTH) && has(mode, DM_PAPERLENGTH) && mode.dmPaperWidth > 0 &&
         mode.dmPaperLength > 0) {
-        return QPageSize(QSizeF(mode.dmPaperWidth / 10.0, mode.dmPaperLength / 10.0),
+        return QPageSize(QSizeF(mode.dmPaperWidth / TENTHS_PER_MM, mode.dmPaperLength / TENTHS_PER_MM),
                          QPageSize::Millimeter);
     }
     return {};

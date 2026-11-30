@@ -782,7 +782,9 @@ bool PublishingTextBox::eventFilter(QObject* watched, QEvent* event) {
 }
 
 bool PublishingTextBox::pointKey(qsizetype index, const QKeyEvent& event) {
-    if (event.modifiers() & ~Qt::KeypadModifier != 0) {
+    Qt::KeyboardModifiers modifiers = event.modifiers();
+    modifiers.setFlag(Qt::KeypadModifier, false);
+    if (modifiers != Qt::NoModifier) {
         return false;
     }
     const QString& id = m_pointIds.at(index);

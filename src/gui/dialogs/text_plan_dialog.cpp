@@ -28,6 +28,13 @@ namespace {
 /// @brief Words of a text at most
 constexpr int MAX_WORDS = 10'000'000;
 
+/// The columns of a stage: its box, "from", its first day, "to" and its last day; the column
+/// after them takes the rest of the room
+constexpr int STAGE_COLUMNS = 5;
+
+/// The step of the field of the length
+constexpr int WORDS_STEP = 500;
+
 /// @brief The days of writing of a new plan
 constexpr int NEW_PLAN_DAYS = 13;
 
@@ -103,7 +110,7 @@ TextPlanDialog::TextPlanDialog(const QString& title, const core::TextPlan& plan,
     grid->addWidget(m_revisionStart, 1, 2);
     grid->addWidget(new QLabel(toText, stages), 1, 3);
     grid->addWidget(m_revisionEnd, 1, 4);
-    grid->setColumnStretch(5, 1);
+    grid->setColumnStretch(STAGE_COLUMNS, 1);
     contentLayout()->addWidget(stages);
 
     addLengthField(plan.targetWords);
@@ -138,7 +145,7 @@ void TextPlanDialog::addLengthField(int targetWords)
     m_length = new QSpinBox(this);
     m_length->setObjectName(QStringLiteral("planLength"));
     m_length->setRange(0, MAX_WORDS);
-    m_length->setSingleStep(500);
+    m_length->setSingleStep(WORDS_STEP);
     m_length->setGroupSeparatorShown(true);
     //: The length of a text: none. In Polish: brak
     m_length->setSpecialValueText(tr("none"));

@@ -53,8 +53,74 @@ constexpr int MARGIN_DAYS = 14;
 /// @brief A forecast further than this from today is not on the axis
 constexpr int FAR_DAYS = 3 * 366;
 
-/// @brief The words a day that make the tallest mark of a day of writing
+/// @brief The words a day that make the tallest mark of a day of writing, and its height
 constexpr int TALL_TICK_WORDS = 1000;
+constexpr int TALL_TICK = 6;
+
+/// @brief The room a month's name keeps from the start of the next month
+constexpr int MONTH_NAME_ROOM = 8;
+
+/// @brief The size the chart asks for: days of the scale of weeks, and rows
+constexpr int HINT_DAYS = 60;
+constexpr int HINT_ROWS = 12;
+
+/// @brief Where a new scale keeps the day that was in the middle: in the middle
+constexpr double MIDDLE = 0.5;
+
+/// @brief Where showDate() puts its day: this share of the chart from its left, more at the
+///        scale of days
+constexpr double SHOWN_DAY_SHARE = 0.1;
+constexpr double SHOWN_DAY_SHARE_DAYS = 0.2;
+
+/// @brief How much of the background the muted text has
+constexpr double MUTED_SHARE = 0.62;
+
+/// @brief The room of a row besides its line of text
+constexpr int ROW_ROOM = 14;
+
+/// @brief A bar: the room above it in its row, the room of the row it leaves free, its least
+///        height and the radius of its corners
+constexpr int BAR_TOP = 5;
+constexpr int BAR_ROOM = 16;
+constexpr int MIN_BAR_HEIGHT = 6;
+constexpr double BAR_RADIUS = 3.0;
+
+/// @brief The column of the titles: at least so many average characters and pixels wide
+constexpr int TITLE_CHARACTERS = 30;
+constexpr int MIN_TITLE_WIDTH = 200;
+
+/// @brief The widest number the column of the words shows
+constexpr int WIDEST_WORDS = 888888;
+
+/// @brief The days of a week, and of a month for a step of the scroll bar
+constexpr int WEEK_DAYS = 7;
+constexpr int MONTH_DAYS = 30;
+
+/// @brief The selected row: its shade with the keys in the chart, and without them
+constexpr float SELECTION_ALPHA_FOCUSED = 0.28F;
+constexpr float SELECTION_ALPHA = 0.14F;
+
+/// @brief The shade of the days off, and of a bar of revisions under its stripes
+constexpr float DAY_OFF_ALPHA = 0.45F;
+constexpr float REVISION_ALPHA = 0.25F;
+
+/// @brief Lines of one pixel lie on the pixels: shapes drawn half a pixel inside their rect
+constexpr double HALF_PIXEL = 0.5;
+
+/// @brief The mark of a deadline over the axis: its band, and the arrow at each of its ends
+constexpr int MARK_BAND = 6;
+constexpr int MARK_ARROW_HALF_WIDTH = 5;
+constexpr int MARK_ARROW_TIP = 11;
+
+/// @brief The small text of the chart, against the font of the program
+constexpr double SMALL_TEXT = 0.9;
+
+/// @brief Room for a line of text drawn from its start, wider than any
+constexpr int TEXT_ROOM = 2000;
+
+/// @brief The width of the lines that stand out: of a late bar, of today, a deadline and the
+///        forecast
+constexpr double STRONG_LINE = 2.0;
 
 /// @brief The columns on the left
 enum Column { TitleColumn, StatusColumn, WordsColumn, PlanColumn };
@@ -97,6 +163,16 @@ void drawDiamond(QPainter& painter, const QPointF& center, double size, const QC
     painter.drawPath(path);
 }
 
+/// @brief The share of the words of @p text written of those @p plan wants; of a final text
+///        without a target all of them
+double writtenShare(const ScheduleRow& text, const core::TextPlan& plan)
+{
+    if (plan.targetWords > 0) {
+        return std::clamp(static_cast<double>(text.words) / plan.targetWords, 0.0, 1.0);
+    }
+    return text.status == QLatin1String("final") ? 1.0 : 0.0;
+}
+
 }  // namespace
 
 ScheduleView::ScheduleView(QWidget* parent)
@@ -115,7 +191,8 @@ ScheduleView::ScheduleView(QWidget* parent)
 
 QSize ScheduleView::sizeHint() const
 {
-    return {m_leftWidth + (60 * DAY_PIXELS_WEEKS), headerHeight() + (12 * rowHeight())};
+    return {m_leftWidth + (HINT_DAYS * DAY_PIXELS_WEEKS),
+            headerHeight() + (HINT_ROWS * rowHeight())};
 }
 
 // =============================================================================
@@ -169,7 +246,7 @@ void ScheduleView::setScale(Scale scale)
     const QDate middle = dateAt(m_leftWidth + (lanes / 2));
     m_scale = scale;
     updateAxis();
-    scrollToDay(middle, 0.5);
+    scrollToDay(middle, MIDDLE);
     viewport()->update();
 }
 
@@ -241,10 +318,7 @@ void ScheduleView::showDate(const QDate& day)
         return;
     }
     // A little before it, so that the days before it are in sight too
-    double share = 0.1;
-    if (m_scale == Scale::Days) {
-        share = 0.2;
-    }
+    const double share = m_scale == Scale::Days ? SHOWN_DAY_SHARE_DAYS : SHOWN_DAY_SHARE;
     scrollToDay(day, share);
 }
 
@@ -271,7 +345,7 @@ void ScheduleView::refreshColors()
     for (const char* status : {"draft", "revision", "final"}) {
         m_statusColors.insert(QString::fromLatin1(status), plot.ofStatus(QString::fromLatin1(status)));
     }
-    m_muted = blend(m_colors.text, m_colors.background, 0.62);
+    m_muted = blend(m_colors.text, m_colors.background, MUTED_SHARE);
     viewport()->update();
 }
 
@@ -299,7 +373,7 @@ int ScheduleView::headerHeight() const
 
 int ScheduleView::rowHeight() const
 {
-    return fontMetrics().height() + 14;
+    return fontMetrics().height() + ROW_ROOM;
 }
 
 int ScheduleView::xOf(const QDate& day) const
@@ -350,15 +424,16 @@ QRect ScheduleView::barRect(int row, Bar bar) const
     const QDate& start = writing ? plan->start : plan->revisionStart;
     const QDate& end = writing ? plan->end : plan->revisionEnd;
     const QRect rect = rowRect(row);
-    const int height = std::max(6, rect.height() - 16);
+    const int height = std::max(MIN_BAR_HEIGHT, rect.height() - BAR_ROOM);
     const int left = xOf(start);
-    return {left, rect.top() + 5, xOf(end.addDays(1)) - left, height};
+    return {left, rect.top() + BAR_TOP, xOf(end.addDays(1)) - left, height};
 }
 
 void ScheduleView::updateLeftWidth()
 {
     const QFontMetrics metrics = fontMetrics();
-    m_columns[TitleColumn] = std::max(metrics.averageCharWidth() * 30, 200);
+    m_columns[TitleColumn] =
+        std::max(metrics.averageCharWidth() * TITLE_CHARACTERS, MIN_TITLE_WIDTH);
     int status = 0;
     for (const char* name : {"draft", "revision", "final"}) {
         status = std::max(status,
@@ -366,7 +441,7 @@ void ScheduleView::updateLeftWidth()
     }
     m_columns[StatusColumn] = status + (4 * PADDING);
     m_columns[WordsColumn] =
-        metrics.horizontalAdvance(QStringLiteral("%1 / %1").arg(stats_painter::number(888888)))
+        metrics.horizontalAdvance(QStringLiteral("%1 / %1").arg(stats_painter::number(WIDEST_WORDS)))
         + (2 * PADDING);
     const QDate wide(2026, 12, 28);
     m_columns[PlanColumn] =
@@ -410,11 +485,11 @@ void ScheduleView::updateAxis()
     switch (m_scale) {
     case Scale::Days:
         first = mondayOf(low.addDays(-MARGIN_DAYS / 2));
-        last = mondayOf(high.addDays(MARGIN_DAYS)).addDays(6);
+        last = mondayOf(high.addDays(MARGIN_DAYS)).addDays(WEEK_DAYS - 1);
         break;
     case Scale::Weeks:
         first = mondayOf(low.addDays(-MARGIN_DAYS));
-        last = mondayOf(high.addDays(2 * MARGIN_DAYS)).addDays(6);
+        last = mondayOf(high.addDays(2 * MARGIN_DAYS)).addDays(WEEK_DAYS - 1);
         break;
     case Scale::Months:
         first = QDate(low.year(), low.month(), 1).addMonths(-1);
@@ -447,9 +522,9 @@ void ScheduleView::updateScrollBars()
     across->setPageStep(std::max(1, lanes));
     int step = dayWidth();
     if (m_scale == Scale::Weeks) {
-        step *= 7;
+        step *= WEEK_DAYS;
     } else if (m_scale == Scale::Months) {
-        step *= 30;
+        step *= MONTH_DAYS;
     }
     across->setSingleStep(step);
     const int body = std::max(0, viewport()->height() - headerHeight());
@@ -620,6 +695,11 @@ QList<core::WritingDeadline> ScheduleView::deadlinesOf(int row) const
 // In words
 // =============================================================================
 
+QString ScheduleView::dayRange(const QDate& from, const QDate& to)
+{
+    return dayText(from) + QStringLiteral("–") + dayText(to, true);
+}
+
 QString ScheduleView::dayText(const QDate& day, bool withYear)
 {
     if (!day.isValid()) {
@@ -634,105 +714,17 @@ QString ScheduleView::describe(int row) const
         return {};
     }
     const ScheduleRow& shown = m_rows[row];
-    const auto range = [](const QDate& from, const QDate& to) {
-        return dayText(from) + QStringLiteral("–") + dayText(to, true);
-    };
     QStringList parts;
-    const auto [words, target] = wordsAndTargetOf(row);
-    const QString wordsText =
-        target > 0
-            //: %1: words written, %2: the words planned. In Polish: %1 z %2
-            ? tr("%1 of %2").arg(stats_painter::number(words), stats_painter::words(target))
-            : stats_painter::words(words);
-
-    if (shown.kind == ScheduleRow::Kind::Book) {
-        parts << wordsText;
-        if (m_facts.bookDeadline.isValid()) {
-            //: In Polish: termin %1
-            parts << tr("deadline %1").arg(dayText(m_facts.bookDeadline, true));
-        }
-        if (m_facts.forecast.isValid()) {
-            //: In Polish: w obecnym tempie koniec około %1
-            parts << tr("at the present pace done about %1").arg(dayText(m_facts.forecast, true));
-        }
-        const auto [first, last] = spanOf(QString(), true);
-        if (first.isValid()) {
-            //: In Polish: plan %1
-            parts << tr("planned %1").arg(range(first, last));
-        }
-    } else if (shown.kind == ScheduleRow::Kind::Part) {
-        int texts = 0;
-        for (const ScheduleRow& text : m_rows) {
-            texts += text.kind == ScheduleRow::Kind::Text && text.partId == shown.id ? 1 : 0;
-        }
-        parts << PlotBoard::textsText(texts) << wordsText;
-        const auto [first, last] = spanOf(shown.id, false);
-        if (first.isValid()) {
-            parts << tr("planned %1").arg(range(first, last));
-        }
-    } else {
-        const core::TextPlan plan = planOf(shown.id);
-        if (!plan.hasWriting() && !plan.hasRevision()) {
-            parts << wordsText;
-            parts << (m_readOnly
-                          //: In Polish: bez planu
-                          ? tr("no plan")
-                          //: In Polish: bez planu; Enter albo przeciągnięcie w wierszu tworzy plan
-                          : tr("no plan; Enter or a drag in its row plans it"));
-        } else {
-            if (plan.hasWriting()) {
-                const int days = core::writingDaysBetween(m_facts.rules, plan.start, plan.end);
-                //: %1: the days. In Polish: pisanie %1 (%n dzień pisania / dni pisania)
-                parts << tr("writing %1 (%n writing days)", nullptr, days)
-                             .arg(range(plan.start, plan.end));
-            }
-            parts << wordsText;
-            if (shown.status == QLatin1String("final")) {
-                //: The state of a text. In Polish: gotowy
-                parts << tr("final");
-            } else if (isLate(row, Bar::Writing)) {
-                parts << (target > words
-                              //: In Polish: po terminie, brakuje %1
-                              ? tr("late, %1 missing").arg(stats_painter::words(target - words))
-                              //: In Polish: po terminie
-                              : tr("late"));
-            } else if (plan.hasWriting() && m_facts.today.isValid() && plan.start > m_facts.today) {
-                //: In Polish: zaczyna się za %n dzień / dni
-                parts << tr("starts in %n days", nullptr, static_cast<int>(m_facts.today.daysTo(plan.start)));
-            } else if (plan.hasWriting() && m_facts.today.isValid() && plan.end >= m_facts.today
-                       && target > words && shown.status == QLatin1String("draft")) {
-                const int left = target - words;
-                const int days = core::writingDaysBetween(m_facts.rules, m_facts.today, plan.end);
-                //: %1: the words left, %2: the words of a writing day. In Polish: zostało %1,
-                //: %2 na dzień pisania
-                parts << tr("%1 left, %2 a writing day")
-                             .arg(stats_painter::words(left),
-                                  stats_painter::words(core::wordsPerWritingDay(left, days)));
-            }
-            if (plan.hasRevision()) {
-                const int days =
-                    core::writingDaysBetween(m_facts.rules, plan.revisionStart, plan.revisionEnd);
-                //: %1: the days. In Polish: poprawki %1 (%n dzień pisania / dni pisania)
-                QString revision = tr("revisions %1 (%n writing days)", nullptr, days)
-                                       .arg(range(plan.revisionStart, plan.revisionEnd));
-                if (isLate(row, Bar::Revision)) {
-                    //: In Polish: %1, po terminie
-                    revision = tr("%1, late").arg(revision);
-                }
-                parts << revision;
-            }
-        }
-        int writtenDays = 0;
-        const auto found = m_facts.written.constFind(shown.id);
-        if (found != m_facts.written.constEnd()) {
-            for (const int day : *found) {
-                writtenDays += day > 0 ? 1 : 0;
-            }
-        }
-        if (writtenDays > 0) {
-            //: In Polish: pisany %n dzień / dni
-            parts << tr("written on %n days", nullptr, writtenDays);
-        }
+    switch (shown.kind) {
+    case ScheduleRow::Kind::Book:
+        parts = describeBook(row);
+        break;
+    case ScheduleRow::Kind::Part:
+        parts = describePart(row);
+        break;
+    case ScheduleRow::Kind::Text:
+        parts = describeText(row);
+        break;
     }
     for (const core::WritingDeadline& deadline : deadlinesOf(row)) {
         //: %1: the name of a deadline, %2: its day. In Polish: termin „%1” %2
@@ -741,6 +733,144 @@ QString ScheduleView::describe(int row) const
     //: %1: the title of a text, a part or the book, %2: what the schedule has of it. In
     //: Polish: %1: %2.
     return tr("%1: %2.").arg(shown.title, parts.join(QStringLiteral(", ")));
+}
+
+QString ScheduleView::wordsTextOf(int row) const
+{
+    const auto [words, target] = wordsAndTargetOf(row);
+    return target > 0
+               //: %1: words written, %2: the words planned. In Polish: %1 z %2
+               ? tr("%1 of %2").arg(stats_painter::number(words), stats_painter::words(target))
+               : stats_painter::words(words);
+}
+
+QStringList ScheduleView::describeBook(int row) const
+{
+    QStringList parts{wordsTextOf(row)};
+    if (m_facts.bookDeadline.isValid()) {
+        //: In Polish: termin %1
+        parts << tr("deadline %1").arg(dayText(m_facts.bookDeadline, true));
+    }
+    if (m_facts.forecast.isValid()) {
+        //: In Polish: w obecnym tempie koniec około %1
+        parts << tr("at the present pace done about %1").arg(dayText(m_facts.forecast, true));
+    }
+    if (const auto [first, last] = spanOf(QString(), true); first.isValid()) {
+        //: In Polish: plan %1
+        parts << tr("planned %1").arg(dayRange(first, last));
+    }
+    return parts;
+}
+
+QStringList ScheduleView::describePart(int row) const
+{
+    const ScheduleRow& part = m_rows[row];
+    int texts = 0;
+    for (const ScheduleRow& text : m_rows) {
+        if (text.kind == ScheduleRow::Kind::Text && text.partId == part.id) {
+            ++texts;
+        }
+    }
+    QStringList parts{PlotBoard::textsText(texts), wordsTextOf(row)};
+    if (const auto [first, last] = spanOf(part.id, false); first.isValid()) {
+        parts << tr("planned %1").arg(dayRange(first, last));
+    }
+    return parts;
+}
+
+QStringList ScheduleView::describeText(int row) const
+{
+    const ScheduleRow& text = m_rows[row];
+    const core::TextPlan plan = planOf(text.id);
+    QStringList parts;
+    if (!plan.hasWriting() && !plan.hasRevision()) {
+        parts << wordsTextOf(row);
+        parts << (m_readOnly
+                      //: In Polish: bez planu
+                      ? tr("no plan")
+                      //: In Polish: bez planu; Enter albo przeciągnięcie w wierszu tworzy plan
+                      : tr("no plan; Enter or a drag in its row plans it"));
+    } else {
+        parts << describePlan(row, plan);
+    }
+    if (const int days = writtenDaysOf(text.id); days > 0) {
+        //: In Polish: pisany %n dzień / dni
+        parts << tr("written on %n days", nullptr, days);
+    }
+    return parts;
+}
+
+QStringList ScheduleView::describePlan(int row, const core::TextPlan& plan) const
+{
+    QStringList parts;
+    if (plan.hasWriting()) {
+        const int days = core::writingDaysBetween(m_facts.rules, plan.start, plan.end);
+        //: %1: the days. In Polish: pisanie %1 (%n dzień pisania / dni pisania)
+        parts << tr("writing %1 (%n writing days)", nullptr, days)
+                     .arg(dayRange(plan.start, plan.end));
+    }
+    parts << wordsTextOf(row);
+    if (const QString state = writingState(row, plan); !state.isEmpty()) {
+        parts << state;
+    }
+    if (plan.hasRevision()) {
+        const int days =
+            core::writingDaysBetween(m_facts.rules, plan.revisionStart, plan.revisionEnd);
+        //: %1: the days. In Polish: poprawki %1 (%n dzień pisania / dni pisania)
+        const QString revision = tr("revisions %1 (%n writing days)", nullptr, days)
+                                     .arg(dayRange(plan.revisionStart, plan.revisionEnd));
+        //: In Polish: %1, po terminie
+        parts << (isLate(row, Bar::Revision) ? tr("%1, late").arg(revision) : revision);
+    }
+    return parts;
+}
+
+QString ScheduleView::writingState(int row, const core::TextPlan& plan) const
+{
+    const ScheduleRow& text = m_rows[row];
+    const auto [words, target] = wordsAndTargetOf(row);
+    if (text.status == QLatin1String("final")) {
+        //: The state of a text. In Polish: gotowy
+        return tr("final");
+    }
+    if (isLate(row, Bar::Writing)) {
+        return target > words
+                   //: In Polish: po terminie, brakuje %1
+                   ? tr("late, %1 missing").arg(stats_painter::words(target - words))
+                   //: In Polish: po terminie
+                   : tr("late");
+    }
+    const bool planned = plan.hasWriting() && m_facts.today.isValid();
+    if (planned && plan.start > m_facts.today) {
+        //: In Polish: zaczyna się za %n dzień / dni
+        return tr("starts in %n days", nullptr,
+                  static_cast<int>(m_facts.today.daysTo(plan.start)));
+    }
+    if (planned && plan.end >= m_facts.today && target > words &&
+        text.status == QLatin1String("draft")) {
+        const int left = target - words;
+        const int days = core::writingDaysBetween(m_facts.rules, m_facts.today, plan.end);
+        //: %1: the words left, %2: the words of a writing day. In Polish: zostało %1,
+        //: %2 na dzień pisania
+        return tr("%1 left, %2 a writing day")
+            .arg(stats_painter::words(left),
+                 stats_painter::words(core::wordsPerWritingDay(left, days)));
+    }
+    return {};
+}
+
+int ScheduleView::writtenDaysOf(const QString& id) const
+{
+    int days = 0;
+    const auto found = m_facts.written.constFind(id);
+    if (found != m_facts.written.constEnd()) {
+        for (const int words : *found) {
+            if (words > 0) {
+                ++days;
+            }
+        }
+    }
+    return days;
 }
 
 // =============================================================================
@@ -768,7 +898,7 @@ void ScheduleView::paintEvent(QPaintEvent* event)
         }
         if (row == m_current) {
             QColor selection = palette().color(QPalette::Highlight);
-            selection.setAlphaF(hasFocus() ? 0.28F : 0.14F);
+            selection.setAlphaF(hasFocus() ? SELECTION_ALPHA_FOCUSED : SELECTION_ALPHA);
             painter.fillRect(rect, selection);
         }
     }
@@ -795,7 +925,7 @@ void ScheduleView::paintEvent(QPaintEvent* event)
         }
         if (row == m_current) {
             QColor selection = palette().color(QPalette::Highlight);
-            selection.setAlphaF(hasFocus() ? 0.28F : 0.14F);
+            selection.setAlphaF(hasFocus() ? SELECTION_ALPHA_FOCUSED : SELECTION_ALPHA);
             painter.fillRect(QRect(0, rect.top(), m_leftWidth, rect.height()), selection);
         }
         paintLeft(painter, row);
@@ -827,7 +957,7 @@ void ScheduleView::paintDaysOff(QPainter& painter, const QRect& body) const
         return;
     }
     QColor shade = m_colors.grid;
-    shade.setAlphaF(0.45F);
+    shade.setAlphaF(DAY_OFF_ALPHA);
     const QDate from = dateAt(body.left());
     const QDate to = dateAt(body.right());
     for (QDate day = from; day <= to; day = day.addDays(1)) {
@@ -882,8 +1012,9 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(QPen(color, 1.0));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(QRectF(chip).adjusted(0.5, 0.5, -0.5, -0.5), chip.height() / 2.0,
-                                chip.height() / 2.0);
+        const double radius = chip.height() * MIDDLE;
+        painter.drawRoundedRect(
+            QRectF(chip).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL), radius, radius);
         painter.drawText(chip, Qt::AlignCenter, name);
         painter.restore();
     }
@@ -931,12 +1062,12 @@ void ScheduleView::paintLane(QPainter& painter, int row) const
             painter.setRenderHint(QPainter::Antialiasing);
             painter.setPen(Qt::NoPen);
             painter.setBrush(m_colors.frame);
-            painter.drawRect(QRect(left, top, right - left, 6));
+            painter.drawRect(QRect(left, top, right - left, MARK_BAND));
             for (const int x : {left, right}) {
                 QPainterPath point;
-                point.moveTo(x - 5, top + 6);
-                point.lineTo(x + 5, top + 6);
-                point.lineTo(x, top + 11);
+                point.moveTo(x - MARK_ARROW_HALF_WIDTH, top + MARK_BAND);
+                point.lineTo(x + MARK_ARROW_HALF_WIDTH, top + MARK_BAND);
+                point.lineTo(x, top + MARK_ARROW_TIP);
                 point.closeSubpath();
                 painter.drawPath(point);
             }
@@ -950,114 +1081,145 @@ void ScheduleView::paintLane(QPainter& painter, int row) const
 
 void ScheduleView::paintTextBars(QPainter& painter, int row) const
 {
-    const ScheduleRow& text = m_rows[row];
-    const QRect rect = rowRect(row);
-    const core::TextPlan plan = planOf(text.id);
+    const core::TextPlan plan = planOf(m_rows[row].id);
     QFont small = painter.font();
-    small.setPointSizeF(small.pointSizeF() * 0.9);
-    const QFontMetrics smallMetrics(small);
+    small.setPointSizeF(small.pointSizeF() * SMALL_TEXT);
     painter.save();
     painter.setFont(small);
     if (!plan.hasWriting() && !plan.hasRevision()) {
-        QFont italic = small;
-        italic.setItalic(true);
-        painter.setFont(italic);
-        painter.setPen(m_muted);
-        QString hint;
-        if (m_readOnly) {
-            hint = tr("no plan");
-        } else {
-            //: In Polish: bez planu – przeciągnij w wierszu albo naciśnij Enter
-            hint = tr("no plan – drag in the row or press Enter");
-        }
-        painter.drawText(QRect(m_leftWidth + (2 * PADDING), rect.top(), 2000, rect.height()),
-                         Qt::AlignVCenter | Qt::AlignLeft, hint);
+        paintNoPlan(painter, row);
     }
     painter.setRenderHint(QPainter::Antialiasing);
-    const bool final = text.status == QLatin1String("final");
-    int labelLeft = 0;
+    const int afterWriting = paintWritingBar(painter, row, plan);
+    const int afterRevision = paintRevisionBar(painter, row);
+    // The words after the bars
+    if (const int labelLeft = std::max(afterWriting, afterRevision); labelLeft > 0) {
+        paintBarLabel(painter, row, labelLeft, small, barLabel(row, plan));
+    }
+    paintWrittenDays(painter, row);
+    painter.restore();
+}
+
+void ScheduleView::paintNoPlan(QPainter& painter, int row) const
+{
+    QFont italic = painter.font();
+    italic.setItalic(true);
+    painter.setFont(italic);
+    painter.setPen(m_muted);
+    QString hint = tr("no plan");
+    if (!m_readOnly) {
+        //: In Polish: bez planu – przeciągnij w wierszu albo naciśnij Enter
+        hint = tr("no plan – drag in the row or press Enter");
+    }
+    const QRect rect = rowRect(row);
+    painter.drawText(QRect(m_leftWidth + (2 * PADDING), rect.top(), TEXT_ROOM, rect.height()),
+                     Qt::AlignVCenter | Qt::AlignLeft, hint);
+}
+
+int ScheduleView::paintWritingBar(QPainter& painter, int row, const core::TextPlan& plan) const
+{
     // Writing: the bar with the share of its words written
     const QRect writing = barRect(row, Bar::Writing);
-    if (!writing.isEmpty()) {
-        const bool late = isLate(row, Bar::Writing);
-        const QColor edge = late ? m_colors.planLate : (final ? m_colors.done : m_colors.line);
-        const QRectF bar = QRectF(writing).adjusted(0.5, 0.5, -0.5, -0.5);
-        painter.setPen(QPen(edge, late ? 2.0 : 1.0));
-        painter.setBrush(m_colors.planBar);
-        painter.drawRoundedRect(bar, 3.0, 3.0);
-        double share = 0.0;
-        if (plan.targetWords > 0) {
-            share = std::clamp(static_cast<double>(text.words) / plan.targetWords, 0.0, 1.0);
-        } else if (final) {
-            share = 1.0;
-        }
-        if (share > 0.0) {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(final ? m_colors.done : m_colors.line);
-            painter.drawRoundedRect(QRectF(bar.left(), bar.top(), bar.width() * share,
-                                           bar.height()),
-                                    3.0, 3.0);
-        }
-        labelLeft = writing.right() + PADDING;
+    if (writing.isEmpty()) {
+        return 0;
     }
+    const ScheduleRow& text = m_rows[row];
+    const bool final = text.status == QLatin1String("final");
+    const bool late = isLate(row, Bar::Writing);
+    QColor edge = final ? m_colors.done : m_colors.line;
+    if (late) {
+        edge = m_colors.planLate;
+    }
+    const QRectF bar = QRectF(writing).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL);
+    painter.setPen(QPen(edge, late ? STRONG_LINE : 1.0));
+    painter.setBrush(m_colors.planBar);
+    painter.drawRoundedRect(bar, BAR_RADIUS, BAR_RADIUS);
+    if (const double share = writtenShare(text, plan); share > 0.0) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(final ? m_colors.done : m_colors.line);
+        painter.drawRoundedRect(QRectF(bar.left(), bar.top(), bar.width() * share, bar.height()),
+                                BAR_RADIUS, BAR_RADIUS);
+    }
+    return writing.right() + PADDING;
+}
+
+int ScheduleView::paintRevisionBar(QPainter& painter, int row) const
+{
     // Revisions: a hatched bar
     const QRect revision = barRect(row, Bar::Revision);
-    if (!revision.isEmpty()) {
-        const bool late = isLate(row, Bar::Revision);
-        const QRectF bar = QRectF(revision).adjusted(0.5, 0.5, -0.5, -0.5);
-        QColor under = m_colors.planRevision;
-        under.setAlphaF(0.25F);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(under);
-        painter.drawRoundedRect(bar, 3.0, 3.0);
-        painter.setBrush(QBrush(m_colors.planRevision, Qt::BDiagPattern));
-        painter.drawRoundedRect(bar, 3.0, 3.0);
-        painter.setPen(QPen(late ? m_colors.planLate : m_colors.planRevision, late ? 2.0 : 1.0));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(bar, 3.0, 3.0);
-        labelLeft = std::max(labelLeft, revision.right() + PADDING);
+    if (revision.isEmpty()) {
+        return 0;
     }
-    // The words after the bars
-    if (labelLeft > 0) {
-        const bool late = isLate(row, Bar::Writing);
-        QString label;
-        if (late && plan.targetWords > text.words) {
-            //: After the bar of a text past its end. In Polish: po terminie, brakuje %1
-            label = tr("late, %1 missing")
-                        .arg(stats_painter::number(plan.targetWords - text.words));
-        } else if (late || isLate(row, Bar::Revision)) {
-            label = tr("late");
-        } else if (m_scale != Scale::Months) {
-            label = plan.targetWords > 0 ? QStringLiteral("%1 / %2").arg(
-                                               stats_painter::number(text.words),
+    const bool late = isLate(row, Bar::Revision);
+    const QRectF bar = QRectF(revision).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL);
+    QColor under = m_colors.planRevision;
+    under.setAlphaF(REVISION_ALPHA);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(under);
+    painter.drawRoundedRect(bar, BAR_RADIUS, BAR_RADIUS);
+    painter.setBrush(QBrush(m_colors.planRevision, Qt::BDiagPattern));
+    painter.drawRoundedRect(bar, BAR_RADIUS, BAR_RADIUS);
+    painter.setPen(
+        QPen(late ? m_colors.planLate : m_colors.planRevision, late ? STRONG_LINE : 1.0));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(bar, BAR_RADIUS, BAR_RADIUS);
+    return revision.right() + PADDING;
+}
+
+QString ScheduleView::barLabel(int row, const core::TextPlan& plan) const
+{
+    const ScheduleRow& text = m_rows[row];
+    const bool late = isLate(row, Bar::Writing);
+    if (late && plan.targetWords > text.words) {
+        //: After the bar of a text past its end. In Polish: po terminie, brakuje %1
+        return tr("late, %1 missing").arg(stats_painter::number(plan.targetWords - text.words));
+    }
+    if (late || isLate(row, Bar::Revision)) {
+        return tr("late");
+    }
+    if (m_scale == Scale::Months) {
+        return {};
+    }
+    return plan.targetWords > 0
+               ? QStringLiteral("%1 / %2").arg(stats_painter::number(text.words),
                                                stats_painter::number(plan.targetWords))
-                                         : stats_painter::words(text.words);
-        }
-        if (!label.isEmpty()) {
-            QFont labelFont = small;
-            labelFont.setBold(late || isLate(row, Bar::Revision));
-            painter.setFont(labelFont);
-            painter.setPen(labelFont.bold() ? m_colors.planLate : m_muted);
-            painter.drawText(QRect(labelLeft, rect.top() + 3, 2000, smallMetrics.height() + 2),
-                             Qt::AlignVCenter | Qt::AlignLeft, label);
-        }
+               : stats_painter::words(text.words);
+}
+
+void ScheduleView::paintBarLabel(QPainter& painter, int row, int left, const QFont& small,
+                                 const QString& label) const
+{
+    if (label.isEmpty()) {
+        return;
     }
+    const bool late = isLate(row, Bar::Writing) || isLate(row, Bar::Revision);
+    QFont labelFont = small;
+    labelFont.setBold(late);
+    painter.setFont(labelFont);
+    painter.setPen(late ? m_colors.planLate : m_muted);
+    const QFontMetrics smallMetrics(small);
+    painter.drawText(QRect(left, rowRect(row).top() + 3, TEXT_ROOM, smallMetrics.height() + 2),
+                     Qt::AlignVCenter | Qt::AlignLeft, label);
+}
+
+void ScheduleView::paintWrittenDays(QPainter& painter, int row) const
+{
     // The days it was written on: marks under the bars, taller for more words
-    const auto found = m_facts.written.constFind(text.id);
-    if (found != m_facts.written.constEnd() && m_first.isValid()) {
-        const int width = std::clamp(dayWidth() - 1, 2, 4);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(m_colors.done);
-        for (auto it = found->constBegin(); it != found->constEnd(); ++it) {
-            if (it.value() <= 0 || it.key() < m_first || it.key() > m_last) {
-                continue;
-            }
-            const int height = std::clamp(2 + (it.value() * 4 / TALL_TICK_WORDS), 2, 6);
+    const auto found = m_facts.written.constFind(m_rows[row].id);
+    if (found == m_facts.written.constEnd() || !m_first.isValid()) {
+        return;
+    }
+    const QRect rect = rowRect(row);
+    const int width = std::clamp(dayWidth() - 1, 2, 4);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(m_colors.done);
+    for (auto it = found->constBegin(); it != found->constEnd(); ++it) {
+        if (it.value() > 0 && it.key() >= m_first && it.key() <= m_last) {
+            const int height = std::clamp(2 + (it.value() * 4 / TALL_TICK_WORDS), 2, TALL_TICK);
             const int x = xOf(it.key()) + std::max(0, (dayWidth() / 2) - (width / 2));
             painter.drawRect(QRect(x, rect.bottom() - 1 - height, width, height));
         }
     }
-    painter.restore();
 }
 
 void ScheduleView::paintDeadlines(QPainter& painter, int row) const
@@ -1068,7 +1230,7 @@ void ScheduleView::paintDeadlines(QPainter& painter, int row) const
     }
     const QRect rect = rowRect(row);
     QFont small = painter.font();
-    small.setPointSizeF(small.pointSizeF() * 0.9);
+    small.setPointSizeF(small.pointSizeF() * SMALL_TEXT);
     painter.save();
     painter.setFont(small);
     painter.setRenderHint(QPainter::Antialiasing);
@@ -1077,7 +1239,8 @@ void ScheduleView::paintDeadlines(QPainter& painter, int row) const
         const QPointF center(xOf(deadline.date) + (dayWidth() / 2.0), rect.center().y());
         drawDiamond(painter, center, size, m_colors.goal, m_colors.background);
         painter.setPen(m_colors.text);
-        painter.drawText(QRect(static_cast<int>(center.x() + size), rect.top(), 2000, rect.height()),
+        painter.drawText(
+            QRect(static_cast<int>(center.x() + size), rect.top(), TEXT_ROOM, rect.height()),
                          Qt::AlignVCenter | Qt::AlignLeft,
                          QStringLiteral("%1 – %2").arg(deadline.name, dayText(deadline.date)));
     }
@@ -1096,120 +1259,141 @@ void ScheduleView::paintLines(QPainter& painter, const QRect& body) const
         painter.setPen(pen);
         painter.drawLine(QPoint(x, body.top()), QPoint(x, bottom));
     };
-    line(m_facts.forecast, true, QPen(m_muted, 2.0, Qt::DotLine));
-    line(m_facts.bookDeadline, true, QPen(m_colors.goal, 2.0, Qt::DashLine));
-    line(m_facts.today, false, QPen(m_colors.planToday, 2.0));
+    line(m_facts.forecast, true, QPen(m_muted, STRONG_LINE, Qt::DotLine));
+    line(m_facts.bookDeadline, true, QPen(m_colors.goal, STRONG_LINE, Qt::DashLine));
+    line(m_facts.today, false, QPen(m_colors.planToday, STRONG_LINE));
 }
 
 void ScheduleView::paintHeader(QPainter& painter) const
 {
-    const QFontMetrics metrics = fontMetrics();
-    const int line = metrics.height() + 4;
+    const int line = fontMetrics().height() + 4;
     const QRect header(0, 0, viewport()->width(), headerHeight());
     painter.fillRect(header, m_colors.background);
     painter.save();
     const QRect scale(m_leftWidth, 0, std::max(0, header.width() - m_leftWidth), header.height());
     painter.setClipRect(scale);
-    const QLocale locale;
     if (m_first.isValid()) {
         const QDate from = dateAt(scale.left());
         const QDate to = dateAt(scale.right());
-        // The months, with the year in January and at the left
-        QFont bold = painter.font();
-        bold.setBold(true);
-        for (QDate month = QDate(from.year(), from.month(), 1); month <= to;
-             month = month.addMonths(1)) {
-            const int x = std::max(xOf(month), scale.left());
-            QString name = locale.standaloneMonthName(month.month());
-            if (month.month() == 1 || month <= from) {
-                name += QLatin1Char(' ') + QString::number(month.year());
-            }
-            painter.setPen(QPen(m_colors.grid, 1.0));
-            painter.drawLine(QPoint(xOf(month), 2), QPoint(xOf(month), 2 * line));
-            // Up to the next month: the month at the left may have only a few days in sight
-            const int room = xOf(month.addMonths(1)) - x - 8;
-            const QFontMetrics boldMetrics(bold);
-            if (room < boldMetrics.averageCharWidth() * 3) {
-                continue;
-            }
-            painter.setFont(bold);
-            painter.setPen(m_colors.text);
-            painter.drawText(QRect(x + 4, 2, room, line), Qt::AlignVCenter | Qt::AlignLeft,
-                             boldMetrics.elidedText(name, Qt::ElideRight, room));
-        }
+        paintMonths(painter, from, to, scale.left(), line);
         painter.setFont(font());
-        // The days, the weeks
-        for (QDate day = from; day <= to; day = day.addDays(1)) {
-            const int x = xOf(day);
-            if (m_scale == Scale::Days) {
-                painter.setPen(m_facts.rules.isWritingDay(day) ? m_colors.text : m_muted);
-                painter.drawText(QRect(x, line + 2, dayWidth(), line), Qt::AlignCenter,
-                                 QString::number(day.day()));
-            } else if (day.dayOfWeek() == 1) {
-                painter.setPen(QPen(m_colors.grid, 1.0));
-                painter.drawLine(QPoint(x, line + 4), QPoint(x, 2 * line));
-                if (m_scale == Scale::Weeks) {
-                    painter.setPen(m_muted);
-                    painter.drawText(QRect(x + 3, line + 2, 7 * dayWidth(), line),
-                                     Qt::AlignVCenter | Qt::AlignLeft,
-                                     QString::number(day.day()));
-                }
-            }
-        }
-        // Today, the deadline and the forecast, as labels over their lines
-        struct Label {
-            QDate day;
-            bool atEnd;
-            QColor color;
-            QString text;
-        };
-        const QList<Label> labels{
-            //: Over the line of the forecast of the end of the book. In Polish: prognoza
-            {.day=m_facts.forecast, .atEnd=true, .color=m_muted, .text=tr("forecast")},
-            //: Over the line of the deadline of the book. In Polish: termin
-            {.day=m_facts.bookDeadline, .atEnd=true, .color=m_colors.goal, .text=tr("deadline")},
-            //: Over the line of today. In Polish: dziś
-            {.day=m_facts.today, .atEnd=false, .color=m_colors.planToday, .text=tr("today")},
-        };
-        painter.setRenderHint(QPainter::Antialiasing);
-        for (const Label& label : labels) {
-            if (!label.day.isValid() || label.day < m_first || label.day > m_last) {
-                continue;
-            }
-            const int x = label.atEnd ? xOf(label.day.addDays(1)) : xOf(label.day);
-            const int width = metrics.horizontalAdvance(label.text) + (2 * PADDING);
-            const QRect pill(x - (width / 2), (2 * line) + 1, width, line - 2);
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(label.color);
-            painter.drawRoundedRect(pill, 3, 3);
-            painter.setPen(m_colors.background);
-            painter.drawText(pill, Qt::AlignCenter, label.text);
-        }
+        paintDays(painter, from, to, line);
+        paintDayLabels(painter, line);
     }
     painter.restore();
+    paintCaptions(painter, header.bottom() - line, line);
+}
 
+void ScheduleView::paintMonths(QPainter& painter, const QDate& from, const QDate& to, int left,
+                               int line) const
+{
+    // The months, with the year in January and at the left
+    const QLocale locale;
+    QFont bold = painter.font();
+    bold.setBold(true);
+    const QFontMetrics boldMetrics(bold);
+    for (QDate month(from.year(), from.month(), 1); month <= to; month = month.addMonths(1)) {
+        painter.setPen(QPen(m_colors.grid, 1.0));
+        painter.drawLine(QPoint(xOf(month), 2), QPoint(xOf(month), 2 * line));
+        // Up to the next month: the month at the left may have only a few days in sight
+        const int x = std::max(xOf(month), left);
+        const int room = xOf(month.addMonths(1)) - x - MONTH_NAME_ROOM;
+        if (room < boldMetrics.averageCharWidth() * 3) {
+            continue;
+        }
+        QString name = locale.standaloneMonthName(month.month());
+        if (month.month() == 1 || month <= from) {
+            name += QLatin1Char(' ') + QString::number(month.year());
+        }
+        painter.setFont(bold);
+        painter.setPen(m_colors.text);
+        painter.drawText(QRect(x + 4, 2, room, line), Qt::AlignVCenter | Qt::AlignLeft,
+                         boldMetrics.elidedText(name, Qt::ElideRight, room));
+    }
+}
+
+void ScheduleView::paintDays(QPainter& painter, const QDate& from, const QDate& to,
+                             int line) const
+{
+    // The days, the weeks
+    for (QDate day = from; day <= to; day = day.addDays(1)) {
+        const int x = xOf(day);
+        if (m_scale == Scale::Days) {
+            painter.setPen(m_facts.rules.isWritingDay(day) ? m_colors.text : m_muted);
+            painter.drawText(QRect(x, line + 2, dayWidth(), line), Qt::AlignCenter,
+                             QString::number(day.day()));
+        } else if (day.dayOfWeek() == Qt::Monday) {
+            painter.setPen(QPen(m_colors.grid, 1.0));
+            painter.drawLine(QPoint(x, line + 4), QPoint(x, 2 * line));
+            if (m_scale == Scale::Weeks) {
+                painter.setPen(m_muted);
+                painter.drawText(QRect(x + 3, line + 2, WEEK_DAYS * dayWidth(), line),
+                                 Qt::AlignVCenter | Qt::AlignLeft, QString::number(day.day()));
+            }
+        }
+    }
+}
+
+void ScheduleView::paintDayLabels(QPainter& painter, int line) const
+{
+    // Today, the deadline and the forecast, as labels over their lines
+    struct Label {
+        QDate day;
+        bool atEnd;
+        QColor color;
+        QString text;
+    };
+    const QList<Label> labels{
+        //: Over the line of the forecast of the end of the book. In Polish: prognoza
+        {.day = m_facts.forecast, .atEnd = true, .color = m_muted, .text = tr("forecast")},
+        //: Over the line of the deadline of the book. In Polish: termin
+        {.day = m_facts.bookDeadline,
+         .atEnd = true,
+         .color = m_colors.goal,
+         .text = tr("deadline")},
+        //: Over the line of today. In Polish: dziś
+        {.day = m_facts.today, .atEnd = false, .color = m_colors.planToday, .text = tr("today")},
+    };
+    const QFontMetrics metrics = fontMetrics();
+    painter.setRenderHint(QPainter::Antialiasing);
+    for (const Label& label : labels) {
+        if (!label.day.isValid() || label.day < m_first || label.day > m_last) {
+            continue;
+        }
+        const int x = label.atEnd ? xOf(label.day.addDays(1)) : xOf(label.day);
+        const int width = metrics.horizontalAdvance(label.text) + (2 * PADDING);
+        const QRect pill(x - (width / 2), (2 * line) + 1, width, line - 2);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(label.color);
+        painter.drawRoundedRect(pill, 3, 3);
+        painter.setPen(m_colors.background);
+        painter.drawText(pill, Qt::AlignCenter, label.text);
+    }
+}
+
+void ScheduleView::paintCaptions(QPainter& painter, int top, int line) const
+{
     // The captions of the columns
     painter.save();
     QFont bold = painter.font();
     bold.setBold(true);
     painter.setFont(bold);
     painter.setPen(m_muted);
-    const QRect captions(0, header.bottom() - line, m_leftWidth, line);
     int x = PADDING;
     //: The column of the texts of the schedule. In Polish: Tekst
-    painter.drawText(QRect(x, captions.top(), m_columns[TitleColumn], line),
-                     Qt::AlignVCenter | Qt::AlignLeft, tr("Text"));
+    painter.drawText(QRect(x, top, m_columns[TitleColumn], line), Qt::AlignVCenter | Qt::AlignLeft,
+                     tr("Text"));
     x = m_columns[TitleColumn];
     //: In Polish: Stan
-    painter.drawText(QRect(x + (PADDING / 2), captions.top(), m_columns[StatusColumn], line),
+    painter.drawText(QRect(x + (PADDING / 2), top, m_columns[StatusColumn], line),
                      Qt::AlignVCenter | Qt::AlignLeft, tr("State"));
     x += m_columns[StatusColumn];
     //: In Polish: Słowa
-    painter.drawText(QRect(x, captions.top(), m_columns[WordsColumn] - PADDING, line),
+    painter.drawText(QRect(x, top, m_columns[WordsColumn] - PADDING, line),
                      Qt::AlignVCenter | Qt::AlignRight, tr("Words"));
     x += m_columns[WordsColumn];
     //: In Polish: Plan
-    painter.drawText(QRect(x, captions.top(), m_columns[PlanColumn] - PADDING, line),
+    painter.drawText(QRect(x, top, m_columns[PlanColumn] - PADDING, line),
                      Qt::AlignVCenter | Qt::AlignRight, tr("Plan"));
     painter.restore();
 }

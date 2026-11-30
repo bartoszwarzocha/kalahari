@@ -135,12 +135,12 @@ private:
         for (const QString& child : children) {
             total += branchHeight(child);
         }
-        double y = centre.y() - total / 2.0;
+        double y = centre.y() - total / 2;
         for (const QString& child : children) {
             const double height = branchHeight(child);
             const double x = centre.x() +
-                             (side * (own.width() / 2.0 + m_across + size(child).width() / 2.0));
-            this->side(child, QPointF(x, y + height / 2.0), side, depth + 1);
+                             (side * (own.width() / 2 + m_across + size(child).width() / 2));
+            this->side(child, QPointF(x, y + height / 2), side, depth + 1);
             y += height + m_along;
         }
     }
@@ -152,13 +152,13 @@ private:
         for (const QString& branch : branches) {
             total += branchHeight(branch);
         }
-        const double rootHalf = size(m_map.root()).width() / 2.0;
-        double y = -total / 2.0;
+        const double rootHalf = size(m_map.root()).width() / 2;
+        double y = -total / 2;
         for (const QString& branch : branches) {
             const double height = branchHeight(branch);
             const double x = side * (rootHalf + m_across + ROOT_ROOM * m_options.gaps +
-                                     size(branch).width() / 2.0);
-            this->side(branch, QPointF(x, y + height / 2.0), side, 1);
+                                     size(branch).width() / 2);
+            this->side(branch, QPointF(x, y + height / 2), side, 1);
             y += height + m_mainAlong;
         }
     }
@@ -166,7 +166,7 @@ private:
     /// Down: a node with its top at @p top and its nodes below it
     void down(const QString& id, double centreX, double top, int depth) {
         const QSizeF own = size(id);
-        m_places.insert(id, MindMapPlace{.centre=QPointF(centreX, top + (own.height() / 2.0)), .size=own, .side=0, .depth=depth});
+        m_places.insert(id, MindMapPlace{.centre=QPointF(centreX, top + (own.height() / 2)), .size=own, .side=0, .depth=depth});
         const QStringList children = shown(id);
         if (children.isEmpty()) {
             return;
@@ -175,11 +175,11 @@ private:
         for (const QString& child : children) {
             total += branchWidth(child);
         }
-        double x = centreX - total / 2.0;
+        double x = centreX - total / 2;
         const double nextTop = top + own.height() + m_downAcross;
         for (const QString& child : children) {
             const double width = branchWidth(child);
-            down(child, x + width / 2.0, nextTop, depth + 1);
+            down(child, x + width / 2, nextTop, depth + 1);
             x += width + m_downAlong;
         }
     }
@@ -192,36 +192,36 @@ private:
         double left = std::numeric_limits<double>::max();
         double bottom = std::numeric_limits<double>::lowest();
         for (const MindMapPlace& place : std::as_const(m_places)) {
-            top = std::min(top, place.centre.y() - place.size.height() / 2.0);
-            right = std::max(right, place.centre.x() + place.size.width() / 2.0);
-            left = std::min(left, place.centre.x() - (place.size.width() / 2.0));
-            bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2.0));
+            top = std::min(top, place.centre.y() - place.size.height() / 2);
+            right = std::max(right, place.centre.x() + place.size.width() / 2);
+            left = std::min(left, place.centre.x() - (place.size.width() / 2));
+            bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2));
         }
         for (const QString& loose : m_map.looseNodes()) {
             const QStringList branch = QStringList{loose} + m_map.descendantsOf(loose);
             if (m_options.stackLoose) {
                 const double y = bottom + (LOOSE_BELOW * m_options.gaps);
                 if (downwards) {
-                    down(loose, left + (branchWidth(loose) / 2.0), y, 1);
+                    down(loose, left + (branchWidth(loose) / 2), y, 1);
                 } else {
                     side(loose,
-                         QPointF(left + (size(loose).width() / 2.0), y + (branchHeight(loose) / 2.0)),
+                         QPointF(left + (size(loose).width() / 2), y + (branchHeight(loose) / 2)),
                          1, 1);
                 }
                 for (const QString& id : branch) {
                     if (m_places.contains(id)) {
                         const MindMapPlace& place = m_places.value(id);
-                        bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2.0));
+                        bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2));
                     }
                 }
             } else {
                 const std::optional<QPointF> own = m_map.node(loose)->loosePlace;
                 const QPointF at = own ? QPointF(own->x() * m_options.placeScale.x(),
                                                  own->y() * m_options.placeScale.y())
-                                       : QPointF(right - (size(loose).width() / 2.0),
+                                       : QPointF(right - (size(loose).width() / 2),
                                                  top - LOOSE_ABOVE);
                 if (downwards) {
-                    down(loose, at.x(), at.y() - (size(loose).height() / 2.0), 1);
+                    down(loose, at.x(), at.y() - (size(loose).height() / 2), 1);
                 } else {
                     side(loose, at, 1, 1);
                 }

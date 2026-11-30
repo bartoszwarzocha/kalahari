@@ -93,6 +93,9 @@ namespace {
 /// book: often enough to follow the writing, not at each key
 constexpr int WORD_COUNT_DELAY_MS = 500;
 
+/// How long a short message stays in the status bar
+constexpr int STATUS_MESSAGE_MS = 2000;
+
 /// A section of the book as the Navigator names its item, with its icon
 struct SectionItem {
     const char* type;     ///< Type of the Navigator's item, e.g. "section_body"
@@ -383,7 +386,7 @@ void NavigatorCoordinator::refreshTabTitle(const QString& elementId) {
 PublishingCardPanel* NavigatorCoordinator::openPublishingCard(const QString& elementId,
                                                               bool keys) {
     if (!m_book.isProjectOpen()) {
-        m_statusBar->showMessage(tr("No book loaded"), 2000);
+        m_statusBar->showMessage(tr("No book loaded"), STATUS_MESSAGE_MS);
         return nullptr;
     }
     DocumentWindows& texts = DocumentWindows::of(*m_centralTabs);
@@ -451,7 +454,7 @@ void NavigatorCoordinator::onElementSelected(const QString& elementId, const QSt
     auto& pm = m_book;
     if (!pm.isProjectOpen()) {
         logger.debug("No project loaded - ignoring Navigator selection");
-        m_statusBar->showMessage(tr("No book loaded"), 2000);
+        m_statusBar->showMessage(tr("No book loaded"), STATUS_MESSAGE_MS);
         return;
     }
 
@@ -630,7 +633,7 @@ void NavigatorCoordinator::openWindowEditor(const core::ProjectElement& element)
     m_centralTabs->setCurrentIndex(index);
     page->setFocus(Qt::OtherFocusReason);
     m_currentElementId = elementId;
-    m_statusBar->showMessage(tr("Opened: %1").arg(element.title), 2000);
+    m_statusBar->showMessage(tr("Opened: %1").arg(element.title), STATUS_MESSAGE_MS);
 }
 
 void NavigatorCoordinator::openSpreadCard(const core::ProjectElement& element) {
@@ -650,7 +653,7 @@ void NavigatorCoordinator::openSpreadCard(const core::ProjectElement& element) {
         pages->setFocus(Qt::OtherFocusReason);
     }
     m_currentElementId = element.id;
-    m_statusBar->showMessage(tr("Opened: %1").arg(element.title), 2000);
+    m_statusBar->showMessage(tr("Opened: %1").arg(element.title), STATUS_MESSAGE_MS);
 }
 
 core::WindowEditorContext NavigatorCoordinator::windowEditorContext(const QString& editorId,
@@ -1114,7 +1117,7 @@ void NavigatorCoordinator::onRequestAddUnassigned(const QString& file) {
     m_navigatorPanel->revealElement(elementId);
     //: In Polish: Dodano {kind:accusative} do książki: %1
     m_statusBar->showMessage(
-        core::fillWords(tr("{Kind} added to the book: %1"), nouns).arg(title), 2000);
+        core::fillWords(tr("{Kind} added to the book: %1"), nouns).arg(title), STATUS_MESSAGE_MS);
     emit documentModified();
 }
 
@@ -1409,7 +1412,7 @@ void NavigatorCoordinator::moveElementTo(const QString& elementId,
     m_navigatorPanel->revealElement(elementId);
     m_propertiesPanel->refresh();
     //: %1: the title of the element. In Polish: Przeniesiono {kind:accusative}: %1
-    m_statusBar->showMessage(core::fillWords(tr("{Kind} moved: %1"), nouns).arg(title), 2000);
+    m_statusBar->showMessage(core::fillWords(tr("{Kind} moved: %1"), nouns).arg(title), STATUS_MESSAGE_MS);
     emit documentModified();
 }
 
@@ -1556,7 +1559,7 @@ bool NavigatorCoordinator::showAddedOrWhy(const QString& elementId, const core::
                 elementId.toStdString());
     showAdded(elementId, title);
     //: In Polish: Dodano {kind:accusative}: %1
-    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title), 2000);
+    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title), STATUS_MESSAGE_MS);
     return true;
 }
 
@@ -2546,7 +2549,7 @@ NavigatorCoordinator::NewFile NavigatorCoordinator::onRequestNewFile(const QStri
         onElementSelected(fileId, title);
         //: An empty text file added to the files of the book outside its text. In Polish:
         //: Dodano plik do grupy „Inne pliki”: %1
-        m_statusBar->showMessage(tr("File added to Other Files: %1").arg(title), 2000);
+        m_statusBar->showMessage(tr("File added to Other Files: %1").arg(title), STATUS_MESSAGE_MS);
         emit documentModified();
         return {NewFile::Made::BookFile, title};
     }
@@ -2573,7 +2576,7 @@ NavigatorCoordinator::NewFile NavigatorCoordinator::onRequestNewFile(const QStri
     m_navigatorPanel->revealElement(elementId);
     onElementSelected(elementId, title);
     //: In Polish: Dodano {kind:accusative}: %1
-    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title), 2000);
+    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title), STATUS_MESSAGE_MS);
     emit documentModified();
     return {NewFile::Made::Element, title};
 }

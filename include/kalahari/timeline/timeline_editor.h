@@ -100,6 +100,8 @@ public:
         Undo,      ///< Undo
         Redo       ///< Redo
     };
+    /// @brief The number of the commands
+    static constexpr std::size_t COMMANDS = static_cast<std::size_t>(Command::Redo) + 1;
     /// @brief The action of command @p command on the bar
     [[nodiscard]] QAction* command(Command command) const;
 
@@ -150,7 +152,7 @@ private:
     QToolButton* m_gear = nullptr;
     QWidget* m_commands = nullptr;      ///< The row of the commands, above the view's
     QWidget* m_moveBox = nullptr;       ///< Earlier, Later and the lanes: on the axis only
-    std::array<QAction*, 10> m_actions{};  ///< By Command
+    std::array<QAction*, COMMANDS> m_actions{};  ///< By Command
     gui::InfoBar* m_info = nullptr;
     QTimer* m_infoTimer = nullptr;
     int m_settingsListener = -1;

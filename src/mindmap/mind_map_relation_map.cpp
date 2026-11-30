@@ -34,6 +34,9 @@ namespace {
 
 /// How long the offer after the first relation stays
 constexpr int OFFER_TIME = 30000;
+/// The room around the text and the buttons of the offer
+constexpr int OFFER_MARGIN_X = 8;
+constexpr int OFFER_MARGIN_Y = 6;
 const QString CHARACTER = QStringLiteral("kalahari.base:character");
 
 /// The kind of the mind maps of the Workshop of @p book
@@ -293,7 +296,7 @@ RelationMapOffer::RelationMapOffer(const QString& message, QWidget* parent) : QF
     setAutoFillBackground(true);
     setBackgroundRole(QPalette::AlternateBase);
     auto* column = new QVBoxLayout(this);
-    column->setContentsMargins(8, 6, 8, 6);
+    column->setContentsMargins(OFFER_MARGIN_X, OFFER_MARGIN_Y, OFFER_MARGIN_X, OFFER_MARGIN_Y);
     auto* text = new QLabel(message, this);
     text->setWordWrap(true);
     column->addWidget(text);
