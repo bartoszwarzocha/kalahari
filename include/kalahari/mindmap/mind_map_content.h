@@ -10,6 +10,7 @@
 #ifndef KALAHARI_MINDMAP_MIND_MAP_CONTENT_H
 #define KALAHARI_MINDMAP_MIND_MAP_CONTENT_H
 
+#include <kalahari/core/book_project.h>
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/mindmap/mind_map.h>
@@ -28,6 +29,7 @@
 
 namespace kalahari::core {
 class ProjectManager;
+struct KindRef;
 struct ProjectElement;
 }  // namespace kalahari::core
 
@@ -202,15 +204,67 @@ private:
         int events = 0;
     };
 
+    /// A scene a node shows: its plot and how many words it has (none in the plan)
+    struct ShownScene {
+        core::ScenePlot plot;  ///< Its plot
+        int words = 0;         ///< Its words
+    };
+
     [[nodiscard]] QList<NodeRow> relationRows(const QString& kind) const;
+    /// The row of the relations of a card of kind @p kind with the cards of kind @p other in
+    /// group @p group
+    [[nodiscard]] NodeRow relationRow(const QString& kind, const QString& other,
+                                      const QString& group) const;
+    /// The rows a node of card @p card shows without a choice of the writer
+    [[nodiscard]] QStringList defaultCardRows(const core::ProjectElement& card) const;
     [[nodiscard]] const QList<core::KmlScene>& scenesOf(const QString& textId) const;
+    /// Add to @p content row @p id ("field:role") of card @p card of kind @p kind
+    void addFieldRow(const core::ProjectElement& card, const core::KindRef& kind,
+                     const QString& id, NodeContent& content) const;
     void addCardRows(const MindMapNode& node, const core::ProjectElement& card,
                      const QStringList& rows, NodeContent& content) const;
     void addTextRows(const MindMapNode& node, const core::ProjectElement& text,
                      const QStringList& rows, NodeContent& content) const;
+    /// The scene of text @p text that node @p node shows; nullopt: not in the book
+    [[nodiscard]] std::optional<ShownScene> shownSceneOf(const MindMapNode& node,
+                                                         const core::ProjectElement& text) const;
+    /// The value of row @p id (not the description) of scene @p scene of text @p text
+    [[nodiscard]] static QString sceneValue(const MindMapNode& node,
+                                            const core::ProjectElement& text,
+                                            const ShownScene& scene, const QString& id);
     void addSceneRows(const MindMapNode& node, const QStringList& rows, NodeContent& content) const;
     void addThreadRows(const MindMapNode& node, const QStringList& rows, NodeContent& content) const;
+    /// Fill @p content of node @p node of the writer of kind @p kind about @p element
+    /// (nullptr: none, or deleted)
+    static void fillOwnNode(const MindMapNode& node, const QString& kind,
+                            const core::ProjectElement* element, NodeContent& content);
+    /// Fill @p content of node @p node of kind @p kind of element @p element of the book
+    void fillElementNode(const MindMapNode& node, const QString& kind,
+                         const core::ProjectElement& element, NodeContent& content) const;
+    /// Add to @p content the rows of node @p node of the map itself: its note, its attributes,
+    /// its markers
+    static void addMapRows(const MindMapNode& node, NodeContent& content);
     [[nodiscard]] QImage imageOf(const MindMapNode& node, const MindMapLook& look) const;
+    /// The picture of material @p materialId, scaled for a node
+    [[nodiscard]] QImage materialImage(const QString& materialId) const;
+    /// The portrait of the card of node @p node; null: none
+    [[nodiscard]] QImage portraitOf(const MindMapNode& node) const;
+    /// The cards whose nodes are on @p map, each with its first node
+    [[nodiscard]] QHash<QString, QString> cardNodesOf(const MindMap& map) const;
+    /// The link of relation @p relation of card @p card with card @p other in group @p group,
+    /// without its nodes
+    [[nodiscard]] static RelationLink linkOf(const core::CardRelations& relations,
+                                             const core::ShownRelation& relation,
+                                             const core::ProjectElement& card,
+                                             const core::ProjectElement& other,
+                                             const QString& group);
+    /// The cards of the book, by their kinds
+    [[nodiscard]] QList<CatalogEntry> cardEntries() const;
+    /// The texts of the book in reading order, then their scenes
+    [[nodiscard]] QList<CatalogEntry> textEntries() const;
+    /// Add to @p entries in group @p group the threads of the timelines in @p top and inside it
+    void addThreadEntries(const core::ProjectElement& top, const QString& group,
+                          QList<CatalogEntry>& entries) const;
     [[nodiscard]] QList<std::pair<QString, ThreadInfo>> threadsOf(const QString& timelineId) const;
     [[nodiscard]] QString sceneTitle(const QString& textId, int scene, bool planned) const;
     [[nodiscard]] static QString statusName(const QString& status);

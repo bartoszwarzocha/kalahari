@@ -203,7 +203,16 @@ public:
 private:
     void placeNodes();
     [[nodiscard]] NodeBox measure(const MindMapNode& node) const;
+    /// Lay out the picture and the rows of node @p box at @p place below @p top; the bottom of
+    /// its body
+    [[nodiscard]] double measureBody(NodeBox& box, const QPointF& place, double top) const;
     void addLinks();
+    /// Add the links of the branches, from each parent to its children
+    void addBranchLinks();
+    /// Add the links of the connections between nodes
+    void addConnectionLinks();
+    /// Add the links of the relations of the cards between their sockets
+    void addRelationLinks();
     void placeLabels();
     void addFrames();
     void updateBounds();

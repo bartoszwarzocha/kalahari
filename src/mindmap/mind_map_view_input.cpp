@@ -9,6 +9,7 @@
 #include <kalahari/gui/panels/navigator_panel.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
+#include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
 #include <QApplication>
@@ -130,97 +131,88 @@ void MindMapView::keyPressEvent(QKeyEvent* event) {
     finishAnimations();
     const Qt::KeyboardModifiers modifiers = modifiersOf(*event);
     const int code = event->key();
-    const bool enter = code == Qt::Key_Return || code == Qt::Key_Enter;
-    const QString selected = m_document.selected();
-    const auto toward = [this, &selected](int dx, int dy) {
-        if (selected.isEmpty()) {
-            // The main topic, or the first node a map of relations draws
-            if (m_document.map().showsRoot()) {
-                m_document.select(m_document.map().root());
-            } else if (m_scene && !m_scene->nodes().isEmpty()) {
-                m_document.select(m_scene->nodes().constFirst().id);
-            }
-            return;
-        }
-        if (const QString next = m_scene ? m_scene->nodeToward(selected, dx, dy) : QString();
-            !next.isEmpty()) {
-            m_document.select(next);
-        }
-    };
     if (modifiers.testFlag(Qt::ControlModifier)) {
-        const double step = NodeMetrics::GRID;
-        switch (code) {
-        case Qt::Key_Z:
-            tellUndone(modifiers.testFlag(Qt::ShiftModifier));
-            break;
-        case Qt::Key_Y:
-            tellUndone(true);
-            break;
-        case Qt::Key_C:
-            copySelected();
-            break;
-        case Qt::Key_V:
-            paste();
-            break;
-        case Qt::Key_A:
-            m_link.reset();
-            m_frame.clear();
-            m_document.setSelection(m_document.map().nodeIds());
-            break;
-        case Qt::Key_J:
-            frameSelected();
-            break;
-        case Qt::Key_Plus:
-        case Qt::Key_Equal:
-            zoomBy(1);
-            break;
-        case Qt::Key_Minus:
-            zoomBy(-1);
-            break;
-        case Qt::Key_0:
-            resetZoom();
-            break;
-        case Qt::Key_Left:
-            moveSelectedBy(QPointF(-step, 0.0));
-            break;
-        case Qt::Key_Right:
-            moveSelectedBy(QPointF(step, 0.0));
-            break;
-        case Qt::Key_Up:
-            moveSelectedBy(QPointF(0.0, -step));
-            break;
-        case Qt::Key_Down:
-            moveSelectedBy(QPointF(0.0, step));
-            break;
-        default:
-            if (enter) {
-                openSelected();
-            }
-            break;
-        }
-        event->accept();
-        return;
-    }
-    if (modifiers == Qt::AltModifier) {
-        if (!selected.isEmpty()) {
+        handleControlKey(code, modifiers);
+    } else if (modifiers == Qt::AltModifier) {
+        if (const QString selected = m_document.selected(); !selected.isEmpty()) {
             emit nodeWindowRequested(selected);
         }
-        event->accept();
-        return;
+    } else if (modifiers == Qt::ShiftModifier) {
+        handleShiftKey(code);
+    } else {
+        handlePlainKey(code);
     }
-    if (modifiers == Qt::ShiftModifier) {
-        if (enter) {
-            addBelow(true);
-        } else if (code == Qt::Key_A) {
-            openAddNode();
-        } else if (code == Qt::Key_Backtab && !selected.isEmpty()) {
-            if (const QString parent = m_document.map().parentOf(selected); !parent.isEmpty()) {
-                m_document.select(parent);
-            }
+    event->accept();
+}
+
+void MindMapView::handleControlKey(int code, Qt::KeyboardModifiers modifiers) {
+    const double step = NodeMetrics::GRID;
+    switch (code) {
+    case Qt::Key_Z:
+        tellUndone(modifiers.testFlag(Qt::ShiftModifier));
+        break;
+    case Qt::Key_Y:
+        tellUndone(true);
+        break;
+    case Qt::Key_C:
+        copySelected();
+        break;
+    case Qt::Key_V:
+        paste();
+        break;
+    case Qt::Key_A:
+        m_link.reset();
+        m_frame.clear();
+        m_document.setSelection(m_document.map().nodeIds());
+        break;
+    case Qt::Key_J:
+        frameSelected();
+        break;
+    case Qt::Key_Plus:
+    case Qt::Key_Equal:
+        zoomBy(1);
+        break;
+    case Qt::Key_Minus:
+        zoomBy(-1);
+        break;
+    case Qt::Key_0:
+        resetZoom();
+        break;
+    case Qt::Key_Left:
+        moveSelectedBy(QPointF(-step, 0.0));
+        break;
+    case Qt::Key_Right:
+        moveSelectedBy(QPointF(step, 0.0));
+        break;
+    case Qt::Key_Up:
+        moveSelectedBy(QPointF(0.0, -step));
+        break;
+    case Qt::Key_Down:
+        moveSelectedBy(QPointF(0.0, step));
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        openSelected();
+        break;
+    default:
+        break;
+    }
+}
+
+void MindMapView::handleShiftKey(int code) {
+    const QString selected = m_document.selected();
+    if (code == Qt::Key_Return || code == Qt::Key_Enter) {
+        addBelow(true);
+    } else if (code == Qt::Key_A) {
+        openAddNode();
+    } else if (code == Qt::Key_Backtab && !selected.isEmpty()) {
+        if (const QString parent = m_document.map().parentOf(selected); !parent.isEmpty()) {
+            m_document.select(parent);
         }
-        event->accept();
-        return;
     }
+}
+
+void MindMapView::handlePlainKey(int code) {
     switch (code) {
     case Qt::Key_Tab:
     case Qt::Key_Insert:
@@ -231,13 +223,7 @@ void MindMapView::keyPressEvent(QKeyEvent* event) {
         addBelow(false);
         break;
     case Qt::Key_F2:
-        if (m_link && m_link->type == LinkLine::Type::Connection) {
-            startEditingLabel(m_link->connection);
-        } else if (!m_frame.isEmpty()) {
-            startEditingFrame(m_frame);
-        } else if (!selected.isEmpty()) {
-            startEditing(selected);
-        }
+        startEditingSelected();
         break;
     case Qt::Key_H:
         foldSelected();
@@ -260,21 +246,47 @@ void MindMapView::keyPressEvent(QKeyEvent* event) {
         }
         break;
     case Qt::Key_Left:
-        toward(-1, 0);
+        selectToward(-1, 0);
         break;
     case Qt::Key_Right:
-        toward(1, 0);
+        selectToward(1, 0);
         break;
     case Qt::Key_Up:
-        toward(0, -1);
+        selectToward(0, -1);
         break;
     case Qt::Key_Down:
-        toward(0, 1);
+        selectToward(0, 1);
         break;
     default:
         break;
     }
-    event->accept();
+}
+
+void MindMapView::startEditingSelected() {
+    if (m_link && m_link->type == LinkLine::Type::Connection) {
+        startEditingLabel(m_link->connection);
+    } else if (!m_frame.isEmpty()) {
+        startEditingFrame(m_frame);
+    } else if (const QString selected = m_document.selected(); !selected.isEmpty()) {
+        startEditing(selected);
+    }
+}
+
+void MindMapView::selectToward(int dx, int dy) {
+    const QString selected = m_document.selected();
+    if (selected.isEmpty()) {
+        // The main topic, or the first node a map of relations draws
+        if (m_document.map().showsRoot()) {
+            m_document.select(m_document.map().root());
+        } else if (m_scene && !m_scene->nodes().isEmpty()) {
+            m_document.select(m_scene->nodes().constFirst().id);
+        }
+        return;
+    }
+    if (const QString next = m_scene ? m_scene->nodeToward(selected, dx, dy) : QString();
+        !next.isEmpty()) {
+        m_document.select(next);
+    }
 }
 
 // =============================================================================
@@ -314,25 +326,7 @@ void MindMapView::mousePressEvent(QMouseEvent* event) {
         return;
     }
     if (const QString id = m_scene->nodeAt(point); !id.isEmpty()) {
-        const NodeBox* box = m_scene->box(id);
-        if (!adding &&
-            box->fold.adjusted(-FOLD_REACH, -FOLD_REACH, FOLD_REACH, FOLD_REACH).contains(point)) {
-            m_drag = Drag::None;
-            m_document.select(id);
-            m_document.toggleFolded({id});
-            return;
-        }
-        m_link.reset();
-        m_frame.clear();
-        m_pressNode = id;
-        if (adding) {
-            m_document.toggleSelection(id);
-        } else if (!m_document.selection().contains(id)) {
-            m_document.select(id);
-        }
-        m_dragNodes = m_document.selection();
-        m_pending = m_dragNodes.contains(id) ? Drag::Nodes : Drag::None;
-        update();
+        pressNode(id, point, adding);
         return;
     }
     if (const QString frame = m_scene->frameAt(point); !frame.isEmpty()) {
@@ -349,6 +343,28 @@ void MindMapView::mousePressEvent(QMouseEvent* event) {
         return;
     }
     m_pending = adding ? Drag::Band : Drag::Pan;
+}
+
+void MindMapView::pressNode(const QString& id, const QPointF& point, bool adding) {
+    const NodeBox* box = m_scene->box(id);
+    if (!adding &&
+        box->fold.adjusted(-FOLD_REACH, -FOLD_REACH, FOLD_REACH, FOLD_REACH).contains(point)) {
+        m_drag = Drag::None;
+        m_document.select(id);
+        m_document.toggleFolded({id});
+        return;
+    }
+    m_link.reset();
+    m_frame.clear();
+    m_pressNode = id;
+    if (adding) {
+        m_document.toggleSelection(id);
+    } else if (!m_document.selection().contains(id)) {
+        m_document.select(id);
+    }
+    m_dragNodes = m_document.selection();
+    m_pending = m_dragNodes.contains(id) ? Drag::Nodes : Drag::None;
+    update();
 }
 
 std::optional<SocketBox> MindMapView::targetOf(const QPointF& mapPoint) const {
@@ -476,27 +492,9 @@ void MindMapView::finishDrag(const QPointF& mapPoint, const QPoint& globalPoint,
     case Drag::Link:
         finishLink(mapPoint, globalPoint);
         break;
-    case Drag::Band: {
-        const QRectF band = QRectF(m_pressMap, mapPoint).normalized();
-        QStringList ids = modifiers.testAnyFlags(Qt::ControlModifier | Qt::ShiftModifier)
-                              ? m_document.selection()
-                              : QStringList();
-        if (m_scene) {
-            for (const NodeBox& box : m_scene->nodes()) {
-                if (band.intersects(box.rect) && !ids.contains(box.id)) {
-                    ids.append(box.id);
-                }
-            }
-        }
-        if (ids.isEmpty()) {
-            clearSelection();
-        } else {
-            m_link.reset();
-            m_frame.clear();
-            m_document.setSelection(ids);
-        }
+    case Drag::Band:
+        selectInBand(mapPoint, modifiers);
         break;
-    }
     case Drag::Pan:
     case Drag::Pending:
     case Drag::None:
@@ -506,6 +504,27 @@ void MindMapView::finishDrag(const QPointF& mapPoint, const QPoint& globalPoint,
     m_linkTarget.reset();
     m_dragNodes.clear();
     update();
+}
+
+void MindMapView::selectInBand(const QPointF& mapPoint, Qt::KeyboardModifiers modifiers) {
+    const QRectF band = QRectF(m_pressMap, mapPoint).normalized();
+    QStringList ids = modifiers.testAnyFlags(Qt::ControlModifier | Qt::ShiftModifier)
+                          ? m_document.selection()
+                          : QStringList();
+    if (m_scene) {
+        for (const NodeBox& box : m_scene->nodes()) {
+            if (band.intersects(box.rect) && !ids.contains(box.id)) {
+                ids.append(box.id);
+            }
+        }
+    }
+    if (ids.isEmpty()) {
+        clearSelection();
+    } else {
+        m_link.reset();
+        m_frame.clear();
+        m_document.setSelection(ids);
+    }
 }
 
 void MindMapView::finishLink(const QPointF& mapPoint, const QPoint& globalPoint) {
@@ -678,32 +697,57 @@ void MindMapView::dropEvent(QDropEvent* event) {
     update();
 }
 
+QString MindMapView::linkHint(const LinkLine& line) {
+    QString what;
+    switch (line.type) {
+    case LinkLine::Type::Branch:
+        //: In the line under a mind map, when a branch is selected. In Polish: Gałąź.
+        //: Delete ją odłącza; węzeł zostaje na mapie.
+        return tr("A branch. Delete detaches it; the node stays on the map.");
+    case LinkLine::Type::Connection:
+        //: In Polish: połączenie
+        what = tr("a connection");
+        break;
+    case LinkLine::Type::Relation:
+        what = socketName(line.kind);
+        break;
+    }
+    return line.label.isEmpty()
+               //: In the line under a mind map; %1: "relacje", "rodzina", "połączenie".
+               //: In Polish: Połączenie: %1. Delete je usuwa.
+               ? tr("Link: %1. Delete removes it.").arg(what)
+               //: %2: its label. In Polish: Połączenie: %1, „%2”. Delete je usuwa.
+               : tr("Link: %1, “%2”. Delete removes it.").arg(what, line.label);
+}
+
+QString MindMapView::nodeHint(const NodeBox& box, const QString& id) const {
+    const QString kind = box.content.kindName.toLower();
+    if (!box.content.cardKind.isEmpty()) {
+        //: In the line under a mind map; %1: the name of a card, %2: its kind ("postać").
+        //: In Polish: %1: węzeł karty Warsztatu (%2). Gniazda w kolorach rodzajów łączą
+        //: się z gniazdami tego samego koloru.
+        return tr("%1: a node of a Workshop card (%2). Sockets in the colors of the kinds "
+                  "join with the sockets of the same color.")
+            .arg(box.content.title, kind);
+    }
+    if (id == m_document.map().root()) {
+        //: In Polish: %1: główny temat. Tab dodaje gałąź po prawej, Shift+A – węzeł
+        //: dowolnego rodzaju.
+        return tr("%1: the main topic. Tab adds a branch on the right, Shift+A – a node of "
+                  "any kind.")
+            .arg(box.content.title);
+    }
+    //: %2: its kind ("pomysł"). In Polish: %1: %2. Tab dodaje gałąź po prawej, Enter –
+    //: węzeł poniżej.
+    return tr("%1: %2. Tab adds a branch on the right, Enter – a node below.")
+        .arg(box.content.title, kind);
+}
+
 QString MindMapView::hint() const {
-    const MindMap& map = m_document.map();
     if (m_link && m_scene != nullptr) {
         const qsizetype index = linkIndexOf(*m_link);
         if (index >= 0) {
-            const LinkLine& line = m_scene->links().at(index);
-            QString what;
-            switch (line.type) {
-            case LinkLine::Type::Branch:
-                //: In the line under a mind map, when a branch is selected. In Polish: Gałąź.
-                //: Delete ją odłącza; węzeł zostaje na mapie.
-                return tr("A branch. Delete detaches it; the node stays on the map.");
-            case LinkLine::Type::Connection:
-                //: In Polish: połączenie
-                what = tr("a connection");
-                break;
-            case LinkLine::Type::Relation:
-                what = socketName(line.kind);
-                break;
-            }
-            return line.label.isEmpty()
-                       //: In the line under a mind map; %1: "relacje", "rodzina", "połączenie".
-                       //: In Polish: Połączenie: %1. Delete je usuwa.
-                       ? tr("Link: %1. Delete removes it.").arg(what)
-                       //: %2: its label. In Polish: Połączenie: %1, „%2”. Delete je usuwa.
-                       : tr("Link: %1, “%2”. Delete removes it.").arg(what, line.label);
+            return linkHint(m_scene->links().at(index));
         }
     }
     if (!m_frame.isEmpty()) {
@@ -715,26 +759,7 @@ QString MindMapView::hint() const {
     const QString id = m_document.selected();
     const NodeBox* box = m_scene != nullptr && !id.isEmpty() ? m_scene->box(id) : nullptr;
     if (box != nullptr && m_document.selection().size() == 1) {
-        const QString kind = box->content.kindName.toLower();
-        if (!box->content.cardKind.isEmpty()) {
-            //: In the line under a mind map; %1: the name of a card, %2: its kind ("postać").
-            //: In Polish: %1: węzeł karty Warsztatu (%2). Gniazda w kolorach rodzajów łączą
-            //: się z gniazdami tego samego koloru.
-            return tr("%1: a node of a Workshop card (%2). Sockets in the colors of the kinds "
-                      "join with the sockets of the same color.")
-                .arg(box->content.title, kind);
-        }
-        if (id == map.root()) {
-            //: In Polish: %1: główny temat. Tab dodaje gałąź po prawej, Shift+A – węzeł
-            //: dowolnego rodzaju.
-            return tr("%1: the main topic. Tab adds a branch on the right, Shift+A – a node of "
-                      "any kind.")
-                .arg(box->content.title);
-        }
-        //: %2: its kind ("pomysł"). In Polish: %1: %2. Tab dodaje gałąź po prawej, Enter –
-        //: węzeł poniżej.
-        return tr("%1: %2. Tab adds a branch on the right, Enter – a node below.")
-            .arg(box->content.title, kind);
+        return nodeHint(*box, id);
     }
     if (m_document.selection().size() > 1) {
         //: In the line under a mind map. In Polish: Wybrane węzły: %n. Przeciągnięcie przesuwa

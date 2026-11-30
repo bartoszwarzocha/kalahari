@@ -8,6 +8,8 @@
 
 #include <kalahari/mindmap/mind_map_scene.h>
 
+#include <kalahari/mindmap/mind_map_look.h>
+
 #include <QFontMetricsF>
 #include <QPainterPathStroker>
 
@@ -49,6 +51,81 @@ constexpr double FRAME_TITLE_ROOM = 4.0;
 /// The side of a socket that faces point @p other from node @p box
 bool facesRight(const QRectF& box, const QPointF& other) {
     return other.x() >= box.center().x();
+}
+
+/// Append to @p lines the lines of @p paragraph broken between its words to fit @p width
+void wrapParagraph(const QString& paragraph, const QFontMetricsF& metrics, double width,
+                   QStringList& lines) {
+    QString line;
+    for (const QString& word : paragraph.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+        const QString longer = line.isEmpty() ? word : line + QLatin1Char(' ') + word;
+        if (metrics.horizontalAdvance(longer) <= width || line.isEmpty()) {
+            line = longer;
+        } else {
+            lines.append(line);
+            line = word;
+        }
+    }
+    lines.append(line);
+}
+
+/// Add to node @p box at @p place the sockets of the relations of its row @p row, at the edges
+/// the row has them
+void addRowSockets(NodeBox& box, const RowBox& row, const QPointF& place) {
+    if (!row.row.socket) {
+        return;
+    }
+    // Taken before the sockets grow: the row belongs to the same box
+    const SocketKind rowSocket = *row.row.socket;
+    const double rowY = row.rect.center().y();
+    for (const bool right : {false, true}) {
+        if ((right && row.row.right) || (!right && row.row.left)) {
+            box.sockets.append(SocketBox{
+                .node = box.id,
+                .row = row.row.id,
+                .kind = rowSocket,
+                .right = right,
+                .centre = QPointF(right ? place.x() + NodeMetrics::WIDTH : place.x(), rowY),
+                .otherKind = row.row.otherKind,
+                .group = row.row.group,
+                .cardKind = box.content.cardKind});
+        }
+    }
+}
+
+/// The sides of the sockets of a branch or a connection from node @p from to node @p to: the
+/// output on the right goes to the input on the left; a node on the left of the one it leaves
+/// is joined the other way round, as a mind map draws its left side
+std::pair<bool, bool> branchSidesOf(const NodeBox& from, const NodeBox& to) {
+    const bool mirrored = to.rect.right() < from.rect.left();
+    return {!mirrored, mirrored};
+}
+
+/// The side of the socket of a relation at row @p row of node @p own (nullptr: not shown): that
+/// of the row; a row with both, or none shown, faces node @p other
+bool relationSideOf(const RowBox* row, const NodeBox& own, const NodeBox& other) {
+    if (row != nullptr && row->row.left != row->row.right) {
+        return row->row.right;
+    }
+    return facesRight(own.rect, other.rect.center());
+}
+
+/// The sides of the sockets of a relation from row @p fromRow of node @p from to row @p toRow of
+/// node @p to (nullptr: not shown): two rows with both sides face each other, or both go out on
+/// the right when their nodes stand side by side
+std::pair<bool, bool> relationSidesOf(const RowBox* fromRow, const RowBox* toRow,
+                                      const NodeBox& from, const NodeBox& to) {
+    const bool bothBoth = fromRow != nullptr && toRow != nullptr && fromRow->row.left &&
+                          fromRow->row.right && toRow->row.left && toRow->row.right;
+    if (!bothBoth) {
+        return {relationSideOf(fromRow, from, to), relationSideOf(toRow, to, from)};
+    }
+    const double across = to.rect.center().x() - from.rect.center().x();
+    if (std::abs(across) < SIDE_BY_SIDE) {
+        return {true, true};
+    }
+    const bool startRight = across > 0;
+    return {startRight, !startRight};
 }
 
 }  // namespace
@@ -99,17 +176,7 @@ QStringList MindMapScene::wrap(const QString& text, const QFont& font, double wi
     const QFontMetricsF metrics(font);
     QStringList lines;
     for (const QString& paragraph : text.split(QLatin1Char('\n'))) {
-        QString line;
-        for (const QString& word : paragraph.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
-            const QString longer = line.isEmpty() ? word : line + QLatin1Char(' ') + word;
-            if (metrics.horizontalAdvance(longer) <= width || line.isEmpty()) {
-                line = longer;
-            } else {
-                lines.append(line);
-                line = word;
-            }
-        }
-        lines.append(line);
+        wrapParagraph(paragraph, metrics, width, lines);
         if (lines.size() >= most) {
             break;
         }
@@ -154,30 +221,7 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
     const bool hasBody = !node.folded &&
                          (!box.content.rows.isEmpty() || !box.content.image.isNull());
     if (hasBody) {
-        y += NodeMetrics::PADDING;
-        const double inner = width - (2 * NodeMetrics::PADDING);
-        if (!box.content.image.isNull()) {
-            box.image = QRectF(place.x() + NodeMetrics::PADDING, y, inner, NodeMetrics::IMAGE);
-            y += NodeMetrics::IMAGE + NodeMetrics::PADDING;
-        }
-        const double lineHeight = QFontMetricsF(m_textFont).height() + LINE_GAP;
-        for (const NodeRow& row : std::as_const(box.content.rows)) {
-            RowBox drawn;
-            drawn.row = row;
-            double height = NodeMetrics::ROW;
-            if (!row.markers.isEmpty()) {
-                height = NodeMetrics::MARKERS;
-            } else if (row.wide) {
-                drawn.lines = wrap(row.value, m_textFont, inner, NodeMetrics::WIDE_LINES);
-                height = std::max(NodeMetrics::ROW,
-                                  (static_cast<double>(drawn.lines.size()) * lineHeight) +
-                                      (2 * WIDE_ROOM));
-            }
-            drawn.rect = QRectF(place.x(), y, width, height);
-            y += height;
-            box.rows.append(drawn);
-        }
-        y += NodeMetrics::PADDING;
+        y = measureBody(box, place, y);
     }
     box.rect = QRectF(place, QPointF(place.x() + width, y));
     box.branch = branchColorOf(m_map, m_look, node.id);
@@ -192,22 +236,37 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
                                  .centre=QPointF(place.x() + width, headerY), .otherKind=QString(), .group=QString(),
                                  .cardKind=QString()});
     for (const RowBox& row : std::as_const(box.rows)) {
-        if (!row.row.socket) {
-            continue;
-        }
-        // Taken before the sockets grow: the row belongs to the same box
-        const SocketKind rowSocket = *row.row.socket;
-        const double rowY = row.rect.center().y();
-        for (const bool right : {false, true}) {
-            if ((right && row.row.right) || (!right && row.row.left)) {
-                box.sockets.append(SocketBox{.node=node.id, .row=row.row.id, .kind=rowSocket, .right=right,
-                                             .centre=QPointF(right ? place.x() + width : place.x(), rowY),
-                                             .otherKind=row.row.otherKind, .group=row.row.group,
-                                             .cardKind=box.content.cardKind});
-            }
-        }
+        addRowSockets(box, row, place);
     }
     return box;
+}
+
+double MindMapScene::measureBody(NodeBox& box, const QPointF& place, double top) const {
+    const double width = NodeMetrics::WIDTH;
+    double y = top + NodeMetrics::PADDING;
+    const double inner = width - (2 * NodeMetrics::PADDING);
+    if (!box.content.image.isNull()) {
+        box.image = QRectF(place.x() + NodeMetrics::PADDING, y, inner, NodeMetrics::IMAGE);
+        y += NodeMetrics::IMAGE + NodeMetrics::PADDING;
+    }
+    const double lineHeight = QFontMetricsF(m_textFont).height() + LINE_GAP;
+    for (const NodeRow& row : std::as_const(box.content.rows)) {
+        RowBox drawn;
+        drawn.row = row;
+        double height = NodeMetrics::ROW;
+        if (!row.markers.isEmpty()) {
+            height = NodeMetrics::MARKERS;
+        } else if (row.wide) {
+            drawn.lines = wrap(row.value, m_textFont, inner, NodeMetrics::WIDE_LINES);
+            height = std::max(NodeMetrics::ROW,
+                              (static_cast<double>(drawn.lines.size()) * lineHeight) +
+                                  (2 * WIDE_ROOM));
+        }
+        drawn.rect = QRectF(place.x(), y, width, height);
+        y += height;
+        box.rows.append(drawn);
+    }
+    return y + NodeMetrics::PADDING;
 }
 
 void MindMapScene::placeNodes() {
@@ -313,13 +372,13 @@ std::optional<SocketKind> MindMapScene::joinable(const SocketBox& a, const Socke
 
 void MindMapScene::addLinks() {
     m_links.clear();
-    const auto branchSides = [](const NodeBox& from, const NodeBox& to) {
-        // The output on the right goes to the input on the left; a node on the left of the one
-        // it leaves is joined the other way round, as a mind map draws its left side
-        const bool mirrored = to.rect.right() < from.rect.left();
-        return std::pair<bool, bool>{!mirrored, mirrored};
-    };
-    // The branches
+    addBranchLinks();
+    addConnectionLinks();
+    addRelationLinks();
+    placeLabels();
+}
+
+void MindMapScene::addBranchLinks() {
     for (const NodeBox& child : std::as_const(m_nodes)) {
         const QString parent = m_map.parentOf(child.id);
         const NodeBox* from = parent.isEmpty() ? nullptr : box(parent);
@@ -331,7 +390,7 @@ void MindMapScene::addLinks() {
         link.from = parent;
         link.to = child.id;
         link.color = child.branch;
-        const auto [startRight, endRight] = branchSides(*from, child);
+        const auto [startRight, endRight] = branchSidesOf(*from, child);
         link.startRight = startRight;
         link.endRight = endRight;
         link.start = socketPoint(*from, QString(), startRight);
@@ -339,7 +398,9 @@ void MindMapScene::addLinks() {
         link.path = pathBetween(link.start, startRight, link.end, endRight, m_look.lines);
         m_links.append(link);
     }
-    // The connections
+}
+
+void MindMapScene::addConnectionLinks() {
     const QList<MindMapConnection>& connections = m_map.connections();
     for (qsizetype i = 0; i < connections.size(); ++i) {
         const NodeBox* from = box(connections.at(i).from);
@@ -353,7 +414,7 @@ void MindMapScene::addLinks() {
         link.to = to->id;
         link.index = i;
         link.color = m_look.connection;
-        const auto [startRight, endRight] = branchSides(*from, *to);
+        const auto [startRight, endRight] = branchSidesOf(*from, *to);
         link.startRight = startRight;
         link.endRight = endRight;
         link.start = socketPoint(*from, QString(), startRight);
@@ -362,7 +423,9 @@ void MindMapScene::addLinks() {
         link.label = connections.at(i).label;
         m_links.append(link);
     }
-    // The relations of the cards
+}
+
+void MindMapScene::addRelationLinks() {
     for (qsizetype i = 0; i < m_relations.size(); ++i) {
         const RelationLink& relation = m_relations.at(i);
         const NodeBox* from = box(relation.from);
@@ -372,28 +435,7 @@ void MindMapScene::addLinks() {
         }
         const RowBox* fromRow = from->folded ? nullptr : from->row(relation.fromRow);
         const RowBox* toRow = to->folded ? nullptr : to->row(relation.toRow);
-        // The sides of the sockets: those of the rows; a row with both, or none shown, faces
-        // the other node
-        const auto sideOf = [](const RowBox* row, const NodeBox& own, const NodeBox& other) {
-            if (row != nullptr && row->row.left != row->row.right) {
-                return row->row.right;
-            }
-            return facesRight(own.rect, other.rect.center());
-        };
-        bool startRight = sideOf(fromRow, *from, *to);
-        bool endRight = sideOf(toRow, *to, *from);
-        const bool bothBoth = fromRow != nullptr && toRow != nullptr && fromRow->row.left &&
-                              fromRow->row.right && toRow->row.left && toRow->row.right;
-        if (bothBoth) {
-            const double across = to->rect.center().x() - from->rect.center().x();
-            if (std::abs(across) < SIDE_BY_SIDE) {
-                startRight = true;
-                endRight = true;
-            } else {
-                startRight = across > 0;
-                endRight = !startRight;
-            }
-        }
+        const auto [startRight, endRight] = relationSidesOf(fromRow, toRow, *from, *to);
         LinkLine link;
         link.type = LinkLine::Type::Relation;
         link.from = from->id;
@@ -410,7 +452,6 @@ void MindMapScene::addLinks() {
         link.label = relation.label;
         m_links.append(link);
     }
-    placeLabels();
 }
 
 void MindMapScene::placeLabels() {

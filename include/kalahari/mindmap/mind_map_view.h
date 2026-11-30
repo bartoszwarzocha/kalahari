@@ -24,6 +24,7 @@
 #include <memory>
 #include <optional>
 
+class QFontMetricsF;
 class QLineEdit;
 class QMenu;
 class QPainter;
@@ -253,6 +254,18 @@ private:
     void paintLabels(QPainter& painter) const;
     void paintNode(QPainter& painter, const NodeBox& box) const;
     void paintRows(QPainter& painter, const NodeBox& box) const;
+    /// Paint the markers of row @p drawn inside @p inner
+    void paintMarkers(QPainter& painter, const RowBox& drawn, const QRectF& inner) const;
+    /// Paint the lines of the text across the node of row @p drawn inside @p inner
+    void paintWideRow(QPainter& painter, const RowBox& drawn, const QRectF& inner,
+                      const QFontMetricsF& metrics) const;
+    /// Paint row @p row of the relations of a card: its name at the side of its socket, how
+    /// many on the other
+    void paintRelationsRow(QPainter& painter, const NodeRow& row, const QRectF& inner,
+                           const QFontMetricsF& metrics) const;
+    /// Paint row @p row of a field: its label on the left, its value on the right
+    void paintFieldRow(QPainter& painter, const NodeRow& row, const QRectF& inner,
+                       const QFontMetricsF& metrics) const;
     void paintSockets(QPainter& painter, const NodeBox& box) const;
     void paintDrag(QPainter& painter) const;
     void paintIcon(QPainter& painter, const QString& icon, const QRectF& rect) const;
@@ -266,26 +279,62 @@ private:
     void addEntryAt(const CatalogEntry& entry, const QPointF& place, const QString& from);
     void addOwnAt(const QString& kind, const QPointF& place, const QString& from);
     void joinSockets(const SocketBox& from, const SocketBox& to, const QPoint& globalPoint);
+    /// Join the branch sockets @p from and @p to: an output with an input
+    void joinBranch(const SocketBox& from, const SocketBox& to);
+    /// Offer the relations of the cards of sockets @p from and @p to of @p kind at
+    /// @p globalPoint (null: the middle of the view)
+    void pickRelation(const SocketBox& from, const SocketBox& to, SocketKind kind,
+                      const QPoint& globalPoint);
     void addRelation(const QString& cardId, const QString& otherId, const QString& relationId);
     void addOtherRelation(const QString& cardId, const QString& otherId);
     void changeRelation(const core::ShownRelation& relation);
     void removeRelation(const core::ShownRelation& relation);
     void addCards(const QStringList& elementIds, const QPointF& place);
+    /// The place below node @p id in the column of @p at, for the next of the cards added
+    /// there; @p at when the node is not drawn
+    [[nodiscard]] QPointF nextPlaceBelow(const QString& id, const QPointF& at) const;
+    /// Delete link @p link: detach a branch, delete a connection or a relation
+    void removeLink(const LinkRef& link);
+    /// Delete the selected nodes but the main topic
+    void removeSelectedNodes();
     void copySelected();
     void paste();
     void moveSelectedBy(const QPointF& delta);
     void addMenuOfLink(QMenu& menu, const LinkRef& link);
     void addMenuOfFrame(QMenu& menu, const QString& frameId);
     void addMenuOfNode(QMenu& menu);
+    /// Add to @p menu the commands of one selected node @p id (@p own: of the writer)
+    void addMenuOfOneNode(QMenu& menu, const QString& id, bool own);
     void addMenuOfMap(QMenu& menu);
     void tellUndone(bool redo);
 
-    // The mouse (mind_map_view_input.cpp)
+    // The keys and the mouse (mind_map_view_input.cpp)
+    /// Act on key @p code pressed with Ctrl (and @p modifiers)
+    void handleControlKey(int code, Qt::KeyboardModifiers modifiers);
+    /// Act on key @p code pressed with Shift
+    void handleShiftKey(int code);
+    /// Act on key @p code pressed alone
+    void handlePlainKey(int code);
+    /// Edit the label of the selected connection, the title of the selected frame or the name
+    /// of the selected node
+    void startEditingSelected();
+    /// Select the node next to the selected one in direction @p dx, @p dy; with none selected,
+    /// the main topic or the first node
+    void selectToward(int dx, int dy);
+    /// Press the mouse at @p point on node @p id (@p adding: with Ctrl or Shift)
+    void pressNode(const QString& id, const QPointF& point, bool adding);
     void finishDrag(const QPointF& mapPoint, const QPoint& globalPoint,
                     Qt::KeyboardModifiers modifiers);
+    /// Select the nodes in the band from the press to @p mapPoint, added to the selection with
+    /// Ctrl or Shift in @p modifiers
+    void selectInBand(const QPointF& mapPoint, Qt::KeyboardModifiers modifiers);
     void finishLink(const QPointF& mapPoint, const QPoint& globalPoint);
     [[nodiscard]] std::optional<SocketBox> targetOf(const QPointF& mapPoint) const;
     [[nodiscard]] static bool ownKey(const QKeyEvent& key);
+    /// The hint of the line under the map for link @p line
+    [[nodiscard]] static QString linkHint(const LinkLine& line);
+    /// The hint of the line under the map for node @p box of id @p id, selected alone
+    [[nodiscard]] QString nodeHint(const NodeBox& box, const QString& id) const;
 
     MindMapDocument& m_document;
     MindMapContent& m_content;

@@ -7,6 +7,7 @@
 
 #include <kalahari/core/art_provider.h>
 #include <kalahari/mindmap/mind_map_document.h>
+#include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
 #include <QFontMetricsF>
@@ -345,63 +346,79 @@ void MindMapView::paintRows(QPainter& painter, const NodeBox& box) const {
         const NodeRow& row = drawn.row;
         const QRectF inner = drawn.rect.adjusted(ROW_SIDE, 0.0, -ROW_SIDE, 0.0);
         if (!row.markers.isEmpty()) {
-            QFont sign = font;
-            sign.setBold(true);
-            sign.setPixelSize(std::max(1, static_cast<int>(std::lround(MARKER * MARKER_TEXT))));
-            painter.setFont(sign);
-            double x = inner.left();
-            for (const QString& marker : row.markers) {
-                const QRectF circle(x, drawn.rect.center().y() - (MARKER / 2.0), MARKER, MARKER);
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(m_look.markerColor(marker));
-                painter.drawEllipse(circle);
-                painter.setPen(m_look.markerText);
-                painter.drawText(circle, Qt::AlignCenter, markerSign(marker));
-                x += MARKER + MARKER_GAP;
-            }
-            painter.setFont(font);
-            continue;
+            paintMarkers(painter, drawn, inner);
+        } else if (row.wide) {
+            paintWideRow(painter, drawn, inner, metrics);
+        } else if (row.socket) {
+            paintRelationsRow(painter, row, inner, metrics);
+        } else {
+            paintFieldRow(painter, row, inner, metrics);
         }
-        if (row.wide) {
-            painter.setPen(m_look.text);
-            const double lineHeight = metrics.height() + LINE_GAP;
-            double y = drawn.rect.top() + WIDE_ROOM;
-            for (const QString& line : drawn.lines) {
-                painter.drawText(QRectF(inner.left(), y, inner.width(), lineHeight),
-                                 Qt::AlignLeft | Qt::AlignVCenter, line);
-                y += lineHeight;
-            }
-            continue;
-        }
-        if (row.socket) {
-            // The relations: their name at the side of their socket, how many on the other
-            const bool right = row.right && !row.left;
-            painter.setPen(m_look.text);
-            painter.drawText(inner, (right ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter,
-                             metrics.elidedText(row.label, Qt::ElideRight, inner.width()));
-            if (!row.value.isEmpty()) {
-                painter.setPen(m_look.mutedText);
-                painter.drawText(inner, (right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
-                                 row.value);
-            }
-            continue;
-        }
-        const double labelWidth = row.label.isEmpty()
-                                      ? 0.0
-                                      : std::min(metrics.horizontalAdvance(row.label),
-                                                 inner.width() / 2.0);
-        if (!row.label.isEmpty()) {
-            painter.setPen(m_look.mutedText);
-            painter.drawText(QRectF(inner.left(), inner.top(), labelWidth, inner.height()),
-                             Qt::AlignLeft | Qt::AlignVCenter,
-                             metrics.elidedText(row.label, Qt::ElideRight, labelWidth));
-        }
-        const double valueWidth = inner.width() - labelWidth - (row.label.isEmpty() ? 0 : ROW_GAP);
-        painter.setPen(m_look.text);
-        painter.drawText(QRectF(inner.right() - valueWidth, inner.top(), valueWidth, inner.height()),
-                         (row.label.isEmpty() ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
-                         metrics.elidedText(row.value, Qt::ElideRight, valueWidth));
     }
+}
+
+void MindMapView::paintMarkers(QPainter& painter, const RowBox& drawn,
+                               const QRectF& inner) const {
+    const QFont& font = m_scene->textFont();
+    QFont sign = font;
+    sign.setBold(true);
+    sign.setPixelSize(std::max(1, static_cast<int>(std::lround(MARKER * MARKER_TEXT))));
+    painter.setFont(sign);
+    double x = inner.left();
+    for (const QString& marker : drawn.row.markers) {
+        const QRectF circle(x, drawn.rect.center().y() - (MARKER / 2), MARKER, MARKER);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(m_look.markerColor(marker));
+        painter.drawEllipse(circle);
+        painter.setPen(m_look.markerText);
+        painter.drawText(circle, Qt::AlignCenter, markerSign(marker));
+        x += MARKER + MARKER_GAP;
+    }
+    painter.setFont(font);
+}
+
+void MindMapView::paintWideRow(QPainter& painter, const RowBox& drawn, const QRectF& inner,
+                               const QFontMetricsF& metrics) const {
+    painter.setPen(m_look.text);
+    const double lineHeight = metrics.height() + LINE_GAP;
+    double y = drawn.rect.top() + WIDE_ROOM;
+    for (const QString& line : drawn.lines) {
+        painter.drawText(QRectF(inner.left(), y, inner.width(), lineHeight),
+                         Qt::AlignLeft | Qt::AlignVCenter, line);
+        y += lineHeight;
+    }
+}
+
+void MindMapView::paintRelationsRow(QPainter& painter, const NodeRow& row, const QRectF& inner,
+                                    const QFontMetricsF& metrics) const {
+    // The relations: their name at the side of their socket, how many on the other
+    const bool right = row.right && !row.left;
+    painter.setPen(m_look.text);
+    painter.drawText(inner, (right ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter,
+                     metrics.elidedText(row.label, Qt::ElideRight, inner.width()));
+    if (!row.value.isEmpty()) {
+        painter.setPen(m_look.mutedText);
+        painter.drawText(inner, (right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
+                         row.value);
+    }
+}
+
+void MindMapView::paintFieldRow(QPainter& painter, const NodeRow& row, const QRectF& inner,
+                                const QFontMetricsF& metrics) const {
+    const double labelWidth =
+        row.label.isEmpty() ? 0.0
+                            : std::min(metrics.horizontalAdvance(row.label), inner.width() / 2);
+    if (!row.label.isEmpty()) {
+        painter.setPen(m_look.mutedText);
+        painter.drawText(QRectF(inner.left(), inner.top(), labelWidth, inner.height()),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         metrics.elidedText(row.label, Qt::ElideRight, labelWidth));
+    }
+    const double valueWidth = inner.width() - labelWidth - (row.label.isEmpty() ? 0 : ROW_GAP);
+    painter.setPen(m_look.text);
+    painter.drawText(QRectF(inner.right() - valueWidth, inner.top(), valueWidth, inner.height()),
+                     (row.label.isEmpty() ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
+                     metrics.elidedText(row.value, Qt::ElideRight, valueWidth));
 }
 
 void MindMapView::paintSockets(QPainter& painter, const NodeBox& box) const {

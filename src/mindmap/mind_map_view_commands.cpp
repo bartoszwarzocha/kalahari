@@ -7,6 +7,7 @@
 /// deleting, with their messages; the menus of what is selected
 
 #include <kalahari/core/art_provider.h>
+#include <kalahari/core/card_relations.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/dialogs/relation_dialog.h>
 #include <kalahari/gui/kind_names.h>
@@ -15,6 +16,7 @@
 #include <kalahari/mindmap/mind_map_layout.h>
 #include <kalahari/mindmap/mind_map_menus.h>
 #include <kalahari/mindmap/mind_map_picker.h>
+#include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
 #include <QAction>
@@ -513,7 +515,6 @@ void MindMapView::addCards(const QStringList& elementIds, const QPointF& place) 
     QPointF at = place;
     QString already;
     int added = 0;
-    QString last;
     for (const QString& id : elementIds) {
         const core::ProjectElement* element = m_book->findElement(id);
         if (element == nullptr) {
@@ -532,12 +533,11 @@ void MindMapView::addCards(const QStringList& elementIds, const QPointF& place) 
             addEntryAt(entry, freePlace(at, NEW_HEIGHT, false), QString());
             return;
         }
-        last = m_document.addEntry(entry, freePlace(at, NEW_HEIGHT, false), QString());
+        const QString last =
+            m_document.addEntry(entry, freePlace(at, NEW_HEIGHT, false), QString());
         if (!last.isEmpty()) {
             ++added;
-            if (const NodeBox* box = m_scene ? m_scene->box(last) : nullptr) {
-                at = QPointF(at.x(), box->rect.bottom() + NodeMetrics::GAP_ALONG);
-            }
+            at = nextPlaceBelow(last, at);
         }
     }
     if (added > 0) {
@@ -548,6 +548,11 @@ void MindMapView::addCards(const QStringList& elementIds, const QPointF& place) 
         m_document.select(already);
         emit told(tr("“%1” is already on the map.").arg(titleOf(already)), false);
     }
+}
+
+QPointF MindMapView::nextPlaceBelow(const QString& id, const QPointF& at) const {
+    const NodeBox* box = m_scene ? m_scene->box(id) : nullptr;
+    return box != nullptr ? QPointF(at.x(), box->rect.bottom() + NodeMetrics::GAP_ALONG) : at;
 }
 
 void MindMapView::copySelected() {
@@ -574,31 +579,41 @@ void MindMapView::paste() {
 void MindMapView::joinSockets(const SocketBox& from, const SocketBox& to,
                               const QPoint& globalPoint) {
     const std::optional<SocketKind> kind = MindMapScene::joinable(from, to);
-    const MindMap& map = m_document.map();
     if (!kind) {
         return;
     }
     if (*kind == SocketKind::Branch) {
-        const SocketBox& output = from.right ? from : to;
-        const SocketBox& input = from.right ? to : from;
-        const QString parent = map.parentOf(input.node);
-        bool joined = false;
-        if (!from.right && !parent.isEmpty() && parent != output.node &&
-            !map.descendantsOf(input.node).contains(output.node)) {
-            // The input of a branch dragged to another output: the branch goes there
-            joined = m_document.moveNode(input.node, output.node, -1);
-        } else {
-            joined = m_document.joinNodes(output.node, input.node);
-        }
-        if (joined) {
-            //: In the bar under a mind map. In Polish: Połączono „%1” z „%2”.
-            emit told(tr("Connected “%1” with “%2”.").arg(titleOf(output.node), titleOf(input.node)),
-                      true);
-        }
+        joinBranch(from, to);
         return;
     }
+    pickRelation(from, to, *kind, globalPoint);
+}
+
+void MindMapView::joinBranch(const SocketBox& from, const SocketBox& to) {
+    const MindMap& map = m_document.map();
+    const SocketBox& output = from.right ? from : to;
+    const SocketBox& input = from.right ? to : from;
+    const QString parent = map.parentOf(input.node);
+    bool joined = false;
+    if (!from.right && !parent.isEmpty() && parent != output.node &&
+        !map.descendantsOf(input.node).contains(output.node)) {
+        // The input of a branch dragged to another output: the branch goes there
+        joined = m_document.moveNode(input.node, output.node, -1);
+    } else {
+        joined = m_document.joinNodes(output.node, input.node);
+    }
+    if (joined) {
+        //: In the bar under a mind map. In Polish: Połączono „%1” z „%2”.
+        emit told(tr("Connected “%1” with “%2”.").arg(titleOf(output.node), titleOf(input.node)),
+                  true);
+    }
+}
+
+void MindMapView::pickRelation(const SocketBox& from, const SocketBox& to, SocketKind kind,
+                               const QPoint& globalPoint) {
     // Two cards: the relation is saved on both; the card of a character has it, before an
     // item, before a place
+    const MindMap& map = m_document.map();
     const MindMapNode* a = map.node(from.node);
     const MindMapNode* b = map.node(to.node);
     if (a == nullptr || b == nullptr || m_book == nullptr) {
@@ -609,11 +624,13 @@ void MindMapView::joinSockets(const SocketBox& from, const SocketBox& to,
     if (rankOf(to.cardKind) < rankOf(from.cardKind)) {
         std::swap(cardId, otherId);
     }
-    const QList<core::RelationInfo> choices = m_content.relationChoices(cardId, otherId, *kind);
+    const QList<core::RelationInfo> choices = m_content.relationChoices(cardId, otherId, kind);
     QList<PickItem> items;
     const QString language = gui::programLanguage();
     for (const core::RelationInfo& choice : choices) {
-        items.append(PickItem{.text=choice.choiceText(language), .group=relationsTitle(*kind), .color=QColor()});
+        items.append(PickItem{.text = choice.choiceText(language),
+                              .group = relationsTitle(kind),
+                              .color = QColor()});
     }
     //: The last item of the relations over a mind map, which opens the window Relation. In
     //: Polish: Inna relacja…
@@ -836,34 +853,9 @@ void MindMapView::frameSelected() {
 void MindMapView::removeSelected() {
     finishEditing(true);
     finishAnimations();
-    const MindMap& map = m_document.map();
     if (m_link) {
         const LinkRef link = *m_link;
-        bool removed = false;
-        switch (link.type) {
-        case LinkLine::Type::Branch:
-            removed = m_document.detachBranch(link.to);
-            if (removed) {
-                //: In the bar under a mind map. In Polish: Odłączono gałąź; „%1” zostaje na
-                //: mapie.
-                emit told(tr("The branch is detached; “%1” stays on the map.").arg(titleOf(link.to)),
-                          true);
-            }
-            break;
-        case LinkLine::Type::Connection:
-            removed = m_document.removeConnection(link.connection);
-            if (removed) {
-                //: In Polish: Usunięto połączenie.
-                emit told(tr("The connection is deleted."), true);
-            }
-            break;
-        case LinkLine::Type::Relation:
-            removeRelation(link.relation);
-            return;
-        }
-        if (removed) {
-            selectLink(std::nullopt);
-        }
+        removeLink(link);
         return;
     }
     if (!m_frame.isEmpty()) {
@@ -874,6 +866,39 @@ void MindMapView::removeSelected() {
         }
         return;
     }
+    removeSelectedNodes();
+}
+
+void MindMapView::removeLink(const LinkRef& link) {
+    bool removed = false;
+    switch (link.type) {
+    case LinkLine::Type::Branch:
+        removed = m_document.detachBranch(link.to);
+        if (removed) {
+            //: In the bar under a mind map. In Polish: Odłączono gałąź; „%1” zostaje na
+            //: mapie.
+            emit told(tr("The branch is detached; “%1” stays on the map.").arg(titleOf(link.to)),
+                      true);
+        }
+        break;
+    case LinkLine::Type::Connection:
+        removed = m_document.removeConnection(link.connection);
+        if (removed) {
+            //: In Polish: Usunięto połączenie.
+            emit told(tr("The connection is deleted."), true);
+        }
+        break;
+    case LinkLine::Type::Relation:
+        removeRelation(link.relation);
+        return;
+    }
+    if (removed) {
+        selectLink(std::nullopt);
+    }
+}
+
+void MindMapView::removeSelectedNodes() {
+    const MindMap& map = m_document.map();
     QStringList ids = m_document.selection();
     ids.removeAll(map.root());
     if (ids.isEmpty()) {
@@ -1203,30 +1228,7 @@ void MindMapView::addMenuOfNode(QMenu& menu) {
             &QAction::triggered, this, [this]() { openAddNode(); });
     menu.addSeparator();
     if (one) {
-        //: In Polish: Edytuj nazwę
-        connect(menuAction(menu, MindMapIcons::RENAME, tr("Edit Name"), QKeySequence(Qt::Key_F2)),
-                &QAction::triggered, this, [this, id]() { startEditing(id); });
-        //: The window of a node: its note, its rows, its attributes, its picture. In Polish:
-        //: Właściwości węzła…
-        connect(menuAction(menu, MindMapIcons::PROPERTIES, tr("Node Properties…"),
-                           QKeySequence(Qt::ALT | Qt::Key_Return)),
-                &QAction::triggered, this, [this, id]() { emit nodeWindowRequested(id); });
-        //: In Polish: Połącz z…
-        connect(menuAction(menu, MindMapIcons::CONNECT, tr("Connect To…")), &QAction::triggered,
-                this, &MindMapView::connectTo);
-        const NodeBox* box = m_scene ? m_scene->box(id) : nullptr;
-        if (box != nullptr && !box->content.elementId.isEmpty() && !box->content.missing) {
-            //: In Polish: Otwórz element
-            connect(menuAction(menu, MindMapIcons::OPEN, tr("Open the Element"),
-                               QKeySequence(Qt::CTRL | Qt::Key_Return)),
-                    &QAction::triggered, this, &MindMapView::openSelected);
-        }
-        if (node->isOwn(root)) {
-            //: In Polish: Element książki…
-            connect(menu.addAction(tr("Element of the book…")), &QAction::triggered, this,
-                    [this, id]() { emit linkRequested(id); });
-        }
-        menu.addSeparator();
+        addMenuOfOneNode(menu, id, node->isOwn(root));
     }
     const bool folded = std::all_of(m_document.selection().cbegin(), m_document.selection().cend(),
                                     [&map](const QString& each) {
@@ -1267,6 +1269,33 @@ void MindMapView::addMenuOfNode(QMenu& menu) {
                                  QKeySequence(Qt::Key_Delete));
     remove->setEnabled(!(root && one));
     connect(remove, &QAction::triggered, this, &MindMapView::removeSelected);
+}
+
+void MindMapView::addMenuOfOneNode(QMenu& menu, const QString& id, bool own) {
+    //: In Polish: Edytuj nazwę
+    connect(menuAction(menu, MindMapIcons::RENAME, tr("Edit Name"), QKeySequence(Qt::Key_F2)),
+            &QAction::triggered, this, [this, id]() { startEditing(id); });
+    //: The window of a node: its note, its rows, its attributes, its picture. In Polish:
+    //: Właściwości węzła…
+    connect(menuAction(menu, MindMapIcons::PROPERTIES, tr("Node Properties…"),
+                       QKeySequence(Qt::ALT | Qt::Key_Return)),
+            &QAction::triggered, this, [this, id]() { emit nodeWindowRequested(id); });
+    //: In Polish: Połącz z…
+    connect(menuAction(menu, MindMapIcons::CONNECT, tr("Connect To…")), &QAction::triggered,
+            this, &MindMapView::connectTo);
+    const NodeBox* box = m_scene ? m_scene->box(id) : nullptr;
+    if (box != nullptr && !box->content.elementId.isEmpty() && !box->content.missing) {
+        //: In Polish: Otwórz element
+        connect(menuAction(menu, MindMapIcons::OPEN, tr("Open the Element"),
+                           QKeySequence(Qt::CTRL | Qt::Key_Return)),
+                &QAction::triggered, this, &MindMapView::openSelected);
+    }
+    if (own) {
+        //: In Polish: Element książki…
+        connect(menu.addAction(tr("Element of the book…")), &QAction::triggered, this,
+                [this, id]() { emit linkRequested(id); });
+    }
+    menu.addSeparator();
 }
 
 void MindMapView::addMenuOfMap(QMenu& menu) {
