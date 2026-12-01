@@ -54,6 +54,7 @@ set(TEST_SOURCES
     core/test_package_cards.cpp       # Cards of the packages a book uses; a book read-only without them
     core/test_unicode_paths.cpp       # Paths with characters outside the code page of the system
     core/test_project_manager.cpp
+    core/test_project_manager_plan.cpp # The texts in the plan of the book; elements put back
     core/test_logger.cpp
     core/test_trusted_keys.cpp      # Sub-Project C WS4.3: TrustedKeys unit tests
     core/test_art_provider_theme.cpp  # BUG-1: theme-change ordering in the icon stack

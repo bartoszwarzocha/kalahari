@@ -23,14 +23,23 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QCoreApplication>
 #include <QFile>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QModelIndex>
 #include <QMouseEvent>
+#include <QPixmap>
+#include <QPoint>
+#include <QRect>
+#include <QRgb>
+#include <QSet>
+#include <QSize>
 #include <QStringList>
+#include <QTableView>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
@@ -296,4 +305,93 @@ TEST_CASE("Book plan: the pencil edits a card, the bar adds texts and scenes",
         press(editor->titleEdit(), Qt::Key_Escape);
     }
     CHECK(book.pm.chapterText(book.storm).contains(QStringLiteral("scene-break")));
+}
+
+namespace {
+
+/// A click of the left button at @p pos of the viewport of @p view
+void click(const QAbstractItemView& view, const QPoint& pos) {
+    QWidget* viewport = view.viewport();
+    QMouseEvent down(QEvent::MouseButtonPress, pos, viewport->mapToGlobal(pos), Qt::LeftButton,
+                     Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(viewport, &down);
+    QMouseEvent up(QEvent::MouseButtonRelease, pos, viewport->mapToGlobal(pos), Qt::LeftButton,
+                   Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(viewport, &up);
+}
+
+/// What is painted in @p rect of the viewport of @p view
+QImage paintedIn(const QAbstractItemView& view, const QRect& rect) {
+    return view.viewport()->grab().toImage().copy(rect);
+}
+
+/// The number of colors in @p image
+qsizetype colorsOf(const QImage& image) {
+    QSet<QRgb> colors;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            colors.insert(image.pixel(x, y));
+        }
+    }
+    return colors.size();
+}
+
+}  // namespace
+
+TEST_CASE("Book plan: the button of a row in the plan in the outline does what Enter does",
+          "[gui][plotboard][plan]") {
+    PlanBook book;
+    gui::PlotBoardPanel* panel = book.panel;
+    core::ProjectManager& pm = book.pm;
+    const QString planned = book.addPlanned();
+    // A scene in the plan of "The Storm", beside its scenes written
+    REQUIRE(book.board->setCurrentCard(book.storm));
+    panel->command(Command::PlanScene)->trigger();
+    if (gui::PlotCardEditor* editor = book.board->cardEditor()) {
+        press(editor->titleEdit(), Qt::Key_Escape);
+    }
+    const QString scene = PlotBoard::plannedId(book.storm, 0);
+    REQUIRE(pm.findElement(book.storm)->plot.planned.size() == 1);
+
+    REQUIRE(book.boards.openBoard(QString::fromLatin1(PlotBoard::VIEW_OUTLINE), true) == panel);
+    book.window.window.show();
+    book.window.tabs->setGeometry(0, 0, 1200, 800);
+    QCoreApplication::processEvents();
+    QTableView* outline = panel->outline();
+    const gui::PlotOutlineModel* model = panel->outlineModel();
+    const auto stateOf = [model](const QString& id) {
+        return model->index(model->rowOf(id), gui::PlotOutlineModel::STATUS_COLUMN);
+    };
+    const auto buttonOf = [&stateOf](const QString& id) {
+        return stateOf(id).data(gui::PlotOutlineModel::BUTTON_ROLE).toString();
+    };
+    // The state of a chapter in the plan has the button Create the File beside it, a scene in
+    // the plan Write the Scene, a text written none
+    CHECK(buttonOf(planned) == QStringLiteral("Create the File"));
+    CHECK(buttonOf(scene) == QStringLiteral("Write the Scene"));
+    CHECK(buttonOf(book.storm).isEmpty());
+
+    // The button is painted at the right of the cell
+    const auto buttonRectOf = [outline, &stateOf, &buttonOf](const QString& id) {
+        return gui::PlotOutlineDelegate::buttonRect(outline->visualRect(stateOf(id)),
+                                                    buttonOf(id), outline->font());
+    };
+    const QRect button = buttonRectOf(planned);
+    REQUIRE(outline->viewport()->rect().contains(button));
+    const QImage withButton = paintedIn(*outline, button);
+    CHECK(colorsOf(withButton) > 1);
+
+    // A click on the state beside the button does nothing, a click on the button creates the
+    // file
+    click(*outline, outline->visualRect(stateOf(planned)).topLeft() + QPoint(4, 4));
+    CHECK(pm.isPlannedText(planned));
+    click(*outline, button.center());
+    CHECK_FALSE(pm.isPlannedText(planned));
+    CHECK(buttonOf(planned).isEmpty());
+    CHECK(paintedIn(*outline, button) != withButton);
+
+    // Write the Scene writes the scene in the plan in its text
+    click(*outline, buttonRectOf(scene).center());
+    CHECK(pm.findElement(book.storm)->plot.planned.isEmpty());
+    CHECK(panel->message().endsWith(QStringLiteral("is a scene of the text now.")));
 }

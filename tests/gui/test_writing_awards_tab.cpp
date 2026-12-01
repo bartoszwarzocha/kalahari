@@ -40,12 +40,14 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
+#include <QDate>
 #include <QDateEdit>
 #include <QDockWidget>
 #include <QGroupBox>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
+#include <QLocale>
 #include <QMainWindow>
 #include <QPushButton>
 #include <QSpinBox>
@@ -693,10 +695,15 @@ TEST_CASE("Writing awards: the commands, the tab and the messages at the bottom"
     emit coordinator.tracker()->challengeDone(coordinator.tracker()->challenges().first(), 20000);
     QCoreApplication::processEvents();
     CHECK(bar->isVisible());
+    // The challenge of the window lasts to the end of this month
+    const QDate today = QDate::currentDate();
+    const QDate lastOfMonth(today.year(), today.month(), today.daysInMonth());
+    CHECK(coordinator.tracker()->challenges().first().end == lastOfMonth);
     const QString expected =
         QStringLiteral("Daily goal reached: %1 of %1 words. Left to the weekly goal: %2 words. "
-                       "Challenge done: %3 words (until 30 November).")
-            .arg(number(1000), number(5000), number(20000));
+                       "Challenge done: %3 words (until %4).")
+            .arg(number(1000), number(5000), number(20000),
+                 QLocale().toString(lastOfMonth, QStringLiteral("d MMMM")));
     CHECK(bar->message() == expected);
     // The second button of the bar is not there
     QList<QPushButton*> buttons = bar->findChildren<QPushButton*>();

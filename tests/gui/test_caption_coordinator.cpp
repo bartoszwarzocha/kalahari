@@ -10,7 +10,10 @@
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/core/spread.h"
+#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"
@@ -450,6 +453,90 @@ TEST_CASE("Caption coordinator: an image whose caption another text names asks f
               storm.deleteSelectedText();
           }) == 0);
     CHECK(storm.captionEntries().size() == 2);
+}
+
+TEST_CASE("Caption coordinator: the caption of a table, and the captions of spreads counted",
+          "[gui][captions]") {
+    OpenNovel book(QStringLiteral("Captions"));
+    Window window;
+    Captions captions(window);
+
+    // Two spreads before "The Storm": one with a caption of a map, one with a caption without a
+    // label, which the numbers do not count
+    const core::KindRef spreadKind =
+        book.pm.bookTypes().findKind(QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
+                                     QString::fromLatin1(core::SpreadData::KIND));
+    REQUIRE(spreadKind);
+    const qsizetype stormPlace = book.pm.project()->placeOf(book.chapterId)->index;
+    const auto addSpread = [&book, &spreadKind, stormPlace](const QString& title,
+                                                           const QString& label) {
+        const QString id = book.pm.addElement(spreadKind, title, core::BookPlace::Main,
+                                              QString(), stormPlace);
+        REQUIRE_FALSE(id.isEmpty());
+        core::SpreadData spread = core::ProjectManager::spreadOf(*book.pm.findElement(id));
+        spread.caption = true;
+        spread.captionLabel = label;
+        spread.captionText = title;
+        REQUIRE(book.pm.setSpread(id, spread));
+        return id;
+    };
+    const QString desert = addSpread(QStringLiteral("The Desert"), QStringLiteral("Map"));
+    const QString sky = addSpread(QStringLiteral("The Sky"), QString());
+    save(book, book.chapterId,
+         kmlOf(figure(QStringLiteral("m1"), QStringLiteral("Map")) +
+               QStringLiteral("<p>Before</p><table><tr><td><p>A</p></td><td><p>B</p></td></tr>"
+                              "</table><p>After</p>")));
+    const editor::CaptionContext context = captions.coordinator.contextFor(book.chapterId);
+    CHECK(numbersOf(context.before) ==
+          QStringList{editor::spreadCaptionId(desert) + QStringLiteral("=1")});
+    CHECK(context.counted.value(QStringLiteral("Map")) == 1);
+    for (const CaptionCoordinator::BookText& text : captions.coordinator.bookTexts()) {
+        if (text.elementId == sky) {
+            CHECK(text.entries.empty());
+        }
+    }
+
+    // Insert Caption in a cell: the label of tables, where the Settings put it
+    editor::BookEditor& storm = [&window, &book]() -> editor::BookEditor& {
+        window.navigator.onElementSelected(book.chapterId, QStringLiteral("The Storm"));
+        editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
+        REQUIRE(text != nullptr);
+        return *text;
+    }();
+    storm.setCursorPosition({.paragraph = 4, .offset = 0});
+    const std::optional<int> table = storm.captionTargetTable();
+    REQUIRE(table.has_value());
+    QTimer::singleShot(0, []() {
+        auto* dialog = qobject_cast<gui::dialogs::InsertCaptionDialog*>(test::shownDialog());
+        CHECK(dialog != nullptr);
+        if (dialog == nullptr) {
+            if (QDialog* other = test::shownDialog()) {
+                other->reject();
+            }
+            return;
+        }
+        CHECK(dialog->caption().label == gui::defaultTableCaptionLabel());
+        CHECK(dialog->caption().above == gui::settingsTableCaptionAbove());
+        dialog->acceptButton()->click();
+    });
+    captions.coordinator.insertCaption();
+    std::optional<editor::ImageCaption> caption = storm.tableCaptionOf(*storm.captionTargetTable());
+    REQUIRE(caption.has_value());
+    CHECK(caption->shown);
+    CHECK(caption->label == gui::defaultTableCaptionLabel());
+    REQUIRE(book.pm.bookCaptions().has_value());
+    CHECK(book.pm.bookCaptions()->labels.contains(gui::defaultTableCaptionLabel()));
+
+    // Its caption again, closed with Cancel: it stays as it is
+    const QString kml = storm.toKml();
+    QTimer::singleShot(0, []() {
+        if (QDialog* dialog = test::shownDialog()) {
+            CHECK(qobject_cast<gui::dialogs::InsertCaptionDialog*>(dialog) != nullptr);
+            dialog->reject();
+        }
+    });
+    captions.coordinator.insertCaption();
+    CHECK(storm.toKml() == kml);
 }
 
 // =============================================================================

@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
+#include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
@@ -26,6 +28,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
+#include <QColor>
 #include <QDir>
 #include <QImage>
 #include <QKeyEvent>
@@ -33,6 +36,8 @@
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
+#include <QRgb>
+#include <QSize>
 #include <QStandardItemModel>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -576,4 +581,83 @@ TEST_CASE("Images and Tables panel: going to a figure, and its properties and ca
     CHECK_FALSE(figures.coordinator.pictureOf(dunes, QSize(24, 24)).isNull());
     CHECK(figures.coordinator.pictureOf(first, QSize(24, 24)).isNull());
     kalahari::test::commands().clear();
+}
+
+TEST_CASE("Images and Tables panel: the cards painted, a double click and the menus of a figure",
+          "[gui][figures][panel]") {
+    FiguresPanel panel;
+    panel.setPictureSource([](const FigureEntry&, const QSize& pixels) {
+        QImage picture(pixels, QImage::Format_RGB32);
+        picture.fill(Qt::darkGreen);
+        return picture;
+    });
+    std::vector<FigureEntry> figures = someFigures();
+    // A long caption, cut in the lines of its card; a caption without its text
+    figures[0].figure.caption = QStringLiteral("The bridge over the dry river, with the camels of "
+                                               "the caravan crossing it slowly at dawn, and the "
+                                               "guide walking ahead of them all");
+    figures[3].figure.caption.clear();
+    panel.setEntries(figures);
+    panel.setBookScopeAvailable(true);
+    panel.setScope(FigureScope::Book);
+    panel.resize(260, 900);
+    panel.show();
+    panel.activateWindow();
+    QApplication::processEvents();
+    Caught opened;
+    catchIn(panel, &FiguresPanel::openRequested, opened);
+    QListView& list = *panel.list();
+    const auto* model = qobject_cast<const QStandardItemModel*>(list.model());
+    REQUIRE(model != nullptr);
+    REQUIRE(model->rowCount() == 7);
+    CHECK(model->item(5)->text() == QStringLiteral("Figure 2: dunes.png"));
+
+    // The titles of the texts over their cards; the picture of an image on its card, none on
+    // the card of a table
+    CHECK(test::colorsOfRow(list, 0).size() > 1);
+    const QRgb green = QColor(Qt::darkGreen).rgb();
+    CHECK(test::colorsOfRow(list, 1).contains(green));
+    CHECK_FALSE(test::colorsOfRow(list, 2).contains(green));
+
+    // A double click on a card goes to its figure
+    test::doubleClickRow(list, 6);
+    REQUIRE(opened.count() == 1);
+    CHECK(opened.last().key() == QStringLiteral("calm/t1"));
+
+    // The menu key, Shift+F10, the mouse and the menu of the keyboard: the menu of the figure
+    test::ContextMenuReader reader(&panel);
+    press(&list, Qt::Key_Menu);
+    REQUIRE(reader.menusRead() == 1);
+    CHECK(reader.items().constFirst().text == QStringLiteral("&Go to Table"));
+    press(&list, Qt::Key_F10, Qt::ShiftModifier);
+    CHECK(reader.menusRead() == 2);
+    reader.chooseItem(QStringLiteral("&Go to"));
+    test::menuOnRow(list, 1);
+    CHECK(panel.selectedKey() == QStringLiteral("storm/i1"));
+    REQUIRE(opened.count() == 2);
+    CHECK(opened.last().key() == QStringLiteral("storm/i1"));
+    test::menuFromKeys(list);
+    CHECK(reader.menusRead() == 4);
+    CHECK(reader.items().constFirst().text == QStringLiteral("&Go to Image"));
+    // Not on the title of a text, nor without a figure selected
+    test::menuOnRow(list, 0);
+    CHECK(reader.menusRead() == 4);
+    panel.selectEntry(QStringLiteral("none/i1"));
+    CHECK(panel.selectedKey().isEmpty());
+    press(&list, Qt::Key_Menu);
+    CHECK(reader.menusRead() == 4);
+
+    // The search as written; the keys in the panel: Esc goes back to the text, the rest stay
+    panel.setSearchText(QStringLiteral("wells"));
+    CHECK(panel.searchText() == QStringLiteral("wells"));
+    CHECK(shownKeys(panel) == "storm/t1");
+    int back = 0;
+    QObject::connect(&panel, &FiguresPanel::editorFocusRequested, [&back]() { ++back; });
+    press(&panel, Qt::Key_A);
+    press(&panel, Qt::Key_Escape);
+    CHECK(back == 1);
+    panel.searchEdit()->setFocus();
+    CHECK(test::waitUntil([&panel]() { return panel.hasFocusInside(); }));
+    panel.searchEdit()->clearFocus();
+    CHECK_FALSE(panel.hasFocusInside());
 }

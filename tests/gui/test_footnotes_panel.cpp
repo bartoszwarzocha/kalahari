@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
+#include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
@@ -26,11 +28,15 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
+#include <QColor>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
+#include <QPalette>
+#include <QRect>
 #include <QStandardItemModel>
 
 #include <algorithm>
@@ -547,4 +553,72 @@ TEST_CASE("Footnotes panel: going to a note, editing, converting and deleting it
     front = qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget());
     REQUIRE(front != nullptr);
     CHECK(front->property("elementId").toString() == noted.calm);
+}
+
+TEST_CASE("Footnotes panel: the cards painted, a double click and the menus of a note",
+          "[gui][footnotes][panel]") {
+    FootnotesPanel panel(kalahari::test::commands());
+    std::vector<FootnoteEntry> notes = someNotes();
+    notes[1].before = QStringLiteral("the long road through the dunes, far from the last well, "
+                                     "where the guide counted");
+    panel.setEntries(notes);
+    panel.setBookScopeAvailable(true);
+    panel.setScope(FootnoteScope::Book);
+    panel.resize(240, 700);
+    panel.show();
+    panel.activateWindow();
+    QApplication::processEvents();
+    Caught edits;
+    catchIn(panel, &FootnotesPanel::editRequested, edits);
+    QListView& list = *panel.list();
+
+    // The title of a text is written over its cards; the bar of a card has the color of its
+    // kind; the card selected is tinted with the color of the selection
+    panel.selectEntry(QStringLiteral("storm/s1"));
+    CHECK(test::colorsOfRow(list, 0).size() > 1);
+    const QImage painted = list.viewport()->grab().toImage();
+    const QRect endnote = test::rowRect(list, 3);
+    CHECK(painted.pixelColor(endnote.left() + 6, endnote.center().y()) ==
+          panel.kindColor(NoteKind::Endnote));
+    const QColor base = list.palette().color(QPalette::Base);
+    const QRect selected = test::rowRect(list, 1);
+    CHECK(painted.pixelColor(selected.right() - 6, selected.center().y()) != base);
+    CHECK(painted.pixelColor(endnote.right() - 6, endnote.center().y()) == base);
+
+    // A double click on a card edits its note
+    test::doubleClickRow(list, 5);
+    REQUIRE(edits.count() == 1);
+    CHECK(edits.last().id == QStringLiteral("c1"));
+
+    // The menu key, Shift+F10, the mouse and the menu of the keyboard: the menu of the note
+    test::ContextMenuReader reader(&panel);
+    press(&list, Qt::Key_Menu);
+    REQUIRE(reader.menusRead() == 1);
+    CHECK(reader.items().constFirst().text == QStringLiteral("&Edit Footnote"));
+    press(&list, Qt::Key_F10, Qt::ShiftModifier);
+    CHECK(reader.menusRead() == 2);
+    reader.chooseItem(QStringLiteral("&Edit"));
+    test::menuOnRow(list, 3);
+    CHECK(reader.menusRead() == 3);
+    CHECK(panel.selectedKey() == QStringLiteral("storm/se"));
+    REQUIRE(edits.count() == 2);
+    CHECK(edits.last().id == QStringLiteral("se"));
+    test::menuFromKeys(list);
+    CHECK(reader.items().constFirst().text == QStringLiteral("&Edit Endnote"));
+    // Not on the title of a text, nor without a note selected
+    test::menuOnRow(list, 0);
+    CHECK(reader.menusRead() == 4);
+    panel.selectEntry(QStringLiteral("none/x"));
+    CHECK(panel.selectedKey().isEmpty());
+    press(&list, Qt::Key_Menu);
+    CHECK(reader.menusRead() == 4);
+
+    // The search as written; the keys in the panel
+    panel.setSearchText(QStringLiteral("camels"));
+    CHECK(panel.searchText() == QStringLiteral("camels"));
+    CHECK(shownIds(panel) == "s2");
+    panel.searchEdit()->setFocus();
+    CHECK(test::waitUntil([&panel]() { return panel.hasFocusInside(); }));
+    panel.searchEdit()->clearFocus();
+    CHECK_FALSE(panel.hasFocusInside());
 }

@@ -8,16 +8,22 @@
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/extension_points.h"
+#include "kalahari/core/material_kinds.h"
+#include "kalahari/core/page_start.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/spread.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_export.h"
+#include "kalahari/editor/book_pages.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/book_export_coordinator.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/export_book_dialog.h"
+#include "kalahari/gui/dialogs/print_book_dialog.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
@@ -53,6 +59,7 @@
 #include <QTreeWidget>
 #include <QUuid>
 
+#include <algorithm>
 #include <cstdio>
 #include <map>
 #include <memory>
@@ -1233,6 +1240,113 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
                                      QStringLiteral("Chapter 1"), QStringLiteral("Part One/"),
                                      QStringLiteral("  The Storm"), QStringLiteral("  The Calm")}));
     }
+}
+
+TEST_CASE("Export Book: a spread among the texts, with its look, its caption and its picture",
+          "[gui][export][spread]") {
+    const SettingsKept kept;
+    OpenNovel novel(QStringLiteral("Wind"));
+    core::ProjectManager& pm = novel.pm;
+    const auto kindOf = [&pm](const char* kindId) {
+        const core::KindRef kind = pm.bookTypes().findKind(
+            QString::fromLatin1(core::ProjectManager::BASE_PACKAGE), QString::fromLatin1(kindId));
+        REQUIRE(kind);
+        return kind;
+    };
+    // A picture of the Workshop, turned a quarter
+    const QTemporaryDir files;
+    REQUIRE(files.isValid());
+    const QString source = QDir(files.path()).filePath(QStringLiteral("route.png"));
+    QImage image(40, 20, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    REQUIRE(image.save(source));
+    const QString material =
+        pm.addMaterial(source, kindOf(core::MaterialKinds::PICTURE), QStringLiteral("Route"));
+    REQUIRE_FALSE(material.isEmpty());
+    REQUIRE(pm.setRotation(material, 90));
+    // After the chapter, a spread with the picture filling the pages to their edges, under a
+    // caption of a map; then one without a picture
+    const QString route =
+        pm.addElement(kindOf(core::SpreadData::KIND), QStringLiteral("The Route"),
+                      core::BookPlace::Main);
+    REQUIRE_FALSE(route.isEmpty());
+    core::SpreadData spread = core::ProjectManager::spreadOf(*pm.findElement(route));
+    spread.picture = material;
+    spread.area = QString::fromLatin1(core::SpreadData::EDGE);
+    spread.fit = QString::fromLatin1(core::SpreadData::FILL);
+    spread.zoom = 150;
+    spread.gutter = 4.0;
+    spread.caption = true;
+    spread.captionLabel = QStringLiteral("Map");
+    spread.captionText = QStringLiteral("The route of the caravan");
+    spread.pageNumbers = true;
+    spread.inContents = true;
+    REQUIRE(pm.setSpread(route, spread));
+    const QString blank = pm.addElement(kindOf(core::SpreadData::KIND), QStringLiteral("Blank"),
+                                        core::BookPlace::Main);
+    REQUIRE_FALSE(blank.isEmpty());
+
+    Window window;
+    BookExportCoordinator coordinator(
+        pm, kalahari::test::commands(), window.tabs,
+        [&window]() { return qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget()); },
+        nullptr, nullptr, &window.window);
+
+    // In a PDF of the whole book: its look, its caption, its picture from the Workshop under a
+    // name of its own
+    ExportBookDialog::Choice pdf = wholeBook();
+    pdf.format = editor::ExportFormat::Pdf;
+    const editor::BookExport book = coordinator.bookExport(pdf);
+    const auto itemOf = [&book](const QString& id) {
+        const auto found = std::find_if(
+            book.items.cbegin(), book.items.cend(),
+            [&id](const editor::ExportItem& item) { return item.elementId == id; });
+        REQUIRE(found != book.items.cend());
+        return *found;
+    };
+    const editor::ExportItem item = itemOf(route);
+    CHECK(item.kind == editor::ExportItemKind::Spread);
+    CHECK(item.title == QStringLiteral("The Route"));
+    CHECK(item.titleStyle == QStringLiteral("chapter_title"));
+    CHECK(item.start == core::PageStart::Left);
+    CHECK(item.inContents);
+    CHECK(item.spreadCaption);
+    CHECK(item.spreadLabel == QStringLiteral("Map"));
+    CHECK(item.spreadText == QStringLiteral("The route of the caravan"));
+    CHECK(item.spread.toEdges);
+    CHECK(item.spread.fills);
+    CHECK(item.spread.zoom == 150);
+    CHECK(item.spread.gutter == 4.0);
+    CHECK(item.spread.pageNumbers);
+    CHECK(item.spread.caption.contains(QStringLiteral("The route of the caravan")));
+    CHECK(item.spread.picture == QStringLiteral("spread-%1/route.png").arg(route));
+    CHECK(item.spread.rotation == 90);
+    CHECK(book.pictures.value(item.spread.picture) ==
+          pm.filePathOf(*pm.findElement(material)));
+    CHECK(itemOf(blank).spread.picture.isEmpty());
+    // A file that shows a page at a time has it as a text with its picture
+    const editor::BookExport word = coordinator.bookExport(wholeBook());
+    CHECK(std::none_of(word.items.cbegin(), word.items.cend(), [](const editor::ExportItem& text) {
+        return text.kind == editor::ExportItemKind::Spread;
+    }));
+
+    // In front: the window names it, the export of the text in front is the spread, the print
+    // starts at its first page
+    window.navigator.onElementSelected(route, QStringLiteral("The Route"));
+    const ExportBookDialog::Book rows = coordinator.dialogBook();
+    CHECK(rows.frontId == route);
+    CHECK(rows.frontTitle == QStringLiteral("The Route"));
+    ExportBookDialog::Choice front = wholeBook();
+    front.content = ExportBookDialog::Content::Front;
+    const editor::BookExport alone = coordinator.bookExport(front);
+    REQUIRE(alone.items.size() == 1);
+    CHECK(alone.items.front().elementId == route);
+    gui::dialogs::PrintBookDialog::Layout layout;
+    layout.content = gui::dialogs::PrintBookDialog::Content::Book;
+    const gui::dialogs::PrintBookDialog::LaidOut printed = coordinator.printedPages(layout);
+    REQUIRE(printed.pages != nullptr);
+    CHECK(printed.current > 0);
+    CHECK(printed.current == printed.pages->pageAt(route, 0));
 }
 
 TEST_CASE("Export Book: a volume of a series, its texts, its data and its e-book",
