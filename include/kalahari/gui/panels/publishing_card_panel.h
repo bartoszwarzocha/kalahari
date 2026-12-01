@@ -214,6 +214,9 @@ private:
     void reopenVersion(const core::ProjectElement& element);
     /// @brief Version @p elementId written here in the editor of the tab
     void showWrittenVersion(const QString& elementId);
+    /// @brief Version @p elementId named @p title (F2 in the list): nothing for an empty title,
+    ///        the one it has or a version no longer in the book
+    void renameVersion(const QString& elementId, const QString& title);
     /// @brief Version @p elementId written elsewhere (the cover, the back part) as its text,
     ///        with where it is changed
     void showOutsideVersion(const QString& elementId);

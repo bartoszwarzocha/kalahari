@@ -29,6 +29,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QFrame>
 #include <QKeyEvent>
 #include <QLabel>
@@ -356,6 +357,9 @@ TEST_CASE("For Publishers: the menu of a version and the keys of the versions an
     REQUIRE(title != nullptr);
     title->setText(QStringLiteral("Synopsis – final"));
     press(title, Qt::Key_Return);
+    // The list closes the field after Enter, then the book takes the title
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
     CHECK(shown.titleOf(copy) == QStringLiteral("Synopsis – final"));
     CHECK(itemShown(*versions, QStringLiteral("Synopsis – final ★")) != nullptr);
 

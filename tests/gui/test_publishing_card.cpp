@@ -22,20 +22,20 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QApplication>
 #include <QFrame>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageLogContext>  // qInstallMessageHandler: <QtLogging> only from Qt 6.5
 #include <QPushButton>
 #include <QStringList>
 #include <QTabWidget>
 #include <QToolButton>
-#include <QtLogging>
 
 #include <algorithm>
 #include <cstdio>

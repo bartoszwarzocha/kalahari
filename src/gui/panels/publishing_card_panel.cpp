@@ -245,15 +245,13 @@ void PublishingCardPanel::buildCard() {
                 }
             });
     connect(m_versions, &QListWidget::itemChanged, this, [this](const QListWidgetItem* item) {
-        // F2: the title typed
-        const QString id = item->data(ID_ROLE).toString();
-        const core::ProjectElement* element = m_book.findElement(id);
-        const QString title = item->text().trimmed();
-        if (m_loading || element == nullptr || title.isEmpty() || title == element->title) {
-            return;
-        }
-        if (m_book.renameElement(id, title)) {
-            emit titleChanged(id);
+        // F2: the title typed goes to the book once the list has closed its field. The book
+        // renamed fills the list again, which must not take the field away while the list is
+        // still giving its text to the item
+        if (!m_loading) {
+            QTimer::singleShot(0, this,
+                               [this, id = item->data(ID_ROLE).toString(),
+                                title = item->text().trimmed()]() { renameVersion(id, title); });
         }
     });
     connect(m_versions, &QListWidget::customContextMenuRequested, this,
@@ -866,6 +864,16 @@ void PublishingCardPanel::showWrittenVersion(const QString& elementId) {
     m_textBox->showText(elementId, getBookEditor());
     if (unsaved) {
         saveNow();
+    }
+}
+
+void PublishingCardPanel::renameVersion(const QString& elementId, const QString& title) {
+    const core::ProjectElement* element = m_book.findElement(elementId);
+    if (element == nullptr || title.isEmpty() || title == element->title) {
+        return;
+    }
+    if (m_book.renameElement(elementId, title)) {
+        emit titleChanged(elementId);
     }
 }
 
