@@ -19,6 +19,7 @@
 #include <QIcon>
 #include <QImage>
 #include <QKeyEvent>
+#include <QObject>
 #include <QPixmap>
 #include <QTreeWidget>
 
@@ -302,6 +303,34 @@ TEST_CASE("Quick insert: without triggers or items the characters do not open th
     f.cards.clear();
     f.type(QStringLiteral(" @"));
     CHECK_FALSE(f.quick->isOpen());
+}
+
+TEST_CASE("Quick insert: the text loses the focus or is closed with the list open",
+          "[editor][quickinsert]") {
+    Fixture f({QStringLiteral("zapytał ")});
+    f.editor->show();
+    f.editor->activateWindow();
+    f.editor->setFocus();
+    REQUIRE(waitUntil([&f]() { return f.editor->hasFocus(); }));
+    f.editor->setCursorPosition({.paragraph = 0, .offset = 8});
+
+    // Another place of the window takes the focus: the list closes, the text stays
+    f.type(QStringLiteral("@"));
+    REQUIRE(f.quick->isOpen());
+    f.editor->clearFocus();
+    CHECK_FALSE(f.quick->isOpen());
+    CHECK(f.editor->plainText() == QStringLiteral("zapytał @"));
+
+    // Closed with the focus and the list open: the editor loses the focus while it is
+    // destroyed, and the list hears it then (the sanitizers check what the list does with it)
+    f.editor->setFocus();
+    REQUIRE(waitUntil([&f]() { return f.editor->hasFocus(); }));
+    f.type(QStringLiteral(" @"));
+    REQUIRE(f.quick->isOpen());
+    bool gone = false;
+    QObject::connect(f.quick, &QObject::destroyed, [&gone]() { gone = true; });
+    f.editor.reset();
+    CHECK(gone);
 }
 
 TEST_CASE("Quick insert: a read-only text opens no list", "[editor][quickinsert]") {

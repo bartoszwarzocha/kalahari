@@ -331,7 +331,8 @@ void QuickInsertList::showChoice() {
 // =============================================================================
 
 QuickInsertController::QuickInsertController(BookEditor* editor, ItemsFor items, QObject* parent)
-    : QObject(parent != nullptr ? parent : editor), m_editor(editor), m_itemsFor(std::move(items)) {
+    : QObject(parent != nullptr ? parent : editor), m_editor(editor), m_watched(editor),
+      m_itemsFor(std::move(items)) {
     m_list = new QuickInsertList(editor);
     connect(m_list, &QuickInsertList::activated, this, [this]() { insertCurrent(); });
     editor->installEventFilter(this);
@@ -544,7 +545,7 @@ bool QuickInsertController::handleKey(int key) {
 }
 
 bool QuickInsertController::eventFilter(QObject* watched, QEvent* event) {
-    if (watched != m_editor) {
+    if (watched != m_watched) {
         return QObject::eventFilter(watched, event);
     }
     switch (event->type()) {

@@ -144,6 +144,9 @@ private:
     [[nodiscard]] bool takesKey(int key) const;
 
     QPointer<BookEditor> m_editor;
+    /// The editor as the object whose events it watches: compared without a cast, as the
+    /// editor still sends events while it is destroyed and no BookEditor any more
+    const QObject* m_watched = nullptr;
     ItemsFor m_itemsFor;
     QString m_triggers;
     QuickInsertList* m_list = nullptr;
