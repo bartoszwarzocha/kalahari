@@ -270,6 +270,7 @@ set(TEST_SOURCES
     gui/test_footnote_coordinator.cpp            # Notes: their frame, Insert > Footnote and Endnote
     gui/test_field_coordinator.cpp               # Insert > Date && Time..., Insert > Field... and their windows
     gui/test_own_fields.cpp                      # The own fields of the book: kept, inserted, in Properties
+    gui/test_own_field_windows.cpp               # The own fields in their windows: tab Own, series, delete
     gui/test_footnotes_panel.cpp                 # View > Panels > Footnotes: the notes of a text and of the book
     gui/test_figures_panel.cpp                   # View > Panels > Images and Tables: the figures of a text and of the book
     gui/test_list_sets.cpp                       # The sets of list formats, Format > List Sets
@@ -1038,7 +1039,10 @@ list(APPEND TEST_SOURCES
     mindmap/test_mind_map.cpp     # Mind maps: the tree and its changes, file, outlines, layouts
     mindmap/test_mind_map_editor.cpp  # Mind maps: Undo, the drawing, the keys, the module
     mindmap/test_mind_map_relations.cpp  # Mind maps of relations: cards, generations, offer
+    mindmap/test_mind_map_view_menus.cpp  # Mind maps: the menus, the line under, the keys, the mouse
+    mindmap/test_mind_map_book.cpp  # Mind maps of a book: cards, texts, scenes, threads, relations
     timeline/test_plan_chronology.cpp  # The chronology of the Book Plan: columns, flashbacks
+    timeline/test_plan_chronology_view.cpp  # The chronology on its own: cards, keys, commands, windows
     timeline/test_story_time.cpp  # The time of the story: dates and days read and written
     timeline/test_timeline.cpp    # Timelines: events, order, file, and the axis with its gaps
     timeline/test_timeline_editor.cpp  # Timelines: Undo, the axis, the list, the book, the module
