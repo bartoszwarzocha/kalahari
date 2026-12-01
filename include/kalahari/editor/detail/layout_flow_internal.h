@@ -30,15 +30,19 @@ inline constexpr qreal FLOW_WRAPPED = -3.0;
 /// Tolerance of page flow comparisons (its lengths are whole pixels)
 inline constexpr qreal FLOW_EPSILON = 0.01;
 
-/// Page flow flags of a block: kept on the page of the next block; a page break; starts on a
-/// new page
+/// Page flow flag of a block kept on the page of the next block
 inline constexpr std::uint16_t FLOW_KEEP_WITH_NEXT = 1;
+
+/// Page flow flag of a block that is a page break (it takes the rest of its page)
 inline constexpr std::uint16_t FLOW_PAGE_BREAK = 2;
+
+/// Page flow flag of a block that starts on a new page
 inline constexpr std::uint16_t FLOW_PAGE_BREAK_BEFORE = 4;
 
-/// Page flow flags of a block of a table, and of the first block of a row of a table (the
-/// row is placed as a whole)
+/// Page flow flag of a block of a table
 inline constexpr std::uint16_t FLOW_TABLE = 8;
+
+/// Page flow flag of the first block of a row of a table (the row is placed as a whole)
 inline constexpr std::uint16_t FLOW_ROW_START = 16;
 
 /// Page flow flag of the first block of a row of a table that may be split between pages

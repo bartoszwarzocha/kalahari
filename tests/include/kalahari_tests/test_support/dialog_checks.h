@@ -53,6 +53,8 @@ public:
     ~AppFontOfPixels();
     AppFontOfPixels(const AppFontOfPixels&) = delete;
     AppFontOfPixels& operator=(const AppFontOfPixels&) = delete;
+    AppFontOfPixels(AppFontOfPixels&&) = delete;
+    AppFontOfPixels& operator=(AppFontOfPixels&&) = delete;
 
 private:
     QFont m_font;
