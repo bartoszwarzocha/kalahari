@@ -230,6 +230,7 @@ set(TEST_SOURCES
     gui/test_paragraph_cards.cpp      # A paragraph linked with a card: the window, the signs, the commands
     gui/test_cover_list.cpp                      # The list, the plan, the card and the settings of the cover
     gui/test_cover_parts.cpp                     # The flaps, the jacket and the endpapers of the cover
+    gui/test_endpaper_spreads.cpp                # The spreads of the endpapers: painting, keys, colors
     gui/test_publishing_set.cpp                  # The set for a publisher, the second view of the list
     gui/test_publishing_template_editor.cpp      # A template changed beside a text for publishers
     gui/test_series_window.cpp                   # A series in the window: Navigator, New Volume, Properties
@@ -237,6 +238,7 @@ set(TEST_SOURCES
     gui/test_series_join.cpp                     # A series: a volume taken out, a book joined
     gui/test_publishing_add.cpp                  # Add Element of a text for publishers
     gui/test_publishing_card.cpp                 # The card For Publishers
+    gui/test_publishing_card_commands.cpp        # For Publishers: commands, menu, keys, preview
     gui/test_spread_card.cpp                     # The card of a spread and its Properties
     gui/test_publishing_text_box.cpp             # A text for publishers in the Properties panel
     gui/test_publishing_settings.cpp             # The names of the texts for publishers and their settings
@@ -1039,6 +1041,7 @@ list(APPEND TEST_SOURCES
     mindmap/test_mind_map.cpp     # Mind maps: the tree and its changes, file, outlines, layouts
     mindmap/test_mind_map_editor.cpp  # Mind maps: Undo, the drawing, the keys, the module
     mindmap/test_mind_map_relations.cpp  # Mind maps of relations: cards, generations, offer
+    mindmap/test_mind_map_card_dialogs.cpp  # Mind maps: a new relation map, its offer, a card node
     mindmap/test_mind_map_view_menus.cpp  # Mind maps: the menus, the line under, the keys, the mouse
     mindmap/test_mind_map_book.cpp  # Mind maps of a book: cards, texts, scenes, threads, relations
     timeline/test_plan_chronology.cpp  # The chronology of the Book Plan: columns, flashbacks
