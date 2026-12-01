@@ -45,6 +45,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::gui {
 
@@ -112,6 +113,14 @@ QLabel* hintOf(QWidget* parent) {
 bool isMenuKey(const QKeyEvent& event) {
     return event.key() == Qt::Key_Menu ||
            (event.key() == Qt::Key_F10 && event.modifiers() == Qt::ShiftModifier);
+}
+
+/// Whether @p version (a text for publishers or a material of the cover) is rejected
+bool isRejected(const core::ProjectElement& version) {
+    if (core::ProjectManager::isPublishingText(version)) {
+        return version.publishing.state == QLatin1String(PublishingTexts::REJECTED);
+    }
+    return version.cover.state == QLatin1String(core::CoverMaterial::REJECTED);
 }
 
 }  // namespace
@@ -597,45 +606,54 @@ void PublishingCardPanel::movePart(const QString& part, int step) {
 }
 
 bool PublishingCardPanel::tileKey(const QString& part, const QKeyEvent& event) {
-    const qsizetype index = m_order.indexOf(part);
-    const bool alt = event.modifiers() == Qt::AltModifier;
-    const bool none = event.modifiers() == Qt::NoModifier || event.modifiers() == Qt::KeypadModifier;
-    switch (event.key()) {
-    case Qt::Key_Left:
-    case Qt::Key_Right: {
-        const int step = event.key() == Qt::Key_Left ? -1 : 1;
-        if (alt) {
-            movePart(part, step);
-            return true;
-        }
-        if (none) {
-            const qsizetype next = std::clamp<qsizetype>(index + step, 0, m_order.size() - 1);
-            choosePart(m_order.value(next), true);
-            return true;
-        }
+    const bool none =
+        event.modifiers() == Qt::NoModifier || event.modifiers() == Qt::KeypadModifier;
+    const int key = event.key();
+    if (key == Qt::Key_Left || key == Qt::Key_Right) {
+        return tileArrow(part, key == Qt::Key_Left ? -1 : 1,
+                         event.modifiers() == Qt::AltModifier, none);
+    }
+    if (!none) {
         return false;
     }
-    case Qt::Key_Home:
-    case Qt::Key_End:
-        if (none && !m_order.isEmpty()) {
-            choosePart(event.key() == Qt::Key_Home ? m_order.first() : m_order.last(), true);
-            return true;
-        }
+    if (key == Qt::Key_Home || key == Qt::Key_End) {
+        return chooseEdgePart(key == Qt::Key_Home);
+    }
+    return tileAction(part, key);
+}
+
+bool PublishingCardPanel::tileArrow(const QString& part, int step, bool alt, bool none) {
+    if (alt) {
+        movePart(part, step);
+        return true;
+    }
+    if (!none) {
         return false;
+    }
+    const qsizetype next =
+        std::clamp<qsizetype>(m_order.indexOf(part) + step, 0, m_order.size() - 1);
+    choosePart(m_order.value(next), true);
+    return true;
+}
+
+bool PublishingCardPanel::chooseEdgePart(bool first) {
+    if (m_order.isEmpty()) {
+        return false;
+    }
+    choosePart(first ? m_order.first() : m_order.last(), true);
+    return true;
+}
+
+bool PublishingCardPanel::tileAction(const QString& part, int key) {
+    switch (key) {
     case Qt::Key_Space:
-        if (none) {
-            togglePart(part);
-            return true;
-        }
-        return false;
+        togglePart(part);
+        return true;
     case Qt::Key_Return:
     case Qt::Key_Enter:
-        if (none) {
-            choosePart(part, false);
-            m_versions->setFocus(Qt::OtherFocusReason);
-            return true;
-        }
-        return false;
+        choosePart(part, false);
+        m_versions->setFocus(Qt::OtherFocusReason);
+        return true;
     default:
         return false;
     }
@@ -649,42 +667,11 @@ void PublishingCardPanel::fillVersions() {
     m_loading = true;
     m_versions->clear();
     const core::BookProject* project = m_book.project();
-    QString inSet;
-    for (const core::PublishingSetPart& each : m_book.publishingSetParts()) {
-        if (each.part == m_part) {
-            inSet = each.elementId;
-        }
-    }
-    QString shown = m_versionId;
+    const QString inSet = versionInSet();
     if (project != nullptr) {
         for (const core::ProjectElement* version :
              PublishingTexts::versionsOf(*project, m_part, m_book.book())) {
-            auto* item = new QListWidgetItem(version->title, m_versions);
-            item->setData(ID_ROLE, version->id);
-            const bool rejected =
-                core::ProjectManager::isPublishingText(*version)
-                    ? version->publishing.state == QLatin1String(PublishingTexts::REJECTED)
-                    : version->cover.state == QLatin1String(core::CoverMaterial::REJECTED);
-            if (version->id == inSet) {
-                //: A version in the set on the card For Publishers: %1 its title. In Polish:
-                //: %1 ★
-                item->setText(tr("%1 ★").arg(version->title));
-                //: For screen readers. In Polish: w zestawie
-                item->setData(Qt::AccessibleDescriptionRole, tr("in the set"));
-            }
-            if (rejected) {
-                QFont struck = item->font();
-                struck.setStrikeOut(true);
-                item->setFont(struck);
-                //: For screen readers. In Polish: odrzucona
-                item->setData(Qt::AccessibleDescriptionRole, tr("rejected"));
-            }
-            if (writtenHere() && !m_book.isReadOnly()) {
-                item->setFlags(item->flags() | Qt::ItemIsEditable);
-            }
-            if (shown.isEmpty() && version->id == inSet) {
-                shown = version->id;
-            }
+            addVersionItem(*version, inSet);
         }
     }
     // The note about the author: the one of the back part, which the set has
@@ -694,18 +681,52 @@ void PublishingCardPanel::fillVersions() {
             item->setData(ID_ROLE, element->id);
         }
     }
-    int row = -1;
-    for (int i = 0; i < m_versions->count(); ++i) {
-        if (m_versions->item(i)->data(ID_ROLE).toString() == shown) {
-            row = i;
-        }
-    }
-    if (row < 0 && m_versions->count() > 0) {
-        row = 0;
-    }
+    const int row = rowOfVersion(m_versionId.isEmpty() ? inSet : m_versionId);
     m_versions->setCurrentRow(row);
     m_loading = false;
     openVersion(row >= 0 ? m_versions->item(row)->data(ID_ROLE).toString() : QString());
+}
+
+QString PublishingCardPanel::versionInSet() const {
+    QString inSet;
+    for (const core::PublishingSetPart& each : m_book.publishingSetParts()) {
+        if (each.part == m_part) {
+            inSet = each.elementId;
+        }
+    }
+    return inSet;
+}
+
+void PublishingCardPanel::addVersionItem(const core::ProjectElement& version,
+                                         const QString& inSet) {
+    auto* item = new QListWidgetItem(version.title, m_versions);
+    item->setData(ID_ROLE, version.id);
+    if (version.id == inSet) {
+        //: A version in the set on the card For Publishers: %1 its title. In Polish:
+        //: %1 ★
+        item->setText(tr("%1 ★").arg(version.title));
+        //: For screen readers. In Polish: w zestawie
+        item->setData(Qt::AccessibleDescriptionRole, tr("in the set"));
+    }
+    if (isRejected(version)) {
+        QFont struck = item->font();
+        struck.setStrikeOut(true);
+        item->setFont(struck);
+        //: For screen readers. In Polish: odrzucona
+        item->setData(Qt::AccessibleDescriptionRole, tr("rejected"));
+    }
+    if (writtenHere() && !m_book.isReadOnly()) {
+        item->setFlags(item->flags() | Qt::ItemIsEditable);
+    }
+}
+
+int PublishingCardPanel::rowOfVersion(const QString& elementId) const {
+    for (int i = 0; i < m_versions->count(); ++i) {
+        if (m_versions->item(i)->data(ID_ROLE).toString() == elementId) {
+            return i;
+        }
+    }
+    return m_versions->count() > 0 ? 0 : -1;
 }
 
 bool PublishingCardPanel::showVersion(const QString& elementId, bool keys) {
@@ -776,86 +797,106 @@ void PublishingCardPanel::openVersion(const QString& elementId) {
     const core::ProjectElement* element = m_book.findElement(elementId);
     if (element != nullptr && elementId == m_versionId &&
         property("elementId").toString() == elementId) {
-        // The same version: its data again (with the fields typed and not yet saved), the
-        // text as it is; another template has other fields
-        const QString shownTemplate = m_data.templateId;
-        const QString shownPattern = m_fieldsPattern;
-        const QMap<QString, QString> typed = m_data.fields;
-        m_data = element->publishing;
-        if (m_fieldsTimer->isActive()) {
-            m_data.fields = typed;
-        }
-        const std::optional<core::PublishingTemplate> templ = currentTemplate();
-        const QString pattern = templ ? templ->pattern.text(m_book.bookLanguage()) : QString();
-        if (writtenHere() && (shownTemplate != m_data.templateId || shownPattern != pattern)) {
-            buildFields();
-            if (!m_data.manual) {
-                compose();
-            }
-        }
-        if (writtenHere()) {
-            m_textBox->showText(elementId, getBookEditor());
-        }
-        updateManualNote();
-        updateCommands();
+        reopenVersion(*element);
         return;
     }
     saveNow();
-    m_versionId = element != nullptr ? elementId : QString();
-    m_data = element != nullptr ? element->publishing : core::PublishingData{};
-    const bool here = element != nullptr && core::ProjectManager::isPublishingText(*element);
-    // The tab is the editor of the version written here, for Save, spelling and the menus
-    setProperty("elementId", here ? elementId : QString());
-    if (here) {
-        m_loading = true;
-        // A text with changes not saved (Replace All in Book) has them in the editor, saved
-        setContent(m_book.loadChapterContent(elementId));
-        if (m_book.hasUnsavedText(elementId)) {
-            getBookEditor()->replaceWithKml(m_book.chapterText(elementId));
-        }
-        getBookEditor()->setReadOnly(m_book.isReadOnly());
-        setImagesFolder(m_book.imagesBaseFolder());
-        m_loading = false;
-        m_textStack->setCurrentIndex(EDITOR_PAGE);
-        buildFields();
-        m_textBox->showText(elementId, getBookEditor());
-        if (m_book.hasUnsavedText(elementId)) {
-            saveNow();
-        }
+    if (element == nullptr) {
+        m_versionId.clear();
+        m_data = core::PublishingData{};
+        setProperty("elementId", QString());
+        showNoVersion();
     } else {
-        m_textBox->showText(QString(), nullptr);
-        if (element != nullptr) {
-            m_textStack->setCurrentIndex(OUTSIDE_PAGE);
-            m_outsideText->setText(m_book.publishingTextOf(elementId).trimmed());
-            if (ofCover(m_part)) {
-                //: Over a tagline or a description on the card For Publishers. In Polish:
-                //: Pochodzi z Okładki – tam się go zmienia.
-                m_outsideSource->setText(tr("It comes from the Cover – it is changed there."));
-                //: In Polish: Pokaż w &Okładce
-                m_outsideButton->setText(tr("Show in the &Cover"));
-            } else {
-                //: Over the note about the author on the card For Publishers. In Polish:
-                //: Pochodzi z sekcji końcowej książki – tam się ją zmienia.
-                m_outsideSource->setText(
-                    tr("It comes from the back part of the book – it is changed there."));
-                //: In Polish: &Otwórz
-                m_outsideButton->setText(tr("&Open"));
-            }
+        m_versionId = elementId;
+        m_data = element->publishing;
+        const bool here = core::ProjectManager::isPublishingText(*element);
+        // The tab is the editor of the version written here, for Save, spelling and the menus
+        setProperty("elementId", here ? elementId : QString());
+        if (here) {
+            showWrittenVersion(elementId);
         } else {
-            m_textStack->setCurrentIndex(EMPTY_PAGE);
-            m_emptyText->setText(
-                writtenHere()
-                    //: A part of the set without versions on the card For Publishers. In
-                    //: Polish: Ta część nie ma jeszcze wersji. Insert albo „Nowa wersja”
-                    //: dodaje pierwszą.
-                    ? tr("This part has no version yet. Insert or New Version adds the first.")
-                    //: In Polish: Ta część nie ma jeszcze tekstu.
-                    : tr("This part has no text yet."));
+            showOutsideVersion(elementId);
         }
     }
     updateManualNote();
     updateCommands();
     emit versionShown(m_versionId);
+}
+
+void PublishingCardPanel::reopenVersion(const core::ProjectElement& element) {
+    // The same version: its data again (with the fields typed and not yet saved), the text as
+    // it is; another template has other fields
+    const QString shownTemplate = m_data.templateId;
+    const QString shownPattern = m_fieldsPattern;
+    const QMap<QString, QString> typed = m_data.fields;
+    m_data = element.publishing;
+    if (m_fieldsTimer->isActive()) {
+        m_data.fields = typed;
+    }
+    const std::optional<core::PublishingTemplate> templ = currentTemplate();
+    const QString pattern = templ ? templ->pattern.text(m_book.bookLanguage()) : QString();
+    if (writtenHere() && (shownTemplate != m_data.templateId || shownPattern != pattern)) {
+        buildFields();
+        if (!m_data.manual) {
+            compose();
+        }
+    }
+    if (writtenHere()) {
+        m_textBox->showText(element.id, getBookEditor());
+    }
+    updateManualNote();
+    updateCommands();
+}
+
+void PublishingCardPanel::showWrittenVersion(const QString& elementId) {
+    m_loading = true;
+    // A text with changes not saved (Replace All in Book) has them in the editor, saved
+    setContent(m_book.loadChapterContent(elementId));
+    if (m_book.hasUnsavedText(elementId)) {
+        getBookEditor()->replaceWithKml(m_book.chapterText(elementId));
+    }
+    getBookEditor()->setReadOnly(m_book.isReadOnly());
+    setImagesFolder(m_book.imagesBaseFolder());
+    m_loading = false;
+    m_textStack->setCurrentIndex(EDITOR_PAGE);
+    buildFields();
+    m_textBox->showText(elementId, getBookEditor());
+    if (m_book.hasUnsavedText(elementId)) {
+        saveNow();
+    }
+}
+
+void PublishingCardPanel::showOutsideVersion(const QString& elementId) {
+    m_textBox->showText(QString(), nullptr);
+    m_textStack->setCurrentIndex(OUTSIDE_PAGE);
+    m_outsideText->setText(m_book.publishingTextOf(elementId).trimmed());
+    if (ofCover(m_part)) {
+        //: Over a tagline or a description on the card For Publishers. In Polish:
+        //: Pochodzi z Okładki – tam się go zmienia.
+        m_outsideSource->setText(tr("It comes from the Cover – it is changed there."));
+        //: In Polish: Pokaż w &Okładce
+        m_outsideButton->setText(tr("Show in the &Cover"));
+    } else {
+        //: Over the note about the author on the card For Publishers. In Polish:
+        //: Pochodzi z sekcji końcowej książki – tam się ją zmienia.
+        m_outsideSource->setText(
+            tr("It comes from the back part of the book – it is changed there."));
+        //: In Polish: &Otwórz
+        m_outsideButton->setText(tr("&Open"));
+    }
+}
+
+void PublishingCardPanel::showNoVersion() {
+    m_textBox->showText(QString(), nullptr);
+    m_textStack->setCurrentIndex(EMPTY_PAGE);
+    m_emptyText->setText(
+        writtenHere()
+            //: A part of the set without versions on the card For Publishers. In
+            //: Polish: Ta część nie ma jeszcze wersji. Insert albo „Nowa wersja”
+            //: dodaje pierwszą.
+            ? tr("This part has no version yet. Insert or New Version adds the first.")
+            //: In Polish: Ta część nie ma jeszcze tekstu.
+            : tr("This part has no text yet."));
 }
 
 bool PublishingCardPanel::versionKey(const QKeyEvent& event) {

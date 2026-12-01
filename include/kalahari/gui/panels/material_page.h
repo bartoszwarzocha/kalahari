@@ -309,6 +309,13 @@ private:
     /// for a material of @p part at @p place: the places of a part turned off greyed out, but
     /// the one it has
     void fillPlaces(const QString& part, const QString& place);
+    /// @brief The places of the cover (or of the jacket: @p jacket) under the name of their part
+    ///        in the box of the place, for a material of @p part at @p place (fillPlaces())
+    void addPlaceGroup(bool jacket, const QString& part, const QString& place,
+                       const core::CoverParts& parts);
+    /// @brief Place @p each in the box of the place: greyed out on a part turned off (@p on
+    ///        false) but for the material's own @p place, said so unless its part is (@p off)
+    void addPlaceItem(const QString& each, const QString& place, bool on, bool off);
 
     /// @brief Put the text of the note About the Author of the back part of the book into the
     /// text of a note about the author of the cover

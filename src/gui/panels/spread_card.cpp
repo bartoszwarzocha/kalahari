@@ -19,6 +19,7 @@
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/spread_look.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/book_export_coordinator.h"
 #include "kalahari/gui/book_page_numbers.h"
@@ -63,6 +64,8 @@
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 
@@ -228,6 +231,56 @@ core::KindRef pictureKind(const core::ProjectManager& book) {
 bool isLookKey(const std::string& key) {
     return key.starts_with("editor.") || key.starts_with("themes.") ||
            key.starts_with("appearance.");
+}
+
+/// The counted place of @p runs that page @p index (from 0) is on; nullptr: an empty page
+const BookPageRun* runAt(const std::vector<BookPageRun>& runs, int index) {
+    const auto found = std::ranges::find_if(runs, [index](const BookPageRun& run) {
+        return run.index <= index && index < run.index + run.pages;
+    });
+    return found != runs.cend() ? &*found : nullptr;
+}
+
+/// The pages of the book @p runs are on: up to the end of the last one
+int pagesOfRuns(const std::vector<BookPageRun>& runs) {
+    int total = 0;
+    for (const BookPageRun& run : runs) {
+        total = std::max(total, run.index + run.pages);
+    }
+    return total;
+}
+
+/// The first and the last page (from 0) of the strip beside a spread at @p first of @p total
+/// pages: from a left page (an odd index), or from page 1, to a right page (an even index)
+std::pair<int, int> stripRange(int first, int total) {
+    int from = std::max(0, first - STRIP_AROUND);
+    if (from % 2 == 0 && from > 0) {
+        --from;
+    }
+    int to = std::min(total - 1, first + 1 + STRIP_AROUND);
+    if (to % 2 == 1 && to + 1 < total) {
+        ++to;
+    }
+    return {from, to};
+}
+
+/// The small pages @p from to @p to (from 0) of the strip beside spread @p elementId: each
+/// counted place of @p runs, the pages between them empty
+std::vector<SpreadStrip::Page> stripPagesOf(const std::vector<BookPageRun>& runs, int from,
+                                            int to, const QString& elementId) {
+    std::vector<SpreadStrip::Page> pages;
+    for (int index = from; index <= to; ++index) {
+        SpreadStrip::Page page;
+        page.number = index + 1;
+        if (const BookPageRun* run = runAt(runs, index)) {
+            page.title = run->title;
+            page.spread = run->spread;
+            page.own = run->elementId == elementId;
+            page.right = run->spread && index == run->index + 1;
+        }
+        pages.push_back(page);
+    }
+    return pages;
 }
 
 }  // namespace
@@ -526,6 +579,33 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     // The pages, each with its half of the picture; the text in the size it has on paper
+    editor::SpreadPaint paint = spreadPaint(dpi);
+    for (const bool right : {false, true}) {
+        painter.save();
+        painter.translate(pages.left() + (right ? pages.width() / 2 : 0.0), pages.top());
+        paint.number = pageNumberOf(right);
+        editor::paintSpreadPage(&painter, m_look, m_page, m_picture, right, paint);
+        painter.restore();
+    }
+    QColor edge = m_colors.text;
+    edge.setAlpha(EDGE_ALPHA);
+    painter.setPen(QPen(edge, 1.0));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(pages.adjusted(-HALF_PIXEL, -HALF_PIXEL, HALF_PIXEL, HALF_PIXEL));
+    if (m_picture.isNull()) {
+        paintNoPicture(painter, pages);
+    }
+    paintPageNames(painter, pages);
+
+    // The keys are here
+    if (hasFocus()) {
+        const QPen focus(palette().color(QPalette::Highlight), FOCUS_LINE, Qt::DashLine);
+        painter.setPen(focus);
+        painter.drawRect(pages.adjusted(-FOCUS_ROOM, -FOCUS_ROOM, FOCUS_ROOM, FOCUS_ROOM));
+    }
+}
+
+editor::SpreadPaint SpreadPagesView::spreadPaint(double dpi) const {
     editor::SpreadPaint paint;
     paint.dpi = dpi;
     paint.paper = m_colors.paper;
@@ -538,42 +618,37 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
     paint.fold = m_fold ? m_colors.fold : QColor();
     paint.guide = m_guides ? m_colors.guide : QColor();
     paint.line = !m_fold;
-    for (const bool right : {false, true}) {
-        painter.save();
-        painter.translate(pages.left() + (right ? pages.width() / 2 : 0.0), pages.top());
-        paint.number = m_look.pageNumbers && m_firstPage > 0 ? m_firstPage + (right ? 1 : 0)
-                                                             : 0;
-        editor::paintSpreadPage(&painter, m_look, m_page, m_picture, right, paint);
-        painter.restore();
-    }
-    QColor edge = m_colors.text;
-    edge.setAlpha(EDGE_ALPHA);
-    painter.setPen(QPen(edge, 1.0));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRect(pages.adjusted(-HALF_PIXEL, -HALF_PIXEL, HALF_PIXEL, HALF_PIXEL));
+    return paint;
+}
 
-    // Without a picture: what to do
-    if (m_picture.isNull()) {
-        QColor hint = m_colors.text;
-        hint.setAlpha(HINT_ALPHA);
-        painter.setPen(hint);
-        QFont big = this->font();
-        big.setPointSizeF(big.pointSizeF() * BIG_TEXT);
-        const QFontMetricsF metrics(big);
-        const QRectF top(pages.left(), pages.center().y() - metrics.height(), pages.width(),
-                         metrics.height());
-        painter.setFont(big);
-        //: Drawn over the empty pages of a spread on its card. In Polish: Rozkładówka bez
-        //: obrazu
-        painter.drawText(top, Qt::AlignCenter, tr("Spread without a picture"));
-        painter.setFont(this->font());
-        //: Under it. In Polish: Wybierz obraz na liście „Obraz:” albo „Obraz z dysku...”
-        painter.drawText(top.translated(0.0, metrics.height() * LINE_STEP), Qt::AlignCenter,
-                         tr("Choose a picture in the list \"Picture:\" or \"Picture from "
-                            "disk...\""));
+int SpreadPagesView::pageNumberOf(bool right) const {
+    if (!m_look.pageNumbers || m_firstPage <= 0) {
+        return 0;
     }
+    return right ? m_firstPage + 1 : m_firstPage;
+}
 
-    // The names of the pages under them
+void SpreadPagesView::paintNoPicture(QPainter& painter, const QRectF& pages) const {
+    QColor hint = m_colors.text;
+    hint.setAlpha(HINT_ALPHA);
+    painter.setPen(hint);
+    QFont big = this->font();
+    big.setPointSizeF(big.pointSizeF() * BIG_TEXT);
+    const QFontMetricsF metrics(big);
+    const QRectF top(pages.left(), pages.center().y() - metrics.height(), pages.width(),
+                     metrics.height());
+    painter.setFont(big);
+    //: Drawn over the empty pages of a spread on its card. In Polish: Rozkładówka bez
+    //: obrazu
+    painter.drawText(top, Qt::AlignCenter, tr("Spread without a picture"));
+    painter.setFont(this->font());
+    //: Under it. In Polish: Wybierz obraz na liście „Obraz:” albo „Obraz z dysku...”
+    painter.drawText(top.translated(0.0, metrics.height() * LINE_STEP), Qt::AlignCenter,
+                     tr("Choose a picture in the list \"Picture:\" or \"Picture from "
+                        "disk...\""));
+}
+
+void SpreadPagesView::paintPageNames(QPainter& painter, const QRectF& pages) const {
     painter.setFont(this->font());
     painter.setPen(m_colors.text);
     const QRectF labels(pages.left(), pages.bottom() + VIEW_MARGIN, pages.width() / 2,
@@ -590,13 +665,6 @@ void SpreadPagesView::paintEvent(QPaintEvent* /*event*/) {
         //: In Polish: prawa strona
         painter.drawText(labels.translated(pages.width() / 2, 0.0), Qt::AlignCenter,
                          tr("right page"));
-    }
-
-    // The keys are here
-    if (hasFocus()) {
-        const QPen focus(palette().color(QPalette::Highlight), FOCUS_LINE, Qt::DashLine);
-        painter.setPen(focus);
-        painter.drawRect(pages.adjusted(-FOCUS_ROOM, -FOCUS_ROOM, FOCUS_ROOM, FOCUS_ROOM));
     }
 }
 
@@ -680,68 +748,70 @@ QSize SpreadStrip::minimumSizeHint() const {
 void SpreadStrip::paintEvent(QPaintEvent* /*event*/) {
     QPainter painter(this);
     const QSize mini = miniSize();
-    const QFontMetrics metrics = fontMetrics();
-    QFont bold = font();
-    bold.setBold(true);
-    QColor faint = m_text;
-    faint.setAlpha(MINI_FAINT_ALPHA);
-    QColor otherSpread = m_text;
-    otherSpread.setAlpha(MINI_SPREAD_ALPHA);
-    const QColor names = palette().color(QPalette::PlaceholderText);
-
-    const auto drawPage = [&](const Page& page, const QRect& box) {
-        painter.fillRect(box, m_paper);
-        if (page.own && !m_picture.isNull()) {
-            const int half = m_picture.width() / 2;
-            painter.drawImage(QRectF(box), m_picture,
-                              QRectF(page.right ? half : 0, 0, half, m_picture.height()));
-        } else if (page.spread) {
-            painter.fillRect(box.adjusted(3, 3, -3, -3), otherSpread);
-        } else if (!page.title.isEmpty()) {
-            // A page of text: its lines
-            painter.setPen(faint);
-            const double step = box.height() / (MINI_TEXT_LINES + 2.0);
-            for (int line = 1; line <= MINI_TEXT_LINES; ++line) {
-                const int y = box.top() + static_cast<int>(step * line);
-                painter.drawLine(box.left() + MINI_TEXT_INDENT, y, box.right() - MINI_TEXT_INDENT,
-                                 y);
-            }
-        }
-        painter.setPen(QPen(page.own && m_mark.isValid() ? m_mark : faint,
-                            page.own ? MINI_MARK_WIDTH : 1));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRect(box.adjusted(0, 0, -1, -1));
-        // Its number and what is on it
-        const QRect number(box.left() - (PAIR_GAP / 2), box.bottom() + MINI_MARK_WIDTH,
-                           box.width() + PAIR_GAP, metrics.height());
-        painter.setFont(bold);
-        painter.setPen(palette().color(QPalette::WindowText));
-        painter.drawText(number, Qt::AlignHCenter | Qt::AlignTop, QString::number(page.number));
-        painter.setFont(font());
-        painter.setPen(names);
-        //: An empty page among the small pages beside a spread. In Polish: pusta
-        const QString title = page.title.isEmpty() ? tr("empty") : page.title;
-        painter.drawText(number.translated(0, metrics.height()), Qt::AlignHCenter | Qt::AlignTop,
-                         metrics.elidedText(title, Qt::ElideRight, number.width()));
-    };
-
     int x = MINI_MARK_WIDTH;
     size_t i = 0;
     while (i < m_pages.size()) {
         const Page& first = m_pages[i];
+        ++i;
         if (first.number % 2 == 1) {
             // A right page alone: page 1, or the first one shown
-            drawPage(first, QRect(QPoint(x + mini.width(), MINI_MARK_WIDTH), mini));
-            ++i;
+            paintMiniPage(painter, first, QRect(QPoint(x + mini.width(), MINI_MARK_WIDTH), mini));
         } else {
-            drawPage(first, QRect(QPoint(x, MINI_MARK_WIDTH), mini));
-            ++i;
+            paintMiniPage(painter, first, QRect(QPoint(x, MINI_MARK_WIDTH), mini));
             if (i < m_pages.size() && m_pages[i].number == first.number + 1) {
-                drawPage(m_pages[i], QRect(QPoint(x + mini.width(), MINI_MARK_WIDTH), mini));
+                paintMiniPage(painter, m_pages[i],
+                              QRect(QPoint(x + mini.width(), MINI_MARK_WIDTH), mini));
                 ++i;
             }
         }
         x += (2 * mini.width()) + PAIR_GAP;
+    }
+}
+
+void SpreadStrip::paintMiniPage(QPainter& painter, const Page& page, const QRect& box) const {
+    QColor faint = m_text;
+    faint.setAlpha(MINI_FAINT_ALPHA);
+    painter.fillRect(box, m_paper);
+    paintMiniContent(painter, page, box, faint);
+    painter.setPen(QPen(page.own && m_mark.isValid() ? m_mark : faint,
+                        page.own ? MINI_MARK_WIDTH : 1));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(box.adjusted(0, 0, -1, -1));
+    // Its number and what is on it
+    const QFontMetrics metrics = fontMetrics();
+    const QRect number(box.left() - (PAIR_GAP / 2), box.bottom() + MINI_MARK_WIDTH,
+                       box.width() + PAIR_GAP, metrics.height());
+    QFont bold = font();
+    bold.setBold(true);
+    painter.setFont(bold);
+    painter.setPen(palette().color(QPalette::WindowText));
+    painter.drawText(number, Qt::AlignHCenter | Qt::AlignTop, QString::number(page.number));
+    painter.setFont(font());
+    painter.setPen(palette().color(QPalette::PlaceholderText));
+    //: An empty page among the small pages beside a spread. In Polish: pusta
+    const QString title = page.title.isEmpty() ? tr("empty") : page.title;
+    painter.drawText(number.translated(0, metrics.height()), Qt::AlignHCenter | Qt::AlignTop,
+                     metrics.elidedText(title, Qt::ElideRight, number.width()));
+}
+
+void SpreadStrip::paintMiniContent(QPainter& painter, const Page& page, const QRect& box,
+                                   const QColor& faint) const {
+    if (page.own && !m_picture.isNull()) {
+        const int half = m_picture.width() / 2;
+        painter.drawImage(QRectF(box), m_picture,
+                          QRectF(page.right ? half : 0, 0, half, m_picture.height()));
+    } else if (page.spread) {
+        QColor otherSpread = m_text;
+        otherSpread.setAlpha(MINI_SPREAD_ALPHA);
+        painter.fillRect(box.adjusted(3, 3, -3, -3), otherSpread);
+    } else if (!page.title.isEmpty()) {
+        // A page of text: its lines
+        painter.setPen(faint);
+        const double step = static_cast<double>(box.height()) / (MINI_TEXT_LINES + 2);
+        for (int line = 1; line <= MINI_TEXT_LINES; ++line) {
+            const int y = box.top() + static_cast<int>(step * line);
+            painter.drawLine(box.left() + MINI_TEXT_INDENT, y, box.right() - MINI_TEXT_INDENT, y);
+        }
     }
 }
 
@@ -1551,13 +1621,7 @@ void SpreadCard::showPlace() {
         return run.elementId == m_elementId;
     });
     if (own == runs.cend()) {
-        //: The bar of the card of a spread before its pages are counted; %1: its title. In
-        //: Polish: %1 · rozkładówka
-        m_head->setText(tr("%1 · spread").arg(title));
-        m_view->setFirstPage(0);
-        //: In Polish: Strony książki są liczone...
-        m_place->setText(tr("The pages of the book are being counted..."));
-        m_strip->setPages({});
+        showUncounted(title);
         return;
     }
     const int first = own->index;  // from 0: its number is first + 1
@@ -1565,49 +1629,32 @@ void SpreadCard::showPlace() {
     //: rozkładówka · strony %2–%3
     m_head->setText(tr("%1 · spread · pages %2–%3").arg(title).arg(first + 1).arg(first + 2));
     m_view->setFirstPage(first + 1);
-
     // The pages around it: each counted place, the pages between them empty
-    int total = 0;
-    for (const BookPageRun& run : runs) {
-        total = std::max(total, run.index + run.pages);
-    }
-    const auto runAt = [&runs](int index) -> const BookPageRun* {
-        const auto found = std::ranges::find_if(runs, [index](const BookPageRun& run) {
-            return run.index <= index && index < run.index + run.pages;
-        });
-        return found != runs.cend() ? &*found : nullptr;
-    };
-    // From a left page (an odd index), or from page 1, to a right page (an even index)
-    int from = std::max(0, first - STRIP_AROUND);
-    if (from % 2 == 0 && from > 0) {
-        --from;
-    }
-    int to = std::min(total - 1, first + 1 + STRIP_AROUND);
-    if (to % 2 == 1 && to + 1 < total) {
-        ++to;
-    }
-    std::vector<SpreadStrip::Page> pages;
-    for (int index = from; index <= to; ++index) {
-        SpreadStrip::Page page;
-        page.number = index + 1;
-        if (const BookPageRun* run = runAt(index)) {
-            page.title = run->title;
-            page.spread = run->spread;
-            page.own = run->elementId == m_elementId;
-            page.right = run->spread && index == run->index + 1;
-        }
-        pages.push_back(page);
-    }
-    m_strip->setPages(pages);
+    const int total = pagesOfRuns(runs);
+    const auto [from, to] = stripRange(first, total);
+    m_strip->setPages(stripPagesOf(runs, from, to, m_elementId));
+    m_place->setText(placeText(runs, first, total));
+}
 
+void SpreadCard::showUncounted(const QString& title) {
+    //: The bar of the card of a spread before its pages are counted; %1: its title. In
+    //: Polish: %1 · rozkładówka
+    m_head->setText(tr("%1 · spread").arg(title));
+    m_view->setFirstPage(0);
+    //: In Polish: Strony książki są liczone...
+    m_place->setText(tr("The pages of the book are being counted..."));
+    m_strip->setPages({});
+}
+
+QString SpreadCard::placeText(const std::vector<BookPageRun>& runs, int first, int total) {
     // The empty pages beside it
     QStringList blanks;
-    if (first > 0 && runAt(first - 1) == nullptr) {
+    if (first > 0 && runAt(runs, first - 1) == nullptr) {
         //: Beside the pages of a spread; %1: the number of the empty page. In Polish: przed nią
         //: pusta strona %1
         blanks << tr("before it the empty page %1").arg(first);
     }
-    if (first + 2 < total && runAt(first + 2) == nullptr) {
+    if (first + 2 < total && runAt(runs, first + 2) == nullptr) {
         //: In Polish: po niej pusta strona %1
         blanks << tr("after it the empty page %1").arg(first + 3);
     }
@@ -1618,7 +1665,7 @@ void SpreadCard::showPlace() {
                   //: In Polish: bez pustych stron obok
                   ? tr("no empty pages beside it")
                   : blanks.join(QStringLiteral(", ")));
-    m_place->setText(place);
+    return place;
 }
 
 void SpreadCard::showQuality() {

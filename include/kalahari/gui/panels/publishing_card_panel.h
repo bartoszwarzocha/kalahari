@@ -196,14 +196,38 @@ private:
     void fillTiles();
     /// @brief The versions of the part chosen, the version shown chosen
     void fillVersions();
+    /// @brief The version of the part chosen that the set has; empty: none
+    [[nodiscard]] QString versionInSet() const;
+    /// @brief The item of @p version in the list of the versions: a star in the set, struck out
+    ///        when rejected, its name editable when it is written here
+    void addVersionItem(const core::ProjectElement& version, const QString& inSet);
+    /// @brief The row of version @p elementId in the list, else the first one; -1: none
+    [[nodiscard]] int rowOfVersion(const QString& elementId) const;
     /// @brief The look of the tile of the part chosen, and the rest without it
     void markTiles();
     /// @brief Choose part @p part, its tile with the keys when @p keys
     void choosePart(const QString& part, bool keys);
     /// @brief Show version @p elementId of the part chosen in the text (none: its page)
     void openVersion(const QString& elementId);
+    /// @brief The version shown again: its data (with the fields typed and not yet saved), its
+    ///        fields when it has another template, its text as it is
+    void reopenVersion(const core::ProjectElement& element);
+    /// @brief Version @p elementId written here in the editor of the tab
+    void showWrittenVersion(const QString& elementId);
+    /// @brief Version @p elementId written elsewhere (the cover, the back part) as its text,
+    ///        with where it is changed
+    void showOutsideVersion(const QString& elementId);
+    /// @brief The page of a part without versions
+    void showNoVersion();
     /// @brief The keys of the tile of @p part
     bool tileKey(const QString& part, const QKeyEvent& event);
+    /// @brief Left or right (@p step) on the tile of @p part: with Alt it moves, without a
+    ///        modifier (@p none) the next tile is chosen
+    bool tileArrow(const QString& part, int step, bool alt, bool none);
+    /// @brief Home or End: the first part (@p first) or the last one chosen
+    bool chooseEdgePart(bool first);
+    /// @brief Space (in the set or not) and Enter (to the versions) on the tile of @p part
+    bool tileAction(const QString& part, int key);
     /// @brief The keys of the versions
     bool versionKey(const QKeyEvent& event);
     /// @brief Put part @p part in the set or leave it out

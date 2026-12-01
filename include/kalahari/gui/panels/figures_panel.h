@@ -24,6 +24,7 @@
 class QAbstractButton;
 class QButtonGroup;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QListView;
 class QMenu;
@@ -226,6 +227,17 @@ private:
     void showMenu(const QPoint& globalPos);
     /// @brief The texts of the buttons of the scope
     void updateScopeText();
+
+    /// @brief The buttons of the kinds of figures shown in @p row (@p buttons: its layout)
+    void addKindButtons(QWidget* row, QLayout* buttons);
+    /// @brief The buttons of the scope, the text or the book, in @p row
+    void addScopeButtons(QWidget* row, QLayout* buttons);
+    /// @brief The list of the figures, as cards
+    QListView* newList();
+    /// @brief The note shown in place of an empty list
+    QLabel* newEmptyNote();
+    /// @brief The cards follow the theme and the settings of their pictures and lines
+    void followSettings();
 
     std::vector<FigureEntry> m_entries;
     std::vector<int> m_rowEntries;  ///< For each row the index of its entry; -1: a heading

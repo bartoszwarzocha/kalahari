@@ -262,12 +262,34 @@ private:
     void buildHeader(QWidget* header);
     /// @brief The bar of the commands over the switches (plot_board_panel_commands.cpp)
     void buildCommands(QWidget* bar);
+    /// @brief What the card chosen is, for the commands of the bar
+    struct ChosenCard {
+        bool chosen = false;       ///< A card is chosen
+        bool scene = false;        ///< It is a scene
+        bool planned = false;      ///< It is in the plan
+        bool textPlanned = false;  ///< Its text (or it, a text) is in the plan without a file
+    };
     /// @brief The commands follow the card chosen, what can be undone and the book
     void updateCommands();
+    /// @brief What the card chosen is now
+    [[nodiscard]] ChosenCard chosenCard() const;
+    /// @brief New Scene and Scene in the Plan for card @p chosen; @p editable: the book can be
+    ///        changed and a card is chosen
+    void updateSceneCommands(const ChosenCard& chosen, bool editable) const;
+    /// @brief Open for card @p chosen: a text in the plan gets its file, a scene in the plan is
+    ///        written
+    void updateOpenCommand(const ChosenCard& chosen);
+    /// @brief Delete for card @p chosen: from the plan, the scene or from the book
+    void updateDeleteCommand(const ChosenCard& chosen) const;
     /// @brief The line under the board says what the card chosen is
     void updateHint();
     /// @brief What the line under the board says of card @p cardId
     [[nodiscard]] QString hintOf(const QString& cardId) const;
+    /// @brief What the line under the board says of the card of text @p text
+    [[nodiscard]] static QString textHintOf(const PlotCard& text);
+    /// @brief What the line under the board says of the card of @p scene of @p text
+    [[nodiscard]] static QString sceneHintOf(const PlotCard& scene,
+                                             const std::optional<PlotCard>& text);
     /// @brief Ask for command @p which with the card chosen
     void runCommand(Command which);
     /// @brief The board and the outline in a stack, and the bar under them
