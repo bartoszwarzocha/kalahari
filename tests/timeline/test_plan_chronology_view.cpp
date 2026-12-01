@@ -314,7 +314,7 @@ struct ShownChronology {
         return event != nullptr ? std::optional(*event) : std::nullopt;
     }
     void choose(const QString& id) { REQUIRE(view.setCurrentCard(id)); }
-    void key(int pressed, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    void key(int pressed, Qt::KeyboardModifiers modifiers = Qt::NoModifier) const {
         press(view.grid(), pressed, modifiers);
     }
 };
@@ -429,7 +429,7 @@ TEST_CASE("Plan chronology grid: the cards painted and chosen with the keys and 
     CHECK(grid.verticalScrollBar()->value() > margin);
     grid.setCurrent(0);
     CHECK(grid.verticalScrollBar()->value() == margin);
-    grid.setCurrent(items.size());
+    grid.setCurrent(static_cast<int>(items.size()));
     CHECK(grid.current() == -1);
     CHECK(grid.rectOf(-1).isNull());
 
@@ -756,7 +756,7 @@ TEST_CASE("Plan chronology view: the events outside the text added, moved, edite
 TEST_CASE("Plan chronology view: the scale, the bands, the gaps and the window Periods",
           "[timeline][chronology][gui]") {
     ShownChronology shown;
-    PlanChronologyView& view = shown.view;
+    const PlanChronologyView& view = shown.view;
     Heard& heard = shown.heard;
     const auto viewOf = [&heard]() {
         timeline::Timeline read;

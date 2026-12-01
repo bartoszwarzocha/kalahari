@@ -8,8 +8,8 @@
 
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
-#include <kalahari/core/chapter_document.h>
 #include <kalahari/core/file_trash.h>
 #include <kalahari/core/project_manager.h>
 
@@ -38,12 +38,12 @@ class Novel {
 public:
     Novel() {
         REQUIRE(m_dir.isValid());
-        m_pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(m_pm.createProject(m_dir.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
                                    QStringLiteral("en"), false,
                                    QStringLiteral("kalahari.novel")));
-        storm = m_pm.addElement(chapter(), QStringLiteral("The Storm"), BookPlace::Main);
-        REQUIRE_FALSE(storm.isEmpty());
+        m_storm = m_pm.addElement(chapter(), QStringLiteral("The Storm"), BookPlace::Main);
+        REQUIRE_FALSE(m_storm.isEmpty());
     }
     ~Novel() {
         try {
@@ -102,11 +102,13 @@ public:
         return m_pm.project()->elementsIn(BookPlace::Main).size();
     }
 
-    QString storm;
+    /// The id of "The Storm", the chapter in the body
+    [[nodiscard]] const QString& storm() const { return m_storm; }
 
 private:
     QTemporaryDir m_dir;
     core::ProjectManager& m_pm = kalahari::test::book();
+    QString m_storm;
 };
 
 /// Something in the way of file or folder @p path until the object is gone, so the program
@@ -162,7 +164,7 @@ TEST_CASE("Book plan: a text in the plan is added only where a text of the book 
     CHECK(pm.findElement(oasis)->file.isEmpty());
     CHECK(pm.findElement(oasis)->status.isEmpty());
     CHECK(novel.savedInBody() == body + 1);
-    CHECK_FALSE(pm.isPlannedText(novel.storm));
+    CHECK_FALSE(pm.isPlannedText(novel.storm()));
     CHECK_FALSE(pm.isPlannedText(QStringLiteral("no-such-element")));
 
     // In a part, at the place asked for
@@ -251,13 +253,13 @@ TEST_CASE("Book plan: a text keeps its file when the Trash does not take it",
           "[project_manager][plan]") {
     const Novel novel;
     core::ProjectManager& pm = novel.pm();
-    const QString storm = novel.fileOf(novel.storm);
+    const QString storm = novel.fileOf(novel.storm());
     QStringList trashed;
     const auto keepsItsFile = [&pm, &novel, &storm]() {
         CHECK(QFile::exists(storm));
-        CHECK_FALSE(pm.isPlannedText(novel.storm));
-        CHECK(novel.fileOf(novel.storm) == storm);
-        CHECK(pm.findElement(novel.storm)->status == QStringLiteral("draft"));
+        CHECK_FALSE(pm.isPlannedText(novel.storm()));
+        CHECK(novel.fileOf(novel.storm()) == storm);
+        CHECK(pm.findElement(novel.storm())->status == QStringLiteral("draft"));
     };
 
     SECTION("a drive without a Trash: the file is not touched") {
@@ -266,7 +268,7 @@ TEST_CASE("Book plan: a text keeps its file when the Trash does not take it",
                                    trashed << path;
                                    return QFile::remove(path);
                                });
-        CHECK_FALSE(pm.returnToPlan(novel.storm));
+        CHECK_FALSE(pm.returnToPlan(novel.storm()));
         CHECK(trashed.isEmpty());
         keepsItsFile();
     }
@@ -277,14 +279,14 @@ TEST_CASE("Book plan: a text keeps its file when the Trash does not take it",
                                    trashed << path;
                                    return false;
                                });
-        CHECK_FALSE(pm.returnToPlan(novel.storm));
+        CHECK_FALSE(pm.returnToPlan(novel.storm()));
         CHECK(trashed == QStringList{storm});
         keepsItsFile();
         QStringList problems;
         const std::optional<core::BookProject> saved =
             core::BookProject::load(pm.getManifestPath(), problems);
         REQUIRE(saved.has_value());
-        const ProjectElement* element = saved->findElement(novel.storm);
+        const ProjectElement* element = saved->findElement(novel.storm());
         REQUIRE(element != nullptr);
         CHECK_FALSE(element->file.isEmpty());
     }
@@ -295,9 +297,9 @@ TEST_CASE("Book plan: a text keeps its file when the Trash does not take it",
                                    trashed << path;
                                    return QFile::remove(path);
                                });
-        CHECK(pm.returnToPlan(novel.storm));
+        CHECK(pm.returnToPlan(novel.storm()));
         CHECK(trashed == QStringList{storm});
-        CHECK(pm.isPlannedText(novel.storm));
+        CHECK(pm.isPlannedText(novel.storm()));
     }
 }
 
@@ -323,10 +325,10 @@ TEST_CASE("Book plan: a text stays as it was when its files cannot be written",
             CHECK(pm.isPlannedText(oasis));
             CHECK(novel.textFiles() == files);
 
-            const QString storm = novel.fileOf(novel.storm);
-            CHECK_FALSE(pm.returnToPlan(novel.storm, false));
+            const QString storm = novel.fileOf(novel.storm());
+            CHECK_FALSE(pm.returnToPlan(novel.storm(), false));
             CHECK(QFile::exists(storm));
-            CHECK(novel.fileOf(novel.storm) == storm);
+            CHECK(novel.fileOf(novel.storm()) == storm);
         }
         // Written again, the book has what it had
         CHECK_FALSE(pm.createTextFile(oasis).isEmpty());
@@ -365,7 +367,7 @@ TEST_CASE("ProjectManager puts back an element where it was, with its file",
         REQUIRE(removed->elements.size() == 1);
         ProjectElement copy = *removed;
         copy.id = QStringLiteral("other-part");
-        copy.elements.first().id = novel.storm;
+        copy.elements.first().id = novel.storm();
         CHECK_FALSE(pm.insertElement(copy, *place));
         CHECK(pm.findElement(copy.id) == nullptr);
         CHECK(pm.insertElement(*removed, *place));
@@ -378,7 +380,7 @@ TEST_CASE("ProjectManager puts back an element where it was, with its file",
         CHECK_FALSE(pm.insertElement(
             *removed, ElementPlace{.place = BookPlace::Main, .groupId = part, .index = 1}));
         CHECK_FALSE(pm.insertElement(
-            *removed, ElementPlace{.place = BookPlace::Main, .groupId = novel.storm, .index = 0}));
+            *removed, ElementPlace{.place = BookPlace::Main, .groupId = novel.storm(), .index = 0}));
         CHECK_FALSE(pm.insertElement(*removed,
                                      ElementPlace{.place = BookPlace::Main,
                                                   .groupId = QStringLiteral("no-such-part"),

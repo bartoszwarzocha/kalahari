@@ -16,8 +16,9 @@
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/spread.h"
 #include "kalahari/editor/spread_look.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/gui/book_page_numbers.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/panels/properties_panel.h"
@@ -570,7 +571,7 @@ TEST_CASE("Spread card: the view of its pages, its caption label and its picture
 TEST_CASE("Spread card: Picture from disk... adds the picture to the Workshop",
           "[gui][spread]") {
     SpreadOnCard shown;
-    SpreadCard* card = shown.card;
+    const SpreadCard* card = shown.card;
     const test::OwnFileDialogs ownDialogs;
     const QTemporaryDir files;
     REQUIRE(files.isValid());

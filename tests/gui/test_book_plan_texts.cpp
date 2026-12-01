@@ -341,13 +341,13 @@ qsizetype colorsOf(const QImage& image) {
 TEST_CASE("Book plan: the button of a row in the plan in the outline does what Enter does",
           "[gui][plotboard][plan]") {
     PlanBook book;
-    gui::PlotBoardPanel* panel = book.panel;
+    const gui::PlotBoardPanel* panel = book.panel;
     core::ProjectManager& pm = book.pm;
     const QString planned = book.addPlanned();
     // A scene in the plan of "The Storm", beside its scenes written
     REQUIRE(book.board->setCurrentCard(book.storm));
     panel->command(Command::PlanScene)->trigger();
-    if (gui::PlotCardEditor* editor = book.board->cardEditor()) {
+    if (const gui::PlotCardEditor* editor = book.board->cardEditor()) {
         press(editor->titleEdit(), Qt::Key_Escape);
     }
     const QString scene = PlotBoard::plannedId(book.storm, 0);
@@ -357,7 +357,7 @@ TEST_CASE("Book plan: the button of a row in the plan in the outline does what E
     book.window.window.show();
     book.window.tabs->setGeometry(0, 0, 1200, 800);
     QCoreApplication::processEvents();
-    QTableView* outline = panel->outline();
+    const QTableView* outline = panel->outline();
     const gui::PlotOutlineModel* model = panel->outlineModel();
     const auto stateOf = [model](const QString& id) {
         return model->index(model->rowOf(id), gui::PlotOutlineModel::STATUS_COLUMN);

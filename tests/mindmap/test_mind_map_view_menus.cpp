@@ -41,6 +41,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <ranges>
 
 namespace mindmap = kalahari::mindmap;
 using mindmap::LinkLine;
@@ -106,14 +107,14 @@ QStringList textsOf(const QMenu& menu) {
 
 /// The action of @p menu or of one of its submenus with text @p text; nullptr: none
 QAction* actionOf(const QMenu& menu, const QString& text) {
-    for (QAction* action : menu.actions()) {
-        if (action->text() == text) {
-            return action;
+    // The items of the menu, then of its submenus, each added once its item is passed
+    QList<QAction*> items = menu.actions();
+    for (qsizetype i = 0; i < items.size(); ++i) {
+        if (items.at(i)->text() == text) {
+            return items.at(i);
         }
-        if (const QMenu* inner = action->menu(); inner != nullptr) {
-            if (QAction* found = actionOf(*inner, text); found != nullptr) {
-                return found;
-            }
+        if (const QMenu* inner = items.at(i)->menu(); inner != nullptr) {
+            items.append(inner->actions());
         }
     }
     return nullptr;
@@ -244,13 +245,12 @@ struct ShownMap {
 
     /// The window over the map that picks a node or a kind
     [[nodiscard]] mindmap::MindMapPicker* picker() const {
-        mindmap::MindMapPicker* shown = nullptr;
-        for (mindmap::MindMapPicker* each : view.findChildren<mindmap::MindMapPicker*>()) {
-            if (each->isVisible()) {
-                shown = each;
-            }
-        }
-        return shown;
+        // The newest of those shown: the children come in the order they were made
+        const QList<mindmap::MindMapPicker*> pickers = view.findChildren<mindmap::MindMapPicker*>();
+        const auto newestFirst = pickers | std::views::reverse;
+        const auto shown = std::ranges::find_if(
+            newestFirst, [](const mindmap::MindMapPicker* each) { return each->isVisible(); });
+        return shown != newestFirst.end() ? *shown : nullptr;
     }
 
     /// Pick the item @p text of the window over the map

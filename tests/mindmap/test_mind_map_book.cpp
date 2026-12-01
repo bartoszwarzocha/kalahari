@@ -8,6 +8,7 @@
 ///        deleted on the map, and the cards dragged from the Navigator
 
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/card_data.h>
 #include <kalahari/core/card_relations.h>
@@ -59,6 +60,7 @@
 #include <algorithm>
 #include <functional>
 #include <optional>
+#include <ranges>
 
 namespace core = kalahari::core;
 namespace mindmap = kalahari::mindmap;
@@ -337,13 +339,12 @@ struct BookMap {
 
     /// The window over the map that picks
     [[nodiscard]] mindmap::MindMapPicker* picker() const {
-        mindmap::MindMapPicker* shown = nullptr;
-        for (mindmap::MindMapPicker* each : view.findChildren<mindmap::MindMapPicker*>()) {
-            if (each->isVisible()) {
-                shown = each;
-            }
-        }
-        return shown;
+        // The newest of those shown: the children come in the order they were made
+        const QList<mindmap::MindMapPicker*> pickers = view.findChildren<mindmap::MindMapPicker*>();
+        const auto newestFirst = pickers | std::views::reverse;
+        const auto shown = std::ranges::find_if(
+            newestFirst, [](const mindmap::MindMapPicker* each) { return each->isVisible(); });
+        return shown != newestFirst.end() ? *shown : nullptr;
     }
 
     /// The texts of the items of the window over the map

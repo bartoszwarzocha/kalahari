@@ -12,6 +12,7 @@
 #include "kalahari_tests/gui/publishing_test_utils.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/project_manager.h"
@@ -484,8 +485,8 @@ TEST_CASE("For Publishers: the preview of the set in place of the versions",
           "[gui][publishing][publishingcard]") {
     gui::registerAllIcons();
     const ShownCard shown;
-    PublishingCardPanel* card = shown.card;
-    gui::PublishingSetView* preview = card->preview();
+    const PublishingCardPanel* card = shown.card;
+    const gui::PublishingSetView* preview = card->preview();
     const QString pitch = QString::fromLatin1(PublishingTexts::PITCH);
 
     // The preview of the whole set in place of the versions and the text

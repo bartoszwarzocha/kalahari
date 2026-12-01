@@ -13,8 +13,8 @@
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/spread.h"
-#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/caption_coordinator.h"
@@ -34,6 +34,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 

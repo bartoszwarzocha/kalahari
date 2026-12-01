@@ -11,6 +11,7 @@
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -19,13 +20,13 @@
 #include "kalahari/mindmap/mind_map_content.h"
 #include "kalahari/mindmap/mind_map_document.h"
 #include "kalahari/mindmap/mind_map_editor.h"
-#include "kalahari/mindmap/mind_map_layout.h"
 #include "kalahari/mindmap/mind_map_look.h"
 #include "kalahari/mindmap/mind_map_module.h"
 #include "kalahari/mindmap/mind_map_node_dialog.h"
 #include "kalahari/mindmap/mind_map_relation_map.h"
 #include "kalahari/mindmap/mind_map_view.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
@@ -51,6 +52,7 @@
 #include <QToolButton>
 #include <QWidget>
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <optional>
@@ -88,13 +90,12 @@ QString addCard(ProjectManager& book, const char* kindId, const QString& title) 
 /// The child of @p parent of type @p Widget with the text @p text
 template <typename Widget>
 Widget* childWith(const QWidget& parent, const QString& text) {
-    for (Widget* child : parent.findChildren<Widget*>()) {
-        if (child->text() == text) {
-            return child;
-        }
-    }
-    FAIL("No such child: " << text.toStdString());
-    return nullptr;
+    const QList<Widget*> children = parent.findChildren<Widget*>();
+    const auto found = std::ranges::find_if(
+        children, [&text](const Widget* child) { return child->text() == text; });
+    INFO("The child " << text.toStdString());
+    REQUIRE(found != children.cend());
+    return *found;
 }
 
 /// Run @p command; @p answer answers each window of a new map of relations it opens and says
@@ -402,14 +403,13 @@ TEST_CASE("Mind map editor: the commands of its bar, the layouts, Undo and the w
     const QString compass = document.addChild(document.map().root());
     document.setText(compass, QStringLiteral("Kompas"));
     document.select(compass);
-    const auto command = [&editor](const QString& name) {
-        for (QToolButton* button : editor.findChildren<QToolButton*>()) {
-            if (button->accessibleName() == name) {
-                return button;
-            }
-        }
-        FAIL("No such command: " << name.toStdString());
-        return static_cast<QToolButton*>(nullptr);
+    const QList<QToolButton*> buttons = editor.findChildren<QToolButton*>();
+    const auto command = [&buttons](const QString& name) {
+        const auto found = std::ranges::find_if(
+            buttons, [&name](const QToolButton* button) { return button->accessibleName() == name; });
+        INFO("The command " << name.toStdString());
+        REQUIRE(found != buttons.cend());
+        return *found;
     };
 
     // Edit Name edits the node chosen
@@ -460,7 +460,7 @@ TEST_CASE("Mind map editor: the commands of its bar, the layouts, Undo and the w
     editor.openNodeWindow(compass);
     CHECK(document.map().node(compass)->text == QStringLiteral("Kompas ojca"));
     CHECK(editor.infoText() == QStringLiteral("The node “Kompas ojca” is changed."));
-    QPushButton* undo = childWith<QPushButton>(editor, QStringLiteral("Undo"));
+    auto* undo = childWith<QPushButton>(editor, QStringLiteral("Undo"));
     REQUIRE_FALSE(undo->isHidden());
     undo->click();
     CHECK(document.map().node(compass)->text == QStringLiteral("Kompas"));

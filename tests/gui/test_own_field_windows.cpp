@@ -9,6 +9,7 @@
 
 #include <kalahari/core/project_manager.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/gui/dialogs/field_dialogs.h>
 #include <kalahari/gui/field_coordinator.h>
@@ -37,7 +38,6 @@
 
 #include <functional>
 #include <optional>
-#include <utility>
 
 namespace core = kalahari::core;
 namespace editor = kalahari::editor;
@@ -152,7 +152,7 @@ TEST_CASE("Own fields: the tab Own of Insert > Field... makes, changes and delet
             auto* tabs = dialog.findChild<QTabWidget*>();
             REQUIRE(tabs != nullptr);
             CHECK(tabs->currentIndex() == dialog.ownTab());
-            QTreeWidget* list = dialog.ownList();
+            const QTreeWidget* list = dialog.ownList();
             REQUIRE(list->topLevelItemCount() == 2);
             CHECK(dialog.chosenOwnField() == narrator.id);
             CHECK(rowOf(dialog, 0) == QStringList{QStringLiteral("Narrator"),
@@ -282,8 +282,9 @@ TEST_CASE("Own fields: the tab Own of a text outside a book, of a book without t
     SECTION("a book open to read: its fields, not to change") {
         const OwnField weather = bookField(QStringLiteral("Weather"), QStringLiteral("rain"));
         data.ownFields = [&weather]() { return QList<OwnField>{weather}; };
-        data.newOwnField = []() {
-            FAIL("New Field... of a book open to read");
+        int asked = 0;
+        data.newOwnField = [&asked]() {
+            ++asked;
             return QString();
         };
         data.whyOwnFieldsFixed = QStringLiteral("The book is open to read.");
@@ -296,6 +297,7 @@ TEST_CASE("Own fields: the tab Own of a text outside a book, of a book without t
         dialog.newOwnField();
         dialog.changeOwnField();
         dialog.deleteOwnField();
+        CHECK(asked == 0);  // New Field... of a book open to read asks for nothing
         CHECK(dialog.acceptButton()->isEnabled());
     }
 }
@@ -304,7 +306,7 @@ TEST_CASE("Own fields: the window of a field of a series and the window of a del
           "[gui][fields][own]") {
     // A new field of a volume of a series: of the book, or of all the volumes with another
     // value in this one
-    OwnFieldDialog made(OwnField{}, true, {});
+    const OwnFieldDialog made(OwnField{}, true, {});
     REQUIRE(made.seriesChoice() != nullptr);
     CHECK(made.seriesChoice()->isEnabled());
     CHECK_FALSE(made.seriesChoice()->isChecked());
@@ -339,7 +341,7 @@ TEST_CASE("Own fields: the window of a field of a series and the window of a del
     // Delete of a field without a value: its places can only stay empty fields; Copy gives
     // what the window says
     const OwnField empty = bookField(QStringLiteral("Teller"), QStringLiteral("  "));
-    DeleteOwnFieldDialog asked(empty, 3, 2, QStringLiteral("Ctrl+Z"));
+    const DeleteOwnFieldDialog asked(empty, 3, 2, QStringLiteral("Ctrl+Z"));
     CHECK_FALSE(asked.textChoice()->isEnabled());
     CHECK(asked.emptyChoice()->isChecked());
     CHECK_FALSE(asked.asText());

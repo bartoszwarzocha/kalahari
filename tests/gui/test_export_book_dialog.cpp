@@ -1287,7 +1287,7 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
     REQUIRE_FALSE(blank.isEmpty());
 
     Window window;
-    BookExportCoordinator coordinator(
+    const BookExportCoordinator coordinator(
         pm, kalahari::test::commands(), window.tabs,
         [&window]() { return qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget()); },
         nullptr, nullptr, &window.window);
@@ -1298,9 +1298,8 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
     pdf.format = editor::ExportFormat::Pdf;
     const editor::BookExport book = coordinator.bookExport(pdf);
     const auto itemOf = [&book](const QString& id) {
-        const auto found = std::find_if(
-            book.items.cbegin(), book.items.cend(),
-            [&id](const editor::ExportItem& item) { return item.elementId == id; });
+        const auto found = std::ranges::find_if(
+            book.items, [&id](const editor::ExportItem& item) { return item.elementId == id; });
         REQUIRE(found != book.items.cend());
         return *found;
     };
@@ -1326,7 +1325,7 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
     CHECK(itemOf(blank).spread.picture.isEmpty());
     // A file that shows a page at a time has it as a text with its picture
     const editor::BookExport word = coordinator.bookExport(wholeBook());
-    CHECK(std::none_of(word.items.cbegin(), word.items.cend(), [](const editor::ExportItem& text) {
+    CHECK(std::ranges::none_of(word.items, [](const editor::ExportItem& text) {
         return text.kind == editor::ExportItemKind::Spread;
     }));
 
@@ -1345,8 +1344,9 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
     layout.content = gui::dialogs::PrintBookDialog::Content::Book;
     const gui::dialogs::PrintBookDialog::LaidOut printed = coordinator.printedPages(layout);
     REQUIRE(printed.pages != nullptr);
+    const editor::BookPages& pages = *printed.pages;
     CHECK(printed.current > 0);
-    CHECK(printed.current == printed.pages->pageAt(route, 0));
+    CHECK(printed.current == pages.pageAt(route, 0));
 }
 
 TEST_CASE("Export Book: a volume of a series, its texts, its data and its e-book",

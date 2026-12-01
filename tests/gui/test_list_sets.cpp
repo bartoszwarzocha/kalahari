@@ -6,6 +6,7 @@
 /// @brief The sets of list formats: the built-in ones, the writer's in the book and in the
 ///        program, the defaults of F12 and Shift+F12, export and import, Format > List Sets
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "kalahari_tests/editor/editor_test_utils.h"
@@ -39,6 +40,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -325,13 +327,12 @@ void press(QWidget* widget, Qt::Key key) {
 
 /// The action of @p menu with text @p text
 QAction* actionOf(const QMenu& menu, const QString& text) {
-    for (QAction* action : menu.actions()) {
-        if (action->text() == text) {
-            return action;
-        }
-    }
-    FAIL("No such action: " << text.toStdString());
-    return nullptr;
+    const QList<QAction*> actions = menu.actions();
+    const auto found = std::ranges::find_if(
+        actions, [&text](const QAction* action) { return action->text() == text; });
+    INFO("The action " << text.toStdString());
+    REQUIRE(found != actions.cend());
+    return *found;
 }
 
 }  // namespace

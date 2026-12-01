@@ -6,12 +6,8 @@
 /// @brief The panel Images and Tables: its cards, kinds, search, scope, keys and menu, and what
 ///        it lists and does in the texts of a book
 
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
-#include "kalahari_tests/gui/context_menu_reader.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
@@ -23,6 +19,10 @@
 #include "kalahari/gui/figures_panel_coordinator.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/figures_panel.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QAbstractButton>
