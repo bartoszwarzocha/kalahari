@@ -24,6 +24,7 @@
 #include "kalahari/core/page_start.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/spread.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"

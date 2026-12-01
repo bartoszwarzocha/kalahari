@@ -65,6 +65,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <utility>
 

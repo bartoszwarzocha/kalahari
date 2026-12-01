@@ -17,13 +17,13 @@
 #include <catch2/reporters/catch_reporter_registrars.hpp>
 
 #include <filesystem>
-#include <cstdlib>  // _putenv_s, _set_abort_behavior (MSVC), setenv (POSIX)
 #include <string>
 
 #ifdef _WIN32
 #include <crtdbg.h>   // _CrtSetReportMode
 #include <process.h>  // _getpid
 #else
+#include <cstdlib>    // setenv
 #include <unistd.h>   // getpid
 #endif
 

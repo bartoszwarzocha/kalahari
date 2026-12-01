@@ -17,6 +17,7 @@
 #include <kalahari/core/page_start.h>
 #include <kalahari/core/publishing_texts.h>
 #include <kalahari/core/source_description.h>
+#include <kalahari/core/spread.h>
 
 #include <QFile>
 #include <QFileInfo>

@@ -8,7 +8,6 @@
 
 #include "kalahari/gui/dialogs/export_book_dialog.h"
 
-#include "book_output_parts.h"
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
@@ -18,6 +17,7 @@
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
+#include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/length_spin_box.h"

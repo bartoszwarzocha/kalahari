@@ -7,11 +7,14 @@
 
 #include <kalahari/mindmap/mind_map_layout.h>
 
+#include <kalahari/mindmap/mind_map.h>
+
 #include <QStringList>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace kalahari::mindmap {

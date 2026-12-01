@@ -7,8 +7,12 @@
 /// Book... of a volume, the window Take Out Volume) and a book joined as a volume (Book > Join
 /// Book as Volume..., the window Join Book as Volume)
 
-#include <catch2/catch_message.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/gui/dialog_checks.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/polish.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
@@ -27,12 +31,8 @@
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
 
-#include "kalahari_tests/gui/context_menu_reader.h"
-#include "kalahari_tests/gui/dialog_checks.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/polish.h"
-#include "kalahari_tests/test_support/window_parts.h"
-#include "test_support/dialog_checks.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCheckBox>
 #include <QComboBox>

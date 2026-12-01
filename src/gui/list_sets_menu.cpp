@@ -19,6 +19,7 @@
 #include <QWidgetAction>
 
 #include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 

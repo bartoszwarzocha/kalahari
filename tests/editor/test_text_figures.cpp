@@ -6,13 +6,14 @@
 /// @brief The images and the tables of a text in text order, each with its caption: in the
 ///        editor's document and in a text's KML, and Edit > Go To by their places
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_figures.h>
 #include <kalahari/editor/text_places.h>
-#include "kalahari_tests/editor/editor_test_utils.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QStringList>
 #include <QTextCursor>

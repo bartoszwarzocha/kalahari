@@ -11,6 +11,9 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/text_figures.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
 #include <QAbstractButton>
@@ -35,8 +38,13 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <functional>
 #include <memory>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

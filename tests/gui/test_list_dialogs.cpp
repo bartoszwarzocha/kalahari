@@ -21,7 +21,6 @@
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/list_set_tile.h"
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/gui/item_view_input.h"
@@ -29,7 +28,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>

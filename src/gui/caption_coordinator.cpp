@@ -12,6 +12,7 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/spread.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_export.h"
 #include "kalahari/editor/editor_types.h"

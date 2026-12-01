@@ -6,13 +6,13 @@
 /// @brief ProjectManager: the texts for publishers of the open book (a sentence about the book
 /// and a synopsis), their templates and the set of the book
 
-#include "kalahari/core/project_manager.h"
-
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/chapter_document.h"
+#include "kalahari/core/cover_material.h"
 #include "kalahari/core/logger.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/volume_materials.h"
 

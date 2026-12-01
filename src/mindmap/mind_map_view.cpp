@@ -8,9 +8,13 @@
 #include <kalahari/mindmap/mind_map_view.h>
 
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/source_description.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_layout.h>
+#include <kalahari/mindmap/mind_map_look.h>
+#include <kalahari/mindmap/mind_map_scene.h>
 
 #include <QApplication>
 #include <QEasingCurve>
@@ -23,6 +27,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <optional>
+#include <string>
 #include <utility>
 
 namespace kalahari::mindmap {

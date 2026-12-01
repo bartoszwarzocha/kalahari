@@ -6,10 +6,6 @@
 /// @brief The template of a text for publishers changed in place, beside the text: a built-in
 ///        one kept as the writer's own, their own one changed, a new one, Ctrl+Enter and Esc
 
-#include "kalahari_tests/changed_setting.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/test_support/window_parts.h"
-
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/publishing_texts.h"
@@ -17,8 +13,13 @@
 #include "kalahari/gui/panels/publishing_card_panel.h"
 #include "kalahari/gui/panels/publishing_text_box.h"
 #include "kalahari/gui/widgets/publishing_template_editor.h"
+#include "kalahari_tests/changed_setting.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -31,8 +32,7 @@
 #include <QTableWidget>
 #include <QToolButton>
 
-#include <nlohmann/json.hpp>
-
+#include <optional>
 #include <string>
 
 namespace core = kalahari::core;

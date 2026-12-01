@@ -6,10 +6,12 @@
 /// @brief The chronology of the Book Plan without its painting: the columns of the times, the
 /// gaps, the bands, the flashbacks, the periods of the writer and a time a step later
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/timeline/plan_chronology_layout.h>
 #include <kalahari/timeline/plan_chronology_view.h>
 #include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QJsonArray>
 #include <QJsonObject>

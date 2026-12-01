@@ -11,6 +11,10 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/text_lists.h"
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QCoreApplication>
 #include <QFile>
@@ -20,9 +24,9 @@
 #include <QSet>
 #include <QUuid>
 
-#include <nlohmann/json.hpp>
-
 #include <array>
+#include <cstddef>
+#include <optional>
 #include <string>
 
 namespace kalahari::gui {

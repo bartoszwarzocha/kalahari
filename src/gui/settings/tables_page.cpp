@@ -6,8 +6,10 @@
 /// @brief Settings > Editor > Tables: the room new tables keep from the text, and where the
 ///        caption of a table goes
 
-#include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/editor/text_tables.h"
 #include "kalahari/gui/caption_settings.h"
+#include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QComboBox>

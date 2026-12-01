@@ -9,19 +9,13 @@
 /// With the environment variable KALAHARI_EXPORT_SAMPLES set to a folder, the files of the
 /// first test are copied there, to be opened in Word or LibreOffice.
 
-#include "test_support/export_samples.h"
-#include <kalahari/core/book_type_package.h>
+#include "kalahari_tests/test_support/export_samples.h"
 #include <kalahari/core/page_start.h>
-#include <kalahari/core/unicode_paths.h>
-#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_export.h>
-#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_fields.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-#include <zip.h>
 
 #include <QDir>
 #include <QFile>

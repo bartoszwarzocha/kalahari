@@ -6,16 +6,16 @@
 /// @brief What the plot board asks for of whole texts: a new text, a text in the plan without a
 /// file, its file created and taken back, and a scene written added to a text
 
-#include "kalahari/gui/plot_board_coordinator.h"
-
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/file_trash.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/panels/plot_board_panel.h"
 #include "kalahari/gui/plot_board.h"
+#include "kalahari/gui/plot_board_coordinator.h"
 
 #include <QFile>
 #include <QList>

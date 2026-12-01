@@ -7,6 +7,9 @@
 
 #include "kalahari/gui/widgets/list_set_tile.h"
 
+#include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/list_sets.h"
+
 #include <QContextMenuEvent>
 #include <QCoreApplication>
 #include <QKeyEvent>

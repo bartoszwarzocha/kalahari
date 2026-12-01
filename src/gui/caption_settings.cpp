@@ -12,6 +12,8 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_captions.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_tables.h"
 
 #include <nlohmann/json_fwd.hpp>
 

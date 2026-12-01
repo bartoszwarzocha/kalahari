@@ -10,6 +10,7 @@
 /// (gui/utils/file_associations.h). On Windows a second button opens the Default Apps page of
 /// Windows Settings, where only the writer chooses the default program.
 
+#include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/utils/file_associations.h"
 #include "kalahari/gui/widgets/flow_layout.h"
@@ -20,6 +21,8 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QShowEvent>
+
+#include <cstddef>
 
 namespace kalahari::gui {
 

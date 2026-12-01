@@ -6,14 +6,15 @@
 /// @brief How a spread lies on its two pages, its caption, and its place among the pages of
 ///        the book (BookPages): always a left page and the right one after it
 
-#include "test_support/export_samples.h"
-
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/export_samples.h"
 #include <kalahari/core/page_start.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
 #include <kalahari/editor/spread_look.h>
+#include <kalahari/editor/text_captions.h>
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QImage>
 #include <QPainter>

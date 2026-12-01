@@ -8,7 +8,6 @@
 ///        their kinds, plain text, the import into the open book and Undo Import, a new book,
 ///        the images of Internet addresses, and the choices kept for the next import
 
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/project_manager.h"
@@ -17,6 +16,7 @@
 #include "kalahari/editor/book_import.h"
 #include "kalahari/gui/book_import_coordinator.h"
 #include "kalahari/gui/book_styles.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/import_book_dialog.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
@@ -24,9 +24,11 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAbstractButton>
 #include <QApplication>
-#include <QScreen>
 #include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
@@ -41,6 +43,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScreen>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTabWidget>

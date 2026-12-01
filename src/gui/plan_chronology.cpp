@@ -9,6 +9,7 @@
 
 #include "kalahari/core/extension_points.h"
 
+#include <memory>
 #include <vector>
 
 namespace kalahari::gui {

@@ -14,7 +14,6 @@
 #include <kalahari/core/plugin_signature.h>
 #include <kalahari/core/python_interpreter.h>
 #include <kalahari/core/settings_manager.h>
-#include <kalahari/core/trusted_keys.h>
 #include <kalahari/core/unicode_paths.h>
 
 #include <zip.h>

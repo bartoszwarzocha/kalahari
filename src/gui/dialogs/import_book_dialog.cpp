@@ -7,6 +7,7 @@
 /// texts they become and how, and the progress and the result of the import in one window
 
 #include "kalahari/gui/dialogs/import_book_dialog.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
@@ -27,18 +28,18 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
-#include <QLayoutItem>
-#include <QShowEvent>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLayoutItem>
 #include <QLineEdit>
 #include <QLocale>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QShowEvent>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTreeWidget>

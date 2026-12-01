@@ -9,10 +9,12 @@
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/text_fields.h"
 
 #include <QUuid>
 
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::gui::own_fields {
 

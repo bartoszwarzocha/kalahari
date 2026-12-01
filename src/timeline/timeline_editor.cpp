@@ -16,6 +16,7 @@
 #include <kalahari/gui/widgets/card_bar.h>
 #include <kalahari/gui/widgets/flow_layout.h>
 #include <kalahari/gui/widgets/info_bar.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_axis_view.h>
 #include <kalahari/timeline/timeline_book_view.h>
 #include <kalahari/timeline/timeline_dialogs.h>
@@ -36,6 +37,10 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#include <cstddef>
+#include <functional>
+#include <optional>
 
 namespace kalahari::timeline {
 

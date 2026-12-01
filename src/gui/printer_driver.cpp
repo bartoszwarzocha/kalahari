@@ -14,12 +14,17 @@
 
 #include "kalahari/gui/printer_driver.h"
 
+#include "kalahari/gui/dialogs/print_book_dialog.h"
+
 #include <QByteArray>
 #include <QList>
 #include <QPrinter>
 #include <QSize>
 #include <QString>
 #include <QWidget>
+
+#include <optional>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #if !defined(NOMINMAX)

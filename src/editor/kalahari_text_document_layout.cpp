@@ -7,9 +7,9 @@
 
 #include <kalahari/editor/kalahari_text_document_layout.h>
 
-#include "kalahari/editor/detail/layout_notes_internal.h"
-#include "layout_flow_internal.h"
 #include <kalahari/editor/block_space.h>
+#include <kalahari/editor/detail/layout_flow_internal.h>
+#include <kalahari/editor/detail/layout_notes_internal.h>  // IWYU pragma: keep (NoteBox complete for the destructor)
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_format_registry.h>

@@ -6,8 +6,10 @@
 /// @brief A series in the window: the volumes in the Navigator and the current one, the window
 /// New Volume, the commands of the volumes and the page of the series in the Properties panel
 
-#include <catch2/catch_message.hpp>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/gui/dialog_checks.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/polish.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/file_trash.h>
@@ -30,10 +32,8 @@
 #include <kalahari/gui/plot_outline_model.h>
 #include <kalahari/gui/widgets/element_place_picker.h>
 
-#include "kalahari_tests/gui/dialog_checks.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/polish.h"
-#include "test_support/dialog_checks.h"
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QComboBox>
 #include <QDir>

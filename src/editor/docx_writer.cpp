@@ -31,8 +31,6 @@
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
 
-#include <zip.h>
-
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFileInfo>

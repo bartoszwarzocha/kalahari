@@ -8,6 +8,9 @@
 #include "kalahari/gui/dialogs/text_plan_dialog.h"
 
 #include "kalahari/core/writing_goals.h"
+#include "kalahari/core/writing_plan.h"
+#include "kalahari/core/writing_statistics.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QCheckBox>

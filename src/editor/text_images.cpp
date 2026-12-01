@@ -7,7 +7,9 @@
 
 #include "kalahari/editor/text_images.h"
 
+#include "kalahari/editor/block_space.h"
 #include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/editor/text_tables.h"
 

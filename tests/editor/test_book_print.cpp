@@ -7,12 +7,12 @@
 ///        of each layout (a booklet too), where the pages go on a sheet, and the sides drawn
 ///        on a picture and on a PDF writer
 
-#include "test_support/export_samples.h"
-
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/export_samples.h"
 #include <kalahari/editor/book_pages.h>
 #include <kalahari/editor/book_print.h>
 #include <kalahari/gui/pdf_document.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QBuffer>
 #include <QImage>

@@ -10,6 +10,8 @@
 
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/project_manager.h>
+#include <kalahari/gui/dialogs/kalahari_dialog.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_look.h>
 
@@ -24,6 +26,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <optional>
+#include <utility>
 
 namespace kalahari::mindmap {
 

@@ -64,6 +64,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 Q_DECLARE_METATYPE(kalahari::core::StandaloneFile)
 

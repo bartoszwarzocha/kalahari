@@ -8,12 +8,16 @@
 
 #include <kalahari/mindmap/mind_map_relation_map.h>
 
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/kind_words.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/window_editor_provider.h>
+#include <kalahari/gui/dialogs/kalahari_dialog.h>
 #include <kalahari/gui/kind_names.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_module.h>

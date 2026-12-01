@@ -42,6 +42,8 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <functional>
+#include <optional>
 #include <span>
 #include <utility>
 

@@ -7,6 +7,7 @@
 /// choose a file or a folder, and every dialog on the common base (KalahariDialog), also
 /// About and the Icon Downloader
 
+#include "kalahari/build_info.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/dialogs/about_dialog.h"
 #include "kalahari/gui/dialogs/icon_downloader_dialog.h"
@@ -17,7 +18,6 @@
 #include "kalahari/gui/dialogs/toolbar_manager_dialog.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/toolbar_manager.h"
-#include "kalahari/build_info.h"
 #include "kalahari/version.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -36,8 +36,8 @@
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QLocale>
 #include <QLayout>
+#include <QLocale>
 #include <QMainWindow>
 #include <QPalette>
 #include <QPixmap>

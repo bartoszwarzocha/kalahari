@@ -7,9 +7,9 @@
 /// the story, their times changed with the keys and undone, the events outside the text in the
 /// file of the plan, and the times of the timelines of the Workshop offered to the cards
 
-#include "kalahari_tests/gui/document_window.h"
-
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -25,6 +25,8 @@
 #include "kalahari/timeline/story_time.h"
 #include "kalahari/timeline/timeline.h"
 #include "kalahari/timeline/timeline_module.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -44,9 +46,8 @@
 
 #include <cstdio>
 #include <functional>
+#include <optional>
 #include <string>
-
-#include "kalahari_tests/test_support/window_parts.h"
 
 namespace core = kalahari::core;
 namespace gui = kalahari::gui;

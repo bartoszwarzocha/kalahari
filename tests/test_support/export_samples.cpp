@@ -5,11 +5,14 @@
 /// @file export_samples.cpp
 /// @brief The sample book of the export tests and the helpers that read what they write
 
-#include "export_samples.h"
+#include "kalahari_tests/test_support/export_samples.h"
 
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/unicode_paths.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <zip.h>
 
 #include <QColor>
 #include <QDir>
@@ -17,8 +20,6 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QXmlStreamReader>
-
-#include <zip.h>
 
 using namespace kalahari::editor;
 

@@ -6,11 +6,10 @@
 /// @brief BookEditor: the fragments of a text for publishers linked to the points of its
 ///        template, their fills and their bars on the margin
 
-#include <kalahari/editor/book_editor.h>
-
 #include "kalahari/editor/detail/book_editor_internal.h"
-
+#include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/editor_render_pipeline.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/text_points.h>
 
@@ -18,6 +17,7 @@
 #include <QTextDocument>
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {

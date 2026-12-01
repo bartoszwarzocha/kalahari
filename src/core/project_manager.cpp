@@ -33,6 +33,7 @@
 #include <kalahari/core/resource_paths.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/source_description.h>
+#include <kalahari/core/spread.h>
 #include <kalahari/core/standalone_file.h>
 #include <kalahari/core/text_file.h>
 #include <kalahari/core/text_statistics.h>

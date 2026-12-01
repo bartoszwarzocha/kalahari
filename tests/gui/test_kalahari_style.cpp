@@ -8,6 +8,7 @@
 #include "kalahari/gui/kalahari_style.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAction>

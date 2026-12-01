@@ -27,6 +27,7 @@
 #include <QTextDocumentFragment>
 
 #include <algorithm>
+#include <vector>
 
 namespace kalahari::gui {
 

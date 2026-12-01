@@ -9,6 +9,7 @@
 #include "kalahari/gui/dialogs/image_properties_dialog.h"
 
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/image_store.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"

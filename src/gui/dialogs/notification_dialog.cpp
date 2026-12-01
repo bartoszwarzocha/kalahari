@@ -6,6 +6,7 @@
 /// @brief The program's own window of notifications
 
 #include "kalahari/gui/dialogs/notification_dialog.h"
+
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 

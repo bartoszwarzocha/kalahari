@@ -9,6 +9,7 @@
 
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/settings_schema.h>
+#include <kalahari/core/window_editor_provider.h>
 #include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_editor.h>
 #include <kalahari/mindmap/mind_map_look.h>
@@ -20,6 +21,7 @@
 
 #include <array>
 #include <memory>
+#include <vector>
 
 namespace kalahari::mindmap {
 

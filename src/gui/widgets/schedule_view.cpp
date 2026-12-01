@@ -8,7 +8,10 @@
 #include "kalahari/gui/widgets/schedule_view.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/writing_goals.h"
+#include "kalahari/core/writing_plan.h"
 #include "kalahari/gui/plot_board.h"
+#include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QAccessible>
 #include <QApplication>

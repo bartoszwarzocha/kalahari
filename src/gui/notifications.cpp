@@ -6,6 +6,7 @@
 /// @brief The notifications of the program, in the place Settings > Notifications chooses
 
 #include "kalahari/gui/notifications.h"
+
 #include "kalahari/core/logger.h"
 #include "kalahari/core/resource_paths.h"
 #include "kalahari/core/settings_manager.h"

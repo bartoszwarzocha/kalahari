@@ -7,8 +7,10 @@
 
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/panels/navigator_panel.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
+#include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
@@ -22,6 +24,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 #include <utility>
 
 namespace kalahari::mindmap {

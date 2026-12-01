@@ -14,8 +14,10 @@
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/spread_look.h>
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>

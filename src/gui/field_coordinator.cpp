@@ -31,12 +31,12 @@
 #include <QTabWidget>
 
 #include <algorithm>
-
 #include <array>
 #include <cstddef>
 #include <functional>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

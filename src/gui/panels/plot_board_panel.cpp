@@ -11,6 +11,7 @@
 
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/edit_target.h"
+#include "kalahari/gui/plan_chronology.h"
 #include "kalahari/gui/plot_board.h"
 #include "kalahari/gui/plot_outline_model.h"
 #include "kalahari/gui/widgets/info_bar.h"

@@ -10,6 +10,7 @@
 /// packaging/linux/kalahari-mime.xml and kalahari.desktop, packaging/macos/Info.plist.in.
 
 #include "kalahari/gui/utils/file_associations.h"
+
 #include "kalahari/core/logger.h"
 
 #include <QCoreApplication>
@@ -22,6 +23,9 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
+#include <cstddef>
+#include <functional>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -30,6 +34,7 @@
 #define NOMINMAX  // std::min and std::max, not the macros of windows.h
 #endif
 #include <windows.h>
+// After windows.h: the Windows headers below need its types
 #include <shlobj.h>   // SHChangeNotify
 #include <shlwapi.h>  // AssocQueryStringW
 

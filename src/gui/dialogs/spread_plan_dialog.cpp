@@ -8,6 +8,10 @@
 #include "kalahari/gui/dialogs/spread_plan_dialog.h"
 
 #include "kalahari/core/writing_goals.h"
+#include "kalahari/core/writing_plan.h"
+#include "kalahari/core/writing_statistics.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
+#include "kalahari/gui/widgets/schedule_view.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QButtonGroup>
@@ -21,6 +25,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

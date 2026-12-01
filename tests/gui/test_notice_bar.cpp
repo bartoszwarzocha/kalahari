@@ -7,8 +7,6 @@
 ///        which stand out from the text and from the other bars, its button, the access keys
 ///        of the buttons of the bars and its gear
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/editor_appearance.h"
@@ -16,9 +14,16 @@
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
+#include "kalahari/gui/widgets/info_bar.h"
 #include "kalahari/gui/widgets/standalone_info_bar.h"
 #include "kalahari_tests/gui/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
 #include <QColor>
@@ -30,8 +35,6 @@
 #include <QPushButton>
 #include <QToolButton>
 #include <QTranslator>
-
-#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <array>

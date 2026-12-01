@@ -7,11 +7,12 @@
 ///        print: the tabs of the texts and of the layout they share
 
 #include "kalahari/gui/dialogs/book_output_dialog.h"
-#include "book_output_parts.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
+#include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"

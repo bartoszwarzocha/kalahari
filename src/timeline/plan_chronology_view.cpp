@@ -8,8 +8,12 @@
 #include <kalahari/timeline/plan_chronology_view.h>
 
 #include <kalahari/core/art_provider.h>
+#include <kalahari/gui/plan_chronology.h>
 #include <kalahari/gui/widgets/card_bar.h>
 #include <kalahari/gui/widgets/flow_layout.h>
+#include <kalahari/timeline/plan_chronology_layout.h>
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_index.h>
 
 #include <QAction>
@@ -26,6 +30,12 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <utility>
 
 namespace kalahari::timeline {
 

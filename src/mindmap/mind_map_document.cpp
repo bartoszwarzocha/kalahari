@@ -8,10 +8,13 @@
 #include <kalahari/mindmap/mind_map_document.h>
 
 #include <kalahari/core/logger.h>
+#include <kalahari/mindmap/mind_map.h>
+#include <kalahari/mindmap/mind_map_content.h>
 
 #include <QFileInfo>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace kalahari::mindmap {

@@ -22,7 +22,6 @@
 #include <QRegularExpression>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <initializer_list>
 #include <iterator>

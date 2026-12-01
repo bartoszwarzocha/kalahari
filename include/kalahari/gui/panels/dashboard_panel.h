@@ -13,9 +13,9 @@
 #define KALAHARI_GUI_PANELS_DASHBOARD_PANEL_H
 
 #include <QCheckBox>
-#include <QPointer>
 #include <QIcon>
 #include <QLabel>
+#include <QPointer>
 #include <QScrollArea>
 #include <QVBoxLayout>
 #include <QWidget>

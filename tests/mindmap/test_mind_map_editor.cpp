@@ -6,8 +6,7 @@
 /// @brief The editor of mind maps: the map open on its tab with Undo, its drawing, the map and
 /// the list worked with the keys and the mouse, Node Properties and the module the program knows
 
-#include <algorithm>
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/extension_points.h>
@@ -26,7 +25,7 @@
 #include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
-#include "kalahari_tests/test_support/window_parts.h"
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QComboBox>
@@ -42,6 +41,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 using namespace kalahari::mindmap;
 

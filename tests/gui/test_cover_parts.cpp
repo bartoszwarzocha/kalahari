@@ -3,12 +3,10 @@
 /// switches, sheets and places, the fills of the endpapers, their Properties, the card of a
 /// material with the places in groups, the note about the author, and the access keys
 
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/dialog_checks.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/test_support/window_parts.h"
-
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/diagnostic_menus.h"
@@ -20,8 +18,16 @@
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/panels/properties_panel.h"
 #include "kalahari/gui/widgets/cover_plan.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/dialog_checks.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -40,8 +46,6 @@
 #include <QTabBar>
 #include <QToolButton>
 #include <QTranslator>
-
-#include <nlohmann/json.hpp>
 
 #include <cstdio>
 #include <string>

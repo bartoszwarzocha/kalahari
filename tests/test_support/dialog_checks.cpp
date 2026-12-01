@@ -6,11 +6,10 @@
 /// @brief Checks of the windows of the tests: the keys of their tabs and sections, their size
 ///        on a small screen, the font of another system, the windows in Polish
 
-#include "dialog_checks.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 
 #include "kalahari/gui/widgets/collapsible_section.h"
 
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
@@ -22,6 +21,7 @@
 #include <QTabWidget>
 
 #include <algorithm>
+#include <cstddef>
 #include <map>
 #include <vector>
 

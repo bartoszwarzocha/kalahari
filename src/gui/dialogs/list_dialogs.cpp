@@ -13,6 +13,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/special_character_dialog.h"
+#include "kalahari/gui/list_sets.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/list_set_tile.h"

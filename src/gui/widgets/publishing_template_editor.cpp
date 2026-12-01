@@ -8,13 +8,15 @@
 #include "kalahari/gui/widgets/publishing_template_editor.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/localized_text.h"
+#include "kalahari/core/publishing_texts.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/card_parts.h"
 
 #include <QEvent>
 #include <QFormLayout>
-#include <QHash>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>

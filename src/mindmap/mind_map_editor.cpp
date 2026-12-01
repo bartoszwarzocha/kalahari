@@ -13,13 +13,16 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/theme_manager.h>
+#include <kalahari/core/window_editor_provider.h>
 #include <kalahari/gui/dialogs/element_choice_dialog.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_list.h>
 #include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_node_dialog.h>
 #include <kalahari/mindmap/mind_map_relation_map.h>
+#include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
 #include <QButtonGroup>
@@ -35,6 +38,9 @@
 #include <QVBoxLayout>
 
 #include <cmath>
+#include <functional>
+#include <memory>
+#include <optional>
 
 namespace kalahari::mindmap {
 

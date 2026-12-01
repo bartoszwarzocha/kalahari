@@ -11,8 +11,8 @@
 
 #include <kalahari/core/writing_activity.h>
 #include <kalahari/core/writing_goals.h>
-#include <kalahari/core/writing_plan.h>
 #include <kalahari/core/writing_journal.h>
+#include <kalahari/core/writing_plan.h>
 #include <kalahari/core/writing_statistics.h>
 
 #include <QDateTime>

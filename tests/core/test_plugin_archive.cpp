@@ -10,7 +10,7 @@
 /// unpacked at all, and neither is one with a file without a name; when a file of the archive
 /// cannot be read or written, the writer gets a message, not a half unpacked plugin.
 
-#include "test_support/plugin_signing.h"
+#include "kalahari_tests/test_support/plugin_signing.h"
 #include <kalahari/core/plugin_archive.h>
 #include <kalahari/core/plugin_manager.h>
 #include <kalahari/core/python_interpreter.h>

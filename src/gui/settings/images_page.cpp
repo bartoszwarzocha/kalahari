@@ -9,6 +9,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/spread.h"
 #include "kalahari/editor/text_captions.h"
+#include "kalahari/editor/text_images.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/panels/figures_panel.h"

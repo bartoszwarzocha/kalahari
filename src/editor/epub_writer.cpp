@@ -15,8 +15,8 @@
 /// readers of EPUB 2. The annotations stay in the book.
 
 #include "kalahari/editor/detail/book_export_internal.h"
-
 #include <kalahari/editor/block_space.h>
+#include <kalahari/editor/book_export.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>

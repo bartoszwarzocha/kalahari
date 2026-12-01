@@ -15,11 +15,14 @@
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/spread.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/spread_look.h"
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/book_export_coordinator.h"
 #include "kalahari/gui/book_page_numbers.h"
@@ -63,7 +66,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <initializer_list>
+#include <string>
 #include <utility>
 #include <vector>
 

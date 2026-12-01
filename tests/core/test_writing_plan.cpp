@@ -5,11 +5,13 @@
 /// @file test_writing_plan.cpp
 /// @brief The schedule of a book: when each of its texts is written and when it is revised
 
-#include <catch2/catch_test_macros.hpp>
-
 #include <kalahari/core/writing_goals.h>
 #include <kalahari/core/writing_plan.h>
 #include <kalahari/core/writing_statistics.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <utility>
 
 using namespace kalahari::core;
 

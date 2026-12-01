@@ -6,6 +6,7 @@
 /// @brief The Notifications panel: the notifications of the session
 
 #include "kalahari/gui/panels/notifications_panel.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/theme.h"

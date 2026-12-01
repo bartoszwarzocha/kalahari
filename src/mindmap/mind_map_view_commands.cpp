@@ -11,9 +11,11 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/dialogs/relation_dialog.h>
 #include <kalahari/gui/kind_names.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_layout.h>
+#include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_menus.h>
 #include <kalahari/mindmap/mind_map_picker.h>
 #include <kalahari/mindmap/mind_map_scene.h>
@@ -24,8 +26,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
 #include <map>
 #include <memory>
+#include <optional>
+#include <utility>
 
 namespace kalahari::mindmap {
 

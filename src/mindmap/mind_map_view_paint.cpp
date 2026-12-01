@@ -6,8 +6,10 @@
 /// @brief The painting of the map of nodes: its background, frames, links, nodes and sockets
 
 #include <kalahari/core/art_provider.h>
+#include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
+#include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
 #include <QFontMetricsF>

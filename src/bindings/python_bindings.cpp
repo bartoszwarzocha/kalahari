@@ -8,18 +8,11 @@
 /// The program's own interpreter has the same module built in (plugin_api_embedded.cpp); both
 /// are filled by core::definePluginApi().
 
-#include <kalahari/core/event_bus.h>
-#include <kalahari/core/logger.h>
 #include <kalahari/core/plugin_api.h>
 
 #include <pybind11/functional.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
-
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <utility>
 
 PYBIND11_MODULE(kalahari_api, m) {
     kalahari::core::definePluginApi(m.ptr());

@@ -15,6 +15,7 @@
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/publishing_text_box.h"
 #include "kalahari/gui/publishing_names.h"
 #include "kalahari/gui/publishing_set.h"
@@ -46,6 +47,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 

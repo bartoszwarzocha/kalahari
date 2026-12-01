@@ -8,11 +8,11 @@
 // Python before Qt: Qt's macro "slots" would change a name in the headers of Python
 #include <pybind11/embed.h>
 
-#include <algorithm>
-#include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/art_provider.h>
-#include <kalahari/core/resource_paths.h>
 #include <kalahari/gui/installation.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -23,6 +23,10 @@
 
 #include <algorithm>
 #include <filesystem>
+
+#ifdef Q_OS_LINUX
+#include <kalahari/core/resource_paths.h>  // ResourcePaths: the search paths of an installation
+#endif
 
 using kalahari::gui::checkInstallation;
 using kalahari::gui::InstallationCheck;

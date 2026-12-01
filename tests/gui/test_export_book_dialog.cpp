@@ -29,8 +29,8 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
-#include "test_support/dialog_checks.h"
 
 #include <catch2/catch_test_macros.hpp>
 

@@ -6,7 +6,9 @@
 /// @brief The cards of the chronology of the Book Plan: where each is, its painting, the keys
 /// and the mouse that choose it
 
+#include <kalahari/timeline/plan_chronology_layout.h>
 #include <kalahari/timeline/plan_chronology_view.h>
+#include <kalahari/timeline/timeline_look.h>
 
 #include <QContextMenuEvent>
 #include <QFontMetricsF>
@@ -19,6 +21,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <memory>
+#include <utility>
 
 namespace kalahari::timeline {
 

@@ -10,6 +10,8 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
@@ -34,7 +36,12 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

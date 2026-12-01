@@ -24,6 +24,7 @@
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/spread.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/window_editor_provider.h"
 #include "kalahari/editor/book_editor.h"

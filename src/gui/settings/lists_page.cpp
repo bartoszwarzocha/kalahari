@@ -10,6 +10,7 @@
 /// for every book. The editors take them when the settings change (EditorPanel).
 
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/list_dialogs.h"
@@ -18,6 +19,8 @@
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/flow_layout.h"
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QComboBox>
 #include <QDir>
@@ -35,6 +38,7 @@
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

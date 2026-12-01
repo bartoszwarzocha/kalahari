@@ -6,10 +6,12 @@
 /// @brief Import of a Word document (DOCX): its paragraphs, styles, lists, tables, images,
 ///        notes, comments, fields and tracked changes
 
-#include <kalahari/editor/book_import.h>
-
 #include <kalahari/core/unicode_paths.h>
+#include <kalahari/editor/book_import.h>
 #include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_lists.h>
+
+#include <zip.h>
 
 #include <QFileInfo>
 #include <QImageReader>
@@ -17,8 +19,6 @@
 #include <QSet>
 #include <QTimeZone>
 #include <QXmlStreamReader>
-
-#include <zip.h>
 
 #include <algorithm>
 #include <array>

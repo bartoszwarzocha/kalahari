@@ -32,7 +32,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <cstdlib>  // _dupenv_s (MSVC)
 #include <string>
 #include <thread>
 #include <vector>

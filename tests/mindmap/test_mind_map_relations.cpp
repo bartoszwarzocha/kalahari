@@ -6,7 +6,8 @@
 /// @brief Maps of relations: the cards they take, the map made and drawn in generations, the new
 /// relations of the cards, the offer after the first relation and the commands of the module
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/window_parts.h"
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/project_manager.h>
@@ -22,7 +23,7 @@
 #include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 
-#include "kalahari_tests/test_support/window_parts.h"
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QKeyEvent>
@@ -30,7 +31,9 @@
 #include <QTemporaryDir>
 #include <QWidget>
 
+#include <algorithm>
 #include <memory>
+#include <vector>
 
 using namespace kalahari::mindmap;
 using kalahari::core::BookPlace;

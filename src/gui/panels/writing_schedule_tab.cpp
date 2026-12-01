@@ -9,8 +9,14 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/writing_activity.h"
+#include "kalahari/core/writing_goals.h"
+#include "kalahari/core/writing_plan.h"
+#include "kalahari/core/writing_statistics.h"
 #include "kalahari/gui/dialogs/spread_plan_dialog.h"
 #include "kalahari/gui/dialogs/text_plan_dialog.h"
+#include "kalahari/gui/edit_target.h"
+#include "kalahari/gui/widgets/schedule_view.h"
 #include "kalahari/gui/writing_stats_model.h"
 
 #include <QBoxLayout>
@@ -22,6 +28,9 @@
 #include <QToolButton>
 
 #include <algorithm>
+#include <functional>
+#include <string>
+#include <utility>
 
 namespace kalahari::gui {
 

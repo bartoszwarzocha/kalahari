@@ -5,16 +5,15 @@
 /// @file test_plugin_loading.cpp
 /// @brief Tests for plugin discovery and loading
 
+#include "kalahari_tests/test_support/plugin_signing.h"
 #include <kalahari/core/logger.h>
 #include <kalahari/core/plugin_manager.h>
 #include <kalahari/core/python_interpreter.h>
 #include <kalahari/core/unicode_paths.h>
 
-#include "test_support/plugin_signing.h"
+#include <catch2/catch_test_macros.hpp>
 
 #include <QTemporaryDir>
-
-#include <catch2/catch_test_macros.hpp>
 
 #include <cstddef>
 #include <filesystem>

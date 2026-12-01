@@ -7,7 +7,6 @@
 
 #include <kalahari/editor/editor_render_pipeline.h>
 
-#include <kalahari/core/logger.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/character_format.h>
 #include <kalahari/editor/editor_appearance.h>

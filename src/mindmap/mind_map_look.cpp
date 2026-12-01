@@ -9,6 +9,7 @@
 
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/theme_manager.h>
+#include <kalahari/mindmap/mind_map.h>
 
 #include <algorithm>
 

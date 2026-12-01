@@ -7,11 +7,13 @@
 /// installers give to the program, what the program writes to the registry of Windows and runs
 /// on Linux, and the page Settings > Files > File Associations
 
-#include <algorithm>
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/file_associations.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QFile>
@@ -28,8 +30,6 @@
 #include <memory>
 #include <utility>
 #include <vector>
-
-#include "kalahari_tests/test_support/window_parts.h"
 
 using namespace kalahari;
 using gui::FileAssociation;

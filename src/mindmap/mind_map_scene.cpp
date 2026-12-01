@@ -8,6 +8,9 @@
 
 #include <kalahari/mindmap/mind_map_scene.h>
 
+#include <kalahari/core/source_description.h>
+#include <kalahari/mindmap/mind_map.h>
+#include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_look.h>
 
 #include <QFontMetricsF>
@@ -17,6 +20,8 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <optional>
+#include <ranges>
 #include <utility>
 
 namespace kalahari::mindmap {

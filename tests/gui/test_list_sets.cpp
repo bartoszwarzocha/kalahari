@@ -6,21 +6,24 @@
 /// @brief The sets of list formats: the built-in ones, the writer's in the book and in the
 ///        program, the defaults of F12 and Shift+F12, export and import, Format > List Sets
 
-#include <catch2/catch_message.hpp>
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/list_sets.h"
 #include "kalahari/gui/list_sets_menu.h"
 #include "kalahari/gui/widgets/list_set_tile.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -38,12 +41,12 @@
 #include <QTemporaryDir>
 #include <QWidget>
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 using namespace kalahari;
 using editor::ListDefinition;

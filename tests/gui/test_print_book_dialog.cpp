@@ -6,17 +6,20 @@
 /// @brief File > Print: the window of the print, its printers, its pages and sheets, the
 ///        preview, and the print
 
-#include <catch2/catch_approx.hpp>
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/gui/document_window.h"
-#include "test_support/dialog_checks.h"
-#include "test_support/export_samples.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_pages.h"
+#include "kalahari/editor/book_print.h"
 #include "kalahari/gui/book_export_coordinator.h"
 #include "kalahari/gui/dialogs/print_book_dialog.h"
 #include "kalahari/gui/widgets/collapsible_section.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
+#include "kalahari_tests/test_support/export_samples.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -26,12 +29,12 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
-#include <QProgressBar>
 #include <QPrinter>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
-#include <QScrollBar>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -39,8 +42,8 @@
 #include <QTreeWidget>
 
 #include <algorithm>
-#include <optional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>

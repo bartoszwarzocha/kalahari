@@ -11,9 +11,11 @@
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/card_relations.h>
+#include <kalahari/core/chapter_document.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/text_statistics.h>
 #include <kalahari/gui/avatar.h>
+#include <kalahari/gui/avatar_art.h>
 #include <kalahari/gui/kind_names.h>
 #include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_look.h>
@@ -28,6 +30,7 @@
 #include <optional>
 #include <ranges>
 #include <tuple>
+#include <utility>
 
 namespace kalahari::mindmap {
 

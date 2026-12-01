@@ -6,15 +6,17 @@
 /// @brief A spread: its settings in the .klh file, a new one as the Settings say, its changes
 ///        saved, and its status
 
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/changed_setting.h"
+#include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/spread.h>
 
-#include "kalahari_tests/changed_setting.h"
-#include "kalahari_tests/test_support/window_parts.h"
+#include <catch2/catch_test_macros.hpp>
 
+#include <QByteArray>
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>

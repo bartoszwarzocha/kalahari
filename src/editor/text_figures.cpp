@@ -8,6 +8,9 @@
 #include <kalahari/editor/text_figures.h>
 
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include "kalahari/editor/text_captions.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_lists.h"
 
 #include <QFileInfo>
 #include <QTextBlock>
@@ -17,6 +20,8 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 

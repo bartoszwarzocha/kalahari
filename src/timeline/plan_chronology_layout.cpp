@@ -8,10 +8,14 @@
 
 #include <kalahari/timeline/plan_chronology_layout.h>
 
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
+
 #include <QJsonObject>
 #include <QJsonValue>
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <utility>

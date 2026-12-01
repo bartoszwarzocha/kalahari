@@ -6,13 +6,11 @@
 /// @brief The tab Writing Schedule: the chart, its mouse and its keys, the plan of a text in
 /// its window, the plan in the book and the command that opens the tab
 
-#include <catch2/catch_test_macros.hpp>
-
 #include "kalahari/core/project_database.h"
-#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/core/writing_activity.h"
+#include "kalahari/core/writing_goals.h"
 #include "kalahari/core/writing_plan.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
@@ -20,6 +18,7 @@
 #include "kalahari/gui/dialogs/spread_plan_dialog.h"
 #include "kalahari/gui/dialogs/text_plan_dialog.h"
 #include "kalahari/gui/dock_coordinator.h"
+#include "kalahari/gui/edit_target.h"
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari/gui/panels/writing_goals_tab.h"
 #include "kalahari/gui/panels/writing_schedule_tab.h"
@@ -28,6 +27,12 @@
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_coordinator.h"
 #include "kalahari/gui/writing_stats_model.h"
+#include "kalahari_tests/gui/dialog_checks.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -38,11 +43,11 @@
 #include <QMainWindow>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
-#include <QRadioButton>
 #include <QTime>
 #include <QTimer>
 #include <QToolButton>
@@ -50,10 +55,7 @@
 
 #include <algorithm>
 #include <functional>
-
-#include "kalahari_tests/gui/dialog_checks.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/test_support/window_parts.h"
+#include <utility>
 
 using namespace kalahari;
 using gui::ScheduleFacts;

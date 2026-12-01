@@ -804,7 +804,7 @@ was signed is not loaded.
    the signature the hash
 4. Only plugins with valid signatures are discovered
 
-The tests sign their plugins with a key of their own (`tests/test_support/plugin_signing.h`,
+The tests sign their plugins with a key of their own (`tests/include/kalahari_tests/test_support/plugin_signing.h`,
 `TrustedKeys::addTestKey()`).
 
 ### Thread Safety

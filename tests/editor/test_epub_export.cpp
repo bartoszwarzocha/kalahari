@@ -9,10 +9,10 @@
 /// With the environment variable KALAHARI_EXPORT_SAMPLES set to a folder, the files are copied
 /// there, to be opened in an e-book reader or checked with EPUBCheck.
 
-#include "test_support/export_samples.h"
+#include "kalahari_tests/test_support/export_samples.h"
+#include <kalahari/editor/book_export.h>
 
 #include <catch2/catch_test_macros.hpp>
-#include <kalahari/editor/book_export.h>
 
 #include <QFile>
 #include <QFont>

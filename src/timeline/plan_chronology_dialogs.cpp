@@ -5,8 +5,11 @@
 /// @file plan_chronology_dialogs.cpp
 /// @brief The windows of the chronology of the Book Plan: a card, and the periods with day one
 
+#include <kalahari/gui/dialogs/kalahari_dialog.h>
+#include <kalahari/gui/plan_chronology.h>
+#include <kalahari/timeline/plan_chronology_layout.h>
 #include <kalahari/timeline/plan_chronology_view.h>
-
+#include <kalahari/timeline/story_time.h>
 #include <kalahari/timeline/timeline_index.h>
 
 #include <QCompleter>
@@ -17,6 +20,8 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTableWidget>
+
+#include <optional>
 
 namespace kalahari::timeline {
 

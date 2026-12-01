@@ -6,22 +6,21 @@
 /// @brief The writer's own fields of a book and of its series: the model, the texts, the
 ///        deletion with Undo, the Properties panel and quick insert
 
-#include <algorithm>
-#include <catch2/catch_message.hpp>
-#include <catch2/catch_test_macros.hpp>
-
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/quick_insert.h"
 #include "kalahari/editor/text_fields.h"
 #include "kalahari/gui/field_coordinator.h"
 #include "kalahari/gui/own_fields.h"
 #include "kalahari/gui/panels/book_fields_box.h"
 #include "kalahari/gui/quick_insert_items.h"
+#include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
 #include <QFocusEvent>
@@ -36,7 +35,7 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <vector>
+#include <utility>
 
 namespace kalahari {
 

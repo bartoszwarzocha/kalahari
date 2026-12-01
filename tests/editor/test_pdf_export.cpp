@@ -10,12 +10,12 @@
 /// With the environment variable KALAHARI_EXPORT_SAMPLES set to a folder, the files are copied
 /// there, to be opened in a PDF reader.
 
-#include "test_support/export_samples.h"
-
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/test_support/export_samples.h"
 #include <kalahari/core/page_start.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QFile>
 #include <QImage>

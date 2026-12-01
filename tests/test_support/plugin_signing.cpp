@@ -5,7 +5,7 @@
 /// @file plugin_signing.cpp
 /// @brief The tests' own publisher key: the program loads only signed plugins
 
-#include "plugin_signing.h"
+#include "kalahari_tests/test_support/plugin_signing.h"
 
 #include <kalahari/core/plugin_signature.h>
 #include <kalahari/core/trusted_keys.h>

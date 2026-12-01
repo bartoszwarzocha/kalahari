@@ -12,7 +12,6 @@
 #include "kalahari/gui/widgets/card_bar.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/info_bar.h"
-#include "kalahari/gui/widgets/plot_board_view.h"
 
 #include <QAction>
 #include <QHBoxLayout>

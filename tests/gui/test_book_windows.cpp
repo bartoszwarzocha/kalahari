@@ -6,6 +6,7 @@
 /// server, the writer's own words)
 
 #include "kalahari_tests/gui/document_window.h"
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
 #include <kalahari/core/settings_manager.h>
@@ -30,6 +31,7 @@
 #include <kalahari/gui/widgets/panel_tab_bar.h>
 #include <kalahari/gui/widgets/standalone_info_bar.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
@@ -52,6 +54,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 

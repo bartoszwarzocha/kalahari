@@ -19,6 +19,7 @@
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/figures_panel.h"
 
 #include <QDockWidget>
 #include <QString>
@@ -26,7 +27,9 @@
 #include <QTextDocument>
 
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

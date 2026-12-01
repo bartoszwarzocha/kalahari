@@ -8,11 +8,15 @@
 ///        progress and the result of the print in one window
 
 #include "kalahari/gui/dialogs/print_book_dialog.h"
-#include "book_output_parts.h"
+
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_pages.h"
+#include "kalahari/editor/book_print.h"
 #include "kalahari/editor/editor_appearance.h"
+#include "kalahari/gui/dialogs/book_output_dialog.h"
+#include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/widgets/collapsible_section.h"
@@ -49,6 +53,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 namespace kalahari {

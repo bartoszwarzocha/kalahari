@@ -10,6 +10,7 @@
 #include <pybind11/embed.h>
 
 #include "kalahari/gui/installation.h"
+
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/python_interpreter.h"
@@ -25,6 +26,8 @@
 
 #include <array>
 #include <cstddef>
+#include <exception>
+#include <filesystem>
 #include <system_error>
 
 namespace py = pybind11;

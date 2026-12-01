@@ -6,8 +6,6 @@
 /// @brief The Book Plan: a chapter in the plan without a file, its file created and taken back
 /// to the Trash with Ctrl+Z, the bar of the commands, the pencil and the button of a card
 
-#include "kalahari_tests/gui/document_window.h"
-
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/file_trash.h"
 #include "kalahari/core/project_manager.h"
@@ -20,6 +18,8 @@
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/widgets/plot_board_view.h"
 #include "kalahari/gui/widgets/plot_card_editor.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -44,9 +44,8 @@
 #include <QTreeWidgetItemIterator>
 
 #include <cstdio>
+#include <optional>
 #include <string>
-
-#include "kalahari_tests/test_support/window_parts.h"
 
 namespace core = kalahari::core;
 namespace gui = kalahari::gui;

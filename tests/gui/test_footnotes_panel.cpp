@@ -6,12 +6,12 @@
 /// @brief The Footnotes panel: its cards, kinds, search, scope, keys and menu, and what it
 ///        lists and does in the texts of a book
 
-#include <catch2/catch_test_macros.hpp>
-
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
@@ -24,6 +24,8 @@
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -43,6 +45,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace kalahari;

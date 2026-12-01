@@ -12,6 +12,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/writing_activity.h"
 #include "kalahari/core/writing_goals.h"
+#include "kalahari/core/writing_plan.h"
 #include "kalahari/editor/statistics_collector.h"
 
 #include <QTimer>

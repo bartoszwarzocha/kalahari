@@ -11,12 +11,14 @@
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/kml_format_registry.h"
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/book_texts.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/footnote_coordinator.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/footnotes_panel.h"
 
 #include <QDockWidget>
 #include <QPointer>
@@ -26,7 +28,10 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

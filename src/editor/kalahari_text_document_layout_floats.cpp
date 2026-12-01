@@ -8,8 +8,7 @@
 ///        such an image goes on to the next page when it does not fit in the rest of its own,
 ///        and the text after it fills that rest
 
-#include "layout_flow_internal.h"
-
+#include <kalahari/editor/detail/layout_flow_internal.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_captions.h>

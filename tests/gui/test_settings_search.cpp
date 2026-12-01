@@ -6,8 +6,6 @@
 /// @brief The search of the Settings dialog: the tree narrowed to the pages of the words, the
 ///        options found marked, its keys
 
-#include <algorithm>
-#include <catch2/catch_test_macros.hpp>
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/editor_appearance.h"
@@ -15,6 +13,8 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari_tests/test_support/window_parts.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -29,13 +29,14 @@
 #include <QRect>
 #include <QShortcut>
 #include <QThread>
-#include <QTranslator>
 #include <QToolButton>
+#include <QTranslator>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <string>
 #include <vector>
 
 using namespace kalahari::gui;

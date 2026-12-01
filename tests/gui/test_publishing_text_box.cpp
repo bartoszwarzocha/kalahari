@@ -7,16 +7,13 @@
 ///        target and the standard pages, its template and its points ticked off, its state and
 ///        own target; Esc in a point gives the keys back to the text
 
-#include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
-#include "kalahari_tests/test_support/window_parts.h"
-
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/clipboard_handler.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/document_windows.h"
@@ -28,6 +25,9 @@
 #include "kalahari/gui/publishing_names.h"
 #include "kalahari/gui/publishing_set.h"
 #include "kalahari/gui/widgets/length_meter.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -48,6 +48,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace core = kalahari::core;
 namespace editor = kalahari::editor;

@@ -6,6 +6,8 @@
 
 #include <kalahari/editor/detail/book_export_internal.h>
 #include <kalahari/editor/render_context.h>
+#include <kalahari/editor/text_captions.h>
+#include <kalahari/editor/text_lists.h>
 
 #include <QFontMetricsF>
 #include <QPainter>
