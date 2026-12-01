@@ -6,9 +6,13 @@
 /// @brief Format > Bullets and Numbering... and Set Numbering Value...: the windows, their
 ///        fields and what the editor gets from them
 
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registrar.h"
+#include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/list_dialogs.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/special_character_dialog.h"
@@ -16,8 +20,11 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari/gui/widgets/list_set_tile.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -28,16 +35,25 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
+#include <QEvent>
+#include <QFile>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QPushButton>
 #include <QScreen>
+#include <QString>
+#include <QStringList>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 
+#include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -419,6 +435,50 @@ void nameSetSoon(const QString& name) {
     });
 }
 
+/// The tile of the set @p id on the tab Sets (the tiles of the sets before them, hidden, go
+/// later)
+gui::ListSetTile* setTileOf(const BulletsNumberingDialog& dialog, const QString& id)
+{
+    for (QAbstractButton* button : dialog.findChildren<QAbstractButton*>()) {
+        auto* tile = dynamic_cast<gui::ListSetTile*>(button);
+        if (tile != nullptr && !tile->isHidden() && tile->set().id == id) {
+            return tile;
+        }
+    }
+    return nullptr;
+}
+
+/// Run @p command, closing each warning it shows
+/// @return The texts of the warnings, one warning a line
+QStringList closingWarnings(const std::function<void()>& command)
+{
+    QStringList warnings;
+    QTimer timer;
+    timer.setInterval(10);
+    QObject::connect(&timer, &QTimer::timeout, [&warnings]() {
+        if (auto* warning =
+                qobject_cast<gui::dialogs::MessageDialog*>(QApplication::activeModalWidget())) {
+            warnings << test::textsOf(*warning);
+            warning->reject();
+        }
+    });
+    timer.start();
+    command();
+    return warnings;
+}
+
+/// A numbered set of the writer kept in the program, with "Step " before the numbers
+gui::ListSet stepsSet()
+{
+    gui::ListSet steps;
+    steps.id = gui::list_sets::newId();
+    steps.name = QStringLiteral("Steps");
+    steps.definition = ListDefinition::numbered();
+    steps.definition.levels[0].prefix = QStringLiteral("Step ");
+    steps.place = gui::ListSetPlace::Program;
+    return steps;
+}
+
 }  // namespace
 
 TEST_CASE("Bullets and Numbering: the tab Sets gives the whole list a set and keeps the "
@@ -500,12 +560,7 @@ TEST_CASE("Settings > Editor > Lists: the defaults and the sets of the program",
     const KeptListSets kept;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    gui::ListSet steps;
-    steps.id = gui::list_sets::newId();
-    steps.name = QStringLiteral("Steps");
-    steps.definition = ListDefinition::numbered();
-    steps.definition.levels[0].prefix = QStringLiteral("Step ");
-    steps.place = gui::ListSetPlace::Program;
+    const gui::ListSet steps = stepsSet();
     gui::list_sets::setProgram({steps});
 
     gui::EditorListsPage page(kalahari::test::book(), kalahari::test::commands());
@@ -545,4 +600,203 @@ TEST_CASE("Settings > Editor > Lists: the defaults and the sets of the program",
     page.apply();
     REQUIRE(gui::list_sets::program().size() == 1);
     CHECK(gui::list_sets::program().first().name == QStringLiteral("Steps"));
+}
+
+TEST_CASE("Bullets and Numbering: a set kept in the book, the menu of a set and the arrows "
+          "between the sets",
+          "[gui][lists][dialog][sets]") {
+    const KeptListSets kept;
+    const gui::ListSet steps = stepsSet();
+    gui::list_sets::setProgram({steps});
+    const test::OpenNovel book(QStringLiteral("Lists"));
+    BulletsNumberingDialog dialog(ListDefinition::numbered(), 0);
+    dialog.setBook(&book.pm);
+    dialog.setListKeys(QStringLiteral("F12"), QStringLiteral("Shift+F12"));
+    dialog.show();
+    QApplication::processEvents();
+    REQUIRE(dialog.isSetsShown());
+
+    // The arrows go to the nearest set and choose it, as on radio buttons
+    gui::ListSetTile* numbered = setTileOf(dialog, QStringLiteral("numbered"));
+    REQUIRE(numbered != nullptr);
+    QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+    QApplication::sendEvent(numbered, &right);
+    CHECK(dialog.focusWidget() == setTileOf(dialog, QStringLiteral("numbered-parentheses")));
+    CHECK(dialog.chosenSet() == QStringLiteral("numbered-parentheses"));
+
+    // Save as Set... in a text of the book asks where the set is kept: in the book first
+    dialog.showNumbering(true);
+    tileOf(dialog, QStringLiteral("A. B. C."))->click();
+    std::optional<gui::ListSetPlace> offered;
+    QTimer::singleShot(0, [&offered]() {
+        auto* window = qobject_cast<gui::dialogs::ListSetNameDialog*>(test::shownDialog());
+        CHECK(window != nullptr);
+        if (window == nullptr) {
+            closeShownDialog();
+            return;
+        }
+        offered = window->place();
+        window->setPlace(gui::ListSetPlace::Program);
+        CHECK(window->place() == gui::ListSetPlace::Program);
+        window->setPlace(gui::ListSetPlace::Book);
+        window->nameField()->setText(QStringLiteral("Capitals"));
+        window->accept();
+    });
+    REQUIRE(dialog.saveAsSet());
+    CHECK(offered == gui::ListSetPlace::Book);
+    REQUIRE(gui::list_sets::ofBook(book.pm).size() == 1);
+    const gui::ListSet own = gui::list_sets::ofBook(book.pm).first();
+    CHECK(own.name == QStringLiteral("Capitals"));
+    CHECK(gui::list_sets::program() == QList<gui::ListSet>{steps});
+    // Cancelled: no new set
+    QTimer::singleShot(0, closeShownDialog);
+    CHECK_FALSE(dialog.saveAsSet());
+    CHECK(gui::list_sets::ofBook(book.pm).size() == 1);
+
+    // The menu of a set: the writer's can be renamed and deleted; a built-in one only made
+    // the default of the keys of its kind, unless it is the default already
+    dialog.showSets();
+    QApplication::processEvents();
+    test::ContextMenuReader reader(&dialog);
+    REQUIRE(setTileOf(dialog, own.id) != nullptr);
+    test::menuFromKeys(*setTileOf(dialog, own.id));
+    REQUIRE(reader.menusRead() == 1);
+    REQUIRE(reader.items().size() == 4);
+    CHECK(reader.items().at(0).text == QStringLiteral("Re&name..."));
+    CHECK(reader.items().at(1).text == QStringLiteral("&Delete"));
+    CHECK(reader.items().at(2).separator);
+    CHECK(reader.items().at(3).text == QStringLiteral("Set as &Default for F12"));
+    CHECK(reader.items().at(3).enabled);
+    test::menuFromKeys(*setTileOf(dialog, QStringLiteral("bulleted")));
+    REQUIRE(reader.items().size() == 1);
+    CHECK(reader.items().first().text == QStringLiteral("Set as &Default for Shift+F12"));
+    CHECK_FALSE(reader.items().first().enabled);
+    reader.chooseItem(QStringLiteral("Set as &Default"));
+    test::menuFromKeys(*setTileOf(dialog, QStringLiteral("dashes")));
+    CHECK(reader.menusRead() == 3);
+    CHECK(gui::list_sets::defaultId(ListKind::Bulleted) == QStringLiteral("dashes"));
+
+    // A new name cancelled; one the book cannot keep: the set keeps its name, the writer is told
+    QTimer::singleShot(0, closeShownDialog);
+    CHECK_FALSE(dialog.renameSet(own.id));
+    const QString manifest = book.pm.getManifestPath();
+    const QString aside = manifest + QStringLiteral(".aside");
+    REQUIRE(QFile::rename(manifest, aside));
+    REQUIRE(QDir().mkdir(manifest));
+    nameSetSoon(QStringLiteral("Letters"));
+    const QStringList warnings = closingWarnings([&dialog, &own]() {
+        CHECK_FALSE(dialog.renameSet(own.id));
+    });
+    REQUIRE(QDir().rmdir(manifest));
+    REQUIRE(QFile::rename(aside, manifest));
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings.first().contains(QStringLiteral("The set could not be saved in the book.")));
+    CHECK(gui::list_sets::ofBook(book.pm).first().name == QStringLiteral("Capitals"));
+
+    // A set with a text before the number: its field shows it; a text typed after the number
+    dialog.chooseSet(steps.id);
+    dialog.showNumbering(true);
+    auto* prefix = fieldOf<QLineEdit>(dialog, QStringLiteral("Te&xt before number"));
+    auto* suffix = fieldOf<QLineEdit>(dialog, QStringLiteral("Text after nu&mber"));
+    REQUIRE(prefix != nullptr);
+    REQUIRE(suffix != nullptr);
+    CHECK(prefix->text() == QStringLiteral("Step "));
+    suffix->setText(QStringLiteral(":"));
+    emit suffix->textEdited(suffix->text());
+    CHECK(dialog.definition().levels[0].suffix == QStringLiteral(":"));
+    CHECK(dialog.definition().levels[0].prefix == QStringLiteral("Step "));
+
+    // The program's set deleted: asked first, and kept when the writer says no
+    QTimer::singleShot(0, closeShownDialog);
+    CHECK_FALSE(dialog.deleteSet(steps.id));
+    CHECK(gui::list_sets::program().size() == 1);
+    CHECK(test::accepting([&dialog, &steps]() { CHECK(dialog.deleteSet(steps.id)); }) == 1);
+    CHECK(gui::list_sets::program().isEmpty());
+    CHECK(gui::list_sets::ofBook(book.pm).size() == 1);
+}
+
+TEST_CASE("Settings > Editor > Lists: a set renamed, the sets of the book, a file that cannot "
+          "be written or read",
+          "[gui][lists][settings][sets]") {
+    const KeptListSets kept;
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const gui::ListSet steps = stepsSet();
+    gui::list_sets::setProgram({steps});
+    const test::OpenNovel book(QStringLiteral("Lists"));
+    gui::ListSet dashes;
+    dashes.id = gui::list_sets::newId();
+    dashes.name = QStringLiteral("Arrows");
+    dashes.definition = ListDefinition::bulleted();
+    dashes.definition.levels[0].bullet = QStringLiteral("»");
+    dashes.place = gui::ListSetPlace::Book;
+    REQUIRE(gui::list_sets::setOfBook(book.pm, {dashes}));
+
+    gui::CommandRegistry commands;
+    const gui::CommandCallbacks callbacks;
+    gui::registerAllCommands(commands, callbacks);
+    gui::EditorListsPage page(book.pm, commands);
+    page.load();
+    auto* bulleted = page.findChild<QComboBox*>(QStringLiteral("bulletedSet"));
+    auto* list = page.findChild<QListWidget*>(QStringLiteral("programSets"));
+    REQUIRE(bulleted != nullptr);
+    REQUIRE(list != nullptr);
+    // The keys of Numbering after its name, also once the writer gives it others
+    const auto labelled = [&page](const QString& text) {
+        const QList<QLabel*> labels = page.findChildren<QLabel*>();
+        return std::ranges::any_of(labels, [&text](const QLabel* label) { return label->text() == text; });
+    };
+    CHECK(labelled(QStringLiteral("Numbering (F12)")));
+    commands.setCustomShortcuts({{"format.numbering", gui::KeyboardShortcut(Qt::Key_F11)}});
+    CHECK(labelled(QStringLiteral("Numbering (F11)")));
+    // The book's sets can be the default too
+    CHECK(bulleted->findData(dashes.id) >= 0);
+    CHECK(bulleted->itemText(bulleted->findData(dashes.id)) ==
+          QStringLiteral("Arrows (in this book)"));
+
+    // Renamed: cancelled, then a new name
+    REQUIRE(list->count() == 1);
+    list->setCurrentRow(0);
+    QTimer::singleShot(0, closeShownDialog);
+    page.renameChosen();
+    CHECK(list->item(0)->text().startsWith(QStringLiteral("Steps: ")));
+    nameSetSoon(QStringLiteral("Stairs"));
+    page.renameChosen();
+    CHECK(list->item(0)->text().startsWith(QStringLiteral("Stairs: ")));
+
+    // A set imported with the id of one in the list, under another name, gets an id of its own
+    const QString path = folder.filePath(QStringLiteral("sets.json"));
+    REQUIRE(gui::list_sets::exportTo(path, {steps}));
+    CHECK(page.importSets(path) == 1);
+    page.apply();
+    const QList<gui::ListSet> program = gui::list_sets::program();
+    REQUIRE(program.size() == 2);
+    CHECK(program.at(0).name == QStringLiteral("Stairs"));
+    CHECK(program.at(1).name == QStringLiteral("Steps"));
+    CHECK(program.at(0).id != program.at(1).id);
+
+    // A file that cannot be written, one without sets: the writer is told
+    QStringList said;
+    const QString nowhere = folder.filePath(QStringLiteral("none/sets.json"));
+    CHECK(test::accepting([&page, &nowhere]() { CHECK_FALSE(page.exportSets(nowhere)); },
+                          &said) == 1);
+    const QString other = folder.filePath(QStringLiteral("notes.json"));
+    QFile notes(other);
+    REQUIRE(notes.open(QIODevice::WriteOnly));
+    REQUIRE(notes.write("{\"notes\": []}") > 0);
+    notes.close();
+    CHECK(test::accepting([&page, &other]() { CHECK(page.importSets(other) == -1); }, &said) == 1);
+    REQUIRE(said.size() == 2);
+    CHECK(said.at(0).contains(QStringLiteral("could not be written")));
+    CHECK(said.at(1).contains(QStringLiteral("has no list sets exported from Kalahari")));
+
+    // Both deleted: with no set left nothing is renamed or deleted
+    list->setCurrentRow(0);
+    page.deleteChosen();
+    page.deleteChosen();
+    REQUIRE(list->count() == 0);
+    page.renameChosen();
+    page.deleteChosen();
+    page.apply();
+    CHECK(gui::list_sets::program().isEmpty());
 }
