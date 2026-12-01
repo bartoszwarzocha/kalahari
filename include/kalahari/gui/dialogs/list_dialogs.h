@@ -239,6 +239,13 @@ private:
     /// @brief Fill the tab Sets with the sets as they are now
     void fillSets();
 
+    /// @brief The heading of group @p title of the tab Sets and the grid of its tiles under it
+    QGridLayout* addSetGroup(const QString& title);
+
+    /// @brief The tile of @p set (the default one of its kind: @p isDefault) on the tab Sets,
+    ///        which chooses it, with the arrows that go over the tiles and its menu
+    ListSetTile* addSetTile(const ListSet& set, bool isDefault);
+
     /// @brief Show which set the window's formats are
     void refreshSets();
 

@@ -383,11 +383,30 @@ private:
     /// @brief The summaries in the headers of the sections
     void showSummaries();
 
+    /// @brief The summary of the section of the printer: its name, and the copies when
+    ///        there are more; @p now: what the window chooses now
+    [[nodiscard]] QString printerSummary(const Choice& now) const;
+    /// @brief The summary of what prints, of which volume
+    [[nodiscard]] QString contentSummary(const Choice& now) const;
+    /// @brief The summary of the pages: the range, the odd or the even ones, from the end
+    [[nodiscard]] QString pagesSummary(const Choice& now) const;
+    /// @brief The summary of the sheet: the paper, the pages on it, their size, both sides
+    [[nodiscard]] QString sheetSummary(const Choice& now) const;
+    /// @brief The summary of the page of the book: its size and its margins, one length when
+    ///        they are all the same
+    [[nodiscard]] static QString bookPageSummary();
+    /// @brief The summary of the look of the text: the font and the running head
+    [[nodiscard]] QString lookSummary(const Choice& now) const;
+
     /// @brief The paper sources and the qualities of the printer chosen
     void showSourcesAndQualities(const Printer* printer);
 
     /// @brief Put what the window of the driver chose into the fields
     void showDriverChoice(const DriverChoice& chosen);
+
+    /// @brief Choose the paper of the list equal to @p paper (invalid: none) of the printer
+    ///        chosen
+    void choosePaper(const QPageSize& paper);
 
     /// @brief Keep which sections are open
     void rememberSections() const;

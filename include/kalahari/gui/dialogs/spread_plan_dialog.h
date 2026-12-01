@@ -84,6 +84,10 @@ private:
     /// @brief The last day not before the first; the note and the accept button
     void updateFields();
 
+    /// @brief The note of the plan of texts @p ids over @p days writing days: the words they
+    ///        still need, the words of a writing day, the texts planned anew
+    [[nodiscard]] QStringList spreadLines(const QStringList& ids, int days) const;
+
     QList<ScheduleRow> m_rows;
     core::WritingPlan m_plan;
     core::WritingRules m_rules;

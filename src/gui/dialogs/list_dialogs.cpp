@@ -177,6 +177,32 @@ QStringList previewTexts(bool numbered)
             BulletsNumberingDialog::tr("a return ticket.")};
 }
 
+/// Hide the widget of @p item at once and delete it later: one of them may be showing its
+/// menu, and out of the layout it would show in its corner
+void dropWidgetOf(const QLayoutItem* item)
+{
+    if (QWidget* widget = item->widget()) {
+        widget->hide();
+        widget->deleteLater();
+    }
+}
+
+/// Take the items out of @p layout and out of its layouts, their widgets hidden at once and
+/// deleted later (dropWidgetOf())
+void emptyLayout(QLayout* layout)
+{
+    while (QLayoutItem* item = layout->takeAt(0)) {
+        dropWidgetOf(item);
+        if (QLayout* inner = item->layout()) {
+            while (QLayoutItem* innerItem = inner->takeAt(0)) {
+                dropWidgetOf(innerItem);
+                delete innerItem;
+            }
+        }
+        delete item;
+    }
+}
+
 }  // namespace
 
 // =============================================================================
@@ -512,26 +538,9 @@ QWidget* BulletsNumberingDialog::createSetsPage()
 
 void BulletsNumberingDialog::fillSets()
 {
-    // The groups as they are now: the tiles of all of them made again. The old ones go later
-    // (one of them may be showing its menu), hidden at once: out of the layout, they would
-    // show in its corner
+    // The groups as they are now: the tiles of all of them made again
     m_sets = list_sets::all(m_book);
-    while (QLayoutItem* item = m_setsLayout->takeAt(0)) {
-        if (QWidget* widget = item->widget()) {
-            widget->hide();
-            widget->deleteLater();
-        }
-        if (QLayout* layout = item->layout()) {
-            while (QLayoutItem* inner = layout->takeAt(0)) {
-                if (QWidget* widget = inner->widget()) {
-                    widget->hide();
-                    widget->deleteLater();
-                }
-                delete inner;
-            }
-        }
-        delete item;
-    }
+    emptyLayout(m_setsLayout);
     m_setTiles.clear();
 
     const QString numberedDefault = list_sets::defaultId(ListKind::Numbered);
@@ -543,38 +552,49 @@ void BulletsNumberingDialog::fillSets()
         const QString title = list_sets::groupTitle(set);
         if (grid == nullptr || title != group) {
             group = title;
-            auto* heading = new QLabel(title, m_setsGrid);
-            QFont bold = heading->font();
-            bold.setBold(true);
-            heading->setFont(bold);
-            m_setsLayout->addWidget(heading);
-            grid = new QGridLayout();
-            grid->setSpacing(FIELD_SPACING + 2);
-            m_setsLayout->addLayout(grid);
+            grid = addSetGroup(title);
             index = 0;
         }
         const bool isDefault =
             set.id == (set.kind() == ListKind::Bulleted ? bulletedDefault : numberedDefault);
-        auto* tile = new ListSetTile(set, isDefault, m_setsGrid);
-        tile->setMove([this](const ListSetTile* from, int key) {
-            // The nearest tile in the direction of the arrow, chosen as a radio button is
-            if (ListSetTile* best = ListSetTile::nearest(m_setTiles, from, key, m_setsGrid)) {
-                best->setFocus(Qt::TabFocusReason);
-                chooseSet(best->set().id);
-                m_setsScroll->ensureWidgetVisible(best);
-            }
-        });
-        tile->setMenu([this](const QString& id, const QPoint& at) { showSetMenu(id, at); });
-        connect(tile, &QAbstractButton::clicked, this, [this, id = set.id]() { chooseSet(id); });
-        grid->addWidget(tile, index / SET_COLUMNS, index % SET_COLUMNS);
+        grid->addWidget(addSetTile(set, isDefault), index / SET_COLUMNS, index % SET_COLUMNS);
         ++index;
-        m_setTiles.append(tile);
     }
     m_setsLayout->addStretch(1);
     // Wide enough for the rows of tiles and the scroll bar: never scrolled sideways
     m_setsScroll->setMinimumWidth(m_setsLayout->minimumSize().width() +
                                   m_setsScroll->verticalScrollBar()->sizeHint().width());
     refreshSets();
+}
+
+QGridLayout* BulletsNumberingDialog::addSetGroup(const QString& title)
+{
+    auto* heading = new QLabel(title, m_setsGrid);
+    QFont bold = heading->font();
+    bold.setBold(true);
+    heading->setFont(bold);
+    m_setsLayout->addWidget(heading);
+    auto* grid = new QGridLayout();
+    grid->setSpacing(FIELD_SPACING + 2);
+    m_setsLayout->addLayout(grid);
+    return grid;
+}
+
+ListSetTile* BulletsNumberingDialog::addSetTile(const ListSet& set, bool isDefault)
+{
+    auto* tile = new ListSetTile(set, isDefault, m_setsGrid);
+    tile->setMove([this](const ListSetTile* from, int key) {
+        // The nearest tile in the direction of the arrow, chosen as a radio button is
+        if (ListSetTile* best = ListSetTile::nearest(m_setTiles, from, key, m_setsGrid)) {
+            best->setFocus(Qt::TabFocusReason);
+            chooseSet(best->set().id);
+            m_setsScroll->ensureWidgetVisible(best);
+        }
+    });
+    tile->setMenu([this](const QString& id, const QPoint& at) { showSetMenu(id, at); });
+    connect(tile, &QAbstractButton::clicked, this, [this, id = set.id]() { chooseSet(id); });
+    m_setTiles.append(tile);
+    return tile;
 }
 
 void BulletsNumberingDialog::refreshSets()

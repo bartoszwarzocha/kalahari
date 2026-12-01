@@ -29,6 +29,7 @@ class QPushButton;
 class QRadioButton;
 class QTabWidget;
 class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace kalahari::gui::dialogs {
 
@@ -164,6 +165,13 @@ private:
 
     /// @brief The own fields in their list, @p chosen chosen (else the one chosen now)
     void fillOwnFields(const QString& chosen);
+
+    /// @brief The item of own field @p own in their list: its name, value, place and description
+    QTreeWidgetItem* addOwnFieldItem(const OwnField& own);
+
+    /// @brief What the tab Own says under the list: a text outside a book, a book without own
+    ///        fields (@p none), why they cannot be changed; empty: nothing
+    [[nodiscard]] QString ownFieldsNote(bool none) const;
 
     /// @brief Insert and the buttons of the tab Own, as the field chosen allows
     void updateButtons();

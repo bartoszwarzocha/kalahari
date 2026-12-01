@@ -24,7 +24,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <tuple>
+#include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -886,69 +887,81 @@ void ScheduleView::paintEvent(QPaintEvent* event)
     const QRect body(0, headerHeight(), all.width(), std::max(0, all.height() - headerHeight()));
     const QRect lanes(m_leftWidth, body.top(), std::max(0, all.width() - m_leftWidth),
                       body.height());
+    const int firstRow = std::max(0, verticalScrollBar()->value() / rowHeight());
+    const int endRow = visibleRowsEnd(firstRow, body);
 
     // The rows: the chosen one, the lanes with their bars
     painter.save();
     painter.setClipRect(body);
-    const int firstRow = std::max(0, verticalScrollBar()->value() / rowHeight());
-    for (int row = firstRow; row < m_rows.size(); ++row) {
-        const QRect rect = rowRect(row);
-        if (rect.top() > body.bottom()) {
-            break;
-        }
-        if (row == m_current) {
-            QColor selection = palette().color(QPalette::Highlight);
-            selection.setAlphaF(hasFocus() ? SELECTION_ALPHA_FOCUSED : SELECTION_ALPHA);
-            painter.fillRect(rect, selection);
-        }
+    if (m_current >= firstRow && m_current < endRow) {
+        painter.fillRect(rowRect(m_current), selectionColor());
     }
     painter.setClipRect(lanes);
     paintDaysOff(painter, lanes);
-    for (int row = firstRow; row < m_rows.size(); ++row) {
+    for (int row = firstRow; row < endRow; ++row) {
         const QRect rect = rowRect(row);
-        if (rect.top() > body.bottom()) {
-            break;
-        }
         paintLane(painter, row);
         painter.setPen(QPen(m_colors.grid, 1.0));
         painter.drawLine(QPoint(rect.left(), rect.bottom()), QPoint(rect.right(), rect.bottom()));
     }
     paintLines(painter, lanes);
-
-    // The list on the left over the chart
-    painter.setClipRect(QRect(0, body.top(), m_leftWidth, body.height()));
-    painter.fillRect(QRect(0, body.top(), m_leftWidth, body.height()), m_colors.background);
-    for (int row = firstRow; row < m_rows.size(); ++row) {
-        const QRect rect = rowRect(row);
-        if (rect.top() > body.bottom()) {
-            break;
-        }
-        if (row == m_current) {
-            QColor selection = palette().color(QPalette::Highlight);
-            selection.setAlphaF(hasFocus() ? SELECTION_ALPHA_FOCUSED : SELECTION_ALPHA);
-            painter.fillRect(QRect(0, rect.top(), m_leftWidth, rect.height()), selection);
-        }
-        paintLeft(painter, row);
-        painter.setPen(QPen(m_colors.grid, 1.0));
-        painter.drawLine(QPoint(0, rect.bottom()), QPoint(m_leftWidth, rect.bottom()));
-    }
+    paintLeftColumn(painter, firstRow, endRow, body);
     painter.restore();
 
     paintHeader(painter);
     painter.setPen(QPen(m_colors.frame, 1.0));
     painter.drawLine(QPoint(m_leftWidth, 0), QPoint(m_leftWidth, all.bottom()));
     painter.drawLine(QPoint(0, body.top() - 1), QPoint(all.right(), body.top() - 1));
+    paintFocusFrame(painter, body);
+}
 
-    // The chosen row has the focus
-    if (hasFocus() && m_current >= 0) {
-        const QRect rect = rowRect(m_current).adjusted(0, 0, -1, -1);
-        if (rect.bottom() >= body.top()) {
-            painter.setClipRect(body);
-            painter.setPen(QPen(palette().color(QPalette::Highlight), 1.0, Qt::DotLine));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawRect(rect);
-        }
+int ScheduleView::visibleRowsEnd(int firstRow, const QRect& body) const
+{
+    int row = firstRow;
+    while (row < m_rows.size() && rowRect(row).top() <= body.bottom()) {
+        ++row;
     }
+    return row;
+}
+
+QColor ScheduleView::selectionColor() const
+{
+    QColor selection = palette().color(QPalette::Highlight);
+    selection.setAlphaF(hasFocus() ? SELECTION_ALPHA_FOCUSED : SELECTION_ALPHA);
+    return selection;
+}
+
+void ScheduleView::paintLeftColumn(QPainter& painter, int firstRow, int endRow,
+                                   const QRect& body) const
+{
+    // The list on the left over the chart
+    painter.setClipRect(QRect(0, body.top(), m_leftWidth, body.height()));
+    painter.fillRect(QRect(0, body.top(), m_leftWidth, body.height()), m_colors.background);
+    for (int row = firstRow; row < endRow; ++row) {
+        const QRect rect = rowRect(row);
+        if (row == m_current) {
+            painter.fillRect(QRect(0, rect.top(), m_leftWidth, rect.height()), selectionColor());
+        }
+        paintLeft(painter, row);
+        painter.setPen(QPen(m_colors.grid, 1.0));
+        painter.drawLine(QPoint(0, rect.bottom()), QPoint(m_leftWidth, rect.bottom()));
+    }
+}
+
+void ScheduleView::paintFocusFrame(QPainter& painter, const QRect& body) const
+{
+    // The chosen row has the focus
+    if (!hasFocus() || m_current < 0) {
+        return;
+    }
+    const QRect rect = rowRect(m_current).adjusted(0, 0, -1, -1);
+    if (rect.bottom() < body.top()) {
+        return;
+    }
+    painter.setClipRect(body);
+    painter.setPen(QPen(palette().color(QPalette::Highlight), 1.0, Qt::DotLine));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(rect);
 }
 
 void ScheduleView::paintDaysOff(QPainter& painter, const QRect& body) const
@@ -978,7 +991,36 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
 {
     const ScheduleRow& shown = m_rows[row];
     const QRect rect = rowRect(row);
-    const QFontMetrics metrics = fontMetrics();
+    paintTitle(painter, shown, rect);
+    int x = m_columns[TitleColumn];
+    // The state of a text
+    if (shown.kind == ScheduleRow::Kind::Text && !shown.status.isEmpty()) {
+        paintStatus(painter, shown.status, rect, x);
+    }
+    x += m_columns[StatusColumn];
+
+    // The words and the plan
+    const auto [words, target] = wordsAndTargetOf(row);
+    QString wordsText = stats_painter::number(words);
+    if (target > 0) {
+        wordsText += QStringLiteral(" / ") + stats_painter::number(target);
+    }
+    painter.setPen(m_colors.text);
+    painter.drawText(QRect(x, rect.top(), m_columns[WordsColumn] - PADDING, rect.height()),
+                     Qt::AlignVCenter | Qt::AlignRight, wordsText);
+    x += m_columns[WordsColumn];
+    const auto [first, last] = plannedSpanOf(shown);
+    const QString planText = first.isValid() && last.isValid()
+                                 ? dayText(first) + QStringLiteral("–") + dayText(last)
+                                 : QStringLiteral("–");
+    painter.setPen(first.isValid() ? m_colors.text : m_muted);
+    painter.drawText(QRect(x, rect.top(), m_columns[PlanColumn] - PADDING, rect.height()),
+                     Qt::AlignVCenter | Qt::AlignRight, planText);
+}
+
+void ScheduleView::paintTitle(QPainter& painter, const ScheduleRow& shown,
+                              const QRect& rect) const
+{
     int x = PADDING;
     if (shown.kind == ScheduleRow::Kind::Text && !shown.partId.isEmpty()) {
         x += INDENT;
@@ -999,52 +1041,38 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
                      QFontMetrics(font).elidedText(shown.title, Qt::ElideRight, titleWidth));
     font.setBold(false);
     painter.setFont(font);
-    x = m_columns[TitleColumn];
+}
 
-    // The state of a text
-    if (shown.kind == ScheduleRow::Kind::Text && !shown.status.isEmpty()) {
-        const QColor color = m_statusColors.value(shown.status, m_muted);
-        const QString name = PlotBoard::statusName(shown.status);
-        const int width = metrics.horizontalAdvance(name) + (2 * PADDING);
-        const QRect chip(x + (PADDING / 2), rect.center().y() - (metrics.height() / 2) - 1, width,
-                         metrics.height() + 2);
-        painter.save();
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(color, 1.0));
-        painter.setBrush(Qt::NoBrush);
-        const double radius = chip.height() * MIDDLE;
-        painter.drawRoundedRect(
-            QRectF(chip).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL), radius, radius);
-        painter.drawText(chip, Qt::AlignCenter, name);
-        painter.restore();
-    }
-    x += m_columns[StatusColumn];
+void ScheduleView::paintStatus(QPainter& painter, const QString& status, const QRect& rect,
+                               int x) const
+{
+    const QFontMetrics metrics = fontMetrics();
+    const QColor color = m_statusColors.value(status, m_muted);
+    const QString name = PlotBoard::statusName(status);
+    const int width = metrics.horizontalAdvance(name) + (2 * PADDING);
+    const QRect chip(x + (PADDING / 2), rect.center().y() - (metrics.height() / 2) - 1, width,
+                     metrics.height() + 2);
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(color, 1.0));
+    painter.setBrush(Qt::NoBrush);
+    const double radius = chip.height() * MIDDLE;
+    painter.drawRoundedRect(
+        QRectF(chip).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL), radius, radius);
+    painter.drawText(chip, Qt::AlignCenter, name);
+    painter.restore();
+}
 
-    // The words and the plan
-    const auto [words, target] = wordsAndTargetOf(row);
-    QString wordsText = stats_painter::number(words);
-    if (target > 0) {
-        wordsText += QStringLiteral(" / ") + stats_painter::number(target);
+std::pair<QDate, QDate> ScheduleView::plannedSpanOf(const ScheduleRow& shown) const
+{
+    if (shown.kind != ScheduleRow::Kind::Text) {
+        return spanOf(shown.id, shown.kind == ScheduleRow::Kind::Book);
     }
-    painter.setPen(m_colors.text);
-    painter.drawText(QRect(x, rect.top(), m_columns[WordsColumn] - PADDING, rect.height()),
-                     Qt::AlignVCenter | Qt::AlignRight, wordsText);
-    x += m_columns[WordsColumn];
-    QDate first;
-    QDate last;
-    if (shown.kind == ScheduleRow::Kind::Text) {
-        const core::TextPlan plan = planOf(shown.id);
-        first = plan.hasWriting() ? plan.start : plan.revisionStart;
-        last = plan.hasWriting() ? plan.end : plan.revisionEnd;
-    } else {
-        std::tie(first, last) = spanOf(shown.id, shown.kind == ScheduleRow::Kind::Book);
+    const core::TextPlan plan = planOf(shown.id);
+    if (plan.hasWriting()) {
+        return {plan.start, plan.end};
     }
-    const QString planText = first.isValid() && last.isValid()
-                                 ? dayText(first) + QStringLiteral("–") + dayText(last)
-                                 : QStringLiteral("–");
-    painter.setPen(first.isValid() ? m_colors.text : m_muted);
-    painter.drawText(QRect(x, rect.top(), m_columns[PlanColumn] - PADDING, rect.height()),
-                     Qt::AlignVCenter | Qt::AlignRight, planText);
+    return {plan.revisionStart, plan.revisionEnd};
 }
 
 void ScheduleView::paintLane(QPainter& painter, int row) const
@@ -1418,73 +1446,77 @@ void ScheduleView::mousePressEvent(QMouseEvent* event)
     if (pos.x() < m_leftWidth || m_readOnly || m_rows[row].kind != ScheduleRow::Kind::Text) {
         return;
     }
+    m_drag = dragFrom(row, pos);
+    m_pressPos = pos;
+}
+
+ScheduleView::Drag ScheduleView::dragFrom(int row, const QPoint& pos) const
+{
     Drag drag;
     drag.row = row;
     drag.pressDay = dateAt(pos.x());
     drag.before = planOf(m_rows[row].id);
     // The ends first: a short bar is mostly its end
-    for (const Bar bar : {Bar::Revision, Bar::Writing}) {
-        const QRect rect = barRect(row, bar);
-        if (drag.grip == Grip::None && !rect.isEmpty()
-            && std::abs(pos.x() - (rect.right() + 1)) <= GRIP_PIXELS) {
-            drag.grip = Grip::End;
-            drag.bar = bar;
-        }
-    }
-    for (const Bar bar : {Bar::Revision, Bar::Writing}) {
-        const QRect rect = barRect(row, bar);
-        if (drag.grip == Grip::None && !rect.isEmpty() && pos.x() >= rect.left()
-            && pos.x() <= rect.right()) {
-            drag.grip = Grip::Move;
-            drag.bar = bar;
-        }
-    }
-    if (drag.grip == Grip::None) {
+    if (const std::optional<Bar> end = barAt(row, pos.x(), true)) {
+        drag.grip = Grip::End;
+        drag.bar = *end;
+    } else if (const std::optional<Bar> bar = barAt(row, pos.x(), false)) {
+        drag.grip = Grip::Move;
+        drag.bar = *bar;
+    } else if (!drag.before.hasWriting()) {
         // A drag in the empty row plans writing, or revisions after it
-        if (!drag.before.hasWriting()) {
-            drag.grip = Grip::Create;
-            drag.bar = Bar::Writing;
-        } else if (!drag.before.hasRevision()) {
-            drag.grip = Grip::Create;
-            drag.bar = Bar::Revision;
+        drag.grip = Grip::Create;
+        drag.bar = Bar::Writing;
+    } else if (!drag.before.hasRevision()) {
+        drag.grip = Grip::Create;
+        drag.bar = Bar::Revision;
+    }
+    return drag;
+}
+
+std::optional<ScheduleView::Bar> ScheduleView::barAt(int row, int x, bool end) const
+{
+    for (const Bar bar : {Bar::Revision, Bar::Writing}) {
+        const QRect rect = barRect(row, bar);
+        if (rect.isEmpty()) {
+            continue;
+        }
+        const bool hit = end ? std::abs(x - (rect.right() + 1)) <= GRIP_PIXELS
+                             : x >= rect.left() && x <= rect.right();
+        if (hit) {
+            return bar;
         }
     }
-    m_drag = drag;
-    m_pressPos = pos;
+    return std::nullopt;
 }
 
 void ScheduleView::mouseMoveEvent(QMouseEvent* event)
 {
     const QPoint pos = event->position().toPoint();
-    if (m_drag.grip != Grip::None) {
-        if (!m_drag.moved
-            && (pos - m_pressPos).manhattanLength() >= QApplication::startDragDistance()) {
-            m_drag.moved = true;
-        }
-        if (m_drag.moved) {
-            applyDrag(dateAt(pos.x()));
-        }
+    if (m_drag.grip == Grip::None) {
+        // What a press would take hold of
+        viewport()->setCursor(cursorAt(pos));
         return;
     }
-    // What a press would take hold of
-    Qt::CursorShape shape = Qt::ArrowCursor;
-    const int row = rowAt(pos.y());
-    if (!m_readOnly && row >= 0 && pos.x() >= m_leftWidth) {
-        for (const Bar bar : {Bar::Revision, Bar::Writing}) {
-            const QRect rect = barRect(row, bar);
-            if (rect.isEmpty()) {
-                continue;
-            }
-            if (std::abs(pos.x() - (rect.right() + 1)) <= GRIP_PIXELS) {
-                shape = Qt::SizeHorCursor;
-                break;
-            }
-            if (pos.x() >= rect.left() && pos.x() <= rect.right()) {
-                shape = Qt::OpenHandCursor;
-            }
-        }
+    if (!m_drag.moved &&
+        (pos - m_pressPos).manhattanLength() >= QApplication::startDragDistance()) {
+        m_drag.moved = true;
     }
-    viewport()->setCursor(shape);
+    if (m_drag.moved) {
+        applyDrag(dateAt(pos.x()));
+    }
+}
+
+Qt::CursorShape ScheduleView::cursorAt(const QPoint& pos) const
+{
+    const int row = rowAt(pos.y());
+    if (m_readOnly || row < 0 || pos.x() < m_leftWidth) {
+        return Qt::ArrowCursor;
+    }
+    if (barAt(row, pos.x(), true)) {
+        return Qt::SizeHorCursor;
+    }
+    return barAt(row, pos.x(), false) ? Qt::OpenHandCursor : Qt::ArrowCursor;
 }
 
 void ScheduleView::mouseReleaseEvent(QMouseEvent* event)
@@ -1525,88 +1557,118 @@ void ScheduleView::mouseDoubleClickEvent(QMouseEvent* event)
 
 void ScheduleView::keyPressEvent(QKeyEvent* event)
 {
-    const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
-    const bool alt = modifiers.testFlag(Qt::AltModifier);
-    const bool shift = modifiers.testFlag(Qt::ShiftModifier);
-    const QString text = currentText();
-    const int page = std::max(1, (viewport()->height() - headerHeight()) / rowHeight());
-    switch (event->key()) {
-    case Qt::Key_Escape:
-        if (m_drag.grip != Grip::None) {
-            m_plan.set(m_drag.before);
-            m_drag = {};
-            viewport()->update();
-            return;
-        }
-        break;
-    case Qt::Key_Up:
-        setCurrentRow(m_current - 1);
+    Qt::KeyboardModifiers modifiers = event->modifiers();
+    modifiers.setFlag(Qt::KeypadModifier, false);
+    if (moveByKey(event->key(), modifiers) || changeByKey(event->key(), modifiers)) {
         return;
-    case Qt::Key_Down:
-        setCurrentRow(m_current + 1);
-        return;
-    case Qt::Key_PageUp:
-        setCurrentRow(m_current - page);
-        return;
-    case Qt::Key_PageDown:
-        setCurrentRow(m_current + page);
-        return;
-    case Qt::Key_Home:
-        if (modifiers == Qt::NoModifier || modifiers == Qt::ControlModifier) {
-            setCurrentRow(0);
-            return;
-        }
-        break;
-    case Qt::Key_End:
-        if (modifiers == Qt::NoModifier || modifiers == Qt::ControlModifier) {
-            setCurrentRow(static_cast<int>(m_rows.size()) - 1);
-            return;
-        }
-        break;
-    case Qt::Key_Left:
-    case Qt::Key_Right: {
-        const int step = event->key() == Qt::Key_Left ? -1 : 1;
-        if (!alt) {
-            horizontalScrollBar()->setValue(horizontalScrollBar()->value()
-                                            + (step * horizontalScrollBar()->singleStep()));
-            return;
-        }
-        if (text.isEmpty() || m_readOnly) {
-            return;
-        }
-        core::TextPlan plan = planOf(text);
-        if (shift) {
-            // The end of writing, or of revisions when only they are planned
-            if (plan.hasWriting()) {
-                plan.end = std::max(plan.start, plan.end.addDays(step));
-            } else if (plan.hasRevision()) {
-                plan.revisionEnd = std::max(plan.revisionStart, plan.revisionEnd.addDays(step));
-            }
-        } else {
-            plan.shift(step);
-        }
-        changePlan(plan);
-        return;
-    }
-    case Qt::Key_Return:
-    case Qt::Key_Enter:
-        if (!text.isEmpty()) {
-            emit editRequested(text);
-            return;
-        }
-        break;
-    case Qt::Key_Delete:
-        if (!text.isEmpty() && !m_readOnly && m_plan.find(text) != nullptr) {
-            core::TextPlan none;
-            none.elementId = text;
-            changePlan(none);
-            return;
-        }
-        break;
-    default:
-        break;
     }
     QAbstractScrollArea::keyPressEvent(event);
+}
+
+std::optional<int> ScheduleView::rowStepOf(int key) const
+{
+    const int page = std::max(1, (viewport()->height() - headerHeight()) / rowHeight());
+    switch (key) {
+    case Qt::Key_Up:
+        return -1;
+    case Qt::Key_Down:
+        return 1;
+    case Qt::Key_PageUp:
+        return -page;
+    case Qt::Key_PageDown:
+        return page;
+    default:
+        return std::nullopt;
+    }
+}
+
+bool ScheduleView::moveByKey(int key, Qt::KeyboardModifiers modifiers)
+{
+    if (const std::optional<int> step = rowStepOf(key)) {
+        setCurrentRow(m_current + *step);
+        return true;
+    }
+    const bool plain = modifiers == Qt::NoModifier || modifiers == Qt::ControlModifier;
+    if (!plain || (key != Qt::Key_Home && key != Qt::Key_End)) {
+        return false;
+    }
+    setCurrentRow(key == Qt::Key_Home ? 0 : static_cast<int>(m_rows.size()) - 1);
+    return true;
+}
+
+bool ScheduleView::changeByKey(int key, Qt::KeyboardModifiers modifiers)
+{
+    switch (key) {
+    case Qt::Key_Escape:
+        return cancelDrag();
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+        changeByArrow(key == Qt::Key_Left ? -1 : 1, modifiers);
+        return true;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        return editCurrent();
+    case Qt::Key_Delete:
+        return removeCurrentPlan();
+    default:
+        return false;
+    }
+}
+
+bool ScheduleView::cancelDrag()
+{
+    if (m_drag.grip == Grip::None) {
+        return false;
+    }
+    m_plan.set(m_drag.before);
+    m_drag = {};
+    viewport()->update();
+    return true;
+}
+
+void ScheduleView::changeByArrow(int step, Qt::KeyboardModifiers modifiers)
+{
+    if (!modifiers.testFlag(Qt::AltModifier)) {
+        horizontalScrollBar()->setValue(horizontalScrollBar()->value() +
+                                        (step * horizontalScrollBar()->singleStep()));
+        return;
+    }
+    const QString text = currentText();
+    if (text.isEmpty() || m_readOnly) {
+        return;
+    }
+    core::TextPlan plan = planOf(text);
+    if (!modifiers.testFlag(Qt::ShiftModifier)) {
+        plan.shift(step);
+    } else if (plan.hasWriting()) {
+        // The end of writing, or of revisions when only they are planned
+        plan.end = std::max(plan.start, plan.end.addDays(step));
+    } else if (plan.hasRevision()) {
+        plan.revisionEnd = std::max(plan.revisionStart, plan.revisionEnd.addDays(step));
+    }
+    changePlan(plan);
+}
+
+bool ScheduleView::editCurrent()
+{
+    const QString text = currentText();
+    if (text.isEmpty()) {
+        return false;
+    }
+    emit editRequested(text);
+    return true;
+}
+
+bool ScheduleView::removeCurrentPlan()
+{
+    const QString text = currentText();
+    if (text.isEmpty() || m_readOnly || m_plan.find(text) == nullptr) {
+        return false;
+    }
+    core::TextPlan none;
+    none.elementId = text;
+    changePlan(none);
+    return true;
 }
 
 void ScheduleView::focusInEvent(QFocusEvent* event)

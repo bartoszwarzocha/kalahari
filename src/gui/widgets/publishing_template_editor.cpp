@@ -291,34 +291,45 @@ PublishingTemplate PublishingTemplateEditor::edited() const {
     templ.name = ownText(m_nameEdit->text());
     (m_words ? templ.targetWords : templ.targetCharacters) = m_targetSpin->value();
     if (m_pointsArea->isVisibleTo(this)) {
-        templ.points.clear();
-        QStringList ids;
-        for (int row = 0; row < m_pointsTable->rowCount(); ++row) {
-            const QString name = cellText(*m_pointsTable, row, POINT_NAME_COLUMN).trimmed();
-            if (name.isEmpty()) {
-                continue;  // a point without a name is none
-            }
-            QString id =
-                m_pointsTable->item(row, POINT_NAME_COLUMN)->data(POINT_ID_ROLE).toString();
-            if (id.isEmpty() || ids.contains(id)) {
-                id = newPointId(ids + QStringList{id});
-            }
-            ids << id;
-            templ.points.append(
-                {.id=id, .name=ownText(name), .hint=ownText(cellText(*m_pointsTable, row, POINT_HINT_COLUMN))});
-        }
+        templ.points = editedPoints();
     }
     if (m_patternArea->isVisibleTo(this)) {
         templ.pattern = ownText(m_patternEdit->text());
-        templ.fields.clear();
-        for (int row = 0; row < m_fieldsTable->rowCount(); ++row) {
-            const QString id = cellText(*m_fieldsTable, row, FIELD_ID_COLUMN);
-            const QString name = cellText(*m_fieldsTable, row, FIELD_NAME_COLUMN);
-            templ.fields.append({.id=id, .name=ownText(name.trimmed().isEmpty() ? id : name),
-                                 .hint=ownText(cellText(*m_fieldsTable, row, FIELD_HINT_COLUMN))});
-        }
+        templ.fields = editedFields();
     }
     return templ;
+}
+
+QList<PublishingTemplatePoint> PublishingTemplateEditor::editedPoints() const {
+    QList<PublishingTemplatePoint> points;
+    QStringList ids;
+    for (int row = 0; row < m_pointsTable->rowCount(); ++row) {
+        const QString name = cellText(*m_pointsTable, row, POINT_NAME_COLUMN).trimmed();
+        if (name.isEmpty()) {
+            continue;  // a point without a name is none
+        }
+        QString id = m_pointsTable->item(row, POINT_NAME_COLUMN)->data(POINT_ID_ROLE).toString();
+        if (id.isEmpty() || ids.contains(id)) {
+            id = newPointId(ids + QStringList{id});
+        }
+        ids << id;
+        points.append({.id = id,
+                       .name = ownText(name),
+                       .hint = ownText(cellText(*m_pointsTable, row, POINT_HINT_COLUMN))});
+    }
+    return points;
+}
+
+QList<PublishingTemplateField> PublishingTemplateEditor::editedFields() const {
+    QList<PublishingTemplateField> fields;
+    for (int row = 0; row < m_fieldsTable->rowCount(); ++row) {
+        const QString id = cellText(*m_fieldsTable, row, FIELD_ID_COLUMN);
+        const QString name = cellText(*m_fieldsTable, row, FIELD_NAME_COLUMN);
+        fields.append({.id = id,
+                       .name = ownText(name.trimmed().isEmpty() ? id : name),
+                       .hint = ownText(cellText(*m_fieldsTable, row, FIELD_HINT_COLUMN))});
+    }
+    return fields;
 }
 
 PublishingTemplate PublishingTemplateEditor::keptTemplate(

@@ -7,6 +7,7 @@
 
 #include "kalahari/gui/dialogs/spread_plan_dialog.h"
 
+#include "kalahari/core/writing_goals.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QButtonGroup>
@@ -245,32 +246,39 @@ void SpreadPlanDialog::updateFields()
         //: In Polish: Między tymi dniami nie ma dnia pisania.
         lines << tr("There is no writing day between these days.");
     } else {
-        qint64 left = 0;
-        int replaced = 0;
-        for (const ScheduleRow& row : std::as_const(m_rows)) {
-            if (ids.contains(row.id)) {
-                left += wordsLeftOf(row, m_plan, m_length->value());
-                const core::TextPlan* found = m_plan.find(row.id);
-                replaced += found != nullptr && found->hasWriting() ? 1 : 0;
-            }
-        }
-        const int leftWords = static_cast<int>(std::min<qint64>(left, MAX_WORDS));
-        //: In Polish: %n tekst / %n teksty / %n tekstów
-        const QString textsText = tr("%n texts", nullptr, static_cast<int>(ids.size()));
-        //: In Polish: %n dzień pisania / %n dni pisania
-        const QString daysText = tr("%n writing days", nullptr, days);
-        //: %1: the texts, %2: the words they still need, %3: the writing days, %4: the words
-        //: of a writing day. In Polish: %1, brakuje im %2; %3 – około %4 na dzień pisania.
-        lines << tr("%1 lack %2, on %3: about %4 a writing day.")
-                     .arg(textsText, stats_painter::words(leftWords), daysText,
-                          stats_painter::words(core::wordsPerWritingDay(leftWords, days)));
-        if (replaced > 0) {
-            //: In Polish: Pisanie %n tekstu / tekstów zostanie zaplanowane od nowa.
-            lines << tr("The writing of %n texts is planned anew.", nullptr, replaced);
-        }
+        lines = spreadLines(ids, days);
     }
     m_note->setText(lines.join(QLatin1Char('\n')));
     acceptButton()->setEnabled(!ids.isEmpty() && days > 0);
+}
+
+QStringList SpreadPlanDialog::spreadLines(const QStringList& ids, int days) const
+{
+    qint64 left = 0;
+    int replaced = 0;
+    for (const ScheduleRow& row : m_rows) {
+        if (!ids.contains(row.id)) {
+            continue;
+        }
+        left += wordsLeftOf(row, m_plan, m_length->value());
+        const core::TextPlan* found = m_plan.find(row.id);
+        replaced += found != nullptr && found->hasWriting() ? 1 : 0;
+    }
+    const int leftWords = static_cast<int>(std::min<qint64>(left, MAX_WORDS));
+    //: In Polish: %n tekst / %n teksty / %n tekstów
+    const QString textsText = tr("%n texts", nullptr, static_cast<int>(ids.size()));
+    //: In Polish: %n dzień pisania / %n dni pisania
+    const QString daysText = tr("%n writing days", nullptr, days);
+    //: %1: the texts, %2: the words they still need, %3: the writing days, %4: the words
+    //: of a writing day. In Polish: %1, brakuje im %2; %3 – około %4 na dzień pisania.
+    QStringList lines{tr("%1 lack %2, on %3: about %4 a writing day.")
+                          .arg(textsText, stats_painter::words(leftWords), daysText,
+                               stats_painter::words(core::wordsPerWritingDay(leftWords, days)))};
+    if (replaced > 0) {
+        //: In Polish: Pisanie %n tekstu / tekstów zostanie zaplanowane od nowa.
+        lines << tr("The writing of %n texts is planned anew.", nullptr, replaced);
+    }
+    return lines;
 }
 
 }  // namespace kalahari::gui::dialogs

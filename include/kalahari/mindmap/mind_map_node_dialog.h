@@ -79,6 +79,17 @@ public:
     [[nodiscard]] QList<NodeAttribute> attributes() const;
 
 private:
+    /// @brief The kind of an own node of the writer: an idea, a question or a note
+    void addKindField(const MindMapNode& node);
+    /// @brief The note of the node
+    void addNoteField(const MindMapNode& node);
+    /// @brief The rows of the book the node shows, in their order, when it has rows to choose
+    void addRowsField(const MindMapNode& node, const MindMapContent& content);
+    /// @brief The writer's own attributes of the node, with the button that adds one
+    void addAttributesField(const MindMapNode& node);
+    /// @brief The picture of the node: as the settings say, none, the portrait of its card or a
+    ///        picture of the materials of @p book
+    void addPictureField(const MindMapNode& node, const core::ProjectManager& book);
     void moveRow(int by);
     void fillRows(const QStringList& shown);
 
