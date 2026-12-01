@@ -402,6 +402,52 @@ QString bookIdentifier(const core::ProjectManager& projects, const core::Project
     return QUuid::createUuidV5(space, book->id).toString(QUuid::WithoutBraces);
 }
 
+/// The name of a print of @p content of @p book in the queue of the printer
+QString printTitleOf(const dialogs::PrintBookDialog::Book& book,
+                     dialogs::BookOutputDialog::Content content) {
+    QString title = book.title;
+    if (content == dialogs::BookOutputDialog::Content::Front || title.isEmpty()) {
+        title = book.frontTitle;
+    } else if (content == dialogs::BookOutputDialog::Content::Set) {
+        title = book.setTitle;
+    }
+    return title.isEmpty() ? QStringLiteral("Kalahari") : title;
+}
+
+/// Print @p sides of @p pages of @p book as @p choice says, on its printer with the settings
+/// of its driver (BookExportCoordinator::printOn()); false, with what went wrong in @p problem
+/// and in the log, when it cannot
+bool printBookPages(const dialogs::PrintBookDialog::Book& book,
+                    const dialogs::PrintBookDialog::Choice& choice, const editor::BookPages& pages,
+                    const std::vector<editor::SheetSide>& sides,
+                    const std::function<bool(int printed)>& progress, QStringList* problem) {
+    auto& logger = core::Logger::getInstance();
+    // A printer gone since the window opened: not the default one instead
+    const QPrinterInfo info = QPrinterInfo::printerInfo(choice.printer);
+    if (info.isNull()) {
+        problem->append(QStringLiteral("%1: the system has no such printer").arg(choice.printer));
+        logger.error("Print: {}", problem->constLast().toStdString());
+        return false;
+    }
+    // The settings of the driver, which outlive the printer that holds them
+    printer_driver::PrintSettings driverSettings;
+    QPrinter printer(info, QPrinter::HighResolution);
+    if (driverSettings.apply(printer, choice)) {
+        logger.info("Print: the settings of the driver of {}", choice.printer.toStdString());
+    }
+    printer.setDocName(printTitleOf(book, choice.content));
+    const bool printed =
+        BookExportCoordinator::printOn(printer, choice, pages, sides, progress, problem);
+    if (printed) {
+        logger.info("Print: {} sides of sheets to {}", sides.size(), choice.printer.toStdString());
+        return true;
+    }
+    for (const QString& line : std::as_const(*problem)) {
+        logger.error("Print: {}", line.toStdString());
+    }
+    return false;
+}
+
 }  // namespace
 
 BookExportCoordinator::BookExportCoordinator(core::ProjectManager& book, CommandRegistry& commands,
@@ -567,43 +613,10 @@ void BookExportCoordinator::printContent(
     dialogs::PrintBookDialog dialog(
         book, printers,
         [this](const dialogs::BookOutputDialog::Layout& layout) { return printedPages(layout); },
-        [&logger, &book](const dialogs::PrintBookDialog::Choice& choice,
-                         const editor::BookPages& pages,
-                         const std::vector<editor::SheetSide>& sides,
-                         const std::function<bool(int printed)>& progress, QStringList* problem) {
-            // A printer gone since the window opened: not the default one instead
-            const QPrinterInfo info = QPrinterInfo::printerInfo(choice.printer);
-            if (info.isNull()) {
-                problem->append(QStringLiteral("%1: the system has no such printer")
-                                    .arg(choice.printer));
-                logger.error("Print: {}", problem->constLast().toStdString());
-                return false;
-            }
-            // The settings of the driver, which outlive the printer that holds them
-            printer_driver::PrintSettings driverSettings;
-            QPrinter printer(info, QPrinter::HighResolution);
-            if (driverSettings.apply(printer, choice)) {
-                logger.info("Print: the settings of the driver of {}",
-                            choice.printer.toStdString());
-            }
-            // The name of the print in the queue of the printer
-            QString title = book.title;
-            if (choice.content == dialogs::BookOutputDialog::Content::Front || title.isEmpty()) {
-                title = book.frontTitle;
-            } else if (choice.content == dialogs::BookOutputDialog::Content::Set) {
-                title = book.setTitle;
-            }
-            printer.setDocName(title.isEmpty() ? QStringLiteral("Kalahari") : title);
-            const bool printed = printOn(printer, choice, pages, sides, progress, problem);
-            if (printed) {
-                logger.info("Print: {} sides of sheets to {}", sides.size(),
-                            choice.printer.toStdString());
-            } else {
-                for (const QString& line : std::as_const(*problem)) {
-                    logger.error("Print: {}", line.toStdString());
-                }
-            }
-            return printed;
+        [&book](const dialogs::PrintBookDialog::Choice& choice, const editor::BookPages& pages,
+                const std::vector<editor::SheetSide>& sides,
+                const std::function<bool(int printed)>& progress, QStringList* problem) {
+            return printBookPages(book, choice, pages, sides, progress, problem);
         },
         {}, m_window);
     dialog.setVolumeBook([this](const QString& volumeId) { return dialogBook(volumeId); });

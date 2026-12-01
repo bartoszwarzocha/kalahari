@@ -74,8 +74,22 @@ bool deleteFile(const QString& path) {
     return core::canMoveToTrash(path) ? core::moveToTrash(path) : QFile::remove(path);
 }
 
-}  // namespace
+/// @brief The card chosen once card @p id of @p cards goes: the one after it, else the one
+/// before it; empty: none
+QString cardBeside(const QList<PlotCard>& cards, const QString& id) {
+    for (qsizetype i = 0; i < cards.size(); ++i) {
+        if (cards.at(i).id != id) {
+            continue;
+        }
+        if (i + 1 < cards.size()) {
+            return cards.at(i + 1).id;
+        }
+        return i > 0 ? cards.at(i - 1).id : QString();
+    }
+    return {};
+}
 
+}  // namespace
 void PlotBoardCoordinator::addText(const QString& afterId, bool planned) {
     if (m_book.project() == nullptr || m_book.isReadOnly()) {
         return;
@@ -92,6 +106,21 @@ void PlotBoardCoordinator::addText(const QString& afterId, bool planned) {
                 : m_book.addElement(text.kind, title, text.place.place, text.place.groupId,
                                     text.place.index);
     --m_ownChanges;
+    if (!pushAddedText(added, title, planned)) {
+        return;
+    }
+    m_navigator->refreshNavigator();
+    refreshNow();
+    if (m_panel == nullptr) {
+        return;
+    }
+    m_panel->setCurrentCard(added);
+    m_panel->editCard(added);
+    say(addedTextMessage(title, text.afterTitle, planned), true);
+}
+
+bool PlotBoardCoordinator::pushAddedText(const QString& added, const QString& title,
+                                         bool planned) {
     const core::ProjectElement* element = m_book.findElement(added);
     const std::optional<core::ElementPlace> place =
         element != nullptr ? m_book.project()->placeOf(added) : std::nullopt;
@@ -99,9 +128,8 @@ void PlotBoardCoordinator::addText(const QString& afterId, bool planned) {
         core::Logger::getInstance().error("PlotBoardCoordinator: Failed to add '{}'",
                                           title.toStdString());
         notSaved();
-        return;
+        return false;
     }
-    // Ctrl+Z takes it out; Ctrl+Y puts it back with what its file had then
     auto kml = std::make_shared<std::optional<QString>>();
     pushChange(
         planned
@@ -114,36 +142,31 @@ void PlotBoardCoordinator::addText(const QString& afterId, bool planned) {
         [this, added, kml]() { return takeOutText(added, *kml); },
         [this, copy = *element, at = *place, kml]() { return putBackText(copy, at, *kml); },
         [this, added]() { return openChangesOf(added); });
-    m_navigator->refreshNavigator();
-    refreshNow();
-    if (m_panel == nullptr) {
-        return;
-    }
-    m_panel->setCurrentCard(added);
-    m_panel->editCard(added);
-    QString message;
+    return true;
+}
+
+QString PlotBoardCoordinator::addedTextMessage(const QString& title, const QString& afterTitle,
+                                               bool planned) {
     if (planned) {
-        message = !text.afterTitle.isEmpty()
-                      //: Under the plot board after Ctrl+Shift+Insert; %1 the title of the new
-                      //: text in the plan, %2 the card it is after. In Polish: Dodano „%1” do
-                      //: planu za „%2”, jeszcze bez pliku.
-                      ? tr(R"(Added "%1" to the plan after "%2", without a file yet.)")
-                            .arg(title, text.afterTitle)
-                      //: Under the plot board after Ctrl+Shift+Insert with no card; %1 the title
-                      //: of the new text in the plan. In Polish: Dodano „%1” do planu na końcu
-                      //: książki, jeszcze bez pliku.
-                      : tr("Added \"%1\" to the plan at the end of the book, without a file yet.")
-                            .arg(title);
-    } else {
-        message = !text.afterTitle.isEmpty()
-                      //: Under the plot board after Insert; %1 the title of the new text, %2 the
-                      //: card it is after. In Polish: Dodano „%1” za „%2”.
-                      ? tr(R"(Added "%1" after "%2".)").arg(title, text.afterTitle)
-                      //: Under the plot board after Insert with no card; %1 the title of the
-                      //: new text. In Polish: Dodano „%1” na końcu książki.
-                      : tr("Added \"%1\" at the end of the book.").arg(title);
+        return !afterTitle.isEmpty()
+                   //: Under the plot board after Ctrl+Shift+Insert; %1 the title of the new
+                   //: text in the plan, %2 the card it is after. In Polish: Dodano „%1” do
+                   //: planu za „%2”, jeszcze bez pliku.
+                   ? tr(R"(Added "%1" to the plan after "%2", without a file yet.)")
+                         .arg(title, afterTitle)
+                   //: Under the plot board after Ctrl+Shift+Insert with no card; %1 the title
+                   //: of the new text in the plan. In Polish: Dodano „%1” do planu na końcu
+                   //: książki, jeszcze bez pliku.
+                   : tr("Added \"%1\" to the plan at the end of the book, without a file yet.")
+                         .arg(title);
     }
-    say(message, true);
+    return !afterTitle.isEmpty()
+               //: Under the plot board after Insert; %1 the title of the new text, %2 the
+               //: card it is after. In Polish: Dodano „%1” za „%2”.
+               ? tr(R"(Added "%1" after "%2".)").arg(title, afterTitle)
+               //: Under the plot board after Insert with no card; %1 the title of the
+               //: new text. In Polish: Dodano „%1” na końcu książki.
+               : tr("Added \"%1\" at the end of the book.").arg(title);
 }
 
 void PlotBoardCoordinator::createFile(const QString& textId) {
@@ -223,16 +246,8 @@ void PlotBoardCoordinator::removePlannedText(const QString& textId) {
     }
     const core::ProjectElement copy = *element;
     // The card beside it is chosen then
-    const QList<PlotCard> cards = PlotBoard::cardsOf(m_panel != nullptr ? m_panel->bands()
-                                                                         : QList<PlotBand>());
-    QString next;
-    for (qsizetype i = 0; i < cards.size(); ++i) {
-        if (cards.at(i).id == textId) {
-            next = i + 1 < cards.size() ? cards.at(i + 1).id
-                   : i > 0              ? cards.at(i - 1).id
-                                        : QString();
-        }
-    }
+    const QString next = cardBeside(
+        PlotBoard::cardsOf(m_panel != nullptr ? m_panel->bands() : QList<PlotBand>()), textId);
     std::optional<QString> none;
     if (!takeOutText(textId, none)) {
         notSaved();

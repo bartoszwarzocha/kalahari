@@ -20,6 +20,7 @@
 #include <utility>
 #include <vector>
 
+class QAbstractItemView;
 class QWidget;
 
 namespace kalahari::gui {
@@ -138,6 +139,10 @@ private:
     [[nodiscard]] static bool fieldCan(const Target& target, Edit edit);
     /// @brief Do @p edit in the field or the book's text of @p target
     static void fieldDoOn(const Target& target, Edit edit);
+    /// @brief Why @p edit is greyed out in the field or the book's text of @p target (whyNot())
+    [[nodiscard]] static QString whyNotInField(const Target& target, Edit edit);
+    /// @brief Why @p edit is greyed out in @p list (whyNot())
+    [[nodiscard]] static QString whyNotInList(const QAbstractItemView& list, Edit edit);
 
     /// @brief Why a greyed out command of the window that does not say it itself is greyed
     ///        out: no text in front, the keys not in the text, a read-only text; empty:

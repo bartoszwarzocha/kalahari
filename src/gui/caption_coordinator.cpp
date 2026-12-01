@@ -66,6 +66,25 @@ std::vector<editor::CaptionEntry> spreadCaptionEntries(const core::ProjectElemen
                           spread.captionText, editor::spreadCaptionId(element.id)));
 }
 
+/// Give the caption of the window @p data without a label one: Table for a table's (a label of
+/// the book from now on), else the label of new images when the book has it, else its first
+void setDefaultLabel(dialogs::InsertCaptionDialog::Data& data) {
+    if (!data.caption.label.isEmpty()) {
+        return;
+    }
+    if (data.table) {
+        const QString tableLabel = defaultTableCaptionLabel();
+        if (!data.labels.contains(tableLabel)) {
+            data.labels << tableLabel;
+        }
+        data.caption.label = tableLabel;
+        return;
+    }
+    const QString newImageLabel = settingsNewImageOptions().captionLabel;
+    data.caption.label =
+        data.labels.contains(newImageLabel) ? newImageLabel : data.labels.value(0);
+}
+
 }  // namespace
 
 CaptionCoordinator::CaptionCoordinator(core::ProjectManager& book, CommandRegistry& commands,
@@ -456,17 +475,7 @@ dialogs::InsertCaptionDialog::Data CaptionCoordinator::captionDialogData(
     data.labels = captions().labels;
     data.caption = std::move(caption);
     data.table = table;
-    if (data.caption.label.isEmpty() && table) {
-        // A table's: Table, a label of the book from now on
-        const QString tableLabel = defaultTableCaptionLabel();
-        if (!data.labels.contains(tableLabel)) {
-            data.labels << tableLabel;
-        }
-        data.caption.label = tableLabel;
-    } else if (data.caption.label.isEmpty()) {
-        const QString newImageLabel = settingsNewImageOptions().captionLabel;
-        data.caption.label = data.labels.contains(newImageLabel) ? newImageLabel : data.labels.value(0);
-    }
+    setDefaultLabel(data);
     for (const BookText& text : bookTexts()) {
         for (const editor::CaptionEntry& entry : text.entries) {
             data.usedLabels.insert(entry.label);

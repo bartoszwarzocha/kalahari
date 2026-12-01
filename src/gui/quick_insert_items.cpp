@@ -169,8 +169,33 @@ QList<editor::QuickInsertItem> nameItems(const core::ProjectManager& book) {
     return names;
 }
 
-}  // namespace
+/// The sources of the items of the list of @p trigger: of '@' and '#' as the settings say;
+/// of any other, all of them
+QStringList sourcesOfTrigger(QChar trigger) {
+    if (trigger == QLatin1Char('@')) {
+        return sourcesOf(quick_insert_keys::AT_SOURCES);
+    }
+    if (trigger == QLatin1Char('#')) {
+        return sourcesOf(quick_insert_keys::HASH_SOURCES);
+    }
+    return {QString::fromLatin1(quick_insert_keys::SOURCE_CARDS),
+            QString::fromLatin1(quick_insert_keys::SOURCE_FRAGMENTS),
+            QString::fromLatin1(quick_insert_keys::SOURCE_CHARACTERS),
+            QString::fromLatin1(quick_insert_keys::SOURCE_FIELDS)};
+}
 
+/// Add the items of @p stored from @p source to @p items
+void appendOfSource(QList<editor::QuickInsertItem>& items,
+                    const QList<editor::QuickInsertItem>& stored,
+                    editor::QuickInsertSource source) {
+    for (const editor::QuickInsertItem& item : stored) {
+        if (item.source == source) {
+            items.append(item);
+        }
+    }
+}
+
+}  // namespace
 editor::QuickInsertItem fragmentItem(editor::QuickInsertSource source, const QString& name,
                                      const QString& text) {
     editor::QuickInsertItem item;
@@ -348,18 +373,7 @@ QList<editor::QuickInsertItem> fieldItems(const core::ProjectManager& book,
 
 QList<editor::QuickInsertItem> quickInsertItems(const core::ProjectManager& book, QChar trigger,
                                                 const std::optional<QString>& fieldsOf) {
-    QStringList sources;
-    if (trigger == QLatin1Char('@')) {
-        sources = sourcesOf(quick_insert_keys::AT_SOURCES);
-    } else if (trigger == QLatin1Char('#')) {
-        sources = sourcesOf(quick_insert_keys::HASH_SOURCES);
-    } else {
-        sources = {QString::fromLatin1(quick_insert_keys::SOURCE_CARDS),
-                   QString::fromLatin1(quick_insert_keys::SOURCE_FRAGMENTS),
-                   QString::fromLatin1(quick_insert_keys::SOURCE_CHARACTERS),
-                   QString::fromLatin1(quick_insert_keys::SOURCE_FIELDS)};
-    }
-
+    const QStringList sources = sourcesOfTrigger(trigger);
     QList<editor::QuickInsertItem> items;
     if (sources.contains(QLatin1String(quick_insert_keys::SOURCE_CARDS))) {
         items.append(nameItems(book));
@@ -369,15 +383,11 @@ QList<editor::QuickInsertItem> quickInsertItems(const core::ProjectManager& book
     if (fragments || characters) {
         const QList<editor::QuickInsertItem> stored = quickInsertFragments();
         // The fragments before the characters, each group together
-        for (const editor::QuickInsertItem& item : stored) {
-            if (fragments && item.source == editor::QuickInsertSource::Fragment) {
-                items.append(item);
-            }
+        if (fragments) {
+            appendOfSource(items, stored, editor::QuickInsertSource::Fragment);
         }
-        for (const editor::QuickInsertItem& item : stored) {
-            if (characters && item.source == editor::QuickInsertSource::Character) {
-                items.append(item);
-            }
+        if (characters) {
+            appendOfSource(items, stored, editor::QuickInsertSource::Character);
         }
     }
     if (fieldsOf && sources.contains(QLatin1String(quick_insert_keys::SOURCE_FIELDS))) {

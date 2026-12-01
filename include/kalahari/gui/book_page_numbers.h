@@ -191,6 +191,22 @@ private:
     /// @brief Follow the changes of the text of an open editor (once)
     void follow(EditorPanel* panel);
 
+    /// @brief Connect the changes of the book: another book, its parts or their order, its
+    ///        styles, a spread's title in the table of contents
+    void connectBook();
+
+    /// @brief Forget the pages of the book closed, and stop counting them
+    void forgetBook();
+
+    /// @brief @p page came to the front of the window: a text opened gets its page and its
+    ///        writing counts it again; a text or a spread whose pages are not known yet is
+    ///        counted
+    void onFrontChanged(QWidget* page);
+
+    /// @brief Setting @p key changed (on any thread): the texts are laid out or placed again
+    ///        once for all the settings written together
+    void onSettingChanged(const std::string& key);
+
     QTabWidget* m_centralTabs;
     QTimer* m_delay{nullptr};  ///< Count again a moment after a change
     QTimer* m_step{nullptr};   ///< The next text waiting, while the program waits

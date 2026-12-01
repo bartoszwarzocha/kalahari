@@ -11,6 +11,8 @@
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/text_captions.h"
+#include "kalahari/editor/text_figures.h"
 #include "kalahari/editor/text_places.h"
 #include "kalahari/gui/book_texts.h"
 #include "kalahari/gui/command_registry.h"
@@ -19,6 +21,7 @@
 #include "kalahari/gui/panels/editor_panel.h"
 
 #include <QDockWidget>
+#include <QString>
 #include <QTabWidget>
 #include <QTextDocument>
 
@@ -45,6 +48,12 @@ std::string commandOf(const FigureEntry& entry, FigureAction action) {
         return table ? "table.properties" : "image.properties";
     }
     return table ? "table.caption" : "image.addCaption";
+}
+
+/// @brief Whether the KML of a text has numbers of captions or cross-references to them
+bool hasCaptionNumbers(const QString& kml) {
+    return kml.contains(QLatin1String("<caption-number")) ||
+           kml.contains(QLatin1String("<cross-reference"));
 }
 
 }  // namespace
@@ -201,6 +210,30 @@ std::vector<FigureEntry> FiguresPanelCoordinator::entriesOf(const editor::BookEd
     return entries;
 }
 
+const FiguresPanelCoordinator::SavedFigures& FiguresPanelCoordinator::savedFiguresOf(
+    const QString& elementId) const
+{
+    SavedFigures& saved = m_saved[elementId];
+    std::optional<QString> kml = savedTextIfChanged(m_book, elementId, saved.signature);
+    // The numbers of its captions follow the texts before it: read again when they changed,
+    // though the text did not
+    const bool numbered = kml ? hasCaptionNumbers(*kml) : saved.numbered;
+    editor::CaptionContext context;
+    if (numbered && m_contextOf) {
+        context = m_contextOf(elementId);
+    }
+    if (!kml && numbered && context != saved.context) {
+        saved.signature.clear();
+        kml = savedTextIfChanged(m_book, elementId, saved.signature);
+    }
+    if (kml) {
+        saved.numbered = numbered;
+        saved.context = context;
+        saved.figures = editor::figuresInKml(*kml, context);
+    }
+    return saved;
+}
+
 std::vector<FigureEntry> FiguresPanelCoordinator::bookEntries() const
 {
     std::vector<FigureEntry> entries;
@@ -218,28 +251,8 @@ std::vector<FigureEntry> FiguresPanelCoordinator::bookEntries() const
                 entriesOf(*panel->getBookEditor(), elementId, title, order);
             entries.insert(entries.end(), open.begin(), open.end());
         } else {
-            SavedFigures& saved = m_saved[elementId];
-            std::optional<QString> kml = savedTextIfChanged(m_book, elementId, saved.signature);
-            // The numbers of its captions follow the texts before it: read again when they
-            // changed, though the text did not
-            const bool numbered =
-                kml ? kml->contains(QLatin1String("<caption-number")) ||
-                          kml->contains(QLatin1String("<cross-reference"))
-                    : saved.numbered;
-            editor::CaptionContext context;
-            if (numbered && m_contextOf) {
-                context = m_contextOf(elementId);
-            }
-            if (!kml && numbered && context != saved.context) {
-                saved.signature.clear();
-                kml = savedTextIfChanged(m_book, elementId, saved.signature);
-            }
-            if (kml) {
-                saved.numbered = numbered;
-                saved.context = context;
-                saved.figures = editor::figuresInKml(*kml, context);
-            }
-            for (const editor::FigureInText& figure : saved.figures) {
+            for (const editor::FigureInText& figure : savedFiguresOf(elementId).figures) {
+
                 FigureEntry entry;
                 entry.elementId = elementId;
                 entry.textTitle = title;

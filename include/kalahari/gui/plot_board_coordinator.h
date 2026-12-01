@@ -19,9 +19,11 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 #include <optional>
+#include <utility>
 
 class QStatusBar;
 class QTabWidget;
@@ -41,6 +43,8 @@ namespace kalahari::gui {
 
 class NavigatorCoordinator;
 class PlotBoardPanel;
+struct PlanTextTime;
+struct PlanTimelineTimes;
 struct PlotCardEdit;
 
 /// @brief Opens the plot board (PlotBoardPanel) on a tab of its own and makes the changes of
@@ -157,6 +161,14 @@ private:
         bool operator==(const CardText&) const = default;
     };
 
+    /// @brief The cards the times of the timelines go to (offerTimelineTimes()): each as it is
+    /// and with the time, and the titles of the timelines that give them
+    struct TimeCopies {
+        QList<std::pair<QString, CardText>> before;  ///< The cards as they are
+        QList<std::pair<QString, CardText>> after;   ///< The cards with the times
+        QStringList timelines;                       ///< The titles of the timelines
+    };
+
     /// @brief What the scenes of a text are: its text with its first scene, and its plan
     struct ScenesState {
         core::SceneText text;
@@ -194,6 +206,24 @@ private:
     /// points of view and places to the cards without a time, in one step of Undo; the
     /// timelines stay as they are
     void offerTimelineTimes();
+    /// @brief The plan file of the book to offer the times of the timelines for: with the
+    /// chronology on the screen, once for each book, before its plan has a file; empty: none
+    QString planPathToOffer();
+    /// @brief The cards without a time of the action that @p found gives a time
+    [[nodiscard]] TimeCopies timeCopiesOf(const PlanTimelineTimes& found) const;
+    /// @brief Whether the card of text @p elementId of the book in front has no time of the
+    /// action yet
+    [[nodiscard]] bool takesTime(const QString& elementId) const;
+    /// @brief @p text with the time of @p time, and its point of view and place where it has
+    /// none
+    [[nodiscard]] static CardText withTimeOf(CardText text, const PlanTextTime& time);
+    /// @brief Ask whether to copy the times of @p timelines to @p count cards: true to copy,
+    /// false not to; none: cancelled
+    std::optional<bool> askCopyTimes(int count, const QStringList& timelines);
+    /// @brief Copy the times to the cards, as one step of Undo
+    void copyTimes(const TimeCopies& copies);
+    /// @brief Change the cards to @p cards; false when one could not be saved
+    bool applyCards(const QList<std::pair<QString, CardText>>& cards);
     /// @}
     void updateTab();
     void onCurrentTabChanged();
@@ -219,6 +249,14 @@ private:
     /// @brief Add a text after text @p afterId (empty: at the end of the main section), in the
     /// plan without a file (@p planned), and edit its card; one Ctrl+Z takes it out again
     void addText(const QString& afterId, bool planned);
+    /// @brief The step of Undo of text @p added with @p title (in the plan when @p planned):
+    /// Ctrl+Z takes it out, Ctrl+Y puts it back with what its file had then; false, with the
+    /// writer told, when the book has no such text
+    bool pushAddedText(const QString& added, const QString& title, bool planned);
+    /// @brief What the plot board says of a text added with @p title after the card of
+    /// @p afterTitle (empty: at the end of the book), in the plan when @p planned
+    [[nodiscard]] static QString addedTextMessage(const QString& title, const QString& afterTitle,
+                                                  bool planned);
     /// @brief Delete text in the plan @p textId, which has nothing but its card; Ctrl+Z puts
     /// it back
     void removePlannedText(const QString& textId);
