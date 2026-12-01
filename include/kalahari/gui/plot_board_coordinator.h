@@ -206,9 +206,10 @@ private:
     /// points of view and places to the cards without a time, in one step of Undo; the
     /// timelines stay as they are
     void offerTimelineTimes();
-    /// @brief The plan file of the book to offer the times of the timelines for: with the
-    /// chronology on the screen, once for each book, before its plan has a file; empty: none
-    QString planPathToOffer();
+    /// @brief Whether to offer the times of the timelines for the plan file @p path of the
+    /// book (marked as offered then): with the chronology on the screen, once for each book,
+    /// before its plan has a file
+    bool offersTimesFor(const QString& path);
     /// @brief The cards without a time of the action that @p found gives a time
     [[nodiscard]] TimeCopies timeCopiesOf(const PlanTimelineTimes& found) const;
     /// @brief Whether the card of text @p elementId of the book in front has no time of the

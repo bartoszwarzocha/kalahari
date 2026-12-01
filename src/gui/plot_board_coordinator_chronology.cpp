@@ -171,8 +171,8 @@ void PlotBoardCoordinator::connectChronology(PlotBoardPanel* panel) {
 }
 
 void PlotBoardCoordinator::offerTimelineTimes() {
-    const QString path = planPathToOffer();
-    if (path.isEmpty()) {
+    const QString path = planPath();
+    if (!offersTimesFor(path)) {
         return;
     }
     const std::shared_ptr<IPlanChronologyProvider> provider = planChronologyProvider();
@@ -201,17 +201,16 @@ void PlotBoardCoordinator::offerTimelineTimes() {
     }
 }
 
-QString PlotBoardCoordinator::planPathToOffer() {
+bool PlotBoardCoordinator::offersTimesFor(const QString& path) {
     if (m_panel == nullptr || m_book.isReadOnly() ||
         m_panel->view() != QLatin1String(PlotBoard::VIEW_CHRONOLOGY)) {
-        return {};
+        return false;
     }
-    const QString path = planPath();
     if (path.isEmpty() || m_timesOffered.contains(path) || QFileInfo::exists(path)) {
-        return {};
+        return false;
     }
     m_timesOffered.insert(path);
-    return path;
+    return true;
 }
 
 PlotBoardCoordinator::TimeCopies PlotBoardCoordinator::timeCopiesOf(

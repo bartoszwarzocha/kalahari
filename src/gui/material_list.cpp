@@ -255,14 +255,13 @@ QString coverPlaceText(const QString& place, const core::CoverParts& parts) {
 /// The state of a material of the cover as the column of its list shows it: of an opinion, with
 /// its consent to print
 QString coverStateText(const core::CoverData& cover) {
-    const QString state = CoverNames::shortStateName(cover.state);
     if (cover.part != QLatin1String(core::CoverMaterial::OPINION) || cover.consent.isEmpty()) {
-        return state;
+        return CoverNames::shortStateName(cover.state);
     }
     //: The state of an opinion with its consent to print in the list of the cover: %1 the
     //: state, %2 the consent. In Polish: %1 · zgoda: %2
     return MaterialList::tr("%1 · consent: %2")
-        .arg(state, CoverNames::shortConsentName(cover.consent));
+        .arg(CoverNames::shortStateName(cover.state), CoverNames::shortConsentName(cover.consent));
 }
 
 /// What a material of the cover shows in the columns of its list: its text or title, its part,
