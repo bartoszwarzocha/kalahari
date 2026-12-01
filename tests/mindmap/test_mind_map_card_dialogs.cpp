@@ -4,8 +4,10 @@
 
 /// @file test_mind_map_card_dialogs.cpp
 /// @brief The windows of the cards on a mind map: a new map of relations with its choices, the
-///        offer of one, and the properties of a card node with its rows and its picture
+///        offer of one, and the properties of a card node with its rows and its picture; the
+///        bar of the editor of a map and the window of a node
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -15,13 +17,18 @@
 #include "kalahari/core/window_editor_provider.h"
 #include "kalahari/mindmap/mind_map.h"
 #include "kalahari/mindmap/mind_map_content.h"
+#include "kalahari/mindmap/mind_map_document.h"
+#include "kalahari/mindmap/mind_map_editor.h"
+#include "kalahari/mindmap/mind_map_layout.h"
 #include "kalahari/mindmap/mind_map_look.h"
 #include "kalahari/mindmap/mind_map_module.h"
 #include "kalahari/mindmap/mind_map_node_dialog.h"
 #include "kalahari/mindmap/mind_map_relation_map.h"
+#include "kalahari/mindmap/mind_map_view.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -30,7 +37,9 @@
 #include <QEvent>
 #include <QImage>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
+#include <QMenu>
 #include <QPointF>
 #include <QPointer>
 #include <QPushButton>
@@ -45,6 +54,8 @@
 #include <cstdio>
 #include <functional>
 #include <optional>
+#include <string>
+#include <utility>
 
 namespace core = kalahari::core;
 namespace mindmap = kalahari::mindmap;
@@ -156,27 +167,6 @@ struct Caravan {
     Caravan& operator=(Caravan&&) = delete;
 };
 
-/// The setting of the offer of a map of relations, as it was before a test
-class OfferSetting {
-public:
-    OfferSetting() : m_ask(settings().get<bool>(mindmap::MindMapSettings::ASK_RELATION_MAP, true)) {}
-    ~OfferSetting() {
-        try {
-            settings().set<bool>(mindmap::MindMapSettings::ASK_RELATION_MAP, m_ask);
-        } catch (...) {
-            (void)std::fputs("OfferSetting: the setting of the test stays\n", stderr);
-        }
-    }
-    OfferSetting(const OfferSetting&) = delete;
-    OfferSetting& operator=(const OfferSetting&) = delete;
-    OfferSetting(OfferSetting&&) = delete;
-    OfferSetting& operator=(OfferSetting&&) = delete;
-
-private:
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    bool m_ask;
-};
-
 /// Delete what waits to be deleted later
 void deleteLater() {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -280,7 +270,7 @@ TEST_CASE("Mind map of relations: cards without the relations of the map come al
 }
 
 TEST_CASE("Mind map of relations: the buttons of the offer", "[mindmap][relations][gui]") {
-    const OfferSetting kept;
+    const test::KeptSetting<bool> kept(mindmap::MindMapSettings::ASK_RELATION_MAP, true);
     QWidget parent;
 
     // Create: the caller makes the map; the offer goes
@@ -390,4 +380,110 @@ TEST_CASE("Mind map node properties: a card node with the rows of the book and a
     REQUIRE(remove != nullptr);
     remove->click();
     CHECK(dialog.attributes().isEmpty());
+}
+
+TEST_CASE("Mind map editor: the commands of its bar, the layouts, Undo and the window of a node",
+          "[mindmap][editor][gui]") {
+    const Caravan caravan;
+    const test::KeptSetting<std::string> lines(mindmap::MindMapSettings::LINES);
+    const core::KindRef kind =
+        caravan.book.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
+    REQUIRE(kind);
+    const QString id =
+        caravan.book.addElement(kind, QStringLiteral("Wątki"), core::BookPlace::Workshop);
+    REQUIRE_FALSE(id.isEmpty());
+    const core::WindowEditorContext context{.book = caravan.book,
+                                            .commands = test::commands(),
+                                            .elementId = id,
+                                            .openSettings = {},
+                                            .openElement = {}};
+    mindmap::MindMapEditor editor(context);
+    mindmap::MindMapDocument& document = editor.document();
+    const QString compass = document.addChild(document.map().root());
+    document.setText(compass, QStringLiteral("Kompas"));
+    document.select(compass);
+    const auto command = [&editor](const QString& name) {
+        for (QToolButton* button : editor.findChildren<QToolButton*>()) {
+            if (button->accessibleName() == name) {
+                return button;
+            }
+        }
+        FAIL("No such command: " << name.toStdString());
+        return static_cast<QToolButton*>(nullptr);
+    };
+
+    // Edit Name edits the node chosen
+    command(QStringLiteral("Edit Name"))->click();
+    CHECK(editor.view()->isEditing());
+
+    // The layouts of Arrange, the one of the map checked; another one lays it out anew
+    using mindmap::MindMapLayout;
+    const MindMapLayout first = document.map().layout();
+    QMenu* layouts = command(QStringLiteral("Arrange"))->menu();
+    REQUIRE(layouts != nullptr);
+    emit layouts->aboutToShow();
+    const QList<std::pair<QString, MindMapLayout>> offered{
+        {QStringLiteral("On Both Sides"), MindMapLayout::BothSides},
+        {QStringLiteral("To the Right"), MindMapLayout::Right},
+        {QStringLiteral("Down"), MindMapLayout::Down}};
+    const QList<QAction*> actions = layouts->actions();
+    REQUIRE(actions.size() == offered.size());
+    for (qsizetype i = 0; i < actions.size(); ++i) {
+        CHECK(actions.at(i)->text() == offered.at(i).first);
+        CHECK(actions.at(i)->isChecked() == (offered.at(i).second == first));
+    }
+    const qsizetype other = first == MindMapLayout::Down ? 1 : 2;
+    const MindMapLayout chosen = offered.at(other).second;
+    actions.at(other)->trigger();
+    CHECK_FALSE(editor.view()->isEditing());
+    CHECK(document.map().layout() == chosen);
+
+    // Undo and Redo of the bar say what they did
+    command(QStringLiteral("Undo"))->click();
+    CHECK(document.map().layout() == first);
+    CHECK(editor.infoText() == QStringLiteral("Undone: arranging the map."));
+    command(QStringLiteral("Redo"))->click();
+    CHECK(document.map().layout() == chosen);
+    CHECK(editor.infoText() == QStringLiteral("Redone: arranging the map."));
+    // Arrange keeps the layout of the map
+    command(QStringLiteral("Arrange"))->click();
+    CHECK(document.map().layout() == chosen);
+
+    // The window of a node: its name changed, then undone with the button in the line under
+    // the map; Cancel and a node not on the map change nothing
+    QTimer::singleShot(0, []() {
+        auto* dialog = qobject_cast<MindMapNodeDialog*>(test::shownDialog());
+        REQUIRE(dialog != nullptr);
+        dialog->nameEdit()->setText(QStringLiteral("Kompas ojca"));
+        dialog->acceptButton()->click();
+    });
+    editor.openNodeWindow(compass);
+    CHECK(document.map().node(compass)->text == QStringLiteral("Kompas ojca"));
+    CHECK(editor.infoText() == QStringLiteral("The node “Kompas ojca” is changed."));
+    QPushButton* undo = childWith<QPushButton>(editor, QStringLiteral("Undo"));
+    REQUIRE_FALSE(undo->isHidden());
+    undo->click();
+    CHECK(document.map().node(compass)->text == QStringLiteral("Kompas"));
+    CHECK(editor.infoText() == QStringLiteral("Undone: changing a node."));
+    QTimer::singleShot(0, []() {
+        if (QDialog* dialog = test::shownDialog()) {
+            dialog->reject();
+        }
+    });
+    editor.openNodeWindow(compass);
+    CHECK(document.map().node(compass)->text == QStringLiteral("Kompas"));
+    editor.openNodeWindow(QStringLiteral("ghost"));
+
+    // The lines of the bar are the lines of every map
+    QComboBox* shapes = nullptr;
+    for (QComboBox* combo : editor.findChildren<QComboBox*>()) {
+        if (combo->findData(QStringLiteral("elbow")) >= 0) {
+            shapes = combo;
+        }
+    }
+    REQUIRE(shapes != nullptr);
+    shapes->setCurrentIndex(shapes->findData(QStringLiteral("elbow")));
+    emit shapes->activated(shapes->currentIndex());
+    CHECK(core::SettingsManager::getInstance().get<std::string>(
+              mindmap::MindMapSettings::LINES) == "elbow");
 }

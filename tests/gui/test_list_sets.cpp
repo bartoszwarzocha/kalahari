@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -20,15 +21,27 @@
 #include "kalahari/gui/widgets/list_set_tile.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include <QAbstractButton>
 #include <QAction>
+#include <QApplication>
+#include <QContextMenuEvent>
+#include <QEvent>
 #include <QFile>
+#include <QGridLayout>
+#include <QImage>
+#include <QKeyEvent>
+#include <QList>
+#include <QMenu>
+#include <QPoint>
 #include <QSet>
 #include <QTemporaryDir>
+#include <QWidget>
 
 #include <nlohmann/json.hpp>
 
 #include <cstdio>
 #include <string>
+#include <utility>
 
 using namespace kalahari;
 using editor::ListDefinition;
@@ -299,5 +312,144 @@ TEST_CASE("Numbering and Bullets: the arrow of each gives the tiles of its sets"
     CHECK(editor::listMarkers(*text.textDocument()) == std::vector<QString>{QStringLiteral("1.")});
     CHECK(text.currentListItem()->definition ==
           list_sets::find(QStringLiteral("multilevel"), nullptr)->definition);
+    kalahari::test::commands().clear();
+}
+
+namespace {
+
+/// A key press sent to @p widget
+void press(QWidget* widget, Qt::Key key) {
+    QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+    QApplication::sendEvent(widget, &event);
+}
+
+/// The action of @p menu with text @p text
+QAction* actionOf(const QMenu& menu, const QString& text) {
+    for (QAction* action : menu.actions()) {
+        if (action->text() == text) {
+            return action;
+        }
+    }
+    FAIL("No such action: " << text.toStdString());
+    return nullptr;
+}
+
+}  // namespace
+
+TEST_CASE("List set tiles: the arrows go to the nearest tile, the menu of a set",
+          "[gui][lists][sets]") {
+    const KeptSettings kept;
+    // Six tiles in two rows of three
+    QWidget area;
+    auto* grid = new QGridLayout(&area);
+    QList<gui::ListSetTile*> tiles;
+    const QList<ListSet> sets = list_sets::builtIn();
+    REQUIRE(sets.size() >= 6);
+    for (int i = 0; i < 6; ++i) {
+        auto* tile = new gui::ListSetTile(sets.at(i), i == 0, &area);
+        grid->addWidget(tile, i / 3, i % 3);
+        tiles.append(tile);
+    }
+    area.show();
+    area.activateWindow();
+    QApplication::processEvents();
+    const auto nearest = [&tiles, &area](int from, Qt::Key key) {
+        return tiles.indexOf(gui::ListSetTile::nearest(tiles, tiles.at(from), key, &area));
+    };
+    CHECK(nearest(0, Qt::Key_Right) == 1);
+    CHECK(nearest(1, Qt::Key_Left) == 0);
+    CHECK(nearest(1, Qt::Key_Down) == 4);
+    CHECK(nearest(5, Qt::Key_Up) == 2);
+    // Nothing beyond the edges
+    CHECK(nearest(0, Qt::Key_Left) == -1);
+    CHECK(nearest(2, Qt::Key_Right) == -1);
+    CHECK(nearest(4, Qt::Key_Down) == -1);
+    CHECK(nearest(1, Qt::Key_Up) == -1);
+
+    // The arrows go where Move says; without it they do what a button does
+    QList<std::pair<const gui::ListSetTile*, int>> moves;
+    tiles.at(0)->setMove([&moves](const gui::ListSetTile* from, int key) { moves.append({from, key}); });
+    press(tiles.at(0), Qt::Key_Down);
+    REQUIRE(moves.size() == 1);
+    CHECK(moves.first() == std::pair<const gui::ListSetTile*, int>{tiles.at(0), Qt::Key_Down});
+    press(tiles.at(1), Qt::Key_Down);
+    CHECK(moves.size() == 1);
+
+    // Enter clicks a tile only with clickOnEnter
+    int clicked = 0;
+    QObject::connect(tiles.at(1), &QAbstractButton::clicked, [&clicked]() { ++clicked; });
+    press(tiles.at(1), Qt::Key_Return);
+    CHECK(clicked == 0);
+    tiles.at(1)->setClickOnEnter(true);
+    press(tiles.at(1), Qt::Key_Return);
+    CHECK(clicked == 1);
+
+    // The menu of the set: at the mouse, or at the middle of the tile from the keys
+    QStringList asked;
+    QList<QPoint> places;
+    tiles.at(2)->setMenu([&asked, &places](const QString& id, const QPoint& at) {
+        asked << id;
+        places << at;
+    });
+    const QPoint mouse = tiles.at(2)->mapToGlobal(QPoint(3, 3));
+    QContextMenuEvent byMouse(QContextMenuEvent::Mouse, QPoint(3, 3), mouse);
+    QApplication::sendEvent(tiles.at(2), &byMouse);
+    QContextMenuEvent byKeys(QContextMenuEvent::Keyboard, QPoint(), QPoint());
+    QApplication::sendEvent(tiles.at(2), &byKeys);
+    CHECK(asked == QStringList{sets.at(2).id, sets.at(2).id});
+    CHECK(places == QList<QPoint>{mouse, tiles.at(2)->mapToGlobal(tiles.at(2)->rect().center())});
+
+    // The focused tile is painted with its frame of the focus
+    tiles.at(3)->setFocus(Qt::OtherFocusReason);
+    const QImage focused = tiles.at(3)->grab().toImage();
+    tiles.at(4)->setFocus(Qt::OtherFocusReason);
+    CHECK(tiles.at(3)->grab().toImage() != focused);
+}
+
+TEST_CASE("Numbering: Restart and Continue Numbering, the arrows from the tiles to the items",
+          "[gui][lists][sets][menu]") {
+    const KeptSettings kept;
+    gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
+    editor::BookEditor text;
+    text.fromKml(QStringLiteral("<kml><ol><li>One</li><li>Two</li></ol><p>After</p></kml>"));
+    text.setCursorPosition(editor::CursorPosition{.paragraph = 1, .offset = 0});
+    ListSetsMenu menu(ListSetsMenu::Kind::Numbered, kalahari::test::commands(),
+                      [&text]() { return &text; }, []() { return nullptr; }, nullptr);
+    QStringList chosen;
+    QObject::connect(&menu, &ListSetsMenu::setChosen,
+                     [&chosen](const QString& id) { chosen << id; });
+
+    // The second item starts again at 1, then goes on from the first one
+    REQUIRE(text.currentListNumber() == 2);
+    QAction* restart = actionOf(menu, QStringLiteral("&Restart at 1"));
+    REQUIRE(restart->isEnabled());
+    CHECK_FALSE(actionOf(menu, QStringLiteral("&Continue Numbering"))->isEnabled());
+    restart->trigger();
+    CHECK(text.currentListNumber() == 1);
+    CHECK(chosen == QStringList{QString()});
+    menu.rebuild();
+    CHECK_FALSE(actionOf(menu, QStringLiteral("&Restart at 1"))->isEnabled());
+    QAction* goOn = actionOf(menu, QStringLiteral("&Continue Numbering"));
+    REQUIRE(goOn->isEnabled());
+    goOn->trigger();
+    CHECK(text.currentListNumber() == 2);
+    CHECK(chosen.size() == 2);
+
+    // Shown: the keys on the tile of the set of the list; Down from the last row goes to the
+    // first item under the tiles
+    menu.popup(QPoint(0, 0));
+    REQUIRE(test::waitUntil([&menu]() {
+        return menu.tiles().contains(dynamic_cast<gui::ListSetTile*>(QApplication::focusWidget()));
+    }));
+    auto* focused = dynamic_cast<gui::ListSetTile*>(QApplication::focusWidget());
+    CHECK(focused->isChecked());
+    press(menu.tiles().first(), Qt::Key_Right);
+    CHECK(QApplication::focusWidget() == menu.tiles().at(1));
+    press(menu.tiles().last(), Qt::Key_Down);
+    CHECK(menu.activeAction() == actionOf(menu, QStringLiteral("&Restart at 1")));
+    // Back over the tiles, the keys go to a tile again
+    emit menu.hovered(menu.actions().first());
+    CHECK(menu.tiles().contains(dynamic_cast<gui::ListSetTile*>(QApplication::focusWidget())));
+    menu.hide();
     kalahari::test::commands().clear();
 }

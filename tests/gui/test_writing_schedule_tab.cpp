@@ -49,6 +49,7 @@
 #include <QTranslator>
 
 #include <algorithm>
+#include <functional>
 
 #include "kalahari_tests/gui/dialog_checks.h"
 #include "kalahari_tests/gui/document_window.h"
@@ -645,6 +646,78 @@ TEST_CASE("Writing schedule: the scale and the days off are kept for the next ti
     CHECK_FALSE(again.view()->daysOffShown());
     settings.removeKey(WritingScheduleTab::SCALE_SETTING);
     settings.removeKey(WritingScheduleTab::DAYS_OFF_SETTING);
+}
+
+TEST_CASE("Writing schedule: Days, Today and the window of the plan of a text on the tab",
+          "[gui][statistics][schedule]")
+{
+    auto& settings = core::SettingsManager::getInstance();
+    Schedule schedule;
+    schedule.openBook();
+    REQUIRE(schedule.model.setPlan(caravanPlan()));
+    {
+        WritingScheduleTab tab(&schedule.model);
+        tab.setRowsSource(caravan);
+        tab.resize(1200, 600);
+        tab.show();
+        QApplication::processEvents();
+        ScheduleView& view = *tab.view();
+
+        // Days, kept for the next time; Today brings today into sight
+        child<QToolButton>(tab, "scheduleDays")->click();
+        CHECK(view.scale() == ScheduleView::Scale::Days);
+        view.showDate(view.lastDay());
+        REQUIRE(view.xOf(NOW.date()) < view.leftWidth());
+        child<QPushButton>(tab, "scheduleToday")->click();
+        CHECK(view.xOf(NOW.date()) >= view.leftWidth());
+        CHECK(view.xOf(NOW.date()) < view.viewport()->width());
+
+        // The window of the plan of a text: its length changed, then its plan removed
+        const auto answering = [&tab](const std::function<void(gui::dialogs::TextPlanDialog&)>& answer,
+                                      const QString& id) {
+            QTimer::singleShot(0, [&answer]() {
+                auto* dialog = qobject_cast<gui::dialogs::TextPlanDialog*>(test::shownDialog());
+                REQUIRE(dialog != nullptr);
+                answer(*dialog);
+            });
+            tab.editPlan(id);
+        };
+        answering(
+            [](gui::dialogs::TextPlanDialog& dialog) {
+                child<QSpinBox>(dialog, "planLength")->setValue(4000);
+                dialog.acceptButton()->click();
+            },
+            QStringLiteral("ch-2"));
+        REQUIRE(schedule.model.plan().find(QStringLiteral("ch-2")) != nullptr);
+        CHECK(schedule.model.plan().find(QStringLiteral("ch-2"))->targetWords == 4000);
+        CHECK(tab.canEditHere(gui::EditCommand::Undo));
+        answering(
+            [](gui::dialogs::TextPlanDialog& dialog) {
+                child<QPushButton>(dialog, "planRemove")->click();
+                dialog.acceptButton()->click();
+            },
+            QStringLiteral("ch-2"));
+        CHECK(schedule.model.plan().find(QStringLiteral("ch-2")) == nullptr);
+        // Cancel and a text not on the tab change nothing
+        const core::WritingPlan kept = schedule.model.plan();
+        answering([](gui::dialogs::TextPlanDialog& dialog) { dialog.reject(); },
+                  QStringLiteral("ch-1"));
+        tab.editPlan(QStringLiteral("no-such-text"));
+        CHECK(schedule.model.plan() == kept);
+
+        // A book that cannot be changed: the window shows the plan without OK
+        schedule.openBook(true);
+        answering(
+            [](gui::dialogs::TextPlanDialog& dialog) {
+                CHECK_FALSE(dialog.acceptButton()->isEnabled());
+                dialog.reject();
+            },
+            QStringLiteral("ch-1"));
+        CHECK(schedule.model.plan() == kept);
+    }
+    const WritingScheduleTab again(&schedule.model);
+    CHECK(again.view()->scale() == ScheduleView::Scale::Days);
+    settings.removeKey(WritingScheduleTab::SCALE_SETTING);
 }
 
 TEST_CASE("Writing schedule: the plan of a text in its window", "[gui][statistics][schedule]")

@@ -12,7 +12,10 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QPointF>
 #include <QSizeF>
+#include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 
 using namespace kalahari::mindmap;
@@ -345,5 +348,126 @@ TEST_CASE("The layouts of a mind map", "[mind_map]") {
         map.fixFreePlaces(centres);
         CHECK(map.node(threads.compass)->freePlace == places.value(threads.compass).centre);
         CHECK(map.node(threads.idris)->freePlace == QPointF(-500, 500));
+    }
+}
+
+TEST_CASE("Frames of a mind map keep nodes together, each node in one frame", "[mind_map]") {
+    Threads threads;
+    MindMap& map = threads.map;
+
+    // Without nodes not on the map and without a node twice; without nodes no frame
+    const QString journey = map.addFrame(
+        QStringLiteral("Wyprawa"),
+        {threads.compass, threads.name, QStringLiteral("ghost"), threads.compass});
+    REQUIRE_FALSE(journey.isEmpty());
+    CHECK(map.frame(journey)->nodes == QStringList{threads.compass, threads.name});
+    CHECK(map.frameOf(threads.name)->id == journey);
+    CHECK(map.frameOf(threads.idris) == nullptr);
+    CHECK(map.addFrame(QStringLiteral("Nic"), {QStringLiteral("ghost")}).isEmpty());
+
+    // A node goes to another frame and leaves its own; a frame left without nodes goes
+    const QString people = map.addFrame(QStringLiteral("Ludzie"), {threads.idris});
+    REQUIRE_FALSE(people.isEmpty());
+    CHECK(people != journey);
+    CHECK(map.setFrameOf(threads.name, people));
+    CHECK(map.setFrameOf(threads.name, people));
+    CHECK(map.frame(people)->nodes == QStringList{threads.idris, threads.name});
+    CHECK(map.frame(journey)->nodes == QStringList{threads.compass});
+    CHECK(map.setFrameOf(threads.compass, people));
+    CHECK(map.frame(journey) == nullptr);
+
+    // Out of its frame; a node or a frame not on the map changes nothing
+    CHECK(map.setFrameOf(threads.idris, QString()));
+    CHECK(map.frameOf(threads.idris) == nullptr);
+    CHECK_FALSE(map.setFrameOf(QStringLiteral("ghost"), people));
+    CHECK_FALSE(map.setFrameOf(threads.idris, QStringLiteral("f99")));
+    CHECK(map.frame(people)->nodes == QStringList{threads.name, threads.compass});
+
+    // The last node out takes the frame with it
+    CHECK(map.setFrameOf(threads.name, QString()));
+    CHECK(map.setFrameOf(threads.compass, QString()));
+    CHECK(map.frames().isEmpty());
+    CHECK_FALSE(map.removeFrame(people));
+}
+
+TEST_CASE("A node of a mind map: its top, its place, removed without its children",
+          "[mind_map]") {
+    Threads threads;
+    MindMap& map = threads.map;
+    const QString april = map.addChild(threads.loose, QStringLiteral("W kwietniu?"));
+
+    // The top of its branch: the main topic, or the loose node it hangs from
+    CHECK(map.topOf(threads.wearer) == map.root());
+    CHECK(map.topOf(april) == threads.loose);
+    CHECK(map.topOf(QStringLiteral("ghost")).isEmpty());
+
+    CHECK(map.setPlace(threads.idris, QPointF(40, 60)));
+    CHECK(map.node(threads.idris)->place == QPointF(40, 60));
+    CHECK_FALSE(map.setPlace(QStringLiteral("ghost"), QPointF()));
+
+    // Its children stay on the map as loose nodes; the main topic stays
+    REQUIRE(map.removeAlone(threads.compass));
+    CHECK(map.node(threads.compass) == nullptr);
+    CHECK(map.looseNodes().contains(threads.name));
+    CHECK(map.looseNodes().contains(threads.wearer));
+    CHECK(map.parentOf(threads.name).isEmpty());
+    CHECK_FALSE(map.removeAlone(map.root()));
+    CHECK_FALSE(map.removeAlone(QStringLiteral("ghost")));
+}
+
+TEST_CASE("A mind map file keeps the frames, the rows, the attributes and the scenes",
+          "[mind_map]") {
+    Threads threads;
+    MindMap& map = threads.map;
+    MindMapNode wearer = *map.node(threads.wearer);
+    wearer.rows = QStringList{QStringLiteral("age"), QStringLiteral("role")};
+    wearer.attributes = {NodeAttribute{.name = QStringLiteral("Wiek"),
+                                       .value = QStringLiteral("40"),
+                                       .extra = QJsonObject{}}};
+    wearer.scene = 2;
+    wearer.planned = true;
+    REQUIRE(map.setNode(wearer));
+    const QString frame = map.addFrame(QStringLiteral("Wyprawa"), {threads.compass});
+    MindMapFrame colored = *map.frame(frame);
+    colored.color = QStringLiteral("amber");
+    REQUIRE(map.setFrame(colored));
+    map.setCentre(QPointF(300, 120));
+
+    const QJsonObject json = map.toJson();
+    MindMap read;
+    REQUIRE(read.fromJson(json));
+    CHECK(read == map);
+    const MindMapNode* again = read.node(threads.wearer);
+    REQUIRE(again != nullptr);
+    CHECK(again->rows == wearer.rows);
+    CHECK(again->attributes.size() == 1);
+    CHECK(again->scene == 2);
+    CHECK(again->planned);
+    REQUIRE(read.frameOf(threads.compass) != nullptr);
+    CHECK(read.frameOf(threads.compass)->color == QStringLiteral("amber"));
+    CHECK(read.centre() == QPointF(300, 120));
+
+    SECTION("An idea of the first format is a node without a kind, an attribute without a name "
+            "is not read, a frame of the same id is read once") {
+        QJsonObject older = json;
+        QJsonArray nodes = older.value(QStringLiteral("nodes")).toArray();
+        QJsonObject root = nodes.at(0).toObject();
+        root.insert(QStringLiteral("kind"), QString::fromLatin1(MindMapNode::IDEA_KIND));
+        root.insert(QStringLiteral("attributes"),
+                    QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral(" ")},
+                                           {QStringLiteral("value"), QStringLiteral("x")}}});
+        nodes.replace(0, root);
+        older.insert(QStringLiteral("nodes"), nodes);
+        QJsonArray frames = older.value(QStringLiteral("frames")).toArray();
+        frames.append(QJsonObject{{QStringLiteral("id"), frame},
+                                  {QStringLiteral("title"), QStringLiteral("Drugi")},
+                                  {QStringLiteral("nodes"), QJsonArray{threads.idris}}});
+        older.insert(QStringLiteral("frames"), frames);
+        MindMap mended;
+        REQUIRE(mended.fromJson(older));
+        CHECK(mended.node(mended.root())->kind.isEmpty());
+        CHECK(mended.node(mended.root())->attributes.isEmpty());
+        REQUIRE(mended.frames().size() == 1);
+        CHECK(mended.frames().first().title == QStringLiteral("Wyprawa"));
     }
 }
