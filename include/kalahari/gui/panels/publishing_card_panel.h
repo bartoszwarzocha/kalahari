@@ -221,6 +221,11 @@ private:
     void showNoVersion();
     /// @brief The keys of the tile of @p part
     bool tileKey(const QString& part, const QKeyEvent& event);
+    /// @brief The keys of the list of the versions and of the tiles; false for keys of another
+    ///        widget and for those of the field of a title being edited in the list
+    bool cardKey(const QObject* watched, const QKeyEvent& key);
+    /// @brief The part of the tile @p watched is; empty for another widget
+    [[nodiscard]] QString tilePartOf(const QObject* watched) const;
     /// @brief Left or right (@p step) on the tile of @p part: with Alt it moves, without a
     ///        modifier (@p none) the next tile is chosen
     bool tileArrow(const QString& part, int step, bool alt, bool none);

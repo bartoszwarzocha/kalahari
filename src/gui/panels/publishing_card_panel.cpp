@@ -849,11 +849,14 @@ void PublishingCardPanel::reopenVersion(const core::ProjectElement& element) {
 }
 
 void PublishingCardPanel::showWrittenVersion(const QString& elementId) {
+    // A text with changes not saved (Replace All in Book) has them in the editor, saved. Read
+    // before its file: loading the file makes the book forget them
+    const bool unsaved = m_book.hasUnsavedText(elementId);
+    const QString unsavedText = unsaved ? m_book.chapterText(elementId) : QString();
     m_loading = true;
-    // A text with changes not saved (Replace All in Book) has them in the editor, saved
     setContent(m_book.loadChapterContent(elementId));
-    if (m_book.hasUnsavedText(elementId)) {
-        getBookEditor()->replaceWithKml(m_book.chapterText(elementId));
+    if (unsaved) {
+        getBookEditor()->replaceWithKml(unsavedText);
     }
     getBookEditor()->setReadOnly(m_book.isReadOnly());
     setImagesFolder(m_book.imagesBaseFolder());
@@ -861,7 +864,7 @@ void PublishingCardPanel::showWrittenVersion(const QString& elementId) {
     m_textStack->setCurrentIndex(EDITOR_PAGE);
     buildFields();
     m_textBox->showText(elementId, getBookEditor());
-    if (m_book.hasUnsavedText(elementId)) {
+    if (unsaved) {
         saveNow();
     }
 }
@@ -1364,26 +1367,36 @@ void PublishingCardPanel::showSaved() {
 // =============================================================================
 
 bool PublishingCardPanel::eventFilter(QObject* watched, QEvent* event) {
-    if (event->type() == QEvent::KeyPress) {
-        const auto& key = static_cast<const QKeyEvent&>(*event);
-        if (watched == m_versions) {
-            // While a title is edited (F2) the keys go to its field, not to the list
-            if (versionKey(key)) {
-                return true;
-            }
-        } else if (const auto* tile = qobject_cast<QFrame*>(watched);
-                   tile != nullptr && m_tiles.contains(tile->property(PART_PROPERTY).toString())) {
-            if (tileKey(tile->property(PART_PROPERTY).toString(), key)) {
-                return true;
-            }
-        }
-    } else if (event->type() == QEvent::MouseButtonPress) {
-        if (const auto* tile = qobject_cast<QFrame*>(watched);
-            tile != nullptr && m_tiles.contains(tile->property(PART_PROPERTY).toString())) {
-            choosePart(tile->property(PART_PROPERTY).toString(), true);
+    if (event->type() == QEvent::KeyPress &&
+        cardKey(watched, static_cast<const QKeyEvent&>(*event))) {
+        return true;
+    }
+    if (event->type() == QEvent::MouseButtonPress) {
+        if (const QString part = tilePartOf(watched); !part.isEmpty()) {
+            choosePart(part, true);
         }
     }
     return EditorPanel::eventFilter(watched, event);
+}
+
+bool PublishingCardPanel::cardKey(const QObject* watched, const QKeyEvent& key) {
+    if (watched == m_versions) {
+        // While a title is edited (F2) the keys go to its field, not to the list: the field
+        // passes on those it does not take, such as Enter, which ends the editing
+        return !m_versions->viewport()->isAncestorOf(m_versions->focusWidget()) &&
+               versionKey(key);
+    }
+    const QString part = tilePartOf(watched);
+    return !part.isEmpty() && tileKey(part, key);
+}
+
+QString PublishingCardPanel::tilePartOf(const QObject* watched) const {
+    const auto* tile = qobject_cast<const QFrame*>(watched);
+    if (tile == nullptr) {
+        return {};
+    }
+    const QString part = tile->property(PART_PROPERTY).toString();
+    return m_tiles.contains(part) ? part : QString();
 }
 
 void PublishingCardPanel::hideEvent(QHideEvent* event) {
