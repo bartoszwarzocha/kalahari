@@ -131,7 +131,13 @@ void PlanChronologyGrid::layOut() {
     m_cardHeight = STRIP + (PADDING / 2) + (2 * (metrics.height() + LINE_SPACING)) +
                    smallMetrics.height() + PADDING;
     m_rects.fill(QRectF(), m_layout->items().size());
+    placeColumns();
+    const double bottom = placeUntimed(placeLanes(m_headerHeight), metrics.height());
+    m_height = bottom + PADDING;
+    updateScrollBars();
+}
 
+void PlanChronologyGrid::placeColumns() {
     double x = HEAD_WIDTH;
     for (const ChronologyColumn& column : m_layout->columns()) {
         m_columnX.append(x);
@@ -140,51 +146,57 @@ void PlanChronologyGrid::layOut() {
         x += width;
     }
     m_width = x + PADDING;
+}
 
-    double y = m_headerHeight;
+double PlanChronologyGrid::placeLanes(double top) {
+    double y = top;
     const auto lanes = static_cast<int>(m_layout->lanes().size());
-    const auto columns = static_cast<int>(m_layout->columns().size());
     for (int lane = 0; lane < lanes; ++lane) {
         m_laneY.append(y);
-        int most = 1;
-        for (int column = 0; column < columns; ++column) {
-            const QList<int> cards = m_layout->cell(lane, column);
-            most = std::max(most, static_cast<int>(cards.size()));
-            for (int i = 0; i < cards.size(); ++i) {
-                m_rects[cards.at(i)] =
-                    QRectF(m_columnX.at(column) + PADDING,
-                           y + PADDING + (i * (m_cardHeight + CARD_SPACING)), CARD_WIDTH,
-                           m_cardHeight);
-            }
-        }
+        const int most = placeCardsOfLane(lane, y);
         const double height = (2 * PADDING) + (most * m_cardHeight) + ((most - 1) * CARD_SPACING);
         m_laneHeight.append(height);
         y += height;
     }
+    return y;
+}
 
-    // The cards without a time, in rows as wide as the window or the columns
-    const QList<int>& untimed = m_layout->untimed();
-    if (!untimed.isEmpty()) {
-        y += PADDING;
-        m_untimedTitleRect = QRectF(PADDING, y, std::max(m_width, 1.0), metrics.height());
-        y += metrics.height() + (PADDING / 2);
-        const double right = std::max(m_width, static_cast<double>(viewport()->width()));
-        double left = PADDING;
-        for (const int item : untimed) {
-            if (left > PADDING && left + CARD_WIDTH > right - PADDING) {
-                left = PADDING;
-                y += m_cardHeight + CARD_SPACING;
-            }
-            m_rects[item] = QRectF(left, y, CARD_WIDTH, m_cardHeight);
-            left += CARD_WIDTH + CARD_SPACING;
+int PlanChronologyGrid::placeCardsOfLane(int lane, double top) {
+    int most = 1;
+    const auto columns = static_cast<int>(m_layout->columns().size());
+    for (int column = 0; column < columns; ++column) {
+        const QList<int> cards = m_layout->cell(lane, column);
+        most = std::max(most, static_cast<int>(cards.size()));
+        for (int i = 0; i < cards.size(); ++i) {
+            m_rects[cards.at(i)] = QRectF(m_columnX.at(column) + PADDING,
+                                          top + PADDING + (i * (m_cardHeight + CARD_SPACING)),
+                                          CARD_WIDTH, m_cardHeight);
         }
-        y += m_cardHeight;
-        m_width = std::max(m_width, left);
-    } else {
-        m_untimedTitleRect = QRectF();
     }
-    m_height = y + PADDING;
-    updateScrollBars();
+    return most;
+}
+
+double PlanChronologyGrid::placeUntimed(double top, double titleHeight) {
+    const QList<int>& untimed = m_layout->untimed();
+    if (untimed.isEmpty()) {
+        m_untimedTitleRect = QRectF();
+        return top;
+    }
+    double y = top + PADDING;
+    m_untimedTitleRect = QRectF(PADDING, y, std::max(m_width, 1.0), titleHeight);
+    y += titleHeight + (PADDING / 2);
+    const double right = std::max(m_width, static_cast<double>(viewport()->width()));
+    double left = PADDING;
+    for (const int item : untimed) {
+        if (left > PADDING && left + CARD_WIDTH > right - PADDING) {
+            left = PADDING;
+            y += m_cardHeight + CARD_SPACING;
+        }
+        m_rects[item] = QRectF(left, y, CARD_WIDTH, m_cardHeight);
+        left += CARD_WIDTH + CARD_SPACING;
+    }
+    m_width = std::max(m_width, left);
+    return y + m_cardHeight;
 }
 
 void PlanChronologyGrid::updateScrollBars() {

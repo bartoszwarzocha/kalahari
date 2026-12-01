@@ -119,6 +119,11 @@ private:
                                                        const QString& title, int order);
     /// @brief The notes of the book (of the volume of the text in front)
     [[nodiscard]] std::vector<FootnoteEntry> bookEntries() const;
+    /// @brief The notes of the saved text of @p elementId (@p title, @p order in the book),
+    ///        read again when the text changed
+    [[nodiscard]] std::vector<FootnoteEntry> savedEntriesOf(const QString& elementId,
+                                                            const QString& title,
+                                                            int order) const;
     /// @brief The title of the text of a tab
     [[nodiscard]] QString titleOf(const EditorPanel* panel) const;
     /// @brief Connect to the editor in front (its notes changing)

@@ -193,6 +193,28 @@ void forgetName(core::ProjectManager& book, const QString& nameId, bool keep) {
     }
 }
 
+/// The new material that the window of a new element chose: a copy of a file, a picture saved
+/// in the Workshop's folder, a web address or none of them; of the cover, at the place of its
+/// part on the cover (@p coverParts)
+core::NewMaterial newMaterialOf(const dialogs::NewFileDialog& dialog,
+                                const core::CoverParts& coverParts) {
+    core::NewMaterial material;
+    material.title = dialog.title();
+    if (const QImage picture = dialog.materialPicture(); !picture.isNull()) {
+        material.data = IncomingMaterials::pngOf(picture);
+        material.fileName = IncomingMaterials::pictureFileName(QDateTime::currentDateTime());
+    } else {
+        material.filePath = dialog.materialFile();
+    }
+    material.url = dialog.materialAddress().toString();
+    material.links = dialog.materialLinks();
+    if (const QString part = dialog.coverPart(); !part.isEmpty()) {
+        material.cover.part = part;
+        material.cover.place = core::CoverMaterial::defaultPlaceOf(part, coverParts);
+    }
+    return material;
+}
+
 }  // namespace
 
 NavigatorCoordinator::NavigatorCoordinator(core::ProjectManager& book, CommandRegistry& commands,
@@ -1437,10 +1459,7 @@ bool NavigatorCoordinator::addWithWindow(
     const AddTarget& target, const std::function<void(dialogs::NewFileDialog&)>& prepare,
     const QString& title) {
     auto& logger = core::Logger::getInstance();
-    auto& pm = m_book;
-    auto* window = qobject_cast<QWidget*>(parent());
-
-    if (!pm.isProjectOpen() || pm.isReadOnly()) {
+    if (!m_book.isProjectOpen() || m_book.isReadOnly()) {
         logger.warn("NavigatorCoordinator: Add requested but no book can be changed");
         return false;
     }
@@ -1457,18 +1476,10 @@ bool NavigatorCoordinator::addWithWindow(
     // A card chosen by its name needs no window: it is added at once, with the name given or
     // the proposed one ("Character 3"), and its form opens with the name selected
     if (book.byName && book.kinds.at(book.current).kind.kind->isCard()) {
-        const dialogs::NewFileKind& entry = book.kinds.at(book.current);
-        const QString name = title.simplified().isEmpty() ? entry.title : title.simplified();
-        const QString elementId = pm.addElement(entry.kind, name, entry.place.place,
-                                                entry.place.groupId, entry.place.index);
-        if (!showAddedOrWhy(elementId, entry.kind, name)) {
-            return false;
-        }
-        emit documentModified();
-        return true;
+        return addCardByName(book.kinds.at(book.current), title);
     }
 
-    dialogs::NewFileDialog dialog(book, pm.bookTypes(), window);
+    dialogs::NewFileDialog dialog(book, m_book.bookTypes(), qobject_cast<QWidget*>(parent()));
     if (!title.isEmpty()) {
         dialog.setTitle(title);
     }
@@ -1478,68 +1489,74 @@ bool NavigatorCoordinator::addWithWindow(
     if (dialog.exec() != QDialog::Accepted) {
         return false;
     }
+    return addChosen(dialog);
+}
+
+bool NavigatorCoordinator::addCardByName(const dialogs::NewFileKind& entry,
+                                         const QString& title) {
+    const QString name = title.simplified().isEmpty() ? entry.title : title.simplified();
+    const QString elementId = m_book.addElement(entry.kind, name, entry.place.place,
+                                                entry.place.groupId, entry.place.index);
+    if (!showAddedOrWhy(elementId, entry.kind, name)) {
+        return false;
+    }
+    emit documentModified();
+    return true;
+}
+
+bool NavigatorCoordinator::addChosen(const dialogs::NewFileDialog& dialog) {
     const core::KindRef kind = dialog.kind();
     const QString chosenTitle = dialog.title();
-
     // A material is a copy of a file in the Workshop's folder, a picture saved there, a web
     // address or none of them; any other element gets its chapter file, and ProjectManager
     // saves the project at once
     const bool material = kind && kind.kind->isMaterial();
-    const core::ElementPlace at = dialog.place();
-    QString elementId;
-    const QImage picture = dialog.materialPicture();
-    if (material) {
-        core::NewMaterial newMaterial;
-        newMaterial.title = chosenTitle;
-        if (!picture.isNull()) {
-            newMaterial.data = IncomingMaterials::pngOf(picture);
-            newMaterial.fileName =
-                IncomingMaterials::pictureFileName(QDateTime::currentDateTime());
-        } else {
-            newMaterial.filePath = dialog.materialFile();
-        }
-        newMaterial.url = dialog.materialAddress().toString();
-        newMaterial.links = dialog.materialLinks();
-        // A material of the cover: its part, at the place of its part on the cover
-        if (const QString part = dialog.coverPart(); !part.isEmpty()) {
-            newMaterial.cover.part = part;
-            newMaterial.cover.place = core::CoverMaterial::defaultPlaceOf(part, pm.coverParts());
-        }
-        elementId = pm.addMaterial(newMaterial, kind);
-    } else if (const QString part = dialog.publishingPart(); !part.isEmpty()) {
-        // A text for publishers of its part, with its template
-        elementId = pm.addPublishingText(part, dialog.publishingTemplate(), chosenTitle);
-    } else {
-        elementId = pm.addElement(kind, chosenTitle, at.place, at.groupId, at.index,
-                                  dialog.takeInside(), std::nullopt, dialog.status());
-    }
-    QString why;
-    if (material && !dialog.materialFile().isEmpty()) {
-        //: %1: the file the writer chose. In Polish: Nie udało się dodać kopii pliku do
-        //: książki:\n%1\nSzczegóły są w dzienniku programu.
-        why = tr("The copy of the file could not be added to the book:\n%1\nThe program's "
-                 "log has the details.")
-                  .arg(QDir::toNativeSeparators(dialog.materialFile()));
-    } else if (material && !picture.isNull()) {
-        //: In Polish: Nie udało się zapisać obrazu w książce. Szczegóły są w dzienniku
-        //: programu.
-        why = tr("The picture could not be saved in the book. The program's log has the "
-                 "details.");
-    }
-    if (!showAddedOrWhy(elementId, kind, chosenTitle, elementId.isEmpty() ? why : QString())) {
+    const QString elementId =
+        material ? m_book.addMaterial(newMaterialOf(dialog, m_book.coverParts()), kind)
+                 : addTextChosen(dialog, kind, chosenTitle);
+    const QString why =
+        material && elementId.isEmpty() ? whyMaterialFailed(dialog) : QString();
+    if (!showAddedOrWhy(elementId, kind, chosenTitle, why)) {
         return false;
     }
     if (material) {
         // What the writer asked the program to download comes after; the card of the new
         // material opens in the middle of the window, ready for its description
         if (dialog.downloadChosen()) {
-            download(elementId,
-                     MaterialDownloader::policy() == MaterialDownloader::Policy::Ask);
+            download(elementId, MaterialDownloader::policy() == MaterialDownloader::Policy::Ask);
         }
         onRequestOpenMaterialCard(elementId, true);
     }
     emit documentModified();
     return true;
+}
+
+QString NavigatorCoordinator::addTextChosen(const dialogs::NewFileDialog& dialog,
+                                            const core::KindRef& kind, const QString& title) {
+    // A text for publishers of its part, with its template
+    if (const QString part = dialog.publishingPart(); !part.isEmpty()) {
+        return m_book.addPublishingText(part, dialog.publishingTemplate(), title);
+    }
+    const core::ElementPlace at = dialog.place();
+    return m_book.addElement(kind, title, at.place, at.groupId, at.index, dialog.takeInside(),
+                             std::nullopt, dialog.status());
+}
+
+QString NavigatorCoordinator::whyMaterialFailed(const dialogs::NewFileDialog& dialog) {
+    if (const QString file = dialog.materialFile(); !file.isEmpty()) {
+        //: %1: the file the writer chose. In Polish: Nie udało się dodać kopii pliku do
+        //: książki:\n%1\nSzczegóły są w dzienniku programu.
+        return tr("The copy of the file could not be added to the book:\n%1\nThe program's "
+                  "log has the details.")
+            .arg(QDir::toNativeSeparators(file));
+    }
+    if (!dialog.materialPicture().isNull()) {
+        //: In Polish: Nie udało się zapisać obrazu w książce. Szczegóły są w dzienniku
+        //: programu.
+        return tr("The picture could not be saved in the book. The program's log has the "
+                  "details.");
+    }
+    return {};
 }
 
 bool NavigatorCoordinator::showAddedOrWhy(const QString& elementId, const core::KindRef& kind,
@@ -1610,16 +1627,8 @@ void NavigatorCoordinator::onRequestNewSpread() {
     // Right after the element in front (a text, a spread on its card), else the one chosen in
     // the Navigator, when its list can have a spread there; else at the end of the main part
     AddTarget target = addTargetHere();
-    if (target.scope != AddTarget::Scope::Element && m_centralTabs != nullptr) {
-        const QWidget* front = DocumentWindows::of(*m_centralTabs).frontPage();
-        const QString inFront = front != nullptr ? front->property("elementId").toString()
-                                                 : QString();
-        const QString chosen = !inFront.isEmpty() || m_navigatorPanel == nullptr
-                                   ? inFront
-                                   : m_navigatorPanel->currentElementId();
-        const std::optional<core::ElementPlace> at =
-            chosen.isEmpty() ? std::nullopt : project->placeOf(chosen);
-        if (at && at->place != core::BookPlace::Workshop) {
+    if (target.scope != AddTarget::Scope::Element) {
+        if (const QString chosen = chosenBookElement(*project); !chosen.isEmpty()) {
             target = AddTarget{};
             target.scope = AddTarget::Scope::Element;
             target.id = chosen;
@@ -1634,6 +1643,22 @@ void NavigatorCoordinator::onRequestNewSpread() {
     // By its name: the small window of its title
     target.byName = true;
     onRequestAdd(target);
+}
+
+QString NavigatorCoordinator::chosenBookElement(const core::BookProject& project) const {
+    if (m_centralTabs == nullptr) {
+        return {};
+    }
+    const QWidget* front = DocumentWindows::of(*m_centralTabs).frontPage();
+    QString chosen = front != nullptr ? front->property("elementId").toString() : QString();
+    if (chosen.isEmpty() && m_navigatorPanel != nullptr) {
+        chosen = m_navigatorPanel->currentElementId();
+    }
+    if (chosen.isEmpty()) {
+        return {};
+    }
+    const std::optional<core::ElementPlace> at = project.placeOf(chosen);
+    return at && at->place != core::BookPlace::Workshop ? chosen : QString();
 }
 
 AddTarget NavigatorCoordinator::addTargetHere() const {

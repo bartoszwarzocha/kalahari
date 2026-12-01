@@ -20,6 +20,7 @@
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_lists.h>
@@ -273,6 +274,61 @@ struct Resource {
     QString mediaType;
     QString properties;  ///< Of its item of the manifest ("cover-image"); empty: none
 };
+
+/// Add the CSS of the indents of a paragraph's own formatting @p own (its font of @p size) to
+/// @p css; a list item (@p inList) has the indents of its list on the left
+void addIndentCss(QStringList& css, const ParagraphFormat& own, double size, bool inList) {
+    if (!inList && own.leftIndent) {
+        css << QStringLiteral("margin-left: ") + emOf(*own.leftIndent, size);
+    }
+    if (!inList && own.firstLineIndent) {
+        css << QStringLiteral("text-indent: ") + emOf(*own.firstLineIndent, size);
+    }
+    if (own.rightIndent) {
+        css << QStringLiteral("margin-right: ") + emOf(*own.rightIndent, size);
+    }
+}
+
+/// Add the CSS of the room above and below a paragraph to @p css: its own (@p own), with the
+/// room of an image around its paragraph and its caption, and of a table next to the paragraph
+/// (@p space), over the paragraph's own room or its style's (@p properties)
+void addSpaceCss(QStringList& css, const ParagraphFormat& own, const BlockSpace& space,
+                 const QVariantMap& properties, double size) {
+    const auto styleSpace = [&properties](const char* name) {
+        return std::max(0.0, properties.value(QLatin1String(name)).toDouble());
+    };
+    std::optional<double> spaceBefore = own.spaceBefore;
+    std::optional<double> spaceAfter = own.spaceAfter;
+    if (space.before > 0.0) {
+        spaceBefore = spaceBefore.value_or(styleSpace("spaceBefore")) + space.before;
+    }
+    if (space.after > 0.0) {
+        spaceAfter = spaceAfter.value_or(styleSpace("spaceAfter")) + space.after;
+    }
+    if (spaceBefore) {
+        css << QStringLiteral("margin-top: ") + emOf(*spaceBefore, size);
+    }
+    if (spaceAfter) {
+        css << QStringLiteral("margin-bottom: ") + emOf(*spaceAfter, size);
+    }
+}
+
+/// Add the CSS of the line height (with the styles of the book: @p bookStyles), the page break
+/// and the alignment of a paragraph's own formatting (@p own of @p format) to @p css
+void addLineCss(QStringList& css, const ParagraphFormat& own, const QTextBlockFormat& format,
+                double size, bool bookStyles) {
+    if (bookStyles && own.lineSpacing) {
+        css << QStringLiteral("line-height: ") + (own.lineSpacing->rule == LineSpacingRule::Multiple
+                                                      ? cssNumber(own.lineSpacing->value)
+                                                      : emOf(own.lineSpacing->value, size));
+    }
+    if (own.pageBreakBefore.value_or(false)) {
+        css << QStringLiteral("page-break-before: always");
+    }
+    if (const QString alignment = styleAlignmentName(ownAlignment(format)); !alignment.isEmpty()) {
+        css << QStringLiteral("text-align: ") + alignment;
+    }
+}
 
 /// The writer of the files of the e-book
 class EpubWriter {
@@ -893,48 +949,9 @@ QString EpubWriter::paragraphOf(const ExportText& text, const QTextBlock& block,
     const QTextBlockFormat format = block.blockFormat();
     const ParagraphFormat own = paragraphFormatOf(format);
     QStringList css;
-    if (!inList && own.leftIndent) {
-        css << QStringLiteral("margin-left: ") + emOf(*own.leftIndent, size);
-    }
-    if (!inList && own.firstLineIndent) {
-        css << QStringLiteral("text-indent: ") + emOf(*own.firstLineIndent, size);
-    }
-    if (own.rightIndent) {
-        css << QStringLiteral("margin-right: ") + emOf(*own.rightIndent, size);
-    }
-    // The room of an image around its paragraph and its caption, and of a table next to the
-    // paragraph, over the paragraph's own (or its style's) room
-    std::optional<double> spaceBefore = own.spaceBefore;
-    std::optional<double> spaceAfter = own.spaceAfter;
-    if (const BlockSpace space = blockSpace(block); !space.isEmpty()) {
-        const QVariantMap& properties = m_book.styles.shownStyle(style).properties;
-        const auto styleSpace = [&properties](const char* name) {
-            return std::max(0.0, properties.value(QLatin1String(name)).toDouble());
-        };
-        if (space.before > 0.0) {
-            spaceBefore = spaceBefore.value_or(styleSpace("spaceBefore")) + space.before;
-        }
-        if (space.after > 0.0) {
-            spaceAfter = spaceAfter.value_or(styleSpace("spaceAfter")) + space.after;
-        }
-    }
-    if (spaceBefore) {
-        css << QStringLiteral("margin-top: ") + emOf(*spaceBefore, size);
-    }
-    if (spaceAfter) {
-        css << QStringLiteral("margin-bottom: ") + emOf(*spaceAfter, size);
-    }
-    if (m_book.epub.bookStyles && own.lineSpacing) {
-        css << QStringLiteral("line-height: ") + (own.lineSpacing->rule == LineSpacingRule::Multiple
-                                                      ? cssNumber(own.lineSpacing->value)
-                                                      : emOf(own.lineSpacing->value, size));
-    }
-    if (own.pageBreakBefore.value_or(false)) {
-        css << QStringLiteral("page-break-before: always");
-    }
-    if (const QString alignment = styleAlignmentName(ownAlignment(format)); !alignment.isEmpty()) {
-        css << QStringLiteral("text-align: ") + alignment;
-    }
+    addIndentCss(css, own, size, inList);
+    addSpaceCss(css, own, blockSpace(block), m_book.styles.shownStyle(style).properties, size);
+    addLineCss(css, own, format, size, m_book.epub.bookStyles);
     return QLatin1Char('<') + tag + attributes +
            attribute("class", xmlName(QStringLiteral("s-"), style)) +
            (css.isEmpty() ? QString() : attribute("style", css.join(QStringLiteral("; ")))) +

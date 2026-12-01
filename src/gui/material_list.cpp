@@ -221,6 +221,49 @@ QString detailsOf(const MaterialRow& row, const QString& kindId) {
     return text(MaterialList::DESCRIPTION);
 }
 
+/// The place of @p name in @p names for a column to sort by: its index, after all of them when
+/// it is not there
+qsizetype orderIn(const QStringList& names, const QString& name) {
+    const qsizetype index = names.indexOf(name);
+    return index >= 0 ? index : names.size();
+}
+
+/// The order of a state of a material of the cover in its column: a draft first, then those
+/// chosen, then those rejected
+int coverStateOrder(const QString& state) {
+    if (state == QLatin1String(core::CoverMaterial::CHOSEN)) {
+        return 1;
+    }
+    if (state == QLatin1String(core::CoverMaterial::REJECTED)) {
+        return 2;
+    }
+    return 0;
+}
+
+/// The place of a material of the cover as the column of its list shows it: a place on a part
+/// of the cover turned off says so, the material waits for it
+QString coverPlaceText(const QString& place, const core::CoverParts& parts) {
+    const QString off = CoverNames::partOffText(place, parts);
+    if (off.isEmpty()) {
+        return CoverNames::placeName(place);
+    }
+    //: The place of a material of the cover on a part turned off, in its list: %1 the place, %2
+    //: the part turned off. In Polish: %1 (%2)
+    return MaterialList::tr("%1 (%2)").arg(CoverNames::placeName(place), off);
+}
+
+/// The state of a material of the cover as the column of its list shows it: of an opinion, with
+/// its consent to print
+QString coverStateText(const core::CoverData& cover) {
+    if (cover.part != QLatin1String(core::CoverMaterial::OPINION) || cover.consent.isEmpty()) {
+        return CoverNames::shortStateName(cover.state);
+    }
+    //: The state of an opinion with its consent to print in the list of the cover: %1 the
+    //: state, %2 the consent. In Polish: %1 · zgoda: %2
+    return MaterialList::tr("%1 · consent: %2")
+        .arg(CoverNames::shortStateName(cover.state), CoverNames::shortConsentName(cover.consent));
+}
+
 /// What a material of the cover shows in the columns of its list: its text or title, its part,
 /// author, place and state, and the length of its text; the size of a picture is set with the
 /// file
@@ -243,38 +286,16 @@ void setCoverTexts(MaterialRow& row, const core::ProjectElement& element,
     }
     set(MaterialList::COVER_TEXT, row.body.isEmpty() ? element.title : row.body);
     row.order.insert(QString::fromLatin1(MaterialList::COVER_PART),
-                     CoverMaterial::parts().contains(cover.part)
-                         ? CoverMaterial::parts().indexOf(cover.part)
-                         : CoverMaterial::parts().size());
+                     orderIn(CoverMaterial::parts(), cover.part));
     set(MaterialList::COVER_PART, CoverNames::partName(cover.part));
     set(MaterialList::COVER_AUTHOR, cover.author);
     if (CoverMaterial::goesOnCover(cover.part) || !cover.place.isEmpty()) {
-        // A place on a part of the cover turned off says so: the material waits for it
-        const QString off = CoverNames::partOffText(cover.place, parts);
-        set(MaterialList::COVER_PLACE,
-            off.isEmpty()
-                ? CoverNames::placeName(cover.place)
-                //: The place of a material of the cover on a part turned off, in its list: %1
-                //: the place, %2 the part turned off. In Polish: %1 (%2)
-                : MaterialList::tr("%1 (%2)").arg(CoverNames::placeName(cover.place), off));
+        set(MaterialList::COVER_PLACE, coverPlaceText(cover.place, parts));
         row.order.insert(QString::fromLatin1(MaterialList::COVER_PLACE),
-                         CoverMaterial::places().contains(cover.place)
-                             ? CoverMaterial::places().indexOf(cover.place)
-                             : CoverMaterial::places().size());
+                         orderIn(CoverMaterial::places(), cover.place));
     }
-    QString state = CoverNames::shortStateName(cover.state);
-    if (cover.part == QLatin1String(CoverMaterial::OPINION) && !cover.consent.isEmpty()) {
-        //: The state of an opinion with its consent to print in the list of the cover: %1 the
-        //: state, %2 the consent. In Polish: %1 · zgoda: %2
-        state = MaterialList::tr("%1 · consent: %2")
-                    .arg(state, CoverNames::shortConsentName(cover.consent));
-    }
-    set(MaterialList::COVER_STATE, state);
-    // A draft first, then those chosen, then those rejected
-    row.order.insert(QString::fromLatin1(MaterialList::COVER_STATE),
-                     cover.state == QLatin1String(CoverMaterial::CHOSEN)     ? 1
-                     : cover.state == QLatin1String(CoverMaterial::REJECTED) ? 2
-                                                                             : 0);
+    set(MaterialList::COVER_STATE, coverStateText(cover));
+    row.order.insert(QString::fromLatin1(MaterialList::COVER_STATE), coverStateOrder(cover.state));
     if (text) {
         const bool words = CoverMaterial::countsWords();
         const int length = CoverMaterial::lengthOf(element.description, words);

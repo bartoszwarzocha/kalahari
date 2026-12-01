@@ -682,6 +682,14 @@ private:
     /// @brief Draw the fills and the bars of the fragments linked to the points
     void renderPointMarks(QPainter* painter);
 
+    /// @brief Draw the part of @p mark in paragraph @p paragraph: its fill and its bars
+    void renderPointMarkIn(QPainter* painter, const PointMark& mark, int paragraph);
+
+    /// @brief Draw the bars of @p mark beside each line of [@p start, @p end) of a paragraph
+    ///        (@p widgetY: its top), on the margin of the line's page
+    void renderPointBars(QPainter* painter, const PointMark& mark, size_t paraIndex, int start,
+                         int end, double widgetY);
+
     /// @brief Draw what a paragraph has in the room under its text (the decorator)
     void renderParagraphDecoration(QPainter* painter, size_t index, double widgetY);
 

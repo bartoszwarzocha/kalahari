@@ -33,6 +33,7 @@ class QComboBox;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
+class QPainter;
 class QPushButton;
 class QRadioButton;
 class QScrollArea;
@@ -46,6 +47,7 @@ class ProjectManager;
 namespace kalahari::gui {
 
 class BookPageNumbers;
+struct BookPageRun;
 class LengthSpinBox;
 
 /// @brief The two pages of a spread side by side, as an open book shows them
@@ -135,6 +137,15 @@ protected:
 private:
     /// @brief The pixels of an inch of the pages as drawn
     [[nodiscard]] double drawnDpi() const;
+    /// @brief How the pages are drawn at @p dpi: the colors, the font in its size on paper,
+    ///        the fold and the guides
+    [[nodiscard]] editor::SpreadPaint spreadPaint(double dpi) const;
+    /// @brief The number the left or the @p right page shows; 0: none
+    [[nodiscard]] int pageNumberOf(bool right) const;
+    /// @brief Over the empty pages of a spread without a picture: what to do
+    void paintNoPicture(QPainter& painter, const QRectF& pages) const;
+    /// @brief The names of the pages under them
+    void paintPageNames(QPainter& painter, const QRectF& pages) const;
 
     /// @brief The size of the pages at 100%, in the view's pixels
     [[nodiscard]] QSizeF actualPagesSize() const;
@@ -204,6 +215,12 @@ protected:
 private:
     /// @brief The size of a small page
     [[nodiscard]] QSize miniSize() const;
+    /// @brief Small page @p page in @p box, with its number and what is on it
+    void paintMiniPage(QPainter& painter, const Page& page, const QRect& box) const;
+    /// @brief What is on small page @p page: its half of the picture, another spread, the lines
+    ///        of a text (in @p faint)
+    void paintMiniContent(QPainter& painter, const Page& page, const QRect& box,
+                          const QColor& faint) const;
 
     /// The height of a page to its width until setPageRatio(): about that of the A sizes
     static constexpr double DEFAULT_PAGE_RATIO = 1.42;
@@ -346,6 +363,12 @@ private:
     void showData();
     void showPicture();
     void showPlace();
+    /// @brief The bar and the place of the spread before the pages of the book are counted
+    void showUncounted(const QString& title);
+    /// @brief Where the spread at page @p first (from 0) of @p total pages of @p runs is: its
+    ///        pages and the empty pages beside it
+    [[nodiscard]] static QString placeText(const std::vector<BookPageRun>& runs, int first,
+                                           int total);
     void showQuality();
     void showColors();
     void showMoves();

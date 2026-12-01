@@ -239,12 +239,27 @@ private:
     /// @brief Narrow the tree to the pages of the words of the search, mark the options found
     void search();
 
+    /// @brief Search the pages of top item @p item of the tree (a page, or a category and its
+    ///        pages) when @p searching, its pages hidden that do not show; whether it shows
+    bool searchItem(QTreeWidgetItem* item, bool searching);
+
+    /// @brief After a search, the page shown stays while the search leaves it, else the first
+    ///        page it leaves is shown, with its marks
+    void showSearchedPage();
+
+    /// @brief The first page the tree shows; nullptr: none
+    [[nodiscard]] QTreeWidgetItem* firstShownPage() const;
+
     /// @brief Whether a page shows in the search: its name or an option of it has the words;
     ///        keeps the options found for the marks
     bool searchPage(QTreeWidgetItem* item, const QString& category);
 
     /// @brief Mark the options found on the page shown, the first in view
     void showMarks(QTreeWidgetItem* item);
+
+    /// @brief The options of page @p item the search found and that are still there; none
+    ///        without a search
+    [[nodiscard]] std::vector<QWidget*> foundOptionsOf(QTreeWidgetItem* item) const;
 
     /// @brief The keys of the search: Esc clears it, Down goes to the tree, Enter to the first
     ///        option found

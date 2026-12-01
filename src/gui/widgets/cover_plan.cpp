@@ -59,6 +59,9 @@ constexpr int CARD_LINES = 6;
 /// Size of the picture of a design on its button
 constexpr int DESIGN_ICON = 24;
 
+/// The largest the picture of the design chosen is read for the plan behind the cards
+constexpr int DESIGN_PICTURE = 1200;
+
 /// Size of the button of a pattern, and of the cells of the pattern on it
 constexpr int PATTERN_BUTTON = 38;
 constexpr int PATTERN_BUTTON_CELL = 12;
@@ -378,6 +381,32 @@ QWidget* newColumn(const QString& place, int count, const QString& length, QWidg
     heading->setText(text);
     layout->addWidget(heading);
     return column;
+}
+
+/// The design shown at first of @p designs: the first one chosen, else the first one; empty:
+/// none
+QString firstDesignOf(const QList<const CoverPlanItem*>& designs) {
+    const auto chosen = std::ranges::find_if(designs, [](const CoverPlanItem* design) {
+        return design->state == QLatin1String(CoverMaterial::CHOSEN);
+    });
+    if (chosen != designs.end()) {
+        return (*chosen)->id;
+    }
+    return designs.isEmpty() ? QString() : designs.constFirst()->id;
+}
+
+/// Add the heading of group @p group to @p box: an item in bold that cannot be chosen
+void addGroupHeading(QComboBox* box, const QString& group) {
+    box->addItem(group);
+    const auto* model = qobject_cast<QStandardItemModel*>(box->model());
+    if (model == nullptr) {
+        return;
+    }
+    QStandardItem* heading = model->item(model->rowCount() - 1);
+    heading->setFlags(Qt::NoItemFlags);
+    QFont bold = box->font();
+    bold.setBold(true);
+    heading->setFont(bold);
 }
 
 } // namespace
@@ -809,15 +838,21 @@ void CoverPlan::addEndpaperSheet(QVBoxLayout* layout) {
 }
 
 QWidget* CoverPlan::newEndpaperRow(const QString& side) {
-    const bool front = side == QLatin1String(FRONT_ENDPAPER);
-    EndpaperControls& controls = controlsOf(side);
     auto* row = new QWidget(m_endpaperSheet);
     row->setObjectName(QStringLiteral("coverPlanEndpaper_") + side);
     auto* rowLayout = new QHBoxLayout(row);
     rowLayout->setContentsMargins(0, 0, 0, 0);
     rowLayout->setSpacing(ENDPAPER_ROW_SPACING);
+    // The spread: its name and where it is, the two pages; its settings beside it
+    rowLayout->addWidget(newEndpaperSpread(side, row), 1);
+    addEndpaperSettings(side, row);
+    connectEndpaperControls(side);
+    return row;
+}
 
-    // The spread: its name and where it is, the two pages
+QWidget* CoverPlan::newEndpaperSpread(const QString& side, QWidget* row) {
+    const bool front = side == QLatin1String(FRONT_ENDPAPER);
+    EndpaperControls& controls = controlsOf(side);
     auto* spreadColumn = new QWidget(row);
     auto* spreadLayout = new QVBoxLayout(spreadColumn);
     spreadLayout->setContentsMargins(0, 0, 0, 0);
@@ -846,12 +881,20 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     controls.spread->setAccessibleName(name);
     controls.spread->installEventFilter(this);
     spreadLayout->addWidget(controls.spread);
+    spreadLayout->addWidget(newEndpaperPageNames(front, spreadColumn));
+    spreadLayout->addStretch();
+    connect(controls.spread, &EndpaperSpread::clicked, this,
+            [this, side]() { chooseEndpaper(side, false); });
+    return spreadColumn;
+}
+
+QWidget* CoverPlan::newEndpaperPageNames(bool front, QWidget* parent) {
     //: The page of an endpaper glued to the inside of the cover. In Polish: przyklejona do
     //: okładki
     const QString pasted = tr("pasted to the cover");
     //: The page of an endpaper that turns as a leaf. In Polish: wolna karta
     const QString free = tr("free leaf");
-    auto* pages = new QWidget(spreadColumn);
+    auto* pages = new QWidget(parent);
     auto* pagesLayout = new QHBoxLayout(pages);
     pagesLayout->setContentsMargins(0, 0, 0, 0);
     for (const QString& page : front ? QStringList{pasted, free} : QStringList{free, pasted}) {
@@ -863,23 +906,22 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
         label->setFont(small);
         pagesLayout->addWidget(label, 1);
     }
-    spreadLayout->addWidget(pages);
-    spreadLayout->addStretch();
-    rowLayout->addWidget(spreadColumn, 1);
-    connect(controls.spread, &EndpaperSpread::clicked, this,
-            [this, side]() { chooseEndpaper(side, false); });
+    return pages;
+}
 
-    // Its settings beside it
-    controls.settings = new QFrame(row);
-    controls.settings->setObjectName(QStringLiteral("coverPlanEndpaperSettings_") + side);
-    static_cast<QFrame*>(controls.settings)->setFrameShape(QFrame::StyledPanel);
-    controls.settings->setBackgroundRole(QPalette::Window);
-    controls.settings->setAutoFillBackground(true);
+void CoverPlan::addEndpaperSettings(const QString& side, QWidget* row) {
+    EndpaperControls& controls = controlsOf(side);
+    auto* frame = new QFrame(row);
+    frame->setObjectName(QStringLiteral("coverPlanEndpaperSettings_") + side);
+    frame->setFrameShape(QFrame::StyledPanel);
+    frame->setBackgroundRole(QPalette::Window);
+    frame->setAutoFillBackground(true);
+    controls.settings = frame;
     auto* settingsLayout = new QVBoxLayout(controls.settings);
     settingsLayout->setContentsMargins(SETTINGS_MARGIN_X, SETTINGS_MARGIN_Y, SETTINGS_MARGIN_X,
                                        SETTINGS_MARGIN_Y);
     settingsLayout->setSpacing(SETTINGS_SPACING);
-    if (!front) {
+    if (side != QLatin1String(FRONT_ENDPAPER)) {
         //: The back endpaper is filled as the front one. In Polish: Tak jak przednia
         controls.same = new QCheckBox(tr("Same as the front one"), controls.settings);
         controls.same->setObjectName(QStringLiteral("coverPlanSameAsFront"));
@@ -898,7 +940,13 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     controls.fill->setObjectName(QStringLiteral("coverPlanFill_") + side);
     //: How an endpaper is filled. In Polish: Wypełnienie:
     controls.form->addRow(tr("Fill:"), controls.fill);
+    addEndpaperPictureRow(controls, side);
+    addEndpaperScaleRow(controls, side);
+    addEndpaperPatterns(controls, side);
+    addEndpaperColors(controls, side);
+}
 
+void CoverPlan::addEndpaperPictureRow(EndpaperControls& controls, const QString& side) {
     auto* pictureRow = new QWidget(controls.settings);
     auto* pictureLayout = new QVBoxLayout(pictureRow);
     pictureLayout->setContentsMargins(0, 0, 0, 0);
@@ -917,7 +965,9 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     pictureLayout->addWidget(controls.fromDisk, 0, Qt::AlignLeft);
     //: The picture an endpaper is filled with. In Polish: Obraz:
     controls.form->addRow(tr("Picture:"), pictureRow);
+}
 
+void CoverPlan::addEndpaperScaleRow(EndpaperControls& controls, const QString& side) {
     auto* scaleRow = new QWidget(controls.settings);
     auto* scaleLayout = new QHBoxLayout(scaleRow);
     scaleLayout->setContentsMargins(0, 0, 0, 0);
@@ -931,7 +981,9 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     scaleLayout->addWidget(scaleUnit, 1);
     //: The size of a picture repeated on an endpaper. In Polish: Wielkość:
     controls.form->addRow(tr("Size:"), scaleRow);
+}
 
+void CoverPlan::addEndpaperPatterns(EndpaperControls& controls, const QString& side) {
     controls.patterns = new QWidget(controls.settings);
     auto* patternsLayout = new FlowLayout(controls.patterns, 4, 4);
     patternsLayout->setContentsMargins(0, 0, 0, 0);
@@ -955,61 +1007,61 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
     }
     //: The pattern of an endpaper. In Polish: Wzór:
     controls.form->addRow(tr("Pattern:"), controls.patterns);
+}
 
-    const auto swatch = [this, &side](const char* id, const QString& text,
-                                      QString Endpaper::*field, QWidget* parent,
-                                      QColor (*shown)(const Endpaper&)) {
-        auto* button = new QToolButton(parent);
-        button->setObjectName(QStringLiteral("%1_%2").arg(QLatin1String(id), side));
-        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        button->setIconSize(QSize(SWATCH_WIDTH, SWATCH_HEIGHT));
-        button->setText(text);
-        button->setAutoRaise(true);
-        connect(button, &QToolButton::clicked, this, [this, side, field, shown]() {
-            pickColor(side, field, shown(endpaperOf(side)));
-        });
-        return button;
-    };
+QToolButton* CoverPlan::newEndpaperSwatch(const EndpaperSwatch& swatch, QWidget* parent) {
+    auto* button = new QToolButton(parent);
+    button->setObjectName(QStringLiteral("%1_%2").arg(QLatin1String(swatch.id), swatch.side));
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setIconSize(QSize(SWATCH_WIDTH, SWATCH_HEIGHT));
+    button->setText(swatch.text);
+    button->setAutoRaise(true);
+    connect(button, &QToolButton::clicked, this,
+            [this, side = swatch.side, field = swatch.field, shown = swatch.shown]() {
+                pickColor(side, field, shown(endpaperOf(side)));
+            });
+    return button;
+}
+
+void CoverPlan::addEndpaperColors(EndpaperControls& controls, const QString& side) {
     controls.colors = new QWidget(controls.settings);
     auto* colorsLayout = new QHBoxLayout(controls.colors);
     colorsLayout->setContentsMargins(0, 0, 0, 0);
     colorsLayout->setSpacing(COLORS_SPACING);
     //: The color of the pattern of an endpaper, on its button. In Polish: wzór
-    controls.patternColor = swatch("coverPlanPatternColor", tr("pattern"),
-                                   &Endpaper::patternColor, controls.colors, &patternColorOf);
+    controls.patternColor = newEndpaperSwatch({.side = side,
+                                               .id = "coverPlanPatternColor",
+                                               .text = tr("pattern"),
+                                               .field = &Endpaper::patternColor,
+                                               .shown = &patternColorOf},
+                                              controls.colors);
     //: The color under the pattern of an endpaper, on its button. In Polish: tło
-    controls.paperColor = swatch("coverPlanPaperColor", tr("background"), &Endpaper::paperColor,
-                                 controls.colors, &paperColorOf);
+    controls.paperColor = newEndpaperSwatch({.side = side,
+                                             .id = "coverPlanPaperColor",
+                                             .text = tr("background"),
+                                             .field = &Endpaper::paperColor,
+                                             .shown = &paperColorOf},
+                                            controls.colors);
     colorsLayout->addWidget(controls.patternColor);
     colorsLayout->addWidget(controls.paperColor);
     colorsLayout->addStretch();
     //: The colors of the pattern of an endpaper. In Polish: Kolory:
     controls.form->addRow(tr("Colors:"), controls.colors);
-    controls.color = swatch("coverPlanColor", QString(), &Endpaper::color, controls.settings,
-                            &colorOf);
+    controls.color = newEndpaperSwatch({.side = side,
+                                        .id = "coverPlanColor",
+                                        .text = QString(),
+                                        .field = &Endpaper::color,
+                                        .shown = &colorOf},
+                                       controls.settings);
     //: The one color of an endpaper. In Polish: Kolor:
     controls.form->addRow(tr("Color:"), controls.color);
+}
 
+void CoverPlan::connectEndpaperControls(const QString& side) {
+    const EndpaperControls& controls = controlsOf(side);
     connect(controls.fill, &QComboBox::activated, this, [this, side]() {
         const QString fill = controlsOf(side).fill->currentData().toString();
-        changeEndpaper(side, [this, &fill](Endpaper& endpaper) {
-            endpaper.fill = fill;
-            // A new pattern and a new color take the theme's, kept with the book from then on
-            if (fill == QLatin1String(Endpaper::PATTERN)) {
-                if (endpaper.patternColor.isEmpty()) {
-                    endpaper.patternColor = patternColorOf(endpaper).name();
-                }
-                if (endpaper.paperColor.isEmpty()) {
-                    endpaper.paperColor = paperColorOf(endpaper).name();
-                }
-            } else if (fill == QLatin1String(Endpaper::COLOR) && endpaper.color.isEmpty()) {
-                endpaper.color = colorOf(endpaper).name();
-            } else if ((fill == QLatin1String(Endpaper::PICTURE) ||
-                        fill == QLatin1String(Endpaper::TILE)) &&
-                       endpaper.picture.isEmpty() && !m_pictures.isEmpty()) {
-                endpaper.picture = m_pictures.constFirst().id;
-            }
-        });
+        changeEndpaper(side, [this, &fill](Endpaper& endpaper) { applyFill(endpaper, fill); });
     });
     connect(controls.picture, &QComboBox::activated, this, [this, side]() {
         const QString id = controlsOf(side).picture->currentData().toString();
@@ -1024,7 +1076,31 @@ QWidget* CoverPlan::newEndpaperRow(const QString& side) {
             changeEndpaper(side, [value](Endpaper& endpaper) { endpaper.scale = value; });
         }
     });
-    return row;
+}
+
+void CoverPlan::applyFill(Endpaper& endpaper, const QString& fill) const {
+    endpaper.fill = fill;
+    // A new pattern and a new color take the theme's, kept with the book from then on
+    if (fill == QLatin1String(Endpaper::PATTERN)) {
+        if (endpaper.patternColor.isEmpty()) {
+            endpaper.patternColor = patternColorOf(endpaper).name();
+        }
+        if (endpaper.paperColor.isEmpty()) {
+            endpaper.paperColor = paperColorOf(endpaper).name();
+        }
+        return;
+    }
+    if (fill == QLatin1String(Endpaper::COLOR)) {
+        if (endpaper.color.isEmpty()) {
+            endpaper.color = colorOf(endpaper).name();
+        }
+        return;
+    }
+    const bool pictured =
+        fill == QLatin1String(Endpaper::PICTURE) || fill == QLatin1String(Endpaper::TILE);
+    if (pictured && endpaper.picture.isEmpty() && !m_pictures.isEmpty()) {
+        endpaper.picture = m_pictures.constFirst().id;
+    }
 }
 
 CoverPlan::EndpaperControls& CoverPlan::controlsOf(const QString& side) {
@@ -1365,65 +1441,60 @@ void CoverPlan::rebuildDesigns(const QList<const CoverPlanItem*>& designs) {
                                 //: Projekty okładki:
                                 : tr("Cover designs:"));
     m_noDesign->setVisible(designs.isEmpty());
-    const auto known = [&designs](const QString& id) {
-        return std::any_of(designs.cbegin(), designs.cend(),
-                           [&id](const CoverPlanItem* design) { return design->id == id; });
-    };
-    if (!m_designPicked || !known(m_design)) {
+    const bool known = std::ranges::any_of(
+        designs, [this](const CoverPlanItem* design) { return design->id == m_design; });
+    if (!m_designPicked || !known) {
         m_designPicked = false;
-        m_design.clear();
-        for (const CoverPlanItem* design : designs) {
-            if (design->state == QLatin1String(CoverMaterial::CHOSEN) && m_design.isEmpty()) {
-                m_design = design->id;
-            }
-        }
-        if (m_design.isEmpty() && !designs.isEmpty()) {
-            m_design = designs.constFirst()->id;
-        }
+        m_design = firstDesignOf(designs);
     }
     QImage picture;
     for (const CoverPlanItem* design : designs) {
-        auto* button = new QToolButton(m_designsLayout->parentWidget());
-        button->setObjectName(QStringLiteral("coverPlanDesign"));
-        button->setCheckable(true);
-        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        button->setProperty("materialId", design->id);
-        const bool chosen = design->state == QLatin1String(CoverMaterial::CHOSEN);
-        button->setText(chosen ? QStringLiteral("★ ") + design->title : design->title);
+        QToolButton* button = newDesignButton(*design);
+        if (design->id != m_design) {
+            continue;
+        }
+        button->setChecked(true);
         if (!design->picture.isEmpty()) {
-            const QImage thumbnail =
-                readPicture(design->picture, design->rotation,
-                            QSize(DESIGN_ICON, DESIGN_ICON) * devicePixelRatioF());
-            QPixmap pixmap = QPixmap::fromImage(thumbnail);
-            pixmap.setDevicePixelRatio(devicePixelRatioF());
-            button->setIcon(QIcon(pixmap));
-            button->setIconSize(QSize(DESIGN_ICON, DESIGN_ICON));
-        } else {
-            button->setIcon(core::ArtProvider::getInstance().getIcon(design->iconId,
-                                                                     core::IconContext::Menu));
+            picture = readPicture(design->picture, design->rotation,
+                                  QSize(DESIGN_PICTURE, DESIGN_PICTURE));
         }
-        //: The button of a design above the plan of the cover. In Polish: Pokaż ten projekt
-        //: za planem okładki (Enter otwiera jego kartę)
-        button->setToolTip(tr("Show this design behind the plan of the cover (Enter opens its "
-                              "card)"));
-        button->installEventFilter(this);
-        m_designButtons->addButton(button);
-        m_designsLayout->addWidget(button);
-        if (design->id == m_design) {
-            button->setChecked(true);
-            if (!design->picture.isEmpty()) {
-                picture = readPicture(design->picture, design->rotation, QSize(1200, 1200));
-            }
-        }
-        const QString id = design->id;
-        connect(button, &QToolButton::clicked, this, [this, id]() {
-            m_design = id;
-            m_designPicked = true;
-            rebuild();
-            choose(id, false);
-        });
     }
     static_cast<CoverSheet*>(m_sheet)->setPicture(picture);
+}
+
+QToolButton* CoverPlan::newDesignButton(const CoverPlanItem& design) {
+    auto* button = new QToolButton(m_designsLayout->parentWidget());
+    button->setObjectName(QStringLiteral("coverPlanDesign"));
+    button->setCheckable(true);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setProperty("materialId", design.id);
+    const bool chosen = design.state == QLatin1String(CoverMaterial::CHOSEN);
+    button->setText(chosen ? QStringLiteral("★ ") + design.title : design.title);
+    if (!design.picture.isEmpty()) {
+        const QImage thumbnail = readPicture(design.picture, design.rotation,
+                                             QSize(DESIGN_ICON, DESIGN_ICON) * devicePixelRatioF());
+        QPixmap pixmap = QPixmap::fromImage(thumbnail);
+        pixmap.setDevicePixelRatio(devicePixelRatioF());
+        button->setIcon(QIcon(pixmap));
+        button->setIconSize(QSize(DESIGN_ICON, DESIGN_ICON));
+    } else {
+        button->setIcon(
+            core::ArtProvider::getInstance().getIcon(design.iconId, core::IconContext::Menu));
+    }
+    //: The button of a design above the plan of the cover. In Polish: Pokaż ten projekt
+    //: za planem okładki (Enter otwiera jego kartę)
+    button->setToolTip(tr("Show this design behind the plan of the cover (Enter opens its "
+                          "card)"));
+    button->installEventFilter(this);
+    m_designButtons->addButton(button);
+    m_designsLayout->addWidget(button);
+    connect(button, &QToolButton::clicked, this, [this, id = design.id]() {
+        m_design = id;
+        m_designPicked = true;
+        rebuild();
+        choose(id, false);
+    });
+    return button;
 }
 
 void CoverPlan::rebuildSheet() {
@@ -1616,7 +1687,20 @@ void CoverPlan::showEndpaperSettings(const QString& side) {
                            controls.colors, static_cast<QWidget*>(controls.color)}) {
         field->setEnabled(m_editable && !same);
     }
+    showEndpaperFills(controls, endpaper);
+    showEndpaperPictures(controls, endpaper);
+    controls.scale->setValue(endpaper.scale);
+    showEndpaperColors(controls, endpaper);
+    showEndpaperFillRows(controls, endpaper.fill);
 
+    // The spread says how it is filled
+    const Endpaper& shown = side == QLatin1String(BACK_ENDPAPER) ? m_parts.backShown()
+                                                                 : m_parts.front;
+    controls.spread->setAccessibleDescription(
+        CoverNames::fillSummary(shown, pictureTitleOf(shown.picture)));
+}
+
+void CoverPlan::showEndpaperFills(const EndpaperControls& controls, const Endpaper& endpaper) {
     const QSignalBlocker fillBlocker(controls.fill);
     controls.fill->clear();
     for (const QString& fill : Endpaper::fills()) {
@@ -1627,11 +1711,12 @@ void CoverPlan::showEndpaperSettings(const QString& side) {
         controls.fill->addItem(CoverNames::fillName(endpaper.fill), endpaper.fill);
     }
     controls.fill->setCurrentIndex(controls.fill->findData(endpaper.fill));
+}
 
-    // The pictures of the book in the groups of their lists
+void CoverPlan::showEndpaperPictures(const EndpaperControls& controls,
+                                     const Endpaper& endpaper) const {
     const QSignalBlocker pictureBlocker(controls.picture);
     controls.picture->clear();
-    auto* model = qobject_cast<QStandardItemModel*>(controls.picture->model());
     if (endpaper.picture.isEmpty() || pictureTitleOf(endpaper.picture).isEmpty()) {
         controls.picture->addItem(
             endpaper.picture.isEmpty()
@@ -1643,24 +1728,20 @@ void CoverPlan::showEndpaperSettings(const QString& side) {
                 : tr("Picture removed from the materials"),
             endpaper.picture);
     }
+    // The pictures of the book in the groups of their lists
     QString group;
-    for (const CoverPlanPicture& picture : std::as_const(m_pictures)) {
+    for (const CoverPlanPicture& picture : m_pictures) {
         if (picture.group != group) {
             group = picture.group;
-            controls.picture->addItem(group);
-            if (model != nullptr) {
-                QStandardItem* heading = model->item(model->rowCount() - 1);
-                heading->setFlags(Qt::NoItemFlags);
-                QFont bold = controls.picture->font();
-                bold.setBold(true);
-                heading->setFont(bold);
-            }
+            addGroupHeading(controls.picture, group);
         }
         controls.picture->addItem(QStringLiteral("    ") + picture.title, picture.id);
     }
     controls.picture->setCurrentIndex(controls.picture->findData(endpaper.picture));
+}
 
-    controls.scale->setValue(endpaper.scale);
+void CoverPlan::showEndpaperColors(const EndpaperControls& controls,
+                                   const Endpaper& endpaper) const {
     for (QAbstractButton* button : controls.patternButtons->buttons()) {
         const QString pattern = button->property("pattern").toString();
         button->setChecked(pattern == endpaper.shownPattern());
@@ -1678,8 +1759,9 @@ void CoverPlan::showEndpaperSettings(const QString& side) {
     //: The accessible name of the button of the one color of an endpaper. In Polish: Kolor
     //: wyklejki
     controls.color->setAccessibleName(tr("Color of the endpaper"));
+}
 
-    const QString& fill = endpaper.fill;
+void CoverPlan::showEndpaperFillRows(const EndpaperControls& controls, const QString& fill) {
     const bool picture =
         fill == QLatin1String(Endpaper::PICTURE) || fill == QLatin1String(Endpaper::TILE);
     controls.form->setRowVisible(controls.picture->parentWidget(), picture);
@@ -1688,12 +1770,6 @@ void CoverPlan::showEndpaperSettings(const QString& side) {
     controls.form->setRowVisible(controls.patterns, fill == QLatin1String(Endpaper::PATTERN));
     controls.form->setRowVisible(controls.colors, fill == QLatin1String(Endpaper::PATTERN));
     controls.form->setRowVisible(controls.color, fill == QLatin1String(Endpaper::COLOR));
-
-    // The spread says how it is filled
-    const Endpaper& shown = side == QLatin1String(BACK_ENDPAPER) ? m_parts.backShown()
-                                                                 : m_parts.front;
-    controls.spread->setAccessibleDescription(
-        CoverNames::fillSummary(shown, pictureTitleOf(shown.picture)));
 }
 
 CoverPlanCard* CoverPlan::neighbour(const CoverPlanCard* card, int key) const {

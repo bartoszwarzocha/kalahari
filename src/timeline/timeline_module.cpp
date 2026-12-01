@@ -10,6 +10,7 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_schema.h>
+#include <kalahari/gui/plan_chronology.h>
 #include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_index.h>
 #include <kalahari/timeline/timeline_editor.h>
@@ -21,6 +22,7 @@
 #include <QDate>
 #include <QHash>
 #include <QJsonDocument>
+#include <QJsonObject>
 
 #include <memory>
 #include <optional>
@@ -142,65 +144,90 @@ QString timeTextOf(const TimelineEvent& event, const Timeline& timeline,
     return event.time->dateText(style);
 }
 
+/// @brief What the times the timelines give the texts are gathered with
+struct TimeSearch {
+    const TimelineIndex* index = nullptr;  ///< The names of the cards and the texts of the book
+    StoryTimeStyle style;                  ///< How the times are written
+    QHash<QString, FoundTime> found;       ///< The time of each text so far, by its id
+    gui::PlanTimelineTimes times;          ///< The plan of the first timeline that gives one
+};
+
+/// @brief Whether @p known, the time of a text found so far, stays before that of an event
+/// starting at @p start: the earliest event of a text; one with a time before one without
+bool keepsKnown(const FoundTime& known, const std::optional<double>& start) {
+    return !start || (known.start && *known.start <= *start);
+}
+
+/// @brief The plan of the chronology that @p timeline gives: its view and its day one
+QJsonObject planOf(const Timeline& timeline) {
+    Timeline plan;
+    plan.setView(timeline.view());
+    plan.setDayOne(timeline.dayOne());
+    return plan.toJson();
+}
+
+/// @brief The point of view of @p event: the name of its first character; none without one
+QString povOf(const TimelineEvent& event, const TimelineIndex& index) {
+    return event.characters.isEmpty() ? QString() : index.nameOf(event.characters.first());
+}
+
+/// @brief Gather the time that @p event of @p timeline (its title: @p title) gives its texts
+void addEventTimes(TimeSearch& search, const TimelineEvent& event, const Timeline& timeline,
+                   const QString& title) {
+    const QString text = timeTextOf(event, timeline, search.style);
+    if (text.isEmpty()) {
+        return;
+    }
+    const std::optional<double> start =
+        event.time ? std::optional<double>(event.time->start()) : std::nullopt;
+    for (const QString& chapter : event.chapters) {
+        if (const auto known = search.found.constFind(chapter);
+            known != search.found.cend() && keepsKnown(*known, start)) {
+            continue;
+        }
+        if (search.times.plan.isEmpty()) {
+            search.times.plan = planOf(timeline);
+        }
+        search.found.insert(chapter,
+                            FoundTime{.time = gui::PlanTextTime{.elementId = chapter,
+                                                                .time = text,
+                                                                .pov = povOf(event, *search.index),
+                                                                .place = search.index->nameOf(
+                                                                    event.place),
+                                                                .timeline = title},
+                                      .start = start});
+    }
+}
+
 }  // namespace
 
 gui::PlanTimelineTimes PlanChronologyModule::timelineTimes(
     const core::ProjectManager& book) const {
-    gui::PlanTimelineTimes times;
     const core::BookProject* project = book.project();
     if (project == nullptr) {
-        return times;
+        return {};
     }
     QList<std::pair<QString, QString>> files;
     timelinesIn(project->workshop.elements, files, book);
     const TimelineIndex index = TimelineIndex::of(book);
-    const StoryTimeStyle style = TimelineLook::current().style;
-    QHash<QString, FoundTime> found;
+    TimeSearch search{
+        .index = &index, .style = TimelineLook::current().style, .found = {}, .times = {}};
     for (const auto& [file, title] : files) {
         Timeline timeline;
         if (!timeline.load(file)) {
             continue;
         }
         for (const TimelineEvent* event : timeline.eventsInOrder()) {
-            const QString text = timeTextOf(*event, timeline, style);
-            if (text.isEmpty()) {
-                continue;
-            }
-            const std::optional<double> start =
-                event->time ? std::optional<double>(event->time->start()) : std::nullopt;
-            for (const QString& chapter : event->chapters) {
-                // The earliest event of a text; one with a time before one without
-                if (const auto known = found.constFind(chapter);
-                    known != found.cend() &&
-                    (!start || (known->start && *known->start <= *start))) {
-                    continue;
-                }
-                if (times.plan.isEmpty()) {
-                    Timeline plan;
-                    plan.setView(timeline.view());
-                    plan.setDayOne(timeline.dayOne());
-                    times.plan = plan.toJson();
-                }
-                found.insert(chapter,
-                             FoundTime{.time=gui::PlanTextTime{
-                                           .elementId = chapter,
-                                           .time = text,
-                                           .pov = event->characters.isEmpty()
-                                                      ? QString()
-                                                      : index.nameOf(event->characters.first()),
-                                           .place = index.nameOf(event->place),
-                                           .timeline = title},
-                                       .start=start});
-            }
+            addEventTimes(search, *event, timeline, title);
         }
     }
     // In the order of the book
     for (const TimelineIndex::Entry& chapter : index.chapters) {
-        if (const auto known = found.constFind(chapter.id); known != found.cend()) {
-            times.texts << known->time;
+        if (const auto known = search.found.constFind(chapter.id); known != search.found.cend()) {
+            search.times.texts << known->time;
         }
     }
-    return times;
+    return search.times;
 }
 
 void registerTimelineModule() {

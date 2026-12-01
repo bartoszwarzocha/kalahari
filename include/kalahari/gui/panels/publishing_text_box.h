@@ -39,6 +39,7 @@ struct ProjectElement;
 
 namespace kalahari::editor {
 class BookEditor;
+struct PointFragment;
 }  // namespace kalahari::editor
 
 namespace kalahari::gui {
@@ -201,6 +202,19 @@ private:
     void applyLook();
     /// @brief The states of the points and the summary, after the fragments in the text
     void updatePointStates();
+    /// @brief The ids of the points the book keeps without a fragment in the text
+    [[nodiscard]] QStringList unlinkedPointIds() const;
+    /// @brief The state of point @p index: its fragments @p own in the text (in its editor:
+    ///        @p inEditor) or not (@p inText), its number in @p color, its buttons
+    void showPointState(qsizetype index, const QList<editor::PointFragment>& own, bool inText,
+                        bool inEditor, const QColor& color);
+    /// @brief What the state of a point says: ticked off without a fragment (@p warning), its
+    ///        fragments @p own and their length, in the text or not
+    [[nodiscard]] static QString pointStateText(bool warning, bool inText, bool inEditor,
+                                                const QList<editor::PointFragment>& own);
+    /// @brief The style of the number of a point in @p color, with the color of the text that
+    ///        stands out on it
+    [[nodiscard]] QString swatchStyleOf(const QColor& color) const;
     /// @brief The points of the cursor of the text in bold
     void showPointsAtCursor();
     /// @brief The point chosen in the list (its fragments filled stronger); empty: none

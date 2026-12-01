@@ -454,27 +454,7 @@ void FieldDialog::fillOwnFields(const QString& chosen)
         const QSignalBlocker blocker(m_ownList);
         m_ownList->clear();
         for (const OwnField& own : fields) {
-            auto* item = new QTreeWidgetItem(m_ownList);
-            item->setText(OWN_NAME_COLUMN, own.name);
-            if (own.value.trimmed().isEmpty()) {
-                //: An own field without a value; %1: what the text shows. In Polish: bez
-                //: wartości – w tekście %1
-                item->setText(OWN_VALUE_COLUMN,
-                              tr("no value – in the text %1").arg(QStringLiteral("[%1]").arg(own.name)));
-                item->setForeground(OWN_VALUE_COLUMN, palette().placeholderText());
-            } else {
-                item->setText(OWN_VALUE_COLUMN, own.value.simplified());
-            }
-            //: Where an own field is saved: in the book alone, or in its series (all the
-            //: volumes). In Polish: książce / serii
-            item->setText(OWN_PLACE_COLUMN, own.series ? tr("series") : tr("book"));
-            item->setData(OWN_NAME_COLUMN, Qt::UserRole, own.id);
-            item->setData(OWN_NAME_COLUMN, Qt::UserRole + 1, own.name);
-            if (!own.description.isEmpty()) {
-                for (int column = 0; column < m_ownList->columnCount(); ++column) {
-                    item->setToolTip(column, own.description);
-                }
-            }
+            QTreeWidgetItem* item = addOwnFieldItem(own);
             if (own.id == keep) {
                 m_ownList->setCurrentItem(item);
             }
@@ -483,24 +463,54 @@ void FieldDialog::fillOwnFields(const QString& chosen)
             m_ownList->setCurrentItem(m_ownList->topLevelItem(0));
         }
     }
-    QString note;
-    if (!m_data.ownFields) {
-        //: In Polish: Tekst spoza książki nie ma własnych pól.
-        note = tr("A text outside a book has no own fields.");
-    } else if (fields.isEmpty()) {
-        //: In Polish: Książka nie ma jeszcze własnych pól. „Nowe pole...” dodaje pole, np. imię
-        //: narratora albo nazwę wydawnictwa.
-        note = tr("The book has no own fields yet. New Field... adds one, such as the name of "
-                  "the narrator or of the publisher.");
-    } else if (!m_data.whyOwnFieldsFixed.isEmpty()) {
-        note = m_data.whyOwnFieldsFixed;
-    }
+    const QString note = ownFieldsNote(fields.isEmpty());
     m_ownNote->setText(note);
     m_ownNote->setVisible(!note.isEmpty());
     if (m_tabs->currentIndex() == m_ownTab) {
         showFormats(QString());
     }
     updateButtons();
+}
+
+QTreeWidgetItem* FieldDialog::addOwnFieldItem(const OwnField& own)
+{
+    auto* item = new QTreeWidgetItem(m_ownList);
+    item->setText(OWN_NAME_COLUMN, own.name);
+    if (own.value.trimmed().isEmpty()) {
+        //: An own field without a value; %1: what the text shows. In Polish: bez
+        //: wartości – w tekście %1
+        item->setText(OWN_VALUE_COLUMN,
+                      tr("no value – in the text %1").arg(QStringLiteral("[%1]").arg(own.name)));
+        item->setForeground(OWN_VALUE_COLUMN, palette().placeholderText());
+    } else {
+        item->setText(OWN_VALUE_COLUMN, own.value.simplified());
+    }
+    //: Where an own field is saved: in the book alone, or in its series (all the
+    //: volumes). In Polish: książce / serii
+    item->setText(OWN_PLACE_COLUMN, own.series ? tr("series") : tr("book"));
+    item->setData(OWN_NAME_COLUMN, Qt::UserRole, own.id);
+    item->setData(OWN_NAME_COLUMN, Qt::UserRole + 1, own.name);
+    if (!own.description.isEmpty()) {
+        for (int column = 0; column < m_ownList->columnCount(); ++column) {
+            item->setToolTip(column, own.description);
+        }
+    }
+    return item;
+}
+
+QString FieldDialog::ownFieldsNote(bool none) const
+{
+    if (!m_data.ownFields) {
+        //: In Polish: Tekst spoza książki nie ma własnych pól.
+        return tr("A text outside a book has no own fields.");
+    }
+    if (none) {
+        //: In Polish: Książka nie ma jeszcze własnych pól. „Nowe pole...” dodaje pole, np. imię
+        //: narratora albo nazwę wydawnictwa.
+        return tr("The book has no own fields yet. New Field... adds one, such as the name of "
+                  "the narrator or of the publisher.");
+    }
+    return m_data.whyOwnFieldsFixed;
 }
 
 QString FieldDialog::chosenOwnField() const

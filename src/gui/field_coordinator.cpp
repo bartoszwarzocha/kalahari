@@ -490,15 +490,21 @@ QStringList FieldCoordinator::textsOf(const QString& id) const
     return elements;
 }
 
-FieldCoordinator::FieldUses FieldCoordinator::usesOf(const QString& id) const
+QHash<QString, editor::BookEditor*> FieldCoordinator::openEditors() const
 {
-    FieldUses uses;
     QHash<QString, editor::BookEditor*> open;
     for (const OpenText& text : openTexts()) {
         if (!text.elementId.isEmpty()) {
             open.insert(text.elementId, text.editor);
         }
     }
+    return open;
+}
+
+FieldCoordinator::FieldUses FieldCoordinator::usesOf(const QString& id) const
+{
+    FieldUses uses;
+    const QHash<QString, editor::BookEditor*> open = openEditors();
     for (const QString& elementId : textsOf(id)) {
         const editor::BookEditor* editor = open.value(elementId, nullptr);
         const int count = editor != nullptr && editor->textDocument() != nullptr
@@ -512,45 +518,45 @@ FieldCoordinator::FieldUses FieldCoordinator::usesOf(const QString& id) const
     return uses;
 }
 
-bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, QWidget* over)
+std::optional<bool> FieldCoordinator::askDeleteAsText(const OwnField& field,
+                                                      const FieldUses& uses, QWidget* over)
 {
-    const std::optional<OwnField> field = own_fields::find(m_book, id, bookId);
-    if (!field || m_book.isReadOnly()) {
+    if (uses.count <= 0) {
         return false;
     }
-
-    // Used in the texts: their places become text or empty fields, as the writer says
-    const FieldUses uses = usesOf(id);
-    bool asText = false;
-    if (uses.count > 0) {
-        std::optional<bool> answer;
-        if (m_askDelete) {
-            answer = m_askDelete(*field, uses.count, uses.texts);
-        } else {
-            QWidget* parent = dialogParent(over);
-            dialogs::DeleteOwnFieldDialog dialog(*field, uses.count, uses.texts,
-                                                 keysOf(m_commands, "edit.undo"), parent);
-            if (dialog.exec() == QDialog::Accepted) {
-                answer = dialog.asText();
-            }
-        }
-        if (!answer) {
-            return false;
-        }
-        asText = *answer;
+    if (m_askDelete) {
+        return m_askDelete(field, uses.count, uses.texts);
     }
-
-    forgetDelete();
-    DeletedField step;
-    step.field = *field;
-    step.bookId = bookId;
-    const editor::CustomFieldValue value{.name=field->name, .value=field->value, .description=field->description};
-    QHash<QString, editor::BookEditor*> open;
-    for (const OpenText& text : openTexts()) {
-        if (!text.elementId.isEmpty()) {
-            open.insert(text.elementId, text.editor);
-        }
+    dialogs::DeleteOwnFieldDialog dialog(field, uses.count, uses.texts,
+                                         keysOf(m_commands, "edit.undo"), dialogParent(over));
+    if (dialog.exec() != QDialog::Accepted) {
+        return std::nullopt;
     }
+    return dialog.asText();
+}
+
+std::optional<FieldCoordinator::SavedText> FieldCoordinator::replaceFieldInFile(
+    const QString& elementId, const QString& id, const editor::CustomFieldValue& value,
+    bool asText, bool clean)
+{
+    const QString kml = m_book.chapterText(elementId);
+    int count = 0;
+    const QString changed = editor::customFieldsReplacedInKml(
+        kml, id, value, contextFor(elementId).language, asText, &count);
+    if (count == 0) {
+        return std::nullopt;
+    }
+    m_book.setChapterContent(elementId, changed);
+    const bool saved = clean && m_book.saveChapterContent(elementId);
+    return SavedText{.elementId = elementId, .kml = kml, .saved = saved};
+}
+
+void FieldCoordinator::replaceFieldInTexts(DeletedField& step, const QString& id, bool asText)
+{
+    const editor::CustomFieldValue value{.name = step.field.name,
+                                         .value = step.field.value,
+                                         .description = step.field.description};
+    const QHash<QString, editor::BookEditor*> open = openEditors();
     const std::vector<QString> dirty = m_book.getDirtyElements();
     for (const QString& elementId : textsOf(id)) {
         if (editor::BookEditor* editor = open.value(elementId, nullptr)) {
@@ -559,27 +565,16 @@ bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, 
             }
             continue;
         }
-        const QString kml = m_book.chapterText(elementId);
-        int count = 0;
-        const QString changed = editor::customFieldsReplacedInKml(
-            kml, id, value, contextFor(elementId).language, asText, &count);
-        if (count == 0) {
-            continue;
-        }
         const bool clean = std::ranges::find(dirty, elementId) == dirty.cend();
-        m_book.setChapterContent(elementId, changed);
-        const bool saved = clean && m_book.saveChapterContent(elementId);
-        step.savedTexts.append({.elementId=elementId, .kml=kml, .saved=saved});
+        if (const std::optional<SavedText> saved =
+                replaceFieldInFile(elementId, id, value, asText, clean)) {
+            step.savedTexts.append(*saved);
+        }
     }
-    if (!own_fields::remove(m_book, id, bookId)) {
-        // The book could not be saved: the texts as they were
-        m_deleted = step;
-        undoDelete();
-        return false;
-    }
+}
 
-    // The writer's Undo in an open text brings it back, until a text it changed changes again
-    m_deleted = step;
+void FieldCoordinator::watchDeleted(const DeletedField& deleted)
+{
     for (const OpenText& text : openTexts()) {
         editor::BookEditor* editor = text.editor;
         if (editor->isReadOnly()) {
@@ -588,7 +583,7 @@ bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, 
         m_sharing.append({editor, editor->sharedHistory()});
         editor->setSharedHistory(this);
     }
-    for (const QPointer<editor::BookEditor>& editor : std::as_const(step.editors)) {
+    for (const QPointer<editor::BookEditor>& editor : deleted.editors) {
         m_deleteWatch.append(connect(editor.data(), &editor::BookEditor::contentChanged, this,
                                      [this]() {
                                          if (!m_undoing) {
@@ -598,9 +593,12 @@ bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, 
         m_deleteWatch.append(connect(editor.data(), &QObject::destroyed, this,
                                      &FieldCoordinator::forgetDelete));
     }
+}
 
+void FieldCoordinator::showDeletedNotice(const QString& name)
+{
     //: In Polish: Usunięto pole „%1”.
-    const QString message = tr("The field \u201c%1\u201d was deleted.").arg(field->name);
+    const QString message = tr("The field \u201c%1\u201d was deleted.").arg(name);
     EditorPanel* front =
         m_centralTabs != nullptr
             ? qobject_cast<EditorPanel*>(DocumentWindows::of(*m_centralTabs).frontPage())
@@ -610,9 +608,36 @@ bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, 
         m_showNotice(front, message, tr("&Undo"), tr("Bring the field back in every text"),
                      [this]() { undoDelete(); });
     }
-    return true;
 }
 
+bool FieldCoordinator::deleteOwnField(const QString& id, const QString& bookId, QWidget* over)
+{
+    const std::optional<OwnField> field = own_fields::find(m_book, id, bookId);
+    if (!field || m_book.isReadOnly()) {
+        return false;
+    }
+    // Used in the texts: their places become text or empty fields, as the writer says
+    const std::optional<bool> asText = askDeleteAsText(*field, usesOf(id), over);
+    if (!asText) {
+        return false;
+    }
+    forgetDelete();
+    DeletedField step;
+    step.field = *field;
+    step.bookId = bookId;
+    replaceFieldInTexts(step, id, *asText);
+    if (!own_fields::remove(m_book, id, bookId)) {
+        // The book could not be saved: the texts as they were
+        m_deleted = step;
+        undoDelete();
+        return false;
+    }
+    // The writer's Undo in an open text brings it back, until a text it changed changes again
+    m_deleted = step;
+    watchDeleted(*m_deleted);
+    showDeletedNotice(field->name);
+    return true;
+}
 bool FieldCoordinator::canUndoDelete() const
 {
     if (!m_deleted || m_book.isReadOnly()) {

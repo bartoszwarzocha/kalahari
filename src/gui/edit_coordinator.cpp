@@ -372,6 +372,19 @@ struct EditCoordinator::Target {
     }
     /// Whether the view does @p edit itself
     [[nodiscard]] bool ownTakes(Edit edit) const { return own != nullptr && own->takesEdit(edit); }
+    /// Whether @p edit is the target's own, though now it does nothing: the view's own, Undo
+    /// and Redo of the text's undo history, Copy and Select All of a view with text to copy
+    [[nodiscard]] bool hasEdit(Edit edit) const {
+        const bool undoRedo = edit == Edit::Undo || edit == Edit::Redo;
+        const bool copies = edit == Edit::Copy || edit == Edit::SelectAll;
+        return ownTakes(edit) || (history != nullptr && undoRedo) || (copy != nullptr && copies);
+    }
+    /// Whether its field or the book's text only shows
+    [[nodiscard]] bool isReadOnly() const {
+        return (line != nullptr && line->isReadOnly()) || (text != nullptr && text->isReadOnly()) ||
+               (plainText != nullptr && plainText->isReadOnly()) ||
+               (book != nullptr && book->isReadOnly());
+    }
 };
 
 EditCoordinator::EditCoordinator(CommandRegistry& commands, EditorInFront editorInFront,
@@ -597,50 +610,51 @@ QString EditCoordinator::whyNot(Edit edit, QWidget* element) const {
     }
     const Target target = targetOf(element);
     if (target.isField()) {
-        if (target.line != nullptr && target.line->echoMode() != QLineEdit::Normal &&
-            target.line->hasSelectedText() && (edit == Edit::Cut || edit == Edit::Copy)) {
-            //: Why Cut and Copy are greyed out in a field of a password. In Polish: Hasła się
-            //: nie kopiuje
-            return tr("A password is not copied");
-        }
-        const bool readOnly = (target.line != nullptr && target.line->isReadOnly()) ||
-                              (target.text != nullptr && target.text->isReadOnly()) ||
-                              (target.plainText != nullptr && target.plainText->isReadOnly()) ||
-                              (target.book != nullptr && target.book->isReadOnly());
-        return readOnly && changes(edit) ? cannotChange() : nothingFor(edit);
+        return whyNotInField(target, edit);
     }
-    const bool undoRedo = edit == Edit::Undo || edit == Edit::Redo;
-    const bool copies = edit == Edit::Copy || edit == Edit::SelectAll;
-    if (target.ownTakes(edit) || (target.history != nullptr && undoRedo) ||
-        (target.copy != nullptr && copies)) {
+    if (target.hasEdit(edit)) {
         return nothingFor(edit);
     }
     if (target.list != nullptr) {
-        if (edit == Edit::Copy) {
-            //: Why Edit > Copy is greyed out in a list. In Polish: Żaden element listy nie
-            //: jest wybrany
-            return tr("No item of the list is chosen");
-        }
-        if (edit == Edit::SelectAll) {
-            const QAbstractItemModel* model = target.list->model();
-            return model != nullptr && model->rowCount(target.list->rootIndex()) > 0
-                       //: Why Edit > Select All is greyed out in a list. In Polish: Na tej
-                       //: liście wybiera się jeden element naraz
-                       ? tr("This list chooses one item at a time")
-                       //: Why Edit > Select All is greyed out in an empty list. In Polish:
-                       //: Lista jest pusta
-                       : tr("The list is empty");
-        }
-        if (edit == Edit::Paste && dynamic_cast<const PasteTarget*>(target.list) != nullptr) {
-            return nothingFor(edit);
-        }
-        //: Why Undo, Redo, Cut, Paste and Delete are greyed out in a list. In Polish: Na liście
-        //: nie można tego zrobić
-        return tr("This is not possible in a list");
+        return whyNotInList(*target.list, edit);
     }
     //: Why the Edit commands are greyed out with the keys outside a text and a field (on a
     //: button, in the Dashboard). In Polish: Kursor nie jest w tekście ani w polu
     return tr("The cursor is not in a text or a field");
+}
+
+QString EditCoordinator::whyNotInField(const Target& target, Edit edit) {
+    if (target.line != nullptr && target.line->echoMode() != QLineEdit::Normal &&
+        target.line->hasSelectedText() && (edit == Edit::Cut || edit == Edit::Copy)) {
+        //: Why Cut and Copy are greyed out in a field of a password. In Polish: Hasła się
+        //: nie kopiuje
+        return tr("A password is not copied");
+    }
+    return target.isReadOnly() && changes(edit) ? cannotChange() : nothingFor(edit);
+}
+
+QString EditCoordinator::whyNotInList(const QAbstractItemView& list, Edit edit) {
+    if (edit == Edit::Copy) {
+        //: Why Edit > Copy is greyed out in a list. In Polish: Żaden element listy nie
+        //: jest wybrany
+        return tr("No item of the list is chosen");
+    }
+    if (edit == Edit::SelectAll) {
+        const QAbstractItemModel* model = list.model();
+        return model != nullptr && model->rowCount(list.rootIndex()) > 0
+                   //: Why Edit > Select All is greyed out in a list. In Polish: Na tej
+                   //: liście wybiera się jeden element naraz
+                   ? tr("This list chooses one item at a time")
+                   //: Why Edit > Select All is greyed out in an empty list. In Polish:
+                   //: Lista jest pusta
+                   : tr("The list is empty");
+    }
+    if (edit == Edit::Paste && dynamic_cast<const PasteTarget*>(&list) != nullptr) {
+        return nothingFor(edit);
+    }
+    //: Why Undo, Redo, Cut, Paste and Delete are greyed out in a list. In Polish: Na liście
+    //: nie można tego zrobić
+    return tr("This is not possible in a list");
 }
 
 bool EditCoordinator::execute(Edit edit, QWidget* element) {

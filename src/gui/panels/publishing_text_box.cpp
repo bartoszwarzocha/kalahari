@@ -550,85 +550,21 @@ void PublishingTextBox::updatePointStates() {
         return;
     }
     // The fragments of the text in its editor, else what the book keeps of it
-    QHash<QString, QList<editor::PointFragment>> fragments;
-    QStringList unlinked;
     const bool inEditor = !m_editor.isNull();
-    if (inEditor) {
-        fragments = m_editor->templatePointFragments();
-    } else {
-        for (const core::PublishingTemplatePoint& point :
-             m_book.unlinkedPublishingPointsOf(m_elementId)) {
-            unlinked << point.id;
-        }
-    }
+    const QHash<QString, QList<editor::PointFragment>> fragments =
+        inEditor ? m_editor->templatePointFragments()
+                 : QHash<QString, QList<editor::PointFragment>>();
+    const QStringList unlinked = inEditor ? QStringList() : unlinkedPointIds();
     const QList<QColor> colors = pointColors();
-    const QColor warningColor = core::ThemeManager::getInstance().getCurrentTheme().log.warning;
     int covered = 0;
     int ticked = 0;
     for (qsizetype i = 0; i < m_points.size(); ++i) {
         const QString& id = m_pointIds.at(i);
         const QList<editor::PointFragment> own = fragments.value(id);
         const bool inText = inEditor ? !own.isEmpty() : !unlinked.contains(id);
-        const bool done = m_points.at(i)->isChecked();
         covered += inText ? 1 : 0;
-        ticked += done ? 1 : 0;
-        int characters = 0;
-        for (const editor::PointFragment& fragment : own) {
-            characters += fragment.characters;
-        }
-        QLabel* state = m_pointStates.at(i);
-        const bool warning = done && !inText;
-        if (warning) {
-            //: Under a point of a synopsis ticked off without a fragment linked to it. In
-            //: Polish: Odhaczony, a w tekście nie ma jego fragmentu
-            state->setText(tr("Ticked off, but the text has no fragment of it"));
-        } else if (inText && inEditor) {
-            //: Under a point of a synopsis: its fragments in the text and their length. In
-            //: Polish: W tekście: %1, %2 (2 fragmenty, 140 znaków)
-            const auto count = static_cast<int>(own.size());
-            state->setText(tr("In the text: %1, %2")
-                               .arg(count == 1
-                                        //: In Polish: 1 fragment
-                                        ? tr("1 fragment")
-                                        //: In Polish: %n fragment / fragmenty / fragmentów
-                                        : tr("%n fragments", nullptr, count),
-                                    characters == 1
-                                        //: In Polish: 1 znak
-                                        ? tr("1 character")
-                                        //: In Polish: %n znak / znaki / znaków
-                                        : tr("%n characters", nullptr, characters)));
-        } else if (inText) {
-            //: Under a point of a synopsis with a fragment linked to it. In Polish: W tekście
-            state->setText(tr("In the text"));
-        } else {
-            //: Under a point of a synopsis without a fragment linked to it. In Polish: Brak w
-            //: tekście
-            state->setText(tr("Not in the text"));
-        }
-        QPalette look = palette();
-        if (warning) {
-            look.setColor(QPalette::WindowText, warningColor);
-        }
-        state->setPalette(look);
-        state->setForegroundRole(warning ? QPalette::WindowText : QPalette::PlaceholderText);
-        QFont font = state->font();
-        font.setBold(warning);
-        state->setFont(font);
-        // Its number in its color, with the color of the text that stands out on it
-        const QColor color = colors.at(i % colors.size());
-        const QColor light = palette().color(QPalette::Base);
-        const QColor dark = palette().color(QPalette::Text);
-        const QColor lighter = light.lightness() > dark.lightness() ? light : dark;
-        const QColor darker = light.lightness() > dark.lightness() ? dark : light;
-        const QString style =
-            QStringLiteral("QLabel { background: %1; color: %2; border-radius: 3px; }")
-                .arg(color.name(), (color.lightness() > LIGHT_SWATCH ? darker : lighter).name());
-        if (m_pointSwatches.at(i)->styleSheet() != style) {  // not again at every key
-            m_pointSwatches.at(i)->setStyleSheet(style);
-        }
-        const bool editable = inEditor && !m_book.isReadOnly() && !m_editor->isReadOnly();
-        m_linkButtons.at(i)->setEnabled(editable && m_editor->hasSelection());
-        m_unlinkButtons.at(i)->setEnabled(editable && !own.isEmpty());
+        ticked += m_points.at(i)->isChecked() ? 1 : 0;
+        showPointState(i, own, inText, inEditor, colors.at(i % colors.size()));
     }
     //: Over the points of a synopsis. In Polish: W tekście: %1 z %3 · Gotowe: %2 z %3
     m_pointsSummary->setText(tr("In the text: %1 of %3 · Done: %2 of %3")
@@ -637,6 +573,86 @@ void PublishingTextBox::updatePointStates() {
                                  .arg(m_points.size()));
     m_showInText->setEnabled(inEditor);
     showPointsAtCursor();
+}
+
+QStringList PublishingTextBox::unlinkedPointIds() const {
+    QStringList unlinked;
+    for (const core::PublishingTemplatePoint& point :
+         m_book.unlinkedPublishingPointsOf(m_elementId)) {
+        unlinked << point.id;
+    }
+    return unlinked;
+}
+
+void PublishingTextBox::showPointState(qsizetype index, const QList<editor::PointFragment>& own,
+                                       bool inText, bool inEditor, const QColor& color) {
+    const bool warning = m_points.at(index)->isChecked() && !inText;
+    QLabel* state = m_pointStates.at(index);
+    state->setText(pointStateText(warning, inText, inEditor, own));
+    QPalette look = palette();
+    if (warning) {
+        look.setColor(QPalette::WindowText,
+                      core::ThemeManager::getInstance().getCurrentTheme().log.warning);
+    }
+    state->setPalette(look);
+    state->setForegroundRole(warning ? QPalette::WindowText : QPalette::PlaceholderText);
+    QFont font = state->font();
+    font.setBold(warning);
+    state->setFont(font);
+    // Its number in its color, with the color of the text that stands out on it
+    const QString style = swatchStyleOf(color);
+    if (m_pointSwatches.at(index)->styleSheet() != style) {  // not again at every key
+        m_pointSwatches.at(index)->setStyleSheet(style);
+    }
+    const bool editable = inEditor && !m_book.isReadOnly() && !m_editor->isReadOnly();
+    m_linkButtons.at(index)->setEnabled(editable && m_editor->hasSelection());
+    m_unlinkButtons.at(index)->setEnabled(editable && !own.isEmpty());
+}
+
+QString PublishingTextBox::pointStateText(bool warning, bool inText, bool inEditor,
+                                          const QList<editor::PointFragment>& own) {
+    if (warning) {
+        //: Under a point of a synopsis ticked off without a fragment linked to it. In
+        //: Polish: Odhaczony, a w tekście nie ma jego fragmentu
+        return tr("Ticked off, but the text has no fragment of it");
+    }
+    if (inText && inEditor) {
+        const auto count = static_cast<int>(own.size());
+        int characters = 0;
+        for (const editor::PointFragment& fragment : own) {
+            characters += fragment.characters;
+        }
+        //: Under a point of a synopsis: its fragments in the text and their length. In
+        //: Polish: W tekście: %1, %2 (2 fragmenty, 140 znaków)
+        return tr("In the text: %1, %2")
+            .arg(count == 1
+                     //: In Polish: 1 fragment
+                     ? tr("1 fragment")
+                     //: In Polish: %n fragment / fragmenty / fragmentów
+                     : tr("%n fragments", nullptr, count),
+                 characters == 1
+                     //: In Polish: 1 znak
+                     ? tr("1 character")
+                     //: In Polish: %n znak / znaki / znaków
+                     : tr("%n characters", nullptr, characters));
+    }
+    if (inText) {
+        //: Under a point of a synopsis with a fragment linked to it. In Polish: W tekście
+        return tr("In the text");
+    }
+    //: Under a point of a synopsis without a fragment linked to it. In Polish: Brak w
+    //: tekście
+    return tr("Not in the text");
+}
+
+QString PublishingTextBox::swatchStyleOf(const QColor& color) const {
+    const QColor light = palette().color(QPalette::Base);
+    const QColor dark = palette().color(QPalette::Text);
+    const bool lightBase = light.lightness() > dark.lightness();
+    const QColor lighter = lightBase ? light : dark;
+    const QColor darker = lightBase ? dark : light;
+    return QStringLiteral("QLabel { background: %1; color: %2; border-radius: 3px; }")
+        .arg(color.name(), (color.lightness() > LIGHT_SWATCH ? darker : lighter).name());
 }
 
 void PublishingTextBox::showPointsAtCursor() {

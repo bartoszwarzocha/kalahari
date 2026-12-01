@@ -14,6 +14,7 @@
 #include "kalahari/editor/text_fields.h"
 #include "kalahari/gui/own_fields.h"
 
+#include <QHash>
 #include <QList>
 #include <QMetaObject>
 #include <QObject>
@@ -219,6 +220,29 @@ private:
     /// @brief Forget the last field deleted: the open texts' Undo is their own again
     void forgetDelete();
 
+    /// @brief How the places of @p field in the texts go when it is deleted (@p uses): as text
+    ///        (true) or as empty fields, as the writer says; false when no text has it; none
+    ///        when the writer cancels
+    std::optional<bool> askDeleteAsText(const OwnField& field, const FieldUses& uses,
+                                        QWidget* over);
+
+    /// @brief Change own field @p id in every text of the book that has it (deleteOwnField()):
+    ///        into text when @p asText, else into empty fields; @p step keeps what to bring back
+    void replaceFieldInTexts(DeletedField& step, const QString& id, bool asText);
+
+    /// @brief Change own field @p id in the text of @p elementId that is not open, and save it
+    ///        when it was saved (@p clean); its text before, none when it has no such field
+    std::optional<SavedText> replaceFieldInFile(const QString& elementId, const QString& id,
+                                                const editor::CustomFieldValue& value,
+                                                bool asText, bool clean);
+
+    /// @brief The writer's Undo in an open text brings field @p deleted back, until a text it
+    ///        changed changes again
+    void watchDeleted(const DeletedField& deleted);
+
+    /// @brief Say in the text in front that field @p name was deleted, with Undo
+    void showDeletedNotice(const QString& name);
+
     /// @brief The book whose own fields a text of @p elementId has: its volume's id
     [[nodiscard]] QString bookIdOf(const QString& elementId) const;
 
@@ -232,6 +256,8 @@ private:
         QString fileTitle;
     };
     [[nodiscard]] QList<OpenText> openTexts() const;
+    /// @brief The editors of the open texts by the ids of their elements
+    [[nodiscard]] QHash<QString, editor::BookEditor*> openEditors() const;
 
     /// @brief Connect the editors not connected yet (Edit Field...)
     void attachEditors();

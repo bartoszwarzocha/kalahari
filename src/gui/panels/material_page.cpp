@@ -181,6 +181,27 @@ void showBoxIf(Box* box, bool shown, const core::ProjectElement& element) {
     }
 }
 
+/// Add heading @p text to @p box: an item in bold that cannot be chosen
+void addHeadingItem(QComboBox* box, const QString& text) {
+    box->addItem(text);
+    const auto* model = qobject_cast<QStandardItemModel*>(box->model());
+    if (model == nullptr) {
+        return;
+    }
+    QStandardItem* item = model->item(model->rowCount() - 1);
+    item->setFlags(Qt::NoItemFlags);
+    QFont bold = box->font();
+    bold.setBold(true);
+    item->setFont(bold);
+}
+
+/// The last item of @p box greyed out
+void disableLastItem(const QComboBox* box) {
+    if (const auto* model = qobject_cast<QStandardItemModel*>(box->model())) {
+        model->item(model->rowCount() - 1)->setEnabled(false);
+    }
+}
+
 } // namespace
 
 // =============================================================================
@@ -1370,50 +1391,12 @@ void MaterialPage::savePart() {
 }
 
 void MaterialPage::fillPlaces(const QString& part, const QString& place) {
-    using core::CoverMaterial;
     const QSignalBlocker placeBlocker(m_coverPlaceBox);
     m_coverPlaceBox->clear();
-    auto* model = qobject_cast<QStandardItemModel*>(m_coverPlaceBox->model());
     const core::CoverParts parts = m_book.coverParts();
-    const bool design = part == QLatin1String(CoverMaterial::DESIGN);
-    const bool known = CoverMaterial::parts().contains(part);
     // The places of the cover, then those of the jacket, each under the name of its part
     for (const bool jacket : {false, true}) {
-        const QStringList& places = jacket ? CoverMaterial::jacketPlaces()
-                                           : CoverMaterial::coverPlaces();
-        const bool off = jacket && !parts.jacket;
-        QString heading = CoverNames::placeGroupName(places.constFirst());
-        if (off) {
-            //: The heading of the places of the jacket in the box of the place, while the
-            //: book has no jacket: %1 the name of the jacket. In Polish: %1 (wyłączona)
-            heading = tr("%1 (turned off)", "the jacket").arg(heading);
-        }
-        m_coverPlaceBox->addItem(heading);
-        if (model != nullptr) {
-            QStandardItem* item = model->item(model->rowCount() - 1);
-            item->setFlags(Qt::NoItemFlags);
-            QFont bold = m_coverPlaceBox->font();
-            bold.setBold(true);
-            item->setFont(bold);
-        }
-        for (const QString& each : places) {
-            // A design on the whole, the rest on its parts; a part this version does not
-            // know takes any
-            if (known && CoverMaterial::isWhole(each) != design && each != place) {
-                continue;
-            }
-            QString name = CoverNames::placeName(each);
-            const bool on = CoverMaterial::isOn(each, parts);
-            if (!on && !off) {
-                //: A place on a part of the cover turned off, in the box of the place: %1 the
-                //: place. In Polish: %1 (wyłączone)
-                name = tr("%1 (turned off)", "a place").arg(name);
-            }
-            m_coverPlaceBox->addItem(name, each);
-            if (!on && each != place && model != nullptr) {
-                model->item(model->rowCount() - 1)->setEnabled(false);
-            }
-        }
+        addPlaceGroup(jacket, part, place, parts);
     }
     m_coverPlaceBox->addItem(CoverNames::placeName(QString()), QString());
     if (m_coverPlaceBox->findData(place) < 0) {
@@ -1421,6 +1404,44 @@ void MaterialPage::fillPlaces(const QString& part, const QString& place) {
         m_coverPlaceBox->addItem(place, place);
     }
     m_coverPlaceBox->setCurrentIndex(m_coverPlaceBox->findData(place));
+}
+
+void MaterialPage::addPlaceGroup(bool jacket, const QString& part, const QString& place,
+                                 const core::CoverParts& parts) {
+    using core::CoverMaterial;
+    const QStringList& places =
+        jacket ? CoverMaterial::jacketPlaces() : CoverMaterial::coverPlaces();
+    const bool off = jacket && !parts.jacket;
+    QString heading = CoverNames::placeGroupName(places.constFirst());
+    if (off) {
+        //: The heading of the places of the jacket in the box of the place, while the
+        //: book has no jacket: %1 the name of the jacket. In Polish: %1 (wyłączona)
+        heading = tr("%1 (turned off)", "the jacket").arg(heading);
+    }
+    addHeadingItem(m_coverPlaceBox, heading);
+    const bool design = part == QLatin1String(CoverMaterial::DESIGN);
+    const bool known = CoverMaterial::parts().contains(part);
+    for (const QString& each : places) {
+        // A design on the whole, the rest on its parts; a part this version does not know
+        // takes any
+        if (known && CoverMaterial::isWhole(each) != design && each != place) {
+            continue;
+        }
+        addPlaceItem(each, place, CoverMaterial::isOn(each, parts), off);
+    }
+}
+
+void MaterialPage::addPlaceItem(const QString& each, const QString& place, bool on, bool off) {
+    QString name = CoverNames::placeName(each);
+    if (!on && !off) {
+        //: A place on a part of the cover turned off, in the box of the place: %1 the
+        //: place. In Polish: %1 (wyłączone)
+        name = tr("%1 (turned off)", "a place").arg(name);
+    }
+    m_coverPlaceBox->addItem(name, each);
+    if (!on && each != place) {
+        disableLastItem(m_coverPlaceBox);
+    }
 }
 
 void MaterialPage::updateBioButton() {

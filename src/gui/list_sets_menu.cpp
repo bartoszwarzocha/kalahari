@@ -8,6 +8,7 @@
 #include "kalahari/gui/list_sets_menu.h"
 
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/list_sets.h"
 #include "kalahari/gui/widgets/list_set_tile.h"
@@ -36,6 +37,32 @@ QString menuText(const QString& text)
 {
     QString escaped = text;
     return escaped.replace(QLatin1Char('&'), QStringLiteral("&&"));
+}
+
+/// @brief The sets of @p book that a menu of @p kind lists: every set, or those of its kind
+QList<ListSet> setsOfKind(const core::ProjectManager* book, ListSetsMenu::Kind kind)
+{
+    QList<ListSet> sets;
+    for (const ListSet& set : list_sets::all(book)) {
+        if (kind == ListSetsMenu::Kind::All ||
+            (set.kind() == ListKind::Bulleted) == (kind == ListSetsMenu::Kind::Bulleted)) {
+            sets.append(set);
+        }
+    }
+    return sets;
+}
+
+/// @brief The id of the set of @p sets that the list item at the cursor of @p text has; empty:
+///        none
+QString setAtCursor(const editor::BookEditor* text, const QList<ListSet>& sets)
+{
+    const std::optional<editor::ListItem> item =
+        text != nullptr ? text->currentListItem() : std::nullopt;
+    if (!item) {
+        return {};
+    }
+    const std::optional<ListSet> set = list_sets::matching(item->definition, sets);
+    return set ? set->id : QString();
 }
 
 }  // namespace
@@ -72,40 +99,35 @@ void ListSetsMenu::rebuild()
 
     editor::BookEditor* text = m_editorInFront ? m_editorInFront() : nullptr;
     const bool enabled = text != nullptr && !text->isReadOnly();
-    const core::ProjectManager* book = m_bookInFront ? m_bookInFront() : nullptr;
-    QList<ListSet> sets;
-    for (const ListSet& set : list_sets::all(book)) {
-        if (m_kind == Kind::All ||
-            (set.kind() == ListKind::Bulleted) == (m_kind == Kind::Bulleted)) {
-            sets.append(set);
-        }
+    const QList<ListSet> sets = setsOfKind(m_bookInFront ? m_bookInFront() : nullptr, m_kind);
+    const QString checked = setAtCursor(text, sets);
+    if (m_kind == Kind::All) {
+        addSetItems(sets, checked, enabled);
+    } else {
+        addTileItems(sets, checked, text, enabled);
     }
-    QString checked;
-    if (text != nullptr) {
-        if (const std::optional<editor::ListItem> item = text->currentListItem()) {
-            if (const std::optional<ListSet> set = list_sets::matching(item->definition, sets)) {
-                checked = set->id;
-            }
-        }
-    }
+}
 
-    if (m_kind != Kind::All) {
-        addTiles(sets, checked, enabled);
+void ListSetsMenu::addTileItems(const QList<ListSet>& sets, const QString& checked,
+                                const editor::BookEditor* text, bool enabled)
+{
+    addTiles(sets, checked, enabled);
+    addSeparator();
+    if (m_kind == Kind::Numbered) {
+        addNumberingItems(text, enabled);
         addSeparator();
-        if (m_kind == Kind::Numbered) {
-            addNumberingItems(text, enabled);
-            addSeparator();
-        }
-        if (QAction* dialog = m_commands.getAction(QStringLiteral("format.bulletsNumbering"))) {
-            addAction(dialog);
-        }
-        return;
     }
+    if (QAction* dialog = m_commands.getAction(QStringLiteral("format.bulletsNumbering"))) {
+        addAction(dialog);
+    }
+}
 
+void ListSetsMenu::addSetItems(const QList<ListSet>& sets, const QString& checked, bool enabled)
+{
     const QString numberedDefault = list_sets::defaultId(ListKind::Numbered);
     const QString bulletedDefault = list_sets::defaultId(ListKind::Bulleted);
     QString group;
-    for (const ListSet& set : std::as_const(sets)) {
+    for (const ListSet& set : sets) {
         if (const QString title = list_sets::groupTitle(set); title != group) {
             addSection(title);
             group = title;
@@ -161,24 +183,30 @@ void ListSetsMenu::addNumberingItems(const editor::BookEditor* text, bool enable
     const bool numbered = item && !item->levelFormat().isBullet();
     const editor::ListLevel level = numbered ? item->levelFormat() : editor::ListLevel{};
     //: %1 is the first number of the level of the list item: 1, a, i. In Polish: Zacznij numerowanie &od %1
-    QAction* restart = addAction(
-        tr("&Restart at %1").arg(editor::listNumberText(level.start, level.format)), this,
-        [this]() {
-            if (editor::BookEditor* editor = m_editorInFront ? m_editorInFront() : nullptr) {
-                editor->restartNumbering();
-                emit setChosen(QString());
-            }
-        });
+    QAction* restart =
+        addAction(tr("&Restart at %1").arg(editor::listNumberText(level.start, level.format)),
+                  this, &ListSetsMenu::restartNumbering);
     restart->setEnabled(enabled && numbered &&
                         (!item->numbered || text->currentListNumber() != level.start));
     //: In Polish: &Kontynuuj numerowanie
-    QAction* goOn = addAction(tr("&Continue Numbering"), this, [this]() {
-        if (editor::BookEditor* editor = m_editorInFront ? m_editorInFront() : nullptr) {
-            editor->continueNumbering();
-            emit setChosen(QString());
-        }
-    });
+    QAction* goOn = addAction(tr("&Continue Numbering"), this, &ListSetsMenu::continueNumbering);
     goOn->setEnabled(enabled && numbered && text->canContinueNumbering());
+}
+
+void ListSetsMenu::restartNumbering()
+{
+    if (editor::BookEditor* editor = m_editorInFront ? m_editorInFront() : nullptr) {
+        editor->restartNumbering();
+        emit setChosen(QString());
+    }
+}
+
+void ListSetsMenu::continueNumbering()
+{
+    if (editor::BookEditor* editor = m_editorInFront ? m_editorInFront() : nullptr) {
+        editor->continueNumbering();
+        emit setChosen(QString());
+    }
 }
 
 QString ListSetsMenu::checkedSet() const

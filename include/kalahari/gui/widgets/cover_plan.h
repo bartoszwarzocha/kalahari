@@ -318,9 +318,21 @@ private:
         QToolButton* color = nullptr;
     };
 
+    /// @brief A button of a color of an endpaper: its side, the start of its object name, its
+    ///        text, the color of the endpaper it changes and the color it shows
+    struct EndpaperSwatch {
+        QString side;                                      ///< FRONT_ENDPAPER or BACK_ENDPAPER
+        const char* id = nullptr;                          ///< The start of its object name
+        QString text;                                      ///< Beside its color
+        QString core::Endpaper::*field = nullptr;          ///< The color it changes
+        QColor (*shown)(const core::Endpaper&) = nullptr;  ///< The color it shows
+    };
+
     void rebuild();
     void rebuildTabs();
     void rebuildDesigns(const QList<const CoverPlanItem*>& designs);
+    /// The button of @p design above the sheet, which shows it behind the plan
+    QToolButton* newDesignButton(const CoverPlanItem& design);
     void rebuildSheet();
     /// The designs the sheet shows: of the jacket on the jacket, the others on the cover
     [[nodiscard]] QList<const CoverPlanItem*> sheetDesigns(bool jacket, bool rejected) const;
@@ -334,6 +346,18 @@ private:
     QLabel* newBioPlace(QWidget* column);
     void updateEndpapers();
     void showEndpaperSettings(const QString& side);
+    /// The fills in the list of an endpaper, its own chosen
+    static void showEndpaperFills(const EndpaperControls& controls,
+                                  const core::Endpaper& endpaper);
+    /// The pictures of the book in the list of an endpaper, in the groups of their lists, its
+    /// own chosen
+    void showEndpaperPictures(const EndpaperControls& controls,
+                              const core::Endpaper& endpaper) const;
+    /// The buttons of the patterns and of the colors of an endpaper in its colors
+    void showEndpaperColors(const EndpaperControls& controls,
+                            const core::Endpaper& endpaper) const;
+    /// The rows of the settings of an endpaper that its fill @p fill has
+    static void showEndpaperFillRows(const EndpaperControls& controls, const QString& fill);
     /// @brief The parts of the cover of the book, and what the plan shows
     void addOptions(QVBoxLayout* layout);
     /// @brief The sheets of the parts on tabs
@@ -343,6 +367,27 @@ private:
     /// @brief The endpapers: each spread with its settings
     void addEndpaperSheet(QVBoxLayout* layout);
     QWidget* newEndpaperRow(const QString& side);
+    /// The spread of endpaper @p side in @p row: its name and where it is, the two pages
+    QWidget* newEndpaperSpread(const QString& side, QWidget* row);
+    /// The names of the two pages under the spread of the @p front endpaper or the back one
+    static QWidget* newEndpaperPageNames(bool front, QWidget* parent);
+    /// The settings of endpaper @p side beside its spread in @p row
+    void addEndpaperSettings(const QString& side, QWidget* row);
+    /// The picture of an endpaper, with the button that adds one from the disk
+    static void addEndpaperPictureRow(EndpaperControls& controls, const QString& side);
+    /// The size of a picture repeated on an endpaper
+    static void addEndpaperScaleRow(EndpaperControls& controls, const QString& side);
+    /// The buttons of the patterns of an endpaper
+    void addEndpaperPatterns(EndpaperControls& controls, const QString& side);
+    /// The buttons of the colors of an endpaper: of its pattern, under it, its one color
+    void addEndpaperColors(EndpaperControls& controls, const QString& side);
+    /// A button of a color of an endpaper in @p parent, which picks the color
+    QToolButton* newEndpaperSwatch(const EndpaperSwatch& swatch, QWidget* parent);
+    /// The fields of the settings of endpaper @p side change it
+    void connectEndpaperControls(const QString& side);
+    /// @p endpaper with fill @p fill: a new pattern and a new color take the theme's colors,
+    /// kept with the book from then on; a picture, the first one of the book
+    void applyFill(core::Endpaper& endpaper, const QString& fill) const;
     [[nodiscard]] EndpaperControls& controlsOf(const QString& side);
     [[nodiscard]] const EndpaperControls& controlsOf(const QString& side) const;
     [[nodiscard]] core::Endpaper& endpaperOf(const QString& side);

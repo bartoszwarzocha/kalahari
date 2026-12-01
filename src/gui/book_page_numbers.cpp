@@ -83,19 +83,23 @@ BookPageNumbers::BookPageNumbers(core::ProjectManager& book, CommandRegistry& co
     m_step->setInterval(0);
     connect(m_step, &QTimer::timeout, this, &BookPageNumbers::countNext);
 
-    // Another book, its parts or their order, its styles
+    connectBook();
+    // A text opened in the window gets its page; its writing counts it again
+    if (m_centralTabs != nullptr) {
+        connect(&DocumentWindows::of(*m_centralTabs), &DocumentWindows::frontChanged, this,
+                &BookPageNumbers::onFrontChanged);
+    }
+    // The settings, wherever they change: once for all those written together
+    m_settingsListener = core::SettingsManager::getInstance().subscribe(
+        [this](const std::string& key) { onSettingChanged(key); });
+}
+
+void BookPageNumbers::connectBook() {
     connect(&m_book, &core::ProjectManager::projectOpened, this, [this]() {
         m_counted.clear();
         schedule();
     });
-    connect(&m_book, &core::ProjectManager::projectClosed, this, [this]() {
-        m_delay->stop();
-        m_step->stop();
-        m_units.clear();
-        m_waiting.clear();
-        m_counted.clear();
-        m_firstPages.clear();
-    });
+    connect(&m_book, &core::ProjectManager::projectClosed, this, &BookPageNumbers::forgetBook);
     connect(&m_book, &core::ProjectManager::projectChanged, this, &BookPageNumbers::schedule);
     // A spread's title in the table of contents, or not
     connect(&m_book, &core::ProjectManager::spreadChanged, this, &BookPageNumbers::schedule);
@@ -103,39 +107,41 @@ BookPageNumbers::BookPageNumbers(core::ProjectManager& book, CommandRegistry& co
         m_counted.clear();
         schedule();
     });
+}
 
-    // A text opened in the window gets its page; its writing counts it again
-    if (m_centralTabs != nullptr) {
-        connect(&DocumentWindows::of(*m_centralTabs), &DocumentWindows::frontChanged, this,
-                [this](QWidget* page) {
-                    if (auto* panel = qobject_cast<EditorPanel*>(page)) {
-                        follow(panel);
-                        const QString elementId = panel->property("elementId").toString();
-                        apply(*panel, elementId);
-                        if (!firstPageOf(elementId)) {
-                            schedule();  // the first text whose pages show, maybe
-                        }
-                    } else if (isSpreadPage(page) &&
-                               !firstPageOf(page->property("elementId").toString())) {
-                        schedule();  // the card of a spread shows its pages
-                    }
-                });
+void BookPageNumbers::forgetBook() {
+    m_delay->stop();
+    m_step->stop();
+    m_units.clear();
+    m_waiting.clear();
+    m_counted.clear();
+    m_firstPages.clear();
+}
+
+void BookPageNumbers::onFrontChanged(QWidget* page) {
+    if (auto* panel = qobject_cast<EditorPanel*>(page)) {
+        follow(panel);
+        const QString elementId = panel->property("elementId").toString();
+        apply(*panel, elementId);
+        if (!firstPageOf(elementId)) {
+            schedule();  // the first text whose pages show, maybe
+        }
+    } else if (isSpreadPage(page) && !firstPageOf(page->property("elementId").toString())) {
+        schedule();  // the card of a spread shows its pages
     }
+}
 
-    // The settings, wherever they change: once for all those written together
-    m_settingsListener =
-        core::SettingsManager::getInstance().subscribe([this](const std::string& key) {
-            const bool layout = isLayoutKey(key);
-            if (!layout && !isPlacingKey(key)) {
-                return;
-            }
-            if (layout) {
-                m_layoutChanged = true;
-            }
-            if (!m_settingsPending.exchange(true)) {
-                QMetaObject::invokeMethod(this, "onSettingsChanged", Qt::QueuedConnection);
-            }
-        });
+void BookPageNumbers::onSettingChanged(const std::string& key) {
+    const bool layout = isLayoutKey(key);
+    if (!layout && !isPlacingKey(key)) {
+        return;
+    }
+    if (layout) {
+        m_layoutChanged = true;
+    }
+    if (!m_settingsPending.exchange(true)) {
+        QMetaObject::invokeMethod(this, "onSettingsChanged", Qt::QueuedConnection);
+    }
 }
 
 BookPageNumbers::~BookPageNumbers() {

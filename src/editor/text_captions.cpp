@@ -440,6 +440,31 @@ QString newCaptionId(const QSet<QString>& taken)
 
 namespace {
 
+/// Add the pieces of a fragment of objects to @p pieces: its numbers (with their places also
+/// into @p numbers when it is given) and its cross-references; another object (an image) is no
+/// part of the caption's text
+void appendObjectPieces(std::vector<CaptionPiece>& pieces, const QTextFragment& fragment,
+                        std::vector<CaptionEntry>* numbers)
+{
+    const QTextCharFormat format = fragment.charFormat();
+    const QString text = fragment.text();
+    const std::optional<CaptionNumberField> number = captionNumberOf(format);
+    const std::optional<CrossReference> reference = crossReferenceOf(format);
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        if (text.at(i) != QChar::ObjectReplacementCharacter) {
+            appendText(pieces, plainPart(text.mid(i, 1)));
+        } else if (number) {
+            pieces.push_back(numberPiece(number->id));
+            if (numbers != nullptr) {
+                numbers->push_back({.id = number->id, .label = number->label, .pieces = {},
+                                    .position = fragment.position() + static_cast<int>(i)});
+            }
+        } else if (reference) {
+            pieces.push_back(referencePiece(*reference));
+        }
+    }
+}
+
 /// The pieces of a block's text: its text, its numbers and its cross-references; the numbers
 /// (with their places) into @p numbers when it is given
 std::vector<CaptionPiece> piecesOf(const QTextBlock& block, std::vector<CaptionEntry>* numbers)
@@ -450,29 +475,10 @@ std::vector<CaptionPiece> piecesOf(const QTextBlock& block, std::vector<CaptionE
         if (!fragment.isValid()) {
             continue;
         }
-        const QTextCharFormat format = fragment.charFormat();
-        const QString text = fragment.text();
-        if (format.objectType() == QTextFormat::NoObject) {
-            appendText(pieces, plainPart(text));
-            continue;
-        }
-        const std::optional<CaptionNumberField> number = captionNumberOf(format);
-        const std::optional<CrossReference> reference = crossReferenceOf(format);
-        const CaptionNumberField* field = number ? &*number : nullptr;
-        const CrossReference* named = reference ? &*reference : nullptr;
-        for (qsizetype i = 0; i < text.size(); ++i) {
-            if (text.at(i) != QChar::ObjectReplacementCharacter) {
-                appendText(pieces, plainPart(text.mid(i, 1)));
-            } else if (field != nullptr) {
-                pieces.push_back(numberPiece(field->id));
-                if (numbers != nullptr) {
-                    numbers->push_back({.id=field->id, .label=field->label, .pieces={},
-                                        .position=fragment.position() + static_cast<int>(i)});
-                }
-            } else if (named != nullptr) {
-                pieces.push_back(referencePiece(*named));
-            }
-            // Another object (an image) is no part of the caption's text
+        if (fragment.charFormat().objectType() == QTextFormat::NoObject) {
+            appendText(pieces, plainPart(fragment.text()));
+        } else {
+            appendObjectPieces(pieces, fragment, numbers);
         }
     }
     return pieces;

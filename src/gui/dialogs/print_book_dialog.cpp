@@ -246,6 +246,20 @@ public:
     }
 };
 
+/// The dot between the parts of a summary in the header of a section
+QString summaryDot()
+{
+    return QStringLiteral(" · ");
+}
+
+/// Choose the item of @p box of @p data, when it has one
+void chooseData(QComboBox* box, const QVariant& data)
+{
+    if (const int index = box->findData(data); index >= 0) {
+        box->setCurrentIndex(index);
+    }
+}
+
 }  // namespace
 
 // =============================================================================
@@ -1147,17 +1161,7 @@ void PrintBookDialog::showDriverWindow()
 void PrintBookDialog::showDriverChoice(const DriverChoice& chosen)
 {
     m_driverSettings = chosen.settings;
-    const Printer* printer = currentPrinter();
-    if (chosen.paper.isValid() && printer != nullptr) {
-        for (int i = 0; i < m_paperBox->count(); ++i) {
-            const int paper = m_paperBox->itemData(i).toInt();
-            if (paper >= 0 && paper < printer->papers.size() &&
-                printer->papers.at(paper).isEquivalentTo(chosen.paper)) {
-                m_paperBox->setCurrentIndex(i);
-                break;
-            }
-        }
-    }
+    choosePaper(chosen.paper);
     if (chosen.copies > 0) {
         m_copiesBox->setValue(std::min(chosen.copies, MAX_COPIES));
     }
@@ -1165,28 +1169,35 @@ void PrintBookDialog::showDriverChoice(const DriverChoice& chosen)
         m_collateBox->setChecked(*chosen.collate);
     }
     if (chosen.color) {
-        if (const int index = m_colorBox->findData(*chosen.color); index >= 0) {
-            m_colorBox->setCurrentIndex(index);
-        }
+        chooseData(m_colorBox, *chosen.color);
     }
     // A booklet keeps its way of both sides
     if (chosen.duplex && !m_bookletButton->isChecked()) {
-        if (const int index = m_duplexBox->findData(static_cast<int>(*chosen.duplex));
-            index >= 0) {
-            m_duplexBox->setCurrentIndex(index);
-        }
+        chooseData(m_duplexBox, static_cast<int>(*chosen.duplex));
     }
     if (chosen.source >= 0) {
-        if (const int index = m_sourceBox->findData(chosen.source); index >= 0) {
-            m_sourceBox->setCurrentIndex(index);
-        }
+        chooseData(m_sourceBox, chosen.source);
     }
     if (chosen.quality.isValid()) {
-        if (const int index = m_qualityBox->findData(chosen.quality); index >= 0) {
-            m_qualityBox->setCurrentIndex(index);
-        }
+        chooseData(m_qualityBox, chosen.quality);
     }
     showPages();
+}
+
+void PrintBookDialog::choosePaper(const QPageSize& paper)
+{
+    const Printer* printer = currentPrinter();
+    if (!paper.isValid() || printer == nullptr) {
+        return;
+    }
+    for (int i = 0; i < m_paperBox->count(); ++i) {
+        const int index = m_paperBox->itemData(i).toInt();
+        if (index >= 0 && index < printer->papers.size() &&
+            printer->papers.at(index).isEquivalentTo(paper)) {
+            m_paperBox->setCurrentIndex(i);
+            return;
+        }
+    }
 }
 
 void PrintBookDialog::showSourcesAndQualities(const Printer* printer)
@@ -1279,24 +1290,31 @@ void PrintBookDialog::showSummaries()
         return;  // the window is not made yet
     }
     const Choice now = choice();
-    const QString dot = QStringLiteral(" · ");
+    section(Section::Printer)->setSummary(printerSummary(now));
+    section(Section::Content)->setSummary(contentSummary(now));
+    section(Section::Pages)->setSummary(pagesSummary(now));
+    section(Section::Sheet)->setSummary(sheetSummary(now));
+    section(Section::BookPage)->setSummary(bookPageSummary());
+    section(Section::Look)->setSummary(lookSummary(now));
+}
 
-    // The printer, and the copies when there are more
+QString PrintBookDialog::printerSummary(const Choice& now) const
+{
     const Printer* printer = currentPrinter();
-    QString printerSummary;
     if (printer == nullptr) {
         //: The summary of the section of the printer without one. In Polish: Brak drukarki
-        printerSummary = tr("No printer");
-    } else if (now.copies > 1) {
+        return tr("No printer");
+    }
+    if (now.copies > 1) {
         //: The summary of the section of the printer; %1: the printer, %n: the copies, more
         //: than one. In Polish: %1 · %n kopie / kopii
-        printerSummary = tr("%1 · %n copies", nullptr, now.copies).arg(printer->name);
-    } else {
-        printerSummary = printer->name;
+        return tr("%1 · %n copies", nullptr, now.copies).arg(printer->name);
     }
-    section(Section::Printer)->setSummary(printerSummary);
+    return printer->name;
+}
 
-    // What prints, of which volume
+QString PrintBookDialog::contentSummary(const Choice& now) const
+{
     QString content;
     switch (now.content) {
         case Content::Front:
@@ -1318,11 +1336,13 @@ void PrintBookDialog::showSummaries()
             break;
     }
     if (volumeBox() != nullptr && now.content != Content::Front) {
-        content += dot + volumeBox()->currentText();
+        content += summaryDot() + volumeBox()->currentText();
     }
-    section(Section::Content)->setSummary(content);
+    return content;
+}
 
-    // The pages
+QString PrintBookDialog::pagesSummary(const Choice& now) const
+{
     QString pages;
     switch (now.range) {
         case PageRange::All:
@@ -1339,18 +1359,21 @@ void PrintBookDialog::showSummaries()
     }
     if (now.parity == editor::PageParity::Odd) {
         //: The summary of the pages: the odd ones. In Polish: tylko nieparzyste
-        pages += dot + tr("odd only");
+        pages += summaryDot() + tr("odd only");
     } else if (now.parity == editor::PageParity::Even) {
         //: The summary of the pages: the even ones. In Polish: tylko parzyste
-        pages += dot + tr("even only");
+        pages += summaryDot() + tr("even only");
     }
     if (now.reverse) {
         //: The summary of the pages: in the reverse order. In Polish: od końca
-        pages += dot + tr("from the end");
+        pages += summaryDot() + tr("from the end");
     }
-    section(Section::Pages)->setSummary(pages);
+    return pages;
+}
 
-    // The sheet: the paper, the pages on it, their size, both sides
+QString PrintBookDialog::sheetSummary(const Choice& now) const
+{
+    const QString dot = summaryDot();
     QString sheet = m_paperBox->currentText();
     switch (now.sheet.layout) {
         case editor::SheetLayout::OnePage:
@@ -1378,10 +1401,11 @@ void PrintBookDialog::showSummaries()
         //: The summary of the sheet: printed on both sides. In Polish: dwustronnie
         sheet += dot + tr("two-sided");
     }
-    section(Section::Sheet)->setSummary(sheet);
+    return sheet;
+}
 
-    // The page of the book: its size and its margins, in the order of the fields; one length
-    // when they are all the same
+QString PrintBookDialog::bookPageSummary()
+{
     const auto& settings = core::SettingsManager::getInstance();
     const LengthUnit unit = currentLengthUnit();
     const auto length = [&settings, unit](const char* key) {
@@ -1399,22 +1423,22 @@ void PrintBookDialog::showSummaries()
     //: bottom, the left and the right one. In Polish: marginesy %1
     const QString marginsText =
         tr("margins %1").arg(same ? margins.constFirst() : margins.join(QStringLiteral(" / ")));
-    section(Section::BookPage)->setSummary(pageSizeName() + dot + marginsText);
+    return pageSizeName() + summaryDot() + marginsText;
+}
 
-    // The look of the text: the font and the running head
+QString PrintBookDialog::lookSummary(const Choice& now) const
+{
     QString font = fontBox()->currentData().toString();
     if (font.isEmpty()) {
-        font = QString::fromStdString(settings.get<std::string>("editor.fontFamily"));
+        font = QString::fromStdString(
+            core::SettingsManager::getInstance().get<std::string>("editor.fontFamily"));
     }
-    QString head;
     if (now.runningHead == editor::RunningHead::None) {
         //: The summary of the look of the text. In Polish: bez żywej paginy
-        head = tr("no running head");
-    } else {
-        //: The summary of the look of the text. In Polish: żywa pagina
-        head = tr("running head");
+        return font + summaryDot() + tr("no running head");
     }
-    section(Section::Look)->setSummary(font + dot + head);
+    //: The summary of the look of the text. In Polish: żywa pagina
+    return font + summaryDot() + tr("running head");
 }
 
 void PrintBookDialog::rememberSections() const

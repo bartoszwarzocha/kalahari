@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <utility>
 
 namespace kalahari::timeline {
@@ -70,6 +71,40 @@ QString labelOf(const StoryTime& time, const ChronologyOptions& options) {
     return capitalized(shown.dateText(options.style));
 }
 
+/// The first card of each time of @p items (by its days), in the order of time
+std::map<std::pair<qint64, qint64>, int> firstCardsOfTimes(const QList<ChronologyItem>& items) {
+    std::map<std::pair<qint64, qint64>, int> first;
+    for (int i = 0; i < items.size(); ++i) {
+        if (const std::optional<StoryTime>& time = items.at(i).time) {
+            first.try_emplace(ChronologyLayout::daysOf(*time), i);
+        }
+    }
+    return first;
+}
+
+/// The key of the band of @p item with bands of @p lanes: its point of view or its place as
+/// they are compared, one key for all with one band
+QString laneKeyOf(const ChronologyItem& item, TimelineView::Lanes lanes) {
+    switch (lanes) {
+    case TimelineView::Lanes::One:
+        return QStringLiteral("*");
+    case TimelineView::Lanes::Places:
+        return folded(item.place);
+    case TimelineView::Lanes::Characters:
+    case TimelineView::Lanes::Threads:
+        break;
+    }
+    return folded(item.pov);
+}
+
+/// The name of the band of @p item with bands of @p lanes: its place or its point of view;
+/// none with one band
+QString laneNameOf(const ChronologyItem& item, TimelineView::Lanes lanes) {
+    if (lanes == TimelineView::Lanes::One) {
+        return {};
+    }
+    return (lanes == TimelineView::Lanes::Places ? item.place : item.pov).simplified();
+}
 }  // namespace
 
 // =============================================================================
@@ -160,43 +195,15 @@ ChronologyLayout::ChronologyLayout(QList<ChronologyItem> items, const Chronology
 }
 
 void ChronologyLayout::layOutColumns(const ChronologyOptions& options) {
-    // The times of the cards, each once, in the order of time
-    std::map<std::pair<qint64, qint64>, int> first;  // the days of a time -> its first card
-    for (int i = 0; i < m_items.size(); ++i) {
-        if (const std::optional<StoryTime>& time = m_items.at(i).time) {
-            first.try_emplace(daysOf(*time), i);
-        }
-    }
     const bool ordered = options.scale == TimelineView::Scale::Order;
     std::map<std::pair<qint64, qint64>, int> columnOfDays;
-    qint64 reached = 0;  // the last day of the times so far
-    bool started = false;
+    std::optional<qint64> reached;  // the last day of the times so far
     bool lastWasDay = false;
-    const auto addDay = [this, &options](qint64 day) {
-        ChronologyColumn column;
-        column.label = labelOf(StoryTime::day(day), options);
-        column.from = day;
-        column.to = day;
-        m_columns.append(column);
-    };
-    for (const auto& [days, item] : first) {
+    for (const auto& [days, item] : firstCardsOfTimes(m_items)) {
         const StoryTime& time = *m_items.at(item).time;
         const bool day = time.precision == StoryTime::Precision::Day && !time.isSpan();
-        if (started && !ordered && days.first > reached + 1) {
-            const qint64 gap = days.first - reached - 1;
-            if (!options.compress && gap <= MOST_EMPTY_DAYS && day && lastWasDay) {
-                for (qint64 empty = reached + 1; empty < days.first; ++empty) {
-                    addDay(empty);
-                }
-            } else {
-                ChronologyColumn column;
-                column.gap = true;
-                column.label =
-                    StoryTime::lengthText(static_cast<double>(gap), options.style.language);
-                column.from = reached + 1;
-                column.to = days.first - 1;
-                m_columns.append(column);
-            }
+        if (reached && !ordered && days.first > *reached + 1) {
+            addGapColumns(*reached + 1, days.first - 1, day && lastWasDay, options);
         }
         ChronologyColumn column;
         column.label = ordered ? capitalized(m_items.at(item).timeText.simplified())
@@ -205,8 +212,7 @@ void ChronologyLayout::layOutColumns(const ChronologyOptions& options) {
         column.to = days.second;
         columnOfDays.emplace(days, static_cast<int>(m_columns.size()));
         m_columns.append(column);
-        reached = started ? std::max(reached, days.second) : days.second;
-        started = true;
+        reached = std::max(reached.value_or(days.second), days.second);
         lastWasDay = day;
     }
     for (int i = 0; i < m_items.size(); ++i) {
@@ -216,36 +222,39 @@ void ChronologyLayout::layOutColumns(const ChronologyOptions& options) {
     }
 }
 
-void ChronologyLayout::layOutLanes(const ChronologyOptions& options) {
-    const auto keyOf = [&options](const ChronologyItem& item) {
-        switch (options.lanes) {
-        case TimelineView::Lanes::One:
-            return QStringLiteral("*");
-        case TimelineView::Lanes::Places:
-            return folded(item.place);
-        case TimelineView::Lanes::Characters:
-        case TimelineView::Lanes::Threads:
-            break;
+void ChronologyLayout::addGapColumns(qint64 from, qint64 to, bool betweenDays,
+                                     const ChronologyOptions& options) {
+    const qint64 gap = to - from + 1;
+    if (!options.compress && gap <= MOST_EMPTY_DAYS && betweenDays) {
+        for (qint64 empty = from; empty <= to; ++empty) {
+            ChronologyColumn column;
+            column.label = labelOf(StoryTime::day(empty), options);
+            column.from = empty;
+            column.to = empty;
+            m_columns.append(column);
         }
-        return folded(item.pov);
-    };
-    const auto nameOf = [&options](const ChronologyItem& item) {
-        return (options.lanes == TimelineView::Lanes::Places ? item.place : item.pov).simplified();
-    };
+        return;
+    }
+    ChronologyColumn column;
+    column.gap = true;
+    column.label = StoryTime::lengthText(static_cast<double>(gap), options.style.language);
+    column.from = from;
+    column.to = to;
+    m_columns.append(column);
+}
+
+void ChronologyLayout::layOutLanes(const ChronologyOptions& options) {
     bool none = false;
-    for (const auto & item : m_items) {
+    for (const auto& item : m_items) {
         if (!item.time) {
             continue;
         }
-        const QString key = keyOf(item);
+        const QString key = laneKeyOf(item, options.lanes);
         if (key.isEmpty()) {
             none = true;
-            continue;
-        }
-        if (std::ranges::none_of(m_lanes,
-                                 [&key](const ChronologyLane& lane) { return lane.key == key; })) {
-            m_lanes.append(ChronologyLane{
-                .key=key, .name=options.lanes == TimelineView::Lanes::One ? QString() : nameOf(item)});
+        } else if (std::ranges::none_of(
+                       m_lanes, [&key](const ChronologyLane& lane) { return lane.key == key; })) {
+            m_lanes.append(ChronologyLane{.key = key, .name = laneNameOf(item, options.lanes)});
         }
     }
     // The cards without a point of view (a place) in the last band
@@ -256,7 +265,7 @@ void ChronologyLayout::layOutLanes(const ChronologyOptions& options) {
         if (!m_items.at(i).time) {
             continue;
         }
-        const QString key = keyOf(m_items.at(i));
+        const QString key = laneKeyOf(m_items.at(i), options.lanes);
         const auto lane = std::ranges::find_if(
             m_lanes, [&key](const ChronologyLane& found) { return found.key == key; });
         m_itemLane[i] = static_cast<int>(std::distance(m_lanes.begin(), lane));

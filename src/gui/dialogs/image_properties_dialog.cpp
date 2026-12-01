@@ -421,6 +421,149 @@ void WrapPicture::paintEvent(QPaintEvent* event)
     draw(painter, rect, m_wrap, m_above, m_below, m_beside, palette());
 }
 
+namespace {
+
+/// The margin of the sketch of a page of WrapPicture: a share of its width, at least a few
+/// pixels
+constexpr double SKETCH_MARGIN_SHARE = 0.08;
+constexpr double SKETCH_LEAST_MARGIN = 4.0;
+
+/// The lines of text the column of the sketch has room for, at least a few pixels apart
+constexpr double SKETCH_LINES = 12.0;
+constexpr double SKETCH_LEAST_PITCH = 4.0;
+
+/// A line of text of the sketch: a share of the pitch, at least this thick
+constexpr double SKETCH_LINE_SHARE = 0.45;
+constexpr double SKETCH_LEAST_THICKNESS = 1.5;
+
+/// An image in a paragraph of its own and at the end of a page: a share of the column
+constexpr double SKETCH_IMAGE_SHARE = 0.6;
+
+/// The end of a page in the sketch of the ways of an image: a share of the column from its top
+constexpr double SKETCH_PAGE_END_SHARE = 0.45;
+
+/// @brief The room around the image of the sketch, in pixels
+struct SketchRoom {
+    qreal above = 0.0;   ///< Above it
+    qreal below = 0.0;   ///< Below it
+    qreal beside = 0.0;  ///< Beside it, to the text
+};
+
+/// @brief Where the sketch of a page of WrapPicture is drawn, and how
+struct WrapSketch {
+    QPainter* painter = nullptr;  ///< The painter of the page
+    QPalette palette;             ///< Its colors
+    QRectF page;                  ///< The page
+    QRectF column;                ///< The column of its text
+    qreal pitch = 0.0;            ///< From a line of text to the next
+    qreal thickness = 0.0;        ///< Of a line of text
+};
+
+/// @brief The sketch of @p page drawn with @p painter in the colors of @p palette
+WrapSketch wrapSketchOf(QPainter& painter, const QRectF& page, const QPalette& palette)
+{
+    const qreal margin =
+        std::max(SKETCH_LEAST_MARGIN, std::round(page.width() * SKETCH_MARGIN_SHARE));
+    const QRectF column = page.adjusted(margin, margin, -margin, -margin);
+    const qreal pitch = std::max(SKETCH_LEAST_PITCH, std::round(column.height() / SKETCH_LINES));
+    return {.painter = &painter,
+            .palette = palette,
+            .page = page,
+            .column = column,
+            .pitch = pitch,
+            .thickness = std::max(SKETCH_LEAST_THICKNESS, std::round(pitch * SKETCH_LINE_SHARE))};
+}
+
+/// @brief Lines of text of @p sketch from @p from down to @p to, from @p left to @p right, the
+/// last one shorter when @p lastShort; where the next line would be
+qreal sketchLines(const WrapSketch& sketch, qreal from, qreal to, qreal left, qreal right,
+                  bool lastShort)
+{
+    QColor color = sketch.palette.color(QPalette::Text);
+    color.setAlphaF(TEXT_LINE_ALPHA);
+    qreal y = from;
+    while (y + sketch.thickness <= to + ROUNDING_ROOM) {
+        const bool last = lastShort && y + sketch.pitch + sketch.thickness > to + ROUNDING_ROOM;
+        const qreal end = last ? left + ((right - left) * LAST_LINE_SHARE) : right;
+        if (end - left >= 1.0) {
+            sketch.painter->fillRect(QRectF(left, y, end - left, sketch.thickness), color);
+        }
+        y += sketch.pitch;
+    }
+    return y;
+}
+
+/// @brief The image of @p sketch in @p box: the color of a selection with a mountain on it
+void sketchImage(const WrapSketch& sketch, const QRectF& box)
+{
+    sketch.painter->fillRect(box, sketch.palette.color(QPalette::Highlight));
+    QPolygonF corners;
+    for (const QPointF& corner : MOUNTAIN) {
+        corners << box.topLeft() + QPointF(box.width() * corner.x(), box.height() * corner.y());
+    }
+    QPainterPath mountain;
+    mountain.addPolygon(corners);
+    mountain.closeSubpath();
+    sketch.painter->fillPath(mountain, sketch.palette.color(QPalette::HighlightedText));
+}
+
+/// @brief An image on its side of the column (@p left: on the left), with the text beside it:
+/// two lines across the column, the image with lines beside it, then lines across the column
+/// again below it
+void sketchSquare(const WrapSketch& sketch, bool left, const SketchRoom& room)
+{
+    const QRectF& column = sketch.column;
+    qreal y = sketchLines(sketch, column.top(), column.top() + (2 * sketch.pitch) - 1.0,
+                          column.left(), column.right(), true);
+    const qreal width = column.width() * SQUARE_IMAGE_SHARE;
+    const QRectF box(left ? column.left() : column.right() - width, y + room.above, width,
+                     SQUARE_IMAGE_LINES * sketch.pitch);
+    sketchImage(sketch, box);
+    const qreal besideLeft = left ? box.right() + room.beside : column.left();
+    const qreal besideRight = left ? column.right() : box.left() - room.beside;
+    y = sketchLines(sketch, y, box.bottom() + room.below, besideLeft, besideRight, false);
+    sketchLines(sketch, std::max(y, box.bottom() + room.below), column.bottom(), column.left(),
+                column.right(), true);
+}
+
+/// @brief The end of a page, for the ways of an image: in the text the image goes on to the
+/// next page with the text and leaves the rest empty; above and below the text (@p topBottom)
+/// the text after it fills that rest
+void sketchPageEnd(const WrapSketch& sketch, bool topBottom, const SketchRoom& room)
+{
+    const QRectF& column = sketch.column;
+    const qreal edge = column.top() + (column.height() * SKETCH_PAGE_END_SHARE);
+    const qreal filled = topBottom ? edge - 1.0 : column.top() + (2 * sketch.pitch) - 1.0;
+    sketchLines(sketch, column.top(), filled, column.left(), column.right(), !topBottom);
+    const QPen pen(sketch.palette.color(QPalette::Mid), 1.0, Qt::DashLine);
+    sketch.painter->setPen(pen);
+    sketch.painter->drawLine(QPointF(sketch.page.left(), edge), QPointF(sketch.page.right(), edge));
+    const qreal width = column.width() * SKETCH_IMAGE_SHARE;
+    const qreal margin = column.top() - sketch.page.top();
+    const QRectF box(column.center().x() - (width / 2), edge + (margin / 2), width,
+                     3 * sketch.pitch);
+    sketchImage(sketch, box);
+    sketchLines(sketch, box.bottom() + room.below, column.bottom(), column.left(), column.right(),
+                true);
+}
+
+/// @brief An image in a paragraph of its own: lines, the room above, the image, the room
+/// below, lines
+void sketchParagraph(const WrapSketch& sketch, const SketchRoom& room)
+{
+    const QRectF& column = sketch.column;
+    const qreal y = sketchLines(sketch, column.top(), column.top() + (3 * sketch.pitch) - 1.0,
+                                column.left(), column.right(), true);
+    const qreal width = column.width() * SKETCH_IMAGE_SHARE;
+    const QRectF box(column.center().x() - (width / 2),
+                     y - sketch.pitch + sketch.thickness + room.above, width, 4 * sketch.pitch);
+    sketchImage(sketch, box);
+    sketchLines(sketch, box.bottom() + room.below, column.bottom(), column.left(), column.right(),
+                true);
+}
+
+}  // namespace
+
 void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, double above,
                        double below, double beside, const QPalette& palette)
 {
@@ -436,90 +579,20 @@ void WrapPicture::draw(QPainter& painter, const QRectF& rect, ImageWrap wrap, do
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(rect.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL));
 
-    const qreal margin = std::max(4.0, std::round(rect.width() * 0.08));
-    const QRectF column = rect.adjusted(margin, margin, -margin, -margin);
-    const qreal scale = column.width() / WRAP_PICTURE_POINTS;
-    const qreal pitch = std::max(4.0, std::round(column.height() / 12.0));
-    const qreal thickness = std::max(1.5, std::round(pitch * 0.45));
-    const auto room = [scale, ways](double points, double fallback) {
-        return (ways ? fallback : points) * scale;
-    };
-    const qreal roomAbove = room(above, editor::DEFAULT_IMAGE_SPACE_ABOVE);
-    const qreal roomBelow = room(below, editor::DEFAULT_IMAGE_SPACE_BELOW);
-    const qreal roomBeside = room(beside, editor::DEFAULT_IMAGE_SPACE_BESIDE);
-
-    QColor lineColor = palette.color(QPalette::Text);
-    lineColor.setAlphaF(TEXT_LINE_ALPHA);
-    const auto line = [&painter, &lineColor, thickness](qreal left, qreal right, qreal top) {
-        if (right - left >= 1.0) {
-            painter.fillRect(QRectF(left, top, right - left, thickness), lineColor);
-        }
-    };
-    const auto lines = [&](qreal from, qreal to, qreal left, qreal right, bool lastShort) {
-        qreal y = from;
-        while (y + thickness <= to + ROUNDING_ROOM) {
-            const bool last = lastShort && y + pitch + thickness > to + ROUNDING_ROOM;
-            line(left, last ? left + ((right - left) * LAST_LINE_SHARE) : right, y);
-            y += pitch;
-        }
-        return y;
-    };
-    const auto image = [&painter, &palette](const QRectF& box) {
-        painter.fillRect(box, palette.color(QPalette::Highlight));
-        QPolygonF corners;
-        for (const QPointF& corner : MOUNTAIN) {
-            corners << box.topLeft() + QPointF(box.width() * corner.x(), box.height() * corner.y());
-        }
-        QPainterPath mountain;
-        mountain.addPolygon(corners);
-        mountain.closeSubpath();
-        painter.fillPath(mountain, palette.color(QPalette::HighlightedText));
-    };
-    const auto pageEdge = [&painter, &palette, &rect](qreal y) {
-        const QPen pen(palette.color(QPalette::Mid), 1.0, Qt::DashLine);
-        painter.setPen(pen);
-        painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y));
-    };
-
-    const qreal top = column.top();
-    const qreal bottom = column.bottom();
-    const bool square = wrap == ImageWrap::SquareLeft || wrap == ImageWrap::SquareRight;
-    if (square) {
-        // Two lines across the column, the image on its side with lines beside it, then
-        // across the column again below it
-        qreal y = lines(top, top + (2 * pitch) - 1.0, column.left(), column.right(), true);
-        const qreal width = column.width() * SQUARE_IMAGE_SHARE;
-        const QRectF box(wrap == ImageWrap::SquareLeft ? column.left() : column.right() - width,
-                         y + roomAbove, width, SQUARE_IMAGE_LINES * pitch);
-        image(box);
-        const qreal besideLeft = wrap == ImageWrap::SquareLeft ? box.right() + roomBeside
-                                                               : column.left();
-        const qreal besideRight = wrap == ImageWrap::SquareLeft ? column.right()
-                                                                : box.left() - roomBeside;
-        y = lines(y, box.bottom() + roomBelow, besideLeft, besideRight, false);
-        lines(std::max(y, box.bottom() + roomBelow), bottom, column.left(), column.right(),
-              true);
+    const WrapSketch sketch = wrapSketchOf(painter, rect, palette);
+    const qreal scale = sketch.column.width() / WRAP_PICTURE_POINTS;
+    const SketchRoom room = ways ? SketchRoom{.above = editor::DEFAULT_IMAGE_SPACE_ABOVE * scale,
+                                              .below = editor::DEFAULT_IMAGE_SPACE_BELOW * scale,
+                                              .beside = editor::DEFAULT_IMAGE_SPACE_BESIDE * scale}
+                                 : SketchRoom{.above = above * scale,
+                                              .below = below * scale,
+                                              .beside = beside * scale};
+    if (wrap == ImageWrap::SquareLeft || wrap == ImageWrap::SquareRight) {
+        sketchSquare(sketch, wrap == ImageWrap::SquareLeft, room);
     } else if (ways) {
-        // The end of a page: in the text the image goes on to the next page with the text,
-        // and leaves the rest empty; above and below the text the text after it fills that
-        // rest
-        const qreal edge = top + (column.height() * 0.45);
-        const qreal filled = wrap == ImageWrap::TopBottom ? edge - 1.0 : top + (2.0 * pitch) - 1.0;
-        lines(top, filled, column.left(), column.right(), wrap != ImageWrap::TopBottom);
-        pageEdge(edge);
-        const qreal width = column.width() * 0.6;
-        const QRectF box(column.center().x() - (width / 2.0), edge + (margin * 0.5),
-                         width, 3.0 * pitch);
-        image(box);
-        lines(box.bottom() + roomBelow, bottom, column.left(), column.right(), true);
+        sketchPageEnd(sketch, wrap == ImageWrap::TopBottom, room);
     } else {
-        // In a paragraph of its own: lines, the room above, the image, the room below, lines
-        const qreal y = lines(top, top + (3.0 * pitch) - 1.0, column.left(), column.right(), true);
-        const qreal width = column.width() * 0.6;
-        const QRectF box(column.center().x() - (width / 2.0), y - pitch + thickness + roomAbove,
-                         width, 4.0 * pitch);
-        image(box);
-        lines(box.bottom() + roomBelow, bottom, column.left(), column.right(), true);
+        sketchParagraph(sketch, room);
     }
     painter.restore();
 }

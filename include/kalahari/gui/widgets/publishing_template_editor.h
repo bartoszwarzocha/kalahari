@@ -93,6 +93,12 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief The points of the table as the fields have them: a point without a name is none,
+    ///        and each has an id of its own
+    [[nodiscard]] QList<core::PublishingTemplatePoint> editedPoints() const;
+    /// @brief The fields of the pattern as the table has them: a field without a name is named
+    ///        by its id
+    [[nodiscard]] QList<core::PublishingTemplateField> editedFields() const;
     /// @brief The note over the fields, the name and the target length
     void addFields(QVBoxLayout* layout);
     /// @brief The points of a synopsis, with their buttons

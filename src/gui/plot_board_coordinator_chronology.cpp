@@ -27,6 +27,7 @@
 #include <QTimer>
 
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace kalahari::gui {
@@ -170,49 +171,84 @@ void PlotBoardCoordinator::connectChronology(PlotBoardPanel* panel) {
 }
 
 void PlotBoardCoordinator::offerTimelineTimes() {
-    if (m_panel == nullptr || m_book.isReadOnly() ||
-        m_panel->view() != QLatin1String(PlotBoard::VIEW_CHRONOLOGY)) {
-        return;
-    }
-    // Once for each book, before its plan has a file
     const QString path = planPath();
-    if (path.isEmpty() || m_timesOffered.contains(path) || QFileInfo::exists(path)) {
+    if (!offersTimesFor(path)) {
         return;
     }
-    m_timesOffered.insert(path);
     const std::shared_ptr<IPlanChronologyProvider> provider = planChronologyProvider();
     if (!provider) {
         return;
     }
     const PlanTimelineTimes found = provider->timelineTimes(m_book);
-    QList<std::pair<QString, CardText>> before;
-    QList<std::pair<QString, CardText>> after;
-    QStringList timelines;
+    const TimeCopies copies = timeCopiesOf(found);
+    if (copies.after.isEmpty()) {
+        return;
+    }
+    const std::optional<bool> copy =
+        askCopyTimes(static_cast<int>(copies.after.size()), copies.timelines);
+    if (!copy) {
+        return;
+    }
+    // Either way the plan gets its file, and the question is not asked again; day one is the
+    // timeline's, so that its days of the story stay the same days
+    if (!writePlan(path, found.plan.isEmpty() ? m_plan : found.plan)) {
+        notSaved();
+        return;
+    }
+    showPlan();
+    if (*copy) {
+        copyTimes(copies);
+    }
+}
+
+bool PlotBoardCoordinator::offersTimesFor(const QString& path) {
+    if (m_panel == nullptr || m_book.isReadOnly() ||
+        m_panel->view() != QLatin1String(PlotBoard::VIEW_CHRONOLOGY)) {
+        return false;
+    }
+    if (path.isEmpty() || m_timesOffered.contains(path) || QFileInfo::exists(path)) {
+        return false;
+    }
+    m_timesOffered.insert(path);
+    return true;
+}
+
+PlotBoardCoordinator::TimeCopies PlotBoardCoordinator::timeCopiesOf(
+    const PlanTimelineTimes& found) const {
+    TimeCopies copies;
     for (const PlanTextTime& each : found.texts) {
-        const core::ProjectElement* element = m_book.findElement(each.elementId);
-        if (element == nullptr || m_book.bookOf(each.elementId) != m_book.book() ||
-            !element->plot.time.trimmed().isEmpty()) {
+        if (!takesTime(each.elementId)) {
             continue;
         }
         const CardText was = cardTextOf(each.elementId);
-        CardText now = was;
-        now.plot.time = each.time;
-        if (now.plot.pov.trimmed().isEmpty()) {
-            now.plot.pov = each.pov;
-        }
-        if (now.plot.place.trimmed().isEmpty()) {
-            now.plot.place = each.place;
-        }
-        before.append({each.elementId, was});
-        after.append({each.elementId, now});
-        if (!timelines.contains(each.timeline)) {
-            timelines << each.timeline;
+        copies.before.append({each.elementId, was});
+        copies.after.append({each.elementId, withTimeOf(was, each)});
+        if (!copies.timelines.contains(each.timeline)) {
+            copies.timelines << each.timeline;
         }
     }
-    if (after.isEmpty()) {
-        return;
+    return copies;
+}
+
+bool PlotBoardCoordinator::takesTime(const QString& elementId) const {
+    const core::ProjectElement* element = m_book.findElement(elementId);
+    return element != nullptr && m_book.bookOf(elementId) == m_book.book() &&
+           element->plot.time.trimmed().isEmpty();
+}
+
+PlotBoardCoordinator::CardText PlotBoardCoordinator::withTimeOf(CardText text,
+                                                                const PlanTextTime& time) {
+    text.plot.time = time.time;
+    if (text.plot.pov.trimmed().isEmpty()) {
+        text.plot.pov = time.pov;
     }
-    const auto count = static_cast<int>(after.size());
+    if (text.plot.place.trimmed().isEmpty()) {
+        text.plot.place = time.place;
+    }
+    return text;
+}
+
+std::optional<bool> PlotBoardCoordinator::askCopyTimes(int count, const QStringList& timelines) {
     const dialogs::MessageDialog::Answer answer = dialogs::MessageDialog::ask(
         window(),
         //: The title of the question of the chronology of the Book Plan. In Polish: Czasy z osi
@@ -232,40 +268,36 @@ void PlotBoardCoordinator::offerTimelineTimes() {
         //: In Polish: &Nie przenoś
         tr("&Don't Copy"));
     if (answer == dialogs::MessageDialog::Answer::Cancel) {
-        return;
+        return std::nullopt;
     }
-    // Either way the plan gets its file, and the question is not asked again; day one is the
-    // timeline's, so that its days of the story stay the same days
-    if (!writePlan(path, found.plan.isEmpty() ? m_plan : found.plan)) {
-        notSaved();
-        return;
+    return answer == dialogs::MessageDialog::Answer::Accept;
+}
+
+bool PlotBoardCoordinator::applyCards(const QList<std::pair<QString, CardText>>& cards) {
+    bool saved = true;
+    for (const auto& [elementId, text] : cards) {
+        saved = changeCard(elementId, text) && saved;
     }
-    showPlan();
-    if (answer != dialogs::MessageDialog::Answer::Accept) {
-        return;
-    }
-    const auto apply = [this](const QList<std::pair<QString, CardText>>& cards) {
-        bool saved = true;
-        for (const auto& [elementId, text] : cards) {
-            saved = changeCard(elementId, text) && saved;
-        }
-        return saved;
-    };
-    if (!apply(after)) {
-        apply(before);
+    return saved;
+}
+
+void PlotBoardCoordinator::copyTimes(const TimeCopies& copies) {
+    if (!applyCards(copies.after)) {
+        applyCards(copies.before);
         notSaved();
         return;
     }
     pushChange(
         //: What Undo undoes in the Book Plan, after "Undone:". In Polish: przeniesienie czasów
         //: z osi czasu
-        tr("the times from the timelines"), [apply, before]() { return apply(before); },
-        [apply, after]() { return apply(after); });
+        tr("the times from the timelines"),
+        [this, before = copies.before]() { return applyCards(before); },
+        [this, after = copies.after]() { return applyCards(after); });
     //: Under the chronology of the Book Plan. In Polish: Przeniesiono czas akcji na %n
     //: kart(y) z osi czasu; osie zostały bez zmian.
     say(tr("%n card(s) got the time of the action from the timelines; the timelines stay as "
            "they were.",
-           nullptr, count),
+           nullptr, static_cast<int>(copies.after.size())),
         true);
 }
 

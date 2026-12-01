@@ -205,44 +205,67 @@ void PlotBoardPanel::updateCommands() {
     if (command(Command::Open) == nullptr || m_stack == nullptr) {
         return;
     }
-    const QString id = currentCard();
-    const std::optional<PlotCard> found = card(id);
+    const ChosenCard chosen = chosenCard();
     const bool writable = !m_readOnly;
-    const bool chosen = found.has_value();
-    const bool scene = chosen && found->isScene();
-    const std::optional<PlotCard> text = scene ? card(PlotBoard::textOf(id)) : found;
-    const bool textPlanned = text.has_value() && text->planned;
-    const bool planned = chosen && found->planned;
-
+    const bool editable = writable && chosen.chosen;
     command(Command::NewText)->setEnabled(writable);
     command(Command::PlanText)->setEnabled(writable);
+    updateSceneCommands(chosen, editable);
+    command(Command::Edit)->setEnabled(editable);
+    updateOpenCommand(chosen);
+    command(Command::Color)->setEnabled(editable);
+    // A text or a scene in the plan gets a state once it is written
+    command(Command::State)->setEnabled(editable && !chosen.planned);
+    updateDeleteCommand(chosen);
+    command(Command::Undo)->setEnabled(writable && m_canUndo);
+    command(Command::Redo)->setEnabled(writable && m_canRedo);
+    updateHint();
+}
+
+PlotBoardPanel::ChosenCard PlotBoardPanel::chosenCard() const {
+    const QString id = currentCard();
+    const std::optional<PlotCard> found = card(id);
+    if (!found) {
+        return {};
+    }
+    const bool scene = found->isScene();
+    const std::optional<PlotCard> text = scene ? card(PlotBoard::textOf(id)) : found;
+    return {.chosen = true,
+            .scene = scene,
+            .planned = found->planned,
+            .textPlanned = text.has_value() && text->planned};
+}
+
+void PlotBoardPanel::updateSceneCommands(const ChosenCard& chosen, bool editable) const {
     // A scene written needs a text with a file
-    command(Command::NewScene)->setEnabled(writable && chosen && !textPlanned && shows(true));
-    command(Command::PlanScene)->setEnabled(writable && chosen && shows(false));
+    command(Command::NewScene)->setEnabled(editable && !chosen.textPlanned && shows(true));
+    command(Command::PlanScene)->setEnabled(editable && shows(false));
     command(Command::PlanScene)
         ->setToolTip(CardBar::withKeys(tr("Scene in the Plan"),
-                                       scene ? keys(Qt::Key_Insert)
-                                             : keys(Qt::Key_Insert, Qt::AltModifier)));
-    command(Command::Edit)->setEnabled(writable && chosen);
+                                       chosen.scene ? keys(Qt::Key_Insert)
+                                                    : keys(Qt::Key_Insert, Qt::AltModifier)));
+}
 
+void PlotBoardPanel::updateOpenCommand(const ChosenCard& chosen) {
     // Open; a text in the plan gets its file, a scene in the plan is written
     QAction* open = command(Command::Open);
     QString openName = tr("Open");
     bool named = false;
-    bool openEnabled = chosen;
-    if (planned && !scene) {
+    bool openEnabled = chosen.chosen;
+    if (chosen.planned && !chosen.scene) {
         //: The command of the bar on a text in the plan, without a file. In Polish: Utwórz
         //: plik rozdziału
         openName = tr("Create the Chapter File");
         setIconId(open, QStringLiteral("plotBoard.createFile"));
         named = true;
-        openEnabled = writable;
-    } else if (planned && PlotBoard::scenesVariant() == QLatin1String(PlotBoard::SCENES_BOTH)) {
+        openEnabled = !m_readOnly;
+    } else if (chosen.planned &&
+               PlotBoard::scenesVariant() == QLatin1String(PlotBoard::SCENES_BOTH)) {
         //: The command of the bar on a scene in the plan. In Polish: Napisz scenę
         openName = tr("Write the Scene");
         setIconId(open, QStringLiteral("plotBoard.writeScene"));
         named = true;
-        openEnabled = writable && !textPlanned;
+        openEnabled = !m_readOnly && !chosen.textPlanned;
     } else {
         setIconId(open, QStringLiteral("template.chapter"));
     }
@@ -251,28 +274,23 @@ void PlotBoardPanel::updateCommands() {
     open->setEnabled(openEnabled);
     m_openButton->setToolButtonStyle(named ? Qt::ToolButtonTextBesideIcon
                                            : Qt::ToolButtonIconOnly);
+}
 
-    command(Command::Color)->setEnabled(writable && chosen);
-    // A text or a scene in the plan gets a state once it is written
-    command(Command::State)->setEnabled(writable && chosen && !planned);
-
+void PlotBoardPanel::updateDeleteCommand(const ChosenCard& chosen) const {
     QString remove = tr("Delete");
-    if (planned) {
+    if (chosen.planned) {
         //: The command of the bar on a card in the plan. In Polish: Usuń z planu
         remove = tr("Delete from the Plan");
-    } else if (scene) {
+    } else if (chosen.scene) {
         //: The command of the bar on the card of a scene. In Polish: Usuń scenę…
         remove = tr("Delete the Scene…");
-    } else if (chosen) {
+    } else if (chosen.chosen) {
         //: The command of the bar on the card of a text. In Polish: Usuń z książki…
         remove = tr("Delete from the Book…");
     }
     command(Command::Delete)->setText(remove);
     command(Command::Delete)->setToolTip(CardBar::withKeys(remove, keys(Qt::Key_Delete)));
-    command(Command::Delete)->setEnabled(writable && chosen);
-    command(Command::Undo)->setEnabled(writable && m_canUndo);
-    command(Command::Redo)->setEnabled(writable && m_canRedo);
-    updateHint();
+    command(Command::Delete)->setEnabled(!m_readOnly && chosen.chosen);
 }
 
 QString PlotBoardPanel::hint() const {
@@ -296,42 +314,50 @@ QString PlotBoardPanel::hintOf(const QString& cardId) const {
         return tr("The arrows choose a card, Insert adds one, F2 or the pencil edits it, Enter "
                   "opens it.");
     }
-    const std::optional<PlotCard> text =
-        found->isScene() ? card(PlotBoard::textOf(cardId)) : found;
-    const QString title = text ? text->title : QString();
     if (!found->isScene()) {
-        if (found->planned) {
-            //: The line under the plan of the book on a text in the plan; %1 its title. In
-            //: Polish: %1: w planie, jeszcze bez pliku. „Utwórz plik rozdziału” utworzy go w
-            //: folderze książki.
-            return tr("%1: in the plan, without a file yet. Create the Chapter File makes it in "
-                      "the folder of the book.")
-                .arg(title);
-        }
-        const auto scenes = static_cast<int>(found->scenes.size());
-        if (scenes == 0) {
-            //: The line under the plan of the book on a text without scene breaks; %1 its
-            //: title. In Polish: %1: jedna scena, bo tekst nie ma podziałów sceny. „Nowa
-            //: scena” doda pierwszy podział.
-            return tr("%1: one scene, as the text has no scene breaks. New Scene adds the first "
-                      "break.")
-                .arg(title);
-        }
-        const auto inPlan = static_cast<int>(std::ranges::count_if(
-            found->scenes, [](const PlotCard& scene) { return scene.planned; }));
-        if (inPlan == 0) {
-            //: The line under the plan of the book on a text with scenes; %1 its title, %2
-            //: "3 scenes". In Polish: %1: %2.
-            return tr("%1: %2.").arg(title, PlotBoard::scenesText(scenes));
-        }
-        //: The line under the plan of the book on a text with scenes; %1 its title, %2
-        //: "3 scenes", %3 how many of them are in the plan. In Polish: %1: %2, w tym %3 w
-        //: planie.
-        return tr("%1: %2, %3 of them in the plan.")
-            .arg(title, PlotBoard::scenesText(scenes))
-            .arg(inPlan);
+        return textHintOf(*found);
     }
-    if (found->planned) {
+    return sceneHintOf(*found, card(PlotBoard::textOf(cardId)));
+}
+
+QString PlotBoardPanel::textHintOf(const PlotCard& text) {
+    const QString& title = text.title;
+    if (text.planned) {
+        //: The line under the plan of the book on a text in the plan; %1 its title. In
+        //: Polish: %1: w planie, jeszcze bez pliku. „Utwórz plik rozdziału” utworzy go w
+        //: folderze książki.
+        return tr("%1: in the plan, without a file yet. Create the Chapter File makes it in "
+                  "the folder of the book.")
+            .arg(title);
+    }
+    const auto scenes = static_cast<int>(text.scenes.size());
+    if (scenes == 0) {
+        //: The line under the plan of the book on a text without scene breaks; %1 its
+        //: title. In Polish: %1: jedna scena, bo tekst nie ma podziałów sceny. „Nowa
+        //: scena” doda pierwszy podział.
+        return tr("%1: one scene, as the text has no scene breaks. New Scene adds the first "
+                  "break.")
+            .arg(title);
+    }
+    const auto inPlan = static_cast<int>(std::ranges::count_if(
+        text.scenes, [](const PlotCard& scene) { return scene.planned; }));
+    if (inPlan == 0) {
+        //: The line under the plan of the book on a text with scenes; %1 its title, %2
+        //: "3 scenes". In Polish: %1: %2.
+        return tr("%1: %2.").arg(title, PlotBoard::scenesText(scenes));
+    }
+    //: The line under the plan of the book on a text with scenes; %1 its title, %2
+    //: "3 scenes", %3 how many of them are in the plan. In Polish: %1: %2, w tym %3 w
+    //: planie.
+    return tr("%1: %2, %3 of them in the plan.")
+        .arg(title, PlotBoard::scenesText(scenes))
+        .arg(inPlan);
+}
+
+QString PlotBoardPanel::sceneHintOf(const PlotCard& scene,
+                                    const std::optional<PlotCard>& text) {
+    const QString title = text ? text->title : QString();
+    if (scene.planned) {
         if (text && text->planned) {
             //: The line under the plan of the book on a scene in the plan of a text in the
             //: plan. In Polish: Scena w planie, jeszcze bez tekstu. Najpierw trzeba utworzyć
@@ -350,7 +376,7 @@ QString PlotBoardPanel::hintOf(const QString& cardId) const {
         //: text. In Polish: Scena w planie tekstu „%1”.
         return tr("A scene in the plan of \"%1\".").arg(title);
     }
-    if (found->scene == 0) {
+    if (scene.scene == 0) {
         //: The line under the plan of the book on the first scene of a text; %1 the title of
         //: the text. In Polish: Scena 1 tekstu „%1”: tekst od początku do pierwszego podziału
         //: sceny.
@@ -362,9 +388,9 @@ QString PlotBoardPanel::hintOf(const QString& cardId) const {
     //: „%2”: tekst od %3. podziału sceny do następnego (Wstaw > Podział sceny).
     return tr("Scene %1 of \"%2\": the text from scene break %3 to the next one (Insert > Scene "
               "Break).")
-        .arg(found->scene + 1)
+        .arg(scene.scene + 1)
         .arg(title)
-        .arg(found->scene);
+        .arg(scene.scene);
 }
 
 }  // namespace kalahari::gui

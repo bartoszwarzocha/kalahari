@@ -6,6 +6,7 @@
 /// @brief The card For Publishers: the tiles of the set, the versions of the part chosen and
 ///        the text of a version written in the card, saved at once
 
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -23,6 +24,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QApplication>
 #include <QFrame>
 #include <QKeyEvent>
@@ -30,9 +32,12 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QStringList>
 #include <QTabWidget>
 #include <QToolButton>
+#include <QtLogging>
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -89,6 +94,34 @@ public:
 private:
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
     std::string m_unit;
+};
+
+/// The messages of Qt while it lives, kept to be checked; the handler before it after it
+class QtMessages {
+public:
+    QtMessages() : m_previous(qInstallMessageHandler(&QtMessages::keep)) { kept().clear(); }
+    ~QtMessages() { qInstallMessageHandler(m_previous); }
+    QtMessages(const QtMessages&) = delete;
+    QtMessages& operator=(const QtMessages&) = delete;
+    QtMessages(QtMessages&&) = delete;
+    QtMessages& operator=(QtMessages&&) = delete;
+
+    /// Whether a message kept so far has @p text
+    [[nodiscard]] static bool has(const QString& text) {
+        return std::ranges::any_of(kept(),
+                                   [&text](const QString& message) { return message.contains(text); });
+    }
+
+private:
+    static QStringList& kept() {
+        static QStringList messages;
+        return messages;
+    }
+    static void keep(QtMsgType /*type*/, const QMessageLogContext& /*context*/,
+                     const QString& message) {
+        kept().append(message);
+    }
+    QtMessageHandler m_previous;
 };
 
 }  // namespace
@@ -251,4 +284,57 @@ TEST_CASE("For Publishers: the tiles of the set, the versions and a synopsis sav
     CHECK(window.tabs->indexOf(card) >= 0);
     CHECK(card->versionId() != copy);
     CHECK_FALSE(card->versionId().isEmpty());
+}
+
+TEST_CASE("For Publishers: F2 renames a version, the list keeps it chosen without warnings",
+          "[gui][publishing][publishingcard]") {
+    gui::registerAllIcons();
+    test::OpenNovel novel(QStringLiteral("Sand"));
+    auto& pm = novel.pm;
+    const QString synopsis = QString::fromLatin1(PublishingTexts::SYNOPSIS);
+    const QString id =
+        pm.addPublishingText(synopsis, QString(), QStringLiteral("Synopsis – short"));
+    REQUIRE_FALSE(id.isEmpty());
+    test::Window window;
+    window.window.show();
+    window.window.activateWindow();
+    REQUIRE(test::waitUntil([&window] { return QApplication::activeWindow() == &window.window; }));
+    PublishingCardPanel* card = window.navigator.openPublishingCard(QString(), true);
+    REQUIRE(card != nullptr);
+    card->showPart(synopsis, false);
+    QListWidget* versions = card->versionList();
+    REQUIRE(versions->count() == 1);
+    versions->setCurrentRow(0);
+    versions->setFocus(Qt::OtherFocusReason);
+
+    // F2 (Rename in the menu of the version), a new name and Enter: Enter ends the editing of
+    // the name, the list keeps the keys and does not take Enter to the text
+    const QtMessages messages;
+    versions->editItem(versions->currentItem());
+    auto* field = versions->findChild<QLineEdit*>();
+    REQUIRE(field != nullptr);
+    field->setText(QStringLiteral("Synopsis – final"));
+    press(field, Qt::Key_Return);
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+
+    CHECK_FALSE(QtMessages::has(QStringLiteral("does not belong to this view")));
+    CHECK(pm.findElement(id)->title == QStringLiteral("Synopsis – final"));
+    CHECK(card->versionId() == id);
+    REQUIRE(versions->currentItem() != nullptr);
+    CHECK(versions->currentItem()->text() == QStringLiteral("Synopsis – final"));
+    CHECK(versions->window()->focusWidget() == versions);
+
+    // The field left for the text with the mouse: the name typed is kept
+    versions->editItem(versions->currentItem());
+    field = versions->findChild<QLineEdit*>();
+    REQUIRE(field != nullptr);
+    field->setText(QStringLiteral("Synopsis – last"));
+    card->getBookEditor()->setFocus(Qt::MouseFocusReason);
+    QCoreApplication::processEvents();
+    QCoreApplication::processEvents();
+
+    CHECK_FALSE(QtMessages::has(QStringLiteral("does not belong to this view")));
+    CHECK(pm.findElement(id)->title == QStringLiteral("Synopsis – last"));
+    CHECK(card->versionId() == id);
 }

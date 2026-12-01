@@ -68,6 +68,7 @@ class RelationsBox;
 
 namespace dialogs {
 class NewFileDialog;
+struct NewFileKind;
 class NewQuoteDialog;
 } // namespace dialogs
 
@@ -614,6 +615,28 @@ private:
     bool showAddedOrWhy(const QString& elementId, const core::KindRef& kind, const QString& title,
                         const QString& why = QString());
 
+    /// @brief Add a card chosen by its name at once, without the window (addWithWindow()):
+    ///        @p entry with @p title, else its proposed name ("Character 3")
+    /// @return Whether it was added
+    bool addCardByName(const dialogs::NewFileKind& entry, const QString& title);
+
+    /// @brief Add what the writer chose in the window of a new element (addWithWindow()): a
+    ///        material, a text for publishers or another element; a new material's card opens
+    /// @return Whether it was added
+    bool addChosen(const dialogs::NewFileDialog& dialog);
+
+    /// @brief Add the text for publishers or the element with its chapter file that the window
+    ///        of a new element chose; its id, empty when it could not be added
+    QString addTextChosen(const dialogs::NewFileDialog& dialog, const core::KindRef& kind,
+                          const QString& title);
+
+    /// @brief Why a new material of the window could not be added: the copy of its file or
+    ///        its picture; empty: no more to say than that the changes were not saved
+    [[nodiscard]] static QString whyMaterialFailed(const dialogs::NewFileDialog& dialog);
+
+    /// @brief The element of the book chosen for Book > New Spread...: the one in front, else
+    ///        the one chosen in the Navigator; empty: none, or one of the Workshop
+    [[nodiscard]] QString chosenBookElement(const core::BookProject& project) const;
     /// @brief The kind of materials @p kindId (core::MaterialKinds) of the open book; its first
     /// kind of materials when it has not that one or @p kindId is empty; none without any
     [[nodiscard]] core::KindRef materialKind(const QString& kindId) const;

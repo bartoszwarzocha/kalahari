@@ -513,9 +513,36 @@ Footnote readNoteElement(QXmlStreamReader& reader) {
     return note;
 }
 
+namespace {
+
+/// Whether @p kml has notes: footnotes or endnotes
+bool hasNotes(const QString& kml) {
+    return kml.contains(QLatin1String("<footnote")) || kml.contains(QLatin1String("<endnote"));
+}
+
+/// Whether the element @p reader is at the start of is a note: an endnote or a footnote of the
+/// new form
+bool isNoteElement(const QXmlStreamReader& reader) {
+    const QStringView name = reader.name();
+    return name == u"endnote" || (name == u"footnote" && !isOldFootnote(reader.attributes()));
+}
+
+/// The note @p reader is at the start of (readNoteElement()) with an id none of @p ids has: a
+/// new one for a note without an id or with a taken one; its id goes into @p ids
+Footnote readUniqueNote(QXmlStreamReader& reader, QSet<QString>& ids) {
+    Footnote note = readNoteElement(reader);
+    if (note.id.isEmpty() || ids.contains(note.id)) {
+        note.id = newFootnoteId(ids);
+    }
+    ids.insert(note.id);
+    return note;
+}
+
+}  // namespace
+
 std::vector<Footnote> notesOfKml(const QString& kml) {
     std::vector<Footnote> notes;
-    if (!kml.contains(QLatin1String("<footnote")) && !kml.contains(QLatin1String("<endnote"))) {
+    if (!hasNotes(kml)) {
         return notes;
     }
     QXmlStreamReader reader(kml);
@@ -525,17 +552,10 @@ std::vector<Footnote> notesOfKml(const QString& kml) {
         if (!reader.isStartElement()) {
             continue;
         }
-        const QStringView name = reader.name();
-        if (name == u"annotations") {
+        if (reader.name() == u"annotations") {
             reader.skipCurrentElement();  // the writer's comments have no notes
-        } else if (name == u"endnote" ||
-                   (name == u"footnote" && !isOldFootnote(reader.attributes()))) {
-            Footnote note = readNoteElement(reader);
-            if (note.id.isEmpty() || ids.contains(note.id)) {
-                note.id = newFootnoteId(ids);
-            }
-            ids.insert(note.id);
-            notes.push_back(std::move(note));
+        } else if (isNoteElement(reader)) {
+            notes.push_back(readUniqueNote(reader, ids));
         }
     }
     return notes;
@@ -556,7 +576,7 @@ QString lastWords(const QString& text, int words) {
 
 std::vector<NoteInText> notesInKml(const QString& kml, int words) {
     std::vector<NoteInText> notes;
-    if (!kml.contains(QLatin1String("<footnote")) && !kml.contains(QLatin1String("<endnote"))) {
+    if (!hasNotes(kml)) {
         return notes;
     }
     // The elements that start a paragraph of their own: its text starts again
@@ -580,14 +600,9 @@ std::vector<NoteInText> notesInKml(const QString& kml, int words) {
         const QStringView name = reader.name();
         if (name == u"annotations") {
             reader.skipCurrentElement();  // the writer's comments have no notes
-        } else if (name == u"endnote" ||
-                   (name == u"footnote" && !isOldFootnote(reader.attributes()))) {
-            Footnote note = readNoteElement(reader);
-            if (note.id.isEmpty() || ids.contains(note.id)) {
-                note.id = newFootnoteId(ids);
-            }
-            ids.insert(note.id);
-            notes.push_back({.note=std::move(note), .before=lastWords(paragraph, words)});
+        } else if (isNoteElement(reader)) {
+            notes.push_back(
+                {.note = readUniqueNote(reader, ids), .before = lastWords(paragraph, words)});
         } else if (name == u"br") {
             paragraph.append(QLatin1Char(' '));
         } else if (blocks.contains(name.toString())) {

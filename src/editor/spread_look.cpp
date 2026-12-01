@@ -75,6 +75,138 @@ void layOut(Line& line, const QString& text, const QFont& font, double width,
     line.layout.endLayout();
 }
 
+/// @brief Draw @p picture in its area as @p geometry places it, the half of @p right page in
+///        @p ownPage (millimetres of the spread), each half away from the fold by half of the
+///        gutter
+void paintPicture(QPainter* painter, const SpreadLook& look, const SpreadGeometry& geometry,
+                  const QImage& picture, bool right, const QRectF& ownPage) {
+    if (picture.isNull() || geometry.picture.isEmpty()) {
+        return;
+    }
+    painter->save();
+    painter->setClipRect(geometry.area.intersected(ownPage));
+    const double moved = (right ? 1.0 : -1.0) * look.gutter / 2.0;
+    painter->drawImage(geometry.picture.translated(moved, 0.0), picture);
+    painter->restore();
+}
+
+/// @brief Draw the band of the spine with its dashed line (a colour of the fold), or a plain
+///        line at the fold, on @p ownPage (millimetres of the spread)
+void paintFold(QPainter* painter, const SpreadPaint& paint, const SpreadPage& page,
+               const QRectF& ownPage) {
+    const double width = page.size.width();
+    const double height = page.size.height();
+    if (paint.fold.isValid()) {
+        QColor band = paint.fold;
+        band.setAlpha(FOLD_ALPHA);
+        painter->fillRect(QRectF(width - SPREAD_FOLD_MM, 0.0, 2 * SPREAD_FOLD_MM, height)
+                              .intersected(ownPage),
+                          band);
+        QPen pen(paint.fold, LINE_WIDTH_MM, Qt::DashLine);
+        pen.setDashPattern({DASH, DASH});
+        painter->setPen(pen);
+        painter->drawLine(QPointF(width, 0.0), QPointF(width, height));
+    } else if (paint.line) {
+        QColor line = paint.text;
+        line.setAlpha(FOLD_LINE_ALPHA);
+        painter->setPen(QPen(line, LINE_WIDTH_MM));
+        painter->drawLine(QPointF(width, 0.0), QPointF(width, height));
+    }
+}
+
+/// @brief Draw the dashed frame of the area of the picture and the lines of the gutter, with a
+///        colour of the guides (millimetres of the spread)
+void paintGuide(QPainter* painter, const SpreadLook& look, const SpreadGeometry& geometry,
+                const SpreadPaint& paint, const SpreadPage& page) {
+    if (!paint.guide.isValid()) {
+        return;
+    }
+    const double width = page.size.width();
+    const double height = page.size.height();
+    QPen pen(paint.guide, LINE_WIDTH_MM, Qt::DashLine);
+    pen.setDashPattern({DASH, AREA_DASH_GAP});
+    painter->setPen(pen);
+    painter->setBrush(Qt::NoBrush);
+    if (!look.toEdges) {
+        painter->drawRect(geometry.area);
+    }
+    if (look.gutter > 0.0 && !geometry.picture.isEmpty()) {
+        pen.setDashPattern({DASH / 3, DASH / 2});
+        painter->setPen(pen);
+        for (const double x : {width - (look.gutter / 2.0), width + (look.gutter / 2.0)}) {
+            painter->drawLine(QPointF(x, 0.0), QPointF(x, height));
+        }
+    }
+}
+
+/// @brief Draw the light frame of the caption @p line over a picture to the edges, near the
+///        bottom right corner (@p rightEdge: the right end of the line); the top of the line
+double paintCaptionFrame(QPainter* painter, const QTextLine& line, const SpreadPaint& paint,
+                         const SpreadPage& page, double rightEdge) {
+    const double perMm = paint.dpi / MM_PER_INCH;
+    const double lineHeight = line.height();
+    const double top = ((page.size.height() - CAPTION_EDGE_MM) * perMm) - lineHeight;
+    const double used = line.naturalTextWidth();
+    const double padding = CAPTION_PADDING_MM * perMm;
+    QColor frame = paint.paper;
+    frame.setAlpha(CAPTION_FRAME_ALPHA);
+    painter->fillRect(QRectF(rightEdge - used - padding, top - (padding / 2), used + (2 * padding),
+                             lineHeight + padding),
+                      frame);
+    return top;
+}
+
+/// @brief Draw the caption of the spread on its right page, in the italic of @p font: under
+///        the area of the picture, or over the picture to the edges in a light frame; laid out
+///        in the painter's own units, as the text of the pages is
+void paintCaption(QPainter* painter, const SpreadLook& look, const SpreadPage& page,
+                  const SpreadPaint& paint, const QFont& font) {
+    if (look.caption.trimmed().isEmpty()) {
+        return;
+    }
+    const double perMm = paint.dpi / MM_PER_INCH;
+    const double width = page.size.width();
+    QFont italic = font;
+    italic.setItalic(true);
+    italic.setPointSizeF(font.pointSizeF() * CAPTION_SCALE);
+    const double room =
+        (look.toEdges ? width - (2.0 * CAPTION_EDGE_MM) : width - page.outer - CAPTION_EDGE_MM) *
+        perMm;
+    const QString text =
+        QFontMetricsF(italic).elidedText(look.caption.simplified(), Qt::ElideRight, room);
+    Line line;
+    layOut(line, text, italic, room, Qt::AlignRight);
+    if (!line.line.isValid()) {
+        return;
+    }
+    const double rightEdge = (look.toEdges ? width - CAPTION_EDGE_MM : width - page.outer) * perMm;
+    const double top = look.toEdges
+                           ? paintCaptionFrame(painter, line.line, paint, page, rightEdge)
+                           : (page.size.height() - page.bottom + CAPTION_GAP_MM) * perMm;
+    painter->setPen(paint.text);
+    line.layout.draw(painter, QPointF(rightEdge - room, top));
+}
+
+/// @brief Draw the number of the page (none: 0) at the middle of the bottom of the paper, in a
+///        smaller @p font
+void paintNumber(QPainter* painter, const SpreadPaint& paint, const SpreadPage& page,
+                 const QFont& font) {
+    if (paint.number <= 0) {
+        return;
+    }
+    const double perMm = paint.dpi / MM_PER_INCH;
+    QFont small = font;
+    small.setPointSizeF(font.pointSizeF() * NUMBER_SCALE);
+    Line line;
+    layOut(line, QString::number(paint.number), small, page.size.width() * perMm,
+           Qt::AlignHCenter);
+    if (line.line.isValid()) {
+        const double top =
+            ((page.size.height() - NUMBER_FROM_BOTTOM_MM) * perMm) - (line.line.height() / 2);
+        painter->setPen(paint.text);
+        line.layout.draw(painter, QPointF(0.0, top));
+    }
+}
 }  // namespace
 
 QSize turnedSize(const QSize& size, int rotation) {
@@ -202,100 +334,21 @@ void paintSpreadPage(QPainter* painter, const SpreadLook& look, const SpreadPage
     const QRectF ownPage(offset, 0.0, width, height);
     const SpreadGeometry geometry =
         spreadGeometry(look, page, picture.isNull() ? QSize() : picture.size());
-    if (!picture.isNull() && !geometry.picture.isEmpty()) {
-        painter->save();
-        painter->setClipRect(geometry.area.intersected(ownPage));
-        // Each half moves away from the fold by half of the gutter
-        const double moved = (right ? 1.0 : -1.0) * look.gutter / 2.0;
-        painter->drawImage(geometry.picture.translated(moved, 0.0), picture);
-        painter->restore();
-    }
-
+    paintPicture(painter, look, geometry, picture, right, ownPage);
     // The hints of the card: the band of the spine, the frame of the area, the gutter
-    if (paint.fold.isValid()) {
-        QColor band = paint.fold;
-        band.setAlpha(FOLD_ALPHA);
-        painter->fillRect(QRectF(width - SPREAD_FOLD_MM, 0.0, 2 * SPREAD_FOLD_MM, height)
-                              .intersected(ownPage),
-                          band);
-        QPen pen(paint.fold, LINE_WIDTH_MM, Qt::DashLine);
-        pen.setDashPattern({DASH, DASH});
-        painter->setPen(pen);
-        painter->drawLine(QPointF(width, 0.0), QPointF(width, height));
-    } else if (paint.line) {
-        QColor line = paint.text;
-        line.setAlpha(FOLD_LINE_ALPHA);
-        painter->setPen(QPen(line, LINE_WIDTH_MM));
-        painter->drawLine(QPointF(width, 0.0), QPointF(width, height));
-    }
-    if (paint.guide.isValid()) {
-        QPen pen(paint.guide, LINE_WIDTH_MM, Qt::DashLine);
-        pen.setDashPattern({DASH, AREA_DASH_GAP});
-        painter->setPen(pen);
-        painter->setBrush(Qt::NoBrush);
-        if (!look.toEdges) {
-            painter->drawRect(geometry.area);
-        }
-        if (look.gutter > 0.0 && !geometry.picture.isEmpty()) {
-            pen.setDashPattern({DASH / 3, DASH / 2});
-            painter->setPen(pen);
-            for (const double x : {width - (look.gutter / 2.0), width + (look.gutter / 2.0)}) {
-                painter->drawLine(QPointF(x, 0.0), QPointF(x, height));
-            }
-        }
-    }
+    paintFold(painter, paint, page, ownPage);
+    paintGuide(painter, look, geometry, paint, page);
     painter->restore();
 
-    // The caption under the picture on the right page, and the number of the page; laid out
-    // in the painter's own units, as the text of the pages is
+    // The caption under the picture on the right page, and the number of the page
     QFont font = paint.font;
     if (font.pointSizeF() <= 0.0) {
         font.setPointSizeF(FALLBACK_POINTS);
     }
-    if (right && !look.caption.trimmed().isEmpty()) {
-        QFont italic = font;
-        italic.setItalic(true);
-        italic.setPointSizeF(font.pointSizeF() * CAPTION_SCALE);
-        const double room =
-            (look.toEdges ? width - (2.0 * CAPTION_EDGE_MM) : width - page.outer -
-                                                                 CAPTION_EDGE_MM) * perMm;
-        const QString text = QFontMetricsF(italic).elidedText(look.caption.simplified(),
-                                                              Qt::ElideRight, room);
-        Line line;
-        layOut(line, text, italic, room, Qt::AlignRight);
-        if (line.line.isValid()) {
-            const double lineHeight = line.line.height();
-            const double rightEdge =
-                (look.toEdges ? width - CAPTION_EDGE_MM : width - page.outer) * perMm;
-            double top = 0.0;
-            if (look.toEdges) {
-                // In a light frame over the picture, near the bottom right corner
-                top = ((height - CAPTION_EDGE_MM) * perMm) - lineHeight;
-                const double used = line.line.naturalTextWidth();
-                const double padding = CAPTION_PADDING_MM * perMm;
-                QColor frame = paint.paper;
-                frame.setAlpha(CAPTION_FRAME_ALPHA);
-                painter->fillRect(QRectF(rightEdge - used - padding, top - (padding / 2),
-                                         used + (2 * padding), lineHeight + padding),
-                                  frame);
-            } else {
-                top = (height - page.bottom + CAPTION_GAP_MM) * perMm;
-            }
-            painter->setPen(paint.text);
-            line.layout.draw(painter, QPointF(rightEdge - room, top));
-        }
+    if (right) {
+        paintCaption(painter, look, page, paint, font);
     }
-    if (paint.number > 0) {
-        QFont small = font;
-        small.setPointSizeF(font.pointSizeF() * NUMBER_SCALE);
-        Line line;
-        layOut(line, QString::number(paint.number), small, width * perMm, Qt::AlignHCenter);
-        if (line.line.isValid()) {
-            painter->setPen(paint.text);
-            line.layout.draw(painter, QPointF(0.0, ((height - NUMBER_FROM_BOTTOM_MM) * perMm) -
-                                                       (line.line.height() / 2)));
-        }
-    }
+    paintNumber(painter, paint, page, font);
     painter->restore();
 }
 

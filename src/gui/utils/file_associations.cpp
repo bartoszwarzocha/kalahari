@@ -23,6 +23,7 @@
 #include <QTemporaryDir>
 
 #include <utility>
+#include <vector>
 
 #if defined(Q_OS_WIN)
 #ifndef NOMINMAX
@@ -256,6 +257,56 @@ private:
         return true;
     }
 
+    /// Write the desktop entry of the program, for the AppImage @p appImage when it is one,
+    /// into @p desktopFile from @p desktopSource; false when the program has no description of
+    /// its files (@p mimeFile) or the entry cannot be written
+    static bool writeDesktopEntry(const QString& desktopSource, const QString& desktopFile,
+                                  const QString& mimeFile, const QString& appImage)
+    {
+        QFile source(desktopSource);
+        QFile entry(desktopFile);
+        if (!QFileInfo::exists(mimeFile) || !source.open(QIODevice::ReadOnly) ||
+            !entry.open(QIODevice::WriteOnly)) {
+            return false;
+        }
+        const QString program =
+            appImage.isEmpty() ? QCoreApplication::applicationFilePath() : appImage;
+        entry.write(linuxDesktopEntry(QString::fromUtf8(source.readAll()), program).toUtf8());
+        return true;
+    }
+
+    /// Run @p command of xdg-utils; empty, or what went wrong
+    static QString runCommand(const SystemCommand& command)
+    {
+        const QString path = QStandardPaths::findExecutable(command.program);
+        if (path.isEmpty()) {
+            return noXdgUtils();
+        }
+        QProcess process;
+        process.start(path, command.arguments);
+        if (process.waitForFinished(COMMAND_TIMEOUT_MS) && process.exitCode() == 0) {
+            return {};
+        }
+        const QString error = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
+        core::Logger::getInstance().warn("File associations: {} {} failed: {}",
+                                         command.program.toStdString(),
+                                         command.arguments.join(u' ').toStdString(),
+                                         error.toStdString());
+        return QStringLiteral("%1: %2").arg(command.program,
+                                            error.isEmpty() ? process.errorString() : error);
+    }
+
+    /// Run @p commands one after another until one fails; empty, or what went wrong
+    static QString runCommands(const std::vector<SystemCommand>& commands)
+    {
+        for (const SystemCommand& command : commands) {
+            if (const QString problem = runCommand(command); !problem.isEmpty()) {
+                return problem;
+            }
+        }
+        return {};
+    }
+
     /// Make Kalahari the program of its files; empty, or what went wrong
     static QString run()
     {
@@ -274,46 +325,24 @@ private:
             share.absoluteFilePath(QStringLiteral("icons/hicolor/256x256/apps/kalahari.png"));
         const QTemporaryDir folder;
         const QString desktopFile = folder.filePath(QString::fromLatin1(LINUX_DESKTOP_ID));
-        if (install) {
-            QFile source(desktopSource);
-            QFile entry(desktopFile);
-            if (!QFileInfo::exists(mimeFile) || !source.open(QIODevice::ReadOnly) ||
-                !folder.isValid() || !entry.open(QIODevice::WriteOnly)) {
-                //: In Polish: Program nie ma opisu swoich plików (%1).
-                return QCoreApplication::translate("kalahari::gui::FileAssociations",
-                                                   "The program does not have the "
-                                                   "description of its files (%1).")
-                    .arg(QDir::toNativeSeparators(share.absolutePath()));
-            }
-            const QString program =
-                appImage.isEmpty() ? QCoreApplication::applicationFilePath() : appImage;
-            entry.write(linuxDesktopEntry(QString::fromUtf8(source.readAll()), program).toUtf8());
+        if (install && (!folder.isValid() ||
+                        !writeDesktopEntry(desktopSource, desktopFile, mimeFile, appImage))) {
+            //: In Polish: Program nie ma opisu swoich plików (%1).
+            return QCoreApplication::translate("kalahari::gui::FileAssociations",
+                                               "The program does not have the "
+                                               "description of its files (%1).")
+                .arg(QDir::toNativeSeparators(share.absolutePath()));
         }
-        const auto commands = linuxAssociateCommands(install, mimeFile, desktopFile,
-                                                     QFileInfo::exists(icon) ? icon : QString());
-        for (const SystemCommand& command : commands) {
-            const QString path = QStandardPaths::findExecutable(command.program);
-            if (path.isEmpty()) {
-                return noXdgUtils();
-            }
-            QProcess process;
-            process.start(path, command.arguments);
-            if (!process.waitForFinished(COMMAND_TIMEOUT_MS) || process.exitCode() != 0) {
-                const QString error =
-                    QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
-                core::Logger::getInstance().warn(
-                    "File associations: {} {} failed: {}", command.program.toStdString(),
-                    command.arguments.join(u' ').toStdString(), error.toStdString());
-                return QStringLiteral("%1: %2").arg(
-                    command.program, error.isEmpty() ? process.errorString() : error);
-            }
+        if (const QString problem = runCommands(linuxAssociateCommands(
+                install, mimeFile, desktopFile, QFileInfo::exists(icon) ? icon : QString()));
+            !problem.isEmpty()) {
+            return problem;
         }
         core::Logger::getInstance().info("File associations: {} is the program of the files{}",
                                          LINUX_DESKTOP_ID,
                                          install ? " (installed for the writer)" : "");
         return {};
-    }
-};
+    }};
 
 #endif
 

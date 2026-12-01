@@ -26,6 +26,7 @@
 #include <QString>
 
 #include <array>
+#include <optional>
 #include <utility>
 
 namespace kalahari::gui {
@@ -225,6 +226,47 @@ private:
     void paintDaysOff(QPainter& painter, const QRect& body) const;
     void paintHeader(QPainter& painter) const;
     void paintLines(QPainter& painter, const QRect& body) const;
+    /// @brief The row after the last one from @p firstRow that @p body shows
+    [[nodiscard]] int visibleRowsEnd(int firstRow, const QRect& body) const;
+    /// @brief The color of the selection of the row chosen: stronger with the focus
+    [[nodiscard]] QColor selectionColor() const;
+    /// @brief The list on the left over the chart: rows @p firstRow to @p endRow (without it)
+    void paintLeftColumn(QPainter& painter, int firstRow, int endRow, const QRect& body) const;
+    /// @brief The frame of the row chosen while the chart has the focus
+    void paintFocusFrame(QPainter& painter, const QRect& body) const;
+    /// @brief The icon and the title of row @p shown in @p rect of the list on the left
+    void paintTitle(QPainter& painter, const ScheduleRow& shown, const QRect& rect) const;
+    /// @brief State @p status of a text in its color, from @p x in @p rect
+    void paintStatus(QPainter& painter, const QString& status, const QRect& rect, int x) const;
+    /// @brief The planned days of row @p shown: of a text its writing, else its revisions; of
+    ///        a part or the book the span of the plans of their texts
+    [[nodiscard]] std::pair<QDate, QDate> plannedSpanOf(const ScheduleRow& shown) const;
+
+    /// @brief What a press at @p pos in row @p row (a text) takes hold of: the end of a bar,
+    ///        a bar, or the empty row to plan writing or revisions in
+    [[nodiscard]] Drag dragFrom(int row, const QPoint& pos) const;
+    /// @brief The bar of row @p row at @p x: at its end when @p end, else on it; none: none
+    [[nodiscard]] std::optional<Bar> barAt(int row, int x, bool end) const;
+    /// @brief The cursor over @p pos: what a press would take hold of
+    [[nodiscard]] Qt::CursorShape cursorAt(const QPoint& pos) const;
+
+    /// @brief The rows key @p key moves the row chosen by (the arrows, the pages); none for
+    ///        another key
+    [[nodiscard]] std::optional<int> rowStepOf(int key) const;
+    /// @brief Key @p key choosing another row; false when it does not
+    bool moveByKey(int key, Qt::KeyboardModifiers modifiers);
+    /// @brief Key @p key changing the plan or the drag, scrolling, or editing the text chosen;
+    ///        false when it does not
+    bool changeByKey(int key, Qt::KeyboardModifiers modifiers);
+    /// @brief Esc during a drag: the plan as it was before it; false without a drag
+    bool cancelDrag();
+    /// @brief Left or right (@p step): scroll, with Alt move the plan of the text chosen, with
+    ///        Alt+Shift its end
+    void changeByArrow(int step, Qt::KeyboardModifiers modifiers);
+    /// @brief Enter: the text chosen to edit (editRequested()); false without one
+    bool editCurrent();
+    /// @brief Delete: the plan of the text chosen goes; false without one
+    bool removeCurrentPlan();
 
     /// @brief Scroll so that @p day is @p share of the width of the chart from its left
     void scrollToDay(const QDate& day, double share);

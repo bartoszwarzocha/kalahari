@@ -23,6 +23,8 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace kalahari::mindmap {
 
 namespace {
@@ -57,68 +59,87 @@ MindMapNodeDialog::MindMapNodeDialog(const MindMap& map, const MindMapNode& node
     m_name->setPlaceholderText(m_titleWithout);
     //: In Polish: Nazwa
     addField(tr("Name"), m_name);
-
     if (node.isOwn(root) && !root) {
-        m_kind = new QComboBox(this);
-        m_kind->addItem(MindMapContent::ownKindName(QString::fromLatin1(MindMapNode::IDEA_KIND)),
-                        QString());
-        for (const char* kind : {MindMapNode::QUESTION_KIND, MindMapNode::NOTE_KIND}) {
-            m_kind->addItem(MindMapContent::ownKindName(QString::fromLatin1(kind)),
-                            QString::fromLatin1(kind));
-        }
-        const int index = m_kind->findData(
-            node.kind == QLatin1String(MindMapNode::IDEA_KIND) ? QString() : node.kind);
-        m_kind->setCurrentIndex(std::max(0, index));
-        //: In Polish: Rodzaj
-        addField(tr("Kind"), m_kind);
+        addKindField(node);
+    }
+    addNoteField(node);
+    addRowsField(node, content);
+    addAttributesField(node);
+    if (book != nullptr) {
+        addPictureField(node, *book);
     }
 
+    //: In Polish: Zapisz
+    setAcceptText(tr("Save"));
+    m_name->selectAll();
+    m_name->setFocus();
+}
+
+void MindMapNodeDialog::addKindField(const MindMapNode& node) {
+    m_kind = new QComboBox(this);
+    m_kind->addItem(MindMapContent::ownKindName(QString::fromLatin1(MindMapNode::IDEA_KIND)),
+                    QString());
+    for (const char* kind : {MindMapNode::QUESTION_KIND, MindMapNode::NOTE_KIND}) {
+        m_kind->addItem(MindMapContent::ownKindName(QString::fromLatin1(kind)),
+                        QString::fromLatin1(kind));
+    }
+    const int index = m_kind->findData(
+        node.kind == QLatin1String(MindMapNode::IDEA_KIND) ? QString() : node.kind);
+    m_kind->setCurrentIndex(std::max(0, index));
+    //: In Polish: Rodzaj
+    addField(tr("Kind"), m_kind);
+}
+
+void MindMapNodeDialog::addNoteField(const MindMapNode& node) {
     m_note = new QPlainTextEdit(this);
     m_note->setPlainText(node.note);
     m_note->setTabChangesFocus(true);
     m_note->setMinimumHeight(m_note->fontMetrics().lineSpacing() * NOTE_LINES);
     //: In Polish: Notatka
     addField(tr("Note"), m_note);
+}
 
-    // The rows of the book
+void MindMapNodeDialog::addRowsField(const MindMapNode& node, const MindMapContent& content) {
     const QList<RowChoice> choices = content.rowChoices(node);
-    if (!choices.isEmpty()) {
-        m_defaultRows = content.defaultRows(node);
-        auto* rows = new QWidget(this);
-        auto* rowLine = new QHBoxLayout(rows);
-        rowLine->setContentsMargins(0, 0, 0, 0);
-        m_rows = new QListWidget(rows);
-        m_rows->setMinimumHeight(m_rows->fontMetrics().lineSpacing() * ROW_LINES);
-        //: The accessible name of the list of the rows of a node. In Polish: Wiersze węzła
-        m_rows->setAccessibleName(tr("Rows of the node"));
-        for (const RowChoice& choice : choices) {
-            auto* item = new QListWidgetItem(choice.label, m_rows);
-            item->setData(ID_ROLE, choice.id);
-            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-            item->setCheckState(Qt::Unchecked);
-        }
-        rowLine->addWidget(m_rows, 1);
-        auto* buttons = new QVBoxLayout;
-        //: In Polish: W górę
-        auto* up = new QPushButton(tr("Up"), rows);
-        //: In Polish: W dół
-        auto* down = new QPushButton(tr("Down"), rows);
-        //: The rows a node shows at first. In Polish: Jak na początku
-        auto* first = new QPushButton(tr("As at First"), rows);
-        buttons->addWidget(up);
-        buttons->addWidget(down);
-        buttons->addWidget(first);
-        buttons->addStretch(1);
-        rowLine->addLayout(buttons);
-        connect(up, &QPushButton::clicked, this, [this]() { moveRow(-1); });
-        connect(down, &QPushButton::clicked, this, [this]() { moveRow(1); });
-        connect(first, &QPushButton::clicked, this, [this]() { fillRows(m_defaultRows); });
-        fillRows(node.rows.value_or(m_defaultRows));
-        //: The rows of the book a node shows. In Polish: Wiersze
-        addField(tr("Rows"), rows);
+    if (choices.isEmpty()) {
+        return;
     }
+    m_defaultRows = content.defaultRows(node);
+    auto* rows = new QWidget(this);
+    auto* rowLine = new QHBoxLayout(rows);
+    rowLine->setContentsMargins(0, 0, 0, 0);
+    m_rows = new QListWidget(rows);
+    m_rows->setMinimumHeight(m_rows->fontMetrics().lineSpacing() * ROW_LINES);
+    //: The accessible name of the list of the rows of a node. In Polish: Wiersze węzła
+    m_rows->setAccessibleName(tr("Rows of the node"));
+    for (const RowChoice& choice : choices) {
+        auto* item = new QListWidgetItem(choice.label, m_rows);
+        item->setData(ID_ROLE, choice.id);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(Qt::Unchecked);
+    }
+    rowLine->addWidget(m_rows, 1);
+    auto* buttons = new QVBoxLayout;
+    //: In Polish: W górę
+    auto* up = new QPushButton(tr("Up"), rows);
+    //: In Polish: W dół
+    auto* down = new QPushButton(tr("Down"), rows);
+    //: The rows a node shows at first. In Polish: Jak na początku
+    auto* first = new QPushButton(tr("As at First"), rows);
+    buttons->addWidget(up);
+    buttons->addWidget(down);
+    buttons->addWidget(first);
+    buttons->addStretch(1);
+    rowLine->addLayout(buttons);
+    connect(up, &QPushButton::clicked, this, [this]() { moveRow(-1); });
+    connect(down, &QPushButton::clicked, this, [this]() { moveRow(1); });
+    connect(first, &QPushButton::clicked, this, [this]() { fillRows(m_defaultRows); });
+    fillRows(node.rows.value_or(m_defaultRows));
+    //: The rows of the book a node shows. In Polish: Wiersze
+    addField(tr("Rows"), rows);
+}
 
-    // The writer's own attributes
+void MindMapNodeDialog::addAttributesField(const MindMapNode& node) {
     auto* attributes = new QWidget(this);
     auto* attributeColumn = new QVBoxLayout(attributes);
     attributeColumn->setContentsMargins(0, 0, 0, 0);
@@ -141,34 +162,29 @@ MindMapNodeDialog::MindMapNodeDialog(const MindMap& map, const MindMapNode& node
     }
     //: The writer's own attributes of a node: a name and a value. In Polish: Atrybuty
     addField(tr("Attributes"), attributes);
+}
 
-    // The picture
-    if (book != nullptr) {
-        m_image = new QComboBox(this);
-        //: The picture of a node: as Settings > Mind Maps say (the portraits of the cards). In
-        //: Polish: jak w ustawieniach
-        m_image->addItem(tr("as the settings say"), QString());
-        //: In Polish: bez obrazu
-        m_image->addItem(tr("none"), QString::fromLatin1(MindMapNode::NO_IMAGE));
-        const core::ProjectElement* element = book->findElement(node.link);
-        if (element != nullptr && book->isCard(*element) &&
-            node.kind == QLatin1String(MindMapNode::ELEMENT_KIND)) {
-            //: In Polish: główny portret karty
-            m_image->addItem(tr("the main portrait of the card"),
-                             QString::fromLatin1(MindMapNode::PORTRAIT));
-        }
-        for (const core::ProjectElement* picture : book->pictureMaterials()) {
-            m_image->addItem(picture->title, picture->id);
-        }
-        m_image->setCurrentIndex(std::max(0, m_image->findData(node.image)));
-        //: In Polish: Obraz
-        addField(tr("Picture"), m_image);
+void MindMapNodeDialog::addPictureField(const MindMapNode& node,
+                                        const core::ProjectManager& book) {
+    m_image = new QComboBox(this);
+    //: The picture of a node: as Settings > Mind Maps say (the portraits of the cards). In
+    //: Polish: jak w ustawieniach
+    m_image->addItem(tr("as the settings say"), QString());
+    //: In Polish: bez obrazu
+    m_image->addItem(tr("none"), QString::fromLatin1(MindMapNode::NO_IMAGE));
+    const core::ProjectElement* element = book.findElement(node.link);
+    if (element != nullptr && book.isCard(*element) &&
+        node.kind == QLatin1String(MindMapNode::ELEMENT_KIND)) {
+        //: In Polish: główny portret karty
+        m_image->addItem(tr("the main portrait of the card"),
+                         QString::fromLatin1(MindMapNode::PORTRAIT));
     }
-
-    //: In Polish: Zapisz
-    setAcceptText(tr("Save"));
-    m_name->selectAll();
-    m_name->setFocus();
+    for (const core::ProjectElement* picture : book.pictureMaterials()) {
+        m_image->addItem(picture->title, picture->id);
+    }
+    m_image->setCurrentIndex(std::max(0, m_image->findData(node.image)));
+    //: In Polish: Obraz
+    addField(tr("Picture"), m_image);
 }
 
 void MindMapNodeDialog::fillRows(const QStringList& shown) {

@@ -94,9 +94,24 @@ private:
     /// @brief The tiles of the sets of the kind of the menu, in a grid
     void addTiles(const QList<ListSet>& sets, const QString& checked, bool enabled);
 
+    /// @brief The items of the arrow of Numbering or Bullets: the tiles of @p sets, Restart at
+    ///        and Continue Numbering of the numbered ones, and Bullets and Numbering...
+    void addTileItems(const QList<ListSet>& sets, const QString& checked,
+                      const editor::BookEditor* text, bool enabled);
+
+    /// @brief The items of Format > List Sets: each of @p sets in the section of its group
+    void addSetItems(const QList<ListSet>& sets, const QString& checked, bool enabled);
+
     /// @brief Restart at and Continue Numbering, for the item at the cursor
     void addNumberingItems(const editor::BookEditor* text, bool enabled);
 
+    /// @brief Restart at: the numbers of the list item at the cursor of the text in front start
+    ///        again
+    void restartNumbering();
+
+    /// @brief Continue Numbering: the list item at the cursor of the text in front goes on with
+    ///        the numbers of the list before it
+    void continueNumbering();
     /// @brief The keys go to the checked tile, or the first one
     void focusTile();
 

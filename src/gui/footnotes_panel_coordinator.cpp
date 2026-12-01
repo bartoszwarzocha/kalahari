@@ -11,6 +11,7 @@
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/book_texts.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/footnote_coordinator.h"
@@ -24,6 +25,8 @@
 #include <QTextDocument>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::gui {
 
@@ -220,30 +223,39 @@ std::vector<FootnoteEntry> FootnotesPanelCoordinator::bookEntries() const
                 entriesOf(*panel->getBookEditor(), elementId, title, order);
             entries.insert(entries.end(), open.begin(), open.end());
         } else {
-            SavedNotes& saved = m_saved[elementId];
-            if (const std::optional<QString> kml =
-                    savedTextIfChanged(m_book, elementId, saved.signature)) {
-                saved.notes = editor::notesInKml(*kml, FootnotesPanel::BEFORE_WORDS);
-            }
-            if (!saved.notes.empty()) {
-                const std::vector<QString> numbers =
-                    numbersOf(saved.notes, m_footnotes.contextFor(elementId));
-                for (size_t i = 0; i < saved.notes.size(); ++i) {
-                    const editor::NoteInText& note = saved.notes.at(i);
-                    FootnoteEntry entry;
-                    entry.elementId = elementId;
-                    entry.textTitle = title;
-                    entry.textOrder = order;
-                    entry.id = note.note.id;
-                    entry.kind = note.note.kind;
-                    entry.number = numbers.at(i);
-                    entry.text = editor::notePlainText(note.note.content).simplified();
-                    entry.before = note.before;
-                    entries.push_back(std::move(entry));
-                }
-            }
+            std::vector<FootnoteEntry> saved = savedEntriesOf(elementId, title, order);
+            entries.insert(entries.end(), saved.begin(), saved.end());
         }
         ++order;
+    }
+    return entries;
+}
+
+std::vector<FootnoteEntry> FootnotesPanelCoordinator::savedEntriesOf(const QString& elementId,
+                                                                     const QString& title,
+                                                                     int order) const
+{
+    SavedNotes& saved = m_saved[elementId];
+    if (const std::optional<QString> kml = savedTextIfChanged(m_book, elementId, saved.signature)) {
+        saved.notes = editor::notesInKml(*kml, FootnotesPanel::BEFORE_WORDS);
+    }
+    std::vector<FootnoteEntry> entries;
+    if (saved.notes.empty()) {
+        return entries;
+    }
+    const std::vector<QString> numbers = numbersOf(saved.notes, m_footnotes.contextFor(elementId));
+    for (size_t i = 0; i < saved.notes.size(); ++i) {
+        const editor::NoteInText& note = saved.notes.at(i);
+        FootnoteEntry entry;
+        entry.elementId = elementId;
+        entry.textTitle = title;
+        entry.textOrder = order;
+        entry.id = note.note.id;
+        entry.kind = note.note.kind;
+        entry.number = numbers.at(i);
+        entry.text = editor::notePlainText(note.note.content).simplified();
+        entry.before = note.before;
+        entries.push_back(std::move(entry));
     }
     return entries;
 }

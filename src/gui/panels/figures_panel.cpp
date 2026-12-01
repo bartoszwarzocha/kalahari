@@ -22,6 +22,7 @@
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
@@ -379,9 +380,24 @@ FiguresPanel::FiguresPanel(QWidget* parent)
     auto* buttonRow = new QWidget(this);
     auto* buttons = new FlowLayout(buttonRow, PANEL_MARGIN, PANEL_MARGIN);
     buttons->setContentsMargins(0, 0, 0, 0);
+    addKindButtons(buttonRow, buttons);
+    addScopeButtons(buttonRow, buttons);
+    layout->addWidget(buttonRow);
+    updateScopeText();
+
+    layout->addWidget(newList(), 1);
+    layout->addWidget(newEmptyNote());
+
+    applySettings();
+    followSettings();
+    rebuild();
+}
+
+void FiguresPanel::addKindButtons(QWidget* row, QLayout* buttons)
+{
     const std::array<const char*, 3> kindObjects{"figuresAll", "figuresImages", "figuresTables"};
     for (size_t i = 0; i < m_kindButtons.size(); ++i) {
-        auto* button = new QToolButton(buttonRow);
+        auto* button = new QToolButton(row);
         button->setObjectName(QString::fromLatin1(kindObjects.at(i)));
         button->setCheckable(true);
         button->setAutoRaise(true);
@@ -394,11 +410,14 @@ FiguresPanel::FiguresPanel(QWidget* parent)
         m_kinds = static_cast<FigureKinds>(id);
         rebuild();
     });
+}
 
+void FiguresPanel::addScopeButtons(QWidget* row, QLayout* buttons)
+{
     m_scopeGroup = new QButtonGroup(this);
-    m_textScope = new QToolButton(buttonRow);
+    m_textScope = new QToolButton(row);
     m_textScope->setObjectName(QStringLiteral("figuresTextScope"));
-    m_bookScope = new QToolButton(buttonRow);
+    m_bookScope = new QToolButton(row);
     m_bookScope->setObjectName(QStringLiteral("figuresBookScope"));
     //: The scope of the panel Images and Tables: the figures of every text of the book. In
     //: Polish: Książka
@@ -421,9 +440,10 @@ FiguresPanel::FiguresPanel(QWidget* parent)
             emit scopeChanged(scope);
         }
     });
-    layout->addWidget(buttonRow);
-    updateScopeText();
+}
 
+QListView* FiguresPanel::newList()
+{
     m_list = new QListView(this);
     m_list->setObjectName(QStringLiteral("figuresList"));
     //: The list of the panel Images and Tables. In Polish: Obrazy i tabele
@@ -455,16 +475,21 @@ FiguresPanel::FiguresPanel(QWidget* parent)
             emit openRequested(*entry);
         }
     });
-    layout->addWidget(m_list, 1);
+    return m_list;
+}
 
+QLabel* FiguresPanel::newEmptyNote()
+{
     m_empty = new QLabel(this);
     m_empty->setObjectName(QStringLiteral("figuresEmpty"));
     m_empty->setWordWrap(true);
     m_empty->setAlignment(Qt::AlignCenter);
     m_empty->setForegroundRole(QPalette::PlaceholderText);
-    layout->addWidget(m_empty);
+    return m_empty;
+}
 
-    applySettings();
+void FiguresPanel::followSettings()
+{
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::themeChanged, this,
             &FiguresPanel::applySettings);
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::editorColorsChanged, this,
@@ -477,7 +502,6 @@ FiguresPanel::FiguresPanel(QWidget* parent)
                                           Qt::QueuedConnection);
             }
         });
-    rebuild();
 }
 
 FiguresPanel::~FiguresPanel()

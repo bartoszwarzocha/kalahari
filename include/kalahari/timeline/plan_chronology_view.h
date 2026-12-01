@@ -103,6 +103,15 @@ private:
     void moveToRow(int step);
 
     void layOut();
+    /// Place the columns from the left (layOut()); the width of the content up to the last one
+    void placeColumns();
+    /// Place the bands and their cards from @p top down (layOut()); the bottom of the last band
+    double placeLanes(double top);
+    /// Place the cards of band @p lane at @p top (layOut()); the most cards of one of its cells
+    int placeCardsOfLane(int lane, double top);
+    /// Place the cards without a time from @p top down, in rows as wide as the window or the
+    /// columns, under their title of @p titleHeight (layOut()); the bottom of their last row
+    double placeUntimed(double top, double titleHeight);
     void updateScrollBars();
     [[nodiscard]] QPointF offset() const;
     void paintCard(QPainter& painter, int item, const QRectF& rect) const;
