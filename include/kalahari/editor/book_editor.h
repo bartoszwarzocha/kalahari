@@ -3440,6 +3440,23 @@ private:
     ///        undo step (setImageCaption(), setTableCaption())
     bool setCaptionOf(int position, bool table, const ImageCaption& caption);
 
+    /// @brief Change the caption of the image (@p table false) or the table at @p position to
+    ///        @p wanted as one undo step; @p block is its caption's block now (invalid: none)
+    void replaceCaption(int position, bool table, const QTextBlock& block,
+                        const ImageCaption& wanted, const ImageCaption& current);
+
+    /// @brief The caption's block of a shown caption (replaceCaption()): @p block when it is on
+    ///        the side @p above asks for, else moved there with its text and formatting, or a
+    ///        new one when there is none; @p target follows the image or the table
+    QTextBlock shownCaptionBlock(QTextCursor& cursor, const QTextCursor& target,
+                                 const QTextBlock& block, bool table, bool above);
+
+    /// @brief A new caption's block on its side (@p above) of the image or the table that
+    ///        @p target follows, the cursor in it; invalid when the table is not there
+    QTextBlock insertCaptionBlockAt(QTextCursor& cursor, const QTextCursor& target, bool table,
+                                    const QTextBlockFormat& format,
+                                    const QTextCharFormat& charFormat, bool above);
+
     /// @brief A new caption's block right before a table (@p above) or right after it, the
     ///        cursor in it: an empty paragraph the table needs there (at the start of the text,
     ///        between two tables) becomes the caption

@@ -125,6 +125,10 @@ public:
 
 private:
     void layOutColumns(const ChronologyOptions& options);
+    /// Add the columns of the days from @p from to @p to between two times: an empty column of
+    /// each day when the times are days (@p betweenDays) and the gap is short enough, else one
+    /// gap that says how long it is
+    void addGapColumns(qint64 from, qint64 to, bool betweenDays, const ChronologyOptions& options);
     void layOutLanes(const ChronologyOptions& options);
     void markFlashbacks();
 

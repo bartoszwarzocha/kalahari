@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <ranges>
 #include <vector>
 
 namespace kalahari::editor {
@@ -134,6 +135,68 @@ QString fieldNote(const TextField& field, const FieldContext& context, bool page
         }
     }
     return {};
+}
+
+/// Whether @p fragment is an own field of @p key
+bool isCustomFieldOf(const QTextFragment& fragment, const QString& key)
+{
+    if (!fragment.isValid()) {
+        return false;
+    }
+    const std::optional<TextField> field = textFieldOf(fragment.charFormat());
+    return field && field->type == FieldType::Custom && field->key == key;
+}
+
+/// Add the positions of the objects of @p fragment (the characters of its fields) to
+/// @p positions
+void addObjectPositions(const QTextFragment& fragment, std::vector<int>& positions)
+{
+    const QString characters = fragment.text();
+    for (qsizetype i = 0; i < characters.size(); ++i) {
+        if (characters.at(i) == QChar::ObjectReplacementCharacter) {
+            positions.push_back(fragment.position() + static_cast<int>(i));
+        }
+    }
+}
+
+/// The positions of the own fields of @p key in @p document, in the order of the text
+std::vector<int> customFieldPositions(const QTextDocument& document, const QString& key)
+{
+    std::vector<int> positions;
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+            if (isCustomFieldOf(it.fragment(), key)) {
+                addObjectPositions(it.fragment(), positions);
+            }
+        }
+    }
+    return positions;
+}
+
+/// Change the own field at @p position of @p document: into its text made with @p context
+/// when @p asText, else to the name @p name; how much the text before @p cursorAt grew
+int changeCustomFieldAt(QTextDocument* document, int position, const QString& name,
+                        const FieldContext& context, bool asText, int cursorAt)
+{
+    QTextCursor cursor(document);
+    cursor.setPosition(position);
+    cursor.setPosition(position + 1, QTextCursor::KeepAnchor);
+    QTextCharFormat format = cursor.charFormat();
+    std::optional<TextField> field = textFieldOf(format);
+    if (!field) {
+        return 0;
+    }
+    if (!asText) {
+        field->name = name;
+        setTextField(format, *field);
+        cursor.setCharFormat(format);
+        return 0;
+    }
+    const QString text = textFieldText(*field, context, FieldCounts{});
+    format.clearProperty(QTextFormat::ObjectType);
+    clearField(format);
+    cursor.insertText(text, format);
+    return position < cursorAt ? static_cast<int>(text.size()) - 1 : 0;
 }
 
 }  // namespace
@@ -339,25 +402,7 @@ int BookEditor::changeCustomFields(const QString& key, const CustomFieldValue& v
         return 0;
     }
     QTextDocument* document = m_textBuffer.get();
-
-    // The places of the fields, from the end: the positions before them stay as they were
-    std::vector<int> positions;
-    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
-        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            const std::optional<TextField> field =
-                fragment.isValid() ? textFieldOf(fragment.charFormat()) : std::nullopt;
-            if (!field || field->type != FieldType::Custom || field->key != key) {
-                continue;
-            }
-            const QString characters = fragment.text();
-            for (qsizetype i = 0; i < characters.size(); ++i) {
-                if (characters.at(i) == QChar::ObjectReplacementCharacter) {
-                    positions.push_back(fragment.position() + static_cast<int>(i));
-                }
-            }
-        }
-    }
+    const std::vector<int> positions = customFieldPositions(*document, key);
 
     // One undo step, the cursor where it was
     const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
@@ -369,28 +414,9 @@ int BookEditor::changeCustomFields(const QString& key, const CustomFieldValue& v
     context.customFields.insert(key, value);
     const int cursorAt = calculateAbsolutePosition(m_cursorPosition);
     int shift = 0;
-    for (auto it = positions.rbegin(); it != positions.rend(); ++it) {
-        QTextCursor cursor(document);
-        cursor.setPosition(*it);
-        cursor.setPosition(*it + 1, QTextCursor::KeepAnchor);
-        QTextCharFormat format = cursor.charFormat();
-        std::optional<TextField> field = textFieldOf(format);
-        if (!field) {
-            continue;
-        }
-        if (asText) {
-            const QString text = textFieldText(*field, context, FieldCounts{});
-            format.clearProperty(QTextFormat::ObjectType);
-            clearField(format);
-            cursor.insertText(text, format);
-            if (*it < cursorAt) {
-                shift += static_cast<int>(text.size()) - 1;
-            }
-        } else {
-            field->name = value.name;
-            setTextField(format, *field);
-            cursor.setCharFormat(format);
-        }
+    // From the end: the positions before a changed field stay as they were
+    for (const int position : std::views::reverse(positions)) {
+        shift += changeCustomFieldAt(document, position, value.name, context, asText, cursorAt);
     }
     clearSelection();
     const CursorPosition after = absoluteToCursorPosition(

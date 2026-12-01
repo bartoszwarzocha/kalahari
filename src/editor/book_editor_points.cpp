@@ -34,6 +34,61 @@ constexpr float POINT_FILL_DARK_CHOSEN = 0.45F;
 /// Paper darker than this (QColor::lightness()) is dark
 constexpr int DARK_PAPER_LIGHTNESS = 128;
 
+/// A fragment of a point of the template, with the place of its point in the template
+struct PointPiece {
+    PointFragment fragment;  ///< The fragment
+    qsizetype place = 0;     ///< Of its point in the template
+};
+
+/// Whether @p look shows anything of the points of a template: their fills, their bars or the
+/// point chosen in the list
+bool showsPoints(const TemplatePointLook& look)
+{
+    return !look.order.isEmpty() && !look.colors.isEmpty() &&
+           (look.shown || look.bars || !look.current.isEmpty());
+}
+
+/// The fragments of the points of @p order (the ids of the template's points) by their starts;
+/// fragments of one start in the order of the template
+std::vector<PointPiece> pointPieces(const QHash<QString, QList<PointFragment>>& fragments,
+                                    const QStringList& order)
+{
+    std::vector<PointPiece> pieces;
+    for (qsizetype place = 0; place < order.size(); ++place) {
+        for (const PointFragment& fragment : fragments.value(order.at(place))) {
+            pieces.push_back({.fragment = fragment, .place = place});
+        }
+    }
+    std::ranges::stable_sort(pieces, [](const PointPiece& a, const PointPiece& b) {
+        return a.fragment.start != b.fragment.start ? a.fragment.start < b.fragment.start
+                                                    : a.place < b.place;
+    });
+    return pieces;
+}
+
+/// The lane of the bar of a fragment from @p start to @p end: the first one free at its start,
+/// so that fragments side by side get bars side by side; @p laneEnds keeps where the fragment
+/// of each lane ends
+int laneOf(std::vector<int>& laneEnds, int start, int end)
+{
+    const auto lane = std::ranges::find_if(laneEnds, [start](int laneEnd) { return laneEnd <= start; });
+    if (lane == laneEnds.end()) {
+        laneEnds.push_back(end);
+        return static_cast<int>(laneEnds.size()) - 1;
+    }
+    *lane = end;
+    return static_cast<int>(lane - laneEnds.begin());
+}
+
+/// The opacity of the fill of a fragment of the point @p chosen in the list or of another one,
+/// on a @p dark paper or a light one
+float pointFillOpacity(bool chosen, bool dark)
+{
+    if (chosen) {
+        return dark ? POINT_FILL_DARK_CHOSEN : POINT_FILL_LIGHT_CHOSEN;
+    }
+    return dark ? POINT_FILL_DARK : POINT_FILL_LIGHT;
+}
 }  // namespace
 
 void BookEditor::setTemplatePointLook(const TemplatePointLook& look)
@@ -151,51 +206,24 @@ void BookEditor::syncTemplatePointMarks()
     }
     std::vector<EditorRenderPipeline::PointMark> marks;
     const TemplatePointLook& look = m_pointLook;
-    if (m_textBuffer && !look.order.isEmpty() && !look.colors.isEmpty() &&
-        (look.shown || look.bars || !look.current.isEmpty())) {
-        // The fragments of the points of the template, by their starts
-        struct Piece {
-            PointFragment fragment;
-            qsizetype place = 0;  ///< Of its point in the template
-        };
-        std::vector<Piece> pieces;
-        const auto fragments = editor::templatePointFragments(*m_textBuffer);
-        for (qsizetype place = 0; place < look.order.size(); ++place) {
-            for (const PointFragment& fragment : fragments.value(look.order.at(place))) {
-                pieces.push_back({.fragment=fragment, .place=place});
-            }
-        }
-        std::ranges::stable_sort(pieces, [](const Piece& a, const Piece& b) {
-            return a.fragment.start != b.fragment.start ? a.fragment.start < b.fragment.start
-                                                        : a.place < b.place;
-        });
-
+    if (m_textBuffer && showsPoints(look)) {
         const bool dark = m_annotationCards.colors().paper.lightness() < DARK_PAPER_LIGHTNESS;
         std::vector<int> laneEnds;  // where the fragment of each lane of the bars ends
-        for (const Piece& piece : pieces) {
-            // The first lane free at its start: fragments side by side get bars side by side
-            auto lane = std::ranges::find_if(laneEnds,
-                                     [&piece](int end) { return end <= piece.fragment.start; });
-            if (lane == laneEnds.end()) {
-                lane = laneEnds.insert(laneEnds.end(), piece.fragment.end);
-            } else {
-                *lane = piece.fragment.end;
-            }
-            const QString& id = look.order.at(piece.place);
+        for (const PointPiece& piece :
+             pointPieces(editor::templatePointFragments(*m_textBuffer), look.order)) {
             const QColor color = look.colors.at(piece.place % look.colors.size());
             EditorRenderPipeline::PointMark mark;
             mark.start = calculateCursorPosition(piece.fragment.start);
             mark.end = calculateCursorPosition(piece.fragment.end);
-            const bool chosen = id == look.current;
+            const bool chosen = look.order.at(piece.place) == look.current;
             if (look.shown || chosen) {
                 mark.fill = color;
-                mark.fill.setAlphaF(chosen ? (dark ? POINT_FILL_DARK_CHOSEN : POINT_FILL_LIGHT_CHOSEN)
-                                           : (dark ? POINT_FILL_DARK : POINT_FILL_LIGHT));
+                mark.fill.setAlphaF(pointFillOpacity(chosen, dark));
             }
             if (look.bars) {
                 mark.bar = color;
             }
-            mark.lane = static_cast<int>(lane - laneEnds.begin());
+            mark.lane = laneOf(laneEnds, piece.fragment.start, piece.fragment.end);
             marks.push_back(mark);
         }
     }

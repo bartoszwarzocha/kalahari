@@ -473,6 +473,40 @@ nlohmann::json toSettingsJson(const QJsonArray& array) {
     return nlohmann::json::parse(text.constBegin(), text.constEnd(), nullptr, false);
 }
 
+/// Add to @p linked the ids of each <points> in @p open (its ids separated by spaces)
+void addIdsOf(const QStringList& open, QSet<QString>& linked) {
+    for (const QString& ids : open) {
+        for (const QString& id : ids.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+            linked.insert(id);
+        }
+    }
+}
+
+/// Read the next token of @p reader: the ids of each <points> it is in go to @p open, and to
+/// @p linked at a text inside them. The tag and its attribute as editor::TEXT_POINTS_TAG and
+/// TEXT_POINTS_IDS name them
+void readPointsToken(QXmlStreamReader& reader, QStringList& open, QSet<QString>& linked) {
+    switch (reader.readNext()) {
+    case QXmlStreamReader::StartElement:
+        if (reader.name() == QLatin1String("points")) {
+            open << reader.attributes().value(QLatin1String("ids")).toString();
+        }
+        break;
+    case QXmlStreamReader::EndElement:
+        if (reader.name() == QLatin1String("points") && !open.isEmpty()) {
+            open.removeLast();
+        }
+        break;
+    case QXmlStreamReader::Characters:
+        if (!open.isEmpty() && !reader.text().trimmed().isEmpty()) {
+            addIdsOf(open, linked);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
 }  // namespace
 
 // =============================================================================================
@@ -793,34 +827,11 @@ bool PublishingTexts::warnsOfPoints() {
 }
 
 QSet<QString> PublishingTexts::linkedPointsOf(const QString& kml) {
-    // The tag and its attribute as editor::TEXT_POINTS_TAG and TEXT_POINTS_IDS name them
     QSet<QString> linked;
     QStringList open;  // the ids of each <points> the reader is in
     QXmlStreamReader reader(QStringLiteral("<root>") + kml + QStringLiteral("</root>"));
     while (!reader.atEnd()) {
-        switch (reader.readNext()) {
-        case QXmlStreamReader::StartElement:
-            if (reader.name() == QLatin1String("points")) {
-                open << reader.attributes().value(QLatin1String("ids")).toString();
-            }
-            break;
-        case QXmlStreamReader::EndElement:
-            if (reader.name() == QLatin1String("points") && !open.isEmpty()) {
-                open.removeLast();
-            }
-            break;
-        case QXmlStreamReader::Characters:
-            if (!open.isEmpty() && !reader.text().trimmed().isEmpty()) {
-                for (const QString& ids : std::as_const(open)) {
-                    for (const QString& id : ids.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
-                        linked.insert(id);
-                    }
-                }
-            }
-            break;
-        default:
-            break;
-        }
+        readPointsToken(reader, open, linked);
     }
     return linked;
 }

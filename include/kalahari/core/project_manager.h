@@ -1913,6 +1913,17 @@ private:
     /// @p kml when given; the file keeps its other data
     bool writeChapterFile(const ProjectElement& element, const std::optional<QString>& kml);
 
+    /// @brief The list of elements that @p place names (a part of the current book or a group)
+    /// when @p element can go into it at the place's index; none, with the reason in the log,
+    /// when the project has an id of @p element already, the group is not there or the index
+    /// is out of the list (insertElement())
+    QList<ProjectElement>* insertionListOf(const ProjectElement& element,
+                                           const ElementPlace& place);
+
+    /// @brief Write the chapter file of @p element put back with @p kml (insertElement());
+    /// false, with the reason in the log, when its file is there already or cannot be written
+    bool writeReturnedFile(const ProjectElement& element, const std::optional<QString>& kml);
+
     /// @brief Keep @p kml, the text of element @p elementId just saved, as a version
     /// (VersionOrigin::Save) when the settings say so (saveChapterContent())
     void keepVersionOnSave(const QString& elementId, const QString& kml);

@@ -104,6 +104,41 @@ QSet<QString> bookCaptionIds(const QTextDocument& document, const CaptionContext
     return ids;
 }
 
+/// The caption as it is written: its label normalized, its text on one line, not numbered
+/// without a label (a number counts a label)
+ImageCaption writtenCaption(const ImageCaption& caption)
+{
+    ImageCaption written = caption;
+    written.label = normalizedLabel(written.label);
+    written.text = captionTextOf(written.text);
+    if (written.numbered && written.label.isEmpty()) {
+        written.numbered = false;
+    }
+    return written;
+}
+
+/// Whether @p wanted asks for nothing @p current does not show already: both hidden, or both
+/// shown alike
+bool sameCaption(const ImageCaption& wanted, const ImageCaption& current)
+{
+    if (!wanted.shown || !current.shown) {
+        return !wanted.shown && !current.shown;
+    }
+    const bool sameLabel = !wanted.numbered || wanted.label == current.label;
+    return wanted.numbered == current.numbered && wanted.above == current.above &&
+           wanted.text == current.text && sameLabel;
+}
+
+/// The caption's block of the image (@p table false) or the table at @p position
+QTextBlock captionBlockAt(const QTextDocument& document, int position, bool table)
+{
+    if (!table) {
+        return captionBlockOf(document.findBlock(position));
+    }
+    const QTextTable* own = tableAt(document, position);
+    return own != nullptr ? captionBlockOfTable(*own) : QTextBlock();
+}
+
 }  // namespace
 
 // =============================================================================
@@ -344,39 +379,67 @@ bool BookEditor::setCaptionOf(int position, bool table, const ImageCaption& capt
     if (!current) {
         return false;
     }
-    ImageCaption wanted = caption;
-    wanted.label = normalizedLabel(wanted.label);
-    wanted.text = captionTextOf(wanted.text);
-    if (wanted.numbered && wanted.label.isEmpty()) {
-        wanted.numbered = false;  // a number counts a label
-    }
-    if (!wanted.shown && !current->shown) {
-        return true;
-    }
-    if (wanted.shown && current->shown && wanted.numbered == current->numbered &&
-        wanted.above == current->above && wanted.text == current->text &&
-        (!wanted.numbered || wanted.label == current->label)) {
+    const ImageCaption wanted = writtenCaption(caption);
+    if (sameCaption(wanted, *current)) {
         return true;
     }
     if (refusesChange()) {
         return false;
     }
-    QTextDocument* document = m_textBuffer.get();
-    // The caption's block now, and that of the image or the table as the text changes
-    const auto captionNow = [document, table](int at) {
-        if (table) {
-            const QTextTable* own = tableAt(*document, at);
-            return own != nullptr ? captionBlockOfTable(*own) : QTextBlock();
-        }
-        return captionBlockOf(document->findBlock(at));
-    };
-    QTextBlock block = captionNow(position);
-
+    const QTextBlock block = captionBlockAt(*m_textBuffer, position, table);
     // Its number goes: the cross-references to it would show "?"
     if (block.isValid() && (!wanted.shown || !wanted.numbered) && !confirmCaptionRemoval(block)) {
         return false;
     }
+    replaceCaption(position, table, block, wanted, *current);
+    return true;
+}
 
+QTextBlock BookEditor::insertCaptionBlockAt(QTextCursor& cursor, const QTextCursor& target,
+                                            bool table, const QTextBlockFormat& format,
+                                            const QTextCharFormat& charFormat, bool above)
+{
+    if (!table) {
+        return insertCaptionBlock(cursor, target.block(), format, charFormat, above);
+    }
+    const QTextTable* own = tableAt(*m_textBuffer, target.position());
+    return own != nullptr ? insertTableCaptionBlock(cursor, *own, format, charFormat, above)
+                          : QTextBlock();
+}
+
+QTextBlock BookEditor::shownCaptionBlock(QTextCursor& cursor, const QTextCursor& target,
+                                         const QTextBlock& block, bool table, bool above)
+{
+    if (block.isValid() && isCaptionAbove(block.blockFormat()) == above) {
+        return block;
+    }
+    if (block.isValid()) {
+        // On the other side: the paragraph moves, with its formatting
+        QTextCursor content(m_textBuffer.get());
+        content.setPosition(block.position());
+        content.setPosition(block.position() + block.length() - 1, QTextCursor::KeepAnchor);
+        const QTextDocumentFragment fragment = content.selection();
+        QTextBlockFormat format = block.blockFormat();
+        setCaptionAbove(format, above);
+        const QTextCharFormat blockCharFormat = block.charFormat();
+        removeBlock(cursor, block);
+        insertCaptionBlockAt(cursor, target, table, format, blockCharFormat, above);
+        cursor.insertFragment(fragment);
+        return cursor.block();
+    }
+    if (!table) {
+        return newCaptionBlock(cursor, target.block(), above);
+    }
+    QTextBlockFormat format = paragraphBlockFormat();
+    setParagraphStyle(format, QLatin1String(CAPTION_STYLE_ID));
+    setCaptionAbove(format, above);
+    return insertCaptionBlockAt(cursor, target, true, format, QTextCharFormat(), above);
+}
+
+void BookEditor::replaceCaption(int position, bool table, const QTextBlock& block,
+                                const ImageCaption& wanted, const ImageCaption& current)
+{
+    QTextDocument* document = m_textBuffer.get();
     // One undo step: undone, it brings back the cursor and the selection it was made with
     const StepCursor before{m_cursorPosition, m_selection};
     QTextCursor cursor(document);
@@ -384,49 +447,14 @@ bool BookEditor::setCaptionOf(int position, bool table, const ImageCaption& capt
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
     QTextCursor target(document);  // follows the image or the table as the text before it changes
     target.setPosition(position);
-    // A new caption's block on its side of the image or the table
-    const auto insertBlock = [this, &cursor, &target, document, table](
-                                 const QTextBlockFormat& format, const QTextCharFormat& charFormat,
-                                 bool above) {
-        if (table) {
-            const QTextTable* own = tableAt(*document, target.position());
-            return own != nullptr
-                       ? insertTableCaptionBlock(cursor, *own, format, charFormat, above)
-                       : QTextBlock();
-        }
-        return insertCaptionBlock(cursor, target.block(), format, charFormat, above);
-    };
 
     if (!wanted.shown) {
         removeBlock(cursor, block);
         cursor.setPosition(table ? target.position() : target.position() + 1);
     } else {
-        // On the other side: the paragraph moves, with its formatting
-        if (block.isValid() && isCaptionAbove(block.blockFormat()) != wanted.above) {
-            QTextCursor content(document);
-            content.setPosition(block.position());
-            content.setPosition(block.position() + block.length() - 1, QTextCursor::KeepAnchor);
-            const QTextDocumentFragment fragment = content.selection();
-            QTextBlockFormat format = block.blockFormat();
-            setCaptionAbove(format, wanted.above);
-            const QTextCharFormat blockCharFormat = block.charFormat();
-            removeBlock(cursor, block);
-            block = insertBlock(format, blockCharFormat, wanted.above);
-            cursor.insertFragment(fragment);
-            block = cursor.block();
-        }
-        if (!block.isValid()) {
-            if (table) {
-                QTextBlockFormat format = paragraphBlockFormat();
-                setParagraphStyle(format, QLatin1String(CAPTION_STYLE_ID));
-                setCaptionAbove(format, wanted.above);
-                block = insertBlock(format, QTextCharFormat(), wanted.above);
-            } else {
-                block = newCaptionBlock(cursor, target.block(), wanted.above);
-            }
-        }
-        writeCaption(cursor, block, wanted, *current);
-        cursor.setPosition(block.position() + block.length() - 1);
+        const QTextBlock shown = shownCaptionBlock(cursor, target, block, table, wanted.above);
+        writeCaption(cursor, shown, wanted, current);
+        cursor.setPosition(shown.position() + shown.length() - 1);
     }
 
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
@@ -441,7 +469,6 @@ bool BookEditor::setCaptionOf(int position, bool table, const ImageCaption& capt
         m_renderPipeline->markAllDirty();
     }
     finishEdit(cursor);
-    return true;
 }
 
 QTextBlock BookEditor::newCaptionBlock(QTextCursor& cursor, const QTextBlock& imageBlock, bool above)

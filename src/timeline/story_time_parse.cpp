@@ -23,6 +23,9 @@ constexpr int MONTHS = 12;
 /// The years of a century: "1931/32" is a winter of two years of one century
 constexpr int CENTURY = 100;
 
+/// Ten: the tens of the numbers of the days in words
+constexpr int DECADE = 10;
+
 /// The text without Polish diacritics, in lower case, with single spaces, its dashes as en
 /// dashes and its minus signs as hyphens, so that "Dzień −2" and "dzien -2" read the same
 QString normalized(const QString& text) {
@@ -458,6 +461,35 @@ std::optional<StoryTime> runOf(const PartOfYear& part, int year) {
                                   part.count);
 }
 
+/// A season or a half of a year without its year: the first one that does not end before day
+/// one; none for "rok" alone, which says no year
+std::optional<StoryTime> partWithoutYear(const PartOfYear& part, qint64 dayOne) {
+    if (part.count == MONTHS) {
+        return std::nullopt;
+    }
+    const int year = CalendarDay::of(dayOne).year;
+    for (int candidate = year - 1; candidate <= year + 1; ++candidate) {
+        const std::optional<StoryTime> run = runOf(part, candidate);
+        if (run && run->last >= dayOne) {
+            return run;
+        }
+    }
+    return std::nullopt;
+}
+
+/// A winter over two years that @p match of "zima 1931/32" or "zima 1931/1932" found:
+/// December 1931 to February 1932; none for years that do not follow each other
+std::optional<StoryTime> winterOf(const PartOfYear& part, const QRegularExpressionMatch& match) {
+    const int from = match.captured(1).toInt();
+    const QString second = match.captured(2);
+    const int to = second.size() == 2 ? ((from / CENTURY) * CENTURY) + second.toInt()
+                                      : second.toInt();
+    if (to % CENTURY != (from + 1) % CENTURY) {
+        return std::nullopt;
+    }
+    return runOf(part, from + 1);
+}
+
 /// A season, a half of a year or a year: "wiosna 1931", "zima 1931/32", "w pierwszej połowie
 /// 1931", "rok 1931", "summer 1931", "the first half of 1931"; a season or a half without its
 /// year is the first one that does not end before day one
@@ -468,29 +500,12 @@ std::optional<StoryTime> partOfYear(const QString& text, qint64 dayOne) {
         return std::nullopt;
     }
     if (rest.isEmpty()) {
-        if (part->count == MONTHS) {
-            return std::nullopt;  // "rok" alone says no year
-        }
-        const int year = CalendarDay::of(dayOne).year;
-        for (int candidate = year - 1; candidate <= year + 1; ++candidate) {
-            const std::optional<StoryTime> run = runOf(*part, candidate);
-            if (run && run->last >= dayOne) {
-                return run;
-            }
-        }
-        return std::nullopt;
+        return partWithoutYear(*part, dayOne);
     }
-    // "zima 1931/32", "zima 1931/1932": December 1931 to February 1932
     static const QRegularExpression winter(QStringLiteral("^(\\d{3,4})/(\\d{2}|\\d{4})$"));
     if (const QRegularExpressionMatch match = winter.match(rest);
         match.hasMatch() && part->firstMonth == MONTHS && part->count != MONTHS) {
-        const int from = match.captured(1).toInt();
-        const int to = match.captured(2).size() == 2 ? (from / CENTURY * CENTURY) + match.captured(2).toInt()
-                                                     : match.captured(2).toInt();
-        if (to % CENTURY != (from + 1) % CENTURY) {
-            return std::nullopt;
-        }
-        return runOf(*part, from + 1);
+        return winterOf(*part, match);
     }
     const Era era = takeEra(rest);
     const std::optional<int> year = yearOf(rest, era);
@@ -500,51 +515,70 @@ std::optional<StoryTime> partOfYear(const QString& text, qint64 dayOne) {
     return runOf(*part, *year);
 }
 
+/// The Polish ordinals of the days as they are said alone: of the units (1-9), of 10-19 and of
+/// the tens (20-90)
+struct PolishOrdinals {
+    QStringList units;  ///< 1-9
+    QStringList teens;  ///< 10-19
+    QStringList tens;   ///< 20, 30, ... 90
+};
+
+const PolishOrdinals& polishOrdinals() {
+    static const PolishOrdinals ordinals{
+        .units = {"pierwszy", "drugi", "trzeci", "czwarty", "piaty", "szosty", "siodmy", "osmy",
+                  "dziewiaty"},
+        .teens = {"dziesiaty", "jedenasty", "dwunasty", "trzynasty", "czternasty", "pietnasty",
+                  "szesnasty", "siedemnasty", "osiemnasty", "dziewietnasty"},
+        .tens = {"dwudziesty", "trzydziesty", "czterdziesty", "piecdziesiaty", "szescdziesiaty",
+                 "siedemdziesiaty", "osiemdziesiaty", "dziewiecdziesiaty"}};
+    return ordinals;
+}
+
+/// A Polish ordinal as it is said alone: "drugiego", "pierwszego" (the case after "dnia") are
+/// "drugi", "pierwszy"
+QString polishOrdinalBase(QString word) {
+    if (!word.endsWith(QStringLiteral("ego"))) {
+        return word;
+    }
+    word.chop(3);
+    if (!word.endsWith(QLatin1Char('i'))) {
+        word += QLatin1Char('y');
+    }
+    return word;
+}
+
+/// The number of a Polish ordinal of one word as it is said alone, 1-90; 0 for another word
+int polishOrdinalWord(const QString& word) {
+    const PolishOrdinals& ordinals = polishOrdinals();
+    if (const qsizetype unit = ordinals.units.indexOf(word); unit >= 0) {
+        return static_cast<int>(unit) + 1;
+    }
+    if (const qsizetype teen = ordinals.teens.indexOf(word); teen >= 0) {
+        return static_cast<int>(teen) + DECADE;
+    }
+    if (const qsizetype ten = ordinals.tens.indexOf(word); ten >= 0) {
+        return (static_cast<int>(ten) + 2) * DECADE;
+    }
+    return 0;
+}
+
 /// The number of a Polish ordinal of a day, 1-99: "pierwszy", "drugiego", "dwudziesty
 /// pierwszy"; 0 for another text
 int polishOrdinal(const QString& text) {
-    static const QStringList units{"pierwszy", "drugi",  "trzeci", "czwarty",  "piaty",
-                                   "szosty",   "siodmy", "osmy",   "dziewiaty"};
-    static const QStringList teens{"dziesiaty",     "jedenasty",   "dwunasty",
-                                   "trzynasty",     "czternasty",  "pietnasty",
-                                   "szesnasty",     "siedemnasty", "osiemnasty",
-                                   "dziewietnasty"};
-    static const QStringList tens{"dwudziesty",       "trzydziesty",    "czterdziesty",
-                                  "piecdziesiaty",    "szescdziesiaty", "siedemdziesiaty",
-                                  "osiemdziesiaty",   "dziewiecdziesiaty"};
-    constexpr int TEN = 10;
-    // "drugiego", "pierwszego": the case after "dnia"
-    const auto base = [](QString word) {
-        if (word.endsWith(QStringLiteral("ego"))) {
-            word.chop(3);
-            if (!word.endsWith(QLatin1Char('i'))) {
-                word += QLatin1Char('y');
-            }
-        }
-        return word;
-    };
     const QStringList words = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
     if (words.size() == 1) {
-        const QString word = base(words.first());
-        if (const qsizetype unit = units.indexOf(word); unit >= 0) {
-            return static_cast<int>(unit) + 1;
-        }
-        if (const qsizetype teen = teens.indexOf(word); teen >= 0) {
-            return static_cast<int>(teen) + TEN;
-        }
-        if (const qsizetype ten = tens.indexOf(word); ten >= 0) {
-            return (static_cast<int>(ten) + 2) * TEN;
-        }
+        return polishOrdinalWord(polishOrdinalBase(words.first()));
+    }
+    if (words.size() != 2) {
         return 0;
     }
-    if (words.size() == 2) {
-        const qsizetype ten = tens.indexOf(base(words.first()));
-        const qsizetype unit = units.indexOf(base(words.last()));
-        if (ten >= 0 && unit >= 0) {
-            return ((static_cast<int>(ten) + 2) * TEN) + static_cast<int>(unit) + 1;
-        }
+    const PolishOrdinals& ordinals = polishOrdinals();
+    const qsizetype ten = ordinals.tens.indexOf(polishOrdinalBase(words.first()));
+    const qsizetype unit = ordinals.units.indexOf(polishOrdinalBase(words.last()));
+    if (ten < 0 || unit < 0) {
+        return 0;
     }
-    return 0;
+    return ((static_cast<int>(ten) + 2) * DECADE) + static_cast<int>(unit) + 1;
 }
 
 /// The number of an English number or ordinal, 1-99: "one", "twenty-one", "first",

@@ -39,18 +39,14 @@ bool hasAnyId(const BookProject& project, const ProjectElement& element) {
 
 }  // namespace
 
-bool ProjectManager::insertElement(const ProjectElement& element, const ElementPlace& place,
-                                   const std::optional<QString>& kml) {
+QList<ProjectElement>* ProjectManager::insertionListOf(const ProjectElement& element,
+                                                       const ElementPlace& place) {
     auto& logger = Logger::getInstance();
-    if (!m_project || refusesChange("insertElement")) {
-        return false;
-    }
     if (element.id.isEmpty() || hasAnyId(*m_project, element)) {
         logger.error("insertElement: The project has an element of the id of '{}' already",
                      element.title.toStdString());
-        return false;
+        return nullptr;
     }
-    const BookProject previous = *m_project;
     QList<ProjectElement>* list = nullptr;
     if (place.groupId.isEmpty()) {
         list = &m_project->elementsIn(place.place, currentBookIndex());
@@ -61,33 +57,53 @@ bool ProjectManager::insertElement(const ProjectElement& element, const ElementP
     if (list == nullptr || place.index < 0 || place.index > list->size()) {
         logger.error("insertElement: No place {} for '{}'", place.index,
                      element.title.toStdString());
+        return nullptr;
+    }
+    return list;
+}
+
+bool ProjectManager::writeReturnedFile(const ProjectElement& element,
+                                       const std::optional<QString>& kml) {
+    if (QFileInfo::exists(filePathOf(element))) {
+        Logger::getInstance().error("insertElement: {} is there already",
+                                    element.file.toStdString());
         return false;
     }
+    if (!writeChapterFile(element, kml)) {
+        m_elementStates.remove(element.id);
+        return false;
+    }
+    return true;
+}
+
+bool ProjectManager::insertElement(const ProjectElement& element, const ElementPlace& place,
+                                   const std::optional<QString>& kml) {
+    if (!m_project || refusesChange("insertElement")) {
+        return false;
+    }
+    QList<ProjectElement>* list = insertionListOf(element, place);
+    if (list == nullptr) {
+        return false;
+    }
+    const BookProject previous = *m_project;
     // A text that gets its file back writes it first: without it the .klh file is not changed
     const bool writesFile =
         kml.has_value() && !element.file.isEmpty() && formOf(element) == ElementForm::Text;
-    if (writesFile) {
-        if (QFileInfo::exists(filePathOf(element))) {
-            logger.error("insertElement: {} is there already", element.file.toStdString());
-            return false;
-        }
-        if (!writeChapterFile(element, kml)) {
-            m_elementStates.remove(element.id);
-            return false;
-        }
-    }
-    list->insert(place.index, element);
-    if (!saveManifest()) {
-        *m_project = previous;
-        if (writesFile) {
-            QFile::remove(filePathOf(element));
-            m_elementStates.remove(element.id);
-        }
+    if (writesFile && !writeReturnedFile(element, kml)) {
         return false;
     }
-    logger.info("insertElement: Put back '{}' (id: {})", element.title.toStdString(),
-                element.id.toStdString());
-    return true;
+    list->insert(place.index, element);
+    if (saveManifest()) {
+        Logger::getInstance().info("insertElement: Put back '{}' (id: {})",
+                                   element.title.toStdString(), element.id.toStdString());
+        return true;
+    }
+    *m_project = previous;
+    if (writesFile) {
+        QFile::remove(filePathOf(element));
+        m_elementStates.remove(element.id);
+    }
+    return false;
 }
 
 bool ProjectManager::isPlannedText(const ProjectElement& element) const {

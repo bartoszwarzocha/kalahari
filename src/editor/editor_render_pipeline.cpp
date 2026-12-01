@@ -1987,45 +1987,52 @@ void EditorRenderPipeline::renderFragmentHighlight(QPainter* painter) {
 }
 
 void EditorRenderPipeline::renderPointMarks(QPainter* painter) {
-    if (m_pointMarks.empty() || !m_textSource) { return;
-}
-
+    if (m_pointMarks.empty() || !m_textSource) {
+        return;
+    }
     const size_t count = m_textSource->paragraphCount();
     const auto firstVisible = static_cast<int>(m_context.computed.firstVisibleParagraph);
     const auto lastVisible = static_cast<int>(m_context.computed.lastVisibleParagraph);
-    const double scale = m_context.computed.viewScale;
     for (const PointMark& mark : m_pointMarks) {
         const int first = std::max(mark.start.paragraph, firstVisible);
         const int last = std::min(mark.end.paragraph, lastVisible);
         for (int paragraph = first; paragraph <= last && std::cmp_less(paragraph, count);
              ++paragraph) {
-            const auto index = static_cast<size_t>(paragraph);
-            const int length = static_cast<int>(m_textSource->paragraphText(index).length());
-            const int start = paragraph == mark.start.paragraph ? mark.start.offset : 0;
-            const int end =
-                paragraph == mark.end.paragraph ? std::min(mark.end.offset, length) : length;
-            if (start >= end) { continue;
+            renderPointMarkIn(painter, mark, paragraph);
+        }
+    }
 }
 
-            const double widgetY = paragraphWidgetY(index);
-            if (mark.fill.isValid()) {
-                fillTextRange(painter, index, start, end, widgetY, mark.fill, false);
-            }
-            if (!mark.bar.isValid()) { continue;
+void EditorRenderPipeline::renderPointMarkIn(QPainter* painter, const PointMark& mark,
+                                             int paragraph) {
+    const auto index = static_cast<size_t>(paragraph);
+    const int length = static_cast<int>(m_textSource->paragraphText(index).length());
+    const int start = paragraph == mark.start.paragraph ? mark.start.offset : 0;
+    const int end = paragraph == mark.end.paragraph ? std::min(mark.end.offset, length) : length;
+    if (start >= end) {
+        return;
+    }
+    const double widgetY = paragraphWidgetY(index);
+    if (mark.fill.isValid()) {
+        fillTextRange(painter, index, start, end, widgetY, mark.fill, false);
+    }
+    if (mark.bar.isValid()) {
+        renderPointBars(painter, mark, index, start, end, widgetY);
+    }
 }
-            // Beside each line of the fragment, on the margin of the line's page
-            const double paragraphY = m_textSource->paragraphY(index);
-            for (const LinePiece& piece : linePieces(index, start, end)) {
-                const double textLeft =
-                    documentToWidget(QPointF(0.0, paragraphY + piece.line.y())).x();
-                const double right =
-                    textLeft - ((POINT_BAR_GAP + mark.lane * POINT_BAR_STEP) * scale);
-                const double width = std::max(1.0, POINT_BAR_WIDTH * scale);
-                painter->fillRect(QRectF(right - width, widgetY + (piece.line.y() * scale), width,
-                                         piece.line.height() * scale),
-                                  mark.bar);
-            }
-        }
+
+void EditorRenderPipeline::renderPointBars(QPainter* painter, const PointMark& mark,
+                                           size_t paraIndex, int start, int end,
+                                           double widgetY) {
+    const double scale = m_context.computed.viewScale;
+    const double paragraphY = m_textSource->paragraphY(paraIndex);
+    const double width = std::max(1.0, POINT_BAR_WIDTH * scale);
+    for (const LinePiece& piece : linePieces(paraIndex, start, end)) {
+        const double textLeft = documentToWidget(QPointF(0.0, paragraphY + piece.line.y())).x();
+        const double right = textLeft - ((POINT_BAR_GAP + mark.lane * POINT_BAR_STEP) * scale);
+        painter->fillRect(QRectF(right - width, widgetY + (piece.line.y() * scale), width,
+                                 piece.line.height() * scale),
+                          mark.bar);
     }
 }
 
