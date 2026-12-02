@@ -25,6 +25,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QStackedWidget>
+#include <QString>
 #include <QTableView>
 #include <QVBoxLayout>
 
@@ -72,6 +73,21 @@ int charactersOf(int column) {
         break;
     }
     return OTHER_CHARACTERS;
+}
+
+/// @brief The width of @p column of @p outline: its characters, and in the column of the state
+/// the room of the widest button beside the state of a row in the plan
+int columnWidthOf(const QTableView& outline, int column) {
+    const int characters = outline.fontMetrics().averageCharWidth() * charactersOf(column);
+    if (column != PlotOutlineModel::STATUS_COLUMN) {
+        return characters;
+    }
+    int widestButton = 0;
+    for (const QString& text : PlotOutlineModel::buttonTexts()) {
+        widestButton =
+            std::max(widestButton, PlotOutlineDelegate::buttonSpace(text, outline.font()));
+    }
+    return characters + widestButton;
 }
 
 using Key = PlotBoardView::Key;
@@ -219,9 +235,7 @@ PlotBoardPanel::PlotBoardPanel(QWidget* parent) : QWidget(parent) {
     applySettings();
     for (int column = 0; column < PlotOutlineModel::COLUMN_COUNT; ++column) {
         if (column != PlotOutlineModel::DESCRIPTION_COLUMN) {
-            m_outline->setColumnWidth(column,
-                                      m_outline->fontMetrics().averageCharWidth() *
-                                          charactersOf(column));
+            m_outline->setColumnWidth(column, columnWidthOf(*m_outline, column));
         }
     }
     showView(PlotBoard::startView());

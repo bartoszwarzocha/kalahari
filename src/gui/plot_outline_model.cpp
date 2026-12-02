@@ -71,6 +71,20 @@ constexpr char16_t NOTHING = u'\u2013';
 /// @brief Around the text of the button of a row in the plan, and beside it
 constexpr int BUTTON_PADDING = 4;
 
+/// @brief The button beside the state of a text in the plan, without a file
+QString createFileText() {
+    //: The button beside the state of a text in the plan, without a file, in the outline. In
+    //: Polish: Utwórz plik
+    return PlotOutlineModel::tr("Create the File");
+}
+
+/// @brief The button beside the state of a scene in the plan, beside the scenes written
+QString writeSceneText() {
+    //: The button beside the state of a scene in the plan in the outline. In Polish: Napisz
+    //: scenę
+    return PlotOutlineModel::tr("Write the Scene");
+}
+
 /// @brief Whether @p card is a scene in the plan beside the scenes of its text: its row is in
 /// italics, without a number
 bool isPlanBesideText(const PlotCard& card) {
@@ -437,15 +451,13 @@ QString PlotOutlineModel::buttonOf(const Row& row) const {
     }
     // A scene in the plan is written in a text with a file, beside the scenes written
     if (card.isScene()) {
-        return !row.textPlanned && isPlanBesideText(card)
-                   //: The button beside the state of a scene in the plan in the outline. In
-                   //: Polish: Napisz scenę
-                   ? tr("Write the Scene")
-                   : QString();
+        return !row.textPlanned && isPlanBesideText(card) ? writeSceneText() : QString();
     }
-    //: The button beside the state of a text in the plan, without a file, in the outline. In
-    //: Polish: Utwórz plik
-    return tr("Create the File");
+    return createFileText();
+}
+
+QStringList PlotOutlineModel::buttonTexts() {
+    return {createFileText(), writeSceneText()};
 }
 
 Qt::ItemFlags PlotOutlineModel::flags(const QModelIndex& index) const {
@@ -496,6 +508,10 @@ QRect PlotOutlineDelegate::buttonRect(const QRect& rect, const QString& text, co
             width, height};
 }
 
+int PlotOutlineDelegate::buttonSpace(const QString& text, const QFont& font) {
+    return QFontMetrics(font).horizontalAdvance(text) + (4 * BUTTON_PADDING);
+}
+
 void PlotOutlineDelegate::paintCell(QPainter* painter, const QStyleOptionViewItem& option,
                                     const QModelIndex& index) const {
     const QString button = index.data(PlotOutlineModel::BUTTON_ROLE).toString();
@@ -540,7 +556,7 @@ QSize PlotOutlineDelegate::sizeHint(const QStyleOptionViewItem& option,
     const QString button = index.data(PlotOutlineModel::BUTTON_ROLE).toString();
     if (!button.isEmpty()) {
         const QFontMetrics metrics(option.font);
-        size.rwidth() += metrics.horizontalAdvance(button) + (4 * BUTTON_PADDING);
+        size.rwidth() += buttonSpace(button, option.font);
         size.setHeight(std::max(size.height(), metrics.height() + (2 * BUTTON_PADDING)));
     }
     return size;

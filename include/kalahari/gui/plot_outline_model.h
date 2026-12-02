@@ -81,6 +81,10 @@ public:
     /// @brief The title of @p column; empty: none
     [[nodiscard]] static QString columnTitle(int column);
 
+    /// @brief What the buttons beside the states of the rows in the plan say: "Create the
+    /// File" and "Write the Scene" (BUTTON_ROLE)
+    [[nodiscard]] static QStringList buttonTexts();
+
     /// @brief The row of the text, the scene (PlotBoard::sceneId()) or the part @p id; -1: none
     [[nodiscard]] int rowOf(const QString& id) const;
 
@@ -151,6 +155,9 @@ public:
     /// @brief Where the button of cell @p rect is, for button text @p text in font @p font
     [[nodiscard]] static QRect buttonRect(const QRect& rect, const QString& text,
                                           const QFont& font);
+    /// @brief The room the button with @p text in font @p font takes in its cell: its width
+    /// and the gaps around it
+    [[nodiscard]] static int buttonSpace(const QString& text, const QFont& font);
 
     /// @brief The cell with the button of a row in the plan beside its state, and in the first
     /// column shown the color of the card at its left edge

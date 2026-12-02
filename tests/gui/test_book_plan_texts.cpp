@@ -319,9 +319,9 @@ void click(const QAbstractItemView& view, const QPoint& pos) {
     QCoreApplication::sendEvent(viewport, &up);
 }
 
-/// What is painted in @p rect of the viewport of @p view
+/// What is painted in @p rect of the viewport of @p view, at the scale of the screen
 QImage paintedIn(const QAbstractItemView& view, const QRect& rect) {
-    return view.viewport()->grab().toImage().copy(rect);
+    return view.viewport()->grab(rect).toImage();
 }
 
 /// The number of colors in @p image
@@ -377,6 +377,8 @@ TEST_CASE("Book plan: the button of a row in the plan in the outline does what E
     };
     const QRect button = buttonRectOf(planned);
     REQUIRE(outline->viewport()->rect().contains(button));
+    // The column of the state has room for the state and the button: the button in its cell
+    CHECK(outline->visualRect(stateOf(planned)).contains(button));
     const QImage withButton = paintedIn(*outline, button);
     CHECK(colorsOf(withButton) > 1);
 
