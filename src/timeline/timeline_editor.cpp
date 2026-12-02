@@ -319,9 +319,11 @@ QAction* TimelineEditor::command(Command which) const {
 }
 
 TimelineView::Mode TimelineEditor::shownMode() const {
-    return m_stack->currentWidget() == m_list       ? TimelineView::Mode::List
-           : m_stack->currentWidget() == m_bookView ? TimelineView::Mode::Book
-                                                    : TimelineView::Mode::Axis;
+    const QWidget* shown = m_stack->currentWidget();
+    if (shown == m_list) {
+        return TimelineView::Mode::List;
+    }
+    return shown == m_bookView ? TimelineView::Mode::Book : TimelineView::Mode::Axis;
 }
 
 void TimelineEditor::updateCommands() {

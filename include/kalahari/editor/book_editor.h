@@ -1524,10 +1524,10 @@ public:
     bool convertFieldToText(int position);
 
     /// @brief The own fields of the id @p key (text_fields.h) become the text they show of
-    ///        @p field, in their format and formatting; with @p asText false they stay fields
-    ///        with the name of @p field (shown once the book has no such field). One undo step.
+    ///        @p value, in their format and formatting; with @p asText false they stay fields
+    ///        with the name of @p value (shown once the book has no such field). One undo step.
     /// @return How many it changed; 0 without such fields or in a read-only text
-    int changeCustomFields(const QString& key, const CustomFieldValue& field, bool asText);
+    int changeCustomFields(const QString& key, const CustomFieldValue& value, bool asText);
 
     /// @brief The field of any kind under a point of the widget (its character); std::nullopt:
     ///        none there

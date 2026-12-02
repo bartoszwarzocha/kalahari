@@ -70,6 +70,8 @@ public:
 
     PublishingCardPanel(const PublishingCardPanel&) = delete;
     PublishingCardPanel& operator=(const PublishingCardPanel&) = delete;
+    PublishingCardPanel(PublishingCardPanel&&) = delete;
+    PublishingCardPanel& operator=(PublishingCardPanel&&) = delete;
 
     /// @brief Show part @p part of the set with its version in the set (else its first one);
     ///        the first part for an unknown one

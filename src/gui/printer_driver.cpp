@@ -27,7 +27,7 @@
 #include <utility>
 
 #ifdef Q_OS_WIN
-#if !defined(NOMINMAX)
+#ifndef NOMINMAX
 #define NOMINMAX  // std::min and std::max, not the macros of windows.h
 #endif
 #include <windows.h>
@@ -42,7 +42,10 @@
 #endif
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
+#include <iterator>
+#include <span>
 #include <string>
 #include <vector>
 #endif
@@ -56,7 +59,7 @@ using Dialog = dialogs::PrintBookDialog;
 namespace {
 
 /// The room for the name of a paper source that DeviceCapabilities gives, in characters
-constexpr int BIN_NAME_LENGTH = 24;
+constexpr size_t BIN_NAME_LENGTH = 24;
 
 /// The sizes of the paper of a driver are in tenths of a millimetre
 constexpr double TENTHS_PER_MM = 10.0;
@@ -174,12 +177,13 @@ QList<Dialog::PaperSource> sourcesOf(const std::wstring& name) {
             count) {
         return sources;
     }
+    const std::span<const wchar_t> rooms(names);
     for (size_t i = 0; i < ids.size(); ++i) {
         // A name as long as its room has no end of its own
-        const wchar_t* start = names.data() + (i * BIN_NAME_LENGTH);
-        const wchar_t* end = std::find(start, start + BIN_NAME_LENGTH, L'\0');
+        const std::span<const wchar_t> room = rooms.subspan(i * BIN_NAME_LENGTH, BIN_NAME_LENGTH);
+        const auto length = std::ranges::distance(room.begin(), std::ranges::find(room, L'\0'));
         const QString shown =
-            QString::fromWCharArray(start, static_cast<qsizetype>(end - start)).trimmed();
+            QString::fromWCharArray(room.data(), static_cast<qsizetype>(length)).trimmed();
         if (!shown.isEmpty()) {
             sources.append(Dialog::PaperSource{.id=static_cast<int>(ids.at(i)), .name=shown});
         }
@@ -240,7 +244,7 @@ QPageSize paperOf(const DEVMODEW& mode) {
 }
 
 /// The way of both sides of the settings of a driver @p duplex, as the window has it
-Dialog::Duplex duplexOf(short duplex) {
+Dialog::Duplex duplexOf(std::int16_t duplex) {
     switch (duplex) {
         case DMDUP_VERTICAL:
             return Dialog::Duplex::LongEdge;
@@ -256,12 +260,12 @@ Dialog::Duplex duplexOf(short duplex) {
 /// chose them
 void putSourceAndQuality(DEVMODEW& mode, int source, const QSize& quality) {
     if (source >= 0) {
-        mode.dmDefaultSource = static_cast<short>(source);
+        mode.dmDefaultSource = static_cast<std::int16_t>(source);
         mark(mode, DM_DEFAULTSOURCE);
     }
     if (quality.isValid()) {
-        mode.dmPrintQuality = static_cast<short>(quality.width());
-        mode.dmYResolution = static_cast<short>(quality.height());
+        mode.dmPrintQuality = static_cast<std::int16_t>(quality.width());
+        mode.dmYResolution = static_cast<std::int16_t>(quality.height());
         mark(mode, DM_PRINTQUALITY);
         mark(mode, DM_YRESOLUTION);
     }
@@ -272,17 +276,17 @@ void putSourceAndQuality(DEVMODEW& mode, int source, const QSize& quality) {
 /// the window of the driver does not count)
 void putChoices(DEVMODEW& mode, const Dialog::Choice& choice) {
     if (const int paper = choice.paper.isValid() ? choice.paper.windowsId() : 0; paper > 0) {
-        mode.dmPaperSize = static_cast<short>(paper);
+        mode.dmPaperSize = static_cast<std::int16_t>(paper);
         mark(mode, DM_PAPERSIZE);
     }
-    mode.dmCopies = static_cast<short>(choice.copies);
+    mode.dmCopies = static_cast<std::int16_t>(choice.copies);
     mark(mode, DM_COPIES);
-    mode.dmCollate = static_cast<short>(choice.collate ? DMCOLLATE_TRUE : DMCOLLATE_FALSE);
+    mode.dmCollate = static_cast<std::int16_t>(choice.collate ? DMCOLLATE_TRUE : DMCOLLATE_FALSE);
     mark(mode, DM_COLLATE);
-    mode.dmColor = static_cast<short>(choice.color ? DMCOLOR_COLOR : DMCOLOR_MONOCHROME);
+    mode.dmColor = static_cast<std::int16_t>(choice.color ? DMCOLOR_COLOR : DMCOLOR_MONOCHROME);
     mark(mode, DM_COLOR);
     // Both sides by hand: the printer prints on one side
-    short duplex = DMDUP_SIMPLEX;
+    std::int16_t duplex = DMDUP_SIMPLEX;
     if (choice.duplex == Dialog::Duplex::LongEdge) {
         duplex = DMDUP_VERTICAL;
     } else if (choice.duplex == Dialog::Duplex::ShortEdge) {
@@ -320,6 +324,12 @@ Dialog::DriverChoice driverChoiceOf(QByteArray settings, const DEVMODEW& shown) 
     return chosen;
 }
 
+/// The window of the system over which the window of the driver opens: the window of
+/// @p parent, none without it
+HWND windowOf(const QWidget* parent) {
+    return parent != nullptr ? reinterpret_cast<HWND>(parent->window()->winId()) : nullptr;
+}
+
 }  // namespace
 
 bool hasDriverWindow() {
@@ -352,9 +362,7 @@ std::optional<Dialog::DriverChoice> showDriverWindow(const Dialog::Choice& choic
     }
     putChoices(*devModeOf(settings), choice);
     const DEVMODEW shown = *devModeOf(settings);
-    const HWND window =
-        parent != nullptr ? reinterpret_cast<HWND>(parent->window()->winId()) : nullptr;
-    QByteArray chosen = driver.showWindow(window, settings);
+    QByteArray chosen = driver.showWindow(windowOf(parent), settings);
     if (!holdsDevMode(chosen)) {
         return std::nullopt;
     }

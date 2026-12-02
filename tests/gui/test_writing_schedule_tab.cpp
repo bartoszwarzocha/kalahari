@@ -57,7 +57,9 @@
 #include <functional>
 #include <utility>
 
-using namespace kalahari;
+namespace core = kalahari::core;
+namespace gui = kalahari::gui;
+namespace test = kalahari::test;
 using gui::ScheduleFacts;
 using gui::ScheduleRow;
 using gui::ScheduleView;
@@ -67,8 +69,10 @@ using Bar = gui::ScheduleView::Bar;
 
 namespace {
 
-/// Monday, 23 November 2026, ten in the morning
-const QDateTime NOW(QDate(2026, 11, 23), QTime(10, 0));
+/// The time of the tests: Monday, 23 November 2026, ten in the morning
+QDateTime testNow() {
+    return {QDate(2026, 11, 23), QTime(10, 0)};
+}
 
 QDate day(int month, int dayOfMonth, int year = 2026)
 {
@@ -135,7 +139,7 @@ core::WritingPlan caravanPlan()
 ScheduleFacts caravanFacts()
 {
     ScheduleFacts facts;
-    facts.today = NOW.date();
+    facts.today = testNow().date();
     facts.bookTargetWords = 32000;
     facts.bookDeadline = day(1, 31, 2027);
     facts.forecast = day(1, 26, 2027);
@@ -214,7 +218,7 @@ struct Chart {
     }
 };
 
-/// A model at NOW with an empty journal, and a book of 6,160 words when it is opened
+/// A model at testNow() with an empty journal, and a book of 6,160 words when it is opened
 struct Schedule {
     QTemporaryDir dir;
     WritingStatsModel model;
@@ -223,7 +227,7 @@ struct Schedule {
     Schedule()
     {
         REQUIRE(dir.isValid());
-        model.setClock([]() { return NOW; });
+        model.setClock(testNow);
         REQUIRE(model.openJournal(dir.filePath(QStringLiteral("journal.db"))));
         model.setBookWordsSource([]() { return 6160; });
     }
@@ -558,7 +562,7 @@ TEST_CASE("Writing schedule: the tab keeps the plan in the book, Undo takes it b
     ScheduleView& view = *tab.view();
     REQUIRE(view.rows() == caravan());
     CHECK(view.plan() == caravanPlan());
-    CHECK(view.facts().today == NOW.date());
+    CHECK(view.facts().today == testNow().date());
     CHECK_FALSE(tab.canEditHere(gui::EditCommand::Undo));
 
     // A change of the chart goes to the book
@@ -669,10 +673,10 @@ TEST_CASE("Writing schedule: Days, Today and the window of the plan of a text on
         child<QToolButton>(tab, "scheduleDays")->click();
         CHECK(view.scale() == ScheduleView::Scale::Days);
         view.showDate(view.lastDay());
-        REQUIRE(view.xOf(NOW.date()) < view.leftWidth());
+        REQUIRE(view.xOf(testNow().date()) < view.leftWidth());
         child<QPushButton>(tab, "scheduleToday")->click();
-        CHECK(view.xOf(NOW.date()) >= view.leftWidth());
-        CHECK(view.xOf(NOW.date()) < view.viewport()->width());
+        CHECK(view.xOf(testNow().date()) >= view.leftWidth());
+        CHECK(view.xOf(testNow().date()) < view.viewport()->width());
 
         // The window of the plan of a text: its length changed, then its plan removed
         const auto answering = [&tab](const std::function<void(gui::dialogs::TextPlanDialog&)>& answer,
@@ -729,7 +733,7 @@ TEST_CASE("Writing schedule: the plan of a text in its window", "[gui][statistic
     core::TextPlan none;
     none.elementId = QStringLiteral("ch-3");
     {
-        const gui::dialogs::TextPlanDialog dialog(QStringLiteral("Night"), none, 0, rules, NOW.date());
+        const gui::dialogs::TextPlanDialog dialog(QStringLiteral("Night"), none, 0, rules, testNow().date());
         CHECK(dialog.windowTitle() == QStringLiteral("Plan of the Text"));
         CHECK(child<QCheckBox>(dialog, "planWriting")->isChecked());
         CHECK_FALSE(child<QCheckBox>(dialog, "planRevision")->isChecked());
@@ -737,15 +741,15 @@ TEST_CASE("Writing schedule: the plan of a text in its window", "[gui][statistic
         CHECK(dialog.findChild<QPushButton*>(QStringLiteral("planRemove")) == nullptr);
         const core::TextPlan plan = dialog.plan();
         CHECK(plan.elementId == QStringLiteral("ch-3"));
-        CHECK(plan.start == NOW.date());
-        CHECK(plan.end == NOW.date().addDays(13));
+        CHECK(plan.start == testNow().date());
+        CHECK(plan.end == testNow().date().addDays(13));
         CHECK_FALSE(plan.hasRevision());
     }
 
     // A text with a plan: its days, revisions, length; the note says what a day needs
     const core::TextPlan well =
         planOf("ch-2", day(11, 16), day(11, 27), day(12, 3), day(12, 4), 3000);
-    const gui::dialogs::TextPlanDialog dialog(QStringLiteral("Well"), well, 1240, rules, NOW.date());
+    const gui::dialogs::TextPlanDialog dialog(QStringLiteral("Well"), well, 1240, rules, testNow().date());
     CHECK(dialog.plan() == well);
     const QString note = child<QLabel>(dialog, "planNote")->text();
     CHECK(note.contains(QStringLiteral("Writing: 10 writing days.")));
@@ -839,7 +843,7 @@ TEST_CASE("Writing schedule: Plan the Texts lays texts one after another by thei
     using gui::dialogs::SpreadPlanDialog;
     using Texts = SpreadPlanDialog::Texts;
     const core::WritingRules rules;  // Monday to Friday
-    const QDate monday = NOW.date();
+    const QDate monday = testNow().date();
     const QDate friday = day(12, 4);  // Ten writing days
 
     // The texts in Draft without a plan of writing, in the order of the book
@@ -975,7 +979,7 @@ TEST_CASE("Writing schedule: the daily goal from the schedule, in the goals and 
     Schedule schedule;
     // 200 words of the well written this morning: it had 1,040 when the day started
     core::WritingActivity morning;
-    morning.date = NOW.date();
+    morning.date = testNow().date();
     morning.slot = core::activitySlotOf(QTime(9, 0));
     morning.bookId = QStringLiteral("book");
     morning.elementId = QStringLiteral("ch-2");
@@ -993,8 +997,8 @@ TEST_CASE("Writing schedule: the daily goal from the schedule, in the goals and 
     });
     schedule.openBook();
     const core::WritingRules rules = schedule.model.rules();
-    REQUIRE(rules.isWritingDay(NOW.date()));
-    const int own = rules.dailyGoalOn(NOW.date());
+    REQUIRE(rules.isWritingDay(testNow().date()));
+    const int own = rules.dailyGoalOn(testNow().date());
 
     // Asked for, but nothing planned: the writer's own goal
     core::BookGoals goals;
@@ -1130,14 +1134,14 @@ TEST_CASE("Writing schedule: pictures of the tab", "[.][shot]")
     themes.switchTheme(theme);
     gui::dialogs::TextPlanDialog dialog(
         QStringLiteral("Well"), planOf("ch-2", day(11, 16), day(11, 27), day(12, 3), day(12, 4), 3000),
-        1240, schedule.model.rules(), NOW.date());
+        1240, schedule.model.rules(), testNow().date());
     dialog.show();
     QApplication::processEvents();
     dialog.grab().save(folder + QStringLiteral("/harmonogram-plan-tekstu.png"));
     core::BookGoals spreadGoals = goals;
     spreadGoals.deadline = day(12, 18);
     gui::dialogs::SpreadPlanDialog spread(caravan(), caravanPlan(), spreadGoals,
-                                          schedule.model.rules(), NOW.date());
+                                          schedule.model.rules(), testNow().date());
     spread.show();
     QApplication::processEvents();
     spread.grab().save(folder + QStringLiteral("/harmonogram-rozplanuj.png"));

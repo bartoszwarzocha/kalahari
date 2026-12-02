@@ -156,7 +156,7 @@ struct PlanBook {
     }
 
     /// Ctrl+Shift+Insert on the board, and the card editor it opens closed
-    QString addPlanned() {
+    [[nodiscard]] QString addPlanned() const {
         const QStringList before = ids();
         press(board, Qt::Key_Insert, Qt::ControlModifier | Qt::ShiftModifier);
         if (gui::PlotCardEditor* editor = board->cardEditor()) {

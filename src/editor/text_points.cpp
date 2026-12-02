@@ -30,9 +30,12 @@ struct PointPiece {
 
 /// @brief The format of the character at @p position (not a paragraph break)
 QTextCharFormat formatOfCharacter(const QTextDocument& document, int position) {
-    QTextCursor cursor(const_cast<QTextDocument*>(&document));
-    cursor.setPosition(position + 1);
-    return cursor.charFormat();  // of the character before the cursor
+    const QTextBlock block = document.findBlock(position);
+    auto it = block.begin();
+    while (!it.atEnd() && !it.fragment().contains(position)) {
+        ++it;
+    }
+    return it.atEnd() ? block.charFormat() : it.fragment().charFormat();
 }
 
 /// @brief Give the pieces their formats, as one undo step

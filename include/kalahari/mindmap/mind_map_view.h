@@ -39,6 +39,7 @@ namespace kalahari::mindmap {
 
 class MindMapContent;
 class MindMapDocument;
+struct RelationMapOptions;
 
 /// @brief The map of a mind map on its tab, as the node editors of 3D programs draw them
 ///
@@ -217,8 +218,10 @@ private:
     void placeNewNodes();
     /// The places of the nodes of a new map (its main topic has none yet); empty: none
     [[nodiscard]] QHash<QString, QPointF> startingPlaces() const;
-    /// The places of a new map of relations: its cards in generations or in a grid
-    [[nodiscard]] QHash<QString, QPointF> relationMapPlaces() const;
+    /// The places of a new map of relations of @p options: its cards in generations or in a
+    /// grid
+    [[nodiscard]] QHash<QString, QPointF> relationMapPlaces(
+        const RelationMapOptions& options) const;
     /// The places of a new map, or of one of format 1, as the layout of the map puts them
     [[nodiscard]] QHash<QString, QPointF> laidOutPlaces() const;
     /// Where the nodes with a place are, and those of @p places

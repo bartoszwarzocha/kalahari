@@ -93,6 +93,11 @@ QSet<QString> workshopIds(const core::ProjectManager& book) {
     return ids;
 }
 
+/// @brief The endpaper of @p parts at @p side: CoverPlan::BACK_ENDPAPER, else the front one
+core::Endpaper& endpaperOf(core::CoverParts& parts, const QString& side) {
+    return side == QLatin1String(CoverPlan::BACK_ENDPAPER) ? parts.back : parts.front;
+}
+
 }  // namespace
 
 MaterialListCoordinator::MaterialListCoordinator(core::ProjectManager& book,
@@ -490,8 +495,7 @@ void MaterialListCoordinator::addEndpaperPicture(MaterialListPanel* panel, const
         return;
     }
     core::CoverParts parts = m_book.coverParts();
-    core::Endpaper& endpaper =
-        side == QLatin1String(CoverPlan::BACK_ENDPAPER) ? parts.back : parts.front;
+    core::Endpaper& endpaper = endpaperOf(parts, side);
     endpaper.picture = added;
     if (endpaper.fill != QLatin1String(core::Endpaper::PICTURE) &&
         endpaper.fill != QLatin1String(core::Endpaper::TILE)) {

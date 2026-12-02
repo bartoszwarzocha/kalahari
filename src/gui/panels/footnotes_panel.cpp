@@ -13,6 +13,7 @@
 #include "kalahari/editor/kml_format_registry.h"
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
 #include <QAbstractButton>
@@ -57,13 +58,11 @@ constexpr double SELECTED_TINT = 0.12;  ///< The highlight in the background of 
 constexpr int MAX_SCOPE_CHARS = 16;     ///< The name of the text in front on its button, at most
 
 /// @brief The data of a row of the list
-enum Role : int {
-    HEADING_ROLE = Qt::UserRole + 1,  ///< bool: the title of a text, not a note
-    NUMBER_ROLE,                      ///< QString
-    KIND_ROLE,                        ///< int: editor::NoteKind
-    BEFORE_ROLE,                      ///< QString
-    TEXT_ROLE,                        ///< QString
-};
+constexpr int HEADING_ROLE = Qt::UserRole + 1;  ///< bool: the title of a text, not a note
+constexpr int NUMBER_ROLE = Qt::UserRole + 2;   ///< QString
+constexpr int KIND_ROLE = Qt::UserRole + 3;     ///< int: editor::NoteKind
+constexpr int BEFORE_ROLE = Qt::UserRole + 4;   ///< QString
+constexpr int TEXT_ROLE = Qt::UserRole + 5;     ///< QString
 
 /// @brief @p a mixed with @p b, @p share of @p b
 QColor mixed(const QColor& a, const QColor& b, double share) {
@@ -708,7 +707,7 @@ bool FootnotesPanel::eventFilter(QObject* watched, QEvent* event)
 bool FootnotesPanel::listKeyPressed(const QKeyEvent* event)
 {
     const FootnoteEntry* entry = selectedEntry();
-    const bool plain = (event->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier;
+    const bool plain = utils::modifiersWithoutKeypad(*event) == Qt::NoModifier;
     switch (event->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter:

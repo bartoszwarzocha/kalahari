@@ -416,8 +416,11 @@ struct KeptListSets {
             static_cast<void>(std::fputs("KeptListSets: the list sets of the test stay\n", stderr));
         }
     }
+
     KeptListSets(const KeptListSets&) = delete;
     KeptListSets& operator=(const KeptListSets&) = delete;
+    KeptListSets(KeptListSets&&) = delete;
+    KeptListSets& operator=(KeptListSets&&) = delete;
 };
 
 /// Name the set in the window that asks for it, once it is open

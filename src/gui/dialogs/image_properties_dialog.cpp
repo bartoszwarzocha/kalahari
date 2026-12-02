@@ -1340,7 +1340,7 @@ QWidget* ImagePropertiesDialog::createSpacePage()
     auto* column = new QVBoxLayout();
     column->setSpacing(COLUMN_SPACING);
     auto* fields = new QFormLayout();
-    const QString names[] = {
+    const std::array names{
         //: The room between the image (or its caption above it) and the text above it. In
         //: Polish: Odstęp &górny:
         tr("&Above:"),
@@ -1361,7 +1361,7 @@ QWidget* ImagePropertiesDialog::createSpacePage()
                 return;
             }
             const double value = m_spaces[side]->storedValue();
-            double* spaces[] = {&m_image.spaceAbove, &m_image.spaceBelow, &m_image.spaceBeside};
+            const std::array spaces{&m_image.spaceAbove, &m_image.spaceBelow, &m_image.spaceBeside};
             *spaces[side] = value;
             refresh();
         });
@@ -1911,7 +1911,7 @@ void ImagePropertiesDialog::refreshWrapPage()
 
 void ImagePropertiesDialog::refreshSpacePage()
 {
-    const double values[] = {m_image.spaceAbove, m_image.spaceBelow, m_image.spaceBeside};
+    const std::array values{m_image.spaceAbove, m_image.spaceBelow, m_image.spaceBeside};
     for (size_t side = 0; side < m_spaces.size(); ++side) {
         m_spaces[side]->setStoredValue(values[side]);
     }

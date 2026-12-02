@@ -99,6 +99,7 @@ set(KALAHARI_CORE_SOURCES
     core/source_catalogs.cpp    # The catalogs on the web of an ISBN and a DOI, their answers
     core/link_roles.cpp         # The roles of links, and the paragraph a link names
     core/book_project.cpp       # Book project as its .klh file saves it
+    core/element_tree.cpp       # The elements of a list together with the elements inside them
     core/clipping.cpp           # Clippings: their titles and the places they were cut from
     core/old_book_conversion.cpp # Books of the first .klh format, converted to this version
     core/unicode_paths.cpp      # Paths with any characters, as UTF-8 text, and their ZIP archives
@@ -528,6 +529,8 @@ set(KALAHARI_SOURCES
     gui/utils/document_commands.cpp  # The commands that work on the document in front
     gui/utils/distraction_free_layout.cpp  # The main window's layout for Distraction-Free writing
     gui/utils/tab_focus.cpp  # The keys go to the page in front of the tabs
+    gui/utils/key_modifiers.cpp  # The modifiers of a key, the keypad aside
+    gui/utils/text_flags.cpp  # The flags of a text drawn in a rectangle
     gui/utils/chapter_cursor.cpp  # A chapter opens where its cursor was
     gui/utils/qt_standard_texts.cpp  # Qt's own texts (standard buttons) for the translations
     gui/utils/core_texts.cpp  # The core library's texts for the translations

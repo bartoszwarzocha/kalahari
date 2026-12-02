@@ -20,11 +20,23 @@
 #include <optional>
 #include <string>
 
-using namespace kalahari::timeline;
+using kalahari::timeline::CalendarDay;
+using kalahari::timeline::ChronologyColumn;
+using kalahari::timeline::ChronologyItem;
+using kalahari::timeline::ChronologyLayout;
+using kalahari::timeline::ChronologyOptions;
+using kalahari::timeline::PlanChronologyView;
+using kalahari::timeline::PlanPeriod;
+using kalahari::timeline::StoryTime;
+using kalahari::timeline::StoryTimeStyle;
+using kalahari::timeline::TimelineView;
 
 namespace {
 
-const qint64 DAY_ONE = CalendarDay{.year=1931, .month=4, .day=14}.julianDay().value_or(0);
+/// The first day of the stories of the tests: 14 April 1931
+qint64 storyDayOne() {
+    return CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+}
 
 /// A card of the book @p id with time @p time and point of view @p pov
 ChronologyItem cardOf(const QString& id, const QString& time, const QString& pov = QString(),
@@ -34,7 +46,7 @@ ChronologyItem cardOf(const QString& id, const QString& time, const QString& pov
     item.title = id;
     item.pov = pov;
     item.timeText = time;
-    item.time = ChronologyLayout::timeOf(time, DAY_ONE, periods);
+    item.time = ChronologyLayout::timeOf(time, storyDayOne(), periods);
     return item;
 }
 
@@ -44,7 +56,7 @@ ChronologyOptions optionsOf(TimelineView::Scale scale = TimelineView::Scale::Day
     options.scale = scale;
     options.lanes = TimelineView::Lanes::Characters;
     options.compress = compress;
-    options.dayOne = DAY_ONE;
+    options.dayOne = storyDayOne();
     return options;
 }
 
@@ -70,7 +82,7 @@ QStringList flashbacksOf(const ChronologyLayout& layout) {
 
 /// @p text a step later (@p steps > 0) or earlier; "-" for no time
 std::string shifted(const QString& text, int steps, const QList<PlanPeriod>& periods = {}) {
-    return PlanChronologyView::shiftedTime(text, steps, DAY_ONE, periods, StoryTimeStyle{})
+    return PlanChronologyView::shiftedTime(text, steps, storyDayOne(), periods, StoryTimeStyle{})
         .value_or(QStringLiteral("-"))
         .toStdString();
 }
@@ -182,26 +194,26 @@ TEST_CASE("Book plan chronology: a card told after a card that happens later is 
 
 TEST_CASE("Book plan chronology: the periods of the writer are times the cards may say",
           "[timeline][chronology]") {
-    const std::optional<StoryTime> winter = StoryTime::parse(QStringLiteral("zima 1931"), DAY_ONE);
+    const std::optional<StoryTime> winter = StoryTime::parse(QStringLiteral("zima 1931"), storyDayOne());
     const std::optional<StoryTime> back =
-        StoryTime::parse(QStringLiteral("16 April 1931"), DAY_ONE);
+        StoryTime::parse(QStringLiteral("16 April 1931"), storyDayOne());
     REQUIRE(winter);
     REQUIRE(back);
     const QList<PlanPeriod> periods{{.name=QStringLiteral("Wyprawa"), .time=*winter},
                                     {.name=QStringLiteral("Powrót"), .time=*back}};
 
     SECTION("a card says the name of a period, any letters, with a part of its day") {
-        CHECK(ChronologyLayout::timeOf(QStringLiteral("Wyprawa"), DAY_ONE, periods) == winter);
-        CHECK(ChronologyLayout::timeOf(QStringLiteral(" wyprawa "), DAY_ONE, periods) == winter);
+        CHECK(ChronologyLayout::timeOf(QStringLiteral("Wyprawa"), storyDayOne(), periods) == winter);
+        CHECK(ChronologyLayout::timeOf(QStringLiteral(" wyprawa "), storyDayOne(), periods) == winter);
         const std::optional<StoryTime> evening =
-            ChronologyLayout::timeOf(QStringLiteral("Powrót, wieczorem"), DAY_ONE, periods);
+            ChronologyLayout::timeOf(QStringLiteral("Powrót, wieczorem"), storyDayOne(), periods);
         REQUIRE(evening);
         CHECK(evening->first == back->first);
         CHECK(evening->part == StoryTime::Part::Evening);
         // Another text is read as a time
-        CHECK(ChronologyLayout::timeOf(QStringLiteral("Day 3"), DAY_ONE, periods) ==
-              StoryTime::parse(QStringLiteral("Day 3"), DAY_ONE));
-        CHECK_FALSE(ChronologyLayout::timeOf(QStringLiteral("Powrót"), DAY_ONE, {}));
+        CHECK(ChronologyLayout::timeOf(QStringLiteral("Day 3"), storyDayOne(), periods) ==
+              StoryTime::parse(QStringLiteral("Day 3"), storyDayOne()));
+        CHECK_FALSE(ChronologyLayout::timeOf(QStringLiteral("Powrót"), storyDayOne(), {}));
     }
     SECTION("the file of the plan keeps them, without those it cannot read") {
         QJsonArray json = PlanPeriod::toJson(periods);

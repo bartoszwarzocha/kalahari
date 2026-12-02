@@ -343,7 +343,7 @@ private:
     /// Card @p card of material @p id: its clicks, its menu and its keys go to the plan
     void keepCard(CoverPlanCard* card, const QString& id);
     /// The place for the note about the author on the back flap of the jacket without one
-    QLabel* newBioPlace(QWidget* column);
+    static QLabel* newBioPlace(QWidget* column);
     void updateEndpapers();
     void showEndpaperSettings(const QString& side);
     /// The fills in the list of an endpaper, its own chosen

@@ -918,12 +918,16 @@ MainWindow::MainWindow(QWidget* parent)
     new FiguresPanelCoordinator(
         *m_book, *m_commands, m_dockCoordinator->figuresPanel(),
         m_dockCoordinator->figuresDock(), m_dockCoordinator->centralTabs(),
-        [this](const QString& elementId) {
-            if (const core::ProjectElement* element = book().findElement(elementId)) {
-                m_navigatorCoordinator->onElementSelected(elementId, element->title);
-            }
-        },
-        [this](const QString& elementId) { return m_captionCoordinator->contextFor(elementId); },
+        {.open =
+             [this](const QString& elementId) {
+                 if (const core::ProjectElement* element = book().findElement(elementId)) {
+                     m_navigatorCoordinator->onElementSelected(elementId, element->title);
+                 }
+             },
+         .contextOf =
+             [this](const QString& elementId) {
+                 return m_captionCoordinator->contextFor(elementId);
+             }},
         this);
     // A text opened, or the book's order of texts changed: other numbers
     connect(m_navigatorCoordinator, &NavigatorCoordinator::elementOpened, m_footnoteCoordinator,

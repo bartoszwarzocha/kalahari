@@ -13,6 +13,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLatin1String>
 
 #include <algorithm>
 #include <limits>
@@ -23,7 +24,7 @@ namespace kalahari::core {
 
 namespace {
 
-const QString DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
+constexpr QLatin1String DAY_FORMAT("yyyy-MM-dd");
 
 QDate earlier(const QDate& a, const QDate& b)
 {

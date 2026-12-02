@@ -14,6 +14,7 @@
 #include "kalahari/editor/text_figures.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
 #include <QAbstractButton>
@@ -66,15 +67,13 @@ constexpr int MAX_DRAWN_CELLS = 4;      ///< The rows and columns of the drawing
 constexpr qsizetype MAX_KEPT_PICTURES = 300;  ///< The pictures kept for the cards, at most
 
 /// @brief The data of a row of the list
-enum Role : int {
-    HEADING_ROLE = Qt::UserRole + 1,  ///< bool: the title of a text, not a figure
-    KIND_ROLE,                        ///< int: editor::FigureKind
-    TITLE_ROLE,                       ///< QString: "Figure 3", or the kind
-    TEXT_ROLE,                        ///< QString: the text of its caption, or what it is
-    CAPTIONED_ROLE,                   ///< bool: TEXT_ROLE is the text of its caption
-    ROWS_ROLE,                        ///< int: of a table
-    COLUMNS_ROLE,                     ///< int: of a table
-};
+constexpr int HEADING_ROLE = Qt::UserRole + 1;    ///< bool: the title of a text, not a figure
+constexpr int KIND_ROLE = Qt::UserRole + 2;       ///< int: editor::FigureKind
+constexpr int TITLE_ROLE = Qt::UserRole + 3;      ///< QString: "Figure 3", or the kind
+constexpr int TEXT_ROLE = Qt::UserRole + 4;       ///< QString: its caption's text, or what it is
+constexpr int CAPTIONED_ROLE = Qt::UserRole + 5;  ///< bool: TEXT_ROLE is its caption's text
+constexpr int ROWS_ROLE = Qt::UserRole + 6;       ///< int: of a table
+constexpr int COLUMNS_ROLE = Qt::UserRole + 7;    ///< int: of a table
 
 /// @brief @p a mixed with @p b, @p share of @p b
 QColor mixed(const QColor& a, const QColor& b, double share) {
@@ -161,11 +160,12 @@ public:
         : QStyledItemDelegate(parent)
         , m_pictureOf(std::move(pictureOf)) {}
 
-    CardLook look;
+    /// @brief Paint the cards as @p look says
+    void setLook(const CardLook& look) { m_look = look; }
 
     /// @brief The side of the picture of a card
     [[nodiscard]] int pictureSide(const QFontMetrics& metrics) const {
-        const int lines = std::clamp(1 + look.lines, MIN_PICTURE_LINES, MAX_PICTURE_LINES);
+        const int lines = std::clamp(1 + m_look.lines, MIN_PICTURE_LINES, MAX_PICTURE_LINES);
         return lines * metrics.lineSpacing();
     }
 
@@ -176,8 +176,8 @@ public:
         if (index.data(HEADING_ROLE).toBool()) {
             return {option.rect.width(), line + (2 * CARD_MARGIN) + CARD_PADDING};
         }
-        int inside = (1 + look.lines) * line;
-        if (look.pictures) {
+        int inside = (1 + m_look.lines) * line;
+        if (m_look.pictures) {
             inside = std::max(inside, pictureSide(metrics));
         }
         return {option.rect.width(), inside + (2 * CARD_PADDING) + (2 * CARD_MARGIN)};
@@ -205,7 +205,7 @@ public:
         shape.addRoundedRect(card, CARD_RADIUS, CARD_RADIUS);
         painter->fillPath(shape, selected ? mixed(base, highlight, SELECTED_TINT) : base);
         const auto kind = static_cast<editor::FigureKind>(index.data(KIND_ROLE).toInt());
-        const QColor color = look.kinds.at(kind == editor::FigureKind::Table ? 1 : 0);
+        const QColor color = m_look.kinds.at(kind == editor::FigureKind::Table ? 1 : 0);
         painter->save();
         painter->setClipPath(shape);
         painter->fillRect(QRectF(card.left(), card.top(), BAR_WIDTH, card.height()), color);
@@ -216,7 +216,7 @@ public:
 
         QRect inner = card.toRect().adjusted(BAR_WIDTH + CARD_PADDING, CARD_PADDING,
                                              -CARD_PADDING, -CARD_PADDING);
-        if (look.pictures) {
+        if (m_look.pictures) {
             const int side = pictureSide(metrics);
             const QRect box(inner.left(), inner.top(), side, side);
             if (kind == editor::FigureKind::Table) {
@@ -249,11 +249,12 @@ public:
         }
         painter->setFont(font);
         drawLines(painter, index.data(TEXT_ROLE).toString(), font,
-                  QRect(inner.left(), y, inner.width(), line * look.lines), look.lines);
+                  QRect(inner.left(), y, inner.width(), line * m_look.lines), m_look.lines);
         painter->restore();
     }
 
 private:
+    CardLook m_look;
     PictureOf m_pictureOf;
 
     /// @brief The title of a text, in the scope Book
@@ -840,10 +841,10 @@ void FiguresPanel::applySettings()
     auto& settings = core::SettingsManager::getInstance();
     m_showPictures = settings.get<bool>(PICTURES_SETTING, true);
     auto* delegate = static_cast<CardDelegate*>(m_list->itemDelegate());
-    delegate->look.pictures = m_showPictures;
-    delegate->look.lines =
-        std::clamp(settings.get<int>(LINES_SETTING, DEFAULT_LINES), MIN_LINES, MAX_LINES);
-    delegate->look.kinds = m_kindColors;
+    delegate->setLook({.pictures = m_showPictures,
+                       .lines = std::clamp(settings.get<int>(LINES_SETTING, DEFAULT_LINES),
+                                           MIN_LINES, MAX_LINES),
+                       .kinds = m_kindColors});
     // The rows take their new heights
     m_list->doItemsLayout();
     m_list->viewport()->update();
@@ -886,7 +887,7 @@ bool FiguresPanel::eventFilter(QObject* watched, QEvent* event)
 bool FiguresPanel::listKeyPressed(const QKeyEvent* event)
 {
     const FigureEntry* entry = selectedEntry();
-    const bool plain = (event->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier;
+    const bool plain = utils::modifiersWithoutKeypad(*event) == Qt::NoModifier;
     switch (event->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter:

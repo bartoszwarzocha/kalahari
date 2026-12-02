@@ -43,6 +43,7 @@
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPushButton>
@@ -56,6 +57,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace kalahari;
@@ -670,16 +672,19 @@ TEST_CASE("Book windows: File > Export has the program's formats together and PD
 
 namespace {
 
-/// The items of @p menu and of its submenus that are greyed out and say nothing: their
-/// command's tooltip and the status bar say no reason ("Menu › Item")
-void collectSilentGreys(const QMenu* menu, const QString& where,
+/// A menu and its place in the menus ("Menu › Item")
+using MenuPlace = std::pair<const QMenu*, QString>;
+
+/// The items of the menu at @p place that are greyed out and say nothing (their command's
+/// tooltip and the status bar say no reason) go to @p silent, its submenus to @p submenus
+void collectSilentGreys(const MenuPlace& place,
                         const QHash<const QAction*, const gui::Command*>& commands,
-                        QStringList& silent) {
-    for (const QAction* item : menu->actions()) {
+                        QStringList& silent, QList<MenuPlace>& submenus) {
+    for (const QAction* item : place.first->actions()) {
         if (item->isSeparator() || !item->isVisible()) {
             continue;
         }
-        const QString name = where + QStringLiteral(" › ") + item->text();
+        const QString name = place.second + QStringLiteral(" › ") + item->text();
         if (!item->isEnabled()) {
             if (commands.contains(item) && item->statusTip().isEmpty()) {
                 silent << name;
@@ -687,7 +692,7 @@ void collectSilentGreys(const QMenu* menu, const QString& where,
             continue;  // Its submenu does not open
         }
         if (item->menu() != nullptr) {
-            collectSilentGreys(item->menu(), name, commands, silent);
+            submenus.append({item->menu(), name});
         }
     }
 }
@@ -703,11 +708,16 @@ QStringList silentGreys(MainWindow& window) {
             commands.insert(action, window.commands().getCommand(command.id));
         }
     }
-    QStringList silent;
+    // The menus and their submenus still to look at, the next one last
+    QList<MenuPlace> waiting;
     for (const QAction* top : window.menuBar()->actions()) {
         if (top->menu() != nullptr) {
-            collectSilentGreys(top->menu(), top->text(), commands, silent);
+            waiting.append({top->menu(), top->text()});
         }
+    }
+    QStringList silent;
+    while (!waiting.isEmpty()) {
+        collectSilentGreys(waiting.takeLast(), commands, silent, waiting);
     }
     return silent;
 }

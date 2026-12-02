@@ -18,6 +18,7 @@
 #include <QEvent>
 #include <QEventLoop>
 #include <QKeyEvent>
+#include <QList>
 #include <QMenu>
 #include <QPointer>
 #include <QResizeEvent>
@@ -30,6 +31,7 @@
 #include <QVariantMap>
 
 #include <functional>
+#include <ranges>
 #include <utility>
 
 namespace kalahari::test {
@@ -117,9 +119,7 @@ protected:
 
 private:
     void read(QMenu* menu) {
-        QAction* chosen = nullptr;
-        readItems(menu, chosen);
-        if (chosen != nullptr) {
+        if (QAction* chosen = readItems(menu)) {
             chosen->trigger();
         }
         // Closed once it is open, the menu ends its event loop
@@ -127,9 +127,20 @@ private:
     }
 
     /// The texts of a menu's items, each submenu's after its own (the words of a misspelled
-    /// one are in the submenu Suggestions), and the item to choose
-    void readItems(const QMenu* menu, QAction*& chosen) {
-        for (QAction* action : menu->actions()) {
+    /// one are in the submenu Suggestions); the item to choose, nullptr: none
+    QAction* readItems(const QMenu* menu) {
+        QAction* chosen = nullptr;
+        // Depth first: the items still to read, the next one last
+        QList<QAction*> waiting;
+        const auto wait = [&waiting](const QMenu* items) {
+            const QList<QAction*> actions = items->actions();
+            for (QAction* action : std::views::reverse(actions)) {
+                waiting.append(action);
+            }
+        };
+        wait(menu);
+        while (!waiting.isEmpty()) {
+            QAction* action = waiting.takeLast();
             if (action->isSeparator()) {
                 continue;
             }
@@ -138,9 +149,10 @@ private:
                 chosen = action;
             }
             if (const QMenu* submenu = action->menu()) {
-                readItems(submenu, chosen);
+                wait(submenu);
             }
         }
+        return chosen;
     }
 
     /// Read once the words of a misspelled one are in the menu (at most DICTIONARY_WAIT_MS)

@@ -28,6 +28,42 @@ QColor themeColor(const char* key, const QColor& fallback) {
     return core::ThemeManager::getInstance().editorColor(key, fallback);
 }
 
+/// The lines of the setting @p name ("curved", "straight", "elbow")
+LineStyle lineStyleOf(const std::string& name) {
+    if (name == "straight") {
+        return LineStyle::Straight;
+    }
+    if (name == "elbow") {
+        return LineStyle::Elbow;
+    }
+    return LineStyle::Curved;
+}
+
+/// The colors of the branches of the setting @p name ("none", "one", "each")
+BranchColors branchColorsOf(const std::string& name) {
+    if (name == "one") {
+        return BranchColors::One;
+    }
+    if (name == "each") {
+        return BranchColors::EachBranch;
+    }
+    return BranchColors::None;
+}
+
+/// The background of the setting @p name ("grid", "theme", "dots", "own")
+MapBackground backgroundOf(const std::string& name) {
+    if (name == "theme") {
+        return MapBackground::Theme;
+    }
+    if (name == "dots") {
+        return MapBackground::Dots;
+    }
+    if (name == "own") {
+        return MapBackground::Own;
+    }
+    return MapBackground::Grid;
+}
+
 }  // namespace
 
 std::map<std::string, nlohmann::json> MindMapSettings::defaults() {
@@ -66,19 +102,9 @@ MindMapLook MindMapLook::current() {
     core::SettingsManager const& settings = core::SettingsManager::getInstance();
     look.shape = setting(MindMapSettings::SHAPE, "rounded") == "rectangle" ? NodeShape::Rectangle
                                                                            : NodeShape::Rounded;
-    const std::string lines = setting(MindMapSettings::LINES, "curved");
-    look.lines = lines == "straight" ? LineStyle::Straight
-                 : lines == "elbow"  ? LineStyle::Elbow
-                                     : LineStyle::Curved;
-    const std::string colors = setting(MindMapSettings::COLORS, "none");
-    look.colors = colors == "one"    ? BranchColors::One
-                  : colors == "each" ? BranchColors::EachBranch
-                                     : BranchColors::None;
-    const std::string background = setting(MindMapSettings::BACKGROUND, "grid");
-    look.background = background == "theme"  ? MapBackground::Theme
-                      : background == "dots" ? MapBackground::Dots
-                      : background == "own"  ? MapBackground::Own
-                                             : MapBackground::Grid;
+    look.lines = lineStyleOf(setting(MindMapSettings::LINES, "curved"));
+    look.colors = branchColorsOf(setting(MindMapSettings::COLORS, "none"));
+    look.background = backgroundOf(setting(MindMapSettings::BACKGROUND, "grid"));
     look.editorFont = settings.get<bool>(MindMapSettings::EDITOR_FONT, false);
     look.portraits = settings.get<bool>(MindMapSettings::PORTRAITS, true);
     look.newFolded = settings.get<bool>(MindMapSettings::NEW_FOLDED, false);

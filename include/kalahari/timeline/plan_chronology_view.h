@@ -144,11 +144,16 @@ class PlanCardDialog : public gui::dialogs::KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief What the fields of the window suggest as the writer types
+    struct Suggestions {
+        QStringList povs;    ///< The points of view of the chronology
+        QStringList places;  ///< The places of the chronology
+    };
+
     /// @param outside An event outside the text, else a card of the book
     PlanCardDialog(const gui::PlanChronologyEdit& card, bool outside, qint64 dayOne,
-                   const QList<PlanPeriod>& periods, const QStringList& povs,
-                   const QStringList& places, const TimelineLook& look,
-                   QWidget* parent = nullptr);
+                   const QList<PlanPeriod>& periods, const Suggestions& suggestions,
+                   const TimelineLook& look, QWidget* parent = nullptr);
 
     /// @brief The card as the window leaves it
     [[nodiscard]] gui::PlanChronologyEdit result() const;
@@ -266,7 +271,7 @@ private:
     void refresh();
     void updateCommands();
     void showMenu(int item, const QPoint& globalPos);
-    void editCard(int item);
+    void editCard(int index);
     void addEvent();
     void shift(int steps);
     void removeCurrent();
@@ -276,7 +281,8 @@ private:
     void changeView(const std::function<void(TimelineView&)>& change);
     [[nodiscard]] const ChronologyItem* currentItem() const;
     [[nodiscard]] static QString eventIdOf(const ChronologyItem& item);
-    [[nodiscard]] QStringList suggestions(bool places) const;
+    /// @brief The points of view and the places of the cards and the events, each once
+    [[nodiscard]] PlanCardDialog::Suggestions suggestions() const;
 
     QList<gui::PlanChronologyCard> m_cards;
     Timeline m_plan;

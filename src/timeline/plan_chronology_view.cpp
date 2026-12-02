@@ -600,21 +600,23 @@ void PlanChronologyView::showMenu(int item, const QPoint& globalPos) {
     menu.exec(globalPos);
 }
 
-QStringList PlanChronologyView::suggestions(bool places) const {
-    QStringList names;
-    for (const gui::PlanChronologyCard& card : m_cards) {
-        const QString name = (places ? card.place : card.pov).simplified();
-        if (!name.isEmpty() && !names.contains(name, Qt::CaseInsensitive)) {
-            names.append(name);
+PlanCardDialog::Suggestions PlanChronologyView::suggestions() const {
+    PlanCardDialog::Suggestions suggestions;
+    const auto add = [](QStringList& names, const QString& name) {
+        const QString simplified = name.simplified();
+        if (!simplified.isEmpty() && !names.contains(simplified, Qt::CaseInsensitive)) {
+            names.append(simplified);
         }
+    };
+    for (const gui::PlanChronologyCard& card : m_cards) {
+        add(suggestions.povs, card.pov);
+        add(suggestions.places, card.place);
     }
     for (const TimelineEvent& event : m_plan.events()) {
-        const QString name = (places ? event.place : event.characters.value(0)).simplified();
-        if (!name.isEmpty() && !names.contains(name, Qt::CaseInsensitive)) {
-            names.append(name);
-        }
+        add(suggestions.povs, event.characters.value(0));
+        add(suggestions.places, event.place);
     }
-    return names;
+    return suggestions;
 }
 
 void PlanChronologyView::editCard(int index) {
@@ -624,8 +626,8 @@ void PlanChronologyView::editCard(int index) {
     const ChronologyItem item = m_layout->items().at(index);
     const gui::PlanChronologyEdit edit{.title=item.title, .description=item.description, .pov=item.pov, .place=item.place,
                                  .time=item.timeText};
-    PlanCardDialog dialog(edit, item.outside, m_plan.dayOne(), m_periods, suggestions(false),
-                          suggestions(true), m_look, this);
+    PlanCardDialog dialog(edit, item.outside, m_plan.dayOne(), m_periods, suggestions(), m_look,
+                          this);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
@@ -677,8 +679,7 @@ void PlanChronologyView::addEvent() {
             edit.pov = item->pov;
         }
     }
-    PlanCardDialog dialog(edit, true, m_plan.dayOne(), m_periods, suggestions(false),
-                          suggestions(true), m_look, this);
+    PlanCardDialog dialog(edit, true, m_plan.dayOne(), m_periods, suggestions(), m_look, this);
     //: In Polish: Dodaj
     dialog.setAcceptText(tr("Add"));
     if (dialog.exec() != QDialog::Accepted) {

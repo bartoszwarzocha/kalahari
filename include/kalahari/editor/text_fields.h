@@ -211,12 +211,12 @@ std::optional<TextField> textFieldOfKml(const QXmlStreamAttributes& attributes);
 int customFieldCountInKml(const QString& kml, const QString& key);
 
 /// @brief The KML of a text with each own field of the id @p key in it changed: replaced by
-///        the text it shows of @p field (in its format, in the language @p language), or with
-///        @p asText false kept with the name of @p field (shown once the book has no such
+///        the text it shows of @p value (in its format, in the language @p language), or with
+///        @p asText false kept with the name of @p value (shown once the book has no such
 ///        field)
 /// @param count How many it changed (may be null)
 QString customFieldsReplacedInKml(const QString& kml, const QString& key,
-                                  const CustomFieldValue& field, const QString& language,
+                                  const CustomFieldValue& value, const QString& language,
                                   bool asText, int* count = nullptr);
 
 }  // namespace kalahari::editor

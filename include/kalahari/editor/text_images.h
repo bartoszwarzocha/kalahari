@@ -165,7 +165,7 @@ inline constexpr double MAX_IMAGE_BORDER_PADDING = 72.0;
 inline constexpr double DEFAULT_IMAGE_SPACE_ABOVE = 6.0;
 inline constexpr double DEFAULT_IMAGE_SPACE_BELOW = 6.0;   ///< Below it, by default
 inline constexpr double DEFAULT_IMAGE_SPACE_BESIDE = 8.5;  ///< About 3 mm
-inline constexpr double MAX_IMAGE_SPACE = 72.0;
+inline constexpr double MAX_IMAGE_SPACE = 72.0;            ///< One inch, at most
 
 /// @brief How much Ctrl+] and Ctrl+[ make an image larger or smaller: a part of its width
 inline constexpr double IMAGE_KEY_RESIZE = 0.05;

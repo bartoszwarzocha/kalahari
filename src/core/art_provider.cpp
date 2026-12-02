@@ -17,6 +17,7 @@
 #include <QFileInfo>
 #include <QSize>
 
+#include <array>
 #include <string>
 
 namespace kalahari::core {
@@ -204,7 +205,7 @@ QIcon ArtProvider::getThemedIcon(const QString& cmdId,
 
 QIcon ArtProvider::getApplicationIcon() {
     // The sizes scripts/make_app_icons.py makes, each drawn for its size
-    static constexpr int APPLICATION_ICON_SIZES[] = {16, 24, 32, 48, 64, 128, 256, 512};
+    static constexpr std::array APPLICATION_ICON_SIZES{16, 24, 32, 48, 64, 128, 256, 512};
 
     QIcon icon;
     const QString resourcesDir = ResourcePaths::getInstance().getResourcesDir();

@@ -102,15 +102,15 @@ public:
     };
     /// @brief The number of the commands
     static constexpr std::size_t COMMANDS = static_cast<std::size_t>(Command::Redo) + 1;
-    /// @brief The action of command @p command on the bar
-    [[nodiscard]] QAction* command(Command command) const;
+    /// @brief The action of command @p which on the bar
+    [[nodiscard]] QAction* command(Command which) const;
 
 protected:
     void showEvent(QShowEvent* event) override;
 
 private:
     void buildBar(QWidget* bar);
-    void buildCommands(QWidget* bar);
+    void buildCommands(QWidget* row);
     void updateCommands();
     [[nodiscard]] TimelineView::Mode shownMode() const;
     void addEvent();

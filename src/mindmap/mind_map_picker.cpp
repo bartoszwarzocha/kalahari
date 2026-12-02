@@ -41,7 +41,7 @@ QIcon dotOf(const QColor& color, qreal ratio) {
         painter.setBrush(color);
         painter.drawEllipse(QRectF(0.0, 0.0, DOT, DOT).adjusted(1.0, 1.0, -1.0, -1.0));
     }
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 }  // namespace

@@ -474,10 +474,8 @@ BulletsNumberingDialog::BulletsNumberingDialog(const ListDefinition& definition,
 
     QPushButton* restore = addSideButton(tr("&Restore Defaults"));
     connect(restore, &QPushButton::clicked, this, [this]() {
-        const ListKind kind = isSetsShown() ? m_definition.kind()
-                              : isNumberingShown() ? ListKind::Numbered
-                                                   : ListKind::Bulleted;
-        m_definition = ListDefinition::ofKind(kind);
+        const ListKind pageKind = isNumberingShown() ? ListKind::Numbered : ListKind::Bulleted;
+        m_definition = ListDefinition::ofKind(isSetsShown() ? m_definition.kind() : pageKind);
         refresh();
     });
     //: Keeps the formats of the window as a set of the writer. In Polish: Zapi&sz jako zestaw...

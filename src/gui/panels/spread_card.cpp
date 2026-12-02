@@ -33,6 +33,7 @@
 #include "kalahari/gui/material_file.h"
 #include "kalahari/gui/material_list.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
@@ -477,7 +478,7 @@ bool SpreadPagesView::event(QEvent* event) {
     // The keys of the picture are its own, before the shortcuts of the window
     if (event->type() == QEvent::ShortcutOverride && movable()) {
         const auto* key = static_cast<QKeyEvent*>(event);
-        const Qt::KeyboardModifiers modifiers = key->modifiers() & ~Qt::KeypadModifier;
+        const Qt::KeyboardModifiers modifiers = utils::modifiersWithoutKeypad(*key);
         const bool arrow = key->key() == Qt::Key_Left || key->key() == Qt::Key_Right ||
                            key->key() == Qt::Key_Up || key->key() == Qt::Key_Down;
         const bool zoom = (key->key() == Qt::Key_BracketRight ||
@@ -497,7 +498,7 @@ void SpreadPagesView::keyPressEvent(QKeyEvent* event) {
         QWidget::keyPressEvent(event);
         return;
     }
-    const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+    const Qt::KeyboardModifiers modifiers = utils::modifiersWithoutKeypad(*event);
     if (modifiers == Qt::ControlModifier &&
         (event->key() == Qt::Key_BracketRight || event->key() == Qt::Key_BracketLeft)) {
         emit zoomStepped(event->key() == Qt::Key_BracketRight ? 1 : -1);

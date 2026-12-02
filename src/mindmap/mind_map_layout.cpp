@@ -138,12 +138,12 @@ private:
         for (const QString& child : children) {
             total += branchHeight(child);
         }
-        double y = centre.y() - total / 2;
+        double y = centre.y() - (total / 2);
         for (const QString& child : children) {
             const double height = branchHeight(child);
             const double x = centre.x() +
-                             (side * (own.width() / 2 + m_across + size(child).width() / 2));
-            this->side(child, QPointF(x, y + height / 2), side, depth + 1);
+                             (side * ((own.width() / 2) + m_across + (size(child).width() / 2)));
+            this->side(child, QPointF(x, y + (height / 2)), side, depth + 1);
             y += height + m_along;
         }
     }
@@ -159,9 +159,9 @@ private:
         double y = -total / 2;
         for (const QString& branch : branches) {
             const double height = branchHeight(branch);
-            const double x = side * (rootHalf + m_across + ROOT_ROOM * m_options.gaps +
-                                     size(branch).width() / 2);
-            this->side(branch, QPointF(x, y + height / 2), side, 1);
+            const double x = side * (rootHalf + m_across + (ROOT_ROOM * m_options.gaps) +
+                                     (size(branch).width() / 2));
+            this->side(branch, QPointF(x, y + (height / 2)), side, 1);
             y += height + m_mainAlong;
         }
     }
@@ -178,11 +178,11 @@ private:
         for (const QString& child : children) {
             total += branchWidth(child);
         }
-        double x = centreX - total / 2;
+        double x = centreX - (total / 2);
         const double nextTop = top + own.height() + m_downAcross;
         for (const QString& child : children) {
             const double width = branchWidth(child);
-            down(child, x + width / 2, nextTop, depth + 1);
+            down(child, x + (width / 2), nextTop, depth + 1);
             x += width + m_downAlong;
         }
     }
@@ -195,8 +195,8 @@ private:
         double left = std::numeric_limits<double>::max();
         double bottom = std::numeric_limits<double>::lowest();
         for (const MindMapPlace& place : std::as_const(m_places)) {
-            top = std::min(top, place.centre.y() - place.size.height() / 2);
-            right = std::max(right, place.centre.x() + place.size.width() / 2);
+            top = std::min(top, place.centre.y() - (place.size.height() / 2));
+            right = std::max(right, place.centre.x() + (place.size.width() / 2));
             left = std::min(left, place.centre.x() - (place.size.width() / 2));
             bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2));
         }
@@ -239,7 +239,7 @@ private:
 
     const MindMap& m_map;
     const MindMapSizes& m_sizes;
-    const MindMapLayoutOptions& m_options;
+    MindMapLayoutOptions m_options;
     double m_across;
     double m_along;
     double m_mainAlong;

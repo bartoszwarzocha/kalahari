@@ -8,6 +8,9 @@
 
 #include "kalahari/gui/widgets/collapsible_section.h"
 
+#include "kalahari/gui/utils/tab_focus.h"
+#include "kalahari/gui/utils/text_flags.h"
+
 #include <QFontMetrics>
 #include <QGridLayout>
 #include <QKeyEvent>
@@ -166,12 +169,13 @@ void SectionHeader::paintEvent(QPaintEvent* /*event*/)
     const int titleStart = titleIndent();
     const int width = std::min(titleWidth(), std::max(0, this->width() - titleStart - pad));
     const QRect titleRect(titleStart, 0, width, height());
-    const int mnemonic = style()->styleHint(QStyle::SH_UnderlineShortcut, &option, this) != 0
-                             ? Qt::TextShowMnemonic
-                             : Qt::TextHideMnemonic;
+    const Qt::TextFlag mnemonic =
+        style()->styleHint(QStyle::SH_UnderlineShortcut, &option, this) != 0
+            ? Qt::TextShowMnemonic
+            : Qt::TextHideMnemonic;
     style()->drawItemText(&painter, titleRect,
-                          static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter) | Qt::TextSingleLine |
-                              mnemonic,
+                          utils::textFlags(Qt::AlignLeft | Qt::AlignVCenter,
+                                           {Qt::TextSingleLine, mnemonic}),
                           palette(), isEnabled(), text(), QPalette::WindowText);
 
     // The summary of a closed section at the right, cut where it does not fit
@@ -181,7 +185,9 @@ void SectionHeader::paintEvent(QPaintEvent* /*event*/)
                                 this->width() - titleRect.right() - (gap * 2) - pad, height());
         if (summaryRect.width() > 0) {
             painter.setPen(palette().color(QPalette::PlaceholderText));
-            painter.drawText(summaryRect, Qt::AlignRight | Qt::AlignVCenter | Qt::TextSingleLine,
+            painter.drawText(summaryRect,
+                             utils::textFlags(Qt::AlignRight | Qt::AlignVCenter,
+                                              {Qt::TextSingleLine}),
                              fontMetrics().elidedText(m_summary, Qt::ElideRight,
                                                       summaryRect.width()));
         }
@@ -248,7 +254,7 @@ QWidget* CollapsibleSection::firstField() const
     for (QWidget* each = m_header->nextInFocusChain(); each != nullptr && each != m_header;
          each = each->nextInFocusChain()) {
         if (!m_body->isAncestorOf(each) || !each->isVisibleTo(m_body) || !each->isEnabled() ||
-            (each->focusPolicy() & Qt::TabFocus) == 0) {
+            !utils::takesTabFocus(*each)) {
             continue;
         }
         // Of radio buttons that go together, Tab reaches the one checked

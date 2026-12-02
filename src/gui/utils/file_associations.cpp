@@ -17,6 +17,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLatin1String>
 #include <QLocale>
 #include <QMimeDatabase>
 #include <QProcess>
@@ -29,7 +30,7 @@
 #include <utility>
 #include <vector>
 
-#if defined(Q_OS_WIN)
+#ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX  // std::min and std::max, not the macros of windows.h
 #endif
@@ -53,7 +54,7 @@ namespace {
 
 /// The key of the Capabilities of the program (Windows), under HKEY_CURRENT_USER or
 /// HKEY_LOCAL_MACHINE
-const QString CAPABILITIES_KEY = QStringLiteral("Software\\Kalahari\\Capabilities");
+constexpr QLatin1String CAPABILITIES_KEY("Software\\Kalahari\\Capabilities");
 
 std::unique_ptr<FileAssociationSystem>& testSystem()
 {
@@ -90,7 +91,7 @@ QString desktopExecArgument(const QString& argument)
     return text;
 }
 
-#if defined(Q_OS_WIN)
+#ifdef Q_OS_WIN
 
 /// Whether @p first and @p second name the same file (Windows: whatever the letters)
 bool samePath(const QString& first, const QString& second)
@@ -371,7 +372,7 @@ FileAssociationSystem& fileAssociationSystem()
     if (testSystem()) {
         return *testSystem();
     }
-#if defined(Q_OS_WIN)
+#ifdef Q_OS_WIN
     static WindowsFileAssociations system;
     return system;
 #elif defined(Q_OS_MACOS)

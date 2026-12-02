@@ -7,6 +7,7 @@
 
 #include <kalahari/timeline/timeline_list.h>
 
+#include <kalahari/gui/utils/text_flags.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
 
@@ -375,7 +376,8 @@ void TimelineList::paintEvent(QPaintEvent* event) {
     painter.setPen(m_look.mutedText);
     painter.drawText(QRectF(viewport()->rect()).adjusted(HINT_MARGIN, HINT_MARGIN, -HINT_MARGIN,
                                                          -HINT_MARGIN),
-                     Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, emptyHint());
+                     gui::utils::textFlags(Qt::AlignHCenter | Qt::AlignTop, {Qt::TextWordWrap}),
+                     emptyHint());
 }
 
 void TimelineList::showSelected() {

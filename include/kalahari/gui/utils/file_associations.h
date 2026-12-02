@@ -62,7 +62,14 @@ struct FileAssociation {
 /// @brief What the system lets the program do with the program of its files
 class FileAssociationSystem {
 public:
+    /// @brief The system the program runs on, or one of the tests
+    FileAssociationSystem() = default;
     virtual ~FileAssociationSystem() = default;
+
+    FileAssociationSystem(const FileAssociationSystem&) = delete;
+    FileAssociationSystem& operator=(const FileAssociationSystem&) = delete;
+    FileAssociationSystem(FileAssociationSystem&&) = delete;
+    FileAssociationSystem& operator=(FileAssociationSystem&&) = delete;
 
     /// @brief Which program opens files of @p type now
     [[nodiscard]] virtual FileAssociation current(const KalahariFileType& type) const = 0;

@@ -49,7 +49,10 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
+namespace core = kalahari::core;
+namespace editor = kalahari::editor;
+namespace gui = kalahari::gui;
+namespace test = kalahari::test;
 using editor::FigureKind;
 using gui::FigureAction;
 using gui::FigureEntry;
@@ -201,8 +204,10 @@ struct Figures {
                    &window.window)
         , coordinator(
               kalahari::test::book(), kalahari::test::commands(), &panel, nullptr, window.tabs,
-              [&window](const QString& id) { window.navigator.onElementSelected(id, QString()); },
-              [this](const QString& id) { return captions.contextFor(id); }) {}
+              {.open = [&window](const QString& id) {
+                   window.navigator.onElementSelected(id, QString());
+               },
+               .contextOf = [this](const QString& id) { return captions.contextFor(id); }}) {}
 
     /// The keys of the figures listed, parted by " "
     [[nodiscard]] std::string keys() const {

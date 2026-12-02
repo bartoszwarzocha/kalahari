@@ -30,7 +30,7 @@ QWidget* focusTarget(QWidget* page) {
     // Its first field that takes the focus from Tab
     for (QWidget* widget = page->nextInFocusChain(); widget != page;
          widget = widget->nextInFocusChain()) {
-        if (page->isAncestorOf(widget) && (widget->focusPolicy() & Qt::TabFocus) == Qt::TabFocus
+        if (page->isAncestorOf(widget) && takesTabFocus(*widget)
             && widget->focusProxy() == nullptr && canTakeFocus(page, widget)) {
             return widget;
         }
@@ -39,6 +39,11 @@ QWidget* focusTarget(QWidget* page) {
 }
 
 }  // anonymous namespace
+
+bool takesTabFocus(const QWidget& widget) {
+    const Qt::FocusPolicy policy = widget.focusPolicy();
+    return policy == Qt::TabFocus || policy == Qt::StrongFocus || policy == Qt::WheelFocus;
+}
 
 void focusPageInFront(QTabWidget& tabs) {
     // In a window behind another, the widget gets the focus when its window comes back

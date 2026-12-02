@@ -125,7 +125,7 @@ TEST_CASE("The check of an installation names each part", "[gui][installation]")
 
 TEST_CASE("The icon of the program has each size of the logo", "[gui][installation]")
 {
-    const QIcon icon = kalahari::core::ArtProvider::getInstance().getApplicationIcon();
+    const QIcon icon = kalahari::core::ArtProvider::getApplicationIcon();
     REQUIRE_FALSE(icon.isNull());
     const QList<QSize> sizes = icon.availableSizes();
     for (const int side : {16, 24, 32, 48, 64, 128, 256, 512}) {

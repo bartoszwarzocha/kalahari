@@ -106,7 +106,7 @@ FileAssociationsPage::FileAssociationsPage(QWidget* parent) : SettingsPage(paren
     m_result->hide();
     files->addRow(m_result);
 
-#if defined(Q_OS_WIN)
+#ifdef Q_OS_WIN
     //: In Polish: W systemie Windows domyślny program danego rodzaju plików możesz wybrać tylko
     //: Ty. Przycisk rejestruje Kalahari jako program, który je otwiera; jeśli nadal otwiera je
     //: inny program, wybierz Kalahari na stronie Aplikacje domyślne w Ustawieniach systemu

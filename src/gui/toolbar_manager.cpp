@@ -298,7 +298,9 @@ void ToolbarManager::initializeConfigs() {
         QT_TRANSLATE_NOOP("QObject", "&Panels Toolbar"),
         Qt::RightToolBarArea,
         true,  // visible by default
-        {"view.dashboard", SEPARATOR_ID, "view.navigator", "view.properties", "view.paragraph", "view.search", "view.assistant", "view.annotations", "view.footnotes", "view.figures", "view.statistics", "view.log"}
+        {"view.dashboard", SEPARATOR_ID, "view.navigator", "view.properties", "view.paragraph",
+         "view.search", "view.assistant", "view.annotations", "view.footnotes", "view.figures",
+         "view.statistics", "view.log"}
     };
 
     // Tools Toolbar: the switches of the text as you type together, as in the Tools menu

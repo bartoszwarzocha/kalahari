@@ -15,6 +15,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QLatin1String>
 #include <QStringList>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -24,14 +25,23 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+using kalahari::editor::BookEditor;
+using kalahari::editor::CaptionContext;
+using kalahari::editor::EditorAppearance;
+using kalahari::editor::FigureInText;
+using kalahari::editor::FigureKind;
+using kalahari::editor::figuresIn;
+using kalahari::editor::figuresInKml;
+using kalahari::editor::GoToResult;
+using kalahari::editor::imageNameOf;
+using kalahari::editor::PlaceKind;
+using kalahari::test::resizeWidget;
 
 namespace {
 
 /// An image with a numbered caption, a table with one above it and an image in a cell, an image
 /// in a line of text, a table with a caption without a number after it
-const QString FIGURES = QStringLiteral(
+constexpr QLatin1String FIGURES(
     "<kml><p>Start</p>"
     "<p align=\"center\"><img src=\"images/a.png\" alt=\"A bridge\"/></p>"
     "<p style=\"caption\">Figure <caption-number label=\"Figure\" id=\"f1\"/>. The bridge</p>"

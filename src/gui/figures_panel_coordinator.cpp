@@ -64,16 +64,14 @@ bool hasCaptionNumbers(const QString& kml) {
 FiguresPanelCoordinator::FiguresPanelCoordinator(core::ProjectManager& book,
                                                  CommandRegistry& commands, FiguresPanel* panel,
                                                  QDockWidget* dock, QTabWidget* centralTabs,
-                                                 ChapterOpener openChapter,
-                                                 CaptionContextOf contextOf, QObject* parent)
+                                                 BookTexts texts, QObject* parent)
     : QObject(parent)
     , m_book(book)
     , m_commands(commands)
     , m_panel(panel)
     , m_dock(dock)
     , m_centralTabs(centralTabs)
-    , m_openChapter(std::move(openChapter))
-    , m_contextOf(std::move(contextOf))
+    , m_texts(std::move(texts))
 {
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(REFRESH_DELAY_MS);
@@ -199,9 +197,10 @@ std::vector<FigureEntry> FiguresPanelCoordinator::entriesOf(const editor::BookEd
     // A text of the book: its numbers after the captions of the texts before it, as its editor
     // gets them shortly after it opens (CaptionCoordinator::refresh()), not before
     const bool inBook =
-        !elementId.isEmpty() && m_contextOf && m_book.findElement(elementId) != nullptr;
+        !elementId.isEmpty() && m_texts.contextOf && m_book.findElement(elementId) != nullptr;
     const editor::CaptionNumbers numbers =
-        inBook ? editor::CaptionNumbers(*document, m_contextOf(elementId)) : editor.captionNumbers();
+        inBook ? editor::CaptionNumbers(*document, m_texts.contextOf(elementId))
+               : editor.captionNumbers();
     for (editor::FigureInText& figure : editor::figuresIn(*document, numbers)) {
         FigureEntry entry;
         entry.elementId = elementId;
@@ -222,8 +221,8 @@ const FiguresPanelCoordinator::SavedFigures& FiguresPanelCoordinator::savedFigur
     // though the text did not
     const bool numbered = kml ? hasCaptionNumbers(*kml) : saved.numbered;
     editor::CaptionContext context;
-    if (numbered && m_contextOf) {
-        context = m_contextOf(elementId);
+    if (numbered && m_texts.contextOf) {
+        context = m_texts.contextOf(elementId);
     }
     if (!kml && numbered && context != saved.context) {
         saved.signature.clear();
@@ -305,10 +304,10 @@ editor::BookEditor* FiguresPanelCoordinator::editorFor(const FigureEntry& entry)
         DocumentWindows::of(*m_centralTabs).showPage(panel);
         return panel->getBookEditor();
     }
-    if (entry.elementId.isEmpty() || !m_openChapter) {
+    if (entry.elementId.isEmpty() || !m_texts.open) {
         return nullptr;
     }
-    m_openChapter(entry.elementId);
+    m_texts.open(entry.elementId);
     EditorPanel* panel = openPanel(entry.elementId);
     return panel != nullptr ? panel->getBookEditor() : nullptr;
 }

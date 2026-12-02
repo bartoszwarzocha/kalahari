@@ -24,6 +24,7 @@
 #include <QPainterPath>
 #include <QScrollBar>
 #include <QToolTip>
+#include <QtGlobal>
 
 #include <algorithm>
 #include <cmath>
@@ -52,7 +53,7 @@ constexpr int PADDING = 6;
 constexpr int ICON_SIZE = 16;
 
 /// @brief Days of the axis before the first and after the last day it shows
-constexpr int MARGIN_DAYS = 14;
+constexpr qint64 MARGIN_DAYS = 14;
 
 /// @brief A forecast further than this from today is not on the axis
 constexpr int FAR_DAYS = 3 * 366;
@@ -126,9 +127,6 @@ constexpr int TEXT_ROOM = 2000;
 ///        forecast
 constexpr double STRONG_LINE = 2.0;
 
-/// @brief The columns on the left
-enum Column { TitleColumn, StatusColumn, WordsColumn, PlanColumn };
-
 QDate mondayOf(const QDate& day)
 {
     return day.addDays(1 - day.dayOfWeek());
@@ -139,16 +137,6 @@ QColor blend(const QColor& a, const QColor& b, double share)
 {
     const auto mix = [share](int from, int to) { return qRound(to + ((from - to) * share)); };
     return {mix(a.red(), b.red()), mix(a.green(), b.green()), mix(a.blue(), b.blue())};
-}
-
-QDate earlierOf(const QDate& a, const QDate& b)
-{
-    return !a.isValid() ? b : (!b.isValid() ? a : std::min(a, b));
-}
-
-QDate laterOf(const QDate& a, const QDate& b)
-{
-    return !a.isValid() ? b : (!b.isValid() ? a : std::max(a, b));
 }
 
 /// @brief A small rotated square: a deadline
@@ -436,26 +424,22 @@ QRect ScheduleView::barRect(int row, Bar bar) const
 void ScheduleView::updateLeftWidth()
 {
     const QFontMetrics metrics = fontMetrics();
-    m_columns[TitleColumn] =
+    m_columns.title =
         std::max(metrics.averageCharWidth() * TITLE_CHARACTERS, MIN_TITLE_WIDTH);
     int status = 0;
     for (const char* name : {"draft", "revision", "final"}) {
         status = std::max(status,
                           metrics.horizontalAdvance(PlotBoard::statusName(QString::fromLatin1(name))));
     }
-    m_columns[StatusColumn] = status + (4 * PADDING);
-    m_columns[WordsColumn] =
+    m_columns.status = status + (4 * PADDING);
+    m_columns.words =
         metrics.horizontalAdvance(QStringLiteral("%1 / %1").arg(stats_painter::number(WIDEST_WORDS)))
         + (2 * PADDING);
     const QDate wide(2026, 12, 28);
-    m_columns[PlanColumn] =
+    m_columns.plan =
         metrics.horizontalAdvance(dayText(wide) + QStringLiteral("–") + dayText(wide))
         + (2 * PADDING);
-    int width = 0;
-    for (const int column : m_columns) {
-        width += column;
-    }
-    m_leftWidth = width;
+    m_leftWidth = m_columns.title + m_columns.status + m_columns.words + m_columns.plan;
 }
 
 void ScheduleView::updateAxis()
@@ -617,18 +601,17 @@ void ScheduleView::applyDrag(const QDate& day)
 
 std::pair<QDate, QDate> ScheduleView::spanOf(const QString& partId, bool wholeBook) const
 {
-    QDate first;
-    QDate last;
+    // The plans of the texts of the span, as a plan of their own: its first and last day
+    core::WritingPlan span;
     for (const ScheduleRow& row : m_rows) {
         if (row.kind != ScheduleRow::Kind::Text || (!wholeBook && row.partId != partId)) {
             continue;
         }
         if (const core::TextPlan* plan = m_plan.find(row.id)) {
-            first = earlierOf(first, plan->firstDay());
-            last = laterOf(last, plan->lastDay());
+            span.set(*plan);
         }
     }
-    return {first, last};
+    return {span.firstDay(), span.lastDay()};
 }
 
 std::pair<int, int> ScheduleView::wordsAndTargetOf(int row) const
@@ -995,12 +978,12 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
     const ScheduleRow& shown = m_rows[row];
     const QRect rect = rowRect(row);
     paintTitle(painter, shown, rect);
-    int x = m_columns[TitleColumn];
+    int x = m_columns.title;
     // The state of a text
     if (shown.kind == ScheduleRow::Kind::Text && !shown.status.isEmpty()) {
         paintStatus(painter, shown.status, rect, x);
     }
-    x += m_columns[StatusColumn];
+    x += m_columns.status;
 
     // The words and the plan
     const auto [words, target] = wordsAndTargetOf(row);
@@ -1009,15 +992,15 @@ void ScheduleView::paintLeft(QPainter& painter, int row) const
         wordsText += QStringLiteral(" / ") + stats_painter::number(target);
     }
     painter.setPen(m_colors.text);
-    painter.drawText(QRect(x, rect.top(), m_columns[WordsColumn] - PADDING, rect.height()),
+    painter.drawText(QRect(x, rect.top(), m_columns.words - PADDING, rect.height()),
                      Qt::AlignVCenter | Qt::AlignRight, wordsText);
-    x += m_columns[WordsColumn];
+    x += m_columns.words;
     const auto [first, last] = plannedSpanOf(shown);
     const QString planText = first.isValid() && last.isValid()
                                  ? dayText(first) + QStringLiteral("–") + dayText(last)
                                  : QStringLiteral("–");
     painter.setPen(first.isValid() ? m_colors.text : m_muted);
-    painter.drawText(QRect(x, rect.top(), m_columns[PlanColumn] - PADDING, rect.height()),
+    painter.drawText(QRect(x, rect.top(), m_columns.plan - PADDING, rect.height()),
                      Qt::AlignVCenter | Qt::AlignRight, planText);
 }
 
@@ -1038,7 +1021,7 @@ void ScheduleView::paintTitle(QPainter& painter, const ScheduleRow& shown,
     font.setBold(shown.kind == ScheduleRow::Kind::Part);
     painter.setFont(font);
     painter.setPen(shown.kind == ScheduleRow::Kind::Book ? m_muted : m_colors.text);
-    const int titleWidth = m_columns[TitleColumn] - x - PADDING;
+    const int titleWidth = m_columns.title - x - PADDING;
     painter.drawText(QRect(x, rect.top(), titleWidth, rect.height()),
                      Qt::AlignVCenter | Qt::AlignLeft,
                      QFontMetrics(font).elidedText(shown.title, Qt::ElideRight, titleWidth));
@@ -1412,19 +1395,19 @@ void ScheduleView::paintCaptions(QPainter& painter, int top, int line) const
     painter.setPen(m_muted);
     int x = PADDING;
     //: The column of the texts of the schedule. In Polish: Tekst
-    painter.drawText(QRect(x, top, m_columns[TitleColumn], line), Qt::AlignVCenter | Qt::AlignLeft,
+    painter.drawText(QRect(x, top, m_columns.title, line), Qt::AlignVCenter | Qt::AlignLeft,
                      tr("Text"));
-    x = m_columns[TitleColumn];
+    x = m_columns.title;
     //: In Polish: Stan
-    painter.drawText(QRect(x + (PADDING / 2), top, m_columns[StatusColumn], line),
+    painter.drawText(QRect(x + (PADDING / 2), top, m_columns.status, line),
                      Qt::AlignVCenter | Qt::AlignLeft, tr("State"));
-    x += m_columns[StatusColumn];
+    x += m_columns.status;
     //: In Polish: Słowa
-    painter.drawText(QRect(x, top, m_columns[WordsColumn] - PADDING, line),
+    painter.drawText(QRect(x, top, m_columns.words - PADDING, line),
                      Qt::AlignVCenter | Qt::AlignRight, tr("Words"));
-    x += m_columns[WordsColumn];
+    x += m_columns.words;
     //: In Polish: Plan
-    painter.drawText(QRect(x, top, m_columns[PlanColumn] - PADDING, line),
+    painter.drawText(QRect(x, top, m_columns.plan - PADDING, line),
                      Qt::AlignVCenter | Qt::AlignRight, tr("Plan"));
     painter.restore();
 }

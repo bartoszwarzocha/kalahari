@@ -39,6 +39,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLatin1String>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
@@ -50,7 +51,9 @@
 #include <cstdio>
 #include <string>
 
-using namespace kalahari;
+namespace core = kalahari::core;
+namespace gui = kalahari::gui;
+namespace test = kalahari::test;
 using core::CoverMaterial;
 using core::CoverParts;
 using core::Endpaper;
@@ -62,10 +65,10 @@ using gui::MaterialListPanel;
 namespace {
 
 /// The list of the cover: "kalahari.base:cover"
-const QString COVER_LIST = QStringLiteral("kalahari.base:cover");
+constexpr QLatin1String COVER_LIST("kalahari.base:cover");
 
-const QString FRONT = QString::fromLatin1(CoverPlan::FRONT_ENDPAPER);
-const QString BACK = QString::fromLatin1(CoverPlan::BACK_ENDPAPER);
+constexpr QLatin1String FRONT(CoverPlan::FRONT_ENDPAPER);
+constexpr QLatin1String BACK(CoverPlan::BACK_ENDPAPER);
 
 /// A material of the cover of the open book: @p part at @p place, with @p text
 QString addCover(const QString& title, const char* part, const char* place,
@@ -97,11 +100,15 @@ public:
         try {
             settings().set<nlohmann::json>(MaterialList::HIDDEN_SETTING, m_hidden);
         } catch (...) {
-            std::fputs("KeptHidden: the hidden lists of the test stay\n", stderr);
+            static_cast<void>(
+                std::fputs("KeptHidden: the hidden lists of the test stay\n", stderr));
         }
     }
+
     KeptHidden(const KeptHidden&) = delete;
     KeptHidden& operator=(const KeptHidden&) = delete;
+    KeptHidden(KeptHidden&&) = delete;
+    KeptHidden& operator=(KeptHidden&&) = delete;
 
 private:
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }

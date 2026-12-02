@@ -8,6 +8,7 @@
 #include <kalahari/timeline/timeline_module.h>
 
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/element_tree.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_schema.h>
 #include <kalahari/core/window_editor_provider.h>
@@ -121,15 +122,16 @@ struct FoundTime {
 
 /// @brief The timelines of the Workshop: its elements with a file of a timeline, the path of
 /// the file and the title of each
-void timelinesIn(const QList<core::ProjectElement>& elements,
-                 QList<std::pair<QString, QString>>& files, const core::ProjectManager& book) {
-    for (const core::ProjectElement& element : elements) {
-        if (element.file.endsWith(QLatin1Char('.') + QLatin1String(TimelineModule::FILE_SUFFIX),
-                                  Qt::CaseInsensitive)) {
-            files.append({book.filePathOf(element), element.title});
+QList<std::pair<QString, QString>> timelinesIn(const QList<core::ProjectElement>& elements,
+                                               const core::ProjectManager& book) {
+    QList<std::pair<QString, QString>> files;
+    for (const core::ProjectElement* element : core::allElementsIn(elements)) {
+        if (element->file.endsWith(QLatin1Char('.') + QLatin1String(TimelineModule::FILE_SUFFIX),
+                                   Qt::CaseInsensitive)) {
+            files.append({book.filePathOf(*element), element->title});
         }
-        timelinesIn(element.elements, files, book);
     }
+    return files;
 }
 
 /// @brief The time of @p event as the plan writes it: in days of the story where the
@@ -209,8 +211,7 @@ gui::PlanTimelineTimes PlanChronologyModule::timelineTimes(
     if (project == nullptr) {
         return {};
     }
-    QList<std::pair<QString, QString>> files;
-    timelinesIn(project->workshop.elements, files, book);
+    const QList<std::pair<QString, QString>> files = timelinesIn(project->workshop.elements, book);
     const TimelineIndex index = TimelineIndex::of(book);
     TimeSearch search{
         .index = &index, .style = TimelineLook::current().style, .found = {}, .times = {}};

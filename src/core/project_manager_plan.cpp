@@ -9,6 +9,7 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
+#include <kalahari/core/element_tree.h>
 #include <kalahari/core/file_trash.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
@@ -18,6 +19,7 @@
 #include <QList>
 #include <QString>
 
+#include <algorithm>
 #include <optional>
 
 namespace kalahari::core {
@@ -27,15 +29,10 @@ namespace {
 /// @brief Whether @p project has an element with the id of @p element or of an element inside
 /// it
 bool hasAnyId(const BookProject& project, const ProjectElement& element) {
-    if (project.findElement(element.id) != nullptr) {
-        return true;
-    }
-    for (const ProjectElement& inside : element.elements) {
-        if (hasAnyId(project, inside)) {
-            return true;
-        }
-    }
-    return false;
+    const auto inProject = [&project](const ProjectElement* each) {
+        return project.findElement(each->id) != nullptr;
+    };
+    return inProject(&element) || std::ranges::any_of(allElementsIn(element.elements), inProject);
 }
 
 /// @brief Whether a text of @p kind can be in the plan of the book at @p place: a kind of text

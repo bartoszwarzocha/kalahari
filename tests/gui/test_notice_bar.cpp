@@ -41,7 +41,10 @@
 #include <cmath>
 #include <string>
 
-using namespace kalahari;
+namespace core = kalahari::core;
+namespace editor = kalahari::editor;
+namespace gui = kalahari::gui;
+namespace test = kalahari::test;
 using gui::StandaloneInfoBar;
 
 namespace {
@@ -86,7 +89,7 @@ nlohmann::json themeFile(const char* name)
 QColor colorOf(const nlohmann::json& section, const char* key)
 {
     REQUIRE(section.contains(key));
-    return QColor(QString::fromStdString(section.at(key).get<std::string>()));
+    return {QString::fromStdString(section.at(key).get<std::string>())};
 }
 
 /// The letter of the access key of @p text ("&Undo": "u"); none: an empty string. Read from the

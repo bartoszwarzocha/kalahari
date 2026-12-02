@@ -76,6 +76,34 @@ void choose(QComboBox* combo, const QString& value) {
     }
 }
 
+/// The name of the background @p background in the box of the backgrounds and the settings
+QString backgroundName(MapBackground background) {
+    switch (background) {
+    case MapBackground::Grid:
+        return QStringLiteral("grid");
+    case MapBackground::Dots:
+        return QStringLiteral("dots");
+    case MapBackground::Own:
+        return QStringLiteral("own");
+    case MapBackground::Theme:
+        break;
+    }
+    return QStringLiteral("theme");
+}
+
+/// The name of the lines @p lines in the box of the lines and the settings
+QString linesName(LineStyle lines) {
+    switch (lines) {
+    case LineStyle::Straight:
+        return QStringLiteral("straight");
+    case LineStyle::Elbow:
+        return QStringLiteral("elbow");
+    case LineStyle::Curved:
+        break;
+    }
+    return QStringLiteral("curved");
+}
+
 }  // namespace
 
 MindMapEditor::MindMapEditor(const core::WindowEditorContext& context, QWidget* parent)
@@ -546,13 +574,8 @@ void MindMapEditor::updateBar() {
                            ? tr("Redo: %1 (Ctrl+Y)").arg(m_document->redoText())
                            : tr("Redo") + QStringLiteral(" (Ctrl+Y)"));
     const MindMapLook& look = m_view->look();
-    choose(m_background, look.background == MapBackground::Grid   ? QStringLiteral("grid")
-                         : look.background == MapBackground::Dots ? QStringLiteral("dots")
-                         : look.background == MapBackground::Own  ? QStringLiteral("own")
-                                                                  : QStringLiteral("theme"));
-    choose(m_lines, look.lines == LineStyle::Straight ? QStringLiteral("straight")
-                    : look.lines == LineStyle::Elbow  ? QStringLiteral("elbow")
-                                                      : QStringLiteral("curved"));
+    choose(m_background, backgroundName(look.background));
+    choose(m_lines, linesName(look.lines));
     // The nodes drawn: a map of relations does not draw its main topic
     const auto nodes = static_cast<int>(m_view->scene() != nullptr ? m_view->scene()->nodes().size()
                                                                    : map.size());

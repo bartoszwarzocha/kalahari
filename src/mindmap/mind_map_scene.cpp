@@ -672,7 +672,7 @@ QString MindMapScene::nodeToward(const QString& id, int dx, int dy) const {
             continue;
         }
         const double across = dx != 0 ? std::abs(way.y()) : std::abs(way.x());
-        const double score = along + 2 * across;
+        const double score = along + (2 * across);
         if (score < bestScore) {
             bestScore = score;
             best = other.id;

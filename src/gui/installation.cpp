@@ -129,7 +129,7 @@ InstallationCheck checkInstallation()
                 : QStringLiteral("not found in %1")
                       .arg(resources.getSearchPaths().join(QStringLiteral(", "))));
 
-    addLine(check, !core::ArtProvider::getInstance().getApplicationIcon().isNull(),
+    addLine(check, !core::ArtProvider::getApplicationIcon().isNull(),
             QStringLiteral("Icon of the program"), QStringLiteral("images/app_icon"));
 
     const QString polish = QStringLiteral(":/i18n/kalahari_pl.qm");

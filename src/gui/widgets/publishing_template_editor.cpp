@@ -12,6 +12,7 @@
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/card_parts.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 
 #include <QEvent>
 #include <QFormLayout>
@@ -455,7 +456,7 @@ namespace {
 /// Whether @p event is Ctrl+Enter, which keeps the changes
 bool isKeep(const QKeyEvent& event) {
     const bool enter = event.key() == Qt::Key_Return || event.key() == Qt::Key_Enter;
-    return enter && (event.modifiers() & ~Qt::KeypadModifier) == Qt::ControlModifier;
+    return enter && utils::modifiersWithoutKeypad(event) == Qt::ControlModifier;
 }
 
 /// Whether @p event is Esc, which drops them
@@ -494,7 +495,7 @@ bool PublishingTemplateEditor::eventFilter(QObject* watched, QEvent* event) {
         return QWidget::eventFilter(watched, event);
     }
     const auto* key = static_cast<QKeyEvent*>(event);
-    const Qt::KeyboardModifiers modifiers = key->modifiers() & ~Qt::KeypadModifier;
+    const Qt::KeyboardModifiers modifiers = utils::modifiersWithoutKeypad(*key);
     if (modifiers == Qt::AltModifier && (key->key() == Qt::Key_Up || key->key() == Qt::Key_Down)) {
         movePoint(key->key() == Qt::Key_Up ? -1 : 1);
         return true;

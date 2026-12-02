@@ -25,7 +25,6 @@
 #include <QMap>
 #include <QString>
 
-#include <array>
 #include <optional>
 #include <utility>
 
@@ -342,7 +341,14 @@ private:
     QDate m_first;
     QDate m_last;
     int m_leftWidth = 0;
-    std::array<int, 4> m_columns{};  ///< The widths of the columns on the left
+    /// @brief The widths of the columns on the left
+    struct ColumnWidths {
+        int title = 0;   ///< The title of a text
+        int status = 0;  ///< Its state
+        int words = 0;   ///< The words written of those its plan wants
+        int plan = 0;    ///< The days of its plan
+    };
+    ColumnWidths m_columns;           ///< The widths of the columns on the left
     bool m_scrolledOnce = false;      ///< Scrolled to today once it was shown
     Drag m_drag;
     QPoint m_pressPos;

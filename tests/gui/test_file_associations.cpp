@@ -31,7 +31,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace gui = kalahari::gui;
 using gui::FileAssociation;
 using State = gui::FileAssociation::State;
 
@@ -110,8 +110,11 @@ struct FakeSystemGuard {
         gui::setFileAssociationSystemForTests(std::move(fake));
     }
     ~FakeSystemGuard() { gui::setFileAssociationSystemForTests(nullptr); }
+
     FakeSystemGuard(const FakeSystemGuard&) = delete;
     FakeSystemGuard& operator=(const FakeSystemGuard&) = delete;
+    FakeSystemGuard(FakeSystemGuard&&) = delete;
+    FakeSystemGuard& operator=(FakeSystemGuard&&) = delete;
 };
 
 QString labelText(const QWidget& page, const QString& name)

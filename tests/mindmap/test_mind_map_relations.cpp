@@ -27,6 +27,7 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QLatin1String>
 #include <QPointer>
 #include <QTemporaryDir>
 #include <QWidget>
@@ -35,16 +36,29 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::mindmap;
 using kalahari::core::BookPlace;
 using kalahari::core::KindRef;
 using kalahari::core::ProjectManager;
+using kalahari::mindmap::createRelationMap;
+using kalahari::mindmap::LinkLine;
+using kalahari::mindmap::MindMap;
+using kalahari::mindmap::MindMapDocument;
+using kalahari::mindmap::MindMapEditor;
+using kalahari::mindmap::MindMapModule;
+using kalahari::mindmap::MindMapSettings;
+using kalahari::mindmap::MindMapView;
+using kalahari::mindmap::NodeBox;
+using kalahari::mindmap::offerRelationMap;
+using kalahari::mindmap::registerMindMapModule;
+using kalahari::mindmap::relationMapCards;
+using kalahari::mindmap::RelationMapOffer;
+using kalahari::mindmap::RelationMapOptions;
 
 namespace {
 
-const QString CHARACTER = QStringLiteral("kalahari.base:character");
-const QString LOCATION = QStringLiteral("kalahari.base:location");
-const QString ITEM = QStringLiteral("kalahari.base:item");
+constexpr QLatin1String CHARACTER("kalahari.base:character");
+constexpr QLatin1String LOCATION("kalahari.base:location");
+constexpr QLatin1String ITEM("kalahari.base:item");
 
 /// A card of kind @p kindId titled @p title in the Workshop of @p book
 QString addCard(ProjectManager& book, const char* kindId, const QString& title,

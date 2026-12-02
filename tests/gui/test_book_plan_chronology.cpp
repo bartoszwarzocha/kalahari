@@ -58,7 +58,10 @@ using Command = timeline::PlanChronologyView::Command;
 
 namespace {
 
-const qint64 DAY_ONE = timeline::CalendarDay{.year=1931, .month=4, .day=14}.julianDay().value_or(0);
+/// The first day of the stories of the tests: 14 April 1931
+qint64 storyDayOne() {
+    return timeline::CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+}
 
 void press(QWidget* widget, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
     QKeyEvent event(QEvent::KeyPress, key, modifiers);
@@ -410,7 +413,7 @@ TEST_CASE("Book plan: the times of the timelines of the Workshop offered to the 
     REQUIRE(element != nullptr);
     REQUIRE_FALSE(element->file.isEmpty());
     timeline::Timeline expedition;
-    expedition.setDayOne(DAY_ONE);
+    expedition.setDayOne(storyDayOne());
     timeline::TimelineView view;
     view.scale = timeline::TimelineView::Scale::Days;
     expedition.setView(view);
@@ -443,7 +446,7 @@ TEST_CASE("Book plan: the times of the timelines of the Workshop offered to the 
         const std::optional<timeline::StoryTime> dayOne = timeline::StoryTime::fromJson(
             QJsonObject{{QStringLiteral("from"), planFile(book.boards).value("dayOne")}});
         REQUIRE(dayOne);
-        CHECK(dayOne->first == DAY_ONE);
+        CHECK(dayOne->first == storyDayOne());
         CHECK(book.panel->message().contains(QStringLiteral("timelines")));
         press(book.chronology->grid(), Qt::Key_Z, Qt::ControlModifier);
         CHECK(book.pm.findElement(book.storm)->plot.time.isEmpty());

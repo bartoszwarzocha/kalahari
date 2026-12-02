@@ -48,7 +48,10 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace core = kalahari::core;
+namespace editor = kalahari::editor;
+namespace gui = kalahari::gui;
+namespace test = kalahari::test;
 using editor::ListDefinition;
 using editor::ListKind;
 using gui::ListSet;
@@ -88,8 +91,11 @@ struct KeptSettings {
             static_cast<void>(std::fputs("KeptSettings: the list sets of the test stay\n", stderr));
         }
     }
+
     KeptSettings(const KeptSettings&) = delete;
     KeptSettings& operator=(const KeptSettings&) = delete;
+    KeptSettings(KeptSettings&&) = delete;
+    KeptSettings& operator=(KeptSettings&&) = delete;
 };
 
 /// A set of the writer

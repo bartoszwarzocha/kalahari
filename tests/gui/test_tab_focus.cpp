@@ -22,10 +22,12 @@
 
 #include <array>
 #include <cstddef>
+#include <utility>
 
 using kalahari::gui::utils::focusPageInFront;
 using kalahari::gui::utils::focusPageOnTabClick;
 using kalahari::gui::utils::removeTabKeepingFocus;
+using kalahari::gui::utils::takesTabFocus;
 namespace test = kalahari::test;
 
 namespace {
@@ -178,6 +180,19 @@ TEST_CASE("Closing a tab: the keys go on to the page in front", "[gui][tabs]") {
         removeTabKeepingFocus(*w.tabs, 3);
         removeTabKeepingFocus(*w.tabs, -1);
         CHECK(w.tabs->count() == 3);
+    }
+}
+
+TEST_CASE("The focus policies that take the focus from Tab", "[gui][tabs]") {
+    QWidget widget;
+    const std::array policies{
+        std::pair{Qt::TabFocus, true},    std::pair{Qt::StrongFocus, true},
+        std::pair{Qt::WheelFocus, true},  std::pair{Qt::ClickFocus, false},
+        std::pair{Qt::NoFocus, false},
+    };
+    for (const auto& [policy, takes] : policies) {
+        widget.setFocusPolicy(policy);
+        CHECK(takesTabFocus(widget) == takes);
     }
 }
 

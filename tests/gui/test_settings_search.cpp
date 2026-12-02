@@ -39,7 +39,11 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui;
+using kalahari::gui::optionsFound;
+using kalahari::gui::SearchMarks;
+using kalahari::gui::SettingsDialog;
+using kalahari::gui::SettingsSearch;
+using kalahari::gui::ShortcutRules;
 
 namespace {
 
@@ -97,8 +101,11 @@ public:
         }
     }
     ~Polish() { QCoreApplication::removeTranslator(&m_translator); }
+
     Polish(const Polish&) = delete;
     Polish& operator=(const Polish&) = delete;
+    Polish(Polish&&) = delete;
+    Polish& operator=(Polish&&) = delete;
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
 

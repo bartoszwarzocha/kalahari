@@ -13,7 +13,13 @@
 
 #include <utility>
 
-using namespace kalahari::core;
+using kalahari::core::BookGoals;
+using kalahari::core::dailyGoalForPlan;
+using kalahari::core::PlannedText;
+using kalahari::core::spreadOverWritingDays;
+using kalahari::core::TextPlan;
+using kalahari::core::WritingPlan;
+using kalahari::core::WritingRules;
 
 namespace {
 

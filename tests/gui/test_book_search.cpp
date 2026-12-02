@@ -919,6 +919,8 @@ TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book 
     CHECK(book.book.pm.chapterText(book.calm) == calmAfter);
 }
 
+namespace {
+
 /// File > Save All of the window for the time of a test, as the main window has it
 class SaveAllCommand {
 public:
@@ -937,8 +939,11 @@ public:
             test::commands().registerCommand(*m_previous);
         }
     }
+
     SaveAllCommand(const SaveAllCommand&) = delete;
     SaveAllCommand& operator=(const SaveAllCommand&) = delete;
+    SaveAllCommand(SaveAllCommand&&) = delete;
+    SaveAllCommand& operator=(SaveAllCommand&&) = delete;
 
 private:
     static constexpr const char* ID = "file.saveAll";
@@ -954,6 +959,8 @@ QPushButton* barButton(const QWidget& bar, const QString& text) {
     }
     return nullptr;
 }
+
+}  // namespace
 
 TEST_CASE("Find in Book: Replace All in Book saves nothing; the bar says so, with Save All, and "
           "a text not open opens with the change to save",

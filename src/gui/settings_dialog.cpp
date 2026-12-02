@@ -21,6 +21,7 @@
 #include "kalahari/gui/settings/shortcuts_page.h"
 #include "kalahari/gui/settings/stats_pages.h"
 #include "kalahari/gui/shortcut_rules.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QApplication>
@@ -719,8 +720,7 @@ bool SettingsDialog::eventFilter(QObject* watched, QEvent* event) {
     }
     if (watched == m_search && event->type() == QEvent::KeyPress) {
         const auto* key = static_cast<QKeyEvent*>(event);
-        if ((key->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier &&
-            searchKeyPressed(key->key())) {
+        if (utils::modifiersWithoutKeypad(*key) == Qt::NoModifier && searchKeyPressed(key->key())) {
             return true;
         }
     }

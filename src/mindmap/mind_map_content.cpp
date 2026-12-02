@@ -23,6 +23,7 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLatin1String>
 #include <QSize>
 
 #include <algorithm>
@@ -37,11 +38,11 @@ namespace kalahari::mindmap {
 namespace {
 
 /// The kinds of the cards of the base package that the nodes have colors and sockets for
-const QString CHARACTER = QStringLiteral("character");
-const QString LOCATION = QStringLiteral("location");
-const QString ITEM = QStringLiteral("item");
-const QString FAMILY = QStringLiteral("family");
-const QString TIMELINE_EDITOR = QStringLiteral("timeline");
+constexpr QLatin1String CHARACTER("character");
+constexpr QLatin1String LOCATION("location");
+constexpr QLatin1String ITEM("item");
+constexpr QLatin1String FAMILY("family");
+constexpr QLatin1String TIMELINE_EDITOR("timeline");
 
 /// The size of a picture in a node, in pixels: twice the size it is drawn, so that it stays
 /// sharp when the map is zoomed in
@@ -87,6 +88,20 @@ int rowRankOf(const QString& kind, const QString& otherKind) {
         return 3;
     }
     return 4;
+}
+
+/// The color of the node of a card of kind @p id: the kinds of the base package have their own
+NodeColor cardColorOf(const QString& id) {
+    if (id == CHARACTER) {
+        return NodeColor::Character;
+    }
+    if (id == LOCATION) {
+        return NodeColor::Place;
+    }
+    if (id == ITEM) {
+        return NodeColor::Item;
+    }
+    return NodeColor::Element;
 }
 
 /// A row of a field and its value, or of a text across the node (@p wide)
@@ -249,11 +264,7 @@ NodeColor MindMapContent::colorOf(const core::ProjectElement& element) const {
         return NodeColor::Element;
     }
     if (m_book->isCard(element)) {
-        const QString id = element.kind.kindId;
-        return id == CHARACTER  ? NodeColor::Character
-               : id == LOCATION ? NodeColor::Place
-               : id == ITEM     ? NodeColor::Item
-                                : NodeColor::Element;
+        return cardColorOf(element.kind.kindId);
     }
     const core::KindRef kind = m_book->kindOf(element);
     if (kind && kind.kind->form == core::ElementForm::Text) {

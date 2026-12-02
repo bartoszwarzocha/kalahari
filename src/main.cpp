@@ -44,6 +44,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QTextStream>
 #include <QThread>
 #include <QTimer>
 #include <QTranslator>
@@ -133,7 +134,7 @@ int main(int argc, char *argv[]) {
 
     // The logo on every window, the taskbar and the Dock; on Linux the menu entry of the
     // program (kalahari.desktop) gives the icon of its windows under Wayland
-    QApplication::setWindowIcon(artProvider.getApplicationIcon());
+    QApplication::setWindowIcon(kalahari::core::ArtProvider::getApplicationIcon());
     QGuiApplication::setDesktopFileName(QStringLiteral("kalahari"));
 
     // UI language: English is the source language, other languages come from
@@ -210,10 +211,11 @@ int main(int argc, char *argv[]) {
     if (cmdLine.hasSwitch("self-test")) {
         logger.openFile(programLogFile(settings));
         const kalahari::gui::InstallationCheck check = kalahari::gui::checkInstallation();
-        fprintf(stdout, "Kalahari %s\n%s\n%s\n", QApplication::applicationVersion().toUtf8().constData(),
-                check.lines.join(QLatin1Char('\n')).toUtf8().constData(),
-                check.passed ? "The installation works." : "The installation is incomplete.");
-        fflush(stdout);
+        QTextStream out(stdout);
+        out << "Kalahari " << QApplication::applicationVersion() << '\n'
+            << check.lines.join(QLatin1Char('\n')) << '\n'
+            << (check.passed ? "The installation works." : "The installation is incomplete.")
+            << Qt::endl;
         return check.passed ? 0 : 1;
     }
 

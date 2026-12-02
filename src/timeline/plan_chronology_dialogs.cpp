@@ -93,9 +93,8 @@ QString recognizedText(const std::optional<StoryTime>& time, const QString& text
 // =============================================================================
 
 PlanCardDialog::PlanCardDialog(const gui::PlanChronologyEdit& card, bool outside, qint64 dayOne,
-                               const QList<PlanPeriod>& periods, const QStringList& povs,
-                               const QStringList& places, const TimelineLook& look,
-                               QWidget* parent)
+                               const QList<PlanPeriod>& periods, const Suggestions& suggestions,
+                               const TimelineLook& look, QWidget* parent)
     : gui::dialogs::KalahariDialog(parent), m_dayOne(dayOne), m_periods(periods), m_look(look) {
     setObjectName(QStringLiteral("planCardDialog"));
     if (outside) {
@@ -127,11 +126,11 @@ PlanCardDialog::PlanCardDialog(const gui::PlanChronologyEdit& card, bool outside
     m_note = noteLabel(this);
     contentLayout()->addWidget(m_note);
     connect(m_when, &QLineEdit::textChanged, this, &PlanCardDialog::updateNote);
-    m_pov = suggestingField(card.pov, povs, this);
+    m_pov = suggestingField(card.pov, suggestions.povs, this);
     m_pov->setObjectName(QStringLiteral("planCardPov"));
     //: In Polish: Punkt widzenia
     addField(tr("Point of view"), m_pov);
-    m_place = suggestingField(card.place, places, this);
+    m_place = suggestingField(card.place, suggestions.places, this);
     m_place->setObjectName(QStringLiteral("planCardPlace"));
     //: In Polish: Miejsce
     addField(tr("Place"), m_place);

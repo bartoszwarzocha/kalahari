@@ -793,17 +793,17 @@ TEST_CASE("Stage4 text field: the page fills the view beside the scroll bar",
     pipeline.configure(context);
     const RenderContext::Computed& computed = pipeline.context().computed;
     CHECK(computed.pageWidthPixels == Approx(384.0));
-    CHECK(computed.textWidth == Approx(384.0 - 2.0 * 9.6));
+    CHECK(computed.textWidth == Approx(384.0 - (2.0 * 9.6)));
     // Rounded down: a short text leaves nothing to scroll
-    CHECK(computed.textAreaHeight == std::floor(300.0 - 2.0 * 9.6));
+    CHECK(computed.textAreaHeight == std::floor(300.0 - (2.0 * 9.6)));
     CHECK(computed.pageCenterOffset == Approx(0.0));
     CHECK(computed.originX == Approx(9.6));
     CHECK(computed.originY == Approx(9.6));
 
     // A wider view, a wider text
     pipeline.setConfigViewportSize(QSizeF(600.0, 200.0));
-    CHECK(computed.textWidth == Approx(584.0 - 2.0 * 9.6));
-    CHECK(computed.textAreaHeight == std::floor(200.0 - 2.0 * 9.6));
+    CHECK(computed.textWidth == Approx(584.0 - (2.0 * 9.6)));
+    CHECK(computed.textAreaHeight == std::floor(200.0 - (2.0 * 9.6)));
     // Zoomed, the text takes the field's width in its own units: nothing to scroll sideways
     pipeline.setConfigZoom(2.0);
     CHECK(computed.pageWidthPixels == Approx(292.0));

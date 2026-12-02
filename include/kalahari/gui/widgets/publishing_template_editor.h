@@ -42,6 +42,8 @@ public:
 
     PublishingTemplateEditor(const PublishingTemplateEditor&) = delete;
     PublishingTemplateEditor& operator=(const PublishingTemplateEditor&) = delete;
+    PublishingTemplateEditor(PublishingTemplateEditor&&) = delete;
+    PublishingTemplateEditor& operator=(PublishingTemplateEditor&&) = delete;
 
     /// @brief Show @p templ to be changed; its name gets the keys
     /// @param words The target length in words, else in characters with spaces

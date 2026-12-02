@@ -253,7 +253,7 @@ TEST_CASE("Book pages: a part with a text has a page for its title; the writing 
     CHECK(test::waitUntil(
         [&numbers, &second, stormPages]() {
             const std::optional<TextFirstPage> first = numbers.firstPageOf(second);
-            return first && first->index == 2 + stormPages + stormPages % 2;
+            return first && first->index == 2 + stormPages + (stormPages % 2);
         },
         10000));
 }

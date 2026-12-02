@@ -48,7 +48,10 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace core = kalahari::core;
+namespace editor = kalahari::editor;
+namespace gui = kalahari::gui;
+namespace test = kalahari::test;
 using editor::NoteKind;
 using gui::FootnoteEntry;
 using gui::FootnoteKinds;

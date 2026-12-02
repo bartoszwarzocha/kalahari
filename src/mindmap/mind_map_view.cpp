@@ -302,10 +302,13 @@ QHash<QString, QPointF> MindMapView::startingPlaces() const {
     if (root == nullptr || root->place) {
         return {};
     }
-    return map.relationMap() ? relationMapPlaces() : laidOutPlaces();
+    if (const std::optional<RelationMapOptions>& relations = map.relationMap()) {
+        return relationMapPlaces(*relations);
+    }
+    return laidOutPlaces();
 }
 
-QHash<QString, QPointF> MindMapView::relationMapPlaces() const {
+QHash<QString, QPointF> MindMapView::relationMapPlaces(const RelationMapOptions& options) const {
     // A new map of relations: its cards in generations, or in a grid, right of the main topic,
     // which it does not draw
     const MindMap& map = m_document.map();
@@ -313,7 +316,7 @@ QHash<QString, QPointF> MindMapView::relationMapPlaces() const {
     const QRectF anchor(QPointF(-size.width(), -size.height()) / 2, size);
     QHash<QString, QPointF> places{{map.root(), anchor.topLeft()}};
     const QHash<QString, QPointF> cards =
-        map.relationMap()->generations && hasFamilies()
+        options.generations && hasFamilies()
             ? generationPlaces(anchor)
             : gridPlaces(QPointF(anchor.right() + NodeMetrics::GAP_ACROSS, anchor.top()));
     for (auto it = cards.cbegin(); it != cards.cend(); ++it) {

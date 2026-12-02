@@ -9,8 +9,16 @@
 #define KALAHARI_GUI_UTILS_TAB_FOCUS_H
 
 class QTabWidget;
+class QWidget;
 
 namespace kalahari::gui::utils {
+
+/// @brief Whether @p widget takes the keyboard focus from Tab, as its focus policy says
+///
+/// Qt::TabFocus, Qt::StrongFocus and Qt::WheelFocus take it; Qt::ClickFocus and Qt::NoFocus
+/// do not.
+/// @param widget The widget
+[[nodiscard]] bool takesTabFocus(const QWidget& widget);
 
 /// @brief Give the keyboard focus to the page in front of @p tabs, as a switch of tabs gives it
 ///

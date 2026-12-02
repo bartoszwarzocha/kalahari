@@ -53,6 +53,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <functional>
 #include <optional>
@@ -486,4 +487,65 @@ TEST_CASE("Mind map editor: the commands of its bar, the layouts, Undo and the w
     emit shapes->activated(shapes->currentIndex());
     CHECK(core::SettingsManager::getInstance().get<std::string>(
               mindmap::MindMapSettings::LINES) == "elbow");
+}
+
+TEST_CASE("Mind map editor: the look of the settings, in the maps and in the boxes of the bar",
+          "[mindmap][editor][gui]") {
+    const Caravan caravan;
+    const test::KeptSetting<std::string> lines(mindmap::MindMapSettings::LINES);
+    const test::KeptSetting<std::string> background(mindmap::MindMapSettings::BACKGROUND);
+    const test::KeptSetting<std::string> colors(mindmap::MindMapSettings::COLORS);
+    const core::KindRef kind =
+        caravan.book.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
+    REQUIRE(kind);
+    const QString id =
+        caravan.book.addElement(kind, QStringLiteral("Szlaki"), core::BookPlace::Workshop);
+    REQUIRE_FALSE(id.isEmpty());
+    const core::WindowEditorContext context{.book = caravan.book,
+                                            .commands = test::commands(),
+                                            .elementId = id,
+                                            .openSettings = {},
+                                            .openElement = {}};
+    const mindmap::MindMapEditor editor(context);
+    const auto boxWith = [&editor](const QString& name) {
+        const QList<QComboBox*> boxes = editor.findChildren<QComboBox*>();
+        const auto found = std::ranges::find_if(
+            boxes, [&name](const QComboBox* box) { return box->findData(name) >= 0; });
+        REQUIRE(found != boxes.cend());
+        return *found;
+    };
+    const QComboBox* backgrounds = boxWith(QStringLiteral("dots"));
+    const QComboBox* lineBox = boxWith(QStringLiteral("elbow"));
+    auto& settings = core::SettingsManager::getInstance();
+
+    // A changed setting: the maps take it and the box of the bar shows it
+    using mindmap::MapBackground;
+    const std::array backgroundsOf{std::pair{"grid", MapBackground::Grid},
+                                   std::pair{"dots", MapBackground::Dots},
+                                   std::pair{"theme", MapBackground::Theme},
+                                   std::pair{"own", MapBackground::Own}};
+    for (const auto& [name, shown] : backgroundsOf) {
+        settings.set<std::string>(mindmap::MindMapSettings::BACKGROUND, name);
+        QApplication::processEvents();
+        CHECK(mindmap::MindMapLook::current().background == shown);
+        CHECK(backgrounds->currentData().toString() == QLatin1String(name));
+    }
+    using mindmap::LineStyle;
+    const std::array linesOf{std::pair{"curved", LineStyle::Curved},
+                             std::pair{"straight", LineStyle::Straight},
+                             std::pair{"elbow", LineStyle::Elbow}};
+    for (const auto& [name, shown] : linesOf) {
+        settings.set<std::string>(mindmap::MindMapSettings::LINES, name);
+        QApplication::processEvents();
+        CHECK(mindmap::MindMapLook::current().lines == shown);
+        CHECK(lineBox->currentData().toString() == QLatin1String(name));
+    }
+    using mindmap::BranchColors;
+    const std::array colorsOf{std::pair{"none", BranchColors::None},
+                              std::pair{"one", BranchColors::One},
+                              std::pair{"each", BranchColors::EachBranch}};
+    for (const auto& [name, shown] : colorsOf) {
+        settings.set<std::string>(mindmap::MindMapSettings::COLORS, name);
+        CHECK(mindmap::MindMapLook::current().colors == shown);
+    }
 }

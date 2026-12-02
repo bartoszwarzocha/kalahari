@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QLatin1String>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
@@ -25,47 +26,47 @@ namespace kalahari::mindmap {
 namespace {
 
 // Keys of the file
-const QString ID = QStringLiteral("id");
-const QString TEXT = QStringLiteral("text");
-const QString LINK = QStringLiteral("link");
-const QString NOTE = QStringLiteral("note");
-const QString MARKERS = QStringLiteral("markers");
-const QString COLOR = QStringLiteral("color");
-const QString CHILDREN = QStringLiteral("children");
-const QString COLLAPSED = QStringLiteral("collapsed");
-const QString FREE = QStringLiteral("free");
-const QString LOOSE = QStringLiteral("loose");
-const QString FROM = QStringLiteral("from");
-const QString TO = QStringLiteral("to");
-const QString LABEL = QStringLiteral("label");
-const QString FORMAT_KEY = QStringLiteral("format");
-const QString ROOT = QStringLiteral("root");
-const QString NODES = QStringLiteral("nodes");
-const QString CONNECTIONS = QStringLiteral("connections");
-const QString VIEW = QStringLiteral("view");
-const QString LAYOUT = QStringLiteral("layout");
-const QString MODE = QStringLiteral("mode");
-const QString ZOOM = QStringLiteral("zoom");
-const QString CENTRE = QStringLiteral("centre");
-const QString KIND = QStringLiteral("kind");
-const QString FOLDED = QStringLiteral("folded");
-const QString PLACE = QStringLiteral("place");
-const QString ROWS = QStringLiteral("rows");
-const QString ATTRIBUTES = QStringLiteral("attributes");
-const QString NAME = QStringLiteral("name");
-const QString VALUE = QStringLiteral("value");
-const QString IMAGE = QStringLiteral("image");
-const QString SCENE = QStringLiteral("scene");
-const QString PLANNED = QStringLiteral("planned");
-const QString THREAD = QStringLiteral("thread");
-const QString FRAMES = QStringLiteral("frames");
-const QString TITLE = QStringLiteral("title");
-const QString RELATIONS = QStringLiteral("relations");
-const QString KINDS = QStringLiteral("kinds");
-const QString FAMILY = QStringLiteral("family");
-const QString OTHERS = QStringLiteral("others");
-const QString ACROSS = QStringLiteral("across");
-const QString GENERATIONS = QStringLiteral("generations");
+constexpr QLatin1String ID("id");
+constexpr QLatin1String TEXT("text");
+constexpr QLatin1String LINK("link");
+constexpr QLatin1String NOTE("note");
+constexpr QLatin1String MARKERS("markers");
+constexpr QLatin1String COLOR("color");
+constexpr QLatin1String CHILDREN("children");
+constexpr QLatin1String COLLAPSED("collapsed");
+constexpr QLatin1String FREE("free");
+constexpr QLatin1String LOOSE("loose");
+constexpr QLatin1String FROM("from");
+constexpr QLatin1String TO("to");
+constexpr QLatin1String LABEL("label");
+constexpr QLatin1String FORMAT_KEY("format");
+constexpr QLatin1String ROOT("root");
+constexpr QLatin1String NODES("nodes");
+constexpr QLatin1String CONNECTIONS("connections");
+constexpr QLatin1String VIEW("view");
+constexpr QLatin1String LAYOUT("layout");
+constexpr QLatin1String MODE("mode");
+constexpr QLatin1String ZOOM("zoom");
+constexpr QLatin1String CENTRE("centre");
+constexpr QLatin1String KIND("kind");
+constexpr QLatin1String FOLDED("folded");
+constexpr QLatin1String PLACE("place");
+constexpr QLatin1String ROWS("rows");
+constexpr QLatin1String ATTRIBUTES("attributes");
+constexpr QLatin1String NAME("name");
+constexpr QLatin1String VALUE("value");
+constexpr QLatin1String IMAGE("image");
+constexpr QLatin1String SCENE("scene");
+constexpr QLatin1String PLANNED("planned");
+constexpr QLatin1String THREAD("thread");
+constexpr QLatin1String FRAMES("frames");
+constexpr QLatin1String TITLE("title");
+constexpr QLatin1String RELATIONS("relations");
+constexpr QLatin1String KINDS("kinds");
+constexpr QLatin1String FAMILY("family");
+constexpr QLatin1String OTHERS("others");
+constexpr QLatin1String ACROSS("across");
+constexpr QLatin1String GENERATIONS("generations");
 
 constexpr std::array<const char*, 4> LAYOUT_NAMES{"bothSides", "right", "down", "free"};
 constexpr std::array<const char*, 2> MODE_NAMES{"map", "list"};
@@ -73,8 +74,8 @@ constexpr std::array<const char*, 2> MODE_NAMES{"map", "list"};
 /// Spaces a tab stands for in the indent of an outline
 constexpr int TAB_WIDTH = 4;
 
-QJsonObject unknownOf(QJsonObject json, std::initializer_list<QString> known) {
-    for (const QString& key : known) {
+QJsonObject unknownOf(QJsonObject json, std::initializer_list<QLatin1String> known) {
+    for (const QLatin1String key : known) {
         json.remove(key);
     }
     return json;
@@ -102,15 +103,15 @@ QJsonObject nodeToJson(const MindMapNode& node) {
     QJsonObject json = node.extra;
     json.insert(ID, node.id);
     json.insert(TEXT, node.text);
-    const std::array<std::pair<const QString*, const QString*>, 6> texts{{{&KIND, &node.kind},
-                                                                          {&LINK, &node.link},
-                                                                          {&NOTE, &node.note},
-                                                                          {&COLOR, &node.color},
-                                                                          {&IMAGE, &node.image},
-                                                                          {&THREAD, &node.thread}}};
+    const std::array<std::pair<QLatin1String, const QString*>, 6> texts{{{KIND, &node.kind},
+                                                                        {LINK, &node.link},
+                                                                        {NOTE, &node.note},
+                                                                        {COLOR, &node.color},
+                                                                        {IMAGE, &node.image},
+                                                                        {THREAD, &node.thread}}};
     for (const auto& [key, value] : texts) {
         if (!value->isEmpty()) {
-            json.insert(*key, *value);
+            json.insert(key, *value);
         }
     }
     if (!node.markers.isEmpty()) {

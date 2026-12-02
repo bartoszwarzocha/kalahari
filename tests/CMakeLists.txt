@@ -40,6 +40,7 @@ set(TEST_SOURCES
     core/test_cover_material.cpp      # The materials of the cover: their data in the book and their lengths
     core/test_publishing_texts.cpp    # The texts for publishers: their data, templates, lengths and the set
     core/test_spread.cpp              # A spread: its settings in the book file, a new one, its changes
+    core/test_element_tree.cpp        # The elements of a list together with the elements inside them
     core/test_series.cpp              # A series: several books of one project with one Workshop
     core/test_volume_materials.cpp    # A series: the cover and the publishing texts of each volume
     core/test_series_join.cpp         # A series: a volume taken out, a book joined as a volume
@@ -201,6 +202,8 @@ set(TEST_SOURCES
     gui/test_widget_wheel.cpp                    # The mouse wheel changes only the field with the focus
     gui/test_distraction_free_layout.cpp         # The window's layout for Distraction-Free writing
     gui/test_tab_focus.cpp                       # The keys go to the page in front of the tabs
+    gui/test_key_modifiers.cpp                   # The modifiers of a key, the keypad aside
+    gui/test_text_flags.cpp                      # The flags of a text drawn in a rectangle
     gui/test_chapter_cursor.cpp                  # A chapter opens where its cursor was
     gui/test_editor_panel.cpp                    # Editor panel between the settings and its editor
     gui/test_status_bar_statistics.cpp           # Counts of the document in front in the status bar
@@ -354,6 +357,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/source_catalogs.cpp
     ${CMAKE_SOURCE_DIR}/src/core/link_roles.cpp
     ${CMAKE_SOURCE_DIR}/src/core/book_project.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/element_tree.cpp
     ${CMAKE_SOURCE_DIR}/src/core/clipping.cpp
     ${CMAKE_SOURCE_DIR}/src/core/old_book_conversion.cpp
     ${CMAKE_SOURCE_DIR}/src/core/package_card.cpp
@@ -498,6 +502,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/utils/document_commands.cpp  # The commands of the document in front
     ${CMAKE_SOURCE_DIR}/src/gui/utils/distraction_free_layout.cpp  # The window's layout for Distraction-Free writing
     ${CMAKE_SOURCE_DIR}/src/gui/utils/tab_focus.cpp         # The keys go to the page in front of the tabs
+    ${CMAKE_SOURCE_DIR}/src/gui/utils/key_modifiers.cpp     # The modifiers of a key, the keypad aside
+    ${CMAKE_SOURCE_DIR}/src/gui/utils/text_flags.cpp        # The flags of a text drawn in a rectangle
     ${CMAKE_SOURCE_DIR}/src/gui/utils/chapter_cursor.cpp    # A chapter opens where its cursor was
     ${CMAKE_SOURCE_DIR}/src/gui/panels/editor_panel.cpp     # Editor panel: settings to and from its editor
     ${CMAKE_SOURCE_DIR}/src/gui/utils/caps_lock.cpp         # Caps Lock turned off after autocorrect

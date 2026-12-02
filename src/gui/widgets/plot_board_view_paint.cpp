@@ -9,6 +9,7 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/gui/plot_board.h"
+#include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/plot_board_view.h"
 #include "kalahari/gui/widgets/plot_board_view_internal.h"
 #include "kalahari/gui/widgets/plot_card_editor.h"
@@ -261,7 +262,8 @@ void PlotBoardView::paintNote(QPainter& painter, const NotePlace& note) const {
     small.setItalic(true);
     painter.setFont(small);
     painter.setPen(boardTextColor(true));
-    painter.drawText(note.rect, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, note.text);
+    painter.drawText(note.rect, utils::textFlags(Qt::AlignLeft | Qt::AlignTop, {Qt::TextWordWrap}),
+                     note.text);
 }
 
 void PlotBoardView::paintBandHeader(QPainter& painter, const BandPlace& place) const {

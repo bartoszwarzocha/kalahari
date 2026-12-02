@@ -6,6 +6,7 @@
 /// @brief The cards of the chronology of the Book Plan: where each is, its painting, the keys
 /// and the mouse that choose it
 
+#include <kalahari/gui/utils/text_flags.h>
 #include <kalahari/timeline/plan_chronology_layout.h>
 #include <kalahari/timeline/plan_chronology_view.h>
 #include <kalahari/timeline/timeline_look.h>
@@ -313,7 +314,8 @@ void PlanChronologyGrid::paintHeads(QPainter& painter) const {
         }
         painter.setPen(shown.key.isEmpty() ? m_look.mutedText : m_look.text);
         painter.drawText(head.adjusted(PADDING, PADDING, -PADDING, -PADDING),
-                         Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, name);
+                         gui::utils::textFlags(Qt::AlignLeft | Qt::AlignTop, {Qt::TextWordWrap}),
+                         name);
     }
     painter.restore();
     painter.fillRect(QRectF(0, 0, HEAD_WIDTH, m_headerHeight), m_look.window);

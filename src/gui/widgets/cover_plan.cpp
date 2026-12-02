@@ -80,7 +80,7 @@ constexpr int SPREAD_MAX_WIDTH = 420;
 constexpr double PATTERN_CELL_PART = 22.0 / 400.0;
 
 /// The width of the fold between the pages of a spread, and how dark its middle is (of 255)
-constexpr int FOLD_WIDTH = 18;
+constexpr double FOLD_WIDTH = 18.0;
 constexpr int FOLD_ALPHA = 56;
 
 /// How faint the design behind the front is, so that the cards are read
@@ -108,6 +108,9 @@ constexpr int PARTS_SPACING = 14;
 
 /// The room between the designs above the plan
 constexpr int DESIGNS_SPACING = 6;
+
+/// The room between the boxes of the options above the plan
+constexpr int OPTIONS_SPACING = 12;
 
 /// The endpapers: the room between the two, and between a spread and its settings
 constexpr int ENDPAPERS_SPACING = 14;
@@ -279,7 +282,7 @@ QIcon swatchIcon(const QColor& color, const QColor& border) {
     QPainter painter(&pixmap);
     painter.setPen(border);
     painter.drawRect(pixmap.rect().adjusted(0, 0, -1, -1));
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 /// The cover unfolded: the columns on a background, the design behind the front, the cloth of
@@ -755,7 +758,7 @@ CoverPlan::CoverPlan(QWidget* parent)
 void CoverPlan::addOptions(QVBoxLayout* layout) {
     // The parts of the cover of the book, and what the plan shows
     auto* options = new QWidget(this);
-    auto* optionsLayout = new FlowLayout(options, 12, 4);
+    auto* optionsLayout = new FlowLayout(options, OPTIONS_SPACING, 4);
     optionsLayout->setContentsMargins(0, 0, 0, 0);
     auto* partsFrame = new QFrame(options);
     partsFrame->setObjectName(QStringLiteral("coverPlanParts"));

@@ -62,18 +62,22 @@ public:
     /// @brief The context of the captions of a text of the book (CaptionCoordinator::contextFor())
     using CaptionContextOf = std::function<editor::CaptionContext(const QString& elementId)>;
 
+    /// @brief What the coordinator asks of the book window about the texts of the book
+    struct BookTexts {
+        ChapterOpener open;           ///< Opens a text of the book
+        CaptionContextOf contextOf;   ///< The context of the captions of a closed text
+    };
+
     /// @param book The book of its window
     /// @param commands The commands of its window (Image Properties..., Insert Caption...)
     /// @param panel The panel Images and Tables
     /// @param dock Its dock (the list is made while it can be seen); may be null
     /// @param centralTabs The tabs of the book window
-    /// @param openChapter Opens a text of the book
-    /// @param contextOf The context of the captions of a closed text
+    /// @param texts What it asks of the book window about the texts of the book
     /// @param parent Parent object
     FiguresPanelCoordinator(core::ProjectManager& book, CommandRegistry& commands,
                             FiguresPanel* panel, QDockWidget* dock, QTabWidget* centralTabs,
-                            ChapterOpener openChapter, CaptionContextOf contextOf,
-                            QObject* parent = nullptr);
+                            BookTexts texts, QObject* parent = nullptr);
 
     FiguresPanelCoordinator(const FiguresPanelCoordinator&) = delete;
     FiguresPanelCoordinator& operator=(const FiguresPanelCoordinator&) = delete;
@@ -135,8 +139,7 @@ private:
     FiguresPanel* m_panel;
     QDockWidget* m_dock;
     QTabWidget* m_centralTabs;
-    ChapterOpener m_openChapter;
-    CaptionContextOf m_contextOf;
+    BookTexts m_texts;
     QTimer m_refreshTimer;
     mutable QHash<QString, SavedFigures> m_saved;
     editor::ImageStore m_images;  ///< The images of the closed texts of the book

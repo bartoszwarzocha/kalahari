@@ -40,6 +40,20 @@ QString menuText(const QString& text)
     return escaped.replace(QLatin1Char('&'), QStringLiteral("&&"));
 }
 
+/// @brief The object name of the menu of @p kind
+QString objectNameOf(ListSetsMenu::Kind kind)
+{
+    switch (kind) {
+    case ListSetsMenu::Kind::Numbered:
+        return QStringLiteral("numberingSetsMenu");
+    case ListSetsMenu::Kind::Bulleted:
+        return QStringLiteral("bulletSetsMenu");
+    case ListSetsMenu::Kind::All:
+        break;
+    }
+    return QStringLiteral("listSetsMenu");
+}
+
 /// @brief The sets of @p book that a menu of @p kind lists: every set, or those of its kind
 QList<ListSet> setsOfKind(const core::ProjectManager* book, ListSetsMenu::Kind kind)
 {
@@ -76,9 +90,7 @@ ListSetsMenu::ListSetsMenu(Kind kind, CommandRegistry& commands, EditorInFront e
     , m_editorInFront(std::move(editorInFront))
     , m_bookInFront(std::move(bookInFront))
 {
-    setObjectName(kind == Kind::All        ? QStringLiteral("listSetsMenu")
-                  : kind == Kind::Numbered ? QStringLiteral("numberingSetsMenu")
-                                           : QStringLiteral("bulletSetsMenu"));
+    setObjectName(objectNameOf(kind));
     connect(this, &QMenu::aboutToShow, this, &ListSetsMenu::rebuild);
     // The keys come back to the tiles from the items under them (the arrow up)
     connect(this, &QMenu::hovered, this, [this](const QAction* action) {

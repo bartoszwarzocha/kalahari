@@ -804,13 +804,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     const auto tabGuide = [&callbacks](TabGuideCommand command) {
         return tabGuideCallback(callbacks, command);
     };
-    REG_CMD_KEY_CB("format.tabGuide.toggle", QT_TRANSLATE_NOOP("CommandRegistrar", "Set or Remove Tab &Guide"), "FORMAT/Align Text/Set or Remove Tab Guide", 172, false, 0,
+    REG_CMD_KEY_CB("format.tabGuide.toggle", QT_TRANSLATE_NOOP("CommandRegistrar", "Set or Remove Tab &Guide"),
+                   "FORMAT/Align Text/Set or Remove Tab Guide", 172, false, 0,
                    KeyboardShortcut(Qt::Key_G, pasteModifiers), tabGuide(TabGuideCommand::Toggle));
-    REG_CMD_KEY_CB("format.tabGuide.moveLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Le&ft"), "FORMAT/Align Text/Move Tab Guide Left", 174, false, 0,
+    REG_CMD_KEY_CB("format.tabGuide.moveLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Le&ft"),
+                   "FORMAT/Align Text/Move Tab Guide Left", 174, false, 0,
                    KeyboardShortcut(Qt::Key_Left, pasteModifiers), tabGuide(TabGuideCommand::MoveLeft));
-    REG_CMD_KEY_CB("format.tabGuide.moveRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Righ&t"), "FORMAT/Align Text/Move Tab Guide Right", 176, false, 0,
+    REG_CMD_KEY_CB("format.tabGuide.moveRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Righ&t"),
+                   "FORMAT/Align Text/Move Tab Guide Right", 176, false, 0,
                    KeyboardShortcut(Qt::Key_Right, pasteModifiers), tabGuide(TabGuideCommand::MoveRight));
-    REG_CMD_CB("format.tabGuide.removeAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Remove All Tab Guide&s"), "FORMAT/Align Text/Remove All Tab Guides", 178, false, 0,
+    REG_CMD_CB("format.tabGuide.removeAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Remove All Tab Guide&s"),
+               "FORMAT/Align Text/Remove All Tab Guides", 178, false, 0,
                tabGuide(TabGuideCommand::RemoveAll));
 
     // A list item goes a level down or up (Tab and Shift+Tab at its start), another paragraph
@@ -1022,7 +1026,8 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
 
     // Selects the next misspelled word or grammar issue and offers what to put in its place
     // (SpellingCoordinator)
-    REG_CMD_KEY("tools.nextMisspelling", QT_TRANSLATE_NOOP("CommandRegistrar", "&Next Spelling or Grammar Issue"), "TOOLS/Next Spelling or Grammar Issue", 43, true, 0,
+    REG_CMD_KEY("tools.nextMisspelling", QT_TRANSLATE_NOOP("CommandRegistrar", "&Next Spelling or Grammar Issue"),
+                "TOOLS/Next Spelling or Grammar Issue", 43, true, 0,
                 KeyboardShortcut(Qt::Key_F7, Qt::NoModifier));
 
     // Turns the grammar as you type on and off (GrammarCoordinator gives it its callbacks); on
@@ -1212,15 +1217,18 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
                toNumbering(editor::MARGIN_NUMBERING_NONE));
     REG_CMD_CB("view.marginNumbers.lines", QT_TRANSLATE_NOOP("CommandRegistrar", "&Line Numbers"), "VIEW/Margin Numbering/Line Numbers", 38, false, 0,
                toNumbering(editor::MARGIN_NUMBERING_LINES));
-    REG_CMD_CB("view.marginNumbers.paragraphs", QT_TRANSLATE_NOOP("CommandRegistrar", "&Paragraph Numbers"), "VIEW/Margin Numbering/Paragraph Numbers", 39, true, 0,
+    REG_CMD_CB("view.marginNumbers.paragraphs", QT_TRANSLATE_NOOP("CommandRegistrar", "&Paragraph Numbers"),
+               "VIEW/Margin Numbering/Paragraph Numbers", 39, true, 0,
                toNumbering(editor::MARGIN_NUMBERING_PARAGRAPHS));
-    REG_CMD_CB("view.marginNumbers.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Numbering &Settings..."), "VIEW/Margin Numbering/Numbering Settings...", 40, true, 0,
+    REG_CMD_CB("view.marginNumbers.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Numbering &Settings..."),
+               "VIEW/Margin Numbering/Numbering Settings...", 40, true, 0,
                callbacks.onMarginNumberingSettings);
 
     // The cards of the annotations under their paragraphs, a setting of every editor as in
     // the Settings dialog; collapsing and expanding all of them in the editor in front
     // (AnnotationsCoordinator)
-    REG_CMD_CB("view.annotationCards", QT_TRANSLATE_NOOP("CommandRegistrar", "Annotation &Cards Under Paragraphs"), "VIEW/Annotation Cards Under Paragraphs", 32, false, 0,
+    REG_CMD_CB("view.annotationCards", QT_TRANSLATE_NOOP("CommandRegistrar", "Annotation &Cards Under Paragraphs"),
+               "VIEW/Annotation Cards Under Paragraphs", 32, false, 0,
                callbacks.onAnnotationCardsToggle);
     REG_CMD("view.collapseAllAnnotations", QT_TRANSLATE_NOOP("CommandRegistrar", "Collapse &All Annotations"), "VIEW/Collapse All Annotations", 33, false, 0);
     REG_CMD("view.expandAllAnnotations", QT_TRANSLATE_NOOP("CommandRegistrar", "&Expand All Annotations"), "VIEW/Expand All Annotations", 34, true, 0);
@@ -1230,8 +1238,10 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     REG_CMD("view.perspectives.editor", QT_TRANSLATE_NOOP("CommandRegistrar", "&Editor"), "VIEW/Perspectives/Editor", 82, false, 1);
     REG_CMD("view.perspectives.researcher", QT_TRANSLATE_NOOP("CommandRegistrar", "&Researcher"), "VIEW/Perspectives/Researcher", 83, false, 1);
     REG_CMD("view.perspectives.planner", QT_TRANSLATE_NOOP("CommandRegistrar", "&Planner"), "VIEW/Perspectives/Planner", 84, true, 1);
-    REG_CMD("view.perspectives.save", QT_TRANSLATE_NOOP("CommandRegistrar", "&Save Current Perspective..."), "VIEW/Perspectives/Save Current Perspective...", 85, false, 1);
-    REG_CMD("view.perspectives.manage", QT_TRANSLATE_NOOP("CommandRegistrar", "&Manage Perspectives..."), "VIEW/Perspectives/Manage Perspectives...", 86, false, 1);
+    REG_CMD("view.perspectives.save", QT_TRANSLATE_NOOP("CommandRegistrar", "&Save Current Perspective..."),
+            "VIEW/Perspectives/Save Current Perspective...", 85, false, 1);
+    REG_CMD("view.perspectives.manage", QT_TRANSLATE_NOOP("CommandRegistrar", "&Manage Perspectives..."),
+            "VIEW/Perspectives/Manage Perspectives...", 86, false, 1);
 
     // OpenSpec #00030: VIEW/Toolbars submenu is created DYNAMICALLY, right after Panels,
     // by ToolbarManager::createViewMenuActions() - no static commands here.

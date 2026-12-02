@@ -22,8 +22,25 @@
 #include <vector>
 
 using Catch::Approx;
-using namespace kalahari::editor;
-using namespace kalahari::test;
+using kalahari::editor::BookCaption;
+using kalahari::editor::BookExport;
+using kalahari::editor::BookPages;
+using kalahari::editor::CaptionContext;
+using kalahari::editor::ExportItem;
+using kalahari::editor::ExportItemKind;
+using kalahari::editor::spreadCaptionId;
+using kalahari::editor::spreadCaptionText;
+using kalahari::editor::spreadCropMovedBy;
+using kalahari::editor::spreadDpi;
+using kalahari::editor::spreadGeometry;
+using kalahari::editor::SpreadGeometry;
+using kalahari::editor::spreadKml;
+using kalahari::editor::SpreadLook;
+using kalahari::editor::SpreadPage;
+using kalahari::editor::turnedSize;
+using kalahari::test::bookOf;
+using kalahari::test::longKml;
+using kalahari::test::textItem;
 
 namespace {
 

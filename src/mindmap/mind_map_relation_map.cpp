@@ -10,6 +10,7 @@
 
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/card_relations.h>
+#include <kalahari/core/element_tree.h>
 #include <kalahari/core/kind_words.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
@@ -26,11 +27,14 @@
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLatin1String>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace kalahari::mindmap {
 
@@ -41,7 +45,7 @@ constexpr int OFFER_TIME = 30000;
 /// The room around the text and the buttons of the offer
 constexpr int OFFER_MARGIN_X = 8;
 constexpr int OFFER_MARGIN_Y = 6;
-const QString CHARACTER = QStringLiteral("kalahari.base:character");
+constexpr QLatin1String CHARACTER("kalahari.base:character");
 
 /// The kind of the mind maps of the Workshop of @p book
 core::KindRef mindMapKind(const core::ProjectManager& book) {
@@ -59,22 +63,19 @@ bool hasShownRelations(const core::ProjectManager& book, const MindMapContent& c
                        const core::CardRelations& relations, const RelationMapOptions& options,
                        const core::ProjectElement& card) {
     const QString kind = card.kind.toString();
-    for (const core::ShownRelation& relation : relations.of(card.id)) {
+    return std::ranges::any_of(relations.of(card.id), [&](const core::ShownRelation& relation) {
         const core::ProjectElement* other = book.findElement(relation.otherId);
         if (other == nullptr) {
-            continue;
+            return false;
         }
         const QString otherKind = other->kind.toString();
         if (!options.kinds.contains(otherKind)) {
-            continue;
+            return false;
         }
         const QString owner = relation.ownerId == card.id ? kind : otherKind;
-        if (MindMapContent::shows(options, kind, otherKind,
-                                  content.groupOf(relation.linkRole, owner))) {
-            return true;
-        }
-    }
-    return false;
+        return MindMapContent::shows(options, kind, otherKind,
+                                     content.groupOf(relation.linkRole, owner));
+    });
 }
 
 /// Whether the book has a map of relations with cards of kind @p kind
@@ -83,23 +84,17 @@ bool hasRelationMapOf(const core::ProjectManager& book, const QString& kind) {
     if (!mapKind || book.project() == nullptr) {
         return false;
     }
-    const auto visit = [&book, &kind, &mapKind](
-                           const auto& self, const QList<core::ProjectElement>& elements) -> bool {
-        for (const core::ProjectElement& element : elements) {
-            if (element.kind.toString() == mapKind.reference()) {
-                MindMap map;
-                if (map.load(book.filePathOf(element)) && map.relationMap() &&
-                    map.relationMap()->kinds.contains(kind)) {
-                    return true;
-                }
-            }
-            if (self(self, element.elements)) {
-                return true;
-            }
+    const QList<core::ProjectElement>& workshop =
+        book.project()->elementsIn(core::BookPlace::Workshop);
+    const auto isMapOfKind = [&book, &kind, &mapKind](const core::ProjectElement* element) {
+        if (element->kind.toString() != mapKind.reference()) {
+            return false;
         }
-        return false;
+        MindMap map;
+        return map.load(book.filePathOf(*element)) && map.relationMap() &&
+               map.relationMap()->kinds.contains(kind);
     };
-    return visit(visit, book.project()->elementsIn(core::BookPlace::Workshop));
+    return std::ranges::any_of(core::allElementsIn(workshop), isMapOfKind);
 }
 
 }  // namespace

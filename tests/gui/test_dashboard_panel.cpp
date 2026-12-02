@@ -45,6 +45,7 @@
 #include <QTranslator>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
+#include <QtGlobal>
 
 #include <algorithm>
 #include <cstdio>
@@ -880,6 +881,8 @@ TEST_CASE("Dashboard: the card of a book being opened is darkened with a spinner
     REQUIRE(card != nullptr);
     REQUIRE(card->isVisible());
 
+    // A picture of the spinner in the 64-bit milliseconds of QElapsedTimer
+    constexpr qint64 FRAME_MS = LoadingOverlay::FRAME_MS;
     int opened = 0;
     bool covered = false;
     bool turned = false;
@@ -898,7 +901,7 @@ TEST_CASE("Dashboard: the card of a book being opened is darkened with a spinner
         int before = loading->frames();
         QElapsedTimer busy;
         busy.start();
-        while (busy.elapsed() < 3 * LoadingOverlay::FRAME_MS) {
+        while (busy.elapsed() < 3 * FRAME_MS) {
             delete new QWidget(&dashboard);
         }
         turned = loading->frames() > before;
@@ -906,14 +909,14 @@ TEST_CASE("Dashboard: the card of a book being opened is darkened with a spinner
         // 24.11): a picture each FRAME_MS, not more often
         before = loading->frames();
         busy.restart();
-        while (busy.elapsed() < 10 * LoadingOverlay::FRAME_MS) {
+        while (busy.elapsed() < 10 * FRAME_MS) {
             core::BusyPulse::beat();
         }
         beaten = loading->frames() - before;
         // Work without beats and events draws nothing
         before = loading->frames();
         busy.restart();
-        while (busy.elapsed() < 3 * LoadingOverlay::FRAME_MS) {
+        while (busy.elapsed() < 3 * FRAME_MS) {
             // busy, without beats and events
         }
         still = loading->frames() == before;

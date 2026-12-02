@@ -786,8 +786,8 @@ bool PublishingTextBox::eventFilter(QObject* watched, QEvent* event) {
         case QEvent::FocusOut:
         case QEvent::Leave: {
             // Still chosen while the keys are in another point or in this one
-            const auto* focused = qobject_cast<QCheckBox*>(QApplication::focusWidget());
-            const qsizetype kept = m_points.indexOf(const_cast<QCheckBox*>(focused));
+            const QWidget* focused = QApplication::focusWidget();
+            const qsizetype kept = m_points.indexOf(focused);
             choosePoint(kept >= 0 ? m_pointIds.value(kept) : QString());
             break;
         }
