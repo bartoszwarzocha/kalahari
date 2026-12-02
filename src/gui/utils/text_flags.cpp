@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/utils/text_flags.h"
 
+#include <initializer_list>
+
 namespace kalahari::gui::utils {
 
 int textFlags(Qt::Alignment alignment, std::initializer_list<Qt::TextFlag> flags) {

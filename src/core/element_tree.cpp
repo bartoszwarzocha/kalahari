@@ -7,6 +7,10 @@
 
 #include <kalahari/core/element_tree.h>
 
+#include <kalahari/core/book_project.h>
+
+#include <QList>
+
 #include <ranges>
 
 namespace kalahari::core {
