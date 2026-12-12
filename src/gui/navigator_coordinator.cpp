@@ -94,9 +94,6 @@ namespace {
 /// book: often enough to follow the writing, not at each key
 constexpr int WORD_COUNT_DELAY_MS = 500;
 
-/// How long a short message stays in the status bar
-constexpr int STATUS_MESSAGE_MS = 2000;
-
 /// A section of the book as the Navigator names its item, with its icon
 struct SectionItem {
     const char* type;     ///< Type of the Navigator's item, e.g. "section_body"
@@ -148,11 +145,6 @@ constexpr int QUOTE_MESSAGE_MS = 2000;
 /// How long the status bar says that a file has not the page asked for
 constexpr int NO_PAGE_MESSAGE_MS = 3000;
 
-/// How long the status bar shows what the card For Publishers says (Link to a Point and others)
-constexpr int PUBLISHING_MESSAGE_MS = 4000;
-/// How long a message of the card of a spread shows in the status bar
-constexpr int SPREAD_MESSAGE_MS = 4000;
-
 /// The kind of all @p kinds; none when they are of several kinds, or there are none
 core::KindRef oneKindOf(const QList<core::KindRef>& kinds) {
     if (kinds.isEmpty() || std::any_of(kinds.cbegin(), kinds.cend(), [&kinds](const auto& kind) {
@@ -192,28 +184,6 @@ void forgetName(core::ProjectManager& book, const QString& nameId, bool keep) {
         core::Logger::getInstance().warn("NavigatorCoordinator: The name of a deleted card "
                                          "stays in the book's dictionary");
     }
-}
-
-/// The new material that the window of a new element chose: a copy of a file, a picture saved
-/// in the Workshop's folder, a web address or none of them; of the cover, at the place of its
-/// part on the cover (@p coverParts)
-core::NewMaterial newMaterialOf(const dialogs::NewFileDialog& dialog,
-                                const core::CoverParts& coverParts) {
-    core::NewMaterial material;
-    material.title = dialog.title();
-    if (const QImage picture = dialog.materialPicture(); !picture.isNull()) {
-        material.data = IncomingMaterials::pngOf(picture);
-        material.fileName = IncomingMaterials::pictureFileName(QDateTime::currentDateTime());
-    } else {
-        material.filePath = dialog.materialFile();
-    }
-    material.url = dialog.materialAddress().toString();
-    material.links = dialog.materialLinks();
-    if (const QString part = dialog.coverPart(); !part.isEmpty()) {
-        material.cover.part = part;
-        material.cover.place = core::CoverMaterial::defaultPlaceOf(part, coverParts);
-    }
-    return material;
 }
 
 }  // namespace
@@ -406,49 +376,6 @@ void NavigatorCoordinator::refreshTabTitle(const QString& elementId) {
     }
 }
 
-PublishingCardPanel* NavigatorCoordinator::openPublishingCard(const QString& elementId,
-                                                              bool keys) {
-    if (!m_book.isProjectOpen()) {
-        m_statusBar->showMessage(tr("No book loaded"), STATUS_MESSAGE_MS);
-        return nullptr;
-    }
-    DocumentWindows& texts = DocumentWindows::of(*m_centralTabs);
-    PublishingCardPanel* card = nullptr;
-    for (QWidget* page : texts.pages()) {
-        if (auto* open = qobject_cast<PublishingCardPanel*>(page)) {
-            card = open;
-        }
-    }
-    if (card == nullptr) {
-        card = new PublishingCardPanel(m_book, m_commands, m_centralTabs);
-        const QString iconId = QStringLiteral("book.publishing");
-        card->setProperty("tabIconId", iconId);
-        //: The tab of the card For Publishers. In Polish: Dla wydawnictwa
-        m_centralTabs->addTab(card, core::ArtProvider::getInstance().getIcon(iconId),
-                              tr("For Publishers"));
-        connect(card, &PublishingCardPanel::titleChanged, this,
-                [this](const QString& id) { m_navigatorPanel->refreshItem(id); });
-        connect(card, &PublishingCardPanel::publishingChanged, this,
-                &NavigatorCoordinator::onMaterialChanged);
-        connect(card, &PublishingCardPanel::requestDelete, this,
-                &NavigatorCoordinator::onRequestDelete);
-        connect(card, &PublishingCardPanel::requestOpen, this, [this](const QString& id) {
-            if (const core::ProjectElement* element = m_book.findElement(id)) {
-                onElementSelected(id, element->title);
-            }
-        });
-        connect(card, &PublishingCardPanel::statusMessage, this, [this](const QString& text) {
-            m_statusBar->showMessage(text, PUBLISHING_MESSAGE_MS);
-        });
-        emit publishingCardCreated(card);
-    }
-    texts.showPage(card);
-    if (elementId.isEmpty() || !card->showVersion(elementId, keys)) {
-        card->showPart(card->part(), keys);
-    }
-    return card;
-}
-
 void NavigatorCoordinator::refreshFirstPage(const QString& elementId) {
     // The texts after it may start on other pages too: all are placed again
     m_pageNumbers->refresh();
@@ -618,102 +545,6 @@ void NavigatorCoordinator::onElementSelected(const QString& elementId, const QSt
     if (!complete) {
         const core::KindWords kind = element ? wordsOf(m_book, *element) : mainWords(m_book);
         EditorPanel::warnDamagedChapter(m_centralTabs->window(), elementTitle, &kind);
-    }
-}
-
-void NavigatorCoordinator::openWindowEditor(const core::ProjectElement& element) {
-    // A spread has the card of the program
-    if (m_book.isSpread(element)) {
-        openSpreadCard(element);
-        return;
-    }
-    const core::KindRef kind = m_book.kindOf(element);
-    const std::shared_ptr<core::IWindowEditorProvider> provider =
-        kind ? core::windowEditorProvider(kind.kind->editor) : nullptr;
-    if (!provider) {
-        core::Logger::getInstance().warn("NavigatorCoordinator: No editor of {} for {}",
-                                         kind ? kind.kind->editor.toStdString() : std::string(),
-                                         element.id.toStdString());
-        //: The status bar, when an element of the Workshop has no editor in the program. In
-        //: Polish: Program nie ma jeszcze edytora {kind:genitive}.
-        m_statusBar->showMessage(
-            core::fillWords(tr("The program does not have an editor for the {kind} yet."),
-                            {{QStringLiteral("kind"), wordsOf(m_book, element)}}),
-            5000);
-        return;
-    }
-    const QString elementId = element.id;
-    QWidget* page =
-        provider->createEditor(windowEditorContext(provider->editorId(), elementId), m_centralTabs);
-    if (page == nullptr) {
-        return;
-    }
-    const QString iconId = NavigatorPanel::iconIdOf(m_book.bookTypes(), element, nullptr);
-    page->setProperty("elementId", elementId);
-    page->setProperty("tabIconId", iconId);
-    const int index = m_centralTabs->addTab(
-        page, core::ArtProvider::getInstance().getIcon(iconId), element.title);
-    m_centralTabs->setCurrentIndex(index);
-    page->setFocus(Qt::OtherFocusReason);
-    m_currentElementId = elementId;
-    m_statusBar->showMessage(tr("Opened: %1").arg(element.title), STATUS_MESSAGE_MS);
-}
-
-void NavigatorCoordinator::openSpreadCard(const core::ProjectElement& element) {
-    auto* card = new SpreadCard(m_book, m_pageNumbers, element.id, m_centralTabs);
-    const QString iconId = NavigatorPanel::iconIdOf(m_book.bookTypes(), element, nullptr);
-    card->setProperty("tabIconId", iconId);
-    connect(card, &SpreadCard::moveRequested, this, &NavigatorCoordinator::onRequestMove);
-    connect(card, &SpreadCard::materialAdded, this, &NavigatorCoordinator::refreshNavigator);
-    connect(card, &SpreadCard::statusMessage, this, [this](const QString& text) {
-        m_statusBar->showMessage(text, SPREAD_MESSAGE_MS);
-    });
-    emit spreadCardCreated(card);
-    const int index = m_centralTabs->addTab(
-        card, core::ArtProvider::getInstance().getIcon(iconId), element.title);
-    m_centralTabs->setCurrentIndex(index);
-    if (SpreadPagesView* pages = card->view()) {
-        pages->setFocus(Qt::OtherFocusReason);
-    }
-    m_currentElementId = element.id;
-    m_statusBar->showMessage(tr("Opened: %1").arg(element.title), STATUS_MESSAGE_MS);
-}
-
-core::WindowEditorContext NavigatorCoordinator::windowEditorContext(const QString& editorId,
-                                                                    const QString& elementId) {
-    return core::WindowEditorContext{
-        .book=m_book, .commands=m_commands, .elementId=elementId,
-        .openSettings=[this, editorId]() { emit windowEditorSettingsRequested(editorId); },
-        .openElement=[this](const QString& otherId) { onRequestOpenLink(otherId); }};
-}
-
-void NavigatorCoordinator::offerAfterRelation(RelationsBox* box, const QString& cardId,
-                                              const QString& otherId,
-                                              const QString& relationId) {
-    if (box == nullptr) {
-        return;
-    }
-    for (const std::shared_ptr<core::IWindowEditorProvider>& provider :
-         core::windowEditorProviders()) {
-        if (QWidget* offer = provider->relationAdded(
-                windowEditorContext(provider->editorId(), QString()), cardId, otherId,
-                relationId, box)) {
-            box->showOffer(offer);
-            return;
-        }
-    }
-}
-
-void NavigatorCoordinator::runWindowEditorCommand(const std::string& commandId) {
-    for (const std::shared_ptr<core::IWindowEditorProvider>& provider :
-         core::windowEditorProviders()) {
-        for (const core::WindowEditorCommand& command : provider->commands()) {
-            if (command.id == commandId && command.run) {
-                command.run(windowEditorContext(provider->editorId(), QString()),
-                            m_centralTabs->window());
-                return;
-            }
-        }
     }
 }
 
@@ -1448,139 +1279,6 @@ void NavigatorCoordinator::onRequestAdd(const AddTarget& target) {
     addWithWindow(target);
 }
 
-bool NavigatorCoordinator::onRequestAddCard(const QString& title, const core::KindRef& kind) {
-    AddTarget target;
-    target.scope = AddTarget::Scope::Workshop;
-    target.kind = kind;
-    target.byName = true;
-    return addWithWindow(target, {}, title);
-}
-
-bool NavigatorCoordinator::addWithWindow(
-    const AddTarget& target, const std::function<void(dialogs::NewFileDialog&)>& prepare,
-    const QString& title) {
-    auto& logger = core::Logger::getInstance();
-    if (!m_book.isProjectOpen() || m_book.isReadOnly()) {
-        logger.warn("NavigatorCoordinator: Add requested but no book can be changed");
-        return false;
-    }
-
-    // The window starts at the place it was opened on; without a choice at its top it offers
-    // the kinds of that place only
-    const dialogs::NewFileDialog::Book book =
-        dialogs::NewFileDialog::forAdding(m_book, target, NavigatorPanel::addChooser());
-    if (book.kinds.isEmpty()) {
-        logger.warn("NavigatorCoordinator: Nothing can be added there");
-        return false;
-    }
-
-    // A card chosen by its name needs no window: it is added at once, with the name given or
-    // the proposed one ("Character 3"), and its form opens with the name selected
-    if (book.byName && book.kinds.at(book.current).kind.kind->isCard()) {
-        return addCardByName(book.kinds.at(book.current), title);
-    }
-
-    dialogs::NewFileDialog dialog(book, m_book.bookTypes(), qobject_cast<QWidget*>(parent()));
-    if (!title.isEmpty()) {
-        dialog.setTitle(title);
-    }
-    if (prepare) {
-        prepare(dialog);
-    }
-    if (dialog.exec() != QDialog::Accepted) {
-        return false;
-    }
-    return addChosen(dialog);
-}
-
-bool NavigatorCoordinator::addCardByName(const dialogs::NewFileKind& entry,
-                                         const QString& title) {
-    const QString name = title.simplified().isEmpty() ? entry.title : title.simplified();
-    const QString elementId = m_book.addElement(entry.kind, name, entry.place.place,
-                                                entry.place.groupId, entry.place.index);
-    if (!showAddedOrWhy(elementId, entry.kind, name)) {
-        return false;
-    }
-    emit documentModified();
-    return true;
-}
-
-bool NavigatorCoordinator::addChosen(const dialogs::NewFileDialog& dialog) {
-    const core::KindRef kind = dialog.kind();
-    const QString chosenTitle = dialog.title();
-    // A material is a copy of a file in the Workshop's folder, a picture saved there, a web
-    // address or none of them; any other element gets its chapter file, and ProjectManager
-    // saves the project at once
-    const bool material = kind && kind.kind->isMaterial();
-    const QString elementId =
-        material ? m_book.addMaterial(newMaterialOf(dialog, m_book.coverParts()), kind)
-                 : addTextChosen(dialog, kind, chosenTitle);
-    const QString why =
-        material && elementId.isEmpty() ? whyMaterialFailed(dialog) : QString();
-    if (!showAddedOrWhy(elementId, kind, chosenTitle, why)) {
-        return false;
-    }
-    if (material) {
-        // What the writer asked the program to download comes after; the card of the new
-        // material opens in the middle of the window, ready for its description
-        if (dialog.downloadChosen()) {
-            download(elementId, MaterialDownloader::policy() == MaterialDownloader::Policy::Ask);
-        }
-        onRequestOpenMaterialCard(elementId, true);
-    }
-    emit documentModified();
-    return true;
-}
-
-QString NavigatorCoordinator::addTextChosen(const dialogs::NewFileDialog& dialog,
-                                            const core::KindRef& kind, const QString& title) {
-    // A text for publishers of its part, with its template
-    if (const QString part = dialog.publishingPart(); !part.isEmpty()) {
-        return m_book.addPublishingText(part, dialog.publishingTemplate(), title);
-    }
-    const core::ElementPlace at = dialog.place();
-    return m_book.addElement(kind, title, at.place, at.groupId, at.index, dialog.takeInside(),
-                             std::nullopt, dialog.status());
-}
-
-QString NavigatorCoordinator::whyMaterialFailed(const dialogs::NewFileDialog& dialog) {
-    if (const QString file = dialog.materialFile(); !file.isEmpty()) {
-        //: %1: the file the writer chose. In Polish: Nie udało się dodać kopii pliku do
-        //: książki:\n%1\nSzczegóły są w dzienniku programu.
-        return tr("The copy of the file could not be added to the book:\n%1\nThe program's "
-                  "log has the details.")
-            .arg(QDir::toNativeSeparators(file));
-    }
-    if (!dialog.materialPicture().isNull()) {
-        //: In Polish: Nie udało się zapisać obrazu w książce. Szczegóły są w dzienniku
-        //: programu.
-        return tr("The picture could not be saved in the book. The program's log has the "
-                  "details.");
-    }
-    return {};
-}
-
-bool NavigatorCoordinator::showAddedOrWhy(const QString& elementId, const core::KindRef& kind,
-                                          const QString& title, const QString& why) {
-    auto& logger = core::Logger::getInstance();
-    // The messages name the kind added: "Working note added", "Could not add a story"
-    const QHash<QString, core::KindWords> nouns{{QStringLiteral("kind"), wordsOf(kind)}};
-    if (elementId.isEmpty()) {
-        logger.error("NavigatorCoordinator: Failed to add '{}'", title.toStdString());
-        //: In Polish: Nie udało się dodać {kind:genitive}
-        const QString heading = core::fillWords(tr("Add {Kind} Failed"), nouns);
-        dialogs::MessageDialog::warning(qobject_cast<QWidget*>(parent()), heading,
-                                        why.isEmpty() ? tr("Failed to save changes.") : why);
-        return false;
-    }
-    logger.info("NavigatorCoordinator: Added '{}' (id={})", title.toStdString(),
-                elementId.toStdString());
-    showAdded(elementId, title);
-    //: In Polish: Dodano {kind:accusative}: %1
-    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title), STATUS_MESSAGE_MS);
-    return true;
-}
-
 void NavigatorCoordinator::onRequestAddHere() {
     onRequestAdd(addTargetHere());
 }
@@ -1611,55 +1309,6 @@ void NavigatorCoordinator::onRequestNewChapter() {
     // A chapter by its name: the small window of its title
     target.byName = true;
     onRequestAdd(target);
-}
-
-void NavigatorCoordinator::onRequestNewSpread() {
-    const auto& pm = m_book;
-    const core::BookProject* project = pm.project();
-    const core::KindRef spread =
-        pm.bookTypes().findKind(QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
-                                QString::fromLatin1(core::SpreadData::KIND));
-    if ((project == nullptr) || !spread) {
-        core::Logger::getInstance().warn(
-            "NavigatorCoordinator: New spread requested but no project open or no kind of it");
-        return;
-    }
-
-    // Right after the element in front (a text, a spread on its card), else the one chosen in
-    // the Navigator, when its list can have a spread there; else at the end of the main part
-    AddTarget target = addTargetHere();
-    if (target.scope != AddTarget::Scope::Element) {
-        if (const QString chosen = chosenBookElement(*project); !chosen.isEmpty()) {
-            target = AddTarget{};
-            target.scope = AddTarget::Scope::Element;
-            target.id = chosen;
-        }
-    }
-    if (target.scope != AddTarget::Scope::Element || !pm.newPlaceAfter(target.id, spread)) {
-        target = AddTarget{};
-        target.scope = AddTarget::Scope::Section;
-        target.place = core::BookPlace::Main;
-    }
-    target.kind = spread;
-    // By its name: the small window of its title
-    target.byName = true;
-    onRequestAdd(target);
-}
-
-QString NavigatorCoordinator::chosenBookElement(const core::BookProject& project) const {
-    if (m_centralTabs == nullptr) {
-        return {};
-    }
-    const QWidget* front = DocumentWindows::of(*m_centralTabs).frontPage();
-    QString chosen = front != nullptr ? front->property("elementId").toString() : QString();
-    if (chosen.isEmpty() && m_navigatorPanel != nullptr) {
-        chosen = m_navigatorPanel->currentElementId();
-    }
-    if (chosen.isEmpty()) {
-        return {};
-    }
-    const std::optional<core::ElementPlace> at = project.placeOf(chosen);
-    return at && at->place != core::BookPlace::Workshop ? chosen : QString();
 }
 
 AddTarget NavigatorCoordinator::addTargetHere() const {

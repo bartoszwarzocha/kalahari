@@ -364,6 +364,8 @@ private:
     void addSheetTabs(QVBoxLayout* layout);
     /// @brief The designs of the sheet, one of them behind it
     void addDesigns(QVBoxLayout* layout);
+    /// @brief The sheet: the cover unfolded, its columns side by side
+    void addSheet(QVBoxLayout* layout);
     /// @brief The endpapers: each spread with its settings
     void addEndpaperSheet(QVBoxLayout* layout);
     QWidget* newEndpaperRow(const QString& side);

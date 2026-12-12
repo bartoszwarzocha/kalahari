@@ -23,6 +23,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -358,6 +359,16 @@ protected:
     void layoutChanged() override;
 
 private:
+    /// @brief The most copies the window prints
+    static constexpr int MAX_COPIES = 99;
+
+    /// @brief The number page @p page (from 0) shows: one higher
+    [[nodiscard]] static QString pageNumber(int page);
+
+    /// @brief A row of @p widgets side by side in @p parent, the rest of the row empty
+    [[nodiscard]] static QWidget* newLine(QWidget* parent,
+                                          std::initializer_list<QWidget*> widgets);
+
     /// @brief A new section at the end of the column of the sections: its grid
     QGridLayout* newSection(const QString& title);
 

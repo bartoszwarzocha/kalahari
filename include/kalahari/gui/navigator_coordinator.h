@@ -549,6 +549,9 @@ signals:
     void chapterDirtyStateChanged(const QString& elementId, bool isDirty);
 
 private:
+    /// @brief How long a short message stays in the status bar
+    static constexpr int STATUS_MESSAGE_MS = 2000;
+
     /// @brief Get currently active EditorPanel tab
     /// @return Active EditorPanel or nullptr if not an editor tab
     [[nodiscard]] EditorPanel* getCurrentEditor() const;

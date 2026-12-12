@@ -22,6 +22,7 @@
 #include "kalahari/core/window_editor_provider.h"
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/cover_names.h"
+#include "kalahari/gui/dialogs/detail/new_file_kind_list.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/publishing_choice.h"
 #include "kalahari/gui/kind_names.h"
@@ -35,7 +36,6 @@
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
-#include <QAbstractItemView>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QClipboard>
@@ -57,19 +57,14 @@
 #include <QHBoxLayout>
 #include <QHash>
 #include <QIcon>
-#include <QItemSelectionModel>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
-#include <QScrollBar>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QStackedWidget>
-#include <QStyle>
-#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -87,6 +82,12 @@ namespace kalahari::gui::dialogs {
 
 namespace {
 
+using new_file::EMPTY_FILE_ROLE;
+using new_file::HEADING_ROLE;
+using new_file::KIND_ROLE;
+using new_file::KindDelegate;
+using new_file::KindList;
+
 constexpr int MINIMUM_WIDTH = 700;         ///< The description and three tiles in a row
 constexpr int BY_NAME_WIDTH = 520;         ///< Of the small window of a kind chosen by its name
 constexpr QSize DEFAULT_SIZE{880, 740};    ///< The tiles of the main part and the place, under
@@ -94,16 +95,10 @@ constexpr QSize DEFAULT_SIZE{880, 740};    ///< The tiles of the main part and t
 constexpr int DESCRIPTION_WIDTH = 250;     ///< Of the description at the left, as in New Book
 constexpr int DESCRIPTION_ICON_SIZE = 64;  ///< Of the icon above the description
 constexpr int NAME_POINT_SIZE = 12;        ///< Of the name of the kind above its description
-constexpr int KIND_ROLE = Qt::UserRole;          ///< Index of the kind of a tile in Book::kinds
-constexpr int HEADING_ROLE = Qt::UserRole + 1;   ///< The item names a part of the book
-constexpr int EMPTY_FILE_ROLE = Qt::UserRole + 2;  ///< The tile of an empty text file
 constexpr qreal TILE_WIDTH_EMS = 7.5;      ///< Room for a name of two short words in a line
 constexpr int TILE_TEXT_LINES = 2;         ///< Lines of a name the tiles have room for at least
 constexpr int MAXIMUM_TEXT_LINES = 3;      ///< Lines of the longest name the tiles make room for
 constexpr int TILE_PADDING = 8;            ///< Around the icon and the name of a tile
-constexpr int TILE_SPACING = 6;            ///< Between the tiles and their rows
-constexpr int HEADING_TOP = 6;             ///< Above the name of a part of the book
-constexpr int HEADING_BOTTOM = 3;          ///< Between the name of a part and its line
 constexpr int NOTICE_ICON_SIZE = 16;       ///< Of the icon of the note about a new group
 
 /// The parts of the book, in reading order
@@ -342,159 +337,6 @@ int firstAvailable(const QList<NewFileKind>& kinds, const QList<core::BookPlace>
     }
     return -1;
 }
-
-/// The tiles of the kinds, with the names of the parts of the book between them: each name has
-/// a row of its own, and only the tiles that are not greyed can be chosen
-class KindList : public QListWidget {
-public:
-    explicit KindList(QWidget* parent)
-        : QListWidget(parent)
-    {
-        setViewMode(QListView::IconMode);
-        setMovement(QListView::Static);
-        setResizeMode(QListView::Adjust);
-        setFlow(QListView::LeftToRight);
-        setWrapping(true);
-        setWordWrap(true);  // Translated names may need two lines
-        setSpacing(TILE_SPACING);
-        setSelectionMode(QAbstractItemView::SingleSelection);
-        setSelectionRectVisible(false);
-        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    }
-
-    /// The width of the name of a part of the book: the whole row of the tiles
-    [[nodiscard]] int headingWidth() const
-    {
-        // The rows of an icon view leave room for the vertical scroll bar, also when it is
-        // hidden
-        int width = maximumViewportSize().width();
-        if (style()->pixelMetric(QStyle::PM_ScrollView_ScrollBarOverlap, nullptr,
-                                 verticalScrollBar()) == 0) {
-            width -= style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, verticalScrollBar());
-        }
-        return std::max(1, width - 2 * spacing() - 2 * frameWidth());
-    }
-
-    /// After the tiles are laid out (when the list is shown, and at a new width), the list
-    /// starts at the top; when the chosen tile is not in view there, it starts at the name of
-    /// the part of the book of that tile, so that no name is cut in half above the tiles.
-    ///
-    /// Qt lays the list out also while it draws it, and a scroll then breaks the drawing on
-    /// macOS (Qt built with its checks stops the program): the list scrolls just after.
-    void doItemsLayout() override
-    {
-        QListWidget::doItemsLayout();
-        if (!m_startPending) {
-            m_startPending = true;
-            QTimer::singleShot(0, this, [this]() { showStart(); });
-        }
-    }
-
-protected:
-    /// Home and End go to the first and the last tile that can be chosen; the arrows pass
-    /// over the names of the parts and the greyed tiles
-    QModelIndex moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers) override
-    {
-        const QModelIndex current = currentIndex();
-        if (action == MoveHome || action == MoveEnd) {
-            const int count = model()->rowCount(rootIndex());
-            for (int i = 0; i < count; ++i) {
-                const int row = action == MoveHome ? i : count - 1 - i;
-                const QModelIndex index = model()->index(row, 0, rootIndex());
-                if (index.flags().testFlag(Qt::ItemIsEnabled)) {
-                    return index;
-                }
-            }
-            return current;
-        }
-        const QModelIndex next = QListWidget::moveCursor(action, modifiers);
-        return next.isValid() && next.flags().testFlag(Qt::ItemIsEnabled) ? next : current;
-    }
-
-    /// A chosen tile stays chosen: Ctrl and a click do not unselect it
-    QItemSelectionModel::SelectionFlags selectionCommand(const QModelIndex& index,
-                                                         const QEvent* event) const override
-    {
-        if (!index.isValid() || !index.flags().testFlag(Qt::ItemIsSelectable) ||
-            (event && event->type() == QEvent::MouseButtonRelease)) {
-            return QItemSelectionModel::NoUpdate;
-        }
-        return QItemSelectionModel::ClearAndSelect;
-    }
-
-private:
-    /// The list at its start, as doItemsLayout() says
-    void showStart()
-    {
-        m_startPending = false;
-        verticalScrollBar()->setValue(verticalScrollBar()->minimum());
-        const QModelIndex current = currentIndex();
-        if (!current.isValid() || viewport()->rect().contains(visualRect(current))) {
-            return;
-        }
-        for (int row = current.row(); row >= 0; --row) {
-            const QModelIndex index = model()->index(row, 0, rootIndex());
-            if (index.data(HEADING_ROLE).toBool()) {
-                scrollTo(index, PositionAtTop);
-                break;
-            }
-        }
-        scrollTo(current, EnsureVisible);
-    }
-
-    bool m_startPending = false;  ///< showStart() is to come
-};
-
-/// Draws the names of the parts of the book as the palette of kinds does, in bold with a line
-/// under them, and the tiles as an icon view does
-class KindDelegate : public QStyledItemDelegate {
-public:
-    using QStyledItemDelegate::QStyledItemDelegate;
-
-    void paint(QPainter* painter, const QStyleOptionViewItem& option,
-               const QModelIndex& index) const override
-    {
-        if (!index.data(HEADING_ROLE).toBool()) {
-            QStyledItemDelegate::paint(painter, option, index);
-            return;
-        }
-        painter->save();
-        const QFont font = headingFont(option.font);
-        painter->setFont(font);
-        painter->setPen(option.palette.color(QPalette::Active, QPalette::Text));
-        const QRect text = option.rect.adjusted(0, HEADING_TOP, 0, -(HEADING_BOTTOM + 1));
-        painter->drawText(text, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
-                          QFontMetrics(font).elidedText(index.data(Qt::DisplayRole).toString(),
-                                                        Qt::ElideRight, text.width()));
-        painter->setPen(option.palette.color(QPalette::Active, QPalette::Midlight));
-        painter->drawLine(option.rect.left(), option.rect.bottom(), option.rect.right(),
-                          option.rect.bottom());
-        painter->restore();
-    }
-
-    [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
-                                 const QModelIndex& index) const override
-    {
-        if (!index.data(HEADING_ROLE).toBool()) {
-            return QStyledItemDelegate::sizeHint(option, index);
-        }
-        const auto* list = dynamic_cast<const KindList*>(option.widget);
-        return {list ? list->headingWidth() : option.rect.width(), headingHeight(option.font)};
-    }
-
-    /// The font of the names of the parts of the book, for the list's font @p font
-    static QFont headingFont(QFont font)
-    {
-        font.setWeight(QFont::DemiBold);
-        return font;
-    }
-
-    /// The height of the row of the name of a part of the book, with its line
-    static int headingHeight(const QFont& font)
-    {
-        return HEADING_TOP + QFontMetrics(headingFont(font)).height() + HEADING_BOTTOM + 1;
-    }
-};
 
 } // anonymous namespace
 

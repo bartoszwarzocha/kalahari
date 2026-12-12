@@ -225,6 +225,7 @@ set(KALAHARI_SOURCES
     gui/dialogs/color_palettes.cpp  # The palettes of the color window
     gui/dialogs/add_to_book_dialog.cpp  # AddToBookDialog - a file as a new element of the book
     gui/dialogs/new_file_dialog.cpp  # NewFileDialog - New File: a new element of the open book
+    gui/dialogs/new_file_kind_list.cpp  # New File: the list of the kinds, with the parts of the book
     gui/dialogs/new_volume_dialog.cpp  # NewVolumeDialog - Book > New Volume...: a new book of a series
     gui/dialogs/take_out_volume_dialog.cpp  # TakeOutVolumeDialog - a volume as a book of its own
     gui/dialogs/join_book_dialog.cpp  # JoinBookDialog - a book joined as a volume
@@ -236,6 +237,8 @@ set(KALAHARI_SOURCES
     gui/dialogs/archive_dialogs.cpp  # ExportArchiveDialog, ImportArchiveDialog - one window each
     gui/dialogs/book_output_dialog.cpp  # BookOutputDialog - the tabs of the texts and the layout of the export and the print
     gui/dialogs/print_book_dialog.cpp  # PrintBookDialog - File > Print
+    gui/dialogs/print_book_dialog_sections.cpp  # PrintBookDialog - its sections, the printer, the page
+    gui/dialogs/print_sheet_preview.cpp  # SheetPreview - a side of a sheet in File > Print
     gui/dialogs/export_book_dialog.cpp  # ExportBookDialog - File > Export > DOCX, PDF, Markdown and EPUB
     gui/dialogs/import_book_dialog.cpp  # ImportBookDialog - File > Import > DOCX, Markdown and Plain Text
     gui/dialogs/file_preview_dialog.cpp  # FilePreviewDialog - the text of a file no element has
@@ -313,6 +316,8 @@ set(KALAHARI_SOURCES
     gui/settings_coordinator.cpp  # SettingsCoordinator - Settings management extracted from MainWindow (OpenSpec #00038 Phase 5)
     gui/navigator_coordinator.cpp  # NavigatorCoordinator - Navigator handlers extracted from MainWindow (OpenSpec #00038 Phase 6)
     gui/navigator_coordinator_series.cpp  # The volumes of a series: new, in order, deleted
+    gui/navigator_coordinator_editors.cpp  # NavigatorCoordinator - the elements that open in a window editor
+    gui/navigator_coordinator_adding.cpp  # NavigatorCoordinator - the elements added with the window of a new element
     gui/document_coordinator.cpp  # DocumentCoordinator - Document operations extracted from MainWindow (OpenSpec #00038 Phase 7)
     gui/document_windows.cpp  # The texts of the book window in its tabs and in windows of their own
     gui/annotations_coordinator.cpp  # AnnotationsCoordinator - annotation commands and the Annotations panel
@@ -334,6 +339,7 @@ set(KALAHARI_SOURCES
     gui/plan_chronology.cpp  # The module of the chronology of the Book Plan
     gui/plot_outline_model.cpp  # PlotOutlineModel - the outline: the texts of the book in a table
     gui/edit_coordinator.cpp  # EditCoordinator - clipboard and undo on the element with the keys
+    gui/edit_coordinator_reasons.cpp  # EditCoordinator - why the commands are greyed out
     gui/paragraph_style_menu.cpp  # ParagraphStyleMenu - Format > Text Style shows the text's styles
     gui/book_styles.cpp  # The paragraph styles of the open book: its type's and its own
     gui/style_draft.cpp  # StyleDraft - a style as the window of a style changes it
@@ -427,6 +433,8 @@ set(KALAHARI_SOURCES
     gui/widgets/plot_board_view_paint.cpp  # PlotBoardView - the cards painted
     gui/widgets/plot_card_editor.cpp  # PlotCardEditor - a card of the plot board edited (F2)
     gui/widgets/cover_plan.cpp  # CoverPlan - the plan of the cover with its materials in their places
+    gui/widgets/cover_plan_endpapers.cpp  # CoverPlan - the endpapers: their spreads and settings
+    gui/widgets/cover_plan_sheets.cpp  # CoverPlan - its options, sheets, designs and columns
     gui/widgets/publishing_set_view.cpp  # PublishingSetView - the set for a publisher as a page
     gui/widgets/wrapping_label.cpp  # A label that wraps only where its line does not fit
     gui/widgets/collapsible_section.cpp  # Fields under a header that opens and closes them
@@ -456,6 +464,8 @@ set(KALAHARI_SOURCES
     gui/widgets/status_bar_writing.cpp  # The time of writing and the days in a row in the status bar
     gui/widgets/writing_stats_bar.cpp  # The statistics bar above the tabs of the texts
     gui/widgets/schedule_view.cpp  # The chart of the schedule of a book
+    gui/widgets/schedule_view_input.cpp  # ScheduleView - the mouse and the keys, a bar dragged
+    gui/widgets/schedule_view_paint.cpp  # ScheduleView - the chart painted
     gui/panels/annotation_card.cpp
     gui/panels/annotation_colors.cpp
     gui/panels/annotation_entry.cpp
@@ -491,6 +501,7 @@ set(KALAHARI_SOURCES
     gui/panels/paragraph_cards_box.cpp  # ParagraphCardsBox - the cards of the paragraph at the cursor
     gui/panels/card_panel.cpp     # CardPanel - the full card on a tab beside the chapters
     gui/panels/publishing_card_panel.cpp  # PublishingCardPanel - the card For Publishers
+    gui/panels/publishing_card_versions.cpp  # PublishingCardPanel - the versions of a part
     gui/panels/series_page.cpp  # SeriesPage - the name and the volumes of a series in Properties
     gui/panels/publishing_text_box.cpp  # PublishingTextBox - a text for publishers in Properties
     gui/panels/card_parts.cpp  # The small parts of the cards of the materials
@@ -499,6 +510,7 @@ set(KALAHARI_SOURCES
     gui/panels/preview_panel.cpp  # PreviewPanel - what the window asks of a preview of a file
     gui/panels/image_preview_panel.cpp  # ImagePreviewPanel - the preview of a material's picture on a tab
     gui/panels/spread_card.cpp  # SpreadCard - the card of a spread: its two pages and its settings
+    gui/panels/spread_card_views.cpp  # SpreadPagesView, SpreadStrip - the pages of a spread drawn
     gui/panels/material_list_panel.cpp  # MaterialListPanel - the list of a kind of materials on a tab
     gui/panels/material_list_panel_clippings.cpp  # MaterialListPanel - the commands of the clippings
     gui/panels/clipping_origin_box.cpp  # ClippingOriginBox - where a clipping comes from, in the Properties
@@ -506,6 +518,7 @@ set(KALAHARI_SOURCES
     gui/panels/plot_board_panel.cpp  # PlotBoardPanel - the tab of the plot board and the outline
     gui/panels/plot_board_panel_header.cpp  # PlotBoardPanel - its switches and look from the settings
     gui/panels/plot_board_panel_commands.cpp  # PlotBoardPanel - the bar of its commands, the line under it
+    gui/panels/plot_board_panel_chronology.cpp  # PlotBoardPanel - the chronology of the scenes
     gui/panels/paragraph_panel.cpp
     gui/panels/search_panel.cpp
     gui/panels/spelling_issue_list.cpp  # Spelling and Grammar panel: the cards, made only in view
@@ -582,6 +595,7 @@ set(KALAHARI_SOURCES
     editor/formatting_marks.cpp               # The formatting marks of a paragraph (¶ · ° → ↵ ¬), drawn by the layout
     editor/text_source_adapter.cpp            # OpenSpec #00043 Phase 12.1: Text source adapters
     editor/editor_render_pipeline.cpp         # OpenSpec #00043 Phase 12.1: Unified render pipeline
+    editor/editor_render_marks.cpp            # EditorRenderPipeline: tab guides and the marks of the points
     # The pages of a book use the layout of the editor above, so they are not in kalahari_core
     editor/book_pages.cpp                     # The pages of a book as the page view shows them (PDF, printer)
     editor/book_print.cpp                     # The print of a book: the pages on the sheets, their drawing
