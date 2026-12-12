@@ -8,7 +8,6 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/cover_material.h"
-#include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/dialogs/color_dialog.h"
 #include "kalahari/gui/material_file.h"
@@ -28,9 +27,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
-#include <functional>
-#include <optional>
 #include <span>
 #include <utility>
 

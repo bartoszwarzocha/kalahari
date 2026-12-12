@@ -11,7 +11,6 @@
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/dialogs/color_dialog.h"
-#include "kalahari/gui/material_file.h"
 #include "kalahari/gui/widgets/cover_plan.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
@@ -35,11 +34,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>
 #include <functional>
 #include <optional>
-#include <span>
-#include <utility>
 
 namespace kalahari::gui {
 

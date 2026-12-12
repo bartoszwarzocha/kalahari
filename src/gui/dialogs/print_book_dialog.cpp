@@ -10,18 +10,14 @@
 #include "kalahari/gui/dialogs/print_book_dialog.h"
 
 #include "kalahari/core/settings_manager.h"
-#include "kalahari/core/theme_manager.h"
-#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_pages.h"
 #include "kalahari/editor/book_print.h"
-#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/dialogs/book_output_dialog.h"
 #include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/detail/print_sheet_preview.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/widgets/collapsible_section.h"
-#include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -48,9 +44,11 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
+#include <cstddef>
+#include <initializer_list>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari {
 namespace gui {

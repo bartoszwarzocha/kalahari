@@ -11,6 +11,7 @@
 #include "kalahari/gui/panels/plot_board_panel.h"
 #include "kalahari/gui/plan_chronology.h"
 #include "kalahari/gui/plot_board.h"
+#include "kalahari/gui/widgets/plot_board_view.h"
 
 #include <QList>
 #include <QStackedWidget>

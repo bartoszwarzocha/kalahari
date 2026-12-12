@@ -7,6 +7,7 @@
 /// map, around the cards they are related to, below the others
 
 #include <kalahari/mindmap/mind_map.h>
+#include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_layout.h>
 #include <kalahari/mindmap/mind_map_scene.h>

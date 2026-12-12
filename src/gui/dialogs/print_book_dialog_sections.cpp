@@ -8,13 +8,10 @@
 ///        the book
 
 #include "kalahari/core/settings_manager.h"
-#include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_pages.h"
 #include "kalahari/editor/book_print.h"
-#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/dialogs/book_output_dialog.h"
-#include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/print_book_dialog.h"
@@ -33,8 +30,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui::dialogs {
 

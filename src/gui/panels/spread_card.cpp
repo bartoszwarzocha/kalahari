@@ -34,7 +34,6 @@
 #include "kalahari/gui/material_file.h"
 #include "kalahari/gui/material_list.h"
 #include "kalahari/gui/panels/editor_panel.h"
-#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
@@ -62,7 +61,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <initializer_list>
 #include <string>
 #include <utility>
