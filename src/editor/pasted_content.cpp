@@ -7,11 +7,11 @@
 ///        programs, tables, the text of a cell, plain text
 
 #include "kalahari/editor/detail/pasted_content.h"
-#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/logger.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
+#include <kalahari/editor/detail/book_editor_internal.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_document_model.h>

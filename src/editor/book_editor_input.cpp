@@ -26,7 +26,6 @@
 #include <QTextTable>
 #include <QTimer>
 
-#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <utility>
