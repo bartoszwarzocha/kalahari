@@ -553,8 +553,16 @@ set(KALAHARI_SOURCES
     editor/book_editor_annotations.cpp
     editor/book_editor_cards.cpp
     editor/book_editor_checking.cpp
+    editor/book_editor_spelling.cpp
+    editor/book_editor_grammar.cpp
     editor/book_editor_cursor.cpp
+    editor/book_editor_caret.cpp
+    editor/book_editor_text_keys.cpp
     editor/book_editor_editing.cpp
+    editor/book_editor_autocorrect.cpp
+    editor/book_editor_undo.cpp
+    editor/book_editor_clipboard.cpp
+    editor/pasted_content.cpp
     editor/book_editor_formatting.cpp
     editor/book_editor_lists.cpp
     editor/book_editor_links.cpp
@@ -567,6 +575,8 @@ set(KALAHARI_SOURCES
     editor/book_editor_tab_guides.cpp  # BookEditor: the tab guides (Format > Align Text)
     editor/book_editor_image_look.cpp
     editor/book_editor_input.cpp
+    editor/book_editor_drag.cpp
+    editor/book_editor_context_menu.cpp
     editor/book_editor_search.cpp
     editor/book_editor_tables.cpp
     editor/book_editor_table_commands.cpp

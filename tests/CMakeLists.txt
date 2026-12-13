@@ -403,8 +403,16 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_annotations.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_cards.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_checking.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_spelling.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_grammar.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_cursor.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_caret.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_text_keys.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_editing.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_autocorrect.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_undo.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_clipboard.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/pasted_content.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_formatting.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_lists.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_links.cpp
@@ -417,6 +425,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_tab_guides.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_image_look.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_input.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_drag.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_context_menu.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_search.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_tables.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_table_commands.cpp

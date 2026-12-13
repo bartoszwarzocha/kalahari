@@ -672,7 +672,7 @@ public:
     ///
     /// Copies selection as KML (native), HTML, and plain text formats.
     /// Does nothing if no selection.
-    void copy();
+    void copy() const;
 
     /// @brief Cut selected content to clipboard (Ctrl+X)
     ///
@@ -3531,6 +3531,17 @@ private:
     // The keys of the text (text_keys.h)
     // =========================================================================
 
+    /// @brief Do what a key of the text does to the text or the view (performTextKey())
+    /// @return false for a key moving the cursor: nothing done
+    bool editByTextKey(TextKeyAction action);
+
+    /// @brief Move the cursor as a key of the text does (performTextKey())
+    void moveByTextKey(TextKeyAction action, bool select);
+
+    /// @brief Delete to the start of the line on the screen; at its start, the character
+    ///        before it, as Backspace
+    void deleteToLineStart();
+
     /// @brief Where a move of the keys of the text by words, lines on the screen or
     ///        paragraphs takes the cursor from a position (the position itself for any
     ///        other action)
@@ -3962,6 +3973,12 @@ private:
     /// @return Whether its waves changed
     bool checkSpelling(const QTextBlock& block);
 
+    /// @brief Check a paragraph's spelling (checkSpelling()) if it is due for it; the view is
+    ///        painted again when the waves of a paragraph in view change
+    /// @param inView The first and last paragraph in view
+    /// @return Whether it was due
+    bool checkSpellingIfDue(const QTextBlock& block, std::pair<size_t, size_t> inView);
+
     /// @brief Keep the spelling results of the words an edit left as they were, moved with
     ///        the text; the paragraphs it changed are due to be checked
     void adjustSpellingToEdit(int from, int charsRemoved, int charsAdded);
@@ -4040,6 +4057,44 @@ private:
     void showContextMenu(const CursorPosition& pos, const QPoint& globalPos, bool fromMouse,
                          std::optional<TextIssueKind> kind = std::nullopt,
                          const std::optional<NoteRange>& inNote = std::nullopt);
+
+    /// @brief Show the context menu of an annotation's card, an image or a note at a point of
+    ///        the view (contextMenuEvent())
+    /// @return false when none is there
+    bool showObjectMenuAt(const QPoint& pos, const QPoint& globalPos);
+
+    /// @brief Add to the context menu what to put in place of an issue at @p pos: the forms of
+    ///        a rule of the book broken, the words for a misspelled one (the spelling first,
+    ///        where both are), the fixes of a grammar issue
+    /// @param kind The kind of the issue the menu is for (none: any)
+    /// @param inNote A place of a note's text: the issue there, put in the note
+    /// @return The misspelled word there (empty: none)
+    QString addIssueItems(QMenu& menu, const CursorPosition& pos,
+                          std::optional<TextIssueKind> kind,
+                          const std::optional<NoteRange>& inNote);
+
+    /// @brief What puts a text chosen on the context menu in place of the text from @p start to
+    ///        @p end of paragraph @p paragraph, or of the text of the note of @p inNote
+    [[nodiscard]] std::function<void(const QString&)> menuReplacer(
+        int paragraph, const std::optional<NoteRange>& inNote, int start, int end);
+
+    /// @brief Add to the context menu the items of the note, the field and the image at the
+    ///        cursor
+    void addObjectItems(QMenu& menu);
+
+    /// @brief Add to the context menu the items of the link at the cursor: edit it, open it,
+    ///        copy its address or take it off the text, as in Word
+    void addLinkItems(QMenu& menu);
+
+    /// @brief Add to the context menu the items of the list item at the cursor: its numbering
+    ///        and its level, as in Word
+    void addListItemItems(QMenu& menu);
+
+    /// @brief Add to the context menu the items of the cell of a table at the cursor
+    void addTableItems(QMenu& menu);
+
+    /// @brief Add to the context menu the editing items: cut, copy, paste and the others
+    void addEditItems(QMenu& menu);
 
     /// @brief The misspelled word at a place of a note's text (also right after it)
     /// @param kind Gets what the wave marks: a misspelling or a rule of the book broken; may
@@ -4162,6 +4217,21 @@ private:
     /// @return false when no more paragraphs can be sent now
     bool sendGrammarCheck(int paragraph);
 
+    /// @brief Send the paragraphs @p from to @p to (sendGrammarCheck()), going by @p step: 1
+    ///        forward, -1 backward; none when @p to lies behind @p from
+    /// @return false when no more paragraphs can be sent now
+    bool sendGrammarChecks(int from, int to, int step);
+
+    /// @brief Send the paragraphs of the texts of a paragraph's notes to the grammar check,
+    ///        each on its own, but those checked or being checked
+    /// @return false when no more paragraphs can be sent now
+    bool sendNoteGrammarChecks(const QTextBlock& block);
+
+    /// @brief Whether a paragraph, or a paragraph @p line of the text of its note @p noteId,
+    ///        waits for the answer of the grammar check
+    [[nodiscard]] bool isGrammarBeingChecked(const QTextBlock& block, const QString& noteId,
+                                             int line) const;
+
     /// @brief Whether the grammar of a paragraph is known (checked, or nothing to check), the
     ///        texts of its notes' too
     [[nodiscard]] bool isGrammarKnown(const QTextBlock& block) const;
@@ -4196,6 +4266,10 @@ private:
     /// @brief Keep the grammar waves an edit left untouched, moved with the text; the
     ///        paragraphs it changed are due a moment after the writer stops typing
     void adjustGrammarToEdit(int from, int charsRemoved, int charsAdded);
+
+    /// @brief Cancel the requests of the paragraphs @p firstParagraph to @p lastParagraph: the
+    ///        answers would not apply to them
+    void cancelGrammarRequests(int firstParagraph, int lastParagraph);
 
     /// @brief Drop the requests not answered yet
     void dropGrammarRequests();
