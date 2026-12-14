@@ -3,8 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file book_editor_table_commands.cpp
-/// @brief BookEditor: the Table menu – rows, columns, cells, the header, sorting, moving,
-///        turning text into a table and back, and the properties of a table
+/// @brief BookEditor: the Table menu – rows, columns, cells, the header, moving, turning text
+///        into a table and back, and the properties of a table
 
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/book_editor.h>
@@ -14,7 +14,6 @@
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/table_editing.h>
 #include <kalahari/editor/text_lists.h>
-#include <kalahari/editor/text_sorting.h>
 #include <kalahari/editor/text_tables.h>
 
 #include <QTextBlock>
@@ -32,29 +31,6 @@
 #include <vector>
 
 namespace kalahari::editor {
-
-namespace {
-
-/// The text of a cell: its paragraphs separated by @p separator
-QString cellText(const QTextTableCell& cell, QChar separator)
-{
-    QStringList paragraphs;
-    for (const CopiedParagraph& paragraph : cellParagraphs(cell)) {
-        paragraphs << paragraph.text();
-    }
-    return paragraphs.join(separator);
-}
-
-/// The places of the corners of a rectangle of cells: the start of its first cell and the
-/// end of its last one, as a selection of them
-std::pair<int, int> cornersOf(const QTextTable& table, int firstRow, int firstColumn,
-                              int lastRow, int lastColumn)
-{
-    return {table.cellAt(firstRow, firstColumn).firstPosition(),
-            table.cellAt(lastRow, lastColumn).lastPosition()};
-}
-
-}  // anonymous namespace
 
 // =============================================================================
 // The cells
@@ -463,7 +439,7 @@ void BookEditor::setTableHeader(bool header)
 }
 
 // =============================================================================
-// Sorting
+// Paragraphs of the selection
 // =============================================================================
 
 std::pair<int, int> BookEditor::selectedBlockRange() const
@@ -477,201 +453,6 @@ std::pair<int, int> BookEditor::selectedBlockRange() const
         --last;  // the selection ends at the start of the paragraph: not in it
     }
     return {sel.start.paragraph, last};
-}
-
-std::optional<std::pair<int, int>> BookEditor::sortedParagraphs() const
-{
-    if (!m_textBuffer) {
-        return std::nullopt;
-    }
-    auto [first, last] = selectedBlockRange();
-    if (first == last) {
-        // The items of the cursor's list, around it
-        const QTextBlock block = m_textBuffer->findBlockByNumber(first);
-        const std::optional<ListItem> item = listItemOf(block.blockFormat());
-        if (!item || tableOf(block) || blockObject(block) != TextObject::None) {
-            return std::nullopt;
-        }
-        const auto sameList = [&item](const QTextBlock& other) {
-            const std::optional<ListItem> otherItem = listItemOf(other.blockFormat());
-            return other.isValid() && !tableOf(other) && blockObject(other) == TextObject::None &&
-                   otherItem && otherItem->id == item->id;
-        };
-        for (QTextBlock before = block.previous(); sameList(before); before = before.previous()) {
-            first = before.blockNumber();
-        }
-        for (QTextBlock after = block.next(); sameList(after); after = after.next()) {
-            last = after.blockNumber();
-        }
-        if (first == last) {
-            return std::nullopt;
-        }
-        return std::pair{first, last};
-    }
-    for (int number = first; number <= last; ++number) {
-        const QTextBlock block = m_textBuffer->findBlockByNumber(number);
-        if (tableOf(block) || blockObject(block) != TextObject::None) {
-            return std::nullopt;
-        }
-    }
-    return std::pair{first, last};
-}
-
-std::optional<TableCellRange> BookEditor::sortedRows() const
-{
-    const std::optional<TableCellRange> cells = tableCells();
-    if (!cells) {
-        return std::nullopt;
-    }
-    QTextTable& table = *cells->table;
-    const int header = std::clamp(table.format().headerRowCount(), 0, table.rows());
-    TableCellRange rows{&table, header, table.rows() - 1, 0, table.columns() - 1};
-    if (selectedCellRange() && cells->rows() > 1) {
-        rows.firstRow = std::max(cells->firstRow, header);  // the header stays on top
-        rows.lastRow = cells->lastRow;
-    }
-    if (rows.lastRow <= rows.firstRow || hasRowSpans(table, rows.firstRow, rows.lastRow)) {
-        return std::nullopt;
-    }
-    return rows;
-}
-
-std::optional<BookEditor::SortSubject> BookEditor::sortSubject() const
-{
-    if (!m_textBuffer) {
-        return std::nullopt;
-    }
-    SortSubject subject;
-    if (isInTable()) {
-        const std::optional<TableCellRange> rows = sortedRows();
-        if (!rows) {
-            return std::nullopt;
-        }
-        subject.tableRows = true;
-        subject.count = rows->rows();
-        // The names of the columns: the texts of the last header row
-        const int header = rows->table->format().headerRowCount();
-        subject.header = header > 0;
-        for (int column = 0; column < rows->table->columns(); ++column) {
-            subject.columns << (header > 0 ? cellText(rows->table->cellAt(header - 1, column),
-                                                      QLatin1Char(' '))
-                                                 .simplified()
-                                           : QString());
-        }
-        return subject;
-    }
-    const std::optional<std::pair<int, int>> paragraphs = sortedParagraphs();
-    if (!paragraphs) {
-        return std::nullopt;
-    }
-    subject.count = paragraphs->second - paragraphs->first + 1;
-    return subject;
-}
-
-QString BookEditor::sortRefusal() const
-{
-    if (!m_textBuffer || sortSubject()) {
-        return QString();
-    }
-    if (isInTable()) {
-        const std::optional<TableCellRange> cells = tableCells();
-        if (cells) {
-            const QTextTable& table = *cells->table;
-            const int header = std::clamp(table.format().headerRowCount(), 0, table.rows());
-            if (table.rows() - header < 2) {
-                return tr("The table has no rows to sort under its header");
-            }
-        }
-        return tr("Rows with cells merged across rows cannot be sorted");
-    }
-    const auto [first, last] = selectedBlockRange();
-    if (first == last) {
-        return tr("Select the paragraphs to sort, or put the cursor in a list");
-    }
-    return tr("Only paragraphs of text can be sorted: the selection holds a table or an object");
-}
-
-void BookEditor::sortSelection(SortOptions options)
-{
-    if (refusesChange()) {
-        return;
-    }
-    if (options.language.isEmpty() && m_textLanguage) {
-        options.language = m_textLanguage();
-    }
-    if (options.keys.empty()) {
-        options.keys.push_back(SortKey{});
-    }
-    const bool cellsSelected = selectedCellRange().has_value();
-    const bool textSelected = hasSelection();
-
-    if (isInTable()) {
-        const std::optional<TableCellRange> rows = sortedRows();
-        if (!rows) {
-            return;
-        }
-        QTextTable& table = *rows->table;
-        std::vector<QStringList> texts;
-        for (int row = rows->firstRow; row <= rows->lastRow; ++row) {
-            QStringList columns;
-            for (int column = 0; column < table.columns(); ++column) {
-                const QTextTableCell cell = table.cellAt(row, column);
-                columns << (cell.row() == row && cell.column() == column
-                                ? cellText(cell, QLatin1Char(' '))
-                                : QString());
-            }
-            texts.push_back(columns);
-        }
-        const std::vector<int> order = sortedOrder(texts, options);
-        std::vector<int> unchanged(order.size());
-        std::iota(unchanged.begin(), unchanged.end(), 0);
-        if (order == unchanged) {
-            return;
-        }
-        // The cursor goes to the start of the sorted rows; the selected cells stay selected
-        const std::optional<TableCellRange> selected = selectedCellRange();
-        QTextCursor cursor(m_textBuffer.get());
-        beginTableStep(cursor);
-        reorderTableRows(cursor, table, rows->firstRow, order);
-        if (cellsSelected && selected) {
-            const auto [from, to] = cornersOf(table, selected->firstRow, selected->firstColumn,
-                                              selected->lastRow, selected->lastColumn);
-            endTableStep(cursor, to, from);
-        } else {
-            endTableStep(cursor, table.cellAt(rows->firstRow, 0).firstPosition());
-        }
-        return;
-    }
-
-    const std::optional<std::pair<int, int>> paragraphs = sortedParagraphs();
-    if (!paragraphs) {
-        return;
-    }
-    const auto [first, last] = *paragraphs;
-    std::vector<QStringList> texts;
-    for (int number = first; number <= last; ++number) {
-        texts.push_back({m_textBuffer->findBlockByNumber(number).text()});
-    }
-    for (SortKey& key : options.keys) {
-        key.column = 0;
-    }
-    const std::vector<int> order = sortedOrder(texts, options);
-    std::vector<int> unchanged(order.size());
-    std::iota(unchanged.begin(), unchanged.end(), 0);
-    if (order == unchanged) {
-        return;
-    }
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    reorderParagraphs(cursor, first, order);
-    // The sorted paragraphs selected, as they were (the cursor's list: the cursor at its start)
-    const QTextBlock firstBlock = m_textBuffer->findBlockByNumber(first);
-    const QTextBlock lastBlock = m_textBuffer->findBlockByNumber(last);
-    if (textSelected) {
-        endTableStep(cursor, lastBlock.position() + lastBlock.length() - 1, firstBlock.position());
-    } else {
-        endTableStep(cursor, firstBlock.position());
-    }
 }
 
 // =============================================================================

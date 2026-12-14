@@ -20,6 +20,7 @@
 #include <QTextBlockFormat>
 #include <QTextCharFormat>
 
+#include <utility>
 #include <vector>
 
 class QTextCursor;
@@ -87,6 +88,14 @@ void insertParagraphs(QTextCursor& cursor, const std::vector<CopiedParagraph>& p
 
 /// @brief The paragraphs of a cell
 std::vector<CopiedParagraph> cellParagraphs(const QTextTableCell& cell);
+
+/// @brief The text of a cell: its paragraphs separated by @p separator
+QString cellText(const QTextTableCell& cell, QChar separator);
+
+/// @brief The places of the corners of a rectangle of cells: the start of its first cell and
+///        the end of its last one, as a selection of them
+std::pair<int, int> cornersOf(const QTextTable& table, int firstRow, int firstColumn,
+                              int lastRow, int lastColumn);
 
 /// @brief The cells starting in a rectangle of cells, row by row (in the order of the text)
 std::vector<QTextTableCell> startingCellsOf(const TableCellRange& range);

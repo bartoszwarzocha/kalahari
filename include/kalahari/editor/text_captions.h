@@ -364,6 +364,10 @@ public:
     void shift(int from, int delta);
 
 private:
+    /// @brief The text of a piece of a caption other than its own number: a text, another
+    ///        caption's number or a cross-reference (at most a label and a number)
+    [[nodiscard]] QString pieceText(const CaptionPiece& piece) const;
+
     std::vector<BookCaption> m_own;
     QHash<int, int> m_ownAt;         ///< The index in m_own of the number at a position
     QHash<QString, int> m_ownById;   ///< The first of m_own with an id

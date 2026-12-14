@@ -291,6 +291,50 @@ TEST_CASE("Character formatting: Paste Formatting puts the copied formatting in 
                              "<p align=\"center\" space-after=\"18\"><b color=\"#aa0000\">Whole paragraph</b></p>")));
 }
 
+TEST_CASE("Character formatting: Copy Formatting of a selection takes its first character, "
+          "Paste Formatting where there is no word gives it to the text typed next",
+          "[editor][format]") {
+    auto editor = editorWith(QStringLiteral("<p>Plain <i>slanted</i> text</p><p>End </p>"));
+    editor->setSelection({{0, 6}, {0, 18}});  // from "slanted" to the end
+    editor->copyFormatting();
+    editor->clearSelection();
+    editor->setCursorPosition({1, 4});  // after the space
+    editor->pasteFormatting();
+    type(*editor, QStringLiteral("more"));
+    CHECK(kmlOf(*editor) ==
+          kml(QStringLiteral("<p>Plain <i>slanted</i> text</p><p>End <i>more</i></p>")));
+}
+
+TEST_CASE("Character formatting: Paste Formatting gives a list item the copied style, the "
+          "item keeps the indents of its level",
+          "[editor][format]") {
+    auto editor = editorWith(QStringLiteral(
+        "<p style=\"quote\" indent-left=\"36\" indent-first=\"12\">Quoted</p><ul><li>Item</li></ul>"));
+    editor->setCursorPosition({0, 2});
+    editor->copyFormatting();
+    editor->setSelection({{1, 0}, {1, 4}});
+    editor->pasteFormatting();
+    editor->setCursorPosition({1, 1});
+    CHECK(editor->currentParagraphStyle() == QStringLiteral("quote"));
+    const std::string result = kmlOf(*editor);
+    CHECK(result.find("<li") != std::string::npos);
+    CHECK(result.find("indent-left=\"36\" indent-first=\"12\">Item") == std::string::npos);
+    editor->undo();
+    CHECK(kmlOf(*editor) ==
+          kml(QStringLiteral("<p style=\"quote\" indent-left=\"36\" indent-first=\"12\">Quoted</p>"
+                             "<ul><li>Item</li></ul>")));
+}
+
+TEST_CASE("Character formatting: Clear Formatting at the cursor turns off the inline formats "
+          "for the text typed next",
+          "[editor][format]") {
+    auto editor = editorWith(QStringLiteral("<p><i><u><s><sup>x</sup></s></u></i></p>"));
+    editor->setCursorPosition({0, 1});
+    editor->clearFormatting();
+    type(*editor, QStringLiteral("y"));
+    CHECK(kmlOf(*editor) == kml(QStringLiteral("<p><i><u><s><sup>x</sup></s></u></i>y</p>")));
+}
+
 TEST_CASE("Character formatting: Clear Formatting takes off the capitals, the spacing and the "
           "paragraph's own formatting",
           "[editor][format]") {

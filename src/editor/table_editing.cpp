@@ -3,12 +3,12 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file table_editing.cpp
-/// @brief Changes of tables (the Table menu): rows, columns, cells, widths, moving, sorting
-///        and turning text into a table and back
+/// @brief Changes of tables (the Table menu): rows, columns, cells, widths and the header
 
 #include "kalahari/editor/table_editing.h"
 
 #include "kalahari/editor/annotation.h"
+#include "kalahari/editor/detail/table_editing_internal.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/text_tables.h"
 
@@ -27,12 +27,8 @@
 
 namespace kalahari::editor {
 
-namespace {
+namespace table_editing {
 
-/// Widths in percent closer than this are the same edge
-constexpr double WIDTH_EPSILON = 0.01;
-
-/// The cells starting in a row, from left to right
 std::vector<QTextTableCell> startingCells(const QTextTable& table, int row) {
     std::vector<QTextTableCell> cells;
     for (int column = 0; column < table.columns(); ++column) {
@@ -44,39 +40,10 @@ std::vector<QTextTableCell> startingCells(const QTextTable& table, int row) {
     return cells;
 }
 
-/// Whether the cell is one of its own at the row and column (not a part of a merged one)
 bool startsAt(const QTextTableCell& cell, int row, int column) {
     return cell.isValid() && cell.row() == row && cell.column() == column;
 }
 
-/// Whether a paragraph is in one of the styles of tables
-bool isInTableStyle(const QTextBlockFormat& format) {
-    const QString style = paragraphStyleOf(format);
-    return style == QLatin1String(TABLE_ROW_STYLE_ID) ||
-           style == QLatin1String(TABLE_HEADER_STYLE_ID);
-}
-
-/// The paragraph of a table in Normal in the style of the new cells of its row, as the
-/// editor gives them (cellParagraphFormat()); the paragraph's own formatting stays
-void giveCellStyle(CopiedParagraph& paragraph, const QTextBlockFormat& cellFormat) {
-    if (paragraphStyleOf(paragraph.blockFormat) == QLatin1String(NORMAL_STYLE_ID)) {
-        setParagraphStyle(paragraph.blockFormat, paragraphStyleOf(cellFormat));
-    }
-}
-
-/// Give a new cell an empty paragraph of the format (in a header row of its style:
-/// cellParagraphFormat()), without the formatting of the cell it was copied from, and the
-/// properties
-void prepareNewCell(QTextCursor& cursor, const QTextTableCell& cell,
-                    const QTextBlockFormat& paragraphFormat, bool headerRow,
-                    const TableCellProperties& properties) {
-    cursor.setPosition(cell.firstPosition());
-    cursor.setBlockFormat(cellParagraphFormat(paragraphFormat, headerRow));
-    setParagraphCharFormat(cursor, QTextCharFormat());
-    setCellProperties(cursor, cell, properties);
-}
-
-/// Append the paragraphs after the cursor's paragraph, each a new one
 void appendParagraphs(QTextCursor& cursor, const std::vector<CopiedParagraph>& paragraphs) {
     for (const CopiedParagraph& paragraph : paragraphs) {
         cursor.insertBlock(paragraph.blockFormat, paragraph.charFormat);
@@ -86,104 +53,6 @@ void appendParagraphs(QTextCursor& cursor, const std::vector<CopiedParagraph>& p
     }
 }
 
-/// Insert the paragraphs before the block, each a new one; the block keeps its text and
-/// formats after them
-void insertParagraphsBefore(QTextCursor& cursor, const QTextBlock& block,
-                            const std::vector<CopiedParagraph>& paragraphs) {
-    const QTextBlockFormat format = block.blockFormat();
-    const QTextCharFormat charFormat = paragraphCharFormat(block);
-    cursor.setPosition(block.position());
-    for (const CopiedParagraph& paragraph : paragraphs) {
-        cursor.setBlockFormat(paragraph.blockFormat);
-        setParagraphCharFormat(cursor, paragraph.charFormat);
-        for (const CopiedRun& run : paragraph.runs) {
-            cursor.insertText(run.text, run.format);
-        }
-        cursor.insertBlock(format, charFormat);
-    }
-}
-
-/// Remove the spaces at the start (or the end) of the runs, and the runs left empty
-void trimRuns(std::vector<CopiedRun>& runs, bool atStart) {
-    while (!runs.empty()) {
-        QString& text = atStart ? runs.front().text : runs.back().text;
-        qsizetype count = 0;
-        while (count < text.size() &&
-               text.at(atStart ? count : text.size() - 1 - count) == QLatin1Char(' ')) {
-            ++count;
-        }
-        text.remove(atStart ? 0 : text.size() - count, count);
-        if (!text.isEmpty()) {
-            return;
-        }
-        runs.erase(atStart ? runs.begin() : runs.end() - 1);
-    }
-}
-
-/// The paragraphs of a paragraph divided at the separator: each part one, in its formats;
-/// at a separator other than a tab the spaces next to it go ("Anna; Bartek")
-std::vector<CopiedParagraph> divided(const CopiedParagraph& paragraph, QChar separator) {
-    std::vector<CopiedParagraph> parts(1);
-    parts.back().blockFormat = paragraph.blockFormat;
-    parts.back().charFormat = paragraph.charFormat;
-    for (const CopiedRun& run : paragraph.runs) {
-        const QStringList pieces = run.text.split(separator);
-        for (qsizetype i = 0; i < pieces.size(); ++i) {
-            if (i > 0) {
-                parts.emplace_back();
-                parts.back().blockFormat = paragraph.blockFormat;
-                parts.back().charFormat = paragraph.charFormat;
-            }
-            if (!pieces[i].isEmpty()) {
-                parts.back().runs.push_back({pieces[i], run.format});
-            }
-        }
-    }
-    if (separator != QLatin1Char('\t')) {
-        for (size_t i = 0; i < parts.size(); ++i) {
-            if (i > 0) {
-                trimRuns(parts[i].runs, true);
-            }
-            if (i + 1 < parts.size()) {
-                trimRuns(parts[i].runs, false);
-            }
-        }
-    }
-    return parts;
-}
-
-/// The left edge of each column and the right one of the last, in percent
-std::vector<double> edgesOf(const std::vector<double>& widths) {
-    std::vector<double> edges(widths.size() + 1, 0.0);
-    for (size_t i = 0; i < widths.size(); ++i) {
-        edges[i + 1] = edges[i] + widths[i];
-    }
-    return edges;
-}
-
-/// Remove the blocks with one paragraph break: the one after them, or before them when
-/// that is a break at a table; between two such breaks only their text goes
-void removeBlocks(QTextCursor& cursor, const QTextBlock& first, const QTextBlock& last) {
-    const QTextDocument& document = *cursor.document();
-    const int end = last.position() + last.length() - 1;
-    if (last.next().isValid() && !isTableBreakAt(document, end)) {
-        cursor.setPosition(first.position());
-        cursor.setPosition(last.next().position(), QTextCursor::KeepAnchor);
-    } else if (first.previous().isValid() && !isTableBreakAt(document, first.position() - 1)) {
-        cursor.setPosition(first.position() - 1);
-        cursor.setPosition(end, QTextCursor::KeepAnchor);
-    } else {
-        cursor.setPosition(first.position());
-        cursor.setPosition(end, QTextCursor::KeepAnchor);
-    }
-    cursor.removeSelectedText();
-}
-
-/// Remove the table with all its rows; returns the number of the paragraph before it
-///
-/// The marks of the table's start and end end the paragraphs next to it, so without them
-/// Qt joins the paragraph before the table and the one after it; the one after is split
-/// off again, in its own formats.
 int removeTableFrame(QTextCursor& cursor, QTextTable& table) {
     QTextDocument& document = *cursor.document();
     const QTextBlock before = document.findBlock(table.firstPosition() - 1);
@@ -202,6 +71,39 @@ int removeTableFrame(QTextCursor& cursor, QTextTable& table) {
         cursor.insertBlock(afterFormat, afterCharFormat);
     }
     return beforeNumber;
+}
+
+}  // namespace table_editing
+
+using table_editing::appendParagraphs;
+using table_editing::removeTableFrame;
+using table_editing::startingCells;
+using table_editing::startsAt;
+
+namespace {
+
+/// Widths in percent closer than this are the same edge
+constexpr double WIDTH_EPSILON = 0.01;
+
+/// Give a new cell an empty paragraph of the format (in a header row of its style:
+/// cellParagraphFormat()), without the formatting of the cell it was copied from, and the
+/// properties
+void prepareNewCell(QTextCursor& cursor, const QTextTableCell& cell,
+                    const QTextBlockFormat& paragraphFormat, bool headerRow,
+                    const TableCellProperties& properties) {
+    cursor.setPosition(cell.firstPosition());
+    cursor.setBlockFormat(cellParagraphFormat(paragraphFormat, headerRow));
+    setParagraphCharFormat(cursor, QTextCharFormat());
+    setCellProperties(cursor, cell, properties);
+}
+
+/// The left edge of each column and the right one of the last, in percent
+std::vector<double> edgesOf(const std::vector<double>& widths) {
+    std::vector<double> edges(widths.size() + 1, 0.0);
+    for (size_t i = 0; i < widths.size(); ++i) {
+        edges[i + 1] = edges[i] + widths[i];
+    }
+    return edges;
 }
 
 }  // anonymous namespace
@@ -268,6 +170,22 @@ std::vector<CopiedParagraph> cellParagraphs(const QTextTableCell& cell)
     }
     const QTextCursor start = cell.firstCursorPosition();
     return copyParagraphs(*start.document(), cell.firstPosition(), cell.lastPosition());
+}
+
+QString cellText(const QTextTableCell& cell, QChar separator)
+{
+    QStringList paragraphs;
+    for (const CopiedParagraph& paragraph : cellParagraphs(cell)) {
+        paragraphs << paragraph.text();
+    }
+    return paragraphs.join(separator);
+}
+
+std::pair<int, int> cornersOf(const QTextTable& table, int firstRow, int firstColumn,
+                              int lastRow, int lastColumn)
+{
+    return {table.cellAt(firstRow, firstColumn).firstPosition(),
+            table.cellAt(lastRow, lastColumn).lastPosition()};
 }
 
 std::vector<QTextTableCell> startingCellsOf(const TableCellRange& range)
@@ -795,323 +713,6 @@ void splitTableCell(QTextCursor& cursor, QTextTable& table, int row, int column,
             setCellParagraphs(cursor, cells[i], part);
         }
     }
-}
-
-// =============================================================================
-// Moving and sorting rows
-// =============================================================================
-
-bool hasRowSpans(const QTextTable& table, int first, int last)
-{
-    for (int row = std::max(0, first); row <= std::min(last, table.rows() - 1); ++row) {
-        for (int column = 0; column < table.columns(); ++column) {
-            if (table.cellAt(row, column).rowSpan() > 1) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-void reorderTableRows(QTextCursor& cursor, QTextTable& table, int first,
-                      const std::vector<int>& order)
-{
-    struct Row {
-        TableRowProperties properties;
-        std::vector<std::vector<CopiedParagraph>> cells;
-        std::vector<TableCellProperties> cellProperties;
-        std::vector<int> spans;
-    };
-    const int columns = table.columns();
-    std::vector<Row> rows(order.size());
-    for (size_t i = 0; i < order.size(); ++i) {
-        const int row = first + static_cast<int>(i);
-        Row& copy = rows[i];
-        copy.properties = rowPropertiesOf(table, row);
-        copy.cells.resize(static_cast<size_t>(columns));
-        copy.cellProperties.resize(static_cast<size_t>(columns));
-        copy.spans.assign(static_cast<size_t>(columns), 0);
-        for (int column = 0; column < columns; ++column) {
-            const QTextTableCell cell = table.cellAt(row, column);
-            if (cell.column() == column) {
-                copy.cells[static_cast<size_t>(column)] = cellParagraphs(cell);
-                copy.cellProperties[static_cast<size_t>(column)] = cellPropertiesOf(cell);
-                copy.spans[static_cast<size_t>(column)] = cell.columnSpan();
-            }
-        }
-    }
-    for (size_t i = 0; i < order.size(); ++i) {
-        const int source = order[i];
-        if (source == static_cast<int>(i) || source < 0 || static_cast<size_t>(source) >= rows.size()) {
-            continue;
-        }
-        const int row = first + static_cast<int>(i);
-        for (int column = 0; column < columns; ++column) {
-            const QTextTableCell cell = table.cellAt(row, column);
-            if (startsAt(cell, row, column) && cell.columnSpan() > 1) {
-                table.splitCell(row, column, 1, 1);
-            }
-        }
-        const Row& copy = rows[static_cast<size_t>(source)];
-        for (int column = 0; column < columns; ++column) {
-            const QTextTableCell cell = table.cellAt(row, column);
-            setCellParagraphs(cursor, cell, copy.cells[static_cast<size_t>(column)]);
-            setCellProperties(cursor, cell, copy.cellProperties[static_cast<size_t>(column)]);
-        }
-        setRowProperties(cursor, table, row, copy.properties);
-        for (int column = 0; column < columns; ++column) {
-            const int span = copy.spans[static_cast<size_t>(column)];
-            if (span > 1) {
-                table.mergeCells(row, column, 1, std::min(span, columns - column));
-            }
-        }
-    }
-}
-
-void reorderParagraphs(QTextCursor& cursor, int first, const std::vector<int>& order)
-{
-    QTextDocument& document = *cursor.document();
-    std::vector<CopiedParagraph> paragraphs;
-    paragraphs.reserve(order.size());
-    for (size_t i = 0; i < order.size(); ++i) {
-        const QTextBlock block = document.findBlockByNumber(first + static_cast<int>(i));
-        std::vector<CopiedParagraph> copy =
-            copyParagraphs(document, block.position(), block.position() + block.length() - 1);
-        paragraphs.push_back(copy.empty() ? CopiedParagraph{} : std::move(copy.front()));
-    }
-    std::vector<CopiedParagraph> ordered;
-    ordered.reserve(order.size());
-    for (const int source : order) {
-        ordered.push_back(paragraphs[static_cast<size_t>(source)]);
-    }
-    const QTextBlock firstBlock = document.findBlockByNumber(first);
-    const QTextBlock lastBlock =
-        document.findBlockByNumber(first + static_cast<int>(order.size()) - 1);
-    cursor.setPosition(firstBlock.position());
-    cursor.setPosition(lastBlock.position() + lastBlock.length() - 1, QTextCursor::KeepAnchor);
-    cursor.removeSelectedText();
-    insertParagraphs(cursor, ordered);
-}
-
-int moveParagraphs(QTextCursor& cursor, int first, int last, bool down)
-{
-    QTextDocument& document = *cursor.document();
-    const QTextBlock firstBlock = document.findBlockByNumber(first);
-    const QTextBlock lastBlock = document.findBlockByNumber(last);
-    const QTextBlock neighbour = down ? lastBlock.next() : firstBlock.previous();
-    if (!firstBlock.isValid() || !lastBlock.isValid() || !neighbour.isValid() ||
-        tableOf(firstBlock) || tableOf(lastBlock)) {
-        return -1;
-    }
-    const int count = last - first + 1;
-    QTextTable* table = tableOf(neighbour);
-    if (!table) {
-        // Past the paragraph or object next to them
-        std::vector<int> order(static_cast<size_t>(count) + 1);
-        if (down) {
-            order[0] = count;
-            std::iota(order.begin() + 1, order.end(), 0);
-            reorderParagraphs(cursor, first, order);
-            return first + 1;
-        }
-        std::iota(order.begin(), order.end() - 1, 1);
-        order.back() = 0;
-        reorderParagraphs(cursor, first - 1, order);
-        return first - 1;
-    }
-
-    // Past the whole table: they go, and come back on its other side
-    const std::vector<CopiedParagraph> paragraphs = copyParagraphs(
-        document, firstBlock.position(), lastBlock.position() + lastBlock.length() - 1);
-    removeBlocks(cursor, firstBlock, lastBlock);
-    if (down) {
-        const QTextBlock after = document.findBlock(table->lastPosition() + 1);
-        const int number = after.blockNumber();
-        if (after.length() == 1 && !after.next().isValid()) {
-            cursor.setPosition(after.position());
-            insertParagraphs(cursor, paragraphs);  // the empty paragraph Qt keeps at the end
-        } else {
-            insertParagraphsBefore(cursor, after, paragraphs);
-        }
-        return number;
-    }
-    const QTextBlock before = document.findBlock(table->firstPosition() - 1);
-    if (before.length() == 1 && before.blockNumber() == 0) {
-        cursor.setPosition(before.position());
-        insertParagraphs(cursor, paragraphs);  // the empty paragraph Qt keeps at the start
-        return 0;
-    }
-    cursor.setPosition(before.position() + before.length() - 1);
-    appendParagraphs(cursor, paragraphs);
-    return before.blockNumber() + 1;
-}
-
-// =============================================================================
-// Text to table and back
-// =============================================================================
-
-QStringList cellTexts(const QString& paragraph, QChar separator)
-{
-    return separator.isNull() ? QStringList{paragraph} : paragraph.split(separator);
-}
-
-QChar likeliestSeparator(const QStringList& paragraphs)
-{
-    QChar best;
-    qsizetype bestCount = 0;
-    for (const QChar candidate : {QChar(u'\t'), QChar(u';'), QChar(u',')}) {
-        const qsizetype count =
-            std::count_if(paragraphs.begin(), paragraphs.end(),
-                          [candidate](const QString& text) { return text.contains(candidate); });
-        if (count > bestCount) {
-            best = candidate;
-            bestCount = count;
-        }
-    }
-    return best;
-}
-
-QTextTable* textToTable(QTextCursor& cursor, int first, int last, QChar separator, int columns,
-                        bool headerRow, const QTextBlockFormat& paragraphFormat)
-{
-    QTextDocument& document = *cursor.document();
-    const QTextBlock firstBlock = document.findBlockByNumber(first);
-    const QTextBlock lastBlock = document.findBlockByNumber(last);
-    if (!firstBlock.isValid() || !lastBlock.isValid() || last < first) {
-        return nullptr;
-    }
-    const std::vector<CopiedParagraph> paragraphs = copyParagraphs(
-        document, firstBlock.position(), lastBlock.position() + lastBlock.length() - 1);
-
-    // The cells row by row
-    std::vector<std::vector<CopiedParagraph>> rows;
-    if (separator.isNull()) {
-        columns = std::max(1, columns);
-        for (size_t i = 0; i < paragraphs.size(); ++i) {
-            if (i % static_cast<size_t>(columns) == 0) {
-                rows.emplace_back();
-            }
-            rows.back().push_back(paragraphs[i]);
-        }
-    } else {
-        columns = 1;
-        for (const CopiedParagraph& paragraph : paragraphs) {
-            rows.push_back(divided(paragraph, separator));
-            columns = std::max(columns, static_cast<int>(rows.back().size()));
-        }
-    }
-    if (rows.empty()) {
-        return nullptr;
-    }
-
-    // In the place of the paragraphs, an empty one the table splits
-    cursor.setPosition(firstBlock.position());
-    cursor.setPosition(lastBlock.position() + lastBlock.length() - 1, QTextCursor::KeepAnchor);
-    cursor.removeSelectedText();
-    cursor.setBlockFormat(paragraphBlockFormat());  // the paragraph after the table: Normal
-    setParagraphCharFormat(cursor, QTextCharFormat());
-
-    TableShape shape;
-    shape.rows = static_cast<int>(rows.size());
-    shape.columns = std::min(columns, MAX_TABLE_SPAN);
-    shape.headerRows = headerRow ? 1 : 0;
-    QTextTable* table = insertTable(cursor, shape);
-    for (int row = 0; row < shape.rows; ++row) {
-        for (int column = 0; column < shape.columns; ++column) {
-            const QTextTableCell cell = table->cellAt(row, column);
-            const QTextBlockFormat cellFormat =
-                cellParagraphFormat(paragraphFormat, row < shape.headerRows);
-            cursor.setPosition(cell.firstPosition());
-            cursor.setBlockFormat(cellFormat);
-            cursor.setBlockCharFormat(QTextCharFormat());
-            const std::vector<CopiedParagraph>& cells = rows[static_cast<size_t>(row)];
-            if (static_cast<size_t>(column) < cells.size()) {
-                CopiedParagraph paragraph = cells[static_cast<size_t>(column)];
-                giveCellStyle(paragraph, cellFormat);
-                setCellParagraphs(cursor, cell, {paragraph});
-            }
-        }
-    }
-    const QTextBlock after = document.findBlock(table->lastPosition() + 1);
-    if (after.length() == 1 && canRemoveBlock(after)) {
-        removeBlock(cursor, after);
-    }
-    const QTextBlock before = document.findBlock(table->firstPosition() - 1);
-    if (before.length() == 1 && canRemoveBlock(before)) {
-        removeBlock(cursor, before);
-    }
-    return table;
-}
-
-int tableToText(QTextCursor& cursor, QTextTable& table, QChar separator)
-{
-    QTextDocument& document = *cursor.document();
-    std::vector<CopiedParagraph> paragraphs;
-    for (int row = 0; row < table.rows(); ++row) {
-        const std::vector<QTextTableCell> cells = startingCells(table, row);
-        if (separator.isNull()) {
-            for (const QTextTableCell& cell : cells) {
-                const std::vector<CopiedParagraph> own = cellParagraphs(cell);
-                paragraphs.insert(paragraphs.end(), own.begin(), own.end());
-            }
-            continue;
-        }
-        if (cells.empty()) {
-            continue;  // covered whole by cells spanning from above
-        }
-        CopiedParagraph line;
-        for (size_t i = 0; i < cells.size(); ++i) {
-            const std::vector<CopiedParagraph> own = cellParagraphs(cells[i]);
-            if (i == 0 && !own.empty()) {
-                line.blockFormat = own.front().blockFormat;
-                line.charFormat = own.front().charFormat;
-            }
-            if (i > 0) {
-                // A space after a semicolon and a comma, as in a sentence
-                const bool spaced = separator == QLatin1Char(';') || separator == QLatin1Char(',');
-                line.runs.push_back({spaced ? QString(separator) + QLatin1Char(' ') : QString(separator),
-                                     QTextCharFormat()});
-            }
-            for (size_t j = 0; j < own.size(); ++j) {
-                if (j > 0) {
-                    line.runs.push_back({QStringLiteral(" "), QTextCharFormat()});
-                }
-                line.runs.insert(line.runs.end(), own[j].runs.begin(), own[j].runs.end());
-            }
-        }
-        paragraphs.push_back(std::move(line));
-    }
-    // Out of the table, the paragraphs of its styles in Normal
-    for (CopiedParagraph& paragraph : paragraphs) {
-        if (isInTableStyle(paragraph.blockFormat)) {
-            setParagraphStyle(paragraph.blockFormat, QString::fromLatin1(NORMAL_STYLE_ID));
-        }
-    }
-
-    const QTextBlock before = document.findBlock(table.firstPosition() - 1);
-    const QTextBlock after = document.findBlock(table.lastPosition() + 1);
-    const bool emptyStart = before.blockNumber() == 0 && before.length() == 1;
-    const bool emptyEnd = !after.next().isValid() && after.length() == 1;
-    const int beforeNumber = removeTableFrame(cursor, table);
-
-    const QTextBlock start = document.findBlockByNumber(beforeNumber);
-    int firstNumber = beforeNumber + 1;
-    if (emptyStart) {
-        cursor.setPosition(start.position());
-        insertParagraphs(cursor, paragraphs);
-        firstNumber = beforeNumber;
-    } else {
-        cursor.setPosition(start.position() + start.length() - 1);
-        appendParagraphs(cursor, paragraphs);
-    }
-    if (emptyEnd) {
-        const QTextBlock lastBlock = document.lastBlock();
-        if (lastBlock.blockNumber() > firstNumber + static_cast<int>(paragraphs.size()) - 1 &&
-            lastBlock.length() == 1 && canRemoveBlock(lastBlock)) {
-            removeBlock(cursor, lastBlock);
-        }
-    }
-    return firstNumber;
 }
 
 }  // namespace kalahari::editor

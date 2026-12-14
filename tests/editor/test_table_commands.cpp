@@ -704,6 +704,57 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
         CHECK(textOf(*editor) == "a|b|c|z");
     }
 
+    SECTION("the items of the list with the cursor, by the first key when none is given") {
+        auto editor = editorWith(
+            kml(QStringLiteral("<p>Before</p><ul><li>c</li><li>a</li><li>b</li></ul><p>After</p>")));
+        editor->setCursorPosition({2, 1});  // a
+        const std::optional<BookEditor::SortSubject> subject = editor->sortSubject();
+        REQUIRE(subject.has_value());
+        CHECK_FALSE(subject->tableRows);
+        CHECK(subject->count == 3);
+        SortOptions options;
+        options.language = QStringLiteral("en");
+        editor->sortSelection(options);
+        CHECK(textOf(*editor) == "Before|a|b|c|After");
+        CHECK(editor->cursorPosition() == CursorPosition{1, 0});  // the first item
+
+        // Sorted already: nothing changes, no step to undo
+        editor->sortSelection(options);
+        editor->undo();
+        CHECK(kmlOf(*editor) ==
+              kml(QStringLiteral("<p>Before</p><ul><li>c</li><li>a</li><li>b</li></ul><p>After</p>"))
+                  .toStdString());
+    }
+
+    SECTION("the selected rows of a table, the cells staying selected") {
+        auto editor = editorWith(PEOPLE_KML);
+        select(*editor, {3, 0}, {6, 1});  // from Lucyna to 2
+        SortOptions options;
+        options.language = QStringLiteral("en");
+        options.keys = {{0, SortType::Text, false}};
+        editor->sortSelection(options);
+        CHECK(textOf(*editor) == "Before|0,0:Name|0,1:Age|1,0:Adam|1,1:2|2,0:Lucyna|2,1:10|"
+                                 "3,0:Łabędź|3,1:33|After");
+        CHECK(editor->hasSelection());
+        CHECK(editor->selectedText() == QStringLiteral("Adam\t2") + QChar(QChar::ParagraphSeparator) +
+                                            QStringLiteral("Lucyna\t10"));
+
+        // Sorted already: nothing changes, no step to undo
+        editor->sortSelection(options);
+        editor->undo();
+        CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
+    }
+
+    SECTION("nothing changes in a read-only text") {
+        auto editor = editorWith(PEOPLE_KML);
+        editor->setReadOnly(true);
+        editor->setCursorPosition({5, 0});
+        SortOptions options;
+        options.keys = {{0, SortType::Text, false}};
+        editor->sortSelection(options);
+        CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
+    }
+
     SECTION("nothing to sort, and why") {
         auto editor = editorWith(kml(QStringLiteral(
             "<p>One</p><table><tr><th><p>H</p></th></tr><tr><td><p>x</p></td></tr></table><p>Two</p>")));
@@ -714,6 +765,24 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
         CHECK_FALSE(editor->sortSubject().has_value());
         CHECK(editor->sortRefusal() ==
               QStringLiteral("Select the paragraphs to sort, or put the cursor in a list"));
+        select(*editor, {0, 0}, {3, 3});  // from One to Two, the table between
+        CHECK_FALSE(editor->sortSubject().has_value());
+        CHECK(editor->sortRefusal() ==
+              QStringLiteral("Only paragraphs of text can be sorted: the selection holds a table or "
+                             "an object"));
+        SortOptions options;
+        options.keys = {{0, SortType::Text, false}};
+        editor->sortSelection(options);
+        CHECK(textOf(*editor) == "One|0,0:H|1,0:x|Two");
+
+        auto merged = editorWith(kml(QStringLiteral(
+            "<table><tr><td rowspan=\"2\"><p>Tall</p></td><td><p>b1</p></td></tr>"
+            "<tr><td><p>b2</p></td></tr><tr><td><p>a3</p></td><td><p>b3</p></td></tr></table>"
+            "<p>After</p>")));
+        merged->setCursorPosition({2, 0});  // b1
+        CHECK_FALSE(merged->sortSubject().has_value());
+        CHECK(merged->sortRefusal() ==
+              QStringLiteral("Rows with cells merged across rows cannot be sorted"));
     }
 }
 
@@ -766,6 +835,54 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
                                 "Before|After");
         table->undo();
         CHECK(kmlOf(*table) == GRID_KML.toStdString());
+    }
+
+    SECTION("paragraphs up, past a paragraph and past a table") {
+        auto editor = editorWith(kml(QStringLiteral("<p>One</p><p>Two</p><p>Three</p>")));
+        editor->setCursorPosition({2, 1});
+        press(*editor, Qt::Key_Up, MOVE);
+        CHECK(textOf(*editor) == "One|Three|Two");
+        CHECK(editor->cursorPosition() == CursorPosition{1, 1});
+
+        // The last paragraph, up past the table: Qt keeps an empty paragraph after a table
+        auto table = editorWith(GRID_KML);
+        table->setCursorPosition({10, 0});  // After
+        CHECK(table->moveParagraphsOrRows(false));
+        CHECK(textOf(*table) == "Before|After|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|"
+                                "2,0:a3|2,1:b3|2,2:c3|");
+
+        // Both, down past it into that empty paragraph; the first, up into the one before it
+        select(*table, {0, 0}, {1, 5});
+        CHECK(table->moveParagraphsOrRows(true));
+        CHECK(textOf(*table) == "|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|2,2:c3|"
+                                "Before|After");
+        table->clearSelection();
+        table->setCursorPosition({10, 0});  // Before
+        CHECK(table->moveParagraphsOrRows(false));
+        CHECK(textOf(*table) == "Before|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|"
+                                "2,2:c3|After");
+    }
+
+    SECTION("a paragraph after another, down past a table") {
+        auto editor = editorWith(QStringLiteral("<kml><p>Start</p>") + GRID_KML.mid(5));  // <kml> off
+        editor->setCursorPosition({1, 0});  // Before
+        CHECK(editor->moveParagraphsOrRows(true));
+        CHECK(textOf(*editor) == "Start|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|"
+                                 "2,2:c3|Before|After");
+    }
+
+    SECTION("a row with a cell across two columns") {
+        auto editor = editorWith(kml(QStringLiteral(
+            "<p>Before</p><table>"
+            "<tr><td colspan=\"2\"><p>ab1</p></td><td><p>c1</p></td></tr>"
+            "<tr><td><p>a2</p></td><td><p>b2</p></td><td><p>c2</p></td></tr>"
+            "</table><p>After</p>")));
+        const std::string before = kmlOf(*editor);
+        editor->setCursorPosition({1, 0});  // ab1
+        CHECK(editor->moveParagraphsOrRows(true));
+        CHECK(textOf(*editor) == "Before|0,0:a2|0,1:b2|0,2:c2|1,0:ab1|1,2:c1|After");
+        editor->undo();
+        CHECK(kmlOf(*editor) == before);
     }
 
     SECTION("not with a selection going into or out of a table") {

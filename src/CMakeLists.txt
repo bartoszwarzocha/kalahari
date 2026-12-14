@@ -18,13 +18,17 @@ set(KALAHARI_CORE_SOURCES
     editor/text_lists.cpp        # Bulleted and numbered lists
     editor/text_tables.cpp       # Tables: a table of the document, its cells of paragraphs
     editor/text_images.cpp       # Images: a picture that is a character of its line
+    editor/text_images_kml.cpp   # Images: their properties in KML
     editor/text_captions.cpp     # Numbered captions, cross-references and the list of figures
+    editor/text_caption_numbers.cpp  # Caption numbers, field texts
     editor/text_fields.cpp       # Fields: the book's title, the page, the words, the date
     editor/text_points.cpp       # Fragments of a text for publishers linked to its points
     editor/text_footnotes.cpp    # Footnotes and endnotes: the number in the text, the note inside it
     editor/text_figures.cpp      # The images and tables of a text with their captions
     editor/image_store.cpp       # Images: the files of a book, their sizes and pictures
-    editor/table_editing.cpp     # Tables: rows, columns, cells, moving, sorting, conversions
+    editor/table_editing.cpp     # Tables: rows, columns, cells, widths, the header
+    editor/table_reordering.cpp  # Tables: moving and sorting rows, moving paragraphs
+    editor/table_text_conversion.cpp  # Tables: text to a table and back
     editor/text_sorting.cpp      # Sorting rows and paragraphs: text, numbers, dates
     editor/kml_document_model.cpp  # KML reader (the clipboard reads the lists of KML)
     editor/clipboard_handler.cpp       # Phase 4.13-4.16: Clipboard operations
@@ -549,6 +553,7 @@ set(KALAHARI_SOURCES
     gui/utils/core_texts.cpp  # The core library's texts for the translations
     # OpenSpec #00042: BookEditor (Q_OBJECT requires executable, not DLL)
     editor/book_editor.cpp      # Phase 3.1: BookEditor widget
+    editor/book_editor_counts.cpp
     editor/annotation_cards.cpp  # The cards of the annotations under their paragraphs
     editor/book_editor_annotations.cpp
     editor/book_editor_cards.cpp
@@ -564,10 +569,13 @@ set(KALAHARI_SOURCES
     editor/book_editor_clipboard.cpp
     editor/pasted_content.cpp
     editor/book_editor_formatting.cpp
+    editor/book_editor_paragraph_format.cpp
+    editor/book_editor_format_painter.cpp
     editor/book_editor_lists.cpp
     editor/book_editor_links.cpp
     editor/book_editor_notes.cpp  # BookEditor: footnotes and endnotes
     editor/book_editor_images.cpp
+    editor/book_editor_image_selection.cpp
     editor/book_editor_captions.cpp
     editor/book_editor_fields.cpp  # BookEditor: the fields of the book, the page, the words, the date
     editor/book_editor_points.cpp  # BookEditor: fragments linked to the points of a template
@@ -580,6 +588,7 @@ set(KALAHARI_SOURCES
     editor/book_editor_search.cpp
     editor/book_editor_tables.cpp
     editor/book_editor_table_commands.cpp
+    editor/book_editor_sorting.cpp
     editor/book_editor_view.cpp
     editor/find_replace_bar.cpp  # Find/Replace bar of the editor
     editor/version_comparison.cpp  # A version of a text compared with the text now
@@ -892,7 +901,7 @@ endif()
 qt_add_translations(kalahari
     TS_FILES ${CMAKE_SOURCE_DIR}/translations/kalahari_pl.ts
     SOURCES ${KALAHARI_SOURCES}
-        editor/text_captions.cpp
+        editor/text_caption_numbers.cpp
         editor/text_fields.cpp
     LUPDATE_OPTIONS -no-obsolete -locations none
 )

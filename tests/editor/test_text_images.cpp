@@ -21,6 +21,7 @@
 
 #include <QApplication>
 #include <QBuffer>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -138,6 +139,14 @@ QImage renderOf(BookEditor& editor) {
     image.fill(Qt::transparent);
     editor.render(&image);
     return image;
+}
+
+/// The pixels of an area of an image in the selection's color, opaque: the lines of the
+/// frame of a selected image, of its handles and of the labels beside it
+int selectionLinePixels(const QImage& image, const QRect& area) {
+    QColor line = EditorAppearance().colors.selection;
+    line.setAlpha(255);
+    return pixelsOf(image.copy(area), line);
 }
 
 }  // namespace
@@ -824,6 +833,110 @@ TEST_CASE("Images: a double click on an image asks for its properties", "[editor
     REQUIRE(asked.size() == 1);
     CHECK(asked.front() == position);
     CHECK(editor->selectedImage() == position);
+}
+
+TEST_CASE("Images: the selected image has a frame and handles, a resize its outline and its "
+          "width",
+          "[editor][images][mouse]") {
+    BookFolder book;
+    book.addPicture(QStringLiteral("a.png"), QSize(400, 200), Qt::red);
+    auto editor = editorWith(QStringLiteral("<kml><p>Text before</p><p align=\"center\">"
+                                            "<img src=\"images/a.png\" width=\"4cm\"/></p></kml>"),
+                             book.path());
+    const int position = firstImage(*editor->textDocument());
+    const std::optional<QRectF> found = editor->imageRect(position);
+    REQUIRE(found);
+    const QRect rect = found->toAlignedRect();
+    const QRect handle(rect.left() - 5, rect.top() - 5, 4, 4);  // the top left one's corner
+    const QRect aboveLeft(0, 0, rect.left() - 10, rect.top());
+    const QRect belowRight(rect.right() + 6, rect.bottom() + 6, 30, 10);
+
+    // A handle in each corner of the selected image, none in a read-only text
+    CHECK(selectionLinePixels(renderOf(*editor), handle) == 0);
+    editor->selectImage(position);
+    CHECK(selectionLinePixels(renderOf(*editor), handle) > 0);
+    editor->setReadOnly(true);
+    editor->selectImage(position);
+    CHECK(selectionLinePixels(renderOf(*editor), handle) == 0);
+    editor->setReadOnly(false);
+    editor->selectImage(position);
+
+    // The top left handle dragged out: the outline of the new size, its width beside the
+    // handle; the image grows from its bottom right corner, in centimeters
+    CHECK(selectionLinePixels(renderOf(*editor), aboveLeft) == 0);
+    mouse(*editor, QEvent::MouseButtonPress, found->topLeft());
+    mouse(*editor, QEvent::MouseMove, found->topLeft() - QPointF(30.0, 0.0));
+    CHECK(selectionLinePixels(renderOf(*editor), aboveLeft) > 0);
+    mouse(*editor, QEvent::MouseButtonRelease, found->topLeft() - QPointF(30.0, 0.0));
+    const std::optional<ImageProperties> resized = imageAt(*editor->textDocument(), position);
+    REQUIRE(resized);
+    CHECK(resized->unit == ImageWidthUnit::Centimeters);
+    CHECK(resized->width > 4.0);
+    editor->undo();
+
+    // Resized by the keys: its new width beside its bottom right corner for a moment
+    editor->selectImage(position);
+    CHECK(selectionLinePixels(renderOf(*editor), belowRight) == 0);
+    REQUIRE(editor->resizeImageByStep(position, false));
+    const std::optional<QRectF> smaller = editor->imageRect(position);
+    REQUIRE(smaller);
+    const QRect besideSmaller(smaller->toAlignedRect().right() + 6,
+                              smaller->toAlignedRect().bottom() + 6, 30, 10);
+    CHECK(selectionLinePixels(renderOf(*editor), besideSmaller) > 0);
+
+    // Being cropped, its marks instead of the frame
+    REQUIRE(editor->startImageCrop(position));
+    CHECK_FALSE(renderOf(*editor).isNull());
+}
+
+TEST_CASE("Images: among selected text an image takes the selection's color",
+          "[editor][images][view]") {
+    BookFolder book;
+    book.addPicture(QStringLiteral("a.png"), QSize(120, 80), Qt::red);
+    auto editor = editorWith(
+        QStringLiteral("<kml><p>Before <img src=\"images/a.png\"/> after</p></kml>"), book.path());
+    const int position = firstImage(*editor->textDocument());
+    const std::optional<QRectF> rect = editor->imageRect(position);
+    REQUIRE(rect);
+    const QPoint middle = rect->center().toPoint();
+    CHECK(renderOf(*editor).pixelColor(middle) == QColor(Qt::red));
+    editor->selectAll();
+    CHECK(renderOf(*editor).pixelColor(middle) != QColor(Qt::red));
+}
+
+TEST_CASE("Images: the context menu of an image asks the application for its windows",
+          "[editor][images][mouse]") {
+    BookFolder book;
+    book.addPicture(QStringLiteral("a.png"), QSize(120, 80), Qt::red);
+    auto editor = editorWith(QStringLiteral("<kml><p>Text <img src=\"images/a.png\"/> text</p></kml>"),
+                             book.path());
+    const int position = firstImage(*editor->textDocument());
+    const std::optional<QRectF> rect = editor->imageRect(position);
+    REQUIRE(rect);
+    std::vector<int> properties;
+    std::vector<int> captions;
+    QObject::connect(editor.get(), &BookEditor::imagePropertiesAsked,
+                     [&properties](int at, int) { properties.push_back(at); });
+    QObject::connect(editor.get(), &BookEditor::imageCaptionAsked,
+                     [&captions](int at) { captions.push_back(at); });
+    const auto choose = [&editor, &rect](const QString& item) {
+        return runPopupMenu(
+            [&editor, &rect]() {
+                const QPoint point = rect->center().toPoint();
+                QContextMenuEvent event(QContextMenuEvent::Mouse, point, editor->mapToGlobal(point));
+                QCoreApplication::sendEvent(editor.get(), &event);
+            },
+            item);
+    };
+
+    const QStringList items = choose(QStringLiteral("Image Pr&operties..."));
+    CHECK(items.contains(QStringLiteral("Insert Capt&ion...")));
+    CHECK_FALSE(items.contains(QStringLiteral("A&dd Caption")));
+    REQUIRE(waitUntil([&properties]() { return !properties.empty(); }));
+    CHECK(properties == std::vector<int>{position});
+    choose(QStringLiteral("Insert Capt&ion..."));
+    REQUIRE(waitUntil([&captions]() { return !captions.empty(); }));
+    CHECK(captions == std::vector<int>{position});
 }
 
 // =============================================================================

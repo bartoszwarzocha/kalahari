@@ -1731,7 +1731,7 @@ public:
     void insertTable(int columns, int rows, bool headerRow);
 
     // =========================================================================
-    // The Table menu (book_editor_table_commands.cpp)
+    // The Table menu (book_editor_table_commands.cpp; Sort... in book_editor_sorting.cpp)
     // =========================================================================
     // Each change is one undo step: undone, it brings back the cursor and the selection it
     // was made with. Nothing changes in a read-only text (isReadOnly()).
@@ -3188,7 +3188,8 @@ private:
     /// @brief Draw the line where the edge being dragged goes
     void paintColumnGuide(QPainter& painter) const;
 
-    // Images: selected, resized by the handles in their corners (book_editor_images.cpp)
+    // Images: selected, resized by the handles in their corners
+    // (book_editor_image_selection.cpp)
 
     /// @brief A corner of an image, with a handle when the image is selected
     enum class ImageCorner { TopLeft, TopRight, BottomLeft, BottomRight };
@@ -3228,7 +3229,7 @@ private:
     [[nodiscard]] QSizeF imageLabelSize(const QString& label) const;
 
     /// @brief Draw a label beside an image at a widget point (its top left corner), moved
-    ///        inside the view where it would leave it
+    ///        inside the view where it would leave it; nothing for an empty label
     void paintImageLabel(QPainter& painter, const QString& label, const QPointF& at) const;
 
     /// @brief An image being cropped in the text (startImageCrop())
@@ -3281,9 +3282,37 @@ private:
     ///        label, and the selection's color over the images among selected text
     void paintImageSelection(QPainter& painter) const;
 
+    /// @brief Draw the selection's color over the images among selected text, in the
+    ///        paragraphs in view
+    void paintSelectedTextImages(QPainter& painter) const;
+
+    /// @brief Draw the selected image's frame and handles, and the preview of its resize or
+    ///        the label of its width resized by the keys
+    /// @param position The image's character
+    void paintSelectedImage(QPainter& painter, int position) const;
+
+    /// @brief Draw the frame of the selected image in the selection's color, and a handle in
+    ///        each corner where it can be resized
+    /// @param image The image in the widget
+    void paintImageFrame(QPainter& painter, const QRectF& image) const;
+
+    /// @brief Draw the outline of the new size of an image being resized, and a label with
+    ///        its width beside the handle
+    void paintImageResize(QPainter& painter, const ImageResize& resize) const;
+
     /// @brief Add the items of the selected image to a context menu: Image Properties...,
     ///        Add Caption, Change Image..., Original Size, Save as Image...
     void addImageActions(QMenu& menu, int position);
+
+    /// @brief Add the application's commands of the Image menu to a context menu
+    ///        (setContextMenuImageActions()), with the Image menu's submenus
+    void addImageMenuCommands(QMenu& menu) const;
+
+    /// @brief Add the editor's own items of an image to a context menu, where the
+    ///        application gives no commands of the Image menu
+    /// @param position The image's character
+    /// @param image The image
+    void addOwnImageActions(QMenu& menu, int position, const ImageProperties& image);
 
     /// @brief Add the items of a note to a context menu: Edit Footnote, Convert to Endnote (or
     ///        Footnote), Delete Footnote
@@ -3484,7 +3513,7 @@ private:
     ///        own, in the paste's undo step (a note cut and pasted keeps its id: it is gone)
     void renewPastedNoteIds(int from, int to);
 
-    // --- The Table menu (book_editor_table_commands.cpp) ---
+    // --- The Table menu (book_editor_table_commands.cpp, book_editor_sorting.cpp) ---
 
     /// @brief Start an undo step of a change of a table: undone, it brings back the cursor
     ///        and the selection it was made with
@@ -3510,6 +3539,14 @@ private:
     /// @brief The rows of a table Table > Sort... sorts, all its columns (see sortSubject());
     ///        std::nullopt for fewer than two, or rows with cells spanning rows
     [[nodiscard]] std::optional<TableCellRange> sortedRows() const;
+
+    /// @brief Sort the rows sortedRows() names, as one undo step; the cursor goes to the
+    ///        start of the sorted rows, the selected cells stay selected
+    void sortTableRows(const SortOptions& options);
+
+    /// @brief Sort the paragraphs sortedParagraphs() names by their texts, as one undo step;
+    ///        the sorted paragraphs stay selected (the cursor's list: the cursor at its start)
+    void sortParagraphs(SortOptions options);
 
     /// @brief Select word at cursor position (Phase 3.11)
     void selectWordAtCursor();
@@ -3638,6 +3675,10 @@ private:
     /// @brief Whether a character format has an inline format
     static bool formatHas(const QTextCharFormat& format, InlineFormat formatType);
 
+    /// @brief The pending format that turns off the inline formats, the capitals and the
+    ///        letter spacing the place's format @p place has (clearFormatting())
+    static QTextCharFormat formattingTurnedOff(const QTextCharFormat& place);
+
     /// @brief The text a character format given now goes on: the selection, or the word the
     ///        cursor is inside of (not at its start or end)
     /// @return None elsewhere: the format goes on the text typed next
@@ -3686,6 +3727,12 @@ private:
     ///        their changed formats; the empty paragraphs in it are pieces too
     std::vector<FormatPiece> changedFormatPieces(
         const SelectionRange& range, const std::function<void(QTextCharFormat&)>& change) const;
+
+    /// @brief The pieces of a paragraph's text (objects aside), and the end of an empty
+    ///        paragraph, that lose properties of their formats @p cleared, with their formats
+    ///        without them (applyNewParagraphStyle())
+    static std::vector<FormatPiece> piecesWithout(const QTextBlock& block,
+                                                  const QList<int>& cleared);
 
     /// @brief Give pieces of text and blocks their formats as one undo step that brings back
     ///        the cursor and selection it was made with; nothing to change, no step

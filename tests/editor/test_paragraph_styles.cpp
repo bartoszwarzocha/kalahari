@@ -498,6 +498,26 @@ TEST_CASE("Paragraph styles: a new style takes the formatting of the paragraph",
     CHECK(editor->toKml() == before);
 }
 
+TEST_CASE("Paragraph styles: a new style takes the font of the whole text of the paragraph",
+          "[editor][styles]") {
+    auto editor = editorWith(kml(QStringLiteral(
+        "<p><span font=\"Georgia\" size=\"14\"><b><u>Whole</u></b></span></p><p>B</p>")));
+    const QVariantMap own = editor->ownStyleProperties();
+    CHECK(own.value(QStringLiteral("fontFamily")).toString() == QStringLiteral("Georgia"));
+    CHECK(own.value(QStringLiteral("fontSize")).toDouble() > 0.0);
+    CHECK(own.value(QStringLiteral("bold")).toBool());
+    CHECK(own.value(QStringLiteral("underline")).toBool());
+    CHECK_FALSE(own.contains(QStringLiteral("italic")));
+
+    // Taken by the new style, the font is no longer the text's own
+    editor->applyNewParagraphStyle(QStringLiteral("title"),
+                                   {QStringLiteral("fontFamily"), QStringLiteral("bold")});
+    const QVariantMap left = editor->ownStyleProperties();
+    CHECK_FALSE(left.contains(QStringLiteral("fontFamily")));
+    CHECK_FALSE(left.contains(QStringLiteral("bold")));
+    CHECK(left.value(QStringLiteral("underline")).toBool());
+}
+
 // =============================================================================
 // Objects
 // =============================================================================

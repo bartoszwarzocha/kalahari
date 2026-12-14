@@ -8,7 +8,7 @@
 #include "kalahari/editor/text_images.h"
 
 #include "kalahari/editor/block_space.h"
-#include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/detail/text_images_internal.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/editor/text_tables.h"
@@ -36,6 +36,11 @@
 
 namespace kalahari::editor {
 
+using images::BORDER_NAMES;
+using images::FILTER_NAMES;
+using images::QUARTER_TURN;
+using images::WRAP_NAMES;
+
 namespace {
 
 /// The image properties of a character's format
@@ -51,29 +56,12 @@ constexpr int IMAGE_PROPERTIES[] = {
     IMAGE_SHADOW_PROPERTY,          IMAGE_WRAP_PROPERTY,          IMAGE_SPACE_ABOVE_PROPERTY,
     IMAGE_SPACE_BELOW_PROPERTY,     IMAGE_SPACE_BESIDE_PROPERTY};
 
-/// The names of the filters and border lines in KML, in the order of their enums
-constexpr const char* FILTER_NAMES[] = {"", "grayscale", "sepia", "black-white", "wash"};
-constexpr const char* BORDER_NAMES[] = {"", "solid", "dashed", "dotted", "double"};
-constexpr const char* WRAP_NAMES[] = {"", "left", "right", "top-bottom"};
-
-/// The degrees of a quarter turn
-constexpr int QUARTER_TURN = 90;
-
 /// The filter Wash: how much of the colors goes to gray, how much of the dark is kept
 constexpr double WASH_GRAY = 0.3;
 constexpr double WASH_DEPTH = 0.3;
 
-/// The points of a centimeter
-constexpr double POINTS_PER_CENTIMETER = 72.0 / 2.54;
-
 /// The extensions of the files the editor shows
 constexpr const char* IMAGE_EXTENSIONS[] = {"png", "jpg", "jpeg", "gif", "bmp", "svg"};
-
-/// A number of KML: at most two decimals, without trailing zeros
-QString kmlNumber(double value)
-{
-    return QString::number(std::round(value * 100.0) / 100.0, 'g', 8);
-}
 
 /// Text an attribute of XML can hold: each control character (a line break, a tab) a space
 QString withoutControls(const QString& text)
@@ -87,68 +75,6 @@ QString withoutControls(const QString& text)
         }
     }
     return kept;
-}
-
-/// A flag of KML: "true" or "1", in any letter case
-bool kmlFlag(const QXmlStreamAttributes& attributes, const char* name)
-{
-    const QString value = attributes.value(QLatin1String(name)).toString().trimmed().toLower();
-    return value == QStringLiteral("true") || value == QStringLiteral("1");
-}
-
-/// A whole number of KML, with or without "%"; std::nullopt when it is none
-std::optional<int> kmlPercent(const QXmlStreamAttributes& attributes, const char* name)
-{
-    QString value = attributes.value(QLatin1String(name)).toString().trimmed();
-    if (value.endsWith(QLatin1Char('%'))) {
-        value.chop(1);
-    }
-    bool ok = false;
-    const double number = value.trimmed().toDouble(&ok);
-    if (!ok || !std::isfinite(number)) {
-        return std::nullopt;
-    }
-    return static_cast<int>(std::lround(std::clamp(number, -1000.0, 1000.0)));
-}
-
-/// The index of a name of KML among the names of an enum (0: none of them)
-template <size_t N>
-int kmlName(const QXmlStreamAttributes& attributes, const char* name, const char* const (&names)[N])
-{
-    const QString value = attributes.value(QLatin1String(name)).toString().trimmed().toLower();
-    for (size_t i = 1; i < N; ++i) {
-        if (value == QLatin1String(names[i])) {
-            return static_cast<int>(i);
-        }
-    }
-    return 0;
-}
-
-/// The crop of KML: one to four percentages as CSS gives the sides of a box (top, right,
-/// bottom, left; "5%" all four, "5% 10%" top and bottom, then left and right)
-ImageCrop kmlCrop(const QString& text)
-{
-    QList<double> values;
-    for (QString part : text.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
-        if (part.endsWith(QLatin1Char('%'))) {
-            part.chop(1);
-        }
-        bool ok = false;
-        const double value = part.toDouble(&ok);
-        if (!ok || !std::isfinite(value)) {
-            return ImageCrop{};
-        }
-        values << value;
-    }
-    if (values.isEmpty() || values.size() > 4) {
-        return ImageCrop{};
-    }
-    ImageCrop crop;
-    crop.top = values.at(0);
-    crop.right = values.size() > 1 ? values.at(1) : crop.top;
-    crop.bottom = values.size() > 2 ? values.at(2) : crop.top;
-    crop.left = values.size() > 3 ? values.at(3) : crop.right;
-    return crop;
 }
 
 /// Clamp a crop: each side 0 or more, both of a direction together at most MAX_IMAGE_CROP
@@ -735,177 +661,6 @@ QString imageFileFilter(const QString& imagesTitle)
     }
     return imagesTitle + QStringLiteral(" (") + patterns.join(QLatin1Char(' ')) +
            QLatin1Char(')');
-}
-
-// =============================================================================
-// The properties in KML
-// =============================================================================
-
-std::vector<std::pair<QString, QString>> imageKmlAttributes(const ImageProperties& image)
-{
-    const ImageProperties normalized = normalizedImage(image);
-    std::vector<std::pair<QString, QString>> attributes;
-    attributes.emplace_back(QStringLiteral("src"), normalized.source);
-    if (!normalized.alt.isEmpty()) {
-        attributes.emplace_back(QStringLiteral("alt"), normalized.alt);
-    }
-    if (normalized.unit == ImageWidthUnit::Percent) {
-        attributes.emplace_back(QStringLiteral("width"),
-                                kmlNumber(normalized.width) + QLatin1Char('%'));
-    } else if (normalized.unit == ImageWidthUnit::Centimeters) {
-        attributes.emplace_back(QStringLiteral("width"),
-                                kmlNumber(normalized.width) + QStringLiteral("cm"));
-    }
-    if (normalized.height > 0.0) {
-        attributes.emplace_back(QStringLiteral("height"),
-                                kmlNumber(normalized.height) + QStringLiteral("cm"));
-    }
-    const auto add = [&attributes](const char* name, const QString& value) {
-        attributes.emplace_back(QLatin1String(name), value);
-    };
-    if (!normalized.name.isEmpty()) {
-        add("name", normalized.name);
-    }
-    if (!normalized.description.isEmpty()) {
-        add("description", normalized.description);
-    }
-    if (normalized.decorative) {
-        add("decorative", QStringLiteral("true"));
-    }
-    if (normalized.rotation != 0) {
-        add("rotate", QString::number(normalized.rotation * QUARTER_TURN));
-    }
-    if (normalized.flipHorizontal || normalized.flipVertical) {
-        QStringList flips;
-        if (normalized.flipHorizontal) {
-            flips << QStringLiteral("horizontal");
-        }
-        if (normalized.flipVertical) {
-            flips << QStringLiteral("vertical");
-        }
-        add("flip", flips.join(QLatin1Char(' ')));
-    }
-    if (!normalized.crop.isEmpty()) {
-        const ImageCrop& crop = normalized.crop;
-        QStringList sides;
-        for (const double side : {crop.top, crop.right, crop.bottom, crop.left}) {
-            sides << kmlNumber(side) + QLatin1Char('%');
-        }
-        add("crop", sides.join(QLatin1Char(' ')));
-    }
-    if (normalized.filter != ImageFilter::None) {
-        add("filter", imageFilterKml(normalized.filter));
-    }
-    if (normalized.brightness != 0) {
-        add("brightness", QString::number(normalized.brightness) + QLatin1Char('%'));
-    }
-    if (normalized.contrast != 0) {
-        add("contrast", QString::number(normalized.contrast) + QLatin1Char('%'));
-    }
-    if (normalized.filter == ImageFilter::BlackWhite &&
-        normalized.threshold != DEFAULT_IMAGE_THRESHOLD) {
-        add("threshold", QString::number(normalized.threshold) + QLatin1Char('%'));
-    }
-    if (normalized.transparency != 0) {
-        add("transparency", QString::number(normalized.transparency) + QLatin1Char('%'));
-    }
-    if (normalized.borderLine != ImageBorderLine::None) {
-        add("border", QLatin1String(BORDER_NAMES[static_cast<int>(normalized.borderLine)]));
-        if (normalized.borderWidth != DEFAULT_IMAGE_BORDER_WIDTH) {
-            add("border-width", kmlLength(normalized.borderWidth));
-        }
-        if (normalized.borderColor.isValid()) {
-            add("border-color", normalized.borderColor.name());
-        }
-    }
-    if (normalized.hasFrame() && normalized.borderPadding > 0.0) {
-        add("border-padding", kmlLength(normalized.borderPadding));
-    }
-    if (normalized.shadow) {
-        add("shadow", QStringLiteral("true"));
-    }
-    if (normalized.wrap != ImageWrap::Inline) {
-        add("wrap", imageWrapKml(normalized.wrap));
-    }
-    if (normalized.spaceAbove != DEFAULT_IMAGE_SPACE_ABOVE) {
-        add("space-above", kmlLength(normalized.spaceAbove));
-    }
-    if (normalized.spaceBelow != DEFAULT_IMAGE_SPACE_BELOW) {
-        add("space-below", kmlLength(normalized.spaceBelow));
-    }
-    if (normalized.spaceBeside != DEFAULT_IMAGE_SPACE_BESIDE) {
-        add("space-beside", kmlLength(normalized.spaceBeside));
-    }
-    return attributes;
-}
-
-QString imageKml(const ImageProperties& image)
-{
-    QString kml = QStringLiteral("<img");
-    for (const auto& [name, value] : imageKmlAttributes(image)) {
-        kml += QLatin1Char(' ') + name + QStringLiteral("=\"") +
-               KmlFormatRegistry::escapeXml(value) + QLatin1Char('"');
-    }
-    return kml + QStringLiteral("/>");
-}
-
-ImageProperties imagePropertiesOfKml(const QXmlStreamAttributes& attributes)
-{
-    ImageProperties image;
-    image.source = attributes.value(QStringLiteral("src")).toString().trimmed();
-    image.alt = attributes.value(QStringLiteral("alt")).toString();
-    const QString width = attributes.value(QStringLiteral("width")).toString().trimmed();
-    if (width.endsWith(QLatin1Char('%'))) {
-        bool ok = false;
-        const double percent = width.chopped(1).trimmed().toDouble(&ok);
-        if (ok && percent > 0.0) {
-            image.unit = ImageWidthUnit::Percent;
-            image.width = percent;
-        }
-    } else if (!width.isEmpty()) {
-        if (const std::optional<double> points = pointsOfKmlLength(width); points && *points > 0.0) {
-            image.unit = ImageWidthUnit::Centimeters;
-            image.width = *points / POINTS_PER_CENTIMETER;
-        }
-    }
-    const QString height = attributes.value(QStringLiteral("height")).toString().trimmed();
-    if (const std::optional<double> points = pointsOfKmlLength(height); points && *points > 0.0) {
-        image.height = *points / POINTS_PER_CENTIMETER;
-    }
-    image.name = attributes.value(QStringLiteral("name")).toString();
-    image.description = attributes.value(QStringLiteral("description")).toString();
-    image.decorative = kmlFlag(attributes, "decorative");
-    if (const std::optional<int> degrees = kmlPercent(attributes, "rotate")) {
-        // A quarter turn the nearest to the angle, as an image of the line turns
-        image.rotation = static_cast<int>(std::lround(*degrees / double(QUARTER_TURN)));
-    }
-    const QStringList flips = attributes.value(QStringLiteral("flip")).toString().toLower().split(
-        QLatin1Char(' '), Qt::SkipEmptyParts);
-    image.flipHorizontal = flips.contains(QStringLiteral("horizontal"));
-    image.flipVertical = flips.contains(QStringLiteral("vertical"));
-    image.crop = kmlCrop(attributes.value(QStringLiteral("crop")).toString());
-    image.filter = static_cast<ImageFilter>(kmlName(attributes, "filter", FILTER_NAMES));
-    image.brightness = kmlPercent(attributes, "brightness").value_or(0);
-    image.contrast = kmlPercent(attributes, "contrast").value_or(0);
-    image.threshold = kmlPercent(attributes, "threshold").value_or(DEFAULT_IMAGE_THRESHOLD);
-    image.transparency = kmlPercent(attributes, "transparency").value_or(0);
-    image.borderLine = static_cast<ImageBorderLine>(kmlName(attributes, "border", BORDER_NAMES));
-    const QString borderWidth = attributes.value(QStringLiteral("border-width")).toString();
-    image.borderWidth = pointsOfKmlLength(borderWidth).value_or(DEFAULT_IMAGE_BORDER_WIDTH);
-    const QString color = attributes.value(QStringLiteral("border-color")).toString().trimmed();
-    image.borderColor = color.startsWith(QLatin1Char('#')) ? QColor(color) : QColor();
-    const QString padding = attributes.value(QStringLiteral("border-padding")).toString();
-    image.borderPadding = pointsOfKmlLength(padding).value_or(0.0);
-    image.shadow = kmlFlag(attributes, "shadow");
-    image.wrap = static_cast<ImageWrap>(kmlName(attributes, "wrap", WRAP_NAMES));
-    const auto space = [&attributes](const char* name, double fallback) {
-        return pointsOfKmlLength(attributes.value(QLatin1String(name)).toString())
-            .value_or(fallback);
-    };
-    image.spaceAbove = space("space-above", DEFAULT_IMAGE_SPACE_ABOVE);
-    image.spaceBelow = space("space-below", DEFAULT_IMAGE_SPACE_BELOW);
-    image.spaceBeside = space("space-beside", DEFAULT_IMAGE_SPACE_BESIDE);
-    return normalizedImage(image);
 }
 
 // =============================================================================

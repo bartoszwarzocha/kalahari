@@ -387,18 +387,23 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/text_lists.cpp        # Bulleted and numbered lists
     ${CMAKE_SOURCE_DIR}/src/editor/text_tables.cpp       # Tables of the text
     ${CMAKE_SOURCE_DIR}/src/editor/text_images.cpp       # Images of the text
+    ${CMAKE_SOURCE_DIR}/src/editor/text_images_kml.cpp   # The properties of images in KML
     ${CMAKE_SOURCE_DIR}/src/editor/text_captions.cpp     # Numbered captions, cross-references, the list of figures
+    ${CMAKE_SOURCE_DIR}/src/editor/text_caption_numbers.cpp  # Caption numbers, field texts
     ${CMAKE_SOURCE_DIR}/src/editor/text_fields.cpp       # Fields of the text
     ${CMAKE_SOURCE_DIR}/src/editor/text_points.cpp       # Fragments linked to the points of a template
     ${CMAKE_SOURCE_DIR}/src/editor/text_footnotes.cpp    # Footnotes and endnotes
     ${CMAKE_SOURCE_DIR}/src/editor/text_figures.cpp     # The images and tables of a text with their captions
     ${CMAKE_SOURCE_DIR}/src/editor/image_store.cpp       # The image files of a book
     ${CMAKE_SOURCE_DIR}/src/editor/table_editing.cpp     # Changes of tables (the Table menu)
+    ${CMAKE_SOURCE_DIR}/src/editor/table_reordering.cpp  # Moving and sorting rows
+    ${CMAKE_SOURCE_DIR}/src/editor/table_text_conversion.cpp  # Text to a table and back
     ${CMAKE_SOURCE_DIR}/src/editor/text_sorting.cpp      # Sorting rows and paragraphs
     ${CMAKE_SOURCE_DIR}/src/editor/formatting_marks.cpp  # The formatting marks of a paragraph
     ${CMAKE_SOURCE_DIR}/src/editor/style_resolver.cpp    # Sub-Project C WS4.4: StyleResolver (Q_OBJECT)
     ${CMAKE_SOURCE_DIR}/src/editor/viewport_manager.cpp      # OpenSpec #00043: ViewportManager
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor.cpp            # Phase 3.1: BookEditor widget
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_counts.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/annotation_cards.cpp  # The cards of the annotations under their paragraphs
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_annotations.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_cards.cpp
@@ -414,10 +419,13 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_clipboard.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/pasted_content.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_formatting.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_paragraph_format.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_format_painter.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_lists.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_links.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_notes.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_images.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_image_selection.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_captions.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_fields.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_points.cpp
@@ -430,6 +438,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_search.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_tables.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_table_commands.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_sorting.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_view.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/find_replace_bar.cpp       # Find/Replace bar of the editor
     ${CMAKE_SOURCE_DIR}/src/editor/version_comparison.cpp     # A version compared with the text now

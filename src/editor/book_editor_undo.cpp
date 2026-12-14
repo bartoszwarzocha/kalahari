@@ -154,6 +154,17 @@ void BookEditor::redo()
     emit cursorPositionChanged(m_cursorPosition);
 }
 
+void BookEditor::restoreStepCursor()
+{
+    // A step that changed no text has one cursor and selection for both sides of it; a
+    // replacement recorded its own for each side
+    if (m_stepCursor) {
+        m_cursorPosition = validateCursorPosition(m_stepCursor->cursor);
+        setSelection(m_stepCursor->selection);
+        m_stepCursor.reset();
+    }
+}
+
 BookEditor::LevelKind BookEditor::announceLevel(int level)
 {
     const LevelKind kind{.pasting = m_pasteLevels.contains(level),
