@@ -15,7 +15,6 @@
 #include <kalahari/editor/text_lists.h>
 
 #include <array>
-#include <cmath>
 #include <functional>
 #include <optional>
 #include <utility>

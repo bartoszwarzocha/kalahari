@@ -18,7 +18,6 @@
 #include <QTextTable>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <vector>
 
@@ -101,7 +100,7 @@ std::vector<CopiedParagraph> divided(const CopiedParagraph& paragraph, QChar sep
                 parts.push_back(emptyPartOf(paragraph));
             }
             if (!pieces[i].isEmpty()) {
-                parts.back().runs.push_back({pieces[i], run.format});
+                parts.back().runs.push_back({.text = pieces[i], .format = run.format});
             }
         }
     }

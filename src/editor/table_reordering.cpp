@@ -19,7 +19,6 @@
 #include <QTextTable>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <numeric>
 #include <utility>

@@ -20,7 +20,6 @@
 #include <kalahari/editor/text_source_adapter.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <memory>
 

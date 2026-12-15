@@ -26,7 +26,6 @@
 #include <QTextBlock>
 
 #include <algorithm>
-#include <cmath>
 #include <optional>
 
 namespace kalahari::editor {

@@ -295,10 +295,12 @@ TEST_CASE("Character formatting: Copy Formatting of a selection takes its first 
           "Paste Formatting where there is no word gives it to the text typed next",
           "[editor][format]") {
     auto editor = editorWith(QStringLiteral("<p>Plain <i>slanted</i> text</p><p>End </p>"));
-    editor->setSelection({{0, 6}, {0, 18}});  // from "slanted" to the end
+    // From "slanted" to the end
+    editor->setSelection({.start = {.paragraph = 0, .offset = 6},
+                          .end = {.paragraph = 0, .offset = 18}});
     editor->copyFormatting();
     editor->clearSelection();
-    editor->setCursorPosition({1, 4});  // after the space
+    editor->setCursorPosition({.paragraph = 1, .offset = 4});  // after the space
     editor->pasteFormatting();
     type(*editor, QStringLiteral("more"));
     CHECK(kmlOf(*editor) ==
@@ -310,11 +312,12 @@ TEST_CASE("Character formatting: Paste Formatting gives a list item the copied s
           "[editor][format]") {
     auto editor = editorWith(QStringLiteral(
         "<p style=\"quote\" indent-left=\"36\" indent-first=\"12\">Quoted</p><ul><li>Item</li></ul>"));
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     editor->copyFormatting();
-    editor->setSelection({{1, 0}, {1, 4}});
+    editor->setSelection({.start = {.paragraph = 1, .offset = 0},
+                          .end = {.paragraph = 1, .offset = 4}});
     editor->pasteFormatting();
-    editor->setCursorPosition({1, 1});
+    editor->setCursorPosition({.paragraph = 1, .offset = 1});
     CHECK(editor->currentParagraphStyle() == QStringLiteral("quote"));
     const std::string result = kmlOf(*editor);
     CHECK(result.find("<li") != std::string::npos);
@@ -329,7 +332,7 @@ TEST_CASE("Character formatting: Clear Formatting at the cursor turns off the in
           "for the text typed next",
           "[editor][format]") {
     auto editor = editorWith(QStringLiteral("<p><i><u><s><sup>x</sup></s></u></i></p>"));
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     editor->clearFormatting();
     type(*editor, QStringLiteral("y"));
     CHECK(kmlOf(*editor) == kml(QStringLiteral("<p><i><u><s><sup>x</sup></s></u></i>y</p>")));

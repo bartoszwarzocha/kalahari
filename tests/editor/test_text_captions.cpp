@@ -181,27 +181,29 @@ TEST_CASE("Captions: each label is numbered on its own, the fields show their nu
 
 TEST_CASE("Captions: cross-references to the captions of other texts show where they are",
           "[editor][captions][numbers]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(
         QStringLiteral("<kml><p>Up <cross-reference to=\"e1\" show=\"position\"/>, down "
                        "<cross-reference to=\"e9\" show=\"position\"/>, <cross-reference "
                        "to=\"e9\" show=\"label\"/>.</p></kml>"),
         book.path());
     CaptionContext context;
-    context.before.push_back({QStringLiteral("e1"), QStringLiteral("Figure"), QStringLiteral("1"),
-                              {}, QStringLiteral("chapter-1"), -1});
-    context.after.push_back({QStringLiteral("e9"), QStringLiteral("Map"), QStringLiteral("4"),
-                             {}, QStringLiteral("chapter-3"), -1});
+    context.before.push_back({.id = QStringLiteral("e1"), .label = QStringLiteral("Figure"),
+                              .number = QStringLiteral("1"), .pieces = {},
+                              .elementId = QStringLiteral("chapter-1"), .position = -1});
+    context.after.push_back({.id = QStringLiteral("e9"), .label = QStringLiteral("Map"),
+                             .number = QStringLiteral("4"), .pieces = {},
+                             .elementId = QStringLiteral("chapter-3"), .position = -1});
     editor->setCaptionContext(context);
     CHECK(shownFields(*editor) == "above|below|Map 4");
 }
 
 TEST_CASE("Captions: text typed before a caption, its number moves with it",
           "[editor][captions][numbers]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(QStringLiteral("<kml><p>Intro</p>") + TWO_IMAGES.mid(5), book.path());
     CHECK(shownFields(*editor) == "1|Map 1|1|1|above|Figure 1. The bridge|?");
-    editor->setCursorPosition({0, 5});
+    editor->setCursorPosition({.paragraph = 0, .offset = 5});
     editor->insertText(QStringLiteral(" and more"));
     CHECK(editor->captionNumberAt(firstImage(*editor->textDocument()), QStringLiteral("Figure")) ==
           QStringLiteral("1"));
