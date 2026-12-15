@@ -5,8 +5,6 @@
 /// @file kalahari_text_document_layout_note_numbers.cpp
 /// @brief KalahariTextDocumentLayout: the numbers of the notes in the text
 
-#include "kalahari/editor/detail/layout_notes_internal.h"
-
 #include <kalahari/editor/detail/layout_internal.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_footnotes.h>

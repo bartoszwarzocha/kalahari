@@ -497,7 +497,11 @@ KalahariTextDocumentLayout::figureListPlacement() const {
     if (rows.empty()) {
         //: The list of figures of a book without captions (Insert > List of Figures). In
         //: Polish: Książka nie ma jeszcze podpisów z numerami
-        rows.push_back({QString(), tr("The book has no numbered captions yet"), 0, 0, QString()});
+        rows.push_back({.id = QString(),
+                        .text = tr("The book has no numbered captions yet"),
+                        .numberStart = 0,
+                        .numberLength = 0,
+                        .elementId = QString()});
         placement->noCaptions = true;
     }
 

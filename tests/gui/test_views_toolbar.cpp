@@ -442,7 +442,7 @@ TEST_CASE("Insert toolbar: every command of the Insert menu, in its groups",
     {
         settings.set<std::string>("toolbars.configurations", "");
         QMainWindow window;
-        ToolbarManager manager(kalahari::test::commands(), &window);
+        const ToolbarManager manager(kalahari::test::commands(), &window);
         CHECK(manager.getToolbarCommands(insert).join(QStringLiteral(" | ")).toStdString() ==
               "insert.image | insert.table | insert.link | _SEPARATOR_ | insert.caption | "
               "insert.crossReference | insert.figureList | _SEPARATOR_ | insert.footnote | "

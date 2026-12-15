@@ -78,25 +78,22 @@ void layOutUnwrapped(QTextLayout& text);
 
 /// @brief The rows of a list of figures as its object places them
 struct KalahariTextDocumentLayout::FigureListPlacement {
-    // What they were placed for: the rows, the width, the font, the line and the spacing
-    // between the rows, the pages
-    QString signature;
-    qreal width = -1.0;
-    QFont font;
-    qreal lineHeight = 0.0;
-    qreal spacing = 0.0;
+    QString signature;       ///< The rows they were placed for (their texts and places)
+    qreal width = -1.0;      ///< The width they were placed on
+    QFont font;              ///< The font they were laid out in
+    qreal lineHeight = 0.0;  ///< The distance of the lines of a row
+    qreal spacing = 0.0;     ///< The space between the rows
 
-    // Each row laid out on the width, at its top in the object without pages; without
-    // captions, one row that says so (noCaptions); the height of all of them without pages
+    /// @brief A row laid out on the width
     struct Row {
-        FigureListRow row;
-        std::unique_ptr<QTextLayout> text;
-        qreal top = 0.0;
-        qreal height = 0.0;
+        FigureListRow row;                  ///< What it shows
+        std::unique_ptr<QTextLayout> text;  ///< Its lines
+        qreal top = 0.0;                    ///< Its top in the object, without pages
+        qreal height = 0.0;                 ///< Its height
     };
-    std::vector<Row> rows;
-    bool noCaptions = false;
-    qreal height = 0.0;
+    std::vector<Row> rows;    ///< The rows in order
+    bool noCaptions = false;  ///< One row that says the book has no captions
+    qreal height = 0.0;       ///< The height of all the rows, without pages
 };
 
 }  // namespace kalahari::editor
