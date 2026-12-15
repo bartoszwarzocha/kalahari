@@ -834,6 +834,16 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_import_cleanups.cpp  # Import of a file into a book: cleanups of its paragraphs
     ${CMAKE_SOURCE_DIR}/src/editor/book_import_kml_formats.cpp  # Import of a file into a book: its formats in KML
     ${CMAKE_SOURCE_DIR}/src/editor/docx_reader.cpp          # Import of a Word document (DOCX)
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_package.cpp  # DOCX import: the package, the elements of its parts, relationships, properties
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_formats.cpp  # DOCX import: the formatting of paragraphs and runs
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_styles.cpp  # DOCX import: the paragraph and character styles
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_lists.cpp  # DOCX import: the lists, their levels, numbers and bullets
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_notes.cpp  # DOCX import: the parts of the notes, the comments with their replies
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_paragraphs.cpp  # DOCX import: the properties of paragraphs, their blocks and page breaks
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_fields.cpp  # DOCX import: the fields, what each becomes, the fields open
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_runs.cpp  # DOCX import: the runs of paragraphs, their links, changes and comments
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_reader.cpp      # Import of Markdown
     ${CMAKE_SOURCE_DIR}/src/editor/text_reader.cpp          # Import of plain text: encodings, paragraphs, titles
     ${CMAKE_SOURCE_DIR}/src/editor/book_pages.cpp           # The pages of a book as the page view shows them (PDF, printer)

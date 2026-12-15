@@ -56,6 +56,16 @@ set(KALAHARI_CORE_SOURCES
     editor/book_import_cleanups.cpp    # Import of a file into a book: cleanups of its paragraphs
     editor/book_import_kml_formats.cpp # Import of a file into a book: its formats in KML
     editor/docx_reader.cpp             # Import of a Word document (DOCX)
+    editor/docx_package.cpp  # DOCX import: the package, the elements of its parts, relationships, properties
+    editor/docx_formats.cpp  # DOCX import: the formatting of paragraphs and runs
+    editor/docx_styles.cpp  # DOCX import: the paragraph and character styles
+    editor/docx_lists.cpp  # DOCX import: the lists, their levels, numbers and bullets
+    editor/docx_notes.cpp  # DOCX import: the parts of the notes, the comments with their replies
+    editor/docx_paragraphs.cpp  # DOCX import: the properties of paragraphs, their blocks and page breaks
+    editor/docx_fields.cpp  # DOCX import: the fields, what each becomes, the fields open
+    editor/docx_runs.cpp  # DOCX import: the runs of paragraphs, their links, changes and comments
+    editor/docx_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
+    editor/docx_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     editor/markdown_reader.cpp         # Import of Markdown
     editor/text_reader.cpp             # Import of plain text: encodings, paragraphs, titles
     editor/epub_writer.cpp             # Export of a book to an EPUB 3 e-book

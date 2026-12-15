@@ -1082,6 +1082,326 @@ TEST_CASE("Import: the pictures a Word document links to", "[import][docx]") {
     CHECK(read.images[2].data == redPng());
 }
 
+TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document",
+          "[import][docx]") {
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("Pola i kształty.docx"));
+    const QByteArray relsNs =
+        "xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"";
+    const QByteArray officeType = "http://schemas.openxmlformats.org/officeDocument/2006/"
+                                  "relationships/";
+    // An element of no relationship among them is passed over
+    const QByteArray rels =
+        R"(<?xml version="1.0" encoding="UTF-8"?><Relationships )" + relsNs + ">"
+        "<Relationship Id=\"rId1\" Type=\"" + officeType + "officeDocument\" "
+        "Target=\"word/document.xml\"/><Extension/></Relationships>";
+    const auto relationship = [&officeType](const QByteArray& id, const QByteArray& type,
+                                            const QByteArray& target) {
+        return "<Relationship Id=\"" + id + "\" Type=\"" + officeType + type + "\" Target=\"" +
+               target + "\"/>";
+    };
+    const QByteArray documentRels =
+        R"(<?xml version="1.0" encoding="UTF-8"?><Relationships )" + relsNs + ">" +
+        relationship("rS", "styles", "styles.xml") +
+        relationship("rN", "numbering", "numbering.xml") +
+        relationship("rF", "footnotes", "footnotes.xml") +
+        relationship("rC", "comments", "comments.xml") +
+        "<Relationship Id=\"rX\" Type=\"http://schemas.microsoft.com/office/2011/relationships/"
+        "commentsExtended\" Target=\"commentsExtended.xml\"/>" +
+        relationship("rI", "image", "media/image1.png") +
+        relationship("rM", "image", "media/brak.png") +
+        relationship("rE", "image", "media/rysunek.emf") +
+        R"(<Relationship Id="rJ" Type=")" + officeType + "hyperlink\" "
+        "Target=\"javascript:alert(1)\" TargetMode=\"External\"/></Relationships>";
+    const QByteArray styles = part("styles",
+        "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\">"
+        "<w:name w:val=\"Normal\"/></w:style>"
+        "<w:style w:type=\"paragraph\" w:styleId=\"Naglowek2\"><w:name w:val=\"heading 2\"/>"
+        "<w:basedOn w:val=\"Normal\"/></w:style>");
+    // Bullets of no character and of a character of Symbol, a level of no number, a level of
+    // the list's own
+    const QByteArray numbering = part("numbering",
+        "<w:abstractNum w:abstractNumId=\"0\">"
+        "<w:lvl w:ilvl=\"0\"><w:numFmt w:val=\"bullet\"/><w:lvlText w:val=\"\"/></w:lvl>"
+        "<w:lvl w:ilvl=\"1\"><w:numFmt w:val=\"bullet\"/><w:lvlText w:val=\"\xEF\x82\xA8\"/>"
+        "</w:lvl><w:lvl w:ilvl=\"2\"><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"Krok\"/>"
+        "</w:lvl></w:abstractNum>"
+        "<w:num w:numId=\"3\"><w:abstractNumId w:val=\"0\"/><w:lvlOverride w:ilvl=\"3\">"
+        "<w:startOverride w:val=\"5\"/><w:lvl w:ilvl=\"3\"><w:numFmt w:val=\"upperRoman\"/>"
+        "<w:lvlText w:val=\"%4.\"/></w:lvl></w:lvlOverride></w:num>");
+    const QByteArray footnotes = part("footnotes",
+        "<w:footnote w:id=\"1\"><w:p><w:r><w:t>Przed</w:t><w:br w:type=\"page\"/>"
+        "<w:t>po</w:t></w:r></w:p></w:footnote>");
+    // A comment of a tab and a break, of a time without a time zone
+    const QByteArray comments = part("comments",
+        "<w:comment w:id=\"0\" w:author=\"Ewa\" w:date=\"2026-10-08T12:00:00\"><w:p><w:r>"
+        "<w:t>Raz</w:t><w:tab/><w:t>dwa</w:t><w:br/><w:t>trzy</w:t></w:r></w:p></w:comment>"
+        "<w:extension/>");
+    const QByteArray extended = part("commentsEx",
+        R"(<w15:commentEx w15:paraId="0000ABCD" w15:done="1"/><w15:extension/>)");
+
+    const auto field = [](const QByteArray& instruction, const QByteArray& result) {
+        return "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText "
+               "xml:space=\"preserve\">" + instruction + "</w:instrText></w:r>"
+               "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + result + "</w:r>"
+               "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+    };
+    const QByteArray fields =
+        "<w:p><w:fldSimple w:instr=\" PAGE \\* ROMAN \"><w:r><w:t>iv</w:t></w:r></w:fldSimple>"
+        "<w:fldSimple w:instr=\" TOC \\o \"><w:r><w:t>spis</w:t></w:r></w:fldSimple>" +
+        field(" HYPERLINK \"https://example.org/\" ", "<w:t>strona</w:t>") +
+        field(" SEQ Rysunek_główny \\* ARABIC ", "<w:t>1</w:t>") +
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>TITLE \\* Upper"
+        "</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+        "<w:fldSimple w:instr=\"TIME \\@ &quot;HH:mm&quot;\"/>"
+        "<w:fldSimple w:instr=\" NUMPAGES \\* roman \"/>" +
+        field(R"( HYPERLINK "plik.docx" \l "x" )", "<w:t>tutaj</w:t>") +
+        "<w:fldSimple w:instr=\" AUTHOR \"/><w:fldSimple w:instr=\" SEQ \\* ARABIC \"/>"
+        "<w:fldSimple w:instr=\" QUOTE \"><w:r><w:t>cytat</w:t></w:r></w:fldSimple>"
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText>"
+        "<w:tab/></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:tab/>"
+        "<w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+    const QByteArray runs =
+        "<w:p><w:pPr><w:jc w:val=\"right\"/><w:spacing w:line=\"360\" w:lineRule=\"exact\"/>"
+        "<w:widowControl w:val=\"0\"/><w:rPr><w:del w:id=\"20\" w:author=\"Ewa\"/></w:rPr>"
+        "<w:pPrChange w:id=\"21\" w:author=\"Ewa\"><w:pPr/></w:pPrChange></w:pPr>"
+        "<w:r><w:rPr><w:caps/><w:u w:val=\"single\"/><w:strike/><w:highlight w:val=\"yellow\"/>"
+        "</w:rPr><w:t>Wersaliki</w:t></w:r>"
+        "<w:r><w:rPr><w:smallCaps/><w:shd w:val=\"clear\" w:fill=\"DDEEFF\"/>"
+        "<w:rFonts w:hAnsi=\"Garamond\"/><w:rPrChange w:id=\"22\" w:author=\"Ewa\"><w:rPr/>"
+        "</w:rPrChange></w:rPr><w:t>kapitaliki</w:t><w:noBreakHyphen/><w:softHyphen/>"
+        "<w:sym w:font=\"Symbol\" w:char=\"F0B7\"/><w:sym w:font=\"Symbol\" w:char=\"03A9\"/>"
+        "<w:cr/></w:r>"
+        "<w:smartTag w:element=\"place\"><w:r><w:t>znacznik</w:t></w:r></w:smartTag>"
+        "<w:sdt><w:sdtPr/><w:sdtContent><w:r><w:t>pole</w:t></w:r></w:sdtContent></w:sdt>"
+        "<mc:AlternateContent><mc:Choice Requires=\"w14\"><w:r><w:t>wybór</w:t></w:r>"
+        "</mc:Choice><mc:Fallback><w:r><w:t>zastępstwo</w:t></w:r></mc:Fallback>"
+        "</mc:AlternateContent>"
+        "<w:r><mc:AlternateContent><mc:Choice Requires=\"w14\"><w:t>nowy</w:t></mc:Choice>"
+        "<mc:Fallback><w:t>stary</w:t></mc:Fallback></mc:AlternateContent></w:r>"
+        "<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>"
+        "<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>kjoto</w:t></w:r></w:rt><w:rubyBase><w:r>"
+        "<w:t>Kioto</w:t></w:r></w:rubyBase></w:ruby></w:r>"
+        "<w:hyperlink r:id=\"rJ\"><w:r><w:t>skrypt</w:t></w:r></w:hyperlink>"
+        "<w:r><w:footnoteReference w:id=\"9\"/></w:r><w:r><w:footnoteReference w:id=\"1\"/>"
+        "</w:r></w:p>";
+    const QByteArray list =
+        "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"3\"/></w:numPr>"
+        "<w:spacing w:line=\"300\" w:lineRule=\"atLeast\"/></w:pPr><w:r><w:t>Pierwszy</w:t>"
+        "</w:r></w:p>";
+    // A section on a new page, then a paragraph on a new page: one break
+    const QByteArray pages =
+        "<w:p><w:pPr><w:sectPr><w:type w:val=\"nextPage\"/></w:sectPr></w:pPr><w:r>"
+        "<w:t>Koniec sekcji</w:t></w:r></w:p>"
+        "<w:p><w:pPr><w:pageBreakBefore/><w:rPr><w:ins w:id=\"23\" w:author=\"Ewa\"/></w:rPr>"
+        "</w:pPr><w:r><w:t>Nowa strona</w:t></w:r></w:p>"
+        "<w:p><w:pPr><w:pStyle w:val=\"Naglowek2\"/></w:pPr><w:r><w:t>Podrozdział</w:t></w:r>"
+        "</w:p>";
+    const QByteArray shapeData = "http://schemas.microsoft.com/office/word/2010/"
+                                 "wordprocessingShape";
+    const QByteArray drawings =
+        "<w:p><w:r><w:drawing><wp:inline><wp:docPr id=\"2\" name=\"Wykres 1\"/><a:graphic>"
+        "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"/>"
+        "</a:graphic></wp:inline></w:drawing>"
+        "<w:drawing><wp:anchor><wp:docPr id=\"3\" name=\"Pole tekstowe 2\"/><a:graphic>"
+        "<a:graphicData uri=\"" + shapeData + "\"><wps:wsp><wps:txbx><w:txbxContent><w:p>"
+        "<w:r><w:t>w ramce</w:t></w:r></w:p></w:txbxContent></wps:txbx></wps:wsp>"
+        "</a:graphicData></a:graphic></wp:anchor></w:drawing>"
+        "<w:drawing><wp:anchor><wp:docPr id=\"4\" name=\"Strzałka 3\"/><a:graphic>"
+        "<a:graphicData uri=\"" + shapeData + "\"><wps:wsp/></a:graphicData></a:graphic>"
+        "</wp:anchor></w:drawing><w:t>Rysunki</w:t></w:r></w:p>";
+    const auto picture = [](const QByteArray& properties, const QByteArray& fill) {
+        return R"(<w:r><w:drawing><wp:inline><wp:extent cx="720000" cy="720000"/>)" +
+               properties + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/"
+               "drawingml/2006/picture\"><pic:pic><pic:blipFill>" + fill + "</pic:blipFill>"
+               "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+    };
+    // Named and described, decorative, missing, of EMF, of no image
+    const QByteArray pictures =
+        "<w:p>" +
+        picture("<wp:docPr id=\"5\" name=\"Mapa świata\" descr=\"Mapa&#xA;opis dłuższy\"/>",
+                "<a:blip r:embed=\"rI\"/>") +
+        picture("<wp:docPr id=\"6\" name=\"Obraz 6\" descr=\"Ozdobnik\"><a:extLst><a:ext "
+                "uri=\"{C183D7F6-B498-43B3-948B-1728B52AA6E4}\"><adec:decorative val=\"1\"/>"
+                "</a:ext></a:extLst></wp:docPr>",
+                "<a:blip r:embed=\"rI\"/>") +
+        picture(R"(<wp:docPr id="7" name="Obraz 7"/>)", R"(<a:blip r:embed="rM"/>)") +
+        picture(R"(<wp:docPr id="8" name="Obraz 8"/>)", R"(<a:blip r:embed="rE"/>)") +
+        picture(R"(<wp:docPr id="9" name="Obraz 9"/>)", QByteArray()) + "</w:p>";
+    const QByteArray vml =
+        "<w:p><w:r><w:pict><v:shape style=\"width:72pt;height:36pt\" alt=\" Mapa VML \">"
+        "<v:imagedata r:id=\"rI\" o:title=\"\"/></v:shape></w:pict></w:r>"
+        "<w:r><w:pict><v:shape style=\"width:100pt\"><v:textbox><w:txbxContent><w:p><w:r>"
+        "<w:t>w kształcie</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>"
+        "</w:r><w:r><w:t>VML</w:t></w:r></w:p>"
+        "<w:p><w:r><w:pict><v:rect style=\"width:0;height:1.5pt\" o:hralign=\"center\" "
+        "o:hrstd=\"t\" o:hr=\"t\" fillcolor=\"#a0a0a0\" stroked=\"f\"/></w:pict></w:r></w:p>";
+    const QByteArray table =
+        "<w:tbl><w:tblPr><w:jc w:val=\"right\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/>"
+        "<w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val=\"400\"/>"
+        "</w:trPr><w:tc><w:tcPr><w:vAlign w:val=\"center\"/></w:tcPr><w:p><w:r>"
+        "<w:t>środek</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:vAlign w:val=\"bottom\"/>"
+        "</w:tcPr><w:p><w:r><w:t>dół</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+    const QByteArray commented =
+        "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Uwaga</w:t></w:r>"
+        "<w:commentRangeEnd w:id=\"0\"/><w:commentRangeEnd w:id=\"77\"/></w:p>";
+    const QByteArray body =
+        "<w:body xmlns:v=\"urn:schemas-microsoft-com:vml\" "
+        "xmlns:o=\"urn:schemas-microsoft-com:office:office\" "
+        "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
+        "xmlns:wps=\"" + shapeData + "\" "
+        "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" "
+        "xmlns:adec=\"http://schemas.microsoft.com/office/drawing/2017/decorative\">" +
+        fields + runs + list + pages + drawings + pictures + vml + table + commented +
+        "</w:body>";
+    writeZip(path, {{QStringLiteral("_rels/.rels"), rels},
+                    {QStringLiteral("word/_rels/document.xml.rels"), documentRels},
+                    {QStringLiteral("word/document.xml"), part("document", body)},
+                    {QStringLiteral("word/styles.xml"), styles},
+                    {QStringLiteral("word/numbering.xml"), numbering},
+                    {QStringLiteral("word/footnotes.xml"), footnotes},
+                    {QStringLiteral("word/comments.xml"), comments},
+                    {QStringLiteral("word/commentsExtended.xml"), extended},
+                    {QStringLiteral("word/media/image1.png"), redPng()}});
+
+    ImportDocument read;
+    ImportProblem problem;
+    REQUIRE(readDocx(path, &read, &problem));
+    const std::vector<ImportBlock>& blocks = read.blocks;
+    REQUIRE(blocks.size() == 15);
+    CHECK(read.trackedChanges == 4);
+    CHECK(read.omissions.at(ImportOmission::Equation) == 1);
+    CHECK(read.omissions.at(ImportOmission::Chart) == 1);
+    CHECK(read.omissions.at(ImportOmission::Shape) == 1);
+    CHECK(read.omissions.at(ImportOmission::TextBox) == 2);
+    CHECK(read.omissions.at(ImportOmission::Image) == 2);  // of EMF, of no image
+
+    SECTION("The fields") {
+        const std::vector<ImportRun>& runs = blocks[0].runs;
+        REQUIRE(runs.size() == 10);
+        const auto isField = [](const ImportRun& run, const char* type, const char* format) {
+            return run.kind == ImportRun::Kind::Field && run.text == QLatin1String(type) &&
+                   run.field == QLatin1String(format);
+        };
+        CHECK(isField(runs[0], "page", "I"));
+        CHECK(runs[1].text == QStringLiteral("strona"));
+        CHECK(runs[1].link == QStringLiteral("https://example.org/"));
+        CHECK(runs[2].kind == ImportRun::Kind::CaptionNumber);
+        CHECK(runs[2].text == QStringLiteral("Rysunek główny"));
+        CHECK(isField(runs[3], "book-title", "upper"));
+        CHECK(isField(runs[4], "date", "time"));
+        CHECK(isField(runs[5], "pages", "i"));
+        CHECK(runs[6].text == QStringLiteral("tutaj"));  // a place in a document: text
+        CHECK(runs[6].link.isEmpty());
+        CHECK(isField(runs[7], "author", ""));
+        CHECK(runs[8].text == QStringLiteral("cytat"));
+        CHECK(isField(runs[9], "page", ""));
+    }
+
+    SECTION("The paragraph's and the runs' own formats, symbols and marks") {
+        const ImportBlock& block = blocks[1];
+        CHECK(block.align == QStringLiteral("right"));
+        CHECK(block.revision == ImportRevision::Deleted);
+        REQUIRE(block.own.lineSpacing.has_value());
+        CHECK(block.own.lineSpacing->rule == LineSpacingRule::Exactly);
+        CHECK(block.own.lineSpacing->value == 18.0);
+        REQUIRE(block.own.widowControl.has_value());
+        CHECK_FALSE(*block.own.widowControl);
+        const std::vector<ImportRun>& runs = block.runs;
+        REQUIRE(runs.size() == 13);
+        CHECK(runs[0].format.caps == QStringLiteral("all"));
+        CHECK(runs[0].format.underline);
+        CHECK(runs[0].format.strike);
+        CHECK(runs[0].format.background == QStringLiteral("#ffff00"));
+        CHECK(runs[1].format.caps == QStringLiteral("small"));
+        CHECK(runs[1].format.background == QStringLiteral("#ddeeff"));
+        CHECK(runs[1].format.font == QStringLiteral("Garamond"));
+        CHECK(runs[2].text == QString(QChar(0x2011)));
+        CHECK(runs[3].text == QString(QChar(0x00AD)));
+        CHECK(runs[4].text == QStringLiteral("Ω"));  // the bullet of Symbol left out
+        CHECK(runs[5].kind == ImportRun::Kind::LineBreak);
+        CHECK(runs[6].text == QStringLiteral("znacznik"));
+        CHECK(runs[7].text == QStringLiteral("pole"));
+        CHECK(runs[8].text == QStringLiteral("wybór"));
+        CHECK(runs[9].text == QStringLiteral("nowy"));
+        CHECK(runs[10].text == QStringLiteral("Kioto"));
+        CHECK(runs[11].text == QStringLiteral("skrypt"));
+        CHECK(runs[11].link.isEmpty());  // no address a reader may open
+        CHECK(runs[12].kind == ImportRun::Kind::Note);
+        REQUIRE(read.notes.size() == 1);
+        CHECK(textOf(read.notes[0].paragraphs[0]) == QStringLiteral("Przedpo"));
+    }
+
+    SECTION("The list, the pages and the heading") {
+        CHECK(blocks[2].list == 0);
+        REQUIRE(blocks[2].own.lineSpacing.has_value());
+        CHECK(blocks[2].own.lineSpacing->rule == LineSpacingRule::AtLeast);
+        CHECK(blocks[2].own.lineSpacing->value == 15.0);
+        REQUIRE(read.lists.size() == 1);
+        const ListDefinition& definition = read.lists[0];
+        CHECK(definition.levels[0].bullet == QStringLiteral("•"));
+        CHECK(definition.levels[1].bullet == QStringLiteral("•"));
+        CHECK(definition.levels[2].format == ListNumberFormat::Decimal);
+        CHECK(definition.levels[2].suffix == QStringLiteral("."));
+        CHECK(definition.levels[3].format == ListNumberFormat::UpperRoman);
+        CHECK(definition.levels[3].start == 5);
+
+        CHECK(textOf(blocks[3]) == QStringLiteral("Koniec sekcji"));
+        CHECK(blocks[4].kind == ImportBlock::Kind::PageBreak);
+        CHECK(textOf(blocks[5]) == QStringLiteral("Nowa strona"));
+        CHECK(blocks[5].revision == ImportRevision::Inserted);
+        CHECK(read.headingLevelOf(blocks[6]) == 2);
+    }
+
+    SECTION("The drawings, the pictures and the text boxes") {
+        CHECK(textOf(blocks[7]) == QStringLiteral("Rysunki"));
+        CHECK(textOf(blocks[8]) == QStringLiteral("w ramce"));
+        CHECK(blocks[9].runs.size() == 3);
+        REQUIRE(read.images.size() == 4);
+        CHECK(read.images[0].look.name == QStringLiteral("Mapa świata"));
+        CHECK(read.images[0].look.alt == QStringLiteral("Mapa"));
+        CHECK(read.images[0].look.description == QStringLiteral("opis dłuższy"));
+        CHECK(read.images[1].look.decorative);
+        CHECK(read.images[1].look.alt.isEmpty());
+        CHECK(read.images[2].missing);
+        CHECK(read.images[2].data.isEmpty());
+        CHECK(read.images[3].look.alt == QStringLiteral("Mapa VML"));
+        CHECK(read.images[3].look.width == 2.54);
+        CHECK(read.images[3].data == redPng());
+        CHECK(textOf(blocks[10]) == QStringLiteral("VML"));
+        CHECK(textOf(blocks[11]) == QStringLiteral("w kształcie"));
+        CHECK(blocks[12].kind == ImportBlock::Kind::HorizontalLine);
+    }
+
+    SECTION("The table and the comment") {
+        REQUIRE(blocks[13].kind == ImportBlock::Kind::Table);
+        const ImportTable& cells = *blocks[13].table;
+        CHECK(cells.align == QStringLiteral("right"));
+        REQUIRE(cells.rows.size() == 1);
+        CHECK(cells.rows[0].height == 20.0);
+        REQUIRE(cells.rows[0].cells.size() == 2);
+        CHECK(cells.rows[0].cells[0].valign == QStringLiteral("middle"));
+        CHECK(cells.rows[0].cells[1].valign == QStringLiteral("bottom"));
+
+        REQUIRE(read.annotations.size() == 1);
+        CHECK(read.annotations[0].text == QStringLiteral("Raz\tdwa\ntrzy"));
+        CHECK(read.annotations[0].created ==
+              QDateTime(QDate(2026, 10, 8), QTime(12, 0), QTimeZone::utc()));
+        CHECK_FALSE(read.annotations[0].done);
+        CHECK(blocks[14].runs[0].annotations == std::vector<int>{0});
+    }
+
+    SECTION("A package of a damaged document") {
+        const QString damaged = folder.filePath(QStringLiteral("uszkodzony.docx"));
+        writeZip(damaged, {{QStringLiteral("word/document.xml"), "<w:document><w:body>"}});
+        ImportProblem broken;
+        CHECK_FALSE(readDocx(damaged, nullptr, &broken));
+        CHECK(broken.kind == ImportProblem::Kind::Damaged);
+        CHECK(broken.detail == QStringLiteral("word/document.xml cannot be read"));
+    }
+}
+
 TEST_CASE("Import: the program's own Word document read back", "[import][docx][export]") {
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
