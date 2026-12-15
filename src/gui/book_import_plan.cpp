@@ -8,6 +8,7 @@
 
 #include <kalahari/gui/book_import_plan.h>
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
@@ -197,7 +198,7 @@ QString latinOf(QChar character) {
 QString asciiId(const QString& name) {
     QString id;
     for (const QChar character : name.normalized(QString::NormalizationForm_KD)) {
-        if (character.unicode() < 128 && character.isLetterOrNumber()) {
+        if (core::isAsciiLetterOrNumber(character)) {
             id += character.toLower();
         } else if (const QString latin = latinOf(character); !latin.isEmpty()) {
             id += latin;

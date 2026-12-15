@@ -160,6 +160,11 @@ struct TableBorders {
     double width = DEFAULT_BORDER_WIDTH;         ///< Points
     QColor color;                                ///< Not valid: automatic (the settings')
 
+    /// @brief Whether the borders draw @p line
+    [[nodiscard]] constexpr bool has(TableBorderLine line) const noexcept {
+        return (static_cast<unsigned>(lines) & static_cast<unsigned>(line)) != 0U;
+    }
+
     bool operator==(const TableBorders&) const = default;
 };
 

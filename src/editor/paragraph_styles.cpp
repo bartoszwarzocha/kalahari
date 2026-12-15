@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/paragraph_styles.h>
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/annotation.h>
@@ -671,7 +672,7 @@ QString paragraphStyleIdFor(const QString& name, const QStringList& taken) {
             ascii = QStringLiteral("o");
         } else if (lower == QChar(0x00E6)) {
             ascii = QStringLiteral("ae");
-        } else if (lower.unicode() < 0x80 && lower.isLetterOrNumber()) {
+        } else if (core::isAsciiLetterOrNumber(lower)) {
             ascii = lower;
         }
         if (ascii.isEmpty()) {

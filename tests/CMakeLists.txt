@@ -829,6 +829,17 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/editor_appearance.cpp    # Phase 5: Editor appearance
     ${CMAKE_SOURCE_DIR}/src/editor/book_export.cpp          # Export of a book: the texts read as the editor reads them
     ${CMAKE_SOURCE_DIR}/src/editor/docx_writer.cpp          # Export of a book to a Word document (DOCX)
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_formats.cpp  # DOCX export: the values of WordprocessingML, the properties of runs and paragraphs
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_styles.cpp  # DOCX export: the book's styles with Word's ids and names, Word's own styles
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_lists.cpp  # DOCX export: the lists, the look of their levels, their numbers
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_paragraphs.cpp  # DOCX export: the paragraphs, their properties, runs, links and fields, the objects of the text
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_tables.cpp  # DOCX export: the tables, their rows and cells
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_images.cpp  # DOCX export: the images as media of the package, in their lines or anchored
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_notes.cpp  # DOCX export: the footnotes and endnotes
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_comments.cpp  # DOCX export: the annotations as comments
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_sections.cpp  # DOCX export: the sections, their pages, running heads and footer
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_contents.cpp  # DOCX export: the table of contents, the list of figures, their bookmarks
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_package.cpp  # DOCX export: the relationships, settings, content types, properties and files of the package
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_writer.cpp      # Export of a book to Markdown (GitHub Flavored)
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_text.cpp        # Export to Markdown: the text escaped, links and anchors
     ${CMAKE_SOURCE_DIR}/src/editor/book_import.cpp          # Import of a file into a book: texts, parts, kinds, styles

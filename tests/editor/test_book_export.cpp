@@ -223,6 +223,60 @@ TEST_CASE("DOCX: an image the text flows around is anchored to its paragraph",
     CHECK(document.contains(QStringLiteral("distB=\"76200\" distL=\"107950\" distR=\"107950\"")));
 }
 
+TEST_CASE("DOCX: the texts of an image for readers, an ornament marked decorative, its picture "
+          "in the size of its drawing",
+          "[export][docx][images]") {
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    writeRedSquare(folder.path());
+    BookExport book = sampleBook(folder.path());
+    book.items.resize(3);  // the contents, the part and the first chapter
+    book.items.back().kml = QStringLiteral(
+        "<kml><p><img src=\"images/red.png\" alt=\"Map\" description=\"Of the oasis and its wells\"/></p>"
+        "<p><img src=\"images/red.png\" alt=\"\" decorative=\"true\"/></p></kml>");
+    const QString path = folder.filePath(QStringLiteral("texts.docx"));
+    REQUIRE(exportDocx(book, path, {}, nullptr, nullptr));
+    keepSample(path);
+    const QByteArray xml = zipEntries(path).value(QStringLiteral("word/document.xml"));
+    CHECK(wellFormed(xml));
+    const QString document = QString::fromUtf8(xml);
+    // The alternative text and the description, each on a line of its own
+    CHECK(document.contains(QStringLiteral("descr=\"Map&#10;Of the oasis and its wells\"")));
+    CHECK(count(document, QStringLiteral("<adec:decorative ")) == 1);
+    CHECK(count(document, QStringLiteral("descr=")) == 1);
+    // The picture stretched to the size of its drawing
+    const QRegularExpression sizes(QStringLiteral(
+        "<wp:extent cx=\"(\\d+)\" cy=\"(\\d+)\"/>.*?<a:ext cx=\"(\\d+)\" cy=\"(\\d+)\"/>"));
+    int drawings = 0;
+    for (QRegularExpressionMatchIterator it = sizes.globalMatch(document); it.hasNext(); ++drawings) {
+        const QRegularExpressionMatch match = it.next();
+        CHECK(match.captured(1) == match.captured(3));
+        CHECK(match.captured(2) == match.captured(4));
+    }
+    CHECK(drawings == 2);
+}
+
+TEST_CASE("DOCX: a table after a page break starts the next page, not one after it",
+          "[export][docx][tables]") {
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    writeRedSquare(folder.path());
+    BookExport book = sampleBook(folder.path());
+    book.items.resize(3);  // the contents, the part and the first chapter
+    book.items.back().kml = QStringLiteral(
+        "<kml><p>Before.</p><page-break/>"
+        "<table><tr><td><p>A</p></td></tr></table>"
+        "<p>After.</p></kml>");
+    const QString path = folder.filePath(QStringLiteral("break.docx"));
+    REQUIRE(exportDocx(book, path, {}, nullptr, nullptr));
+    const QString document =
+        QString::fromUtf8(zipEntries(path).value(QStringLiteral("word/document.xml")));
+    // A paragraph with the page break right before the table, without a break before it too
+    CHECK(document.contains(QStringLiteral("<w:r><w:br w:type=\"page\"/></w:r></w:p><w:tbl>")));
+    CHECK(count(document, QStringLiteral("<w:br w:type=\"page\"/>")) == 1);
+    CHECK_FALSE(document.contains(QStringLiteral("<w:pageBreakBefore/>")));
+}
+
 TEST_CASE("DOCX: the room around an image is in the spacing of its paragraph and its caption",
           "[export][docx][images]") {
     const QTemporaryDir folder;

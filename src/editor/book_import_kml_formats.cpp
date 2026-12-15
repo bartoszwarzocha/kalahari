@@ -23,6 +23,8 @@
 
 namespace kalahari::editor::import_kml {
 
+using exporting::attribute;
+
 namespace {
 
 /// @brief Whether a run of text goes on the text of the run before it: the same format,
@@ -126,11 +128,6 @@ QString ownFormatAttributes(const ImportBlock& block, bool item) {
 }
 
 }  // namespace
-
-QString attribute(const QString& name, const QString& value) {
-    return QLatin1Char(' ') + name + QStringLiteral("=\"") + exporting::xmlEscaped(value) +
-           QLatin1Char('"');
-}
 
 std::vector<ImportRun> merged(const std::vector<ImportRun>& runs) {
     std::vector<ImportRun> result;

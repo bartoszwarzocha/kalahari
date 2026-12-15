@@ -6,6 +6,7 @@
 /// @brief BookEditor: the context menu of the text - its parts (a word's, a link's, an
 ///        annotation's, a list item's, a cell's, the editing commands) and their access keys
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/book_editor.h>
@@ -112,9 +113,6 @@ QString withAccessKeyAt(const QString& shown, qsizetype place) {
     return text;
 }
 
-/// @brief The characters below this one are those of ASCII: keys every keyboard layout has
-constexpr char16_t ASCII_END = 0x80;
-
 /// @brief Whether character @p i of a text starts a word
 bool startsWord(const QString& text, qsizetype i) {
     return i == 0 || !text.at(i - 1).isLetterOrNumber();
@@ -127,8 +125,8 @@ QList<QChar> keyLettersOf(const QString& shown) {
     for (const bool wordStarts : {true, false}) {
         for (qsizetype i = 0; i < shown.size(); ++i) {
             const QChar ch = shown.at(i);
-            if (startsWord(shown, i) == wordStarts && ch.unicode() < ASCII_END &&
-                ch.isLetterOrNumber() && !letters.contains(ch.toUpper())) {
+            if (startsWord(shown, i) == wordStarts && core::isAsciiLetterOrNumber(ch) &&
+                !letters.contains(ch.toUpper())) {
                 letters.append(ch.toUpper());
             }
         }

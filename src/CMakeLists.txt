@@ -46,6 +46,17 @@ set(KALAHARI_CORE_SOURCES
     editor/book_export.cpp             # Export of a book: the texts read as the editor reads them
     editor/spread_look.cpp             # How a spread lies on its two pages and how they are drawn
     editor/docx_writer.cpp             # Export of a book to a Word document (DOCX)
+    editor/docx_writer_formats.cpp  # DOCX export: the values of WordprocessingML, the properties of runs and paragraphs
+    editor/docx_writer_styles.cpp  # DOCX export: the book's styles with Word's ids and names, Word's own styles
+    editor/docx_writer_lists.cpp  # DOCX export: the lists, the look of their levels, their numbers
+    editor/docx_writer_paragraphs.cpp  # DOCX export: the paragraphs, their properties, runs, links and fields, the objects of the text
+    editor/docx_writer_tables.cpp  # DOCX export: the tables, their rows and cells
+    editor/docx_writer_images.cpp  # DOCX export: the images as media of the package, in their lines or anchored
+    editor/docx_writer_notes.cpp  # DOCX export: the footnotes and endnotes
+    editor/docx_writer_comments.cpp  # DOCX export: the annotations as comments
+    editor/docx_writer_sections.cpp  # DOCX export: the sections, their pages, running heads and footer
+    editor/docx_writer_contents.cpp  # DOCX export: the table of contents, the list of figures, their bookmarks
+    editor/docx_writer_package.cpp  # DOCX export: the relationships, settings, content types, properties and files of the package
     editor/markdown_writer.cpp         # Export of a book to Markdown (GitHub Flavored)
     editor/markdown_text.cpp           # Export to Markdown: the text escaped, links and anchors
     editor/book_import.cpp             # Import of a file into a book: texts, parts, kinds, styles

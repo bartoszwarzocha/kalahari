@@ -1488,20 +1488,20 @@ void EditorRenderPipeline::renderTableGrid(QPainter* painter, const TableGrid& g
         // Its edges, the faint ones first so the borders cover them: between the parts on
         // two pages the edges of the table
         for (const bool borderPass : {false, true}) {
-            const bool leftBorder = (borders.lines & (cell.column == 0 ? BORDER_LEFT : BORDER_COLUMNS)) != 0;
-            const bool rightBorder = (borders.lines & (lastColumn == columns ? BORDER_RIGHT : BORDER_COLUMNS)) != 0;
+            const bool leftBorder = borders.has(cell.column == 0 ? BORDER_LEFT : BORDER_COLUMNS);
+            const bool rightBorder = borders.has(lastColumn == columns ? BORDER_RIGHT : BORDER_COLUMNS);
             for (size_t i = 0; i < segments.size(); ++i) {
                 const double top = segments[i].top;
                 const double bottom = segments[i].bottom;
                 const double left = leftOf(segments[i]);
                 const double right = rightOf(segments[i]);
                 const bool topBorder =
-                    i == 0 ? (borders.lines & (cell.row == 0 ? BORDER_TOP : BORDER_ROWS)) != 0
-                           : (borders.lines & (grid.headerRows > 0 ? BORDER_ROWS : BORDER_TOP)) != 0;
+                    i == 0 ? borders.has(cell.row == 0 ? BORDER_TOP : BORDER_ROWS)
+                           : borders.has(grid.headerRows > 0 ? BORDER_ROWS : BORDER_TOP);
                 const bool bottomBorder =
                     i + 1 == segments.size()
-                        ? (borders.lines & (cell.row + cell.rows >= rows ? BORDER_BOTTOM : BORDER_ROWS)) != 0
-                        : (borders.lines & BORDER_BOTTOM) != 0;
+                        ? borders.has(cell.row + cell.rows >= rows ? BORDER_BOTTOM : BORDER_ROWS)
+                        : borders.has(BORDER_BOTTOM);
                 if (leftBorder == borderPass) {
                     drawEdge(leftBorder, QPointF(left, top), QPointF(left, bottom));
                 }

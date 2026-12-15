@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/detail/docx_reader_internal.h>
+#include <kalahari/editor/detail/docx_units.h>
 
 #include <QLatin1String>
 #include <QString>

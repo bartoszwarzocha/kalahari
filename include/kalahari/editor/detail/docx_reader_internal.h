@@ -32,9 +32,6 @@
 
 namespace kalahari::editor::docx {
 
-/// @brief Twentieths of a point (twips) in a point
-inline constexpr double TWIPS_PER_POINT = 20.0;
-
 /// @brief The first character of the Private Use Area of Unicode, where Word has the
 ///        characters of the fonts Symbol and Wingdings
 inline constexpr char16_t PRIVATE_USE_FIRST = 0xE000;

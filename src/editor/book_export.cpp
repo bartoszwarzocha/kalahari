@@ -26,6 +26,7 @@
 
 #include <zip.h>
 
+#include <QAnyStringView>
 #include <QBuffer>
 #include <QFile>
 #include <QFileInfo>
@@ -49,7 +50,8 @@ namespace kalahari::editor {
 
 namespace {
 
-constexpr double POINTS_PER_MILLIMETRE = 72.0 / 25.4;
+using exporting::POINTS_PER_MILLIMETRE;
+
 constexpr double POINTS_PER_CENTIMETRE = 72.0 / 2.54;
 
 /// The room of an image's shadow, its opacity and the lines of a double border, as the editor
@@ -542,6 +544,14 @@ QString xmlEscaped(const QString& text) {
         }
     }
     return result;
+}
+
+QString attribute(QAnyStringView name, const QString& value) {
+    QString escaped = xmlEscaped(value);
+    escaped.replace(QLatin1Char('\t'), QLatin1String("&#9;"))
+        .replace(QLatin1Char('\n'), QLatin1String("&#10;"))
+        .replace(QLatin1Char('\r'), QLatin1String("&#13;"));
+    return QLatin1Char(' ') + name.toString() + QStringLiteral("=\"") + escaped + QLatin1Char('"');
 }
 
 // =============================================================================

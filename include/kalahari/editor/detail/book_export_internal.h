@@ -15,6 +15,7 @@
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_tables.h>
 
+#include <QAnyStringView>
 #include <QByteArray>
 #include <QSizeF>
 #include <QTextBlock>
@@ -29,6 +30,9 @@
 class QTextTable;
 
 namespace kalahari::editor::exporting {
+
+/// @brief Points in a millimetre: the page of the export is in millimetres
+inline constexpr double POINTS_PER_MILLIMETRE = 72.0 / 25.4;
 
 /// @brief A text of the export, read as the editor reads it, with the numbers of its lists,
 ///        captions and notes in the book around it
@@ -145,6 +149,11 @@ ExportPicture exportPicture(const ImageStore& store, const ImageProperties& prop
 /// @brief A text with the characters XML does not allow taken out, escaped for an attribute or
 ///        an element
 QString xmlEscaped(const QString& text);
+
+/// @brief An attribute of XML with a space before it: its name and its escaped value in
+///        quotes, its tabs and line breaks as references (a reader of XML reads them in an
+///        attribute as spaces)
+QString attribute(QAnyStringView name, const QString& value);
 
 /// @brief The files packed as a ZIP archive in memory, in their order (pictures and a file
 ///        named "mimetype" stored, the others compressed)

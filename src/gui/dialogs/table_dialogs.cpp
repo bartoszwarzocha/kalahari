@@ -43,6 +43,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -80,7 +81,7 @@ constexpr double SAME_WIDTH = 0.005;                       ///< Points
 constexpr double LINE_WIDTHS[] = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
 
 /// The lines of the borders, in the order of their boxes
-constexpr editor::TableBorderLine BORDER_LINES[] = {
+constexpr std::array<editor::TableBorderLine, 6> BORDER_LINES{
     editor::BORDER_TOP,  editor::BORDER_BOTTOM, editor::BORDER_LEFT,
     editor::BORDER_RIGHT, editor::BORDER_ROWS,  editor::BORDER_COLUMNS};
 
@@ -387,7 +388,7 @@ protected:
         const qreal width = std::clamp(m_borders.width * 1.5, 1.0, 6.0);
         for (const editor::TableBorderLine line : BORDER_LINES) {
             for (const QLineF& segment : segments(line)) {
-                if ((m_borders.lines & line) != 0) {
+                if (m_borders.has(line)) {
                     drawBorderLine(painter, segment, m_borders.style, width, m_color);
                 } else {
                     QPen pen(faint);
@@ -1611,7 +1612,7 @@ void TablePropertiesDialog::updateBorders()
     m_updating = true;
     m_setting->button(settingOf(borders.lines))->setChecked(true);
     for (size_t line = 0; line < m_lines.size(); ++line) {
-        m_lines[line]->setChecked((borders.lines & BORDER_LINES[line]) != 0);
+        m_lines[line]->setChecked(borders.has(BORDER_LINES.at(line)));
     }
     m_updating = false;
     const bool any = borders.lines != editor::BORDER_NONE;

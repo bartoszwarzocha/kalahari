@@ -8,6 +8,7 @@
 
 #include <kalahari/editor/book_import.h>
 
+#include "kalahari/editor/detail/docx_style_ids.h"
 #include <kalahari/core/text_statistics.h>
 
 #include <QSet>
@@ -310,35 +311,6 @@ std::vector<ImportPiece> splitAtHeadings(const ImportDocument& document, const S
     return pieces;
 }
 
-/// The id Word gives a style of the book in the export (DocxWriter::mapStyles())
-QString exportedStyleId(const QString& id) {
-    static const std::array<std::pair<const char*, const char*>, 7> builtIn{{
-        {"normal", "Normal"},
-        {"heading_1", "Heading1"},
-        {"heading_2", "Heading2"},
-        {"heading_3", "Heading3"},
-        {"quote", "Quote"},
-        {"caption", "Caption"},
-        {"footnote", "FootnoteText"},
-    }};
-    for (const auto& [book, word] : builtIn) {
-        if (id == QLatin1String(book)) {
-            return QString::fromLatin1(word);
-        }
-    }
-    QString result;
-    bool upper = true;
-    for (const QChar ch : id) {
-        if (ch.isLetterOrNumber() && ch.unicode() < 128) {
-            result += upper ? ch.toUpper() : ch;
-            upper = false;
-        } else {
-            upper = true;
-        }
-    }
-    return result;
-}
-
 /// The book's style that a style of Word, LibreOffice or Google Docs is, by its name
 QString builtInStyleOf(const QString& name) {
     const QString lower = name.trimmed().toLower();
@@ -546,7 +518,7 @@ QString suggestedBookStyle(const ImportDocument& document, const QString& key, c
         }
         const ImportStyle* style = document.style(current);
         for (const ParagraphStyle& own : book.styles()) {
-            if (exportedStyleId(own.id) == current) {
+            if (exporting::docx::wordStyleId(own.id) == current) {
                 return own.id;  // exported from the book
             }
         }

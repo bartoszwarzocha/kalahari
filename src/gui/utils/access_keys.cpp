@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/utils/access_keys.h"
 
+#include <kalahari/core/ascii_characters.h>
+
 #include <QAction>
 #include <QHash>
 #include <QList>
@@ -21,7 +23,7 @@ constexpr QChar MARK = QLatin1Char('&');
 /// A key the keyboard gives with Alt alone: a letter or a digit of the Latin alphabet (Alt
 /// with "ą" is AltGr on the Polish keyboard, which types the letter)
 bool canBeAccessKey(QChar c) {
-    return c.unicode() < 0x80 && c.isLetterOrNumber();
+    return core::isAsciiLetterOrNumber(c);
 }
 
 /// The places in a name of the characters that can be its access key, in the order they are

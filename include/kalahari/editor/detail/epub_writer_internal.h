@@ -44,9 +44,6 @@ QString emOf(double points, double size);
 /// @brief A name of a font as a string of CSS
 QString cssString(const QString& text);
 
-/// @brief An attribute of XML, with a space before it
-QString attribute(const char* name, const QString& value);
-
 /// @brief A name of XML (an id, a class) from a text: its letters and digits of ASCII, hyphens
 ///        and underscores, the other characters underscores
 QString xmlName(const QString& prefix, const QString& text);

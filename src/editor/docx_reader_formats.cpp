@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/detail/docx_reader_internal.h>
+#include <kalahari/editor/detail/docx_units.h>
 #include <kalahari/editor/paragraph_format.h>
 
 #include <QHash>
@@ -24,9 +25,7 @@ namespace {
 
 using Qt::Literals::StringLiterals::operator""_L1;
 
-constexpr double SINGLE_LINE = 240.0;        ///< w:line of single line spacing
-constexpr double HALF_POINTS_PER_POINT = 2.0;  ///< w:sz is in half points
-constexpr int OUTLINE_BODY_TEXT = 9;         ///< w:outlineLvl of a paragraph that is no heading
+constexpr int OUTLINE_BODY_TEXT = 9;  ///< w:outlineLvl of a paragraph that is no heading
 
 /// A length of Word in points; std::nullopt without one
 std::optional<qreal> pointsOf(const QString& twips) {

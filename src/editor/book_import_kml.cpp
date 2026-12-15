@@ -24,8 +24,8 @@ namespace kalahari::editor {
 
 namespace {
 
+using exporting::attribute;
 using exporting::xmlEscaped;
-using import_kml::attribute;
 using import_kml::formatElements;
 using import_kml::isEmptyParagraph;
 using import_kml::isLeadingSpace;

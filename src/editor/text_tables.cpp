@@ -20,6 +20,7 @@
 #include <QXmlStreamAttributes>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <iterator>
@@ -482,10 +483,10 @@ std::optional<TableCellRange> selectedCells(const QTextDocument& document, int a
 namespace {
 
 /// The names of the lines of the borders in KML, in the order they are written
-constexpr std::pair<int, const char*> BORDER_LINE_NAMES[] = {
+constexpr std::array<std::pair<TableBorderLine, const char*>, 6> BORDER_LINE_NAMES{{
     {BORDER_TOP, "top"},   {BORDER_BOTTOM, "bottom"}, {BORDER_LEFT, "left"},
     {BORDER_RIGHT, "right"}, {BORDER_ROWS, "rows"},   {BORDER_COLUMNS, "columns"},
-};
+}};
 
 /// The value of an attribute, trimmed and in lower case
 QString attributeValue(const QXmlStreamAttributes& attributes, const char* name)
@@ -560,7 +561,7 @@ std::vector<KmlAttribute> tableKmlAttributes(const TableProperties& properties)
         } else {
             QStringList names;
             for (const auto& [line, name] : BORDER_LINE_NAMES) {
-                if ((borders.lines & line) != 0) {
+                if (borders.has(line)) {
                     names << QLatin1String(name);
                 }
             }

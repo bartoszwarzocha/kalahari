@@ -16,6 +16,7 @@
 
 #include "kalahari/editor/detail/book_export_internal.h"
 #include "kalahari/editor/detail/epub_writer_internal.h"
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_images.h>
@@ -61,18 +62,12 @@ QString cssString(const QString& text) {
     return QLatin1Char('"') + escaped + QLatin1Char('"');
 }
 
-/// An attribute of XML, with a space before it
-QString attribute(const char* name, const QString& value) {
-    return QLatin1Char(' ') + QLatin1String(name) + QStringLiteral("=\"") + xmlEscaped(value) +
-           QLatin1Char('"');
-}
-
 /// A name of XML (an id, a class) from a text: its letters and digits of ASCII, hyphens and
 /// underscores, the other characters underscores
 QString xmlName(const QString& prefix, const QString& text) {
     QString name = prefix;
     for (const QChar ch : text) {
-        const bool kept = (ch.unicode() < 128 && ch.isLetterOrNumber()) || ch == u'-' || ch == u'_';
+        const bool kept = core::isAsciiLetterOrNumber(ch) || ch == u'-' || ch == u'_';
         name += kept ? ch : QChar(u'_');
     }
     return name;
@@ -393,8 +388,9 @@ void EpubWriter::writeTable(const ExportText& text, size_t index, const QTextTab
             const int rowSpan = std::max(1, cell.rowSpan());
             const TableCellProperties cellProperties = cellPropertiesOf(cell);
             QStringList cellCss;
-            const auto edge = [&](const char* side, bool outer, int outerFlag, int innerFlag) {
-                const bool drawn = (borders.lines & (outer ? outerFlag : innerFlag)) != 0;
+            const auto edge = [&](const char* side, bool outer, TableBorderLine outerLine,
+                                  TableBorderLine innerLine) {
+                const bool drawn = borders.has(outer ? outerLine : innerLine);
                 cellCss << QStringLiteral("border-") + QLatin1String(side) + QStringLiteral(": ") +
                                (drawn ? line : QStringLiteral("none"));
             };
