@@ -57,12 +57,6 @@ inline constexpr char16_t FRAME_START = 0xFDD0;
 /// @brief The character Qt's document has at the end of a frame (QTextEndOfFrame)
 inline constexpr char16_t FRAME_END = 0xFDD1;
 
-/// @brief U+FFFE, which XML cannot hold: a byte order mark read the wrong way round
-inline constexpr char16_t REVERSED_BYTE_ORDER_MARK = 0xFFFE;
-
-/// @brief U+FFFF, which XML cannot hold: no character at all
-inline constexpr char16_t NO_CHARACTER = 0xFFFF;
-
 /// @brief Whether XML, and so KML, can hold a character: not a control character other than
 ///        a tab, not U+FFFE or U+FFFF
 bool xmlCanHold(QChar ch);

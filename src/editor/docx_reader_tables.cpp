@@ -2,7 +2,7 @@
 // Copyright (c) 2025 Bartosz W. Warzocha
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
-/// @file docx_tables.cpp
+/// @file docx_reader_tables.cpp
 /// @brief Import of a Word document (DOCX): its tables, their rows, cells and merges
 
 #include <kalahari/editor/book_import.h>

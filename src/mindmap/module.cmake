@@ -21,11 +21,11 @@ set(KALAHARI_MINDMAP_GUI_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_menus.cpp       # What the map and the list share
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_picker.cpp      # Add Node, Connect To: a list to pick from
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view.cpp        # The map: coordinates, zoom, the text
-    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_places.cpp  # The map: the places of new nodes
+    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_places.cpp  # The map: the places of its nodes, arranging
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_paint.cpp  # The map: its painting
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_input.cpp  # The map: the keys, the mouse, the menu
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_commands.cpp  # The map: its commands
-    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_relations.cpp  # The map: links, relations, arranging
+    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_relations.cpp  # The map: links, relations of the cards
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_list.cpp        # The map as a list with indents
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_node_dialog.cpp  # Node Properties
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_relation_map.cpp  # Maps of relations of the cards

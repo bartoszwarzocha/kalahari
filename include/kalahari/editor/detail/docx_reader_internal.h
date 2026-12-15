@@ -41,7 +41,7 @@ inline constexpr char16_t PRIVATE_USE_FIRST = 0xE000;
 inline constexpr char16_t PRIVATE_USE_LAST = 0xF8FF;
 
 // -----------------------------------------------------------------------------
-// The package and its parts (docx_package.cpp)
+// The package and its parts (docx_reader_package.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief An element of a part, read whole (with the white space of its text, which a DOM of
@@ -152,7 +152,7 @@ void readProperties(const Package& package, const Relationships& packageRels,
                     ImportDocument& document);
 
 // -----------------------------------------------------------------------------
-// Formatting (docx_formats.cpp)
+// Formatting (docx_reader_formats.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief The alignment of a paragraph's w:jc: "left", "center", "right", "justify"; empty:
@@ -175,7 +175,7 @@ void applyRunFormatting(const Node& properties, ImportCharFormat& format);
 QString colorOf(const QString& value);
 
 // -----------------------------------------------------------------------------
-// Styles (docx_styles.cpp)
+// Styles (docx_reader_styles.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief A paragraph style of the file, as the reader needs it
@@ -249,7 +249,7 @@ private:
 };
 
 // -----------------------------------------------------------------------------
-// Lists (docx_lists.cpp)
+// Lists (docx_reader_lists.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief The lists of the file and the lists of the document made of them
@@ -275,7 +275,7 @@ private:
 };
 
 // -----------------------------------------------------------------------------
-// Notes and comments (docx_notes.cpp)
+// Notes and comments (docx_reader_notes.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief The notes of a part of footnotes or endnotes
@@ -298,7 +298,7 @@ QHash<QString, int> readComments(const Package& package, const Relationships& re
                                  std::vector<ImportAnnotation>& annotations);
 
 // -----------------------------------------------------------------------------
-// Paragraphs (docx_paragraphs.cpp)
+// Paragraphs (docx_reader_paragraphs.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief The properties of a paragraph (its w:pPr)
@@ -350,7 +350,7 @@ bool finishParagraph(std::vector<ImportBlock>& blocks, size_t first,
                      const ParagraphProperties& properties, bool horizontalRule);
 
 // -----------------------------------------------------------------------------
-// Fields and runs (docx_fields.cpp, docx_runs.cpp)
+// Fields and runs (docx_reader_fields.cpp, docx_reader_runs.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief What a field of Word becomes
@@ -392,7 +392,7 @@ public:
     /// @brief The annotation of each comment's id
     void setComments(QHash<QString, int> comments) { m_comments = std::move(comments); }
 
-    // Fields (docx_fields.cpp)
+    // Fields (docx_reader_fields.cpp)
 
     /// @brief Whether the place being read is in a result of a field left out
     [[nodiscard]] bool skippingResult() const;
@@ -421,7 +421,7 @@ public:
     /// @brief Whether text of the paragraph being read was left out with a field
     [[nodiscard]] bool textLeftOut() const { return m_skipped; }
 
-    // Runs (docx_runs.cpp)
+    // Runs (docx_reader_runs.cpp)
 
     /// @brief An element of a run: text, a tab, a break, a symbol, a comment's reference
     void addContent(const Node& node, ParagraphState& state, const ImportCharFormat& format);
@@ -484,7 +484,7 @@ const Node* rubyBaseOf(const Node& node);
 bool isNoteReference(const Node& node);
 
 // -----------------------------------------------------------------------------
-// Images and shapes (docx_images.cpp)
+// Images and shapes (docx_reader_images.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief What a drawing (its a:graphicData) is
@@ -522,7 +522,7 @@ int readImage(const Package& package, const Relationships& rels, const QString& 
               const ImageProperties& look, ImportDocument& document);
 
 // -----------------------------------------------------------------------------
-// Tables (docx_tables.cpp)
+// Tables (docx_reader_tables.cpp)
 // -----------------------------------------------------------------------------
 
 /// @brief The rows of a table, also in content controls

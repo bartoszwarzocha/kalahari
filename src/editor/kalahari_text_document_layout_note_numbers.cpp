@@ -19,29 +19,19 @@
 #include <QTextLine>
 
 #include <algorithm>
-#include <cmath>
 #include <utility>
 #include <vector>
 
 namespace kalahari::editor {
 
 using layout::layOutUnwrapped;
+using layout::scaledFont;
 
 namespace {
 
 /// @brief A note's number in the text and in front of its note: so much smaller than the
 ///        text
 constexpr qreal NOTE_NUMBER_SCALE = 0.65;
-
-/// @brief A font so many times larger (smaller below 1)
-QFont scaledFont(QFont font, qreal factor) {
-    if (font.pointSizeF() > 0) {
-        font.setPointSizeF(font.pointSizeF() * factor);
-    } else if (font.pixelSize() > 0) {
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * factor))));
-    }
-    return font;
-}
 
 /// @brief The width of a text in a font, as the lines measure it
 qreal naturalWidth(const QString& text, const QFont& font) {

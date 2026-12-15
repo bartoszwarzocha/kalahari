@@ -2,7 +2,7 @@
 // Copyright (c) 2025 Bartosz W. Warzocha
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
-/// @file docx_notes.cpp
+/// @file docx_reader_notes.cpp
 /// @brief Import of a Word document (DOCX): the parts of its notes and its comments with their
 ///        replies
 

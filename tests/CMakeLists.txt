@@ -458,7 +458,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_geometry.cpp  # The layout: where the blocks and lines are, the QAbstractTextDocumentLayout queries
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
-    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_on_demand.cpp  # The layout: configuration and the layout on demand
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_settings.cpp  # The layout: its settings
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_on_demand.cpp  # The layout: the layout on demand
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_styles.cpp  # The layout: paragraph metrics from styles, numbers on the margin, list markers
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_fields.cpp  # The layout: captions, cross-references, the list of figures, fields
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_objects.cpp  # The layout: objects of the text and images
@@ -707,6 +708,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/book_output_dialog.cpp       # The tabs of the export and the print
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_book_dialog.cpp        # File > Print
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_book_dialog_sections.cpp  # Its sections
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_book_dialog_printer.cpp  # The printer chosen
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_sheet_preview.cpp      # Its preview of a sheet
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/export_book_dialog.cpp       # Export of the book to DOCX, PDF, Markdown, EPUB
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog.cpp       # Import of DOCX, Markdown and plain text
@@ -834,16 +836,16 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_import_cleanups.cpp  # Import of a file into a book: cleanups of its paragraphs
     ${CMAKE_SOURCE_DIR}/src/editor/book_import_kml_formats.cpp  # Import of a file into a book: its formats in KML
     ${CMAKE_SOURCE_DIR}/src/editor/docx_reader.cpp          # Import of a Word document (DOCX)
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_package.cpp  # DOCX import: the package, the elements of its parts, relationships, properties
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_formats.cpp  # DOCX import: the formatting of paragraphs and runs
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_styles.cpp  # DOCX import: the paragraph and character styles
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_lists.cpp  # DOCX import: the lists, their levels, numbers and bullets
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_notes.cpp  # DOCX import: the parts of the notes, the comments with their replies
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_paragraphs.cpp  # DOCX import: the properties of paragraphs, their blocks and page breaks
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_fields.cpp  # DOCX import: the fields, what each becomes, the fields open
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_runs.cpp  # DOCX import: the runs of paragraphs, their links, changes and comments
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
-    ${CMAKE_SOURCE_DIR}/src/editor/docx_tables.cpp  # DOCX import: the tables, their rows, cells and merges
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_package.cpp  # DOCX import: the package, the elements of its parts, relationships, properties
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_formats.cpp  # DOCX import: the formatting of paragraphs and runs
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_styles.cpp  # DOCX import: the paragraph and character styles
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_lists.cpp  # DOCX import: the lists, their levels, numbers and bullets
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_notes.cpp  # DOCX import: the parts of the notes, the comments with their replies
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_paragraphs.cpp  # DOCX import: the properties of paragraphs, their blocks and page breaks
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_fields.cpp  # DOCX import: the fields, what each becomes, the fields open
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_runs.cpp  # DOCX import: the runs of paragraphs, their links, changes and comments
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
+    ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_reader.cpp      # Import of Markdown
     ${CMAKE_SOURCE_DIR}/src/editor/text_reader.cpp          # Import of plain text: encodings, paragraphs, titles
     ${CMAKE_SOURCE_DIR}/src/editor/book_pages.cpp           # The pages of a book as the page view shows them (PDF, printer)

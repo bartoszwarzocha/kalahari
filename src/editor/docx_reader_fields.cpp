@@ -2,7 +2,7 @@
 // Copyright (c) 2025 Bartosz W. Warzocha
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
-/// @file docx_fields.cpp
+/// @file docx_reader_fields.cpp
 /// @brief Import of a Word document (DOCX): its fields, what each becomes, the fields open at
 ///        the place being read
 

@@ -429,6 +429,12 @@ private:
     /// @brief The ways of both sides @p printer has: by the printer, or by hand
     void showDuplexChoices(const Printer* printer);
 
+    /// @brief The colors @p printer prints in: only gray for a black and white printer
+    void showColors(const Printer* printer);
+
+    /// @brief The papers @p printer takes, its own paper chosen
+    void showPapers(const Printer* printer);
+
     /// @brief The duplex follows the sheets: a booklet prints on both sides, along the short
     ///        edge
     void showDuplex();

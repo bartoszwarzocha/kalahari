@@ -42,6 +42,7 @@ namespace kalahari::editor {
 
 using layout::layOutUnwrapped;
 using layout::OBJECT_LINE_OPACITY;
+using layout::scaledFont;
 
 namespace {
 
@@ -112,16 +113,6 @@ void drawCenteredLine(QPainter* painter, const QString& text, const QFont& font,
                                  area.top() + ((area.height() - line.height()) / 2)));
 }
 
-/// @p font at @p scale times its size, in its own unit (points, else pixels)
-QFont scaledFont(QFont font, qreal scale) {
-    if (font.pointSizeF() > 0) {
-        font.setPointSizeF(font.pointSizeF() * scale);
-    } else if (font.pixelSize() > 0) {
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * scale))));
-    }
-    return font;
-}
-
 /// @p rect less @p inset on each side
 QRectF insetRect(const QRectF& rect, qreal inset) {
     return rect.adjusted(inset, inset, -inset, -inset);
@@ -153,6 +144,15 @@ void layout::layOutUnwrapped(QTextLayout& text) {
         line.setLineWidth(UNWRAPPED_LINE_WIDTH);
     }
     text.endLayout();
+}
+
+QFont layout::scaledFont(QFont font, qreal scale) {
+    if (font.pointSizeF() > 0) {
+        font.setPointSizeF(font.pointSizeF() * scale);
+    } else if (font.pixelSize() > 0) {
+        font.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * scale))));
+    }
+    return font;
 }
 
 // =============================================================================

@@ -56,16 +56,16 @@ set(KALAHARI_CORE_SOURCES
     editor/book_import_cleanups.cpp    # Import of a file into a book: cleanups of its paragraphs
     editor/book_import_kml_formats.cpp # Import of a file into a book: its formats in KML
     editor/docx_reader.cpp             # Import of a Word document (DOCX)
-    editor/docx_package.cpp  # DOCX import: the package, the elements of its parts, relationships, properties
-    editor/docx_formats.cpp  # DOCX import: the formatting of paragraphs and runs
-    editor/docx_styles.cpp  # DOCX import: the paragraph and character styles
-    editor/docx_lists.cpp  # DOCX import: the lists, their levels, numbers and bullets
-    editor/docx_notes.cpp  # DOCX import: the parts of the notes, the comments with their replies
-    editor/docx_paragraphs.cpp  # DOCX import: the properties of paragraphs, their blocks and page breaks
-    editor/docx_fields.cpp  # DOCX import: the fields, what each becomes, the fields open
-    editor/docx_runs.cpp  # DOCX import: the runs of paragraphs, their links, changes and comments
-    editor/docx_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
-    editor/docx_tables.cpp  # DOCX import: the tables, their rows, cells and merges
+    editor/docx_reader_package.cpp  # DOCX import: the package, the elements of its parts, relationships, properties
+    editor/docx_reader_formats.cpp  # DOCX import: the formatting of paragraphs and runs
+    editor/docx_reader_styles.cpp  # DOCX import: the paragraph and character styles
+    editor/docx_reader_lists.cpp  # DOCX import: the lists, their levels, numbers and bullets
+    editor/docx_reader_notes.cpp  # DOCX import: the parts of the notes, the comments with their replies
+    editor/docx_reader_paragraphs.cpp  # DOCX import: the properties of paragraphs, their blocks and page breaks
+    editor/docx_reader_fields.cpp  # DOCX import: the fields, what each becomes, the fields open
+    editor/docx_reader_runs.cpp  # DOCX import: the runs of paragraphs, their links, changes and comments
+    editor/docx_reader_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
+    editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     editor/markdown_reader.cpp         # Import of Markdown
     editor/text_reader.cpp             # Import of plain text: encodings, paragraphs, titles
     editor/epub_writer.cpp             # Export of a book to an EPUB 3 e-book
@@ -269,7 +269,8 @@ set(KALAHARI_SOURCES
     gui/dialogs/archive_dialogs.cpp  # ExportArchiveDialog, ImportArchiveDialog - one window each
     gui/dialogs/book_output_dialog.cpp  # BookOutputDialog - the tabs of the texts and the layout of the export and the print
     gui/dialogs/print_book_dialog.cpp  # PrintBookDialog - File > Print
-    gui/dialogs/print_book_dialog_sections.cpp  # PrintBookDialog - its sections, the printer, the page
+    gui/dialogs/print_book_dialog_sections.cpp  # PrintBookDialog - its sections, the page of the book
+    gui/dialogs/print_book_dialog_printer.cpp  # PrintBookDialog - the printer chosen
     gui/dialogs/print_sheet_preview.cpp  # SheetPreview - a side of a sheet in File > Print
     gui/dialogs/export_book_dialog.cpp  # ExportBookDialog - File > Export > DOCX, PDF, Markdown and EPUB
     gui/dialogs/import_book_dialog.cpp  # ImportBookDialog - File > Import > DOCX, Markdown and Plain Text
@@ -641,7 +642,8 @@ set(KALAHARI_SOURCES
     editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout without Qt leading gaps
     editor/kalahari_text_document_layout_geometry.cpp  # The layout: where the blocks and lines are, the QAbstractTextDocumentLayout queries
     editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
-    editor/kalahari_text_document_layout_on_demand.cpp  # The layout: configuration and the layout on demand
+    editor/kalahari_text_document_layout_settings.cpp  # The layout: its settings
+    editor/kalahari_text_document_layout_on_demand.cpp  # The layout: the layout on demand
     editor/kalahari_text_document_layout_styles.cpp  # The layout: paragraph metrics from styles, numbers on the margin, list markers
     editor/kalahari_text_document_layout_fields.cpp  # The layout: captions, cross-references, the list of figures, fields
     editor/kalahari_text_document_layout_objects.cpp  # The layout: objects of the text and images

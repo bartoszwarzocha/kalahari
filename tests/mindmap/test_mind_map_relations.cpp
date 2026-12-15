@@ -3,8 +3,9 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file test_mind_map_relations.cpp
-/// @brief Maps of relations: the cards they take, the map made and drawn in generations, the new
-/// relations of the cards, the offer after the first relation and the commands of the module
+/// @brief Maps of relations: the cards they take, the map made and drawn in generations or in a
+/// grid, the new relations of the cards, the offer after the first relation and the commands of
+/// the module
 
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_type_package.h>
@@ -29,6 +30,7 @@
 #include <QKeyEvent>
 #include <QLatin1String>
 #include <QPointer>
+#include <QRectF>
 #include <QTemporaryDir>
 #include <QWidget>
 
@@ -218,6 +220,77 @@ TEST_CASE("Mind map of relations: the cards with their relations, in generations
     REQUIRE_FALSE(added.isEmpty());
     CHECK(document.map().parentOf(added).isEmpty());
     CHECK(view->scene()->box(root) == nullptr);
+
+    tab.reset();
+    REQUIRE(book.closeProject(false));
+    kalahari::core::ExtensionPointRegistry::getInstance().unregisterPlugin("kalahari.mindmaps");
+}
+
+TEST_CASE("Mind map of relations: the cards in a grid by kind, then arranged in generations",
+          "[mindmap][relations][gui]") {
+    registerMindMapModule();
+    const std::shared_ptr<kalahari::core::IWindowEditorProvider> provider =
+        kalahari::core::windowEditorProvider(QStringLiteral("mindmap"));
+    REQUIRE(provider != nullptr);
+
+    const QTemporaryDir dir;
+    auto& book = kalahari::test::book();
+    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    REQUIRE(book.createProject(dir.path(), "Karawana", "Anna", "pl", true, "kalahari.novel"));
+
+    // The place and an item first in the Workshop: the grid puts the characters first anyway
+    const QString well = addCard(book, "location", QStringLiteral("Studnia Trzech Palm"));
+    const QString compass = addCard(book, "item", QStringLiteral("Kompas"));
+    const QString amara = addCard(book, "character", QStringLiteral("Amara"),
+                                  QStringLiteral("woman"));
+    const QString map = addCard(book, "item", QStringLiteral("Mapa"));
+    const QString selim = addCard(book, "character", QStringLiteral("Dziadek Selim"),
+                                  QStringLiteral("man"));
+    REQUIRE(book.addRelation(amara, selim, QStringLiteral("parent"), QString()));
+    REQUIRE(book.addRelation(amara, well, QStringLiteral("visits"), QString()));
+    REQUIRE(book.addRelation(amara, compass, QStringLiteral("property"), QString()));
+    REQUIRE(book.addRelation(selim, map, QStringLiteral("property"), QString()));
+
+    RelationMapOptions grid = allKinds();
+    grid.generations = false;
+    const QString id = createRelationMap(book, QStringLiteral("Siatka kart"), grid);
+    REQUIRE_FALSE(id.isEmpty());
+    const kalahari::core::WindowEditorContext mapContext{
+        .book=book, .commands=kalahari::test::commands(), .elementId=id, .openSettings={}, .openElement={}};
+    std::unique_ptr<QWidget> tab(provider->createEditor(mapContext, nullptr));
+    auto* editor = qobject_cast<MindMapEditor*>(tab.get());
+    REQUIRE(editor != nullptr);
+    editor->resize(1200, 760);
+    editor->show();
+    QApplication::processEvents();
+    const MindMapDocument& document = editor->document();
+    MindMapView* view = editor->view();
+    REQUIRE(view->scene() != nullptr);
+    const auto boxOf = [&](const QString& card) {
+        const NodeBox* box = view->scene()->box(document.map().nodeOfElement(card));
+        REQUIRE(box != nullptr);
+        return box->rect;
+    };
+
+    // Five cards in rows of three: the characters, the items, the place last
+    CHECK(boxOf(amara).top() == boxOf(selim).top());
+    const bool compassFirst = boxOf(compass).top() == boxOf(amara).top();
+    const QRectF firstItem = boxOf(compassFirst ? compass : map);
+    const QRectF secondItem = boxOf(compassFirst ? map : compass);
+    CHECK(firstItem.top() == boxOf(amara).top());
+    CHECK(firstItem.left() > std::max(boxOf(amara).left(), boxOf(selim).left()));
+    CHECK(boxOf(well).top() > boxOf(amara).top());
+    CHECK(secondItem.top() == boxOf(well).top());
+    CHECK(secondItem.left() == std::min(boxOf(amara).left(), boxOf(selim).left()));
+    CHECK(secondItem.left() < boxOf(well).left());
+
+    // Arranged in generations: the father a generation before his daughter, the place after
+    // the characters
+    REQUIRE(view->hasFamilies());
+    view->arrangeGenerations();
+    view->finishAnimations();
+    CHECK(boxOf(selim).left() < boxOf(amara).left());
+    CHECK(boxOf(amara).left() < boxOf(well).left());
 
     tab.reset();
     REQUIRE(book.closeProject(false));

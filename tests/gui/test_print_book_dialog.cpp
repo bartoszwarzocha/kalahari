@@ -29,6 +29,8 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMarginsF>
+#include <QPageSize>
 #include <QPrinter>
 #include <QProgressBar>
 #include <QPushButton>
@@ -466,11 +468,38 @@ TEST_CASE("Print: the printers of the system and what each can do", "[gui][dialo
               QStringLiteral("Prints the book \"Wind over the Oasis\" on the printer \"Study\"."));
     }
 
-    SECTION("A printer with an error says so") {
+    SECTION("The state of each printer, an error too") {
         QList<PrintBookDialog::Printer> printers = samplePrinters();
+        printers[0].state = PrintBookDialog::PrinterState::Printing;
         printers[1].state = PrintBookDialog::PrinterState::Error;
+        printers.append(printerOf(QStringLiteral("Hall"), false, false, true));
+        printers[2].state = PrintBookDialog::PrinterState::Stopped;
         PrintBookDialog dialog(sampleBook(), printers, pages.maker(), {});
         CHECK(dialog.printerNote() == QStringLiteral("Error · color · prints on one side"));
+        dialog.printerBox()->setCurrentIndex(dialog.printerBox()->findText(QStringLiteral("Study")));
+        CHECK(dialog.printerNote() ==
+              QStringLiteral("Printing · black and white · prints on both sides"));
+        dialog.printerBox()->setCurrentIndex(dialog.printerBox()->findText(QStringLiteral("Hall")));
+        CHECK(dialog.printerNote() == QStringLiteral("Stopped · color · prints on one side"));
+    }
+
+    SECTION("Where a printer does not print: asked once for each paper as it lies") {
+        QList<PrintBookDialog::Printer> printers = samplePrinters();
+        std::vector<std::pair<QPageSize::PageSizeId, bool>> asked;
+        printers[1].margins = [&asked](const QPageSize& paper, bool sideways) {
+            asked.emplace_back(paper.id(), sideways);
+            return QMarginsF(18.0, 18.0, 18.0, 18.0);
+        };
+        PrintBookDialog dialog(sampleBook(), printers, pages.maker(), {});
+        REQUIRE(dialog.shownSide() == 0);
+        dialog.showSide(0);
+        CHECK(std::ranges::count(asked, std::pair{QPageSize::A4, false}) == 1);
+        dialog.paperBox()->setCurrentIndex(
+            dialog.paperBox()->findText(QPageSize(QPageSize::A5).name()));
+        dialog.showSide(0);
+        dialog.showSide(0);
+        CHECK(std::ranges::count(asked, std::pair{QPageSize::A5, false}) == 1);
+        CHECK(asked.size() == 2);
     }
 
     SECTION("Without a printer the window says so and does not print") {

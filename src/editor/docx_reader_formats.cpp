@@ -2,7 +2,7 @@
 // Copyright (c) 2025 Bartosz W. Warzocha
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
-/// @file docx_formats.cpp
+/// @file docx_reader_formats.cpp
 /// @brief Import of a Word document (DOCX): the formatting of its paragraphs and runs
 
 #include <kalahari/editor/book_import.h>

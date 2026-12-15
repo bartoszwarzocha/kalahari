@@ -34,6 +34,12 @@ using clipboard::ResourcelessDocument;
 
 namespace {
 
+/// @brief U+FFFE, which XML cannot hold: a byte order mark read the wrong way round
+constexpr char16_t REVERSED_BYTE_ORDER_MARK = 0xFFFE;
+
+/// @brief U+FFFF, which XML cannot hold: no character at all
+constexpr char16_t NO_CHARACTER = 0xFFFF;
+
 /// @brief A character the matching of a plain text with its HTML passes over: white space,
 ///        the marks of images and tables, and the invisible ones (a soft hyphen)
 bool skippedInMatching(QChar ch)

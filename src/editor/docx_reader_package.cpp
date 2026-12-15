@@ -2,7 +2,7 @@
 // Copyright (c) 2025 Bartosz W. Warzocha
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
-/// @file docx_package.cpp
+/// @file docx_reader_package.cpp
 /// @brief Import of a Word document (DOCX): its package, the elements of its parts, their
 ///        relationships and the document's properties
 

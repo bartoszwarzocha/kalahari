@@ -3,9 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file print_book_dialog_sections.cpp
-/// @brief File > Print: its sections - how they are made, the notes under them and the
-///        summaries in their headers; the driver, paper and quality of the printer; the page of
-///        the book
+/// @brief File > Print: its sections - how one is made, the section of the page of the book,
+///        the notes under the sections and the summaries in their headers
 
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_export.h"
@@ -31,7 +30,6 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -53,28 +51,10 @@ constexpr std::array MARGIN_KEYS{
     "editor.margins.pageTop",   "editor.margins.pageBottom", "editor.margins.pageLeft",
     "editor.margins.pageRight", "editor.margins.pageInner",  "editor.margins.pageOuter"};
 
-/// A quality of a printer as the list shows it: "600 dpi", "600 x 1200 dpi"
-QString qualityName(const QSize& quality) {
-    return quality.width() == quality.height()
-               //: A quality of a printer; %1: its dots per inch. In Polish: %1 dpi
-               ? PrintBookDialog::tr("%1 dpi").arg(quality.width())
-               //: A quality of a printer; %1 and %2: its dots per inch across and down. In
-               //: Polish: %1 × %2 dpi
-               : PrintBookDialog::tr("%1 x %2 dpi").arg(quality.width()).arg(quality.height());
-}
-
 /// The dot between the parts of a summary in the header of a section
 QString summaryDot()
 {
     return QStringLiteral(" · ");
-}
-
-/// Choose the item of @p box of @p data, when it has one
-void chooseData(QComboBox* box, const QVariant& data)
-{
-    if (const int index = box->findData(data); index >= 0) {
-        box->setCurrentIndex(index);
-    }
 }
 
 }  // namespace
@@ -230,99 +210,6 @@ QString PrintBookDialog::sectionNote(const FieldNote& note) const
         }
     }
     return noteText(note);
-}
-
-void PrintBookDialog::setDriverWindow(DriverWindow window)
-{
-    m_driverWindow = std::move(window);
-    showPrinter();
-}
-
-void PrintBookDialog::showDriverWindow()
-{
-    if (!m_driverWindow || currentPrinter() == nullptr) {
-        return;
-    }
-    const std::optional<DriverChoice> chosen = m_driverWindow(choice(), this);
-    if (chosen) {
-        dropFailure();
-        showDriverChoice(*chosen);
-    }
-}
-
-void PrintBookDialog::showDriverChoice(const DriverChoice& chosen)
-{
-    m_driverSettings = chosen.settings;
-    choosePaper(chosen.paper);
-    if (chosen.copies > 0) {
-        m_copiesBox->setValue(std::min(chosen.copies, MAX_COPIES));
-    }
-    if (chosen.collate) {
-        m_collateBox->setChecked(*chosen.collate);
-    }
-    if (chosen.color) {
-        chooseData(m_colorBox, *chosen.color);
-    }
-    // A booklet keeps its way of both sides
-    if (chosen.duplex && !m_bookletButton->isChecked()) {
-        chooseData(m_duplexBox, static_cast<int>(*chosen.duplex));
-    }
-    if (chosen.source >= 0) {
-        chooseData(m_sourceBox, chosen.source);
-    }
-    if (chosen.quality.isValid()) {
-        chooseData(m_qualityBox, chosen.quality);
-    }
-    showPages();
-}
-
-void PrintBookDialog::choosePaper(const QPageSize& paper)
-{
-    const Printer* printer = currentPrinter();
-    if (!paper.isValid() || printer == nullptr) {
-        return;
-    }
-    for (int i = 0; i < m_paperBox->count(); ++i) {
-        const int index = m_paperBox->itemData(i).toInt();
-        if (index >= 0 && index < printer->papers.size() &&
-            printer->papers.at(index).isEquivalentTo(paper)) {
-            m_paperBox->setCurrentIndex(i);
-            return;
-        }
-    }
-}
-
-void PrintBookDialog::showSourcesAndQualities(const Printer* printer)
-{
-    // The paper sources and the qualities the system lists, the printer's own at first; none:
-    // the rows go
-    {
-        const QSignalBlocker blocker(m_sourceBox);
-        m_sourceBox->clear();
-        if (printer != nullptr) {
-            for (const PaperSource& source : printer->sources) {
-                m_sourceBox->addItem(source.name, source.id);
-            }
-            m_sourceBox->setCurrentIndex(std::max(0, m_sourceBox->findData(printer->source)));
-        }
-        setRowVisible(m_sourceBox->parentWidget(), m_sourceBox->count() > 0);
-    }
-    {
-        const QSignalBlocker blocker(m_qualityBox);
-        m_qualityBox->clear();
-        if (printer != nullptr && !printer->qualities.isEmpty()) {
-            //: The quality of the print as the printer sets it. In Polish: Ustawienie drukarki
-            m_qualityBox->addItem(tr("As the printer sets it"), QSize());
-            for (const QSize& quality : printer->qualities) {
-                m_qualityBox->addItem(qualityName(quality), quality);
-            }
-            m_qualityBox->setCurrentIndex(
-                printer->quality.isValid()
-                    ? std::max(0, m_qualityBox->findData(printer->quality))
-                    : 0);
-        }
-        setRowVisible(m_qualityBox->parentWidget(), m_qualityBox->count() > 0);
-    }
 }
 
 void PrintBookDialog::showBookPage()
