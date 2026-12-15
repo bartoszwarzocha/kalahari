@@ -136,6 +136,9 @@ private:
     QString navDocument() const;
     QString ncx() const;
     QString packageDocument() const;
+    QString packageMetadata() const;
+    QString accessibilityMetadata() const;
+    QString packageManifest() const;
     void addCover();
     void addFonts();
     bool addFont(const QString& family, const FontVariant& variant, QSet<QByteArray>& written);

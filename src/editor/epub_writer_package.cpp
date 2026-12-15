@@ -224,8 +224,7 @@ void EpubWriter::addCover() {
     m_documents.emplace_back(QStringLiteral("cover"), m_coverFile);
 }
 
-QString EpubWriter::packageDocument() const {
-    const QString language = languageTag(m_book.language);
+QString EpubWriter::packageMetadata() const {
     QString metadata = QStringLiteral("<dc:identifier id=\"book-id\">") + xmlEscaped(identifier()) +
                        QStringLiteral("</dc:identifier>\n<dc:title>") + xmlEscaped(m_title) +
                        QStringLiteral("</dc:title>\n");
@@ -233,7 +232,8 @@ QString EpubWriter::packageDocument() const {
         metadata += QStringLiteral("<dc:creator>") + xmlEscaped(m_book.author.simplified()) +
                     QStringLiteral("</dc:creator>\n");
     }
-    metadata += QStringLiteral("<dc:language>") + language + QStringLiteral("</dc:language>\n");
+    metadata += QStringLiteral("<dc:language>") + languageTag(m_book.language) +
+                QStringLiteral("</dc:language>\n");
     if (!m_book.epub.description.trimmed().isEmpty()) {
         metadata += QStringLiteral("<dc:description>") +
                     xmlEscaped(m_book.epub.description.trimmed()) +
@@ -252,7 +252,12 @@ QString EpubWriter::packageDocument() const {
     if (!m_coverFile.isEmpty()) {
         metadata += QStringLiteral("<meta name=\"cover\" content=\"cover-image\"/>\n");
     }
+    return metadata + accessibilityMetadata();
+}
+
+QString EpubWriter::accessibilityMetadata() const {
     // What the book offers a reader who does not see, or does not see well
+    QString metadata;
     const bool pictures = m_imagesWritten > 0 || !m_coverFile.isEmpty();
     const auto meta = [&metadata](const char* property, const QString& value) {
         metadata += QStringLiteral("<meta property=\"schema:") + QLatin1String(property) +
@@ -271,7 +276,10 @@ QString EpubWriter::packageDocument() const {
         meta("accessibilityFeature", QStringLiteral("alternativeText"));
     }
     meta("accessibilityHazard", QStringLiteral("none"));
+    return metadata;
+}
 
+QString EpubWriter::packageManifest() const {
     QString manifest = QStringLiteral(
         "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" "
         "properties=\"nav\"/>\n"
@@ -290,6 +298,10 @@ QString EpubWriter::packageDocument() const {
                                                    : attribute("properties", resource.properties)) +
                     QStringLiteral("/>\n");
     }
+    return manifest;
+}
+
+QString EpubWriter::packageDocument() const {
     QString spine;
     for (const auto& [id, file] : m_documents) {
         spine += QStringLiteral("<itemref") + attribute("idref", id) + QStringLiteral("/>\n");
@@ -298,9 +310,9 @@ QString EpubWriter::packageDocument() const {
                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" "
                "unique-identifier=\"book-id\"") +
-           attribute("xml:lang", language) +
+           attribute("xml:lang", languageTag(m_book.language)) +
            QStringLiteral(">\n<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n") +
-           metadata + QStringLiteral("</metadata>\n<manifest>\n") + manifest +
+           packageMetadata() + QStringLiteral("</metadata>\n<manifest>\n") + packageManifest() +
            QStringLiteral("</manifest>\n<spine toc=\"ncx\">\n") + spine +
            QStringLiteral("</spine>\n</package>\n");
 }
