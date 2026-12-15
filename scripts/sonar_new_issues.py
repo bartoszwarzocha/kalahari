@@ -64,7 +64,10 @@ def changed_lines(base: str) -> Dict[str, Set[int]]:
     merge_base = git("merge-base", "HEAD", base).strip()
     lines: Dict[str, Set[int]] = defaultdict(set)
     current: Optional[str] = None
-    for line in git("diff", "-U0", "--no-color", "--no-renames", merge_base, "HEAD").splitlines():
+    # The histogram algorithm: on a file most of which went to other files, git's default
+    # one gives up on the shortest difference and shows lines that stayed as added
+    for line in git("diff", "-U0", "--no-color", "--no-renames", "--diff-algorithm=histogram",
+                    merge_base, "HEAD").splitlines():
         if line.startswith("+++ "):
             name = line[4:]
             current = name[2:] if name.startswith("b/") else None

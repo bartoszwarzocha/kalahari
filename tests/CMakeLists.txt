@@ -456,6 +456,12 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_paragraphs.cpp  # KML reader: a paragraph as it is read
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_geometry.cpp  # The layout: where the blocks and lines are, the QAbstractTextDocumentLayout queries
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_on_demand.cpp  # The layout: configuration and the layout on demand
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_styles.cpp  # The layout: paragraph metrics from styles, numbers on the margin, list markers
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_fields.cpp  # The layout: captions, cross-references, the list of figures, fields
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_objects.cpp  # The layout: objects of the text and images
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_notes.cpp  # The layout of the notes
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_numbers.cpp  # The layout of the notes: their numbers
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_rooms.cpp  # The layout of the notes: the room under paragraphs

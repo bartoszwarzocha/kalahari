@@ -7,6 +7,7 @@
 
 #include "kalahari/editor/detail/layout_notes_internal.h"
 
+#include <kalahari/editor/detail/layout_internal.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_footnotes.h>
 
@@ -18,7 +19,6 @@
 #include <QString>
 #include <QTextLayout>
 #include <QTextLine>
-#include <QTextOption>
 
 #include <algorithm>
 #include <cmath>
@@ -27,9 +27,9 @@
 
 namespace kalahari::editor {
 
-namespace {
+using layout::layOutUnwrapped;
 
-using layout_notes::UNWRAPPED_NOTE_WIDTH;
+namespace {
 
 /// @brief A note's number in the text and in front of its note: so much smaller than the
 ///        text
@@ -43,21 +43,6 @@ QFont scaledFont(QFont font, qreal factor) {
         font.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * factor))));
     }
     return font;
-}
-
-/// @brief Lay out a text in one line without a width, as the lines measure it (the font's
-///        design metrics)
-void layOutUnwrapped(QTextLayout& layout) {
-    QTextOption option;
-    option.setWrapMode(QTextOption::NoWrap);
-    option.setUseDesignMetrics(true);
-    layout.setTextOption(option);
-    layout.beginLayout();
-    QTextLine line = layout.createLine();
-    if (line.isValid()) {
-        line.setLineWidth(UNWRAPPED_NOTE_WIDTH);
-    }
-    layout.endLayout();
 }
 
 /// @brief The width of a text in a font, as the lines measure it

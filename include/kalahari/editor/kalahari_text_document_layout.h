@@ -711,10 +711,19 @@ private:
     /// @brief Every block waits for layout, with an estimated height
     void invalidateAll();
 
+    /// @brief invalidateAll(): the estimated heights of a table's blocks from block @p first
+    ///        of the cache, and the notes of its cells under its last block
+    /// @return The block after the table
+    size_t estimateTable(const QTextTable& table, size_t first);
+
     /// @brief Lay out the waiting blocks among [first, last] while time is left
     /// @param budgetMs Time limit in milliseconds (negative: no limit)
     /// @return Number of the last block looked at
     int layOutPending(int first, int last, qint64 budgetMs);
+
+    /// @brief layOutPending(): announce runs of blocks laid out (first, count) and the
+    ///        geometry they changed
+    void announceLaidOut(const std::vector<std::pair<int, int>>& runs, bool heightChanged);
 
     /// @brief One step of the background pass
     void layoutStep();
@@ -809,6 +818,22 @@ private:
     /// @brief Draw an image's border and shadow around its picture
     void drawImageFrame(QPainter* painter, const QRectF& box, const ImageProperties& image) const;
 
+    /// @brief Draw the frame of an image whose file is missing, in the room of its picture
+    void drawMissingImage(QPainter* painter, const QRectF& rect, const ImageProperties& image) const;
+
+    /// @brief Draw a field's text on the baseline of its line (@p ascent below the top of
+    ///        @p rect; when negative, the ascent of its font)
+    void drawField(QPainter* painter, const QRectF& rect, qreal ascent, int position,
+                   const QTextFormat& format) const;
+
+    /// @brief Draw a horizontal rule, a scene break or a page break in its line
+    void drawTextObject(QPainter* painter, const QRectF& rect, TextObject object) const;
+
+    /// @brief Draw a page break: a dashed line @p thickness thick at height @p middle, with
+    ///        its label in a gap in the middle
+    void drawPageBreak(QPainter* painter, const QRectF& rect, qreal thickness,
+                       qreal middle) const;
+
     /// @brief Metrics of a style at the current font and typography (uncached)
     BlockMetrics styleMetrics(const ParagraphStyle& style) const;
 
@@ -835,6 +860,15 @@ private:
     /// @param hadLists Whether the document had list items before the change
     void renumberLists(int first, int last, int delta, const std::vector<QString>& old,
                        bool oldKnown, bool hadLists);
+
+    /// @brief Lay a laid out block out again in its place and announce it (its lines are new)
+    /// @return Whether its height changed
+    bool relayOutBlock(int number, const QTextBlock& block);
+
+    /// @brief The lines of a block on the margin (marginCountsBefore()): at least one, none
+    ///        in a table; estimated while it waits for layout
+    /// @param index The block's number in the cache
+    int marginLines(const QTextBlock& block, size_t index) const;
 
     /// @brief Where the first line of a list item starts after its number: from the left
     ///        margin (0 when the number fits in front of the text indent)
@@ -867,6 +901,10 @@ private:
     /// @brief Count the fields and their numbers again, when a change or the context asks
     void countFields() const;
 
+    /// @brief Add the fields and lists of figures among a fragment's characters to the fields
+    ///        (m_fieldChars), in block @p block
+    void addFieldChars(const QTextFragment& fragment, int block) const;
+
     /// @brief The text a field is laid out with: the text it shows; for the page, the widest
     ///        of the pages' numbers (a field keeps its width while the text moves to another
     ///        page)
@@ -884,6 +922,11 @@ private:
     /// @brief What each block with fields shows, by block number in order: the texts of its
     ///        fields, the captions of a list of figures
     std::vector<std::pair<int, QString>> fieldSignatures() const;
+
+    /// @brief What a field or note's number at a position shows, for fieldSignatures() (a
+    ///        broken field with a mark: it is drawn on another background)
+    QString fieldSignature(int position, const QTextCharFormat& format,
+                           const CaptionNumbers& numbers) const;
 
     /// @brief Whether a change of the text touched a field: one removed ([from, from +
     ///        charsRemoved) of the old text), one in the changed blocks, or a note's number in
@@ -905,6 +948,15 @@ private:
     /// @param old What the blocks with fields showed before, by the old block numbers
     void refreshFields(int first, int last, int delta,
                        const std::vector<std::pair<int, QString>>& old);
+
+    /// @brief refreshFields(): lay a laid out block out again with what its fields show now,
+    ///        and its notes' numbers under it (a table's under its last block)
+    /// @return Whether its height changed
+    bool refreshFieldBlock(int number);
+
+    /// @brief refreshFields(): the endnotes under the last block as they are now
+    /// @return Whether the document has notes to place again
+    bool refreshEndnotes();
 
     /// @brief Give a block's lines the fonts of its style, as formats of its layout
     void applyStyleFormats(const QTextBlock& block) const;
@@ -989,6 +1041,9 @@ private:
         FlowEntry flow;      ///< FLOW_TABLE, FLOW_ROW_START for a row's first block
     };
 
+    /// @brief The rows and cells of a table while layoutTable() lays them out
+    struct TablePass;
+
     /// @brief Lay out the blocks of rows of a table in their cells, or estimate their heights
     /// @param estimate Estimate the heights from the text lengths, without laying out
     /// @param keepGlyphs Keep the shaped glyphs with the lines (a table being edited)
@@ -1024,6 +1079,14 @@ private:
     ///        places it: split between pages, higher than rowHeight()
     qreal rowFlowHeight(size_t first) const;
 
+    /// @brief The first block of the first cell starting in a row of a table (a cell spanning
+    ///        rows starts in the row above); none out of step with the cache
+    std::optional<size_t> rowFirstBlock(const QTextTable& table, int row) const;
+
+    /// @brief The parts of a row from @p top to @p bottom on the pages (TableRow::parts):
+    ///        a part on a page the table goes on to starts below the header @p header high
+    std::vector<std::pair<qreal, qreal>> rowParts(qreal top, qreal bottom, qreal header) const;
+
     /// @brief Place the lines of the row of a table from block @p first to @p last at
     ///        @p top of the page flow: a line that does not fit in the rest of its page
     ///        goes on to the next one, below the repeated header of @p header (each cell
@@ -1031,11 +1094,34 @@ private:
     /// @return The height the row takes in the flow
     qreal paginateRow(size_t first, size_t last, qreal top, qreal header, bool natural) const;
 
+    /// @brief How far a line box @p box high at @p boxTop of the page flow goes down: to the
+    ///        next page, below the repeated header @p header high, when it does not fit in
+    ///        the rest of its page; else 0
+    qreal pageShift(qreal boxTop, qreal box, qreal header) const;
+
     /// @brief Where the page flow puts the row of a table from block @p i to @p last: its
     ///        top and its height, split between pages when needed; the copies of the header
     ///        of the table starting at block @p tableFirst it repeats go to m_headerRepeats
     std::pair<qreal, qreal> placeRow(size_t i, size_t last, qreal y, bool inStep,
                                      int tableFirst) const;
+
+    /// @brief placeRow(): the height of a laid out row split between pages at @p top,
+    ///        @p offset below the top of its page; placed again when it was placed elsewhere
+    ///        or on a page with notes (@p underNotes)
+    qreal splitRowHeight(size_t i, size_t last, qreal top, qreal offset, bool underNotes) const;
+
+    /// @brief placeRow(): the height a row not laid out yet probably takes split between
+    ///        pages from @p top, @p natural high without them, below a header @p header high
+    ///        on each next page
+    qreal estimatedSplitHeight(qreal natural, qreal top, qreal header) const;
+
+    /// @brief A copy of the header of the table starting at block @p tableFirst at @p top
+    ///        (m_headerRepeats); none for a table not known (negative @p tableFirst)
+    void addHeaderRepeat(qreal top, qreal header, int tableFirst) const;
+
+    /// @brief Copies of the header at the top of each page a row from @p top to @p bottom
+    ///        goes on to
+    void repeatHeaderBelow(qreal top, qreal bottom, qreal header, int tableFirst) const;
 
     /// @brief Top of the text area holding @p y
     qreal pageTopOf(qreal y) const;

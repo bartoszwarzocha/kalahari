@@ -620,6 +620,12 @@ set(KALAHARI_SOURCES
     editor/search_engine.cpp             # OpenSpec #00044 Task 9.4: Search engine for Find/Replace
     editor/search_forms.cpp              # The forms the search of all forms finds ("Odm")
     editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout without Qt leading gaps
+    editor/kalahari_text_document_layout_geometry.cpp  # The layout: where the blocks and lines are, the QAbstractTextDocumentLayout queries
+    editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
+    editor/kalahari_text_document_layout_on_demand.cpp  # The layout: configuration and the layout on demand
+    editor/kalahari_text_document_layout_styles.cpp  # The layout: paragraph metrics from styles, numbers on the margin, list markers
+    editor/kalahari_text_document_layout_fields.cpp  # The layout: captions, cross-references, the list of figures, fields
+    editor/kalahari_text_document_layout_objects.cpp  # The layout: objects of the text and images
     editor/kalahari_text_document_layout_notes.cpp  # The layout of the notes: numbers, under paragraphs, at the bottom of pages
     editor/kalahari_text_document_layout_note_numbers.cpp  # The layout of the notes: their numbers in the text
     editor/kalahari_text_document_layout_note_rooms.cpp  # The layout of the notes: the room under paragraphs

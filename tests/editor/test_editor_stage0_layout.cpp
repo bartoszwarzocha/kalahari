@@ -20,12 +20,16 @@
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/viewport_manager.h>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QImage>
+#include <QPainter>
+#include <QPalette>
 #include <QScreen>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -452,4 +456,66 @@ TEST_CASE("Stage0 layout: BookEditor new page margins lay out every block once",
     const double dpi = editor.screen() != nullptr ? editor.screen()->logicalDotsPerInch() : 96.0;
     CHECK(editor.textDocument()->textWidth() ==
           Approx(widthBefore - 20.0 / 25.4 * dpi).margin(1.0));
+}
+
+TEST_CASE("Stage0 layout: Qt's own drawing and sizing of the text and its objects",
+          "[editor][stage0][layout]") {
+    // QTextDocument draws through the layout (drawContents(), a print without the render
+    // pipeline) and asks it for the size of its objects: a horizontal rule and a page break
+    // as wide as the text, a character without an object none
+    LaidOutDocument d(kNarrowWidth);
+    d.load(longParagraphs(2));
+    QTextCursor cursor(d.doc.get());
+    cursor.movePosition(QTextCursor::End);
+    cursor.insertBlock();
+    const int rulePosition = cursor.position();
+    const QTextCharFormat rule = objectCharFormat(TextObject::HorizontalRule);
+    cursor.insertText(QString(QChar::ObjectReplacementCharacter), rule);
+    cursor.insertBlock();
+    const int breakPosition = cursor.position();
+    const QTextCharFormat pageBreak = objectCharFormat(TextObject::PageBreak);
+    cursor.insertText(QString(QChar::ObjectReplacementCharacter), pageBreak);
+    d.layout->layoutAllBlocks();
+
+    const QSizeF ruleSize = d.layout->intrinsicSize(d.doc.get(), rulePosition, rule);
+    CHECK(ruleSize.width() == Approx(kNarrowWidth));
+    CHECK(ruleSize.height() > 0.0);
+    CHECK(d.layout->intrinsicSize(d.doc.get(), breakPosition, pageBreak) == ruleSize);
+    CHECK(d.layout->intrinsicSize(d.doc.get(), 0, QTextCharFormat()).isEmpty());
+
+    // The whole document (no clip), and the part in a clip: the text drawn in its color
+    const qreal height = d.layout->documentSize().height();
+    QImage page(static_cast<int>(kNarrowWidth), static_cast<int>(std::ceil(height)),
+                QImage::Format_ARGB32_Premultiplied);
+    page.fill(Qt::white);
+    const auto darkPixels = [&page]() {
+        int dark = 0;
+        for (int y = 0; y < page.height(); ++y) {
+            for (int x = 0; x < page.width(); ++x) {
+                dark += qGray(page.pixel(x, y)) < 128 ? 1 : 0;
+            }
+        }
+        return dark;
+    };
+    QAbstractTextDocumentLayout::PaintContext context;
+    context.palette.setColor(QPalette::Text, Qt::black);
+    {
+        QPainter painter(&page);
+        painter.setPen(Qt::black);
+        d.layout->draw(&painter, context);
+    }
+    const int whole = darkPixels();
+    CHECK(whole > 0);
+
+    page.fill(Qt::white);
+    context.clip = QRectF(0.0, 0.0, kNarrowWidth, d.layout->blockBoundingRect(d.doc->begin()).height());
+    {
+        QPainter painter(&page);
+        painter.setPen(Qt::black);
+        d.layout->draw(&painter, context);
+    }
+    const int clipped = darkPixels();
+    CHECK(clipped > 0);
+    CHECK(clipped < whole);
+    d.layout->draw(nullptr, context);  // nothing to draw on
 }
