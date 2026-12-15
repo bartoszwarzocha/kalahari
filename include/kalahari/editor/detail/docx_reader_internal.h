@@ -35,9 +35,10 @@ namespace kalahari::editor::docx {
 /// @brief Twentieths of a point (twips) in a point
 inline constexpr double TWIPS_PER_POINT = 20.0;
 
-/// @brief The Private Use Area of Unicode: the characters of the fonts Symbol and Wingdings in
-///        Word
+/// @brief The first character of the Private Use Area of Unicode, where Word has the
+///        characters of the fonts Symbol and Wingdings
 inline constexpr char16_t PRIVATE_USE_FIRST = 0xE000;
+/// @brief The last character of the Private Use Area of Unicode
 inline constexpr char16_t PRIVATE_USE_LAST = 0xF8FF;
 
 // -----------------------------------------------------------------------------
@@ -49,8 +50,8 @@ inline constexpr char16_t PRIVATE_USE_LAST = 0xF8FF;
 struct Node {
     QString name;  ///< Its local name
     QString ns;    ///< Its namespace
-    QXmlStreamAttributes attributes;
-    std::vector<Node> children;
+    QXmlStreamAttributes attributes;  ///< Its attributes, as the file has them
+    std::vector<Node> children;       ///< Its elements, in the order of the file
     QString text;  ///< Its own characters
 
     Node() = default;
@@ -60,11 +61,13 @@ struct Node {
     Node& operator=(Node&&) noexcept = default;
     ~Node() = default;
 
+    /// @brief Whether its local name is @p local
     [[nodiscard]] bool is(QLatin1StringView local) const;
 
     /// @brief An attribute of WordprocessingML (w:val), or one without a namespace
     [[nodiscard]] QString attr(QLatin1StringView local) const;
 
+    /// @brief Whether it has an attribute of the local name @p local, in any namespace
     [[nodiscard]] bool hasAttr(QLatin1StringView local) const;
 
     /// @brief An attribute of the relationships (r:id, r:embed)
@@ -73,6 +76,7 @@ struct Node {
     /// @brief An attribute of a namespace
     [[nodiscard]] QString attrIn(QLatin1StringView uri, QLatin1StringView local) const;
 
+    /// @brief Its first element of the local name @p local; null: none
     [[nodiscard]] const Node* child(QLatin1StringView local) const;
 
     /// @brief The first element of this name at any depth, in the order of the file
@@ -113,14 +117,18 @@ public:
     Package& operator=(const Package&) = delete;
     Package(Package&&) = delete;
     Package& operator=(Package&&) = delete;
+    /// @brief Closes the package
     ~Package();
 
+    /// @brief Open the package of the file at @p path; false: it is not a ZIP package
     bool open(const QString& path);
 
     /// @brief The bytes of a part; std::nullopt when the package has none of this name (or
     ///        the name is empty)
     [[nodiscard]] std::optional<QByteArray> read(const QString& name) const;
 
+    /// @brief A part read into its elements; std::nullopt when the package has none of this
+    ///        name, or it is not XML
     [[nodiscard]] std::optional<Node> readXml(const QString& name) const;
 
 private:
@@ -129,9 +137,9 @@ private:
 
 /// @brief A relationship of a part: its type and target
 struct Relationship {
-    QString type;
+    QString type;    ///< Its type, an address ending with what it is ("/image")
     QString target;  ///< A part of the package, or an address (external)
-    bool external = false;
+    bool external = false;  ///< Its target is outside the package (TargetMode="External")
 };
 
 /// @brief The relationships of a part, by their ids
@@ -180,25 +188,25 @@ QString colorOf(const QString& value);
 
 /// @brief A paragraph style of the file, as the reader needs it
 struct WordStyle {
-    QString name;
-    QString basedOn;
-    QString next;
+    QString name;     ///< As Word names it ("heading 1")
+    QString basedOn;  ///< The id of the style it is based on; empty: none
+    QString next;     ///< The id of the style of the paragraph after it; empty: none
     int outline = 0;  ///< Its own outline level 1-9; -1: body text; 0: none
     QString numId;    ///< Its own list; empty: none
-    int numLevel = 0;
+    int numLevel = 0;  ///< The level of its own list, from 0
     const Node* paragraphProperties = nullptr;  ///< Its w:pPr
     const Node* runProperties = nullptr;        ///< Its w:rPr
 };
 
 /// @brief A character style: its emphasis
 struct CharacterStyle {
-    QString basedOn;
+    QString basedOn;  ///< The id of the style it is based on; empty: none
     const Node* properties = nullptr;  ///< Its w:rPr
 };
 
 /// @brief The formatting of a run and what the reader counts of it
 struct RunLook {
-    ImportCharFormat format;
+    ImportCharFormat format;  ///< Its formatting: of its character style, then its own
     bool hidden = false;     ///< Hidden text
     int trackedChanges = 0;  ///< Its change of formatting
 };
@@ -305,7 +313,7 @@ QHash<QString, int> readComments(const Package& package, const Relationships& re
 struct ParagraphProperties {
     ImportBlock model;  ///< Its style, alignment, heading level, formatting and change
     std::optional<std::pair<QString, int>> numbering;  ///< Its own list: numId and level
-    bool pageBreakBefore = false;
+    bool pageBreakBefore = false;  ///< It starts on a new page
     bool bottomBorder = false;  ///< A line below it
     bool sideIndents = false;   ///< Indented on both sides
     bool sectionBreak = false;  ///< A section that starts on a new page ends with it
@@ -319,13 +327,13 @@ ParagraphProperties paragraphPropertiesOf(const Node* properties, const QString&
 /// @brief The paragraph being read: its blocks (a page break in it ends one) and the
 ///        paragraphs of its text boxes
 struct ParagraphState {
-    ImportBlock* block = nullptr;
-    std::vector<ImportBlock>* blocks = nullptr;
-    std::vector<ImportBlock> textBoxes;
+    ImportBlock* block = nullptr;                ///< The block its runs go to now
+    std::vector<ImportBlock>* blocks = nullptr;  ///< Where its blocks go
+    std::vector<ImportBlock> textBoxes;          ///< The paragraphs of its text boxes
     ImportBlock model;  ///< The properties of its blocks
-    QString link;
-    ImportRevision revision = ImportRevision::None;
-    bool inNote = false;
+    QString link;       ///< The address of the link its runs are in; empty: none
+    ImportRevision revision = ImportRevision::None;  ///< The change its runs are in
+    bool inNote = false;  ///< A paragraph of a footnote or an endnote
     bool horizontalRule = false;  ///< A shape of a horizontal line (Word's, Pandoc's)
 };
 
@@ -355,6 +363,7 @@ bool finishParagraph(std::vector<ImportBlock>& blocks, size_t first,
 
 /// @brief What a field of Word becomes
 struct FieldKind {
+    /// @brief What it becomes
     enum class Type {
         Text,          ///< Its result stays as text
         Skip,          ///< Nothing of it: the table of contents
@@ -362,16 +371,16 @@ struct FieldKind {
         KmlField,      ///< A field of KML
         CaptionNumber  ///< A caption's number
     };
-    Type type = Type::Text;
+    Type type = Type::Text;  ///< What it becomes
     QString value;   ///< Link: its address; KmlField: its type; CaptionNumber: its label
     QString format;  ///< KmlField: its format
 };
 
 /// @brief A complex field of Word open at the place being read
 struct OpenField {
-    QString instruction;
+    QString instruction;     ///< Its instruction (PAGE, HYPERLINK "..."), as read so far
     bool separated = false;  ///< Its result is being read
-    FieldKind kind;
+    FieldKind kind;          ///< What it becomes, once its instruction is whole
     bool written = false;    ///< Its KML field or number is in the text
 
     /// @brief Whether its result is being read and left out (the program writes its own)
@@ -382,6 +391,7 @@ struct OpenField {
 ///        open at the place being read
 class RunWriter {
 public:
+    /// @brief A writer of the runs of @p document
     explicit RunWriter(ImportDocument& document) : m_document(document) {}
     RunWriter(const RunWriter&) = delete;
     RunWriter& operator=(const RunWriter&) = delete;
@@ -430,6 +440,9 @@ public:
     ///        equation (left out)
     void addMark(const Node& node, ParagraphState& state);
 
+    /// @brief An object of the text of kind @p kind (a tab, a line break, an image, a note's
+    ///        number) with its run's formatting; @p index: its place in its list (images,
+    ///        notes)
     void addObject(ParagraphState& state, ImportRun::Kind kind, const ImportCharFormat& format,
                    int index = -1);
 
