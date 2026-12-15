@@ -36,6 +36,12 @@ set(KALAHARI_CORE_SOURCES
     editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
     editor/kml_document_model_paragraphs.cpp   # KML reader: a paragraph as it is read
     editor/clipboard_handler.cpp       # Phase 4.13-4.16: Clipboard operations
+    editor/clipboard_html_notes.cpp  # Clipboard: marks of HTML of other programs, notes of Word and LibreOffice
+    editor/clipboard_kml_text.cpp  # Clipboard: the plain text of KML, the marks of list items, fields and notes
+    editor/clipboard_paste.cpp  # Clipboard: the content for a paste (KML, HTML, text) and where it comes from
+    editor/clipboard_pasted_kml.cpp  # Clipboard: KML of pasted HTML (paragraphs, lines, page breaks, tables)
+    editor/clipboard_pasted_lists.cpp  # Clipboard: the lists of pasted HTML and Word list items
+    editor/clipboard_pasted_text.cpp  # Clipboard: the text and formats of a pasted paragraph
     editor/editor_appearance.cpp       # Phase 5: Editor appearance configuration
     editor/book_export.cpp             # Export of a book: the texts read as the editor reads them
     editor/spread_look.cpp             # How a spread lies on its two pages and how they are drawn
@@ -53,6 +59,9 @@ set(KALAHARI_CORE_SOURCES
     editor/markdown_reader.cpp         # Import of Markdown
     editor/text_reader.cpp             # Import of plain text: encodings, paragraphs, titles
     editor/epub_writer.cpp             # Export of a book to an EPUB 3 e-book
+    editor/epub_writer_look.cpp  # EPUB: the styles of the book as CSS, the font of the text in its files
+    editor/epub_writer_package.cpp  # EPUB: the tables of contents, the cover, the package and the archive's files
+    editor/epub_writer_text.cpp  # EPUB: the paragraphs of the texts as XHTML, and their notes
     core/database_schema_manager.cpp
     core/project_lock.cpp
     core/backup_manager.cpp

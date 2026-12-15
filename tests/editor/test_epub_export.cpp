@@ -14,6 +14,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QDir>
 #include <QFile>
 #include <QFont>
 #include <QFontDatabase>
@@ -298,6 +299,64 @@ TEST_CASE("EPUB: the look of the book's styles or a simple one", "[export][epub]
                                             "0.083em; font-variant: small-caps\">styled</span>")));
         CHECK_FALSE(chapter.contains(QStringLiteral("Georgia")));
     }
+}
+
+TEST_CASE("EPUB: a paragraph's own look, pictures every reader shows, a book without headings",
+          "[export][epub]") {
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    REQUIRE(QDir(folder.path()).mkpath(QStringLiteral("images")));
+    QImage picture(30, 20, QImage::Format_RGB32);
+    picture.fill(QColor(0, 0, 200));
+    REQUIRE(picture.save(folder.filePath(QStringLiteral("images/blue.bmp")), "BMP"));
+    REQUIRE(picture.save(folder.filePath(QStringLiteral("cover.bmp")), "BMP"));
+    BookExport book = sampleBook(folder.path());
+    book.titleHeadings = false;
+    book.epub.coverImage = folder.filePath(QStringLiteral("cover.bmp"));
+    book.items = {textItem(
+        QStringLiteral("t1"), QString(),
+        QStringLiteral("<kml><p indent-left=\"18\" indent-first=\"12\" indent-right=\"9\" "
+                       "line-height=\"2\" page-break-before=\"true\">A <span bg=\"#ffff00\" "
+                       "caps=\"all\">loud</span> word.</p><p line-height-exact=\"18\">Exactly.</p>"
+                       "<p><img src=\"images/blue.bmp\"/></p></kml>"))};
+    const QString path = folder.filePath(QStringLiteral("book.epub"));
+    QList<int> steps;
+    ExportResult result;
+    REQUIRE(exportEpub(
+        book, path, [&steps](int percent) { steps << percent; }, &result, nullptr));
+    const QHash<QString, QByteArray> entries = zipEntries(path);
+    CHECK(steps == QList<int>{90, 100});
+    CHECK(result.images == 1);
+
+    // The paragraph's own indents, line height and page break, the run's background and capitals
+    const QString textDocument = text(entries, "OEBPS/text/item-001.xhtml");
+    CHECK(textDocument.contains(QStringLiteral(
+        "<p class=\"s-normal\" style=\"margin-left: 1.5em; text-indent: 1em; margin-right: "
+        "0.75em; line-height: 2; page-break-before: always\">A <span style=\"background-color: "
+        "#ffff00; text-transform: uppercase\">loud</span> word.</p>")));
+    CHECK(textDocument.contains(
+        QStringLiteral("<p class=\"s-normal\" style=\"line-height: 1.5em\">Exactly.</p>")));
+
+    // A picture and a cover not every reader shows: as PNG; the picture without its text
+    CHECK(textDocument.contains(QStringLiteral("<img src=\"../images/image-001.png\" alt=\"\"")));
+    CHECK(entries.contains(QStringLiteral("OEBPS/images/image-001.png")));
+    CHECK(entries.contains(QStringLiteral("OEBPS/images/cover.png")));
+    const QString package = text(entries, "OEBPS/content.opf");
+    CHECK(package.contains(QStringLiteral(
+        "<item id=\"cover-image\" href=\"images/cover.png\" media-type=\"image/png\" "
+        "properties=\"cover-image\"/>")));
+    CHECK(package.contains(
+        QStringLiteral("<meta property=\"schema:accessModeSufficient\">textual,visual</meta>")));
+
+    // Without headings, the tables of contents lead to the beginning of the book: its cover
+    CHECK(text(entries, "OEBPS/nav.xhtml")
+              .contains(QStringLiteral(
+                  "<ol>\n<li><a href=\"text/cover.xhtml\">Wiatr nad oazą</a></li>\n</ol>")));
+    const QString ncx = text(entries, "OEBPS/toc.ncx");
+    CHECK(ncx.contains(QStringLiteral(
+        "<navPoint id=\"np1\" playOrder=\"1\"><navLabel><text>Wiatr nad oazą</text></navLabel>"
+        "<content src=\"text/cover.xhtml\"/></navPoint>")));
+    CHECK(ncx.contains(QStringLiteral("<meta name=\"dtb:depth\" content=\"1\"/>")));
 }
 
 TEST_CASE("EPUB: the endnotes at the end of the book, the identifier without an ISBN",

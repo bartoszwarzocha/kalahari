@@ -818,6 +818,12 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/resource_paths.cpp        # ResourcePaths for ThemeManager/IconRegistry
     ${CMAKE_SOURCE_DIR}/src/gui/widget_wheel.cpp            # The mouse wheel changes only the field with the focus
     ${CMAKE_SOURCE_DIR}/src/editor/clipboard_handler.cpp     # Phase 4.13-4.16: Clipboard
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_html_notes.cpp  # Clipboard: marks of HTML of other programs, notes of Word and LibreOffice
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_kml_text.cpp  # Clipboard: the plain text of KML, the marks of list items, fields and notes
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_paste.cpp  # Clipboard: the content for a paste (KML, HTML, text) and where it comes from
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_pasted_kml.cpp  # Clipboard: KML of pasted HTML (paragraphs, lines, page breaks, tables)
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_pasted_lists.cpp  # Clipboard: the lists of pasted HTML and Word list items
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_pasted_text.cpp  # Clipboard: the text and formats of a pasted paragraph
     ${CMAKE_SOURCE_DIR}/src/editor/editor_appearance.cpp    # Phase 5: Editor appearance
     ${CMAKE_SOURCE_DIR}/src/editor/book_export.cpp          # Export of a book: the texts read as the editor reads them
     ${CMAKE_SOURCE_DIR}/src/editor/docx_writer.cpp          # Export of a book to a Word document (DOCX)
@@ -835,6 +841,9 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_print.cpp           # The print of a book: the pages on the sheets
     ${CMAKE_SOURCE_DIR}/src/editor/pdf_writer.cpp           # Export of a book to a PDF document
     ${CMAKE_SOURCE_DIR}/src/editor/epub_writer.cpp          # Export of a book to an EPUB 3 e-book
+    ${CMAKE_SOURCE_DIR}/src/editor/epub_writer_look.cpp  # EPUB: the styles of the book as CSS, the font of the text in its files
+    ${CMAKE_SOURCE_DIR}/src/editor/epub_writer_package.cpp  # EPUB: the tables of contents, the cover, the package and the archive's files
+    ${CMAKE_SOURCE_DIR}/src/editor/epub_writer_text.cpp  # EPUB: the paragraphs of the texts as XHTML, and their notes
     ${CMAKE_SOURCE_DIR}/src/editor/statistics_collector.cpp   # Phase 6/Task 7.17: Statistics
     ${CMAKE_SOURCE_DIR}/src/editor/word_repetitions.cpp        # The repetitions of words
     ${CMAKE_SOURCE_DIR}/src/editor/quick_insert.cpp            # Quick insert: the items
