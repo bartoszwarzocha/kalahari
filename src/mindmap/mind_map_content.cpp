@@ -46,22 +46,6 @@ QString kindIdOf(const QString& kind) {
     return colon >= 0 ? kind.mid(colon + 1) : kind;
 }
 
-/// The order of the kinds whose relations a card shows on its right edge: a character has its
-/// places and its items there, an item its places
-int rankOf(const QString& kind) {
-    const QString id = kindIdOf(kind);
-    if (id == CHARACTER) {
-        return 0;
-    }
-    if (id == ITEM) {
-        return 1;
-    }
-    if (id == LOCATION) {
-        return 2;
-    }
-    return 3;
-}
-
 /// The order of the rows of the relations: the family and the others first, then the places,
 /// the items and the other kinds
 int rowRankOf(const QString& kind, const QString& otherKind) {
@@ -124,6 +108,20 @@ core::KindRef kindRefOf(const core::ProjectManager& book, const QString& kind) {
 }
 
 }  // namespace
+
+int cardKindOrder(const QString& kind) {
+    const QString id = kindIdOf(kind);
+    if (id == CHARACTER) {
+        return 0;
+    }
+    if (id == ITEM) {
+        return 1;
+    }
+    if (id == LOCATION) {
+        return 2;
+    }
+    return 3;
+}
 
 QString NodeRows::relationsRow(const QString& kind, const QString& otherKind, const QString& group) {
     return QString::fromLatin1(RELATIONS) + kind + QLatin1Char('|') + otherKind + QLatin1Char('|') +
@@ -411,8 +409,10 @@ NodeRow MindMapContent::relationRow(const QString& kind, const QString& other,
         }
         return row;
     }
-    const bool right =
-        rankOf(kind) < rankOf(other) || (rankOf(kind) == rankOf(other) && kind < other);
+    // A character has its places and its items on its right edge, an item its places
+    const int order = cardKindOrder(kind);
+    const int otherOrder = cardKindOrder(other);
+    const bool right = order < otherOrder || (order == otherOrder && kind < other);
     row.right = right;
     row.left = !right;
     row.label = pluralOf(other);

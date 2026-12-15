@@ -1162,7 +1162,7 @@ TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document
         "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText>"
         "<w:tab/></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:tab/>"
         "<w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
-    const QByteArray runs =
+    const QByteArray formats =
         "<w:p><w:pPr><w:jc w:val=\"right\"/><w:spacing w:line=\"360\" w:lineRule=\"exact\"/>"
         "<w:widowControl w:val=\"0\"/><w:rPr><w:del w:id=\"20\" w:author=\"Ewa\"/></w:rPr>"
         "<w:pPrChange w:id=\"21\" w:author=\"Ewa\"><w:pPr/></w:pPrChange></w:pPr>"
@@ -1253,7 +1253,7 @@ TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document
         "xmlns:wps=\"" + shapeData + "\" "
         "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" "
         "xmlns:adec=\"http://schemas.microsoft.com/office/drawing/2017/decorative\">" +
-        fields + runs + list + pages + drawings + pictures + vml + table + commented +
+        fields + formats + list + pages + drawings + pictures + vml + table + commented +
         "</w:body>";
     writeZip(path, {{QStringLiteral("_rels/.rels"), rels},
                     {QStringLiteral("word/_rels/document.xml.rels"), documentRels},

@@ -9,8 +9,8 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/dialogs/relation_dialog.h>
 #include <kalahari/gui/kind_names.h>
-#include <kalahari/mindmap/detail/mind_map_view_internal.h>
 #include <kalahari/mindmap/mind_map.h>
+#include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_picker.h>
@@ -34,8 +34,6 @@
 #include <utility>
 
 namespace kalahari::mindmap {
-
-using view::kindRank;
 
 namespace {
 
@@ -72,19 +70,6 @@ QString relationsTitle(SocketKind kind) {
 }
 
 }  // namespace
-
-int view::kindRank(const QString& kind) {
-    if (kind.endsWith(QLatin1String(":character"))) {
-        return 0;
-    }
-    if (kind.endsWith(QLatin1String(":item"))) {
-        return 1;
-    }
-    if (kind.endsWith(QLatin1String(":location"))) {
-        return 2;
-    }
-    return 3;
-}
 
 // =============================================================================
 // Joining nodes, the relations of the cards
@@ -135,7 +120,7 @@ void MindMapView::pickRelation(const SocketBox& from, const SocketBox& to, Socke
     }
     QString cardId = a->link;
     QString otherId = b->link;
-    if (kindRank(to.cardKind) < kindRank(from.cardKind)) {
+    if (cardKindOrder(to.cardKind) < cardKindOrder(from.cardKind)) {
         std::swap(cardId, otherId);
     }
     const QList<core::RelationInfo> choices = m_content.relationChoices(cardId, otherId, kind);

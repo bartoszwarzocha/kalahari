@@ -9,7 +9,6 @@
 
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/project_manager.h>
-#include <kalahari/mindmap/detail/mind_map_view_internal.h>
 #include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
@@ -32,8 +31,6 @@
 #include <utility>
 
 namespace kalahari::mindmap {
-
-using view::kindRank;
 
 namespace {
 
@@ -235,7 +232,8 @@ std::map<int, QStringList> generationColumns(const MindMapScene& scene, const QS
         }
     }
     std::ranges::stable_sort(others, [&scene](const QString& a, const QString& b) {
-        return kindRank(scene.box(a)->content.cardKind) < kindRank(scene.box(b)->content.cardKind);
+        return cardKindOrder(scene.box(a)->content.cardKind) <
+               cardKindOrder(scene.box(b)->content.cardKind);
     });
     int next = last + 1;
     for (qsizetype first = 0; first < others.size(); first += MOST_IN_COLUMN) {
@@ -530,8 +528,8 @@ QHash<QString, QPointF> MindMapView::gridPlaces(const QPointF& topLeft) const {
         }
     }
     std::ranges::stable_sort(ids, [this](const QString& a, const QString& b) {
-        return kindRank(m_scene->box(a)->content.cardKind) <
-               kindRank(m_scene->box(b)->content.cardKind);
+        return cardKindOrder(m_scene->box(a)->content.cardKind) <
+               cardKindOrder(m_scene->box(b)->content.cardKind);
     });
     const auto across = static_cast<qsizetype>(
         std::max(1.0, std::ceil(std::sqrt(static_cast<double>(ids.size())))));

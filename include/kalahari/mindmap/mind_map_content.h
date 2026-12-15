@@ -123,6 +123,12 @@ struct CatalogEntry {
     NodeColor color = NodeColor::Element;  ///< The color of the header of its node
 };
 
+/// @brief The order of the kinds of cards (as "kalahari.base:character"): a character, an item,
+///        a place, then the others. A node shows the relations of the kinds after its own on
+///        its right edge; a link saves the relation of the card first in it; a map arranged
+///        shows the cards in it
+[[nodiscard]] int cardKindOrder(const QString& kind);
+
 /// @brief What the nodes of a map show of the book of its window
 ///
 /// It reads the book when asked and keeps what it read (the scenes of the texts, the threads of
