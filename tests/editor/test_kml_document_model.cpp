@@ -10,6 +10,8 @@
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/format_run.h>
 #include <kalahari/editor/kml_document_model.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -210,6 +212,17 @@ TEST_CASE("KmlDocumentModel - Paragraph Access", "[editor][KmlDocumentModel]") {
     SECTION("paragraphAlignment returns none without an align attribute") {
         REQUIRE_FALSE(model.paragraphAlignment(0));
         REQUIRE_FALSE(model.paragraphAlignment(100));
+    }
+
+    SECTION("the other paragraph getters and table return nothing for out of range") {
+        CHECK(model.paragraphStyle(100).isEmpty());
+        CHECK(model.paragraphObject(100) == TextObject::None);
+        CHECK(model.paragraphSceneAttributes(100).isEmpty());
+        CHECK(model.paragraphOwnFormat(100).isEmpty());
+        CHECK_FALSE(model.paragraphList(100).has_value());
+        CHECK(model.paragraphStartAnnotations(100).isEmpty());
+        CHECK_FALSE(model.paragraphCell(100).has_value());
+        CHECK(model.table(0) == TableShape{});
     }
 
     SECTION("paragraphAlignment returns the align attribute") {

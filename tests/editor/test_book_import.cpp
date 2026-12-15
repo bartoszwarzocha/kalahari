@@ -13,6 +13,10 @@
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/kml_document_model.h>
+#include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_lists.h>
 
 #include <QBuffer>
 #include <QColor>
@@ -641,6 +645,39 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
               QStringLiteral("<kml><p>Gruby kolor<a href=\"https://example.com/?a=1&amp;b=2\"> łącze &amp; &lt;znak&gt;</a> skrypt<br/>dalej</p></kml>"));
     }
 
+    SECTION("The rest of the look of the characters, and the indents of a list item") {
+        ImportDocument looks;
+        looks.lists = {ListDefinition::bulleted()};
+        ImportBlock text = paragraph(QString());
+        text.align = QStringLiteral("left");
+        ImportRun raised;
+        raised.text = QStringLiteral("2");
+        raised.format.superscript = true;
+        const ImportRun empty;  // a run without text is left out
+        ImportRun marked;
+        marked.text = QStringLiteral("tło");
+        marked.format.background = QStringLiteral("#ffff00");
+        marked.format.caps = QStringLiteral("small");
+        marked.format.spacing = 2 * MAX_LETTER_SPACING;
+        text.runs = {raised, empty, marked};
+        ImportBlock item = paragraph(QStringLiteral("punkt"));
+        item.list = 0;
+        item.listLevel = 0;
+        item.own.leftIndent = 36.0;
+        item.own.firstLineIndent = -18.0;
+        looks.blocks = {text, item};
+
+        // Without the styles of the book the alignment shown is the editor's justified one
+        ImportKmlOptions options = plainOptions();
+        options.bookStyles = ParagraphStyleSet();
+        options.formatting = ImportFormatting::All;
+        const QString kml = wholeKml(looks, options);
+        CHECK(kml == QStringLiteral("<kml><p align=\"left\"><sup>2</sup><span bg=\"#ffff00\" caps=\"small\" "
+                                    "spacing=\"%1\">tło</span></p><ul><li>punkt</li></ul></kml>")
+                         .arg(kmlNumber(MAX_LETTER_SPACING)));
+        CHECK(readable(kml));
+    }
+
     SECTION("Headings, styles of the book and the choices of the writer") {
         ImportDocument withStyles;
         ImportStyle heading;
@@ -812,6 +849,20 @@ TEST_CASE("Import: the cleanups of the text", "[import][cleanup]") {
         CHECK(kml == QStringLiteral("<kml><p>„Cytat” i <i>wielokropek…</i></p><p>— Dialog — tak.</p><scene-break/>"
                                     "<p style=\"code\">To &quot;kod&quot;  ...</p><p>Rock’n’roll – 1939–1945</p></kml>"));
         CHECK(readable(kml));
+    }
+
+    SECTION("A tab at the start of a paragraph goes, a paragraph of a line break is empty") {
+        ImportDocument document;
+        ImportRun tab;
+        tab.kind = ImportRun::Kind::Tab;
+        ImportRun lineBreak;
+        lineBreak.kind = ImportRun::Kind::LineBreak;
+        ImportBlock indented = paragraph(QStringLiteral("Wcięty"));
+        indented.runs.insert(indented.runs.begin(), tab);
+        ImportBlock broken = paragraph(QString());
+        broken.runs = {lineBreak};
+        document.blocks = {indented, broken};
+        CHECK(wholeKml(document, options) == QStringLiteral("<kml><p>Wcięty</p></kml>"));
     }
 
     SECTION("The empty paragraphs as scene breaks, and the dialogue's style") {

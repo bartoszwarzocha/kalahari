@@ -163,6 +163,15 @@ TEST_CASE("SpellCheckService: a dictionary loaded in the background", "[editor][
         CHECK(told.changed == 2);
     }
 
+    SECTION("a dictionary that is not there is an error, and the one in use stays") {
+        service.loadDictionaryInBackground(QStringLiteral("xx_YY"));
+        CHECK_FALSE(service.isLoading());
+        REQUIRE(told.errors.size() == 1);
+        CHECK(told.errors.front().contains(QStringLiteral("xx_YY")));
+        CHECK(service.currentDictionary() == QStringLiteral("pl_PL"));
+        CHECK(told.changed == 1);
+    }
+
     SECTION("a language without a dictionary checks nothing") {
         service.unloadDictionary();
         CHECK_FALSE(service.isDictionaryLoaded());

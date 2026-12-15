@@ -11,6 +11,7 @@
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_types.h>
+#include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/search_engine.h>
 
@@ -468,6 +469,32 @@ TEST_CASE("Annotations KML: what the reader leaves out", "[editor][annotations][
           QStringLiteral("<kml><annotations><annotation id=\"a\" kind=\"comment\">First</annotation>"
                          "</annotations><p><anchor ref=\"a\">kept</anchor> plain unknown</p>"
                          "<p>too late</p></kml>"));
+}
+
+TEST_CASE("Annotations KML: read without the paragraphs of the chapter", "[editor][annotations][kml]") {
+    CHECK(KmlDocumentModel::readAnnotations(QString()).isEmpty());
+    CHECK(KmlDocumentModel::readAnnotations(QStringLiteral("<kml")).isEmpty());  // no root element
+
+    const AnnotationList read = KmlDocumentModel::readAnnotations(QStringLiteral(
+        "<kml><tab-guides><guide at=\"40\"/></tab-guides><annotations>"
+        "<annotation kind=\"comment\">No id</annotation>"
+        "<annotation id=\"a\" kind=\"comment\">First</annotation>"
+        "<other>Not an annotation</other>"
+        "<annotation id=\"a\" kind=\"todo\">A repeated id</annotation>"
+        "<annotation id=\"b\" kind=\"todo\" done=\"1\">Second</annotation>"
+        "</annotations><p><anchor ref=\"a\">One</anchor><anchor ref=\"b\">Two</anchor></p></kml>"));
+    REQUIRE(read.size() == 2);
+    CHECK(read.at(0).id == QStringLiteral("a"));
+    CHECK(read.at(0).kind == AnnotationKind::Comment);
+    CHECK(read.at(0).text == QStringLiteral("First"));
+    CHECK(read.at(1).id == QStringLiteral("b"));
+    CHECK(read.at(1).done);
+
+    // A section after the first paragraph comes too late, as for the editor
+    CHECK(KmlDocumentModel::readAnnotations(QStringLiteral("<kml><p>Text</p><annotations>") +
+                                            record(QStringLiteral("late")) +
+                                            QStringLiteral("</annotations></kml>"))
+              .isEmpty());
 }
 
 TEST_CASE("Annotations KML: text of several lines and special characters survive",

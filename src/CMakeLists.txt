@@ -12,7 +12,8 @@ set(KALAHARI_CORE_SOURCES
     editor/kml_format_registry.cpp  # OpenSpec #00043: Shared KML format registry
     editor/annotation.cpp  # Comments, TODOs and notes anchored to the text
     editor/text_link.cpp   # Links in the text: the address on its characters
-    editor/paragraph_styles.cpp  # Paragraph styles of a book, the objects of its text
+    editor/paragraph_styles.cpp  # Paragraph styles of a book, editing around the objects of its text
+    editor/text_objects.cpp      # The objects of a text: characters, KML elements, scene attributes
     editor/paragraph_format.cpp  # A paragraph's own formatting: indents, spacing, breaks
     editor/character_format.cpp  # The character formatting of Format > Font, Change Case
     editor/text_lists.cpp        # Bulleted and numbered lists
@@ -31,15 +32,23 @@ set(KALAHARI_CORE_SOURCES
     editor/table_text_conversion.cpp  # Tables: text to a table and back
     editor/text_sorting.cpp      # Sorting rows and paragraphs: text, numbers, dates
     editor/kml_document_model.cpp  # KML reader (the clipboard reads the lists of KML)
+    editor/kml_document_model_access.cpp       # KML reader: the paragraphs and tables it read
+    editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
+    editor/kml_document_model_paragraphs.cpp   # KML reader: a paragraph as it is read
     editor/clipboard_handler.cpp       # Phase 4.13-4.16: Clipboard operations
     editor/editor_appearance.cpp       # Phase 5: Editor appearance configuration
     editor/book_export.cpp             # Export of a book: the texts read as the editor reads them
     editor/spread_look.cpp             # How a spread lies on its two pages and how they are drawn
     editor/docx_writer.cpp             # Export of a book to a Word document (DOCX)
     editor/markdown_writer.cpp         # Export of a book to Markdown (GitHub Flavored)
+    editor/markdown_text.cpp           # Export to Markdown: the text escaped, links and anchors
     editor/book_import.cpp             # Import of a file into a book: texts, parts, kinds, styles
     editor/auto_correct.cpp            # Autocorrect: the changes of the text as it is typed
-    editor/book_import_kml.cpp         # Import of a file into a book: the KML of a text, cleanups
+    editor/auto_correct_marks.cpp      # Autocorrect: quotation marks and the characters around words
+    editor/auto_link.cpp               # Autocorrect: Internet addresses typed in the text become links
+    editor/book_import_kml.cpp         # Import of a file into a book: the KML of a text
+    editor/book_import_cleanups.cpp    # Import of a file into a book: cleanups of its paragraphs
+    editor/book_import_kml_formats.cpp # Import of a file into a book: its formats in KML
     editor/docx_reader.cpp             # Import of a Word document (DOCX)
     editor/markdown_reader.cpp         # Import of Markdown
     editor/text_reader.cpp             # Import of plain text: encodings, paragraphs, titles
@@ -599,6 +608,8 @@ set(KALAHARI_SOURCES
     editor/statistics_collector.cpp  # Phase 6.10-6.13: Statistics collector
     editor/style_resolver.cpp        # Phase 6.1-6.3: Style resolver with inheritance
     editor/spell_check_service.cpp   # Phase 6.4-6.9: Spell check service with Hunspell
+    editor/spell_check_dictionaries.cpp    # Spell check: the dictionary files and the one in use
+    editor/spell_check_user_dictionary.cpp # Spell check: the user dictionary and ignored words
     editor/grammar_check_service.cpp # Phase 6.14-6.17: Grammar check service with LanguageTool
     editor/word_repetitions.cpp  # The repetitions of words: too close and most frequent
     editor/text_to_speech_service.cpp   # Phase 6.21-6.24: Text-to-speech service (optional Qt Speech)
@@ -610,6 +621,8 @@ set(KALAHARI_SOURCES
     editor/search_forms.cpp              # The forms the search of all forms finds ("Odm")
     editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout without Qt leading gaps
     editor/kalahari_text_document_layout_notes.cpp  # The layout of the notes: numbers, under paragraphs, at the bottom of pages
+    editor/kalahari_text_document_layout_note_numbers.cpp  # The layout of the notes: their numbers in the text
+    editor/kalahari_text_document_layout_note_rooms.cpp  # The layout of the notes: the room under paragraphs
     editor/kalahari_text_document_layout_floats.cpp  # The images the text flows around
     editor/formatting_marks.cpp               # The formatting marks of a paragraph (¶ · ° → ↵ ¬), drawn by the layout
     editor/text_source_adapter.cpp            # OpenSpec #00043 Phase 12.1: Text source adapters

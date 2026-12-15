@@ -11,6 +11,7 @@
 /// book; underlined, raised and lowered text is HTML (<u>, <sup>, <sub>), as GitHub shows it.
 
 #include "kalahari/editor/detail/book_export_internal.h"
+#include "kalahari/editor/detail/markdown_text.h"
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/format_run.h>
 #include <kalahari/editor/paragraph_styles.h>
@@ -41,71 +42,10 @@ namespace kalahari::editor {
 namespace {
 
 using namespace exporting;
-
-/// The characters a backslash keeps from being Markdown anywhere in a text
-const QString SPECIAL_CHARACTERS = QStringLiteral("\\`*_[]<>~|");
-
-/// A text with the characters of Markdown escaped
-QString escaped(const QString& text) {
-    QString result;
-    result.reserve(text.size() + text.size() / 8);
-    for (const QChar ch : text) {
-        if (SPECIAL_CHARACTERS.contains(ch)) {
-            result += QLatin1Char('\\');
-        }
-        result += ch;
-    }
-    return result;
-}
-
-/// The lines of a block with what would start Markdown at their starts escaped (a heading, a
-/// list, a quote, a thematic break, a code block of four spaces)
-QString escapedLineStarts(const QString& text) {
-    static const QRegularExpression orderedItem(QStringLiteral("^(\\d{1,9})([.)])"));
-    QStringList lines = text.split(QLatin1Char('\n'));
-    for (QString& line : lines) {
-        qsizetype spaces = 0;
-        while (spaces < line.size() && (line.at(spaces) == u' ' || line.at(spaces) == u'\t')) {
-            ++spaces;
-        }
-        line.remove(0, spaces);  // four spaces would make it code
-        if (line.isEmpty()) {
-            continue;
-        }
-        const QChar first = line.at(0);
-        if (first == u'#' || first == u'+' || first == u'-' || first == u'=') {
-            line.prepend(QLatin1Char('\\'));
-        } else if (const QRegularExpressionMatch match = orderedItem.match(line); match.hasMatch()) {
-            line.insert(match.capturedLength(1), QLatin1Char('\\'));
-        }
-    }
-    return lines.join(QLatin1Char('\n'));
-}
-
-/// An address as a destination of a link: in angle brackets when it has spaces or brackets
-QString destination(const QString& address) {
-    QString result = address;
-    result.replace(QLatin1Char('<'), QLatin1String("%3C")).replace(QLatin1Char('>'), QLatin1String("%3E"));
-    if (result.contains(QLatin1Char(' ')) || result.contains(QLatin1Char('(')) ||
-        result.contains(QLatin1Char(')'))) {
-        return QLatin1Char('<') + result + QLatin1Char('>');
-    }
-    return result;
-}
-
-/// The anchor GitHub gives a heading: its letters, digits, hyphens and underscores in lower
-/// case, its spaces hyphens
-QString headingSlug(const QString& text) {
-    QString slug;
-    for (const QChar ch : text.trimmed().toLower()) {
-        if (ch.isLetterOrNumber() || ch.isMark() || ch == u'-' || ch == u'_') {
-            slug += ch;
-        } else if (ch == u' ') {
-            slug += QLatin1Char('-');
-        }
-    }
-    return slug;
-}
+using markdown::destination;
+using markdown::escaped;
+using markdown::escapedLineStarts;
+using markdown::headingSlug;
 
 /// The formatting of a piece of text that Markdown writes
 struct Marks {

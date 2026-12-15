@@ -557,6 +557,28 @@ TEST_CASE("Markdown: images named in the book's folder without a copy", "[export
     CHECK_FALSE(QFileInfo::exists(folder.filePath(QStringLiteral("out/book – images"))));
 }
 
+TEST_CASE("Markdown: a line that starts like Markdown stays text", "[export][markdown]") {
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const BookExport book = bookOf({textItem(
+        QStringLiteral("starts"), QStringLiteral("Starts"),
+        QStringLiteral("<kml><p>    # not a heading</p><p>- not an item</p><p>12. not a number</p>"
+                       "<p>3) nor this</p><p>A line<br/>\t+ and its next one</p></kml>"))});
+    const QString path = folder.filePath(QStringLiteral("starts.md"));
+    REQUIRE(exportMarkdown(book, path, QStringLiteral("starts – images"), {}, nullptr, nullptr));
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QString markdown = QString::fromUtf8(file.readAll());
+    INFO(markdown.toStdString());
+
+    // The spaces at the start of a line go: four of them would make it code
+    CHECK(markdown.contains(QStringLiteral("\n\\# not a heading\n")));
+    CHECK(markdown.contains(QStringLiteral("\n\\- not an item\n")));
+    CHECK(markdown.contains(QStringLiteral("\n12\\. not a number\n")));
+    CHECK(markdown.contains(QStringLiteral("\n3\\) nor this\n")));
+    CHECK(markdown.contains(QStringLiteral("A line\\\n\\+ and its next one")));
+}
+
 TEST_CASE("Export: multilevel lists and the book's own fields in DOCX, EPUB and Markdown",
           "[export][lists][fields]") {
     const QTemporaryDir folder;

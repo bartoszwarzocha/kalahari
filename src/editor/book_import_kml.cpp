@@ -7,243 +7,37 @@
 ///        formatting it keeps and the cleanups of its text
 
 #include "kalahari/editor/detail/book_export_internal.h"
+#include "kalahari/editor/detail/book_import_kml_internal.h"
 
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_tables.h>
 
+#include <QChar>
 #include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
-#include <cmath>
 
 namespace kalahari::editor {
 
 namespace {
 
 using exporting::xmlEscaped;
-
-/// The deepest level of a heading of KML
-constexpr int KML_HEADING_LEVELS = 3;
-
-/// The character of an object of a line in the text autocorrect reads
-constexpr char16_t OBJECT_CHARACTER = 0xFFFC;
-
-/// An attribute of KML with a leading space
-QString attribute(const QString& name, const QString& value) {
-    return QLatin1Char(' ') + name + QStringLiteral("=\"") + xmlEscaped(value) + QLatin1Char('"');
-}
-
-// =============================================================================
-// Cleanups
-// =============================================================================
-
-/// Whether a character is white space at the start of a paragraph
-bool isLeadingSpace(QChar ch) {
-    return ch == QLatin1Char(' ') || ch == QLatin1Char('\t') || ch == QChar(0x00A0) || ch == QChar(0x3000);
-}
-
-/// Whether a run is something of a text: characters other than spaces, or an object
-bool hasContent(const ImportRun& run) {
-    switch (run.kind) {
-        case ImportRun::Kind::Text:
-            return !run.text.trimmed().isEmpty() &&
-                   std::any_of(run.text.begin(), run.text.end(), [](QChar ch) { return !ch.isSpace(); });
-        case ImportRun::Kind::LineBreak:
-        case ImportRun::Kind::Tab:
-        case ImportRun::Kind::Annotation:
-            return false;
-        default:
-            return true;
-    }
-}
-
-/// Whether a paragraph has nothing in it but white space
-bool isEmptyParagraph(const ImportBlock& block) {
-    return block.kind == ImportBlock::Kind::Paragraph &&
-           std::none_of(block.runs.begin(), block.runs.end(), [](const ImportRun& run) { return hasContent(run); });
-}
-
-/// Whether a paragraph is a mark of a scene break alone: "* * *", "***", "#", "⁂", "❦" or the
-/// short line the program copies ("───"), with any white space ("*\u2003*\u2003*" of the export)
-bool isSceneMarker(const ImportBlock& block) {
-    if (block.kind != ImportBlock::Kind::Paragraph || block.list >= 0) {
-        return false;
-    }
-    QString text;
-    for (const ImportRun& run : block.runs) {
-        if (run.kind == ImportRun::Kind::Text) {
-            text += run.text;
-        } else if (run.kind != ImportRun::Kind::LineBreak && run.kind != ImportRun::Kind::Tab &&
-                   run.kind != ImportRun::Kind::Annotation) {
-            return false;
-        }
-    }
-    text.removeIf([](QChar ch) { return ch.isSpace(); });
-    static const QRegularExpression marks(QStringLiteral("^(?:\\*{3,}|#|\u2042|\u2766|\u2500{3,})$"));
-    return marks.match(text).hasMatch();
-}
-
-/// The runs without the white space at their start
-void removeLeadingSpaces(std::vector<ImportRun>& runs) {
-    while (!runs.empty()) {
-        ImportRun& run = runs.front();
-        if (run.kind == ImportRun::Kind::Tab) {
-            runs.erase(runs.begin());
-            continue;
-        }
-        if (run.kind != ImportRun::Kind::Text) {
-            return;
-        }
-        qsizetype spaces = 0;
-        while (spaces < run.text.size() && isLeadingSpace(run.text.at(spaces))) {
-            ++spaces;
-        }
-        if (spaces < run.text.size()) {
-            run.text.remove(0, spaces);
-            return;
-        }
-        runs.erase(runs.begin());
-    }
-}
-
-/// The runs with each run of spaces one space
-void removeDoubleSpaces(std::vector<ImportRun>& runs) {
-    bool afterSpace = false;
-    for (ImportRun& run : runs) {
-        if (run.kind == ImportRun::Kind::Annotation) {
-            continue;
-        }
-        if (run.kind != ImportRun::Kind::Text) {
-            afterSpace = false;
-            continue;
-        }
-        QString text;
-        text.reserve(run.text.size());
-        for (const QChar ch : run.text) {
-            const bool space = ch == QLatin1Char(' ');
-            if (!(space && afterSpace)) {
-                text += ch;
-            }
-            afterSpace = space;
-        }
-        run.text = text;
-    }
-    std::erase_if(runs, [](const ImportRun& run) { return run.kind == ImportRun::Kind::Text && run.text.isEmpty(); });
-}
-
-/// What autocorrect changes in an imported text: only the typography
-AutoCorrectOptions typographyOptions(AutoCorrectOptions options) {
-    options.replacements.clear();
-    options.sentenceCapitals = false;
-    options.twoInitialCapitals = false;
-    options.capsLock = false;
-    options.links = false;
-    options.sceneBreak = false;
-    options.horizontalRule = false;
-    options.bulletedLists = false;
-    options.numberedLists = false;
-    return options;
-}
-
-/// The text of a run with its double quotation marks straight, for those of the book's language
-QString withStraightQuotes(QString text) {
-    for (QChar& ch : text) {
-        if (ch == QChar(0x201C) || ch == QChar(0x201D) || ch == QChar(0x201E)) {  // “ ” „
-            ch = QLatin1Char('"');
-        }
-    }
-    return text;
-}
-
-/// The runs with the quotation marks, apostrophes, dashes and ellipses autocorrect makes, as if
-/// the paragraph were typed; the double quotation marks of another language (“…”) become
-/// those of the book's
-std::vector<ImportRun> withTypography(const std::vector<ImportRun>& runs, const AutoCorrectOptions& options,
-                                      const QuoteMarks& marks) {
-    // The text with the run of each character; an object of the line is one character
-    QString text;
-    std::vector<size_t> origin;
-    for (size_t i = 0; i < runs.size(); ++i) {
-        const ImportRun& run = runs[i];
-        switch (run.kind) {
-            case ImportRun::Kind::Text:
-                text += options.quotes ? withStraightQuotes(run.text) : run.text;
-                origin.insert(origin.end(), static_cast<size_t>(run.text.size()), i);
-                break;
-            case ImportRun::Kind::LineBreak:
-                text += QChar::LineSeparator;
-                origin.push_back(i);
-                break;
-            case ImportRun::Kind::Tab:
-                text += QLatin1Char('\t');
-                origin.push_back(i);
-                break;
-            default:
-                text += QChar(OBJECT_CHARACTER);
-                origin.push_back(i);
-                break;
-        }
-    }
-
-    QString typed;
-    std::vector<size_t> typedOrigin;
-    const auto apply = [&](const std::optional<AutoCorrection>& change) {
-        if (!change || change->start < 0 || change->end > typed.size() || change->start > change->end) {
-            return;
-        }
-        const auto start = static_cast<size_t>(change->start);
-        const auto end = static_cast<size_t>(change->end);
-        // A change never takes an object with it
-        const bool objects = std::any_of(typedOrigin.begin() + static_cast<std::ptrdiff_t>(start),
-                                         typedOrigin.begin() + static_cast<std::ptrdiff_t>(end),
-                                         [&runs](size_t run) { return runs[run].kind != ImportRun::Kind::Text; });
-        if (objects) {
-            return;
-        }
-        const size_t run = start < typedOrigin.size() ? typedOrigin[start] : typedOrigin.back();
-        typed.replace(change->start, change->end - change->start, change->text);
-        typedOrigin.erase(typedOrigin.begin() + static_cast<std::ptrdiff_t>(start),
-                          typedOrigin.begin() + static_cast<std::ptrdiff_t>(end));
-        typedOrigin.insert(typedOrigin.begin() + static_cast<std::ptrdiff_t>(start),
-                           static_cast<size_t>(change->text.size()), run);
-    };
-    const auto quoteMarks = [&marks]() { return marks; };
-    for (qsizetype k = 0; k < text.size(); ++k) {
-        const QChar ch = text.at(k);
-        typed += ch;
-        typedOrigin.push_back(origin[static_cast<size_t>(k)]);
-        if (runs[origin[static_cast<size_t>(k)]].kind == ImportRun::Kind::Text && startsAutoCorrection(ch)) {
-            apply(autoCorrection(typed, options, quoteMarks));
-        }
-    }
-    // Enter at the end of the paragraph: its last word ("1939--1945")
-    if (!typed.isEmpty()) {
-        apply(autoCorrectionAtParagraphEnd(typed, options));
-    }
-
-    // The runs again, the characters in the runs they came from
-    std::vector<ImportRun> result;
-    std::optional<size_t> last;
-    for (qsizetype k = 0; k < typed.size(); ++k) {
-        const size_t run = typedOrigin[static_cast<size_t>(k)];
-        if (runs[run].kind != ImportRun::Kind::Text) {
-            result.push_back(runs[run]);
-            last.reset();
-            continue;
-        }
-        if (last != run) {
-            ImportRun piece = runs[run];
-            piece.text.clear();
-            result.push_back(std::move(piece));
-            last = run;
-        }
-        result.back().text += typed.at(k);
-    }
-    return result;
-}
+using import_kml::attribute;
+using import_kml::formatElements;
+using import_kml::isEmptyParagraph;
+using import_kml::isLeadingSpace;
+using import_kml::isSceneMarker;
+using import_kml::keptFormat;
+using import_kml::KML_HEADING_LEVELS;
+using import_kml::merged;
+using import_kml::paragraphAttributes;
+using import_kml::removeDoubleSpaces;
+using import_kml::removeLeadingSpaces;
+using import_kml::typographyOptions;
+using import_kml::withTypography;
 
 // =============================================================================
 // The writer
@@ -533,7 +327,7 @@ private:
             if (level == 0) {
                 openList = block.list;
             }
-            kml += QStringLiteral("<li") + paragraphAttributes(block, true);
+            kml += QStringLiteral("<li") + paragraphAttributes(block, true, m_options);
             if (block.value) {
                 kml += attribute(QStringLiteral("value"), QString::number(std::clamp(*block.value, 0, 32767)));
             }
@@ -566,45 +360,9 @@ private:
                 element = QStringLiteral("h%1").arg(level);
             }
         }
-        return QLatin1Char('<') + element + paragraphAttributes(block, false) + QLatin1Char('>') +
-               runsKml(block.runs, false) + QStringLiteral("</") + element + QLatin1Char('>');
-    }
-
-    /// The attributes of a paragraph: its style, its alignment and its own formatting
-    QString paragraphAttributes(const ImportBlock& block, bool item) const {
-        QString kml;
-        const QString& style = block.style;
-        const bool heading = !item && style.startsWith(QLatin1String("heading_")) && style.size() == 9 &&
-                             style.at(8).isDigit() && style.at(8).digitValue() <= KML_HEADING_LEVELS;
-        if (style != QLatin1String("normal") && !heading) {
-            kml += attribute(QStringLiteral("style"), style);
-        }
-        if (m_options.formatting == ImportFormatting::StylesOnly) {
-            return kml;
-        }
-        const bool ownAlign = m_options.formatting == ImportFormatting::All ||
-                              block.align == QLatin1String("center") || block.align == QLatin1String("right");
-        if (!block.align.isEmpty() && ownAlign) {
-            QString shown = m_options.bookStyles.property(style, QStringLiteral("alignment")).toString();
-            if (shown.isEmpty()) {
-                shown = QStringLiteral("justify");  // the editor's default
-            }
-            if (block.align != shown) {
-                kml += attribute(QStringLiteral("align"), block.align);
-            }
-        }
-        if (m_options.formatting == ImportFormatting::All) {
-            ParagraphFormat own = block.own;
-            own.pageBreakBefore.reset();  // a block of its own
-            if (item) {
-                own.leftIndent.reset();  // those of the list's level
-                own.firstLineIndent.reset();
-            }
-            for (const auto& [name, value] : paragraphFormatToKml(own)) {
-                kml += attribute(name, value);
-            }
-        }
-        return kml;
+        return QLatin1Char('<') + element + paragraphAttributes(block, false, m_options) +
+               QLatin1Char('>') + runsKml(block.runs, false) + QStringLiteral("</") + element +
+               QLatin1Char('>');
     }
 
     QString tableKml(const ImportTable& table, bool inCell) {
@@ -688,80 +446,6 @@ private:
     // Runs
     // -------------------------------------------------------------------------
 
-    /// The runs with the neighbouring text of one format, link and annotations as one
-    static std::vector<ImportRun> merged(const std::vector<ImportRun>& runs) {
-        std::vector<ImportRun> result;
-        for (const ImportRun& run : runs) {
-            if (run.kind == ImportRun::Kind::Text && run.text.isEmpty()) {
-                continue;
-            }
-            if (!result.empty() && run.kind == ImportRun::Kind::Text && result.back().kind == ImportRun::Kind::Text &&
-                result.back().format == run.format && result.back().link == run.link &&
-                result.back().annotations == run.annotations) {
-                result.back().text += run.text;
-                continue;
-            }
-            result.push_back(run);
-        }
-        return result;
-    }
-
-    /// The format of a run the text keeps
-    ImportCharFormat keptFormat(const ImportCharFormat& format, bool inNote) const {
-        ImportCharFormat kept;
-        if (m_options.formatting == ImportFormatting::StylesOnly) {
-            return kept;
-        }
-        kept.bold = format.bold;
-        kept.italic = format.italic;
-        kept.underline = format.underline;
-        kept.strike = format.strike;
-        kept.subscript = format.subscript;
-        kept.superscript = format.superscript && !format.subscript;
-        if (m_options.formatting == ImportFormatting::All && !inNote) {
-            kept.font = format.font;
-            kept.size = format.size;
-            kept.color = format.color;
-            kept.background = format.background;
-            kept.caps = format.caps;
-            kept.spacing = format.spacing;
-        }
-        return kept;
-    }
-
-    /// The elements of a format: the opening ones in their order, the closing ones
-    static std::pair<QString, QString> formatElements(const ImportCharFormat& format) {
-        QStringList elements;
-        if (format.bold) elements << QStringLiteral("b");
-        if (format.italic) elements << QStringLiteral("i");
-        if (format.underline) elements << QStringLiteral("u");
-        if (format.strike) elements << QStringLiteral("s");
-        if (format.subscript) {
-            elements << QStringLiteral("sub");
-        } else if (format.superscript) {
-            elements << QStringLiteral("sup");
-        }
-        QString style;
-        if (!format.font.isEmpty()) style += attribute(QStringLiteral("font"), format.font);
-        if (format.size > 0.0) style += attribute(QStringLiteral("size"), kmlNumber(format.size));
-        if (!format.color.isEmpty()) style += attribute(QStringLiteral("color"), format.color);
-        if (!format.background.isEmpty()) style += attribute(QStringLiteral("bg"), format.background);
-        if (!format.caps.isEmpty()) style += attribute(QStringLiteral("caps"), format.caps);
-        if (format.spacing != 0.0) {
-            style += attribute(QStringLiteral("spacing"), kmlNumber(std::clamp(format.spacing, -20.0, 100.0)));
-        }
-        if (elements.isEmpty() && !style.isEmpty()) {
-            elements << QStringLiteral("span");
-        }
-        QString open;
-        QString close;
-        for (qsizetype i = 0; i < elements.size(); ++i) {
-            open += QLatin1Char('<') + elements[i] + (i == 0 ? style : QString()) + QLatin1Char('>');
-            close.prepend(QStringLiteral("</") + elements[i] + QLatin1Char('>'));
-        }
-        return {open, close};
-    }
-
     /// The KML of the runs of a paragraph, or of a note's paragraph (@p inNote: only emphasis,
     /// links and line breaks)
     QString runsKml(const std::vector<ImportRun>& runs, bool inNote) {
@@ -815,7 +499,8 @@ private:
             if (content.isEmpty()) {
                 continue;
             }
-            const auto [open, close] = formatElements(keptFormat(run.format, inNote));
+            const auto [open, close] =
+                formatElements(keptFormat(run.format, m_options.formatting, inNote));
             content = open + content + close;
             if (!run.link.isEmpty() && isOpenableLinkAddress(run.link)) {
                 content = QStringLiteral("<a") + attribute(QStringLiteral("href"), run.link) + QLatin1Char('>') +

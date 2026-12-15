@@ -19,6 +19,16 @@
 
 namespace kalahari::editor {
 
+namespace layout_notes {
+
+/// @brief The width of a line laid out without a width of the text
+inline constexpr qreal UNWRAPPED_NOTE_WIDTH = 10000.0;
+
+/// @brief The gap above the endnotes, in lines of the notes
+inline constexpr qreal ENDNOTES_GAP_LINES = 1.0;
+
+}  // namespace layout_notes
+
 /// @brief A note's text laid out in the style Footnote, its number in front of its first line
 ///
 /// Its lines are stacked from 0 as one paragraph's lines are; a part of them is drawn at

@@ -5,6 +5,8 @@
 /// @file auto_correct.cpp
 /// @brief Autocorrect: the typographic characters that take the place of what is typed
 
+#include "kalahari/editor/detail/auto_correct_internal.h"
+
 #include <kalahari/editor/auto_correct.h>
 
 #include <kalahari/editor/paragraph_styles.h>
@@ -16,88 +18,34 @@
 #include <functional>
 #include <map>
 #include <optional>
-#include <utility>
 #include <vector>
 
 namespace kalahari::editor {
 
 namespace {
 
-constexpr QChar QUOTATION_MARK = u'"';
-constexpr QChar APOSTROPHE = u'\'';
-constexpr QChar HYPHEN = u'-';
+using auto_correct::APOSTROPHE;
+using auto_correct::EM_DASH;
+using auto_correct::EN_DASH;
+using auto_correct::endsWord;
+using auto_correct::goesOnAsAddress;
+using auto_correct::HYPHEN;
+using auto_correct::isClosing;
+using auto_correct::isDash;
+using auto_correct::isOpening;
+using auto_correct::isWordCharacter;
+using auto_correct::opensQuotation;
+using auto_correct::PERIOD;
+using auto_correct::QUOTATION_MARK;
+using auto_correct::singleQuotationOpen;
+
 constexpr QChar SPACE = u' ';
-constexpr QChar PERIOD = u'.';
 constexpr QChar TYPOGRAPHIC_APOSTROPHE = u'’';  // ’
-constexpr QChar EM_DASH = u'—';                 // —
-constexpr QChar EN_DASH = u'–';                 // –
 constexpr QChar ELLIPSIS = u'…';                // …
 
 /// @brief The scene break and the horizontal line typed in a paragraph of their own
 const QString SCENE_BREAK_SHORTCUT = QStringLiteral("***");
 const QString HORIZONTAL_RULE_SHORTCUT = QStringLiteral("---");
-
-/// @brief The marks of the plan of the editor: Polish „…” and ‚…’
-constexpr QuoteMarks POLISH_MARKS{u'„', u'”', u'‚', u'’'};
-
-/// @brief English “…” and ‘…’
-constexpr QuoteMarks ENGLISH_MARKS{u'“', u'”', u'‘', u'’'};
-
-/// @brief The marks a locale puts around a text, if it puts one mark on each side
-std::optional<std::pair<QChar, QChar>> marksOf(const QLocale& locale,
-                                               QLocale::QuotationStyle style) {
-    const QString quoted = locale.quoteString(QStringLiteral("x"), style);
-    if (quoted.size() != 3 || quoted.at(1) != u'x' || quoted.at(0) == QUOTATION_MARK ||
-        quoted.at(0) == APOSTROPHE) {
-        return std::nullopt;
-    }
-    return std::make_pair(quoted.at(0), quoted.at(2));
-}
-
-/// @brief Whether the quotation mark at @p markIndex of @p before opens a quotation: at the
-///        start of the paragraph, after a space, an opening bracket, a dash or the opening
-///        mark of the other kind (a quotation in a quotation, as „‚…’”)
-/// @param ownOpening The opening mark of the kind typed
-/// @param otherOpening The opening mark of the other kind: double for a single mark typed,
-///        single for a double one. After the opening mark of its own kind a mark closes
-///        (an empty pair).
-bool opensQuotation(const QString& before, qsizetype markIndex, QChar ownOpening,
-                    QChar otherOpening) {
-    if (markIndex == 0) {
-        return true;  // the start of the paragraph
-    }
-    const QChar previous = before.at(markIndex - 1);
-    return previous.isSpace() || previous == u'(' || previous == u'[' || previous == u'{' ||
-           previous == u'<' || previous == EN_DASH || previous == EM_DASH ||
-           (previous == otherOpening && otherOpening != ownOpening);
-}
-
-/// @brief Whether a character belongs to a word: a letter, a digit or a mark of a letter
-bool isWordCharacter(QChar ch) {
-    return ch.isLetterOrNumber() || ch.isMark();
-}
-
-/// @brief Whether a quotation in single marks is open at the end of @p text
-///
-/// The last opening single mark is open unless a closing one follows it; a closing mark
-/// followed by a letter is an apostrophe, as in "don’t". A language whose single marks are
-/// its double ones (French «…») has no quotations told apart by them.
-bool singleQuotationOpen(const QString& text, const QuoteMarks& marks) {
-    if (marks.singleOpening == marks.doubleOpening) {
-        return false;
-    }
-    for (qsizetype i = text.size() - 1; i >= 0; --i) {
-        const QChar ch = text.at(i);
-        if (ch == marks.singleOpening) {
-            return true;
-        }
-        if (ch == marks.singleClosing &&
-            (i + 1 == text.size() || !isWordCharacter(text.at(i + 1)))) {
-            return false;
-        }
-    }
-    return false;
-}
 
 /// @brief One character in the place of the last one of @p before
 AutoCorrection lastCharacterTo(const QString& before, QChar replacement) {
@@ -115,55 +63,6 @@ enum class WordEnd {
     Punctuation,  ///< . , ; : ! ?
     Paragraph     ///< Enter
 };
-
-/// @brief Whether a punctuation mark ends a word: a period, a comma, a semicolon, a colon,
-///        a question or an exclamation mark
-bool endsWord(QChar ch) {
-    return ch == PERIOD || ch == u',' || ch == u';' || ch == u':' || ch == u'!' || ch == u'?';
-}
-
-/// @brief Whether a character can open a word: a quotation mark or an opening bracket
-bool isOpening(QChar ch) {
-    return ch == QUOTATION_MARK || ch == APOSTROPHE || ch == u'„' || ch == u'“' ||
-           ch == u'‚' || ch == u'‘' || ch == u'«' || ch == u'»' || ch == u'‹' || ch == u'›' ||
-           ch == u'(' || ch == u'[' || ch == u'{' || ch == u'¿' || ch == u'¡';
-}
-
-/// @brief Whether a character can close a word: a quotation mark or a closing bracket
-///        (“ and ‘ close German quotations, » and « French ones in both directions)
-bool isClosing(QChar ch) {
-    return ch == QUOTATION_MARK || ch == APOSTROPHE || ch == u'”' || ch == u'“' ||
-           ch == u'’' || ch == u'‘' || ch == u'»' || ch == u'«' || ch == u'›' || ch == u'‹' ||
-           ch == u')' || ch == u']' || ch == u'}';
-}
-
-/// @brief Whether a word with the mark typed after it goes on as an Internet address, which
-///        keeps its letters as they are typed: "www" before a period, a scheme ("http",
-///        "https", "ftp", "mailto") before a colon, an e-mail address ("jan@example") before
-///        a period
-bool goesOnAsAddress(const QString& before, QChar typed) {
-    qsizetype start = before.size();
-    while (start > 0 && !before.at(start - 1).isSpace()) {
-        --start;
-    }
-    qsizetype lead = start;
-    while (lead < before.size() && isOpening(before.at(lead))) {
-        ++lead;
-    }
-    const QString word = before.mid(lead).toLower();
-    if (typed == PERIOD) {
-        return word == QStringLiteral("www") || word.contains(u'@');
-    }
-    return typed == u':' &&
-           (word == QStringLiteral("http") || word == QStringLiteral("https") ||
-            word == QStringLiteral("ftp") || word == QStringLiteral("mailto"));
-}
-
-/// @brief Whether a character is a dash of dialogue or of a sentence: a hyphen alone
-///        (not changed by autocorrect), an en dash or an em dash
-bool isDash(QChar ch) {
-    return ch == HYPHEN || ch == EN_DASH || ch == EM_DASH;
-}
 
 /// @brief The text with its first character a capital
 QString withCapital(const QString& text) {
@@ -499,26 +398,6 @@ std::optional<AutoCorrection> wordCorrection(const QString& text, WordEnd wordEn
 
 }  // namespace
 
-QuoteMarks QuoteMarks::forLanguage(const QString& language) {
-    const QLocale locale(language.trimmed());
-    switch (locale.language()) {
-        case QLocale::Polish:
-            return POLISH_MARKS;  // Qt's locale data has «…» for the single ones
-        case QLocale::English:
-        case QLocale::C:
-        case QLocale::AnyLanguage:
-            return ENGLISH_MARKS;
-        default:
-            break;
-    }
-    const auto doubleMarks = marksOf(locale, QLocale::StandardQuotation);
-    const auto singleMarks = marksOf(locale, QLocale::AlternateQuotation);
-    if (!doubleMarks || !singleMarks) {
-        return ENGLISH_MARKS;
-    }
-    return {doubleMarks->first, doubleMarks->second, singleMarks->first, singleMarks->second};
-}
-
 bool startsAutoCorrection(QChar typed) {
     return typed == QUOTATION_MARK || typed == APOSTROPHE || typed.isSpace() || endsWord(typed);
 }
@@ -601,56 +480,6 @@ std::optional<AutoCorrection> autoCorrectionAtParagraphEnd(const QString& paragr
                                                            const AutoCorrectOptions& options,
                                                            bool capsLockOn) {
     return wordCorrection(paragraph, WordEnd::Paragraph, options, capsLockOn);
-}
-
-std::optional<AutoLink> autoLink(const QString& text, const AutoCorrectOptions& options) {
-    if (!options.links) {
-        return std::nullopt;
-    }
-    qsizetype start = text.size();
-    while (start > 0 && !text.at(start - 1).isSpace()) {
-        --start;
-    }
-    while (start < text.size() && isOpening(text.at(start))) {
-        ++start;
-    }
-    // The punctuation marks and the closing marks after it; a closing bracket the address
-    // opened stays ("…/wiki/Kalahari_(desert)")
-    qsizetype end = text.size();
-    while (end > start) {
-        const QChar last = text.at(end - 1);
-        const QStringView address = QStringView(text).mid(start, end - start);
-        const bool ownBracket = last == u')' && address.count(u'(') >= address.count(u')');
-        if ((!endsWord(last) && !isClosing(last)) || ownBracket) {
-            break;
-        }
-        --end;
-    }
-    const QString address = text.mid(start, end - start);
-    if (address.isEmpty() || address.contains(QChar::ObjectReplacementCharacter)) {
-        return std::nullopt;
-    }
-
-    const auto matches = [&address](const QString& pattern) {
-        const QRegularExpression expression(
-            pattern, QRegularExpression::CaseInsensitiveOption |
-                         QRegularExpression::UseUnicodePropertiesOption);
-        return expression.match(address).hasMatch();
-    };
-    const QString email = QStringLiteral("[\\w.%+-]+@[\\w-]+(\\.[\\w-]+)+");
-    const int from = static_cast<int>(start);
-    const int to = static_cast<int>(end);
-    if (matches(QStringLiteral("^(https?|ftp)://[\\w-]")) ||
-        matches(QStringLiteral("^mailto:") + email + QLatin1Char('$'))) {
-        return AutoLink{from, to, address};
-    }
-    if (matches(QStringLiteral("^www\\.[\\w-]+(\\.[\\w-]+)+([/?#:]\\S*)?$"))) {
-        return AutoLink{from, to, QStringLiteral("https://") + address};
-    }
-    if (matches(QLatin1Char('^') + email + QLatin1Char('$'))) {
-        return AutoLink{from, to, QStringLiteral("mailto:") + address};
-    }
-    return std::nullopt;
 }
 
 QString abbreviationsLanguage(const QString& language,

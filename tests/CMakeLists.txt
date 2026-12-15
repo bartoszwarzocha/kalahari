@@ -381,7 +381,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kml_format_registry.cpp  # OpenSpec #00043: Shared KML format registry
     ${CMAKE_SOURCE_DIR}/src/editor/annotation.cpp  # Comments, TODOs and notes
     ${CMAKE_SOURCE_DIR}/src/editor/text_link.cpp   # Links in the text
-    ${CMAKE_SOURCE_DIR}/src/editor/paragraph_styles.cpp  # Paragraph styles of a book, the objects of its text
+    ${CMAKE_SOURCE_DIR}/src/editor/paragraph_styles.cpp  # Paragraph styles of a book, editing around the objects of its text
+    ${CMAKE_SOURCE_DIR}/src/editor/text_objects.cpp      # The objects of a text: characters, KML elements, scene attributes
     ${CMAKE_SOURCE_DIR}/src/editor/paragraph_format.cpp  # A paragraph's own formatting: indents, spacing, breaks
     ${CMAKE_SOURCE_DIR}/src/editor/character_format.cpp  # The character formatting of Format > Font, Change Case
     ${CMAKE_SOURCE_DIR}/src/editor/text_lists.cpp        # Bulleted and numbered lists
@@ -446,11 +447,18 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/buffer_commands.cpp       # Cursor position helpers
     ${CMAKE_SOURCE_DIR}/src/editor/text_keys.cpp             # The keys of the text on each system
     ${CMAKE_SOURCE_DIR}/src/editor/auto_correct.cpp          # Autocorrect: the changes of the text as it is typed
+    ${CMAKE_SOURCE_DIR}/src/editor/auto_correct_marks.cpp    # Autocorrect: quotation marks and the characters around words
+    ${CMAKE_SOURCE_DIR}/src/editor/auto_link.cpp             # Autocorrect: Internet addresses typed in the text become links
     ${CMAKE_SOURCE_DIR}/src/editor/search_engine.cpp        # OpenSpec #00044 Task 9.4: SearchEngine
     ${CMAKE_SOURCE_DIR}/src/editor/search_forms.cpp         # The forms of the search of all forms
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model.cpp  # KML reader
+    ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_access.cpp  # KML reader: the paragraphs and tables it read
+    ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
+    ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_paragraphs.cpp  # KML reader: a paragraph as it is read
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_notes.cpp  # The layout of the notes
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_numbers.cpp  # The layout of the notes: their numbers
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_rooms.cpp  # The layout of the notes: the room under paragraphs
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_floats.cpp  # The images the text flows around
     ${CMAKE_SOURCE_DIR}/src/editor/text_source_adapter.cpp      # OpenSpec #00043 Phase 12.1: Text source adapters
     ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline.cpp   # OpenSpec #00043 Phase 12.1: Unified render pipeline
@@ -808,8 +816,11 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_export.cpp          # Export of a book: the texts read as the editor reads them
     ${CMAKE_SOURCE_DIR}/src/editor/docx_writer.cpp          # Export of a book to a Word document (DOCX)
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_writer.cpp      # Export of a book to Markdown (GitHub Flavored)
+    ${CMAKE_SOURCE_DIR}/src/editor/markdown_text.cpp        # Export to Markdown: the text escaped, links and anchors
     ${CMAKE_SOURCE_DIR}/src/editor/book_import.cpp          # Import of a file into a book: texts, parts, kinds, styles
-    ${CMAKE_SOURCE_DIR}/src/editor/book_import_kml.cpp      # Import of a file into a book: the KML of a text, cleanups
+    ${CMAKE_SOURCE_DIR}/src/editor/book_import_kml.cpp      # Import of a file into a book: the KML of a text
+    ${CMAKE_SOURCE_DIR}/src/editor/book_import_cleanups.cpp  # Import of a file into a book: cleanups of its paragraphs
+    ${CMAKE_SOURCE_DIR}/src/editor/book_import_kml_formats.cpp  # Import of a file into a book: its formats in KML
     ${CMAKE_SOURCE_DIR}/src/editor/docx_reader.cpp          # Import of a Word document (DOCX)
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_reader.cpp      # Import of Markdown
     ${CMAKE_SOURCE_DIR}/src/editor/text_reader.cpp          # Import of plain text: encodings, paragraphs, titles
@@ -823,6 +834,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/quick_insert.cpp            # Quick insert: the items
     ${CMAKE_SOURCE_DIR}/src/editor/quick_insert_controller.cpp # Quick insert: the list at the cursor
     ${CMAKE_SOURCE_DIR}/src/editor/spell_check_service.cpp     # Phase 6.4-6.9: Spell check service
+    ${CMAKE_SOURCE_DIR}/src/editor/spell_check_dictionaries.cpp  # Spell check: the dictionary files and the one in use
+    ${CMAKE_SOURCE_DIR}/src/editor/spell_check_user_dictionary.cpp  # Spell check: the user dictionary and ignored words
     ${CMAKE_SOURCE_DIR}/src/editor/grammar_check_service.cpp  # Phase 6.14-6.17: Grammar check service
     ${CMAKE_SOURCE_DIR}/src/editor/tag_detector.cpp           # Task 7.10: TODO and other tags
     # MOC headers for Q_OBJECT classes

@@ -29,7 +29,6 @@
 #include <cmath>
 #include <cstddef>
 #include <iterator>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -37,126 +36,26 @@
 
 namespace kalahari::editor {
 
+using layout_notes::ENDNOTES_GAP_LINES;
+using layout_notes::UNWRAPPED_NOTE_WIDTH;
+
 namespace {
 
 /// As the page flow of the layout compares its positions
 constexpr qreal NOTE_EPSILON = 0.01;
 
-/// The width of a line laid out without a width of the text
-constexpr qreal UNWRAPPED_NOTE_WIDTH = 10000.0;
-
-/// A note's number in the text and in front of its note: so much smaller than the text
-constexpr qreal NOTE_NUMBER_SCALE = 0.65;
-
 /// The short line above the notes: this share of the text's width
 constexpr qreal NOTE_SEPARATOR_SHARE = 1.0 / 3.0;
 
-/// The room of the line above the notes, the gap under the notes of a paragraph and above
-/// the endnotes, in lines of the notes
+/// The room of the line above the notes and the gap under the notes of a paragraph, in lines
+/// of the notes
 constexpr qreal NOTE_SEPARATOR_LINES = 0.8;
 constexpr qreal NOTE_BOTTOM_GAP_LINES = 0.5;
-constexpr qreal ENDNOTES_GAP_LINES = 1.0;
 
 /// Between a note's number and its text
 constexpr QChar NOTE_NUMBER_GAP(0x00A0);
 
-/// A font so many times larger (smaller below 1)
-QFont scaledFont(QFont font, qreal factor) {
-    if (font.pointSizeF() > 0) {
-        font.setPointSizeF(font.pointSizeF() * factor);
-    } else if (font.pixelSize() > 0) {
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * factor))));
-    }
-    return font;
-}
-
-/// The width of a text in a font, as the lines measure it (the font's design metrics)
-qreal naturalWidth(const QString& text, const QFont& font) {
-    QTextLayout layout(text, font);
-    QTextOption option;
-    option.setWrapMode(QTextOption::NoWrap);
-    option.setUseDesignMetrics(true);
-    layout.setTextOption(option);
-    layout.beginLayout();
-    QTextLine line = layout.createLine();
-    if (line.isValid()) {
-        line.setLineWidth(UNWRAPPED_NOTE_WIDTH);
-    }
-    layout.endLayout();
-    return layout.lineCount() > 0 ? layout.lineAt(0).naturalTextWidth() : 0.0;
-}
-
 }  // namespace
-
-// =============================================================================
-// The numbers
-// =============================================================================
-
-void KalahariTextDocumentLayout::setFootnoteContext(const FootnoteContext& context) {
-    if (context == m_footnoteContext) {
-        return;
-    }
-    const bool endnotesChanged =
-        context.endnotesHere != m_footnoteContext.endnotesHere ||
-        context.otherEndnotes != m_footnoteContext.otherEndnotes ||
-        context.otherEndnotesBefore != m_footnoteContext.otherEndnotesBefore;
-    m_footnoteContext = context;
-    m_captionNumbersDirty = true;
-    if (m_fieldChars.empty() && !endnotesChanged) {
-        return;  // nothing in the text shows the numbers: they are counted when asked for
-    }
-    // The numbers in the text and under the paragraphs, the book's endnotes after the last one
-    const std::vector<std::pair<int, QString>> old = m_fieldSignatures;
-    refreshFields(0, -1, 0, old);
-}
-
-const FootnoteNumbers& KalahariTextDocumentLayout::footnoteNumbers() const {
-    if (m_captionNumbersDirty) {
-        countFields();
-    }
-    return m_footnoteNumbers;
-}
-
-qreal KalahariTextDocumentLayout::noteNumberWidth(int position, const QTextFormat& format,
-                                                  qreal* ascent, qreal* descent) const {
-    const QFont font = fieldFont(position, format);
-    const QFontMetricsF metrics(font);
-    if (ascent != nullptr) {
-        *ascent = metrics.ascent();
-    }
-    if (descent != nullptr) {
-        *descent = metrics.descent();
-    }
-    return naturalWidth(footnoteNumbers().numberAt(position), scaledFont(font, NOTE_NUMBER_SCALE));
-}
-
-void KalahariTextDocumentLayout::drawNoteNumber(QPainter* painter, const QRectF& rect,
-                                                qreal ascent, int position,
-                                                const QTextFormat& format) const {
-    const QString number = footnoteNumbers().numberAt(position);
-    if (number.isEmpty()) {
-        return;
-    }
-    // Raised: its top where the top of the text around it is, in the color of the text
-    const QFont font = fieldFont(position, format);
-    const QFont small = scaledFont(font, NOTE_NUMBER_SCALE);
-    const qreal textAscent = ascent >= 0.0 ? ascent : QFontMetricsF(font).ascent();
-    const qreal top = rect.top() + std::max<qreal>(0.0, textAscent - QFontMetricsF(font).ascent());
-    QTextLayout text(number, small);
-    QTextOption option;
-    option.setWrapMode(QTextOption::NoWrap);
-    option.setUseDesignMetrics(true);
-    text.setTextOption(option);
-    text.beginLayout();
-    QTextLine line = text.createLine();
-    if (line.isValid()) {
-        line.setLineWidth(UNWRAPPED_NOTE_WIDTH);
-    }
-    text.endLayout();
-    if (text.lineCount() > 0) {
-        text.draw(painter, QPointF(rect.left(), top));
-    }
-}
 
 // =============================================================================
 // The texts of the notes
@@ -177,41 +76,6 @@ qreal KalahariTextDocumentLayout::noteSeparatorRoom() const {
 
 qreal KalahariTextDocumentLayout::noteBottomGap() const {
     return std::round(noteMetrics().estimatedLineHeight * NOTE_BOTTOM_GAP_LINES);
-}
-
-std::vector<size_t> KalahariTextDocumentLayout::shownEndnotes() const {
-    const size_t own = footnoteNumbers().notes().size();
-    const size_t others = m_footnoteContext.otherEndnotes.size();
-    const size_t before = std::min(m_footnoteContext.otherEndnotesBefore, others);
-    std::vector<size_t> shown;
-    for (size_t i = 0; i < before; ++i) {
-        shown.push_back(own + i);
-    }
-    if (m_footnoteContext.endnotesHere) {
-        const std::vector<size_t> endnotes =
-            notesBetween(0, std::numeric_limits<int>::max(), NoteKind::Endnote);
-        shown.insert(shown.end(), endnotes.begin(), endnotes.end());
-    }
-    for (size_t i = before; i < others; ++i) {
-        shown.push_back(own + i);
-    }
-    return shown;
-}
-
-std::pair<QString, QString> KalahariTextDocumentLayout::noteKey(size_t index) const {
-    const std::vector<NotePlace>& notes = footnoteNumbers().notes();
-    if (index < notes.size()) {
-        return {notes[index].note.id, QString()};
-    }
-    const BookEndnote& other = m_footnoteContext.otherEndnotes.at(index - notes.size());
-    return {other.id, other.elementId};
-}
-
-qreal KalahariTextDocumentLayout::noteRoom(size_t index) const {
-    const NoteBox& box = noteBox(index);
-    const auto [id, elementId] = noteKey(index);
-    const auto own = elementId.isEmpty() ? m_noteRooms.find(id) : m_noteRooms.end();
-    return own != m_noteRooms.end() ? std::max(box.height, own->second) : box.height;
 }
 
 const KalahariTextDocumentLayout::NoteBox& KalahariTextDocumentLayout::noteBox(size_t index) const {
@@ -331,94 +195,6 @@ const KalahariTextDocumentLayout::NoteBox& KalahariTextDocumentLayout::noteBox(s
     }
     box.height = box.heightOf(0, box.lines.size());
     return box;
-}
-
-std::vector<size_t> KalahariTextDocumentLayout::notesBetween(int from, int to,
-                                                             NoteKind kind) const {
-    const std::vector<NotePlace>& notes = footnoteNumbers().notes();
-    const auto first = std::lower_bound(
-        notes.begin(), notes.end(), from,
-        [](const NotePlace& place, int position) { return place.position < position; });
-    std::vector<size_t> found;
-    for (auto it = first; it != notes.end() && it->position < to; ++it) {
-        if (it->note.kind == kind) {
-            found.push_back(static_cast<size_t>(std::distance(notes.begin(), it)));
-        }
-    }
-    return found;
-}
-
-std::vector<size_t> KalahariTextDocumentLayout::footnotesUnder(const QTextBlock& block) const {
-    if (!block.isValid() || footnoteNumbers().notes().empty()) {
-        return {};
-    }
-    // The notes of a table under its last block: its cells are side by side
-    if (const QTextTable* table = tableOf(block)) {
-        if (document()->findBlock(table->lastPosition()) != block) {
-            return {};
-        }
-        return notesBetween(table->firstPosition(), table->lastPosition() + 1, NoteKind::Footnote);
-    }
-    return notesBetween(block.position(), block.position() + block.length(), NoteKind::Footnote);
-}
-
-qreal KalahariTextDocumentLayout::askNotesBelow(const QTextBlock& block) const {
-    if (m_pageFlow.enabled || !block.isValid() ||
-        (footnoteNumbers().notes().empty() && m_footnoteContext.otherEndnotes.empty())) {
-        return 0.0;
-    }
-    qreal room = 0.0;
-    const std::vector<size_t> footnotes = footnotesUnder(block);
-    if (!footnotes.empty()) {
-        room += noteSeparatorRoom() + noteBottomGap();
-        for (const size_t index : footnotes) {
-            room += noteRoom(index);
-        }
-    }
-    if (block == document()->lastBlock()) {
-        const std::vector<size_t> endnotes = shownEndnotes();
-        if (!endnotes.empty()) {
-            room += std::round(noteMetrics().estimatedLineHeight * ENDNOTES_GAP_LINES) +
-                    noteSeparatorRoom() + noteBottomGap();
-            for (const size_t index : endnotes) {
-                room += noteRoom(index);
-            }
-        }
-    }
-    return std::ceil(room);
-}
-
-qreal KalahariTextDocumentLayout::notesBelow(int blockNumber) const {
-    const auto index = static_cast<size_t>(blockNumber);
-    return blockNumber >= 0 && index < m_blockNotesBelow.size() ? m_blockNotesBelow[index] : 0.0;
-}
-
-void KalahariTextDocumentLayout::setNoteRoom(const QString& id, qreal height) {
-    const auto it = m_noteRooms.find(id);
-    if (height <= 0.0) {
-        if (it == m_noteRooms.end()) {
-            return;
-        }
-        m_noteRooms.erase(it);
-    } else if (it != m_noteRooms.end() && it->second == height) {
-        return;
-    } else {
-        m_noteRooms[id] = height;
-    }
-    // The block whose room holds it: its paragraph's, a table's last, the last for an endnote
-    const std::optional<NotePlace> place = findNote(*document(), id);
-    if (!place) {
-        return;
-    }
-    QTextBlock block = place->note.kind == NoteKind::Endnote
-                           ? document()->lastBlock()
-                           : document()->findBlock(place->position);
-    if (const QTextTable* table = tableOf(block)) {
-        block = document()->findBlock(table->lastPosition());
-    }
-    if (block.isValid()) {
-        updateSpaceBelow(block.blockNumber(), block.blockNumber());
-    }
 }
 
 // =============================================================================
