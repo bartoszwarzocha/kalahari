@@ -22,13 +22,13 @@
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
-#include <kalahari/mindmap/mind_map_module.h>
 #include <kalahari/mindmap/mind_map_picker.h>
 #include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
 #include <kalahari/timeline/timeline_module.h>
 
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/mindmap/registered_mind_maps.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -83,13 +83,11 @@ constexpr QLatin1StringView ITEM{"kalahari.base:item"};
 
 /// The modules of the mind maps and of the timelines until the test ends
 struct Modules {
-    Modules() {
-        mindmap::registerMindMapModule();
-        kalahari::timeline::registerTimelineModule();
-    }
+    test::RegisteredMindMaps mindMaps;
+
+    Modules() { kalahari::timeline::registerTimelineModule(); }
     ~Modules() {
         auto& registry = core::ExtensionPointRegistry::getInstance();
-        registry.unregisterPlugin("kalahari.mindmaps");
         registry.unregisterPlugin("kalahari.timelines");
         registry.unregisterPlugin("kalahari.timelines.plan");
     }

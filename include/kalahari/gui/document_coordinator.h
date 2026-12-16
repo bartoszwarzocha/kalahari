@@ -309,6 +309,11 @@ public slots:
     /// and other services flush data before the database closes.
     void prepareForProjectClose();
 
+    /// @brief Keep which items of the Navigator are expanded, for the next time the open book
+    ///        opens
+    /// @return false without an open book: nothing was kept
+    bool saveNavigatorState();
+
     /// @brief Handle project closed event
     void onProjectClosed();
 
@@ -357,6 +362,10 @@ signals:
     void windowTitleChanged(const QString& title);
 
 private:
+    /// @brief The id under which the Navigator keeps the expanded items of the book in
+    ///        @p projectPath
+    [[nodiscard]] static QString navigatorStateId(const QString& projectPath);
+
     /// @brief Before a command that puts another book in the place of the open one: asks
     /// whether to save the book's changes or, without changes, whether to close it
     /// @param saveQuestion The question with unsaved changes; "%1" is the book's title

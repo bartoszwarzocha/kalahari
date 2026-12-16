@@ -333,6 +333,9 @@ public:
     /// its .klh file nor its chapters nor the cards of its packages.
     [[nodiscard]] bool isReadOnly() const;
 
+    /// @brief Whether a book is open that can be changed: open, and not read-only
+    [[nodiscard]] bool canChange() const;
+
     /// @brief Packages of the open book that the program does not have, or has without a kind
     /// the book names (BookProject::missingPackages()), sorted; empty when it has them all or
     /// no book is open

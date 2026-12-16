@@ -161,6 +161,8 @@ set(TEST_SOURCES
     gui/test_save_all.cpp                        # Save All: the book and the files outside it
     gui/test_document_windows.cpp                # The tabs of the texts in windows of their own
     gui/test_book_windows.cpp                    # The book windows of the program, each with its book
+    gui/test_main_window_menus.cpp               # The menus of the book window on a chapter in front
+    gui/test_main_window_panels.cpp              # What the panels of the book window ask of it
     gui/test_new_book.cpp                        # New Book: the kinds of a user project, without opening
     gui/test_new_file.cpp                        # New File: an element of the book, or a file outside one
     gui/test_book_tabs.cpp                       # The tabs of a book: one file in one tab, Close Book, words
@@ -624,7 +626,22 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator.cpp   # The Navigator's requests
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator.cpp    # Save All and the document commands
     ${CMAKE_SOURCE_DIR}/src/gui/document_windows.cpp        # The texts in the tabs and in windows of their own
-    ${CMAKE_SOURCE_DIR}/src/gui/main_window.cpp             # The book windows of the program, with all their parts
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window.cpp             # The book windows of the program, with their parts below
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_windows.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_layout.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_status_bar.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_documents.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_navigator.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_workshop.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_edit.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_tables.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_images.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_book.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_format.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_view.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_text_tools.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_checking.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/main_window_book_tools.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/settings_coordinator.cpp    # The Settings dialog of a book window
     ${CMAKE_SOURCE_DIR}/src/gui/diagnostic_controller.cpp   # The Diagnostics menu of a book window
     ${CMAKE_SOURCE_DIR}/src/editor/editor_benchmark.cpp     # The editor's benchmark of the Diagnostics menu

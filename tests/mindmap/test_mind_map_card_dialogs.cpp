@@ -9,6 +9,7 @@
 
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/mindmap/registered_mind_maps.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include "kalahari/core/book_type_package.h"
@@ -21,7 +22,6 @@
 #include "kalahari/mindmap/mind_map_document.h"
 #include "kalahari/mindmap/mind_map_editor.h"
 #include "kalahari/mindmap/mind_map_look.h"
-#include "kalahari/mindmap/mind_map_module.h"
 #include "kalahari/mindmap/mind_map_node_dialog.h"
 #include "kalahari/mindmap/mind_map_relation_map.h"
 #include "kalahari/mindmap/mind_map_view.h"
@@ -136,6 +136,7 @@ MindMap mapOf(const ProjectManager& book, const QString& id) {
 
 /// A new caravan open until the test ends: Amara, her father Selim, the well and the compass
 struct Caravan {
+    test::RegisteredMindMaps mindMaps;
     QTemporaryDir dir;
     ProjectManager& book = test::book();
     QString amara;
@@ -144,7 +145,6 @@ struct Caravan {
     QString compass;
 
     Caravan() {
-        mindmap::registerMindMapModule();
         ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(dir.isValid());
         REQUIRE(book.createProject(dir.path(), QStringLiteral("Karawana"), QStringLiteral("Anna"),

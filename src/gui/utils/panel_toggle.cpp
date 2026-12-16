@@ -25,6 +25,18 @@ bool isPanelOnTop(const QDockWidget* dock) {
     return dock->isFloating() || !dock->visibleRegion().isEmpty();
 }
 
+void showPanel(QDockWidget* dock, bool activate) {
+    if (dock == nullptr) {
+        return;
+    }
+    dock->show();
+    // In a tab group the panel would lie under the current tab
+    dock->raise();
+    if (activate && dock->isFloating()) {
+        dock->activateWindow();
+    }
+}
+
 void togglePanel(QDockWidget* dock) {
     if (dock == nullptr) {
         return;
@@ -34,8 +46,7 @@ void togglePanel(QDockWidget* dock) {
         return;
     }
     // A closed panel shown again, or an open one under another tab, comes on top of its group
-    dock->show();
-    dock->raise();
+    showPanel(dock, false);
 }
 
 void followPanel(QAction* action, QDockWidget* dock) {

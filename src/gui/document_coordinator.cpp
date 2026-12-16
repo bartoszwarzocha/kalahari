@@ -2094,13 +2094,8 @@ void DocumentCoordinator::onProjectOpened(const QString& projectPath) {
     m_navigatorPanel->loadProject(*project, pm.bookTypes());
     m_navigatorPanel->setUnassignedFiles(pm.unassignedFiles(), pm.getProjectPath());
 
-    // Restore Navigator expansion state
-    QFileInfo pathInfo(projectPath);
-    QString projectId = pathInfo.absoluteFilePath()
-        .replace("/", "_")
-        .replace("\\", "_")
-        .replace(":", "_")
-        .replace(" ", "_");
+    // The items expanded when the book was closed last
+    const QString projectId = navigatorStateId(projectPath);
     m_navigatorPanel->restoreExpansionState(projectId);
     logger.debug("Restored expansion state for project: {}", projectId.toStdString());
 
@@ -2265,6 +2260,27 @@ void DocumentCoordinator::onProjectClosed() {
     emit documentClosed();
 }
 
+QString DocumentCoordinator::navigatorStateId(const QString& projectPath) {
+    // The full path of the book's folder, without the characters of paths
+    QString id = QFileInfo(projectPath).absoluteFilePath();
+    for (const QChar separator : {u'/', u'\\', u':', u' '}) {
+        id.replace(separator, u'_');
+    }
+    return id;
+}
+
+bool DocumentCoordinator::saveNavigatorState() {
+    const QString projectPath = m_book.getProjectPath();
+    if (projectPath.isEmpty() || m_navigatorPanel == nullptr) {
+        return false;
+    }
+    const QString projectId = navigatorStateId(projectPath);
+    m_navigatorPanel->saveExpansionState(projectId);
+    core::Logger::getInstance().debug("Saved expansion state for project: {}",
+                                      projectId.toStdString());
+    return true;
+}
+
 void DocumentCoordinator::prepareForProjectClose() {
     auto& logger = core::Logger::getInstance();
 
@@ -2273,18 +2289,9 @@ void DocumentCoordinator::prepareForProjectClose() {
     // closeProject() clears the path before it emits projectClosed, so this
     // cannot wait for onProjectClosed().
     // =========================================================================
-    const QString projectPath = m_book.getProjectPath();
-    if (!projectPath.isEmpty() && m_navigatorPanel) {
-        QFileInfo pathInfo(projectPath);
-        QString projectId = pathInfo.absoluteFilePath()
-            .replace("/", "_")
-            .replace("\\", "_")
-            .replace(":", "_")
-            .replace(" ", "_");
-        m_navigatorPanel->saveExpansionState(projectId);
+    if (saveNavigatorState()) {
         // Persist to disk immediately
         core::SettingsManager::getInstance().save();
-        logger.debug("Saved expansion state for project: {}", projectId.toStdString());
     }
 
     // =========================================================================

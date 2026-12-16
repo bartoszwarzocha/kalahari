@@ -68,19 +68,18 @@ public:
     /// @param dock Its dock (the list is made while it can be seen); may be null
     /// @param centralTabs The tabs of the book window
     /// @param openChapter Opens a text of the book
+    /// @param showNotice Where the notice of a note deleted shows, with Undo; none: nowhere
     /// @param parent Parent object
     FootnotesPanelCoordinator(core::ProjectManager& book, FootnoteCoordinator& footnotes,
                               FootnotesPanel* panel, QDockWidget* dock, QTabWidget* centralTabs,
-                              ChapterOpener openChapter, QObject* parent = nullptr);
+                              ChapterOpener openChapter, NoticeShower showNotice = {},
+                              QObject* parent = nullptr);
 
     FootnotesPanelCoordinator(const FootnotesPanelCoordinator&) = delete;
     FootnotesPanelCoordinator& operator=(const FootnotesPanelCoordinator&) = delete;
     FootnotesPanelCoordinator(FootnotesPanelCoordinator&&) = delete;
     FootnotesPanelCoordinator& operator=(FootnotesPanelCoordinator&&) = delete;
     ~FootnotesPanelCoordinator() override = default;
-
-    /// @brief Where the notice of a note deleted shows, with Undo
-    void setNoticeShower(NoticeShower shower) { m_showNotice = std::move(shower); }
 
     /// @brief Give the panel the notes now
     void refresh();

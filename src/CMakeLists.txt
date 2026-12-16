@@ -424,7 +424,22 @@ set(KALAHARI_SOURCES
     gui/grammar_components.cpp  # GrammarComponents - Java and LanguageTool on this computer
     gui/language_tool_server.cpp  # LanguageToolServer - the LanguageTool server the program starts
     gui/grammar_setup.cpp  # GrammarSetup - Java and LanguageTool downloaded and prepared
-    gui/main_window.cpp
+    gui/main_window.cpp  # MainWindow - the book window: its parts, made in order, its commands, its start and its end
+    gui/main_window_windows.cpp  # MainWindow - the book windows of the program, closing a window and File > Exit
+    gui/main_window_layout.cpp  # MainWindow - the menus, the toolbars, the panels and the layout of the window
+    gui/main_window_status_bar.cpp  # MainWindow - the status bar of the window
+    gui/main_window_documents.cpp  # MainWindow - the File menu, the documents and the document in front
+    gui/main_window_navigator.cpp  # MainWindow - the Navigator, the elements it opens and the cards
+    gui/main_window_workshop.cpp  # MainWindow - the Workshop: materials, their lists, the plot board
+    gui/main_window_edit.cpp  # MainWindow - the Edit and Insert menus
+    gui/main_window_tables.cpp  # MainWindow - the Table menu
+    gui/main_window_images.cpp  # MainWindow - the Image menu
+    gui/main_window_book.cpp  # MainWindow - the Book menu
+    gui/main_window_format.cpp  # MainWindow - the Format menu
+    gui/main_window_view.cpp  # MainWindow - the View menu, full screen and Distraction-Free
+    gui/main_window_text_tools.cpp  # MainWindow - the tools of the texts: annotations, versions, notes, fields...
+    gui/main_window_checking.cpp  # MainWindow - spelling, grammar, the book dictionary, repetitions
+    gui/main_window_book_tools.cpp  # MainWindow - notifications, export, plugins, import, Find in Book
     gui/menu_builder.cpp
     gui/program_instance.cpp  # ProgramInstance - a later start hands its request to the program that runs
     gui/installation.cpp  # Where the installed program keeps its log, and --self-test

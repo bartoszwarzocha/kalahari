@@ -166,7 +166,8 @@ struct Notes {
     FootnotesPanel panel{kalahari::test::commands()};
     gui::FootnotesPanelCoordinator coordinator;
 
-    explicit Notes(Window& window)
+    explicit Notes(Window& window,
+                   gui::FootnotesPanelCoordinator::NoticeShower showNotice = {})
         : footnotes(
               kalahari::test::book(), kalahari::test::commands(), window.tabs,
               [&window]() -> editor::BookEditor* {
@@ -181,7 +182,8 @@ struct Notes {
         , coordinator(kalahari::test::book(), footnotes, &panel, nullptr, window.tabs,
                       [&window](const QString& id) {
                           window.navigator.onElementSelected(id, QString());
-                      }) {
+                      },
+                      std::move(showNotice)) {
         footnotes.connectCommands();
     }
 
@@ -498,15 +500,15 @@ TEST_CASE("Footnotes panel: going to a note, editing, converting and deleting it
           "[gui][footnotes][panel][book]") {
     NotedBook noted;
     Window window;
-    Notes notes(window);
     std::vector<std::string> notices;
     std::function<void()> undo;
-    notes.coordinator.setNoticeShower(
-        [&notices, &undo](gui::EditorPanel*, const QString& message, const QString& action,
-                          const QString&, std::function<void()> callback) {
-            notices.push_back((message + QLatin1Char('|') + action).toStdString());
-            undo = std::move(callback);
-        });
+    Notes notes(window,
+                [&notices, &undo](gui::EditorPanel*, const QString& message,
+                                  const QString& action, const QString&,
+                                  std::function<void()> callback) {
+                    notices.push_back((message + QLatin1Char('|') + action).toStdString());
+                    undo = std::move(callback);
+                });
     editor::BookEditor& storm = open(window, noted.storm);
     notes.panel.setScope(FootnoteScope::Book);
     notes.coordinator.refresh();

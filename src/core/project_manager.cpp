@@ -1220,6 +1220,10 @@ bool ProjectManager::isReadOnly() const {
     return m_project != nullptr && !m_missingPackages.isEmpty();
 }
 
+bool ProjectManager::canChange() const {
+    return isProjectOpen() && !isReadOnly();
+}
+
 const QStringList& ProjectManager::missingPackages() const {
     return m_missingPackages;
 }

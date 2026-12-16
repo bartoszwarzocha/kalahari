@@ -13,7 +13,11 @@
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/theme_manager.h>
 #include <kalahari/core/trusted_keys.h>
+#include <kalahari/core/writing_journal.h>
 #include <kalahari/gui/command_registry.h>
+
+#include <QFile>
+#include <QString>
 
 namespace kalahari::test {
 
@@ -42,6 +46,15 @@ void resetSingletons() {
     core::ArtProvider::getInstance().reset();
 
     // Logger: intentionally left as-is (append-only, harmless between tests).
+
+    // The writer's journal: none, as on a new computer. The writing of one test would be the
+    // writing of the session of the next one, whose book window then shows the summary of the
+    // session (a modal window) when its book closes
+    const QString journal = core::WritingJournal::defaultPath();
+    for (const QString& file : {journal, journal + QStringLiteral("-wal"),
+                                journal + QStringLiteral("-shm")}) {
+        QFile::remove(file);
+    }
 }
 
 } // namespace kalahari::test

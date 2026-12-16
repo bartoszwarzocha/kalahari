@@ -3,8 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file reset_singletons.h
-/// @brief Test-only helper that returns every process-global singleton to a
-///        deterministic baseline between test cases.
+/// @brief Test-only helper that returns every process-global singleton, and the writer's
+///        journal on disk, to a deterministic baseline between test cases.
 ///
 /// Sub-Project C — WS4.1. Used by the Catch2 event listener in test_main.cpp so
 /// test ordering never leaks singleton state.
@@ -14,7 +14,8 @@
 
 namespace kalahari::test {
 
-/// @brief Reset all process-global singletons to a known baseline.
+/// @brief Reset all process-global singletons to a known baseline; remove the writer's
+///        journal (core::WritingJournal::defaultPath()).
 ///
 /// @note MAIN-THREAD ONLY. Catch2 tests run single-threaded on the QApplication
 ///       thread created in tests/test_main.cpp, so this is safe to call from the

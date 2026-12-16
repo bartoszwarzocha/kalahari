@@ -67,7 +67,8 @@ FootnotesPanelCoordinator::FootnotesPanelCoordinator(core::ProjectManager& book,
                                                      FootnoteCoordinator& footnotes,
                                                      FootnotesPanel* panel, QDockWidget* dock,
                                                      QTabWidget* centralTabs,
-                                                     ChapterOpener openChapter, QObject* parent)
+                                                     ChapterOpener openChapter,
+                                                     NoticeShower showNotice, QObject* parent)
     : QObject(parent)
     , m_book(book)
     , m_footnotes(footnotes)
@@ -75,6 +76,7 @@ FootnotesPanelCoordinator::FootnotesPanelCoordinator(core::ProjectManager& book,
     , m_dock(dock)
     , m_centralTabs(centralTabs)
     , m_openChapter(std::move(openChapter))
+    , m_showNotice(std::move(showNotice))
 {
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(REFRESH_DELAY_MS);
