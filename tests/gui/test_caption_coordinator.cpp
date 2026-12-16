@@ -464,9 +464,9 @@ TEST_CASE("Caption coordinator: the caption of a table, and the captions of spre
 
     // Two spreads before "The Storm": one with a caption of a map, one with a caption without a
     // label, which the numbers do not count
-    const core::KindRef spreadKind =
-        book.pm.bookTypes().findKind(QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
-                                     QString::fromLatin1(core::SpreadData::KIND));
+    const core::KindRef spreadKind = core::ProjectManager::installedBookTypes().findKind(
+        QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
+        QString::fromLatin1(core::SpreadData::KIND));
     REQUIRE(spreadKind);
     const qsizetype stormPlace = book.pm.project()->placeOf(book.chapterId)->index;
     const auto addSpread = [&book, &spreadKind, stormPlace](const QString& title,

@@ -347,7 +347,7 @@ NewFileKind NewFileDialog::entryOf(const core::ProjectManager& pm, const core::K
 {
     const core::BookProject* project = pm.project();
     const core::ProjectBook* projectBook = pm.book();
-    const core::BookTypeRegistry& registry = pm.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     const QString language = programLanguage();
     const QHash<QString, core::KindWords> nouns{{QStringLiteral("kind"), wordsOf(kind)}};
     const bool workshop = section == core::BookPlace::Workshop;
@@ -488,7 +488,7 @@ NewFileDialog::Book NewFileDialog::openBook(const core::ProjectManager& pm,
     if (!project || !projectBook) {
         return book;
     }
-    const core::BookTypeRegistry& registry = pm.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     const QList<core::KindRef> groups = groupKindsOf(*project, registry);
     book.mainKind = pm.mainTextKind();
 
@@ -580,7 +580,7 @@ NewFileDialog::Book NewFileDialog::forAdding(const core::ProjectManager& pm,
         return book;
     }
     book.bookName = NavigatorPanel::bookName(*projectBook);
-    const core::BookTypeRegistry& registry = pm.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     const QList<core::KindRef> groups = groupKindsOf(*project, registry);
     book.mainKind = pm.mainTextKind();
 
@@ -610,7 +610,7 @@ NewFileDialog::Book NewFileDialog::forAdding(const core::ProjectManager& pm,
             groupId = at->groupId;
             afterId = target.id;
             if (const core::ProjectElement* element = pm.findElement(target.id)) {
-                wanted.append(pm.kindOf(*element));
+                wanted.append(core::ProjectManager::kindOf(*element));
             }
         }
         break;
@@ -715,7 +715,7 @@ NewFileDialog::Book NewFileDialog::forPlace(const core::ProjectManager& pm,
     if (!project || !projectBook) {
         return book;
     }
-    const core::BookTypeRegistry& registry = pm.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     const QList<core::KindRef> groups = groupKindsOf(*project, registry);
     book.mainKind = pm.mainTextKind();
 
@@ -761,7 +761,7 @@ NewFileDialog::Book NewFileDialog::forPlace(const core::ProjectManager& pm,
                 groupId = at->groupId;
                 afterId = target.id;
                 if (const core::ProjectElement* element = pm.findElement(target.id)) {
-                    wanted.append(pm.kindOf(*element));
+                    wanted.append(core::ProjectManager::kindOf(*element));
                 }
             }
         }

@@ -105,9 +105,9 @@ constexpr const char* NEEDS_OFFSCREEN =
     "needs an active window without a window on screen: run with QT_QPA_PLATFORM=offscreen";
 
 /// The kind @p id of the cards of the Base
-core::KindRef cardKind(const core::ProjectManager& pm, const char* id) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(id));
+core::KindRef cardKind(const char* id) {
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(id));
     REQUIRE(kind);
     REQUIRE(kind.kind->isCard());
     return kind;
@@ -115,7 +115,7 @@ core::KindRef cardKind(const core::ProjectManager& pm, const char* id) {
 
 /// A new card @p title of the kind @p kindId in the Workshop of the open book
 QString addCard(core::ProjectManager& pm, const char* kindId, const QString& title) {
-    const QString id = pm.addElement(cardKind(pm, kindId), title, core::BookPlace::Workshop);
+    const QString id = pm.addElement(cardKind(kindId), title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
     return id;
 }
@@ -138,8 +138,8 @@ QString writePicture(const QString& dir, const QString& name, const QSize& size)
 QString addPicture(core::ProjectManager& pm, const QString& path, const QString& title) {
     const QString id = pm.addMaterial(
         path,
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                core::MaterialKinds::ofFile(path)),
+        core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                            core::MaterialKinds::ofFile(path)),
         title);
     REQUIRE_FALSE(id.isEmpty());
     return id;
@@ -947,7 +947,7 @@ TEST_CASE("Card: the portrait is a picture of the materials, from a file, or the
     REQUIRE(added.size() == 1);
     const core::ProjectElement* material = pm.findElement(added.first());
     REQUIRE(material != nullptr);
-    CHECK(pm.isMaterial(*material));
+    CHECK(core::ProjectManager::isMaterial(*material));
     CHECK(material->title == QStringLiteral("anna"));
     CHECK(material->linkTo(anna) != nullptr);
     CHECK(QFileInfo::exists(pm.filePathOf(*material)));

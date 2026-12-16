@@ -51,7 +51,7 @@ QList<const core::ProjectElement*> cardsOf(const core::ProjectManager& book,
     const std::function<void(const QList<core::ProjectElement>&)> collect =
         [&](const QList<core::ProjectElement>& elements) {
             for (const core::ProjectElement& element : elements) {
-                if (book.kindOf(element).reference() == reference) {
+                if (core::ProjectManager::kindOf(element).reference() == reference) {
                     cards << &element;
                 }
                 collect(element.elements);
@@ -132,7 +132,7 @@ MaterialRow rowOf(const core::ProjectManager& book, const core::ProjectElement& 
     MaterialRow row;
     row.id = element.id;
     row.kind = kind.reference();
-    row.iconId = NavigatorPanel::iconIdOf(book.bookTypes(), element);
+    row.iconId = NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), element);
     row.card = true;
     row.color = element.card.color;
     row.summary = element.description.simplified();
@@ -159,8 +159,8 @@ bool CardList::isCardList(const QString& list) {
 }
 
 QList<MaterialColumn> CardList::columnsOf(const core::ProjectManager& book, const QString& list) {
-    const core::KindRef kind = cardKindOf(book.bookTypes(), list);
-    const bool editable = book.isProjectOpen() && !book.isReadOnly();
+    const core::KindRef kind = cardKindOf(core::ProjectManager::installedBookTypes(), list);
+    const bool editable = book.canChange();
     //: The column of the names of the cards in the list of cards. In Polish: Nazwa
     QList<MaterialColumn> columns{{QString::fromLatin1(MaterialList::TITLE), tr("Name")}};
     if (kind) {
@@ -184,7 +184,7 @@ QList<MaterialColumn> CardList::columnsOf(const core::ProjectManager& book, cons
 
 QList<MaterialRow> CardList::rowsOf(const core::ProjectManager& book, const QString& list) {
     QList<MaterialRow> rows;
-    const core::KindRef kind = cardKindOf(book.bookTypes(), list);
+    const core::KindRef kind = cardKindOf(core::ProjectManager::installedBookTypes(), list);
     const core::BookProject* project = book.project();
     if (!kind || project == nullptr) {
         return rows;

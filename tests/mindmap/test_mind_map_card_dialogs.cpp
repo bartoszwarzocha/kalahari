@@ -80,8 +80,8 @@ constexpr QLatin1StringView ITEM{"kalahari.base:item"};
 
 /// A card of kind @p kindId titled @p title in the Workshop of @p book
 QString addCard(ProjectManager& book, const char* kindId, const QString& title) {
-    const core::KindRef kind = book.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                         QString::fromLatin1(kindId));
+    const core::KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
     REQUIRE(kind);
     const QString id = book.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -317,7 +317,8 @@ TEST_CASE("Mind map node properties: a card node with the rows of the book and a
     picture.title = QStringLiteral("Mapa pustyni");
     picture.filePath = file;
     const QString pictureId = book.addMaterial(
-        picture, book.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("picture")));
+        picture, ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                               QStringLiteral("picture")));
     REQUIRE_FALSE(pictureId.isEmpty());
 
     MindMap map;
@@ -388,8 +389,8 @@ TEST_CASE("Mind map editor: the commands of its bar, the layouts, Undo and the w
           "[mindmap][editor][gui]") {
     const Caravan caravan;
     const test::KeptSetting<std::string> lines(mindmap::MindMapSettings::LINES);
-    const core::KindRef kind =
-        caravan.book.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
+    const core::KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
     REQUIRE(kind);
     const QString id =
         caravan.book.addElement(kind, QStringLiteral("Wątki"), core::BookPlace::Workshop);
@@ -495,8 +496,8 @@ TEST_CASE("Mind map editor: the look of the settings, in the maps and in the box
     const test::KeptSetting<std::string> lines(mindmap::MindMapSettings::LINES);
     const test::KeptSetting<std::string> background(mindmap::MindMapSettings::BACKGROUND);
     const test::KeptSetting<std::string> colors(mindmap::MindMapSettings::COLORS);
-    const core::KindRef kind =
-        caravan.book.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
+    const core::KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
     REQUIRE(kind);
     const QString id =
         caravan.book.addElement(kind, QStringLiteral("Szlaki"), core::BookPlace::Workshop);

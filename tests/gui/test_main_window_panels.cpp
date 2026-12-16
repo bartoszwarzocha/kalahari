@@ -43,8 +43,8 @@ Part& partOf(const test::ChapterWindow& window) {
 /// A new card @p title of the characters of the Workshop of the book of @p window
 QString addCharacter(const test::ChapterWindow& window, const QString& title) {
     core::ProjectManager& book = window.window().book();
-    const core::KindRef character =
-        book.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("character"));
+    const core::KindRef character = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("character"));
     REQUIRE(character);
     const QString id = book.addElement(character, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());

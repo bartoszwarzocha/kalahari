@@ -157,8 +157,9 @@ private:
 
     /// @brief The places of the books of the project in reading order
     [[nodiscard]] std::vector<Unit> unitsOfBook() const;
-    void addUnits(const QList<core::ProjectElement>& elements, int volume,
-                  std::vector<Unit>& units) const;
+    /// @brief Add to @p units the places of @p elements of volume @p volume, in reading order
+    static void addUnits(const QList<core::ProjectElement>& elements, int volume,
+                         std::vector<Unit>& units);
 
     /// @brief The editor of a text in the window, if it is open
     [[nodiscard]] EditorPanel* openEditor(const QString& elementId) const;

@@ -421,7 +421,7 @@ QString FieldCoordinator::bookIdOf(const QString& elementId) const
 
 QString FieldCoordinator::newOwnField(const QString& bookId, QWidget* over)
 {
-    if (!m_book.isProjectOpen() || m_book.isReadOnly()) {
+    if (!m_book.canChange()) {
         return {};
     }
     QWidget* parent = dialogParent(over);

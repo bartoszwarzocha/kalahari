@@ -513,8 +513,9 @@ TEST_CASE("Mind map module: the program finds its editor, its new files and its 
     kalahari::core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(book.createProject(dir.path(), "Maps", "Anna", "pl", true, "kalahari.novel"));
-    const kalahari::core::KindRef kind = book.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                                   QStringLiteral("mindmap"));
+    const kalahari::core::KindRef kind =
+        kalahari::core::ProjectManager::installedBookTypes().findKind(
+            QStringLiteral("kalahari.base"), QStringLiteral("mindmap"));
     REQUIRE(kind);
     CHECK(kalahari::core::ProjectManager::canAdd(kind));
     const QString id = book.addElement(kind, "Wątki", kalahari::core::BookPlace::Workshop);

@@ -174,7 +174,7 @@ TEST_CASE("Chapter Break: the text from the cursor goes to a new chapter right a
     Window window;
     Break chapterBreak(window);
     BookEditor* text = open(window, split.storm);
-    const core::KindRef chapter = book.pm.kindOf(*book.pm.findElement(split.storm));
+    const core::KindRef chapter = core::ProjectManager::kindOf(*book.pm.findElement(split.storm));
     const QStringList before = mainIds(book);
 
     // At the start of the heading
@@ -188,7 +188,7 @@ TEST_CASE("Chapter Break: the text from the cursor goes to a new chapter right a
     const core::ProjectElement* element = book.pm.findElement(added);
     REQUIRE(element != nullptr);
     CHECK(element->title == QStringLiteral("The Morning"));
-    CHECK(book.pm.kindOf(*element).reference() == chapter.reference());
+    CHECK(core::ProjectManager::kindOf(*element).reference() == chapter.reference());
     CHECK(element->status == QStringLiteral("revision"));
     QStringList expected = before;
     expected.insert(before.indexOf(split.storm) + 1, added);
@@ -250,7 +250,7 @@ TEST_CASE("Chapter Break: in a paragraph, at a selection, and after the last tex
     Window window;
     Break chapterBreak(window);
     BookEditor* text = open(window, split.storm);
-    const core::KindRef chapter = book.pm.kindOf(*book.pm.findElement(split.storm));
+    const core::KindRef chapter = core::ProjectManager::kindOf(*book.pm.findElement(split.storm));
 
     SECTION("in a paragraph: the new text is named as a new chapter") {
         const QString title = book.pm.defaultTitle(chapter);
@@ -321,8 +321,8 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
         CHECK(reason(&outside) == "The cursor is not in a text of the book");
 
         // A text of the workshop is not a text of the book
-        const core::KindRef note = book.pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                                QStringLiteral("work_note"));
+        const core::KindRef note = core::ProjectManager::installedBookTypes().findKind(
+            QStringLiteral("kalahari.base"), QStringLiteral("work_note"));
         REQUIRE(note);
         const QString ideas =
             book.pm.addElement(note, QStringLiteral("Ideas"), core::BookPlace::Workshop);
@@ -342,7 +342,7 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
     }
 
     SECTION("a kind the book has as many texts of as it can have") {
-        const core::KindRef prologue = book.pm.bookTypes().findKind(
+        const core::KindRef prologue = core::ProjectManager::installedBookTypes().findKind(
             QStringLiteral("kalahari.novel"), QStringLiteral("prologue"));
         REQUIRE(prologue);
         const QString id =

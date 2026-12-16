@@ -128,7 +128,7 @@ core::BookFootnotes FootnoteCoordinator::footnotes() const {
 
 bool FootnoteCoordinator::setFootnotes(const core::BookFootnotes& footnotes) {
     auto& projects = m_book;
-    if (!projects.isProjectOpen() || projects.isReadOnly()) {
+    if (!projects.canChange()) {
         return false;
     }
     return projects.setBookFootnotes(footnotes);

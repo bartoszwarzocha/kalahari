@@ -135,8 +135,9 @@ QString addPublication(core::ProjectManager& pm, const QString& title, const QBy
     material.title = title;
     material.fileName = fileName;
     material.data = data;
-    const QString id = pm.addMaterial(
-        material, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
+    const QString id = pm.addMaterial(material,
+                                      core::ProjectManager::installedBookTypes().findKind(
+                                          QStringLiteral("kalahari.base"),
                                           QString::fromLatin1(core::MaterialKinds::PUBLICATION)));
     REQUIRE_FALSE(id.isEmpty());
     return id;
@@ -939,9 +940,10 @@ TEST_CASE("Quote card: Show Page opens the source at the page of the quote",
     quote.title = QStringLiteral("Caravan");
     quote.quote.source = id;
     quote.quote.page = QStringLiteral("2");
-    const QString quoteId = pm.addMaterial(
-        quote, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                       QString::fromLatin1(core::MaterialKinds::QUOTE)));
+    const QString quoteId = pm.addMaterial(quote,
+                                           core::ProjectManager::installedBookTypes().findKind(
+                                               QStringLiteral("kalahari.base"),
+                                               QString::fromLatin1(core::MaterialKinds::QUOTE)));
     REQUIRE_FALSE(quoteId.isEmpty());
 
     gui::MaterialPage page(pm, nullptr, true);

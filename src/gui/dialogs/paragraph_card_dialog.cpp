@@ -188,7 +188,8 @@ bool ParagraphCardDialog::matches(const QTreeWidgetItem* item, const QString& wa
 
 void ParagraphCardDialog::fillRoles() {
     const core::ProjectElement* card = currentCard();
-    const core::KindRef kind = card != nullptr ? m_book.kindOf(*card) : core::KindRef{};
+    const core::KindRef kind = card != nullptr ? core::ProjectManager::kindOf(*card)
+                                               : core::KindRef{};
     const core::ElementLink* link = card != nullptr ? card->linkTo(m_elementId) : nullptr;
     const QSignalBlocker blocker(m_role);
     m_role->clear();

@@ -37,9 +37,9 @@ QJsonObject jsonOf(const char* text) {
 }
 
 /// The kind of the spreads of the base package
-KindRef spreadKind(const ProjectManager& pm) {
-    return pm.bookTypes().findKind(QString::fromLatin1(ProjectManager::BASE_PACKAGE),
-                                   QString::fromLatin1(SpreadData::KIND));
+KindRef spreadKind() {
+    return ProjectManager::installedBookTypes().findKind(
+        QString::fromLatin1(ProjectManager::BASE_PACKAGE), QString::fromLatin1(SpreadData::KIND));
 }
 
 }  // namespace
@@ -102,7 +102,7 @@ TEST_CASE("Spread: a new one as the Settings say, its changes saved", "[core][sp
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(dir.path(), QStringLiteral("Caravan"), QStringLiteral("Author"),
                              QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
-    const KindRef kind = spreadKind(pm);
+    const KindRef kind = spreadKind();
     REQUIRE(kind);
     CHECK(ProjectManager::canAdd(kind));
 
@@ -113,8 +113,8 @@ TEST_CASE("Spread: a new one as the Settings say, its changes saved", "[core][sp
     REQUIRE_FALSE(id.isEmpty());
     const kalahari::core::ProjectElement* element = pm.findElement(id);
     REQUIRE(element != nullptr);
-    CHECK(pm.isSpread(*element));
-    CHECK_FALSE(pm.isSpread(*pm.findElement(chapter)));
+    CHECK(ProjectManager::isSpread(*element));
+    CHECK_FALSE(ProjectManager::isSpread(*pm.findElement(chapter)));
     CHECK(element->file.isEmpty());
     SpreadData data = ProjectManager::spreadOf(*element);
     CHECK(data.toEdges());

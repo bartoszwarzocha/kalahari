@@ -3,7 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file element_tree.h
-/// @brief The elements of a list of a book project together with the elements inside them
+/// @brief The elements of a list of a book project, or of the whole project, together with the
+///        elements inside them
 
 #ifndef KALAHARI_CORE_ELEMENT_TREE_H
 #define KALAHARI_CORE_ELEMENT_TREE_H
@@ -20,6 +21,33 @@ namespace kalahari::core {
 /// next sibling (as the Navigator lists them from the top).
 /// @param elements A list of a part of a book, of the Workshop or of a group
 [[nodiscard]] QList<const ProjectElement*> allElementsIn(const QList<ProjectElement>& elements);
+
+/// @brief @p elements and every element inside them, at any depth, in the same order, to change
+///
+/// The elements may change, but not the lists they are in: the pointers are to the lists.
+[[nodiscard]] QList<ProjectElement*> allElementsIn(QList<ProjectElement>& elements);
+
+/// @brief Every element of @p book: of its front matter, main text and back matter, then its
+///        files outside its text
+///
+/// Each list in the order of allElementsIn(); the text is then in its reading order.
+[[nodiscard]] QList<const ProjectElement*> allElementsOf(const ProjectBook& book);
+
+/// @brief Every element of @p book, in the same order, to change
+///
+/// The elements may change, but not the lists they are in: the pointers are to the lists.
+[[nodiscard]] QList<ProjectElement*> allElementsOf(ProjectBook& book);
+
+/// @brief Every element of @p project: of each book its front matter, main text, back matter
+///        and files outside its text, then the elements of the Workshop
+///
+/// Each list in the order of allElementsIn(); a book's text is then in its reading order.
+[[nodiscard]] QList<const ProjectElement*> allElementsOf(const BookProject& project);
+
+/// @brief Every element of @p project, in the same order, to change
+///
+/// The elements may change, but not the lists they are in: the pointers are to the lists.
+[[nodiscard]] QList<ProjectElement*> allElementsOf(BookProject& project);
 
 } // namespace kalahari::core
 

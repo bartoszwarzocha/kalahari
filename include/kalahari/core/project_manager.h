@@ -67,6 +67,7 @@
 #include "kalahari/core/project_lock.h"
 #include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/source_description.h"
+#include "kalahari/core/standalone_file.h"
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/volume_copies.h"
 
@@ -254,13 +255,13 @@ public:
     /// @param problems Gets what is wrong when the project cannot be created, one line each
     /// @return The project's .klh file; empty when the project cannot be created, and then
     ///         nothing of it is left in the folder
-    QString createProjectWithoutOpening(const NewProject& request,
-                                        QStringList* problems = nullptr) const;
+    static QString createProjectWithoutOpening(const NewProject& request,
+                                               QStringList* problems = nullptr);
 
     /// @brief What keeps @p project from being created: the book has no title, the type is
     /// not installed, the palette is wrong or the folder exists and is not empty
     /// @return One line per problem; empty when the project can be created
-    [[nodiscard]] QStringList newProjectProblems(const NewProject& project) const;
+    [[nodiscard]] static QStringList newProjectProblems(const NewProject& project);
 
     /// @brief Folder that createProject() makes the project in
     /// @param parentDir Folder of the project, or the folder it is made in (createSubfolder)
@@ -308,9 +309,9 @@ public:
     ///        book outside its text
     /// @param problems Gets why the book cannot be converted, one line each
     /// @return true when the book is converted
-    bool convertOlderBook(const QString& manifestPath, QString* copyPath = nullptr,
-                          QStringList* otherFiles = nullptr,
-                          QStringList* problems = nullptr) const;
+    static bool convertOlderBook(const QString& manifestPath, QString* copyPath = nullptr,
+                                 QStringList* otherFiles = nullptr,
+                                 QStringList* problems = nullptr);
 
     /// @brief Close the current project
     /// @param promptSave If true, saves the .klh file when it has unsaved changes
@@ -412,19 +413,14 @@ public:
     // Book Types
     // =========================================================================
 
-    /// @brief Packages of book types and kinds the program has, which the open book works with:
-    /// installedBookTypes()
-    ///
-    /// Where the program does not have a package of the book, the book opens read-only
-    /// (isReadOnly()) and shows its type and kinds after its cards (packageCard()).
-    [[nodiscard]] const BookTypeRegistry& bookTypes() const;
-
     /// @brief Packages of book types and kinds installed with the program
     ///
     /// The built-in packages of the resources folder, loaded the first time they are needed,
     /// the same for every book window. The New Book window, the palette, new books and the open
-    /// books take their types and kinds from here.
-    static const BookTypeRegistry& installedBookTypes();
+    /// books take their types and kinds from here. Where the program does not have a package of
+    /// the book, the book opens read-only (isReadOnly()) and shows its type and kinds after its
+    /// cards (packageCard()).
+    [[nodiscard]] static const BookTypeRegistry& installedBookTypes();
 
     /// @brief Load the packages in @p folders instead of the built-in ones, for every book window
     ///
@@ -433,11 +429,11 @@ public:
     static void loadBookTypes(const QStringList& folders);
 
     /// @brief Kind of @p element; none when its package is not installed
-    [[nodiscard]] KindRef kindOf(const ProjectElement& element) const;
+    [[nodiscard]] static KindRef kindOf(const ProjectElement& element);
 
     /// @brief Form of @p element: of its kind, or, when its package is not installed, a text
     /// element for a chapter file, a group for no file and a window element for other files
-    [[nodiscard]] ElementForm formOf(const ProjectElement& element) const;
+    [[nodiscard]] static ElementForm formOf(const ProjectElement& element);
 
     /// @brief Status of @p element, "draft" when it has none
     static QString statusOf(const ProjectElement& element);
@@ -593,8 +589,8 @@ public:
     /// A kind of the start (a prologue) goes first, a kind of the end (an epilogue) last, and
     /// any other kind last before the elements of the kinds of the end: a new chapter goes
     /// before the epilogue.
-    [[nodiscard]] qsizetype newIndexIn(const QList<ProjectElement>& elements,
-                                       const KindRef& kind) const;
+    [[nodiscard]] static qsizetype newIndexIn(const QList<ProjectElement>& elements,
+                                              const KindRef& kind);
 
     /// @brief Place that a new element of @p kind takes in @p place of the book, or in group
     /// @p groupId, when the writer does not choose it
@@ -705,7 +701,7 @@ public:
     /// The plan of the book shows it in a dashed frame with its scenes in the plan; it has no
     /// words and no state, and the finished book (the export, the print) does not have it
     /// until createTextFile() gives it its file.
-    [[nodiscard]] bool isPlannedText(const ProjectElement& element) const;
+    [[nodiscard]] static bool isPlannedText(const ProjectElement& element);
 
     /// @brief Whether element @p elementId is a text in the plan (isPlannedText())
     [[nodiscard]] bool isPlannedText(const QString& elementId) const;
@@ -812,7 +808,7 @@ public:
 
     /// @brief Whether @p element is a spread: an element of a window kind whose editor is
     /// SpreadData::EDITOR (spread.h)
-    [[nodiscard]] bool isSpread(const ProjectElement& element) const;
+    [[nodiscard]] static bool isSpread(const ProjectElement& element);
 
     /// @brief The settings of spread @p element; those of SpreadData{} when it has none
     [[nodiscard]] static SpreadData spreadOf(const ProjectElement& element);
@@ -833,11 +829,11 @@ public:
     /// @brief The page @p element starts on in a printed book: its own choice, else its
     ///        kind's, else the setting's (editor.page.textsStart)
     /// @return PageStart::Right, PageStart::Left or PageStart::Next
-    [[nodiscard]] PageStart pageStartOf(const ProjectElement& element) const;
+    [[nodiscard]] static PageStart pageStartOf(const ProjectElement& element);
 
     /// @brief The page a text of @p element's kind starts on when it says nothing itself
     ///        (the kind's, else the setting's): what "Auto" means in the Properties panel
-    [[nodiscard]] PageStart kindPageStartOf(const ProjectElement& element) const;
+    [[nodiscard]] static PageStart kindPageStartOf(const ProjectElement& element);
 
     /// @brief Notes of a text element, from its chapter file; of an element without a chapter
     /// file (a card of the Workshop), its description (ProjectElement::description)
@@ -853,7 +849,7 @@ public:
 
     /// @brief Whether @p element is a material: a file the writer keeps in the Workshop, of a
     /// kind of materials (ElementKind::isMaterial())
-    [[nodiscard]] bool isMaterial(const ProjectElement& element) const;
+    [[nodiscard]] static bool isMaterial(const ProjectElement& element);
 
     /// @brief Give element @p elementId the description @p description and save the .klh file;
     /// for a card, its short description, cardChanged() tells of a change
@@ -1070,7 +1066,7 @@ public:
 
     /// @brief The kind of the texts for publishers: PublishingTexts::KIND of the base package;
     /// none when the installed base package does not have it
-    [[nodiscard]] KindRef publishingKind() const;
+    [[nodiscard]] static KindRef publishingKind();
 
     /// @brief Whether @p element is a text for publishers: it has a part
     /// (PublishingData::part)
@@ -1199,8 +1195,8 @@ public:
 
     /// @brief The template that @p reference names (PublishingTemplate::reference()): of a
     /// package, or the writer's own one; nullopt for none
-    [[nodiscard]] std::optional<PublishingTemplate> publishingTemplate(
-        const QString& reference) const;
+    [[nodiscard]] static std::optional<PublishingTemplate> publishingTemplate(
+        const QString& reference);
 
     /// @brief The texts of the main part of the book, in reading order, as their ids and
     /// titles: the points of a template of each text (PublishingTemplate::pointsFor())
@@ -1216,7 +1212,7 @@ public:
 
     /// @brief The kind of the clippings: Clippings::KIND of the base package; none when the
     /// installed base package does not have it
-    [[nodiscard]] KindRef clippingKind() const;
+    [[nodiscard]] static KindRef clippingKind();
 
     /// @brief Whether @p element is a clipping
     [[nodiscard]] static bool isClipping(const ProjectElement& element);
@@ -1242,7 +1238,7 @@ public:
 
     /// @brief Whether @p element is a card: a text element of a kind of cards
     /// (ElementKind::isCard())
-    [[nodiscard]] bool isCard(const ProjectElement& element) const;
+    [[nodiscard]] static bool isCard(const ProjectElement& element);
 
     /// @brief Give card @p elementId the data @p card (the values of its fields, its color and
     /// its portraits) and save the .klh file; cardChanged() tells of a change
@@ -1853,6 +1849,12 @@ private:
     /// of the old kind. A book that cannot be saved stays as it was.
     void convertOldMaterials();
 
+    /// @brief Give the materials of the old kind in the Workshop the kinds of their sources,
+    /// or make them working notes (convertOldMaterials()); the files of the notes go to
+    /// @p noteFiles
+    /// @return How many materials got the kinds of their sources
+    int convertOldMaterialElements(QStringList& noteFiles);
+
     /// @brief Read the word counts and notes of the text elements from their chapter files
     void loadElementStates();
 
@@ -1943,10 +1945,6 @@ private:
 
     /// @brief Absolute paths of the files of unassignedFiles()
     [[nodiscard]] QStringList unassignedPaths() const;
-
-    /// @brief The text a new element of @p kind starts with: its template's, with the title
-    /// and the author of @p book in place of "{title}" and "{author}"; empty without a template
-    static QString startingText(const KindRef& kind, const ProjectBook& book);
 
     /// @brief The .klh file of a new project in @p projectDir, named after @p title
     static QString manifestPathOf(const QString& projectDir, const QString& title);
@@ -2050,6 +2048,37 @@ private:
     /// @p groupId; nullptr, with the reason in the log, when the kind cannot be there
     QList<ProjectElement>* listForNew(const KindRef& kind, BookPlace place,
                                       const QString& groupId);
+
+    /// @brief The place of a new element of @p kind: index @p index of @p place of the book or
+    /// of group @p groupId, which the writer chose, or, with a negative index, the place of its
+    /// kind there (newPlaceOf())
+    [[nodiscard]] ElementPlace placeOfNew(const KindRef& kind, BookPlace place,
+                                          const QString& groupId, qsizetype index) const;
+
+    /// @brief A new element of @p kind for addElement(), with its file written: the chapter file
+    /// of a text (@p text, else the template of its kind), the new file of a window of a module;
+    /// none, with the reason in the log, when its file cannot be written
+    std::optional<ProjectElement> newElementOf(const KindRef& kind, const QString& title,
+                                               BookPlace place, const std::optional<QString>& text,
+                                               const QString& status);
+
+    /// @brief Put new element @p element at @p at of @p place, with the elements @p takeInside
+    /// inside it in their order, for addElement()
+    void insertTaking(const ProjectElement& element, BookPlace place, const ElementPlace& at,
+                      const QStringList& takeInside);
+
+    /// @brief Add an element of @p kind to the Workshop, as addElement() does with @p text; a
+    /// book without the kind among its kinds takes it, saved with the new element
+    /// @return The id of the new element; empty when it cannot be added, and the book stays as
+    /// it was
+    QString addToWorkshop(const KindRef& kind, const QString& title,
+                          const std::optional<QString>& text);
+
+    /// @brief Write the chapter file of new element @p element from file @p sourcePath of type
+    /// @p type, for addFile(): the lines of a text file as paragraphs, or a copy of a chapter
+    /// with its notes and its status
+    bool writeAddedFile(ProjectElement& element, const QString& sourcePath,
+                        StandaloneFile::Type type);
 
     // =========================================================================
     // Member Variables

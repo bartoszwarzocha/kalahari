@@ -56,7 +56,7 @@ QString listOf(const char* kindId) {
 
 /// Kind @p kindId of the base package
 core::KindRef baseKind(const char* kindId) {
-    return test::book().bookTypes().findKind(
+    return core::ProjectManager::installedBookTypes().findKind(
         QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
 }
 

@@ -70,15 +70,15 @@ QString pictureTitle(const QString& title, const QString& label) {
 }
 
 /// Whether @p element is a card of a character, whose portrait can be put together
-bool isCharacter(const core::ProjectManager& book, const core::ProjectElement& element) {
-    const core::KindRef kind = book.kindOf(element);
+bool isCharacter(const core::ProjectElement& element) {
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     return kind && kind.kind->id == QLatin1String("character");
 }
 
 /// The card @p element of book @p book for the window Portrait, showing its portrait @p index
 dialogs::PortraitSubject subjectOf(const core::ProjectManager& book,
                                    const core::ProjectElement& element, qsizetype index) {
-    const core::KindRef kind = book.kindOf(element);
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     dialogs::PortraitSubject subject;
     subject.name = element.title;
     subject.gender = element.card.value(QLatin1String(GENDER));
@@ -169,7 +169,7 @@ void CardPage::showOtherPortrait(int step) {
 }
 
 void CardPage::addComposeAction(const core::ProjectElement& element) {
-    if (!isCharacter(m_book, element)) {
+    if (!isCharacter(element)) {
         return;
     }
     const QList<core::CardPortrait>& portraits = element.card.portraits;
@@ -219,7 +219,7 @@ void CardPage::addPortraitsMenu(const core::ProjectElement& element) {
     main->setObjectName(QStringLiteral("cardMainPortrait"));
     main->setEnabled(!readOnly && m_shownPortrait > 0);
     connect(main, &QAction::triggered, this, &CardPage::setMainPortrait);
-    if (isCharacter(m_book, element)) {
+    if (isCharacter(element)) {
         //: A new portrait of a character put together from parts. In Polish: &Nowy portret...
         QAction* added = menu->addAction(tr("&New Portrait..."));
         added->setObjectName(QStringLiteral("cardNewPortrait"));

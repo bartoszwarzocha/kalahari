@@ -149,7 +149,7 @@ std::vector<editor::KindTitle> importKindTitles(const core::ProjectManager& book
     }
     QList<core::KindRef> kinds;
     for (const core::BookPlace place : BOOK_PLACES) {
-        kinds += project->kindsIn(book.bookTypes(), place);
+        kinds += project->kindsIn(core::ProjectManager::installedBookTypes(), place);
     }
     return importKindTitles(kinds, book.mainTextKind());
 }
@@ -236,7 +236,7 @@ void clearNewBookStart(core::ProjectManager& book, const std::vector<ImportedTex
     QStringList start;
     for (const QList<core::ProjectElement>* elements : {&first->frontElements, &first->mainElements, &first->backElements}) {
         for (const core::ProjectElement& element : *elements) {
-            const core::KindRef kind = book.kindOf(element);
+            const core::KindRef kind = core::ProjectManager::kindOf(element);
             if (!kind || kind.kind->form != core::ElementForm::Text) {
                 continue;
             }

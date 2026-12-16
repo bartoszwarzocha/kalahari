@@ -72,7 +72,8 @@ QWidget* cardEditor(QWidget* parent, const core::ProjectManager& book, const cor
     box->setEditable(true);
     box->setInsertPolicy(QComboBox::NoInsert);
     const core::ProjectElement* card = book.findElement(cardId);
-    const core::KindRef kind = card != nullptr ? book.kindOf(*card) : core::KindRef{};
+    const core::KindRef kind = card != nullptr ? core::ProjectManager::kindOf(*card)
+                                               : core::KindRef{};
     box->addItems(book.cardTitles(kind.package != nullptr ? kind.package->id : QString(),
                                   field.cardKind, cardId));
     return box;
@@ -191,7 +192,8 @@ const core::CardField* CardCellDelegate::fieldAt(const QModelIndex& index) const
     const core::ProjectElement* card =
         fieldId.isEmpty() ? nullptr
                           : m_book.findElement(index.data(MaterialListPanel::ID_ROLE).toString());
-    const core::KindRef kind = card != nullptr ? m_book.kindOf(*card) : core::KindRef{};
+    const core::KindRef kind = card != nullptr ? core::ProjectManager::kindOf(*card)
+                                               : core::KindRef{};
     return m_book.cardField(kind, fieldId);
 }
 

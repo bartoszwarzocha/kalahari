@@ -25,25 +25,32 @@ std::filesystem::path pathOfText(std::string_view text) {
     return {std::u8string(text.begin(), text.end())};
 }
 
+zip_source* zipFileSource(const std::filesystem::path& path, zip_error* error) {
+#ifdef _WIN32
+    // Narrow file names are not Unicode on Windows
+    return zip_source_win32w_create(path.c_str(), 0, -1, error);
+#else
+    return zip_source_file_create(path.c_str(), 0, -1, error);
+#endif
+}
+
 zip* openZipFile(const std::filesystem::path& path, int flags, int* error) {
     zip_error_t zipError;
     zip_error_init(&zipError);
-#ifdef _WIN32
-    // Narrow file names are not Unicode on Windows
-    zip_source_t* source = zip_source_win32w_create(path.c_str(), 0, -1, &zipError);
-#else
-    zip_source_t* source = zip_source_file_create(path.c_str(), 0, -1, &zipError);
-#endif
-    zip_t* archive = source ? zip_open_from_source(source, flags, &zipError) : nullptr;
-    if (!archive) {
-        if (source) {
-            zip_source_free(source);
-        }
-        if (error) {
-            *error = zip_error_code_zip(&zipError);
-        }
+    zip_t* archive = openZipFile(path, flags, &zipError);
+    if (archive == nullptr && error != nullptr) {
+        *error = zip_error_code_zip(&zipError);
     }
     zip_error_fini(&zipError);
+    return archive;
+}
+
+zip* openZipFile(const std::filesystem::path& path, int flags, zip_error* error) {
+    zip_source_t* source = zipFileSource(path, error);
+    zip_t* archive = source != nullptr ? zip_open_from_source(source, flags, error) : nullptr;
+    if (archive == nullptr && source != nullptr) {
+        zip_source_free(source);
+    }
     return archive;
 }
 

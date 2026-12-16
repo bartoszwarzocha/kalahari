@@ -788,7 +788,7 @@ TEST_CASE("Panels: choosing an element in the Navigator keeps the panel on top",
     NavigatorPanel* navigator = panels.docks->navigatorPanel();
     const auto& projects = test::book();
     REQUIRE(projects.project() != nullptr);
-    navigator->loadProject(*projects.project(), projects.bookTypes());
+    navigator->loadProject(*projects.project(), core::ProjectManager::installedBookTypes());
     auto* tree = navigator->findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
     QTreeWidgetItem* root = tree->topLevelItem(0);

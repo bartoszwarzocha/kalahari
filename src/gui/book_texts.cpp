@@ -32,11 +32,12 @@ void collectTexts(const core::ProjectManager& projects,
                   const core::KindRef& mainKind, bool spreads,
                   std::vector<BookTextElement>& texts) {
     for (const core::ProjectElement& element : elements) {
-        if (!element.file.isEmpty() && projects.formOf(element) == core::ElementForm::Text) {
+        if (!element.file.isEmpty() &&
+            core::ProjectManager::formOf(element) == core::ElementForm::Text) {
             const bool chapter = place == core::BookPlace::Main && mainKind &&
-                                 projects.kindOf(element).kind == mainKind.kind;
+                                 core::ProjectManager::kindOf(element).kind == mainKind.kind;
             texts.push_back({.element=&element, .place=place, .chapter=chapter, .spread=false});
-        } else if (spreads && projects.isSpread(element)) {
+        } else if (spreads && core::ProjectManager::isSpread(element)) {
             texts.push_back({.element=&element, .place=place, .chapter=false, .spread=true});
         }
         collectTexts(projects, element.elements, place, mainKind, spreads, texts);
@@ -97,7 +98,7 @@ void keepVersionBeforeReplaceAll(core::ProjectManager& book, const QString& elem
                                  const QString& kml, const QString& found,
                                  const QString& replacement, int count) {
     const auto& settings = core::SettingsManager::getInstance();
-    if (!book.isProjectOpen() || book.isReadOnly() ||
+    if (!book.canChange() ||
         !settings.get<bool>(core::ChapterVersions::ENABLED_SETTING) ||
         !settings.get<bool>(core::ChapterVersions::BEFORE_REPLACE_ALL_SETTING)) {
         return;

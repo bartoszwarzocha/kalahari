@@ -47,8 +47,8 @@ namespace {
 
 /// A new character @p title in the Workshop of the open book, a woman of 34 who is tall
 QString addCharacter(core::ProjectManager& pm, const QString& title) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("character"));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("character"));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -182,7 +182,7 @@ TEST_CASE("Card portraits: Compose Portrait puts one together, with the descript
     REQUIRE(added.size() == 1);
     const core::ProjectElement* picture = pm.findElement(added.first());
     REQUIRE(picture != nullptr);
-    CHECK(pm.isMaterial(*picture));
+    CHECK(core::ProjectManager::isMaterial(*picture));
     CHECK(picture->linkTo(anna) != nullptr);
     CHECK(picture->title == QStringLiteral("Portrait – Anna Wolska"));
     CHECK_FALSE(QImage(pm.filePathOf(*picture)).isNull());

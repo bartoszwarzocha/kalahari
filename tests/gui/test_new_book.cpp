@@ -837,8 +837,9 @@ TEST_CASE("New Book: a book type that the program does not have is not on the li
             REQUIRE(QFile::copy(source.filePath(file), target));
         }
     }
-    pm.loadBookTypes({installed.path()});
-    REQUIRE(pm.installedBookTypes().package(QStringLiteral("kalahari.novel")) == nullptr);
+    core::ProjectManager::loadBookTypes({installed.path()});
+    REQUIRE(core::ProjectManager::installedBookTypes().package(QStringLiteral("kalahari.novel")) ==
+            nullptr);
 
     // Neither is on the list, not even greyed out; the first type is chosen
     {
@@ -852,7 +853,7 @@ TEST_CASE("New Book: a book type that the program does not have is not on the li
             CHECK(list->item(i)->flags().testFlag(Qt::ItemIsEnabled));
         }
     }
-    pm.loadBookTypes({source.path()});
+    core::ProjectManager::loadBookTypes({source.path()});
     CHECK(templatesOf(NewItemDialog(gui::dialogs::NewItemMode::Project)) == all);
 }
 
@@ -864,7 +865,8 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
     if (pm.isProjectOpen()) {
         REQUIRE(pm.closeProject(false));
     }
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
     test::Window window;

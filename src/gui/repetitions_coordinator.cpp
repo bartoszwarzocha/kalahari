@@ -413,7 +413,7 @@ QList<RepetitionsCoordinator::Text> RepetitionsCoordinator::bookTexts() const {
     }
     // The text elements of the book, in reading order: those open as they are in the editor
     for (const core::ProjectElement* element : project->readingOrder()) {
-        if (projects.formOf(*element) != core::ElementForm::Text) {
+        if (core::ProjectManager::formOf(*element) != core::ElementForm::Text) {
             continue;
         }
         Text text{element->id, element->title, {}, nullptr};

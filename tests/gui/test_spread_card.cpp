@@ -105,7 +105,8 @@ core::KindRef pictureKindOf(const core::ProjectManager& pm) {
     const core::BookProject* project = pm.project();
     REQUIRE(project != nullptr);
     std::optional<core::KindRef> found;
-    for (const core::KindRef& kind : project->kindsIn(pm.bookTypes(), core::BookPlace::Workshop)) {
+    for (const core::KindRef& kind :
+         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
         if (kind.kind->isMaterial() &&
             kind.kind->id == QLatin1String(core::MaterialKinds::PICTURE)) {
             found = kind;
@@ -170,7 +171,7 @@ struct SpreadOnCard {
     SpreadOnCard() {
         gui::registerAllIcons();
         keepOnly(novel);
-        const core::KindRef kind = pm.bookTypes().findKind(
+        const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
             QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
             QString::fromLatin1(SpreadData::KIND));
         REQUIRE(kind);
@@ -204,7 +205,7 @@ TEST_CASE("Spread card: its settings saved, its picture, its keys and its place 
     OpenNovel novel(QStringLiteral("Spreads"));
     keepOnly(novel);
     core::ProjectManager& pm = novel.pm;
-    const core::KindRef kind = pm.bookTypes().findKind(
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
         QString::fromLatin1(core::ProjectManager::BASE_PACKAGE), QString::fromLatin1(SpreadData::KIND));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, QStringLiteral("The Route"), core::BookPlace::Main);

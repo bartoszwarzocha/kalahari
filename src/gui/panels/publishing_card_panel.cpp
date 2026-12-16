@@ -649,7 +649,7 @@ std::optional<core::PublishingTemplate> PublishingCardPanel::currentTemplate() c
     if (m_data.templateId.isEmpty()) {
         return std::nullopt;
     }
-    return m_book.publishingTemplate(m_data.templateId);
+    return core::ProjectManager::publishingTemplate(m_data.templateId);
 }
 
 void PublishingCardPanel::buildFields() {

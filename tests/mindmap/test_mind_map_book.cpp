@@ -100,8 +100,8 @@ struct Modules {
 /// A card of kind @p kindId titled @p title in the Workshop of @p book
 QString addCard(core::ProjectManager& book, const char* kindId, const QString& title,
                 const QString& gender = QString()) {
-    const core::KindRef kind = book.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                         QString::fromLatin1(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
     REQUIRE(kind);
     const QString id = book.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -178,8 +178,8 @@ struct CaravanBook {
 
     /// A timeline of the Workshop with two threads: "Wyprawa" of two events, "Studnia" of one
     void addTimeline() {
-        const core::KindRef kind = book.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                             QStringLiteral("timeline"));
+        const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+            QStringLiteral("kalahari.base"), QStringLiteral("timeline"));
         REQUIRE(kind);
         timeline = book.addElement(kind, QStringLiteral("Czas akcji"), core::BookPlace::Workshop);
         REQUIRE_FALSE(timeline.isEmpty());

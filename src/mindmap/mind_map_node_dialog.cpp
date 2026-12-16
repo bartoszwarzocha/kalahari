@@ -177,7 +177,7 @@ void MindMapNodeDialog::addPictureField(const MindMapNode& node,
     //: In Polish: bez obrazu
     m_image->addItem(tr("none"), QString::fromLatin1(MindMapNode::NO_IMAGE));
     const core::ProjectElement* element = book.findElement(node.link);
-    if (element != nullptr && book.isCard(*element) &&
+    if (element != nullptr && core::ProjectManager::isCard(*element) &&
         node.kind == QLatin1String(MindMapNode::ELEMENT_KIND)) {
         //: In Polish: główny portret karty
         m_image->addItem(tr("the main portrait of the card"),

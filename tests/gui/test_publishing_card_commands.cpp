@@ -464,8 +464,8 @@ TEST_CASE("For Publishers: a tagline, a description and the note about the autho
     CHECK(emptyTextOf(*card) == QStringLiteral("This part has no text yet."));
 
     // The note about the author of the back part: its one version, opened in a tab of its own
-    const core::KindRef about =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("about_author"));
+    const core::KindRef about = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("about_author"));
     const QString note =
         pm.addElement(about, QStringLiteral("About the Author"), core::BookPlace::Back);
     REQUIRE_FALSE(note.isEmpty());

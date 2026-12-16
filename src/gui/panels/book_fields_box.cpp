@@ -217,7 +217,7 @@ void BookFieldsBox::setCanInsert(bool can)
 
 void BookFieldsBox::updateButtons()
 {
-    const bool open = m_book.isProjectOpen() && !m_book.isReadOnly();
+    const bool open = m_book.canChange();
     m_add->setEnabled(open);
     m_insert->setEnabled(open && m_canInsert && !m_fields.isEmpty());
     if (m_fields.isEmpty()) {

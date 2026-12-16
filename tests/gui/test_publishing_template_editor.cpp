@@ -141,7 +141,7 @@ TEST_CASE("For Publishers: a built-in template changed beside a synopsis is kept
     CHECK(box.templateBox()->isEnabled());
     // The built-in template stays as it was
     const std::optional<PublishingTemplate> builtIn =
-        pm.publishingTemplate(QStringLiteral("kalahari.novel:one_page"));
+        core::ProjectManager::publishingTemplate(QStringLiteral("kalahari.novel:one_page"));
     REQUIRE(builtIn.has_value());
     CHECK(builtIn->points.size() == 5);
 

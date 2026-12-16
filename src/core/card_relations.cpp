@@ -29,8 +29,7 @@ namespace {
 
 /// The cards among @p elements and the groups inside them, in their order: each before those
 /// inside it
-QList<const ProjectElement*> cardsOf(const ProjectManager& book,
-                                     const QList<ProjectElement>& elements) {
+QList<const ProjectElement*> cardsOf(const QList<ProjectElement>& elements) {
     QList<const ProjectElement*> cards;
     QList<const ProjectElement*> waiting;  // the next one last
     for (const ProjectElement& each : std::views::reverse(elements)) {
@@ -38,7 +37,7 @@ QList<const ProjectElement*> cardsOf(const ProjectManager& book,
     }
     while (!waiting.isEmpty()) {
         const ProjectElement* element = waiting.takeLast();
-        if (book.isCard(*element)) {
+        if (ProjectManager::isCard(*element)) {
             cards << element;
         }
         for (const ProjectElement& each : std::views::reverse(element->elements)) {
@@ -116,7 +115,7 @@ QString RelationInfo::nameFor(const QString& gender, const QString& language) co
 
 CardRelations::CardRelations(const ProjectManager& book) : m_book(&book) {
     if (const BookProject* project = book.project()) {
-        m_cards = cardsOf(book, project->workshop.elements);
+        m_cards = cardsOf(project->workshop.elements);
     }
 }
 
@@ -133,10 +132,10 @@ std::optional<RelationInfo> CardRelations::find(const QString& relationId,
 }
 
 std::optional<RelationInfo> CardRelations::findInPackages(const QString& relationId,
-                                                          const QString& kind) const {
+                                                          const QString& kind) {
     // The package of the kind first: the relations of its cards are there
     const QString packageId = kind.section(QLatin1Char(':'), 0, 0);
-    QList<const BookTypePackage*> packages = m_book->bookTypes().packages();
+    QList<const BookTypePackage*> packages = ProjectManager::installedBookTypes().packages();
     std::stable_partition(packages.begin(), packages.end(),
                           [&packageId](const BookTypePackage* each) {
                               return each->id == packageId;
@@ -157,7 +156,7 @@ QList<RelationInfo> CardRelations::between(const ProjectElement& card,
 
 QList<RelationInfo> CardRelations::between(const QString& kind, const QString& otherKind) const {
     QList<RelationInfo> relations;
-    for (const BookTypePackage* package : m_book->bookTypes().packages()) {
+    for (const BookTypePackage* package : ProjectManager::installedBookTypes().packages()) {
         for (const CardRelation& relation : package->relations) {
             if (qualified(relation.kind, *package) == kind &&
                 qualified(relation.otherKind, *package) == otherKind) {
@@ -179,8 +178,8 @@ std::optional<RelationInfo> CardRelations::offered(const QString& cardId, const 
                                                    const QString& relationId) const {
     const ProjectElement* card = m_book->findElement(cardId);
     const ProjectElement* other = m_book->findElement(otherId);
-    if (card == nullptr || other == nullptr || cardId == otherId || !m_book->isCard(*card) ||
-        !m_book->isCard(*other)) {
+    if (card == nullptr || other == nullptr || cardId == otherId ||
+        !ProjectManager::isCard(*card) || !ProjectManager::isCard(*other)) {
         return std::nullopt;
     }
     const QList<RelationInfo> relations = between(*card, *other);
@@ -194,7 +193,7 @@ std::optional<RelationInfo> CardRelations::offered(const QString& cardId, const 
 std::optional<FieldChange> CardRelations::fieldChange(const ProjectElement& card,
                                                       const QString& fieldId,
                                                       const QString& text) const {
-    const KindRef kind = m_book->kindOf(card);
+    const KindRef kind = ProjectManager::kindOf(card);
     const CardField* field = m_book->cardField(kind, fieldId);
     if (field == nullptr || field->relation.isEmpty() || kind.package == nullptr) {
         return std::nullopt;
@@ -312,8 +311,8 @@ const ProjectElement* CardRelations::cardTitled(const QString& title, const QStr
     return found == m_cards.cend() ? nullptr : *found;
 }
 
-QString CardRelations::kindOf(const ProjectElement& card) const {
-    return m_book->kindOf(card).reference();
+QString CardRelations::kindOf(const ProjectElement& card) {
+    return ProjectManager::kindOf(card).reference();
 }
 
 QString CardRelations::genderOf(const ProjectElement& card) {

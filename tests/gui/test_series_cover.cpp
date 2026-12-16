@@ -67,9 +67,9 @@ QString addCover(const char* title, const char* part, const char* place) {
     material.description = QString::fromUtf8(title);
     material.cover.part = QString::fromLatin1(part);
     material.cover.place = QString::fromLatin1(place);
-    const QString id = pm.addMaterial(
-        material,
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("cover")));
+    const QString id = pm.addMaterial(material, core::ProjectManager::installedBookTypes().findKind(
+                                                    QStringLiteral("kalahari.base"),
+                                                    QStringLiteral("cover")));
     REQUIRE_FALSE(id.isEmpty());
     return id;
 }

@@ -1082,8 +1082,7 @@ void EditorPanel::showImagePropertiesDialog(int position, int page) {
     const editor::ImagePropertiesData chosen = dialog.data();
     // The labels New Label... added: the book keeps them
     auto& projects = m_book;
-    if (dialog.captionLabels() != captions.labels && projects.isProjectOpen() &&
-        !projects.isReadOnly()) {
+    if (dialog.captionLabels() != captions.labels && projects.canChange()) {
         core::BookCaptions changed = captions;
         changed.labels = dialog.captionLabels();
         projects.setBookCaptions(changed);

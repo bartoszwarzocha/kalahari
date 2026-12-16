@@ -381,7 +381,7 @@ void CaptionCoordinator::attachEditors() {
 
 void CaptionCoordinator::keepCaptionsOnce() {
     auto& projects = m_book;
-    if (!projects.isProjectOpen() || projects.isReadOnly() || projects.bookCaptions()) {
+    if (!projects.canChange() || projects.bookCaptions()) {
         return;
     }
     const bool numbered = std::any_of(m_attached.cbegin(), m_attached.cend(),

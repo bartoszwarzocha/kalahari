@@ -102,14 +102,20 @@ QList<Style> mergeStyles(const QList<const BookTypePackage*>& lineage,
 }  // namespace
 
 QString KindRef::reference() const {
-    return package && kind ? KindReference{package->id, kind->id}.toString() : QString();
+    return kindReference().toString();
+}
+
+KindReference KindRef::kindReference() const {
+    return package != nullptr && kind != nullptr
+               ? KindReference{.packageId = package->id, .kindId = kind->id}
+               : KindReference();
 }
 
 bool KindRef::offeredIn(BookPlace place) const {
     if (!package || !kind || kind->retired || !kind->allows(place)) {
         return false;
     }
-    const QString own = KindReference{package->id, kind->id}.toString();
+    const QString own = reference();
     const auto lists = [this, &own](BookPlace listed) {
         const QStringList& kinds = package->kindsIn(listed);
         return kinds.contains(kind->id) || kinds.contains(own);

@@ -624,7 +624,7 @@ void MaterialPage::refresh() {
     //: In Polish: Informacje o {kind:locative}
     m_infoGroup->setTitle(core::fillWords(tr("{Kind} Information"), nouns));
 
-    m_cover = CoverNames::isCoverMaterial(m_book, *element);
+    m_cover = CoverNames::isCoverMaterial(*element);
     showSource(*element);
 
     if (!m_titleEdit->hasFocus()) {
@@ -729,7 +729,7 @@ void MaterialPage::showSource(const core::ProjectElement& element) {
                                 : problem.isEmpty() ? onlyPictures
                                                     : problem);
     // A text of the book, like a clipping, is a file of the program: no system program opens it
-    const bool bookText = pm.formOf(element) == core::ElementForm::Text;
+    const bool bookText = core::ProjectManager::formOf(element) == core::ElementForm::Text;
     m_systemButton->setVisible(fromFile && !bookText);
     m_systemButton->setEnabled(file.exists);
     m_browserButton->setVisible(fromWeb);
@@ -792,7 +792,7 @@ void MaterialPage::connectSourceParts() {
 void MaterialPage::showSourceParts(const core::ProjectElement& element) {
     // A material that can be a source: its description on the full card; its entry there,
     // and on the short card once it is a source; the quotes from it once it is one or has some
-    const bool describable = SourceNames::canDescribe(m_book, element);
+    const bool describable = SourceNames::canDescribe(element);
     const bool source = describable && !element.source.isEmpty();
     showBoxIf(m_sourceBox, describable, element);
     showBoxIf(m_entryBox, m_full ? describable : source, element);
@@ -805,7 +805,7 @@ void MaterialPage::showSourceParts(const core::ProjectElement& element) {
     showBoxIf(m_bookmarksBox, !element.bookmarks.isEmpty() || (!element.file.isEmpty() && pdf),
               element);
     // A quote: where it comes from, under its words
-    showBoxIf(m_quoteBox, SourceNames::isQuote(m_book, element), element);
+    showBoxIf(m_quoteBox, SourceNames::isQuote(element), element);
 }
 
 void MaterialPage::setDownloading(const QString& elementId, bool downloading) {
@@ -1137,7 +1137,7 @@ QGroupBox* MaterialPage::createCoverGroup() {
 
 void MaterialPage::showCover(const core::ProjectElement& element) {
     using core::CoverMaterial;
-    m_cover = CoverNames::isCoverMaterial(m_book, element);
+    m_cover = CoverNames::isCoverMaterial(element);
     m_coverData = m_cover ? element.cover : core::CoverData{};
     const QString& part = m_coverData.part;
     const bool text = m_cover && CoverMaterial::isText(part);
@@ -1150,7 +1150,7 @@ void MaterialPage::showCover(const core::ProjectElement& element) {
         m_descriptionEdit->setAccessibleName(tr("Text of the cover material"));
         //: In Polish: Wpisz treść...
         m_descriptionEdit->setPlaceholderText(tr("Enter the text..."));
-    } else if (SourceNames::isQuote(m_book, element)) {
+    } else if (SourceNames::isQuote(element)) {
         // The description of a quote is its words
         //: The words of a quote, in the field of the description of its card. In Polish: Cytat
         m_descriptionGroup->setTitle(tr("Quote"));
@@ -1613,7 +1613,8 @@ void MaterialCardPanel::refresh() {
     if (element == nullptr) {
         return;
     }
-    setProperty("tabIconId", NavigatorPanel::iconIdOf(pm.bookTypes(), *element));
+    setProperty("tabIconId",
+                NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), *element));
     m_page->refresh();
 }
 

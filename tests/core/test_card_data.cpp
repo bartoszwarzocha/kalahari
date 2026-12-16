@@ -477,14 +477,14 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
     const ChangedPalette changed({"#111111", "#222222"});
 
-    const KindRef character = pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                      QStringLiteral("character"));
-    const KindRef location = pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                     QStringLiteral("location"));
+    const KindRef character = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("character"));
+    const KindRef location = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("location"));
     REQUIRE(character);
     REQUIRE(location);
     CHECK(ProjectManager::canAdd(character));
@@ -494,7 +494,7 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
     REQUIRE_FALSE(anna.isEmpty());
     const ProjectElement* card = pm.findElement(anna);
     REQUIRE(card != nullptr);
-    CHECK(pm.isCard(*card));
+    CHECK(ProjectManager::isCard(*card));
     CHECK(card->file == QStringLiteral("workshop/character_001.kchapter"));
     CHECK(card->status == QStringLiteral("draft"));
     CHECK(QFileInfo::exists(pm.filePathOf(*card)));
@@ -545,8 +545,9 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
         file.write("a picture");
     }
     const QString portrait = pm.addMaterial(
-        picture, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                         QStringLiteral("picture")),
+        picture,
+        ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                      QStringLiteral("picture")),
         "Anna");
     REQUIRE_FALSE(portrait.isEmpty());
     CardData data = pm.findElement(anna)->card;
@@ -594,10 +595,10 @@ TEST_CASE("Cards: the names that a field of a card suggests, and the pictures of
     CHECK(pm.pictureMaterials().isEmpty());
 
     REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
-    const KindRef character = pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                      QStringLiteral("character"));
-    const KindRef location = pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                     QStringLiteral("location"));
+    const KindRef character = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("character"));
+    const KindRef location = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("location"));
     REQUIRE(character);
     REQUIRE(location);
 
@@ -632,8 +633,9 @@ TEST_CASE("Cards: the names that a field of a card suggests, and the pictures of
         file.write("data");
         file.close();
         const QString id = pm.addMaterial(
-            path, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                          MaterialKinds::ofFile(path)),
+            path,
+            ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                          MaterialKinds::ofFile(path)),
             title);
         REQUIRE_FALSE(id.isEmpty());
         return id;

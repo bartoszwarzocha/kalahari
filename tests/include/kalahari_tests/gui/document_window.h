@@ -222,7 +222,8 @@ struct OpenNovel {
 
     explicit OpenNovel(const QString& title) {
         REQUIRE(dir.isValid());
-        pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes(
+            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(pm.createProject(dir.path(), title, QStringLiteral("Author"), QStringLiteral("en"),
                                  false, QStringLiteral("kalahari.novel")));
         chapterId = pm.addElement(pm.chapterKindFor(core::BookPlace::Main),

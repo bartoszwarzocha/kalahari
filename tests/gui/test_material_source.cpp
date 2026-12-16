@@ -123,8 +123,8 @@ QString addMaterial(core::ProjectManager& pm, const core::NewMaterial& material)
     if (kindId.isEmpty()) {
         kindId = QString::fromLatin1(core::MaterialKinds::QUOTE);
     }
-    const QString id = pm.addMaterial(
-        material, pm.bookTypes().findKind(QStringLiteral("kalahari.base"), kindId));
+    const QString id = pm.addMaterial(material, core::ProjectManager::installedBookTypes().findKind(
+                                                    QStringLiteral("kalahari.base"), kindId));
     REQUIRE_FALSE(id.isEmpty());
     return id;
 }

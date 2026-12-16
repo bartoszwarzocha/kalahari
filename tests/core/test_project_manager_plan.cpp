@@ -32,6 +32,14 @@ using core::ProjectElement;
 
 namespace {
 
+/// Kind @p kindId of the base package
+core::KindRef baseKind(const char* kindId) {
+    const core::KindRef found = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
+    REQUIRE(found);
+    return found;
+}
+
 /// A novel open in the ProjectManager of the tests with "The Storm" in its body, closed when
 /// the test ends
 class Novel {
@@ -42,7 +50,8 @@ public:
         REQUIRE(m_pm.createProject(m_dir.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
                                    QStringLiteral("en"), false,
                                    QStringLiteral("kalahari.novel")));
-        m_storm = m_pm.addElement(chapter(), QStringLiteral("The Storm"), BookPlace::Main);
+        m_storm =
+            m_pm.addElement(baseKind("chapter"), QStringLiteral("The Storm"), BookPlace::Main);
         REQUIRE_FALSE(m_storm.isEmpty());
     }
     ~Novel() {
@@ -60,15 +69,6 @@ public:
     Novel& operator=(Novel&&) = delete;
 
     [[nodiscard]] core::ProjectManager& pm() const { return m_pm; }
-
-    /// Kind @p kindId of package @p packageId
-    [[nodiscard]] core::KindRef kind(const char* packageId, const char* kindId) const {
-        const core::KindRef found = m_pm.bookTypes().findKind(QString::fromLatin1(packageId),
-                                                               QString::fromLatin1(kindId));
-        REQUIRE(found);
-        return found;
-    }
-    [[nodiscard]] core::KindRef chapter() const { return kind("kalahari.base", "chapter"); }
 
     /// The path of the folder of the texts of the book
     [[nodiscard]] QString textFolder() const {
@@ -158,7 +158,7 @@ TEST_CASE("Book plan: a text in the plan is added only where a text of the book 
 
     // In the body, without a file and a state, in the .klh file at once
     const QString oasis =
-        pm.addPlannedText(novel.chapter(), QStringLiteral("The Oasis"), BookPlace::Main);
+        pm.addPlannedText(baseKind("chapter"), QStringLiteral("The Oasis"), BookPlace::Main);
     REQUIRE_FALSE(oasis.isEmpty());
     CHECK(pm.isPlannedText(oasis));
     CHECK(pm.findElement(oasis)->file.isEmpty());
@@ -169,10 +169,10 @@ TEST_CASE("Book plan: a text in the plan is added only where a text of the book 
 
     // In a part, at the place asked for
     const QString part =
-        pm.addElement(novel.kind("kalahari.base", "part"), QStringLiteral("Part One"),
+        pm.addElement(baseKind("part"), QStringLiteral("Part One"),
                       BookPlace::Main);
     REQUIRE_FALSE(part.isEmpty());
-    const QString inPart = pm.addPlannedText(novel.chapter(), QStringLiteral("The Well"),
+    const QString inPart = pm.addPlannedText(baseKind("chapter"), QStringLiteral("The Well"),
                                              BookPlace::Main, part, 0);
     REQUIRE_FALSE(inPart.isEmpty());
     CHECK(pm.project()->placeOf(inPart) ==
@@ -182,19 +182,19 @@ TEST_CASE("Book plan: a text in the plan is added only where a text of the book 
     // chapter before the title page
     const qsizetype before = novel.inBody();
     const qsizetype front = pm.project()->elementsIn(BookPlace::Front).size();
-    CHECK(pm.addPlannedText(novel.kind("kalahari.base", "part"), QStringLiteral("Part Two"),
+    CHECK(pm.addPlannedText(baseKind("part"), QStringLiteral("Part Two"),
                             BookPlace::Main)
               .isEmpty());
-    CHECK(pm.addPlannedText(novel.kind("kalahari.base", "work_note"), QStringLiteral("Idea"),
+    CHECK(pm.addPlannedText(baseKind("work_note"), QStringLiteral("Idea"),
                             BookPlace::Workshop)
               .isEmpty());
-    CHECK(pm.addPlannedText(novel.chapter(), QStringLiteral("Far"), BookPlace::Main, QString(),
+    CHECK(pm.addPlannedText(baseKind("chapter"), QStringLiteral("Far"), BookPlace::Main, QString(),
                             before + 1)
               .isEmpty());
-    CHECK(pm.addPlannedText(novel.chapter(), QStringLiteral("Lost"), BookPlace::Main,
+    CHECK(pm.addPlannedText(baseKind("chapter"), QStringLiteral("Lost"), BookPlace::Main,
                             QStringLiteral("no-such-part"))
               .isEmpty());
-    CHECK(pm.addPlannedText(novel.chapter(), QStringLiteral("Early"), BookPlace::Front,
+    CHECK(pm.addPlannedText(baseKind("chapter"), QStringLiteral("Early"), BookPlace::Front,
                             QString(), 0)
               .isEmpty());
     CHECK(novel.inBody() == before);
@@ -207,7 +207,7 @@ TEST_CASE("Book plan: a text in the plan is not added when the .klh file cannot 
     core::ProjectManager& pm = novel.pm();
     const qsizetype body = novel.inBody();
     const InTheWay manifest(pm.getManifestPath());
-    CHECK(pm.addPlannedText(novel.chapter(), QStringLiteral("Unsaved"), BookPlace::Main)
+    CHECK(pm.addPlannedText(baseKind("chapter"), QStringLiteral("Unsaved"), BookPlace::Main)
               .isEmpty());
     CHECK(novel.inBody() == body);
 }
@@ -217,7 +217,7 @@ TEST_CASE("Book plan: a text in the plan gets its file and goes back to the plan
     const Novel novel;
     core::ProjectManager& pm = novel.pm();
     const QString oasis =
-        pm.addPlannedText(novel.chapter(), QStringLiteral("The Oasis"), BookPlace::Main);
+        pm.addPlannedText(baseKind("chapter"), QStringLiteral("The Oasis"), BookPlace::Main);
     REQUIRE_FALSE(oasis.isEmpty());
 
     // Its file, with the text given and the state "draft"
@@ -242,7 +242,7 @@ TEST_CASE("Book plan: a text in the plan gets its file and goes back to the plan
     // A text in the plan already, a note of the Workshop and an element that is not there
     // cannot go back to the plan
     CHECK_FALSE(pm.returnToPlan(oasis));
-    const QString note = pm.addElement(novel.kind("kalahari.base", "work_note"),
+    const QString note = pm.addElement(baseKind("work_note"),
                                        QStringLiteral("Idea"), BookPlace::Workshop);
     REQUIRE_FALSE(note.isEmpty());
     CHECK_FALSE(pm.returnToPlan(note));
@@ -308,7 +308,7 @@ TEST_CASE("Book plan: a text stays as it was when its files cannot be written",
     const Novel novel;
     core::ProjectManager& pm = novel.pm();
     const QString oasis =
-        pm.addPlannedText(novel.chapter(), QStringLiteral("The Oasis"), BookPlace::Main);
+        pm.addPlannedText(baseKind("chapter"), QStringLiteral("The Oasis"), BookPlace::Main);
     REQUIRE_FALSE(oasis.isEmpty());
     const QStringList files = novel.textFiles();
 
@@ -340,11 +340,11 @@ TEST_CASE("ProjectManager puts back an element where it was, with its file",
           "[project_manager][plan]") {
     const Novel novel;
     core::ProjectManager& pm = novel.pm();
-    const QString part = pm.addElement(novel.kind("kalahari.base", "part"),
+    const QString part = pm.addElement(baseKind("part"),
                                        QStringLiteral("Part One"), BookPlace::Main);
     REQUIRE_FALSE(part.isEmpty());
     const QString well =
-        pm.addElement(novel.chapter(), QStringLiteral("The Well"), BookPlace::Main, part);
+        pm.addElement(baseKind("chapter"), QStringLiteral("The Well"), BookPlace::Main, part);
     REQUIRE_FALSE(well.isEmpty());
 
     SECTION("a text of a part, back in its part; not twice") {

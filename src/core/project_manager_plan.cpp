@@ -9,6 +9,7 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
+#include <kalahari/core/detail/project_manager_internal.h>
 #include <kalahari/core/element_tree.h>
 #include <kalahari/core/file_trash.h>
 #include <kalahari/core/logger.h>
@@ -23,6 +24,8 @@
 #include <optional>
 
 namespace kalahari::core {
+
+using projects::startingText;
 
 namespace {
 
@@ -113,7 +116,7 @@ bool ProjectManager::insertElement(const ProjectElement& element, const ElementP
     return false;
 }
 
-bool ProjectManager::isPlannedText(const ProjectElement& element) const {
+bool ProjectManager::isPlannedText(const ProjectElement& element) {
     return element.file.isEmpty() && element.hasKind() && formOf(element) == ElementForm::Text;
 }
 
@@ -136,16 +139,12 @@ QString ProjectManager::addPlannedText(const KindRef& kind, const QString& title
     // The project as it was comes back when the change cannot be saved. It shares its lists
     // with the project until they change, so it is taken before any pointer into them.
     const BookProject previous = *m_project;
-    const ElementPlace at =
-        index < 0 ? newPlaceOf(kind, place, groupId) : ElementPlace{.place=place, .groupId=groupId, .index=index};
+    const ElementPlace at = placeOfNew(kind, place, groupId, index);
     QList<ProjectElement>* list = plannedTextList(kind, place, at);
     if (list == nullptr) {
         return {};
     }
-    ProjectElement element;
-    element.id = m_project->newElementId();
-    element.kind = KindReference{.packageId=kind.package->id, .kindId=kind.kind->id};
-    element.title = title;
+    const ProjectElement element = m_project->newElement(kind, title);
     list->insert(at.index, element);
     if (!saveManifest()) {
         *m_project = previous;
@@ -163,7 +162,7 @@ QList<ProjectElement>* ProjectManager::plannedTextList(const KindRef& kind, Book
         return nullptr;
     }
     if (at.index < 0 || at.index > list->size() ||
-        !BookProject::canBeAt(bookTypes(), *list, kind, at.index)) {
+        !BookProject::canBeAt(installedBookTypes(), *list, kind, at.index)) {
         Logger::getInstance().error(
             "addPlannedText: An element of {} cannot be at place {} of its list",
             kind.reference().toStdString(), at.index);

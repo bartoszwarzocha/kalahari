@@ -67,16 +67,14 @@ FootnotesPanelCoordinator::FootnotesPanelCoordinator(core::ProjectManager& book,
                                                      FootnoteCoordinator& footnotes,
                                                      FootnotesPanel* panel, QDockWidget* dock,
                                                      QTabWidget* centralTabs,
-                                                     ChapterOpener openChapter,
-                                                     NoticeShower showNotice, QObject* parent)
+                                                     BookTexts texts, QObject* parent)
     : QObject(parent)
     , m_book(book)
     , m_footnotes(footnotes)
     , m_panel(panel)
     , m_dock(dock)
     , m_centralTabs(centralTabs)
-    , m_openChapter(std::move(openChapter))
-    , m_showNotice(std::move(showNotice))
+    , m_texts(std::move(texts))
 {
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(REFRESH_DELAY_MS);
@@ -303,10 +301,10 @@ editor::BookEditor* FootnotesPanelCoordinator::editorFor(const FootnoteEntry& en
         DocumentWindows::of(*m_centralTabs).showPage(panel);
         return panel->getBookEditor();
     }
-    if (entry.elementId.isEmpty() || !m_openChapter) {
+    if (entry.elementId.isEmpty() || !m_texts.open) {
         return nullptr;
     }
-    m_openChapter(entry.elementId);
+    m_texts.open(entry.elementId);
     EditorPanel* panel = openPanel(entry.elementId);
     return panel != nullptr ? panel->getBookEditor() : nullptr;
 }
@@ -389,23 +387,23 @@ bool FootnotesPanelCoordinator::deleteNote(const FootnoteEntry& entry)
     }
     refresh();
     m_panel->focusList(next);
-    if (m_showNotice) {
+    if (m_texts.showNotice) {
         const QPointer<editor::BookEditor> text(editor);
         const int steps = editor->textDocument()->availableUndoSteps();
         //: The bar under the text after a note was deleted in the Footnotes panel; %1: "Footnote
         //: 3". In Polish: Usunięto: %1.
-        m_showNotice(openPanel(entry.elementId), tr("Deleted: %1.").arg(title),
-                     //: In Polish: Cofn&ij
-                     tr("&Undo"),
-                     //: In Polish: Przywróć przypis
-                     tr("Bring the note back"), [this, text, steps, key = entry.key()]() {
-                         // Only while its deletion is the last step of the text
-                         if (text && text->textDocument()->availableUndoSteps() == steps) {
-                             text->undo();
-                             refresh();
-                             m_panel->selectEntry(key);
-                         }
-                     });
+        m_texts.showNotice(openPanel(entry.elementId), tr("Deleted: %1.").arg(title),
+                           //: In Polish: Cofn&ij
+                           tr("&Undo"),
+                           //: In Polish: Przywróć przypis
+                           tr("Bring the note back"), [this, text, steps, key = entry.key()]() {
+                               // Only while its deletion is the last step of the text
+                               if (text && text->textDocument()->availableUndoSteps() == steps) {
+                                   text->undo();
+                                   refresh();
+                                   m_panel->selectEntry(key);
+                               }
+                           });
     }
     return true;
 }

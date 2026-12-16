@@ -11,6 +11,7 @@
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
+#include <kalahari/core/element_tree.h>
 
 #include <QDateTime>
 #include <QDir>
@@ -273,17 +274,13 @@ private:
         if (kind.kind->limit <= 0) {
             return false;
         }
-        const KindReference reference{kind.package->id, kind.kind->id};
+        const KindReference reference = kind.kindReference();
+        const auto ofKind = [&reference](const ProjectElement* element) {
+            return element->kind == reference;
+        };
         qsizetype count = 0;
-        const std::function<void(const QList<ProjectElement>&)> countIn =
-            [&reference, &count, &countIn](const QList<ProjectElement>& elements) {
-                for (const ProjectElement& element : elements) {
-                    count += element.kind == reference ? 1 : 0;
-                    countIn(element.elements);
-                }
-            };
         for (const BookPlace place : BOOK_PLACES) {
-            countIn(m_project.elementsIn(place));
+            count += std::ranges::count_if(allElementsIn(m_project.elementsIn(place)), ofKind);
         }
         return count >= kind.kind->limit;
     }
@@ -291,10 +288,8 @@ private:
     /// A kind that the type does not offer in @p place is taken into the project
     void takeKind(const KindRef& kind, BookPlace place) {
         const QList<KindRef> offered = m_registry.kindsIn(m_novel.id, place);
-        const KindReference reference{kind.package->id, kind.kind->id};
-        if (std::none_of(offered.cbegin(), offered.cend(),
-                         [&kind](const KindRef& other) { return other.kind == kind.kind; }) &&
-            !m_project.kinds.contains(reference)) {
+        const KindReference reference = kind.kindReference();
+        if (!offered.contains(kind) && !m_project.kinds.contains(reference)) {
             m_project.kinds.append(reference);
         }
     }
@@ -317,7 +312,7 @@ private:
         const KindRef kind = kindOf(type.isString() ? type.toString() : defaultType);
         const std::optional<BookPlace> place = kind ? placeOf(kind, oldPlace) : std::nullopt;
         if (place && !limitReached(kind)) {
-            element.kind = KindReference{kind.package->id, kind.kind->id};
+            element.kind = kind.kindReference();
             element.status = statusOf(m_projectDir, element.file);
             element.extra = fields;
             takeKind(kind, *place);
@@ -352,7 +347,7 @@ private:
         ProjectElement part;
         part.id = text(fields, "id", field);
         part.title = text(fields, "title", field);
-        part.kind = KindReference{m_partKind.package->id, m_partKind.kind->id};
+        part.kind = m_partKind.kindReference();
 
         const QJsonArray chapters = array(fields, "chapters", field);
         for (qsizetype i = 0; i < chapters.size(); ++i) {
@@ -366,7 +361,7 @@ private:
             chapter.id = text(chapterFields, "id", chapterField);
             chapter.title = text(chapterFields, "title", chapterField);
             chapter.file = file(chapterFields, chapterField);
-            chapter.kind = KindReference{m_chapterKind.package->id, m_chapterKind.kind->id};
+            chapter.kind = m_chapterKind.kindReference();
             chapter.status = statusOf(m_projectDir, chapter.file);
             chapter.extra = chapterFields;
             part.elements.append(chapter);
@@ -379,19 +374,11 @@ private:
 
     /// Ids for the elements without one, which the first format did not need
     void giveIds() {
-        const std::function<void(QList<ProjectElement>&)> give =
-            [this, &give](QList<ProjectElement>& elements) {
-                for (ProjectElement& element : elements) {
-                    if (element.id.isEmpty()) {
-                        element.id = m_project.newElementId();
-                    }
-                    give(element.elements);
-                }
-            };
-        for (const BookPlace place : BOOK_PLACES) {
-            give(m_project.elementsIn(place));
+        for (ProjectElement* element : allElementsOf(book())) {
+            if (element->id.isEmpty()) {
+                element->id = m_project.newElementId();
+            }
         }
-        give(book().files);
     }
 
     const QString& m_projectDir;

@@ -515,17 +515,19 @@ TEST_CASE("Series: Add Element works in the current volume, Move and the drops o
     // On the main section of another volume: where a chapter is added there, after its
     // chapter; above that chapter: first
     const std::optional<core::ElementPlace> onDunes = gui::NavigatorPanel::dropPlaceOf(
-        project, novel.pm.bookTypes(), storm, dunesMain, Spot::On);
+        project, core::ProjectManager::installedBookTypes(), storm, dunesMain, Spot::On);
     REQUIRE(onDunes.has_value());
     CHECK(*onDunes == core::ElementPlace{core::BookPlace::Main, QString(), 1});
     const std::optional<core::ElementPlace> aboveDunes = gui::NavigatorPanel::dropPlaceOf(
-        project, novel.pm.bookTypes(), storm, dunesMain->child(0), Spot::Above);
+        project, core::ProjectManager::installedBookTypes(), storm, dunesMain->child(0),
+        Spot::Above);
     REQUIRE(aboveDunes.has_value());
     CHECK(*aboveDunes == core::ElementPlace{core::BookPlace::Main, QString(), 0});
     // Above the first chapter of its own volume
     REQUIRE(sandTitles.indexOf(QStringLiteral("The Storm")) > 0);
-    const std::optional<core::ElementPlace> first = gui::NavigatorPanel::dropPlaceOf(
-        project, novel.pm.bookTypes(), storm, sandMain->child(0), Spot::Above);
+    const std::optional<core::ElementPlace> first =
+        gui::NavigatorPanel::dropPlaceOf(project, core::ProjectManager::installedBookTypes(), storm,
+                                         sandMain->child(0), Spot::Above);
     REQUIRE(first.has_value());
     CHECK(first->place == core::BookPlace::Main);
     CHECK(first->index == 0);
@@ -540,7 +542,7 @@ TEST_CASE("Series: Move... chooses the volume, with the places of each volume",
     // A book: no list of the volumes
     const MoveElementDialog::Book single = MoveElementDialog::openBook(novel.pm, novel.chapterId);
     CHECK(single.volumes.isEmpty());
-    const MoveElementDialog book(single, novel.pm.bookTypes());
+    const MoveElementDialog book(single, core::ProjectManager::installedBookTypes());
     CHECK(book.volumeBox() == nullptr);
     CHECK(book.volume().isEmpty());
 
@@ -550,7 +552,7 @@ TEST_CASE("Series: Move... chooses the volume, with the places of each volume",
     REQUIRE(series.volumes.size() == 2);
     CHECK(series.volume == 0);
     CHECK(series.volumes.at(1).name == QStringLiteral("Volume 2: Dunes"));
-    MoveElementDialog dialog(series, novel.pm.bookTypes());
+    MoveElementDialog dialog(series, core::ProjectManager::installedBookTypes());
     REQUIRE(dialog.volumeBox() != nullptr);
     CHECK(dialog.volumeBox()->count() == 2);
     CHECK(dialog.volumeBox()->currentIndex() == 0);
@@ -594,7 +596,7 @@ TEST_CASE("Series: the window Move with the volumes fits a small screen, in Engl
     const auto check = [&novel](const char* language) {
         INFO("In " << language);
         MoveElementDialog dialog(MoveElementDialog::openBook(novel.pm, novel.chapterId),
-                                 novel.pm.bookTypes());
+                                 core::ProjectManager::installedBookTypes());
         REQUIRE(dialog.volumeBox() != nullptr);
         test::layOut(dialog);
         test::checkSmallScreen(dialog);

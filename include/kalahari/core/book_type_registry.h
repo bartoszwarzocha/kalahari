@@ -28,9 +28,16 @@ struct KindRef {
 
     explicit operator bool() const { return kind != nullptr; }
 
+    /// @brief Whether it is the kind of @p other; the kind decides the package
+    bool operator==(const KindRef& other) const { return kind == other.kind; }
+
     /// @brief "kalahari.base:chapter": the kind with the package that defines it; empty when
     /// there is no kind
     [[nodiscard]] QString reference() const;
+
+    /// @brief The kind as an element names it: the ids of the package and of the kind; empty
+    /// when there is no kind
+    [[nodiscard]] KindReference kindReference() const;
 
     /// @brief Whether a new element of the kind is offered in @p place: one of its places that
     /// the package defining it lists it in, or any of its places when the package lists it

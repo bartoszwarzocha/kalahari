@@ -151,8 +151,9 @@ void MainWindow::createNotes() {
                                   m_dockCoordinator->footnotesPanel(),
                                   m_dockCoordinator->footnotesDock(),
                                   m_dockCoordinator->centralTabs(),
-                                  std::bind_front(&MainWindow::openElement, this),
-                                  std::bind_front(&MainWindow::showNotice, this), this);
+                                  {.open = std::bind_front(&MainWindow::openElement, this),
+                                   .showNotice = std::bind_front(&MainWindow::showNotice, this)},
+                                  this);
     // The panel Images and Tables: the images and tables of the text in front or of the book
     // with their captions, numbered as in the book; a figure of a closed text opens it, as
     // from the Navigator (the window owns the object)

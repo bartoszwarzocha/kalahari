@@ -93,14 +93,14 @@ const ProjectElement& elementIn(const BookProject& project, const char* id) {
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }
 
 /// A description of the cover for the back cover, in the current volume
 QString addBlurb(ProjectManager& pm, const char* title) {
-    const KindRef cover =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("cover"));
+    const KindRef cover = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("cover"));
     REQUIRE(cover);
     NewMaterial blurb;
     blurb.title = QString::fromUtf8(title);
@@ -273,8 +273,8 @@ TEST_CASE("ProjectManager: the cover and the texts for publishers of each volume
     const QString first = pm.book()->id;
     const QString blurb1 = addBlurb(pm, "Trzy dni drogi.");
     const QString pitch1 = addPitch(pm, "Gdy studnia wysycha.");
-    const KindRef quoteKind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("quote"));
+    const KindRef quoteKind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("quote"));
     const QString quote = pm.addMaterial(QString(), quoteKind, QStringLiteral("Cytat"));
     REQUIRE_FALSE(quote.isEmpty());
     // A book that is no series: no volume

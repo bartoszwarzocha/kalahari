@@ -57,8 +57,8 @@ QString text(const char* utf8) {
 /// in the forms of Polish
 QString addCard(const char* kindId, const char* title) {
     auto& pm = test::book();
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, text(title), core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());

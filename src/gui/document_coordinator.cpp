@@ -217,7 +217,7 @@ void DocumentCoordinator::onNewDocument() {
     // the writer chooses in the New File window, or an empty text file, with the book or
     // outside it. A book open read-only takes none: the file is outside it, as without a book
     const auto& projects = m_book;
-    if (projects.isProjectOpen() && !projects.isReadOnly()) {
+    if (projects.canChange()) {
         if (m_navigatorCoordinator) {
             using Made = NavigatorCoordinator::NewFile::Made;
             const NavigatorCoordinator::NewFile file =
@@ -342,9 +342,8 @@ void DocumentCoordinator::onNewProject() {
             break;
         }
         if (!kindsDialog) {
-            kindsDialog =
-                std::make_unique<dialogs::UserProjectDialog>(pm.installedBookTypes(),
-                                                             m_mainWindow);
+            kindsDialog = std::make_unique<dialogs::UserProjectDialog>(
+                core::ProjectManager::installedBookTypes(), m_mainWindow);
             kindsDialog->setOpeningQuestion(question);
         }
         kindsDialog->setBook(result.title, result.language, result.sections);
@@ -361,9 +360,10 @@ void DocumentCoordinator::onNewProject() {
 
     // Why the book cannot be created: a type that is not installed is named, the rest is in
     // the details
-    const auto showFailure = [this, &pm, &result, &request](const QStringList& problems) {
+    const auto showFailure = [this, &result, &request](const QStringList& problems) {
         QString text = tr("Could not create the book '%1'.").arg(result.title);
-        if (!request.typeId.isEmpty() && !pm.installedBookTypes().package(request.typeId)) {
+        if (!request.typeId.isEmpty() &&
+            !core::ProjectManager::installedBookTypes().package(request.typeId)) {
             //: %1: the title of the new book; %2: its type, e.g. Novel. In Polish: Nie można
             //: utworzyć książki „%1”: typ książki „%2” nie jest zainstalowany.
             text = tr("The book \"%1\" cannot be created: the book type \"%2\" is not "
@@ -378,7 +378,8 @@ void DocumentCoordinator::onNewProject() {
     QStringList problems;
     if (!open) {
         // The open book stays open; the new one is on the Dashboard and in Recent Books
-        const QString manifest = pm.createProjectWithoutOpening(request, &problems);
+        const QString manifest = core::ProjectManager::createProjectWithoutOpening(request,
+                                                                                   &problems);
         if (manifest.isEmpty()) {
             logger.error("Failed to create project: {}", result.title.toStdString());
             showFailure(problems);
@@ -737,8 +738,7 @@ void DocumentCoordinator::offerConversion(const QString& path) {
     QString copyPath;
     QStringList otherFiles;
     QStringList problems;
-    if (!m_book.convertOlderBook(path, &copyPath, &otherFiles,
-                                                              &problems)) {
+    if (!core::ProjectManager::convertOlderBook(path, &copyPath, &otherFiles, &problems)) {
         dialogs::MessageDialog::error(
             //: In Polish: Nie przeniesiono książki
             m_mainWindow, tr("Book Not Converted"),
@@ -791,10 +791,10 @@ void DocumentCoordinator::openFirstText() {
 
     // The first text of the body, also inside a part
     const std::function<const core::ProjectElement*(const QList<core::ProjectElement>&)>
-        firstText = [&pm, &firstText](const QList<core::ProjectElement>& elements)
+        firstText = [&firstText](const QList<core::ProjectElement>& elements)
         -> const core::ProjectElement* {
         for (const core::ProjectElement& element : elements) {
-            if (pm.formOf(element) == core::ElementForm::Text) {
+            if (core::ProjectManager::formOf(element) == core::ElementForm::Text) {
                 return &element;
             }
             if (const core::ProjectElement* inner = firstText(element.elements)) {
@@ -1274,7 +1274,8 @@ void DocumentCoordinator::openStandaloneFile(const QString& path) {
     // The file of an element of the open book opens as that element, in its tab
     auto& pm = m_book;
     if (const core::ProjectElement* element = pm.elementWithFile(path);
-        element && m_navigatorCoordinator && pm.formOf(*element) == core::ElementForm::Text) {
+        element != nullptr && m_navigatorCoordinator != nullptr &&
+        core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
         const QString elementId = element->id;
         const QString title = element->title;
         const QHash<QString, core::KindWords> nouns{
@@ -1851,7 +1852,8 @@ void DocumentCoordinator::addToProject(const QString& filePath) {
                                         tr("No element of this book can have a text."));
         return;
     }
-    dialogs::AddToBookDialog dialog(file, book, pm.bookTypes(), m_mainWindow);
+    dialogs::AddToBookDialog dialog(file, book, core::ProjectManager::installedBookTypes(),
+                                    m_mainWindow);
     if (dialog.exec() != QDialog::Accepted) {
         logger.info("Add to Book: User cancelled");
         return;
@@ -1952,7 +1954,7 @@ void DocumentCoordinator::onImportArchive() {
     bool openInNewWindow = false;
     QString imported;
     dialogs::ImportArchiveDialog dialog(
-        pm.installedBookTypes(),
+        core::ProjectManager::installedBookTypes(),
         ProgramFolders::startFolder(ProgramFolders::Operation::ImportDestination),
         [&pm, &logger, &imported](const QString& archive, const QString& folder, bool open,
                        const dialogs::ArchiveDialog::Progress& progress,
@@ -2091,7 +2093,7 @@ void DocumentCoordinator::onProjectOpened(const QString& projectPath) {
     // A book open read-only is grey and takes no changes there
     m_readOnlyBarDismissed = false;
     m_navigatorPanel->setReadOnly(pm.isReadOnly());
-    m_navigatorPanel->loadProject(*project, pm.bookTypes());
+    m_navigatorPanel->loadProject(*project, core::ProjectManager::installedBookTypes());
     m_navigatorPanel->setUnassignedFiles(pm.unassignedFiles(), pm.getProjectPath());
 
     // The items expanded when the book was closed last
@@ -2130,7 +2132,8 @@ void DocumentCoordinator::adoptBookFiles() {
     for (EditorPanel* file : files) {
         const QString path = standaloneFileOf(file).path();
         const core::ProjectElement* element = pm.elementWithFile(path);
-        if (!element || pm.formOf(*element) != core::ElementForm::Text) {
+        if (element == nullptr ||
+            core::ProjectManager::formOf(*element) != core::ElementForm::Text) {
             continue;
         }
         // A chapter of a book open read-only would not take the changes: the file keeps them

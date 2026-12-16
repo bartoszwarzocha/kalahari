@@ -72,13 +72,14 @@ namespace {
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }
 
 /// Kind @p kindId of the base package
-KindRef base(const ProjectManager& pm, const char* kindId) {
-    return pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
+KindRef base(const char* kindId) {
+    return ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                         QString::fromLatin1(kindId));
 }
 
 /// A description of the back cover, in the current volume, chosen
@@ -88,7 +89,7 @@ QString addBlurb(ProjectManager& pm, const char* title) {
     blurb.description = QString::fromUtf8(title);
     blurb.cover.part = QString::fromLatin1(CoverMaterial::BLURB);
     blurb.cover.place = QString::fromLatin1(CoverMaterial::BACK);
-    const QString id = pm.addMaterial(blurb, base(pm, "cover"));
+    const QString id = pm.addMaterial(blurb, base("cover"));
     REQUIRE_FALSE(id.isEmpty());
     REQUIRE(pm.setCoverState(id, QString::fromLatin1(CoverMaterial::CHOSEN)));
     return id;
@@ -185,7 +186,7 @@ TEST_CASE("Series: a volume taken out is a book of its own, with what it has of 
     const QString sandChapter = pm.book()->mainElements.first().id;
     const QString sandBlurb = addBlurb(pm, "Opis tomu 1");
     const QString anna =
-        pm.addElement(base(pm, "character"), QStringLiteral("Anna"), BookPlace::Workshop);
+        pm.addElement(base("character"), QStringLiteral("Anna"), BookPlace::Workshop);
     REQUIRE_FALSE(anna.isEmpty());
 
     // The second volume, current, with its chapter, a description, a version and its goals
@@ -307,11 +308,11 @@ TEST_CASE("Series: a book joined as a volume brings its texts, files and goals, 
                            {.origin = VersionOrigin::Manual}) ==
             ProjectManager::VersionKept::Added);
     const QString bookAnna =
-        pm.addElement(base(pm, "character"), QStringLiteral("anna"), BookPlace::Workshop);
+        pm.addElement(base("character"), QStringLiteral("anna"), BookPlace::Workshop);
     const QString ola =
-        pm.addElement(base(pm, "character"), QStringLiteral("Ola"), BookPlace::Workshop);
+        pm.addElement(base("character"), QStringLiteral("Ola"), BookPlace::Workshop);
     const QString note =
-        pm.addElement(base(pm, "work_note"), QStringLiteral("Pomysły"), BookPlace::Workshop);
+        pm.addElement(base("work_note"), QStringLiteral("Pomysły"), BookPlace::Workshop);
     REQUIRE_FALSE(bookAnna.isEmpty());
     REQUIRE_FALSE(ola.isEmpty());
     REQUIRE_FALSE(note.isEmpty());
@@ -335,9 +336,9 @@ TEST_CASE("Series: a book joined as a volume brings its texts, files and goals, 
                              "kalahari.novel"));
     const QString first = pm.book()->id;
     const QString anna =
-        pm.addElement(base(pm, "character"), QStringLiteral("Anna"), BookPlace::Workshop);
+        pm.addElement(base("character"), QStringLiteral("Anna"), BookPlace::Workshop);
     const QString ownNote =
-        pm.addElement(base(pm, "work_note"), QStringLiteral("Pomysły"), BookPlace::Workshop);
+        pm.addElement(base("work_note"), QStringLiteral("Pomysły"), BookPlace::Workshop);
     REQUIRE(pm.findElement(ownNote)->file == noteFile);
     const QString ownBlurb = addBlurb(pm, "Opis Piasku");
     REQUIRE(pm.changeBookDictionary([&anna](BookDictionary& dictionary) {
@@ -427,7 +428,7 @@ TEST_CASE("Series: a volume taken out and deleted joins back with the same Works
     auto& pm = projects();
     REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
     const QString anna =
-        pm.addElement(base(pm, "character"), QStringLiteral("Anna"), BookPlace::Workshop);
+        pm.addElement(base("character"), QStringLiteral("Anna"), BookPlace::Workshop);
     const QString second =
         pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
     REQUIRE(pm.setCurrentBook(second));

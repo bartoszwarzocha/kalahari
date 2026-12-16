@@ -505,7 +505,7 @@ TEST_CASE("Cut to Clippings: the selection goes to a new clipping of the Worksho
     CHECK(clipping->title == QStringLiteral("rained"));
     const std::optional<core::ElementPlace> place = book.pm.project()->placeOf(clippingId);
     CHECK(isInWorkshop(place));
-    const core::KindRef kind = book.pm.kindOf(*clipping);
+    const core::KindRef kind = core::ProjectManager::kindOf(*clipping);
     REQUIRE(kind);
     CHECK(kind.kind->workshopGroup == core::WorkshopGroup::Resources);
     CHECK(fileOf(book, clippingId) == asWritten(QStringLiteral("<kml><p>rained </p></kml>")));
@@ -1196,8 +1196,8 @@ TEST_CASE("Clippings: a working note of the Workshop can be cut from", "[gui][cl
     Window window;
     Clips clips(window);
 
-    const core::KindRef note = book.pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                            QStringLiteral("work_note"));
+    const core::KindRef note = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("work_note"));
     REQUIRE(note);
     const QString ideas =
         book.pm.addElement(note, QStringLiteral("Ideas"), core::BookPlace::Workshop);

@@ -146,7 +146,7 @@ int ImageFilterCoordinator::applyToBook(editor::BookEditor& text, int position)
             textId = elementId;
         }
     }
-    const bool inBook = projects.isProjectOpen() && !textId.isEmpty() && !projects.isReadOnly();
+    const bool inBook = projects.canChange() && !textId.isEmpty();
     // A text not open that changes: its text before and after
     struct Closed {
         QString id;

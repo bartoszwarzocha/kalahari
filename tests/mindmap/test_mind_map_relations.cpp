@@ -65,8 +65,8 @@ constexpr QLatin1String ITEM("kalahari.base:item");
 /// A card of kind @p kindId titled @p title in the Workshop of @p book
 QString addCard(ProjectManager& book, const char* kindId, const QString& title,
                 const QString& gender = QString()) {
-    const KindRef kind = book.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                   QString::fromLatin1(kindId));
+    const KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
     REQUIRE(kind);
     const QString id = book.addElement(kind, title, BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());

@@ -403,8 +403,8 @@ TEST_CASE("Book plan: the times of the timelines of the Workshop offered to the 
     core::ElementPlot plot;
     plot.time = QStringLiteral("Day 9");
     REQUIRE(book.pm.setPlot(book.first, QString(), plot));
-    const core::KindRef kind = book.pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                            QStringLiteral("timeline"));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("timeline"));
     REQUIRE(kind);
     const QString id =
         book.pm.addElement(kind, QStringLiteral("Expedition"), core::BookPlace::Workshop);

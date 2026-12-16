@@ -133,7 +133,7 @@ void PlotFieldsBox::showElement(const QString& elementId) {
     const std::optional<core::ElementPlace> place =
         project != nullptr ? project->placeOf(elementId) : std::nullopt;
     const bool card = element != nullptr && element->hasKind() &&
-                      m_book.formOf(*element) == core::ElementForm::Text && place &&
+                      core::ProjectManager::formOf(*element) == core::ElementForm::Text && place &&
                       place->place == core::BookPlace::Main;
     m_elementId = card ? elementId : QString();
     setVisible(card);

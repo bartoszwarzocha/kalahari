@@ -464,8 +464,8 @@ TEST_CASE("Find in Book of a card: its name in all its forms and by its other na
     Window window;
     Search search(window);
     auto& pm = test::book();
-    const core::KindRef item =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("item"));
+    const core::KindRef item = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("item"));
     REQUIRE(item);
     const QString card = pm.addElement(item, QStringLiteral("Storm"), core::BookPlace::Workshop);
     REQUIRE_FALSE(card.isEmpty());

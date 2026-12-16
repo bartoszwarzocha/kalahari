@@ -2457,13 +2457,13 @@ void MaterialListPanel::updateCommands() {
     const auto& pm = m_book;
     const MaterialRow* row =
         m_model->materialAt(m_filter->mapToSource(view()->currentIndex()).row());
-    const bool changing = pm.isProjectOpen() && !pm.isReadOnly();
+    const bool changing = pm.canChange();
     bool canAdd = false;
     for (const QString& kind : MaterialList::addKindsOf(m_book, m_list)) {
         const std::optional<core::KindReference> reference = core::KindReference::parse(kind);
-        canAdd = canAdd ||
-                 (reference && core::ProjectManager::canAdd(pm.bookTypes().findKind(
-                                   reference->packageId, reference->kindId)));
+        canAdd = canAdd || (reference && core::ProjectManager::canAdd(
+                                             core::ProjectManager::installedBookTypes().findKind(
+                                                 reference->packageId, reference->kindId)));
     }
     m_addButton->setEnabled(changing && canAdd);
     const QKeyCombination insert(Qt::NoModifier, Qt::Key_Insert);
@@ -2472,9 +2472,9 @@ void MaterialListPanel::updateCommands() {
         m_addButton->setText(MaterialList::tr("Add..."));
     } else {
         const std::optional<core::KindReference> reference = core::KindReference::parse(m_list);
-        const core::KindRef kind =
-            reference ? pm.bookTypes().findKind(reference->packageId, reference->kindId)
-                      : core::KindRef{};
+        const core::KindRef kind = reference ? core::ProjectManager::installedBookTypes().findKind(
+                                                   reference->packageId, reference->kindId)
+                                             : core::KindRef{};
         //: Adds a material of the kind of the list: "Add Quote...". In Polish: Dodaj
         //: {kind:accusative}...
         m_addButton->setText(kind ? core::fillWords(MaterialList::tr("Add {Kind}..."),
@@ -2698,8 +2698,8 @@ void MaterialListPanel::updatePlan() {
         if (element == nullptr || row.picture.isEmpty()) {
             continue;
         }
-        const bool cover = CoverNames::isCoverMaterial(m_book, *element);
-        if (!cover && SourceNames::baseKindOf(m_book, *element) !=
+        const bool cover = CoverNames::isCoverMaterial(*element);
+        if (!cover && SourceNames::baseKindOf(*element) !=
                           QLatin1String(core::MaterialKinds::PICTURE)) {
             continue;
         }

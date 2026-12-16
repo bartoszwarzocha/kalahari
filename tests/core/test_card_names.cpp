@@ -42,7 +42,7 @@ QString text(const char* utf8) {
 /// A new book in @p dir open in @p pm, with the built-in book types
 void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     REQUIRE(pm.createProject(dir.path(), "Names", "Anna", "pl", true, "kalahari.novel"));
 }
 
@@ -58,9 +58,9 @@ struct ClosedAtEnd {
 };
 
 /// The kind @p kindId of the Base
-KindRef baseKind(const ProjectManager& pm, const char* kindId) {
-    const KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
+KindRef baseKind(const char* kindId) {
+    const KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
     REQUIRE(kind);
     return kind;
 }
@@ -81,10 +81,10 @@ TEST_CASE("Card names: what a name of a card is", "[core][cards][dictionary]") {
     auto& pm = kalahari::test::book();
     const ClosedAtEnd closed;
     openBook(pm, dir);
-    CHECK(kalahari::core::nameKindOf(*baseKind(pm, "character").kind) == NameKind::Character);
-    CHECK(kalahari::core::nameKindOf(*baseKind(pm, "location").kind) == NameKind::Place);
-    CHECK(kalahari::core::nameKindOf(*baseKind(pm, "item").kind) == NameKind::Item);
-    CHECK(kalahari::core::nameKindOf(*baseKind(pm, "work_note").kind) == NameKind::Other);
+    CHECK(kalahari::core::nameKindOf(*baseKind("character").kind) == NameKind::Character);
+    CHECK(kalahari::core::nameKindOf(*baseKind("location").kind) == NameKind::Place);
+    CHECK(kalahari::core::nameKindOf(*baseKind("item").kind) == NameKind::Item);
+    CHECK(kalahari::core::nameKindOf(*baseKind("work_note").kind) == NameKind::Other);
 }
 
 TEST_CASE("Card names: the name a card takes over or gets", "[core][cards][dictionary]") {
@@ -202,10 +202,10 @@ TEST_CASE("Card names: a new card is said, a removed one leaves its name without
     QObject::connect(&pm, &ProjectManager::cardAdded, &listener,
                      [&added](const QString& elementId) { added << elementId; });
 
-    const QString anna = pm.addElement(baseKind(pm, "character"), QStringLiteral("Anna Wolska"),
+    const QString anna = pm.addElement(baseKind("character"), QStringLiteral("Anna Wolska"),
                                        BookPlace::Workshop);
     const QString note =
-        pm.addElement(baseKind(pm, "work_note"), QStringLiteral("Anna"), BookPlace::Workshop);
+        pm.addElement(baseKind("work_note"), QStringLiteral("Anna"), BookPlace::Workshop);
     REQUIRE_FALSE(anna.isEmpty());
     REQUIRE_FALSE(note.isEmpty());
     CHECK(added == QStringList{anna});

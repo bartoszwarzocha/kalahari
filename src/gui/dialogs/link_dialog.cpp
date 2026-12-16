@@ -68,11 +68,11 @@ constexpr int PARAGRAPH_TOOLTIP_CHARACTERS = 300;
 /// Characters of a quote it finds in a text at least: fewer are in nearly every text
 constexpr int MINIMUM_QUOTE = 8;
 
-/// The words of quote @p material of @p book as a text has them: its description without the
-/// quotation marks around it and with single spaces; empty for another material or a short quote
-QString quoteWords(const core::ProjectManager& book, const core::ProjectElement* material) {
-    const auto& pm = book;
-    const core::KindRef kind = material != nullptr ? pm.kindOf(*material) : core::KindRef();
+/// The words of quote @p material as a text has them: its description without the quotation
+/// marks around it and with single spaces; empty for another material or a short quote
+QString quoteWords(const core::ProjectElement* material) {
+    const core::KindRef kind = material != nullptr ? core::ProjectManager::kindOf(*material)
+                                                   : core::KindRef();
     if (!kind || kind.kind->id != QLatin1String(core::MaterialKinds::QUOTE)) {
         return {};
     }
@@ -160,10 +160,10 @@ QList<KindGroup> workshopGroups(const core::ProjectManager& pm,
     QList<KindGroup> groups;
     QList<QString> keys;
     for (const core::ProjectElement& element : project.workshop.elements) {
-        if (element.id == without || (materials && !pm.isMaterial(element))) {
+        if (element.id == without || (materials && !core::ProjectManager::isMaterial(element))) {
             continue;
         }
-        const core::KindRef kind = pm.kindOf(element);
+        const core::KindRef kind = core::ProjectManager::kindOf(element);
         const QString key = kind ? kind.reference() : element.kind.toString();
         qsizetype index = keys.indexOf(key);
         if (index < 0) {
@@ -178,7 +178,8 @@ QList<KindGroup> workshopGroups(const core::ProjectManager& pm,
         groups[index].elements << &element;
     }
     // The groups in the order of the kinds of the type, as the Navigator has them
-    const QList<core::KindRef> order = project.kindsIn(pm.bookTypes(), core::BookPlace::Workshop);
+    const QList<core::KindRef> order = project.kindsIn(core::ProjectManager::installedBookTypes(),
+                                                       core::BookPlace::Workshop);
     const auto rank = [&order](const QString& key) {
         const auto found =
             std::find_if(order.cbegin(), order.cend(),
@@ -356,7 +357,8 @@ void LinkDialog::fillRoles() {
     QStringList roles = core::LinkRoles::all();
     if (m_mode == Mode::Chapters) {
         const core::ProjectElement* card = m_book.findElement(m_link);
-        const core::KindRef kind = card != nullptr ? m_book.kindOf(*card) : core::KindRef();
+        const core::KindRef kind = card != nullptr ? core::ProjectManager::kindOf(*card)
+                                                   : core::KindRef();
         roles = kind ? core::LinkRoles::ofCard(*kind.kind) : core::LinkRoles::ofCards();
     }
     for (const QString& role : roles) {
@@ -494,7 +496,7 @@ QString LinkDialog::textOf(const QString& id) const {
 }
 
 int LinkDialog::paragraphOfQuote(const QString& material, const QStringList& paragraphs) const {
-    const QString words = quoteWords(m_book, m_book.findElement(material));
+    const QString words = quoteWords(m_book.findElement(material));
     for (qsizetype i = 0; i < paragraphs.size(); ++i) {
         if (hasQuote(paragraphs.at(i), words)) {
             return static_cast<int>(i) + 1;
@@ -590,7 +592,7 @@ void LinkDialog::fillParagraphs(const QString& id, const core::ElementLink& link
     }
     const auto& pm = m_book;
     m_paragraphs = pm.paragraphsOf(textOf(id));
-    const QString words = quoteWords(pm, pm.findElement(materialOf(id)));
+    const QString words = quoteWords(pm.findElement(materialOf(id)));
     for (qsizetype i = 0; i < m_paragraphs.size(); ++i) {
         const QString text = m_paragraphs.at(i).simplified();
         if (text.isEmpty()) {

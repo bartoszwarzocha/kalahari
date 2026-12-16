@@ -10,6 +10,7 @@
 #include <kalahari/core/logger.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/unicode_paths.h>
+#include <kalahari/core/zip_handles.h>
 
 #include <zip.h>
 
@@ -24,7 +25,6 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
-#include <memory>
 #include <random>
 #include <sstream>
 #include <string>
@@ -90,12 +90,6 @@ bool staysInFolder(std::string_view name) {
         start = end + 1;
     }
 }
-
-/// @brief Closes an archive of libzip, or a file of it
-struct ZipCloser {
-    void operator()(zip_t* archive) const { zip_discard(archive); }
-    void operator()(zip_file_t* file) const { zip_fclose(file); }
-};
 
 }  // namespace
 
@@ -267,8 +261,7 @@ bool PluginArchive::extractArchive(const std::filesystem::path& archive_path,
 
     // Open ZIP archive
     int zip_error = 0;
-    const std::unique_ptr<zip_t, ZipCloser> archive(
-        openZipFile(archive_path, ZIP_RDONLY, &zip_error));
+    const ZipArchive archive(openZipFile(archive_path, ZIP_RDONLY, &zip_error));
 
     if (!archive) {
         zip_error_t error;
@@ -352,8 +345,7 @@ bool PluginArchive::extractArchive(const std::filesystem::path& archive_path,
         }
 
         // Open file in archive
-        const std::unique_ptr<zip_file_t, ZipCloser> zip_file(
-            zip_fopen_index(archive.get(), static_cast<zip_uint64_t>(i), 0));
+        const ZipFile zip_file(zip_fopen_index(archive.get(), static_cast<zip_uint64_t>(i), 0));
 
         if (!zip_file) {
             return cannotRead(name);

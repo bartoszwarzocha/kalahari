@@ -27,17 +27,14 @@ class SourceNames {
 public:
     /// @brief The id of the kind of @p element of the base package (core::MaterialKinds::QUOTE...),
     /// else empty
-    [[nodiscard]] static QString baseKindOf(const core::ProjectManager& book,
-                                            const core::ProjectElement& element);
+    [[nodiscard]] static QString baseKindOf(const core::ProjectElement& element);
 
     /// @brief Whether @p element can be a source: a publication, a document, a web page or a
     /// recording (core::SourceDescription::canDescribe())
-    [[nodiscard]] static bool canDescribe(const core::ProjectManager& book,
-                                          const core::ProjectElement& element);
+    [[nodiscard]] static bool canDescribe(const core::ProjectElement& element);
 
     /// @brief Whether @p element is a quote
-    [[nodiscard]] static bool isQuote(const core::ProjectManager& book,
-                                      const core::ProjectElement& element);
+    [[nodiscard]] static bool isQuote(const core::ProjectElement& element);
 
     /// @brief Name of kind @p kind: "Book", "Chapter in a book"...; a kind this version does
     /// not know as it is written

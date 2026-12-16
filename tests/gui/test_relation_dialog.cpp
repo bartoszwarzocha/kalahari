@@ -54,8 +54,8 @@ using gui::dialogs::RelationDialog;
 /// (empty: not said)
 QString addCard(core::ProjectManager& pm, const char* kindId, const QString& title,
                 const QString& gender = QString()) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -182,8 +182,8 @@ QStringList shownOf(const core::ProjectManager& pm, const QString& cardId) {
     for (const core::ShownRelation& relation : relations.of(cardId)) {
         const core::ProjectElement* other = pm.findElement(relation.otherId);
         REQUIRE(other != nullptr);
-        QString text = relations.labelOf(relation.relation, relations.kindOf(*card), *other,
-                                         QStringLiteral("en")) +
+        QString text = relations.labelOf(relation.relation, core::CardRelations::kindOf(*card),
+                                         *other, QStringLiteral("en")) +
                        QStringLiteral(": ") + other->title;
         if (!relation.note.isEmpty()) {
             text += QStringLiteral(" (") + relation.note + QLatin1Char(')');
@@ -427,7 +427,7 @@ TEST_CASE("Relation: saved with the card it makes, with the relation the writer 
     const core::ProjectElement* made = pm.findElement(zofia);
     REQUIRE(made != nullptr);
     CHECK(made->title == QStringLiteral("Zofia"));
-    CHECK(pm.cardRelations().kindOf(*made) == QStringLiteral("kalahari.base:character"));
+    CHECK(core::CardRelations::kindOf(*made) == QStringLiteral("kalahari.base:character"));
     CHECK(shownOf(pm, zofia) == QStringList{QStringLiteral("daughter: Anna")});
 
     // The writer's relation is kept in the book, then the relation is saved with it

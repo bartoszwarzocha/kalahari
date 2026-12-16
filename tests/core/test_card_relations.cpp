@@ -40,7 +40,7 @@ namespace {
 /// A new book in @p dir open in @p pm, with the built-in book types
 void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
 }
 
@@ -48,8 +48,8 @@ void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
 /// said)
 QString addCard(ProjectManager& pm, const char* kindId, const QString& title,
                 const QString& gender = QString()) {
-    const KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
+    const KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, title, BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -69,7 +69,7 @@ QStringList shownOf(const ProjectManager& pm, const QString& cardId) {
     for (const ShownRelation& relation : relations.of(cardId)) {
         const ProjectElement* other = pm.findElement(relation.otherId);
         REQUIRE(other != nullptr);
-        QString text = relations.labelOf(relation.relation, relations.kindOf(*card), *other,
+        QString text = relations.labelOf(relation.relation, CardRelations::kindOf(*card), *other,
                                          QStringLiteral("pl")) +
                        QStringLiteral(": ") + other->title;
         if (!relation.note.isEmpty()) {
@@ -500,9 +500,9 @@ TEST_CASE("Card relations: the locations in a tree, each under the one it is par
     const QString parent = QStringLiteral("parent");
 
     // The field of the locations that names a location; the characters and the items have none
-    const auto kindOf = [&pm](const char* kindId) {
-        return pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                       QString::fromLatin1(kindId));
+    const auto kindOf = [](const char* kindId) {
+        return ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                             QString::fromLatin1(kindId));
     };
     const kalahari::core::CardField* field = CardRelations::treeField(*kindOf("location").kind);
     REQUIRE(field != nullptr);

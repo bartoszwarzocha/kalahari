@@ -13,13 +13,14 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/chapter_document.h"
+#include "kalahari/core/detail/project_manager_internal.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_database.h"
 #include "kalahari/core/volume_copies.h"
 #include "kalahari/core/volume_materials.h"
 #include "kalahari/core/writing_goals.h"
 
-#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -30,7 +31,6 @@
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
-#include <QTimeZone>
 #include <QUuid>
 
 #include <algorithm>
@@ -39,6 +39,9 @@
 #include <ranges>
 
 namespace kalahari::core {
+
+using projects::now;
+using projects::startingText;
 
 namespace {
 
@@ -86,64 +89,23 @@ bool templateNamesBook(const KindRef& kind) {
                        chapter->kml().contains(QLatin1String("{author}")));
 }
 
-/// Call @p visit for each element of @p elements and for the elements inside them, in reading
-/// order (each group before the elements inside it)
-void forEachIn(QList<ProjectElement>& elements,
-               const std::function<void(ProjectElement&)>& visit) {
-    // The elements still to visit, the next one last
-    QList<ProjectElement*> waiting;
-    for (ProjectElement& element : std::views::reverse(elements)) {
-        waiting.append(&element);
-    }
-    while (!waiting.isEmpty()) {
-        ProjectElement* element = waiting.takeLast();
-        visit(*element);
-        for (ProjectElement& inside : std::views::reverse(element->elements)) {
-            waiting.append(&inside);
-        }
-    }
-}
-
 /// The kind of the first text element of @p elements in reading order, also inside their
 /// groups; none when they have no text element
 KindRef firstTextKind(const BookTypeRegistry& registry, const QList<ProjectElement>& elements) {
-    QList<const ProjectElement*> waiting;
-    for (const ProjectElement& element : std::views::reverse(elements)) {
-        waiting.append(&element);
-    }
-    while (!waiting.isEmpty()) {
-        const ProjectElement* element = waiting.takeLast();
-        if (BookProject::formOf(registry, *element) == ElementForm::Text) {
-            return BookProject::kindOf(registry, *element);
-        }
-        for (const ProjectElement& inside : std::views::reverse(element->elements)) {
-            waiting.append(&inside);
-        }
-    }
-    return {};
-}
-
-/// Call @p visit for each element of @p project: of its books and of its Workshop
-void forEachOf(BookProject& project, const std::function<void(ProjectElement&)>& visit) {
-    for (ProjectBook& book : project.books) {
-        forEachIn(book.frontElements, visit);
-        forEachIn(book.mainElements, visit);
-        forEachIn(book.backElements, visit);
-        forEachIn(book.files, visit);
-    }
-    forEachIn(project.workshop.elements, visit);
+    const QList<const ProjectElement*> all = allElementsIn(elements);
+    const auto text = std::ranges::find_if(all, [&registry](const ProjectElement* element) {
+        return BookProject::formOf(registry, *element) == ElementForm::Text;
+    });
+    return text == all.cend() ? KindRef() : BookProject::kindOf(registry, **text);
 }
 
 /// The ids of the elements of book @p index of @p project, and the links of its sections
 /// (BookProject::sectionLink())
-QSet<QString> linkTargetsOf(BookProject& project, qsizetype index) {
+QSet<QString> linkTargetsOf(const BookProject& project, qsizetype index) {
     QSet<QString> targets;
-    ProjectBook& book = project.books[index];
-    const auto add = [&targets](const ProjectElement& element) { targets.insert(element.id); };
-    forEachIn(book.frontElements, add);
-    forEachIn(book.mainElements, add);
-    forEachIn(book.backElements, add);
-    forEachIn(book.files, add);
+    for (const ProjectElement* element : allElementsOf(project.books.at(index))) {
+        targets.insert(element->id);
+    }
     for (const BookPlace place : {BookPlace::Front, BookPlace::Main, BookPlace::Back}) {
         targets.insert(project.sectionLink(place, index));
     }
@@ -154,28 +116,28 @@ QSet<QString> linkTargetsOf(BookProject& project, qsizetype index) {
 /// @return Whether an element lost a link
 bool unlinkFrom(BookProject& project, const QSet<QString>& targets) {
     bool lost = false;
-    forEachOf(project, [&targets, &lost](ProjectElement& element) {
-        if (element.links.removeIf([&targets](const ElementLink& link) {
+    for (ProjectElement* element : allElementsOf(project)) {
+        if (element->links.removeIf([&targets](const ElementLink& link) {
                 return targets.contains(link.to);
             }) > 0) {
             lost = true;
         }
-    });
+    }
     return lost;
 }
 
 /// Whether an element of the sections of @p book has a link
-bool hasLinks(ProjectBook& book) {
-    bool linked = false;
-    const auto visit = [&linked](const ProjectElement& element) {
-        if (!element.links.isEmpty()) {
-            linked = true;
+bool hasLinks(const ProjectBook& book) {
+    for (const QList<ProjectElement>* section :
+         {&book.frontElements, &book.mainElements, &book.backElements}) {
+        const QList<const ProjectElement*> elements = allElementsIn(*section);
+        if (std::ranges::any_of(elements, [](const ProjectElement* element) {
+                return !element->links.isEmpty();
+            })) {
+            return true;
         }
-    };
-    forEachIn(book.frontElements, visit);
-    forEachIn(book.mainElements, visit);
-    forEachIn(book.backElements, visit);
-    return linked;
+    }
+    return false;
 }
 
 /// Remove the files @p paths, written for a book that the project did not get
@@ -421,8 +383,7 @@ QString ProjectManager::writeTakenOut(const QString& bookId, const QString& proj
         return {};
     }
     BookProject& project = taken->project;
-    project.created =
-        QDateTime::fromSecsSinceEpoch(QDateTime::currentSecsSinceEpoch(), QTimeZone::utc());
+    project.created = now();
     project.modified = project.created;
     QString manifest = manifestPathOf(projectDir, volume.title);
     if (!project.save(manifest)) {
@@ -449,7 +410,7 @@ QString ProjectManager::writeTakenOut(const QString& bookId, const QString& proj
 
 QList<ElementPlace> ProjectManager::movePlacesIn(const QString& elementId,
                                                  const QString& bookId) const {
-    return m_project ? m_project->movePlacesIn(bookTypes(), elementId, bookId)
+    return m_project ? m_project->movePlacesIn(installedBookTypes(), elementId, bookId)
                      : QList<ElementPlace>{};
 }
 
@@ -525,7 +486,7 @@ bool ProjectManager::copyPages(ProjectBook& book, const ProjectBook& source, Boo
 
 QList<KindRef> ProjectManager::firstKinds(const ProjectBook& source) const {
     QList<KindRef> kinds;
-    const BookTypeRegistry& registry = bookTypes();
+    const BookTypeRegistry& registry = installedBookTypes();
     const std::optional<ProjectType>& type = m_project->type;
     if (type.has_value()) {
         for (const StartElement& start : registry.startElements(type->id)) {
@@ -546,10 +507,7 @@ std::optional<ProjectElement> ProjectManager::newTextIn(const ProjectBook& book,
                                                         const KindRef& kind,
                                                         const QString& title, const QString& kml,
                                                         QStringList& written) const {
-    ProjectElement element;
-    element.id = m_project->newElementId();
-    element.kind = KindReference{kind.package->id, kind.kind->id};
-    element.title = title;
+    ProjectElement element = m_project->newElement(kind, title);
     element.status = QStringLiteral("draft");
     element.file = newChapterFileIn(book.folder, kind.kind->id);
 
@@ -579,7 +537,7 @@ QList<CardPair> ProjectManager::sameCardsOf(const BookProject& book) const {
     if (!m_project) {
         return {};
     }
-    const auto card = [this](const ProjectElement& element) { return isCard(element); };
+    const auto card = [](const ProjectElement& element) { return isCard(element); };
     return VolumeCopies::sameCards(*m_project, book, card);
 }
 

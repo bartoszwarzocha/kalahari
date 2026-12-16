@@ -702,9 +702,9 @@ private:
         if (project == nullptr || !spot.has_value()) {
             return std::nullopt;
         }
-        return kalahari::gui::NavigatorPanel::dropPlaceOf(*project, pm.bookTypes(),
-                                                          selectedItems().value(0), itemAt(pos),
-                                                          *spot);
+        return kalahari::gui::NavigatorPanel::dropPlaceOf(
+            *project, kalahari::core::ProjectManager::installedBookTypes(),
+            selectedItems().value(0), itemAt(pos), *spot);
     }
 
     /// The new index of the dragged volume of a series when it is dropped at @p pos; none when
@@ -1345,7 +1345,7 @@ QString NavigatorPanel::iconIdOf(const core::BookTypeRegistry& registry,
 
 QIcon NavigatorPanel::iconOf(const core::ProjectManager& book, const core::ProjectElement& element,
                              core::IconContext context) {
-    const core::BookTypeRegistry& registry = book.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     const core::PackageCard* card = element.hasKind() && !core::BookProject::kindOf(registry, element)
                                         ? book.packageCard(element.kind.packageId)
                                         : nullptr;
@@ -1486,7 +1486,7 @@ QHash<QString, QString> NavigatorPanel::cardTreesOf(const core::BookProject& pro
     }
     // The cards of the Workshop by their kinds that have trees
     QHash<const core::ElementKind*, QList<const core::ProjectElement*>> kinds;
-    const core::BookTypeRegistry& registry = m_book.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     for (const core::ProjectElement& element : project.workshop.elements) {
         const core::KindRef kind = core::BookProject::kindOf(registry, element);
         if (kind && kind.kind->isCard() &&
@@ -1629,7 +1629,7 @@ void NavigatorPanel::addWorkshopItems(QTreeWidgetItem* workshopItem,
     // settings is not there, but its materials are in the number of Materials.
     // The texts for publishers are on the card For Publishers, not in the Materials
     const QStringList hidden = MaterialList::hiddenKinds();
-    const core::KindRef publishingKind = pm.publishingKind();
+    const core::KindRef publishingKind = core::ProjectManager::publishingKind();
     qsizetype hiddenCount = 0;
     for (KindGroup& group : groups) {
         if ((group.elements.isEmpty() && !core::ProjectManager::canAdd(group.kind)) ||
@@ -1735,7 +1735,7 @@ bool NavigatorPanel::isMaterialItem(const core::ProjectManager& book, const QTre
         return false;
     }
     const core::ProjectElement* element = book.findElement(item->data(0, Qt::UserRole).toString());
-    return element && book.isMaterial(*element);
+    return element != nullptr && core::ProjectManager::isMaterial(*element);
 }
 
 QColor NavigatorPanel::cardColorOf(const QTreeWidgetItem* item) {
@@ -2261,7 +2261,7 @@ void NavigatorPanel::showContextMenu(const QPoint& pos) {
     // a prologue first and an epilogue last
     const auto addMoveActions = [&]() {
         const core::ProjectElement* element = pm.findElement(elementId);
-        const bool knownKind = element && pm.kindOf(*element);
+        const bool knownKind = element && core::ProjectManager::kindOf(*element);
         QAction* moveToAction = menu.addAction(
             artProvider.getIcon("common.driveFileMove", core::IconContext::Menu),
             tr("Mo&ve..."));
@@ -2312,9 +2312,11 @@ void NavigatorPanel::showContextMenu(const QPoint& pos) {
         if (index >= 0) {
             without.removeAt(index);
         }
-        const core::KindRef kind = element ? pm.kindOf(*element) : core::KindRef{};
-        const auto canStepTo = [&pm, &without, &kind](int to) {
-            return core::BookProject::canBeAt(pm.bookTypes(), without, kind, to);
+        const core::KindRef kind =
+            element != nullptr ? core::ProjectManager::kindOf(*element) : core::KindRef{};
+        const auto canStepTo = [&without, &kind](int to) {
+            return core::BookProject::canBeAt(core::ProjectManager::installedBookTypes(), without,
+                                              kind, to);
         };
         const bool upInList = index > 0 && canStepTo(index - 1);
         const bool downInList = index >= 0 && index < siblingCount - 1 && canStepTo(index + 1);
@@ -2499,7 +2501,8 @@ void NavigatorPanel::showContextMenu(const QPoint& pos) {
         // program the system gives it, its page in the browser; its card opens in the middle
         // of the window. The other kinds wait for the windows of the program.
         const core::ProjectElement* element = pm.findElement(elementId);
-        const core::KindRef kind = element ? pm.kindOf(*element) : core::KindRef{};
+        const core::KindRef kind =
+            element != nullptr ? core::ProjectManager::kindOf(*element) : core::KindRef{};
         if (kind && kind.kind->isMaterial()) {
             QAction* openAction = menu.addAction(
                 artProvider.getIcon("file.open", core::IconContext::Menu),
@@ -2532,7 +2535,7 @@ void NavigatorPanel::showContextMenu(const QPoint& pos) {
     } else if (elementType == "text_element") {
         // Text elements (chapters, front/back matter items); a text in the plan gets its file
         if (const core::ProjectElement* element = pm.findElement(elementId);
-            element != nullptr && pm.isPlannedText(*element)) {
+            element != nullptr && core::ProjectManager::isPlannedText(*element)) {
             QAction* createAction = menu.addAction(
                 artProvider.getIcon("plotBoard.createFile", core::IconContext::Menu),
                 //: The menu of a text in the plan, without a file, in the Navigator. In
@@ -3131,7 +3134,8 @@ void NavigatorPanel::onItemActivated(QTreeWidgetItem* item, int column) {
     } else if (elementType == "window_element" && isWorkshopItem(item)) {
         const auto& pm = m_book;
         const core::ProjectElement* element = pm.findElement(elementId);
-        const core::KindRef kind = element ? pm.kindOf(*element) : core::KindRef{};
+        const core::KindRef kind =
+            element != nullptr ? core::ProjectManager::kindOf(*element) : core::KindRef{};
         if (kind && kind.kind->isMaterial()) {
             emit requestOpenMaterial(elementId);
         } else if (kind) {
@@ -3269,7 +3273,7 @@ std::optional<AddTarget> NavigatorPanel::addTargetOf(const QTreeWidgetItem* item
     }
     const QString type = typeOf(item);
     const QString id = item->data(0, Qt::UserRole).toString();
-    const core::BookTypeRegistry& registry = pm.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     AddTarget target;
 
     // The Workshop: all its kinds; a group of it or an element of it: its kind; a group of
@@ -3281,7 +3285,7 @@ std::optional<AddTarget> NavigatorPanel::addTargetOf(const QTreeWidgetItem* item
             if (isWorkshopItem(node)) {
                 const core::ProjectElement* element =
                     pm.findElement(node->data(0, Qt::UserRole).toString());
-                return element ? pm.kindOf(*element) : core::KindRef{};
+                return element ? core::ProjectManager::kindOf(*element) : core::KindRef{};
             }
             const std::optional<core::KindReference> reference =
                 core::KindReference::parse(node->data(0, KIND_ROLE).toString());
@@ -3383,11 +3387,12 @@ QList<core::KindRef> NavigatorPanel::namedKindsOf(const QTreeWidgetItem* item) c
         const QList<core::KindRef> available = pm.kindsFor(core::BookPlace::Workshop);
         const QList<core::KindRef> all =
             target->kinds.isEmpty() && project
-                ? project->kindsIn(pm.bookTypes(), core::BookPlace::Workshop)
+                ? project->kindsIn(core::ProjectManager::installedBookTypes(),
+                                   core::BookPlace::Workshop)
                 : target->kinds;
         const bool several = all.size() > 1;
-        const core::KindRef clipping = pm.clippingKind();
-        const core::KindRef publishing = pm.publishingKind();
+        const core::KindRef clipping = core::ProjectManager::clippingKind();
+        const core::KindRef publishing = core::ProjectManager::publishingKind();
         for (const core::KindRef& kind : all) {
             const bool inWindow = kind.kind->isMaterial() ||
                                   (clipping && kind.kind == clipping.kind) ||
@@ -3424,7 +3429,8 @@ QList<core::KindRef> NavigatorPanel::namedKindsOf(const QTreeWidgetItem* item) c
             break;
         }
         const QList<core::KindRef> available = pm.kindsFor(at->place, at->groupId);
-        if (const core::KindRef own = pm.kindOf(*element); offered(available, own)) {
+        if (const core::KindRef own = core::ProjectManager::kindOf(*element);
+            offered(available, own)) {
             append(own);
         } else if (offered(available, pm.mainTextKind())) {
             append(pm.mainTextKind());
@@ -3610,9 +3616,8 @@ void NavigatorPanel::refreshItem(const QString& elementId) {
     // Update display title using the same helper function used in loadProject().
     // Pass the modified state so the "*" indicator is re-applied on every refresh. The
     // elements of the Workshop have no status.
-    item->setText(0, getDisplayTitle(*element,
-                                     pm.formOf(*element) == core::ElementForm::Text &&
-                                         !isWorkshopItem(item),
+    const bool text = core::ProjectManager::formOf(*element) == core::ElementForm::Text;
+    item->setText(0, getDisplayTitle(*element, text && !isWorkshopItem(item),
                                      m_modifiedElements.contains(elementId)));
     item->setData(0, TITLE_ROLE, element->title);
     showCardColor(item, *element);
@@ -3884,7 +3889,8 @@ void NavigatorPanel::revealElement(const QString& elementId) {
     if (!item) {
         const auto& pm = m_book;
         const core::ProjectElement* element = pm.findElement(elementId);
-        const core::KindRef kind = element ? pm.kindOf(*element) : core::KindRef{};
+        const core::KindRef kind =
+            element != nullptr ? core::ProjectManager::kindOf(*element) : core::KindRef{};
         const QString list = kind ? kind.reference() : QString();
         for (QTreeWidgetItemIterator it(m_treeWidget); *it && !list.isEmpty(); ++it) {
             if (materialListOf(*it) == list) {

@@ -244,8 +244,7 @@ QString sectionIconId(core::BookPlace place) {
 
 /// Add to @p rows the texts, the tables of contents and the groups of @p elements at depth
 /// @p level, each group with the elements inside it after it
-void addRowsOf(const core::ProjectManager& projects, const QList<core::ProjectElement>& elements,
-               int level, QList<ExportRow>& rows) {
+void addRowsOf(const QList<core::ProjectElement>& elements, int level, QList<ExportRow>& rows) {
     // The groups still to go through after the row of each, deepest last
     struct Pending {
         const QList<core::ProjectElement>* elements;
@@ -260,17 +259,17 @@ void addRowsOf(const core::ProjectManager& projects, const QList<core::ProjectEl
             continue;
         }
         const core::ProjectElement& element = at.elements->at(at.next++);
-        const core::ElementForm form = projects.formOf(element);
+        const core::ElementForm form = core::ProjectManager::formOf(element);
         const bool text = form == core::ElementForm::Text && !element.file.isEmpty();
         const bool group = form == core::ElementForm::Group;
         const bool contents =
             form == core::ElementForm::Window && isContentsKind(element.kind.kindId);
-        const bool spread = projects.isSpread(element);
+        const bool spread = core::ProjectManager::isSpread(element);
         if (text || group || contents || spread) {
-            rows.append(ExportRow{element.id, element.title,
-                                  text || spread ? element.status : QString(),
-                                  NavigatorPanel::iconIdOf(projects.bookTypes(), element),
-                                  at.level, !group});
+            rows.append(ExportRow{
+                element.id, element.title, text || spread ? element.status : QString(),
+                NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), element),
+                at.level, !group});
         }
         if (group) {
             pending.push_back({&element.elements, 0, at.level + 1});
@@ -286,7 +285,7 @@ const core::ProjectElement* frontSpread(const core::ProjectManager& projects, co
     const QString elementId = front->property("elementId").toString();
     const core::ProjectElement* element =
         elementId.isEmpty() ? nullptr : projects.findElement(elementId);
-    return element != nullptr && projects.isSpread(*element) ? element : nullptr;
+    return element != nullptr && core::ProjectManager::isSpread(*element) ? element : nullptr;
 }
 
 /// Give the spreads of @p book their pictures: the files of the materials they show, outside
@@ -326,7 +325,7 @@ void dropEmptyGroups(QList<ExportRow>& rows) {
 
 /// The texts of @p book with their sections and groups as the Navigator shows them, the rows
 /// of the list of the window
-QList<ExportRow> rowsOf(const core::ProjectManager& projects, const core::ProjectBook& book) {
+QList<ExportRow> rowsOf(const core::ProjectBook& book) {
     QList<ExportRow> rows;
     const std::array<std::pair<const QList<core::ProjectElement>*, core::BookPlace>, 3> parts = {
         {{&book.frontElements, core::BookPlace::Front},
@@ -342,7 +341,7 @@ QList<ExportRow> rowsOf(const core::ProjectManager& projects, const core::Projec
                                   sectionIconId(place), 0, false});
             level = 1;
         }
-        addRowsOf(projects, *elements, level, rows);
+        addRowsOf(*elements, level, rows);
     }
     dropEmptyGroups(rows);
     return rows;
@@ -371,7 +370,7 @@ dialogs::ExportBookDialog::Book bookOfVolume(const core::ProjectManager& project
     }
     // Its set for a publisher (PublishingSetContents)
     addSetOf(projects, volume, book);
-    book.rows = rowsOf(projects, volume);
+    book.rows = rowsOf(volume);
     // A series: its volumes in the list Volume
     if (projects.isSeries()) {
         const QList<core::ProjectBook>& volumes = projects.project()->books;
@@ -807,7 +806,7 @@ editor::ExportItem BookExportCoordinator::textItem(
     if (m_footnotes != nullptr) {
         item.footnotes = m_footnotes->contextFor(element.id);
     }
-    item.start = m_book.pageStartOf(element);
+    item.start = core::ProjectManager::pageStartOf(element);
     return item;
 }
 
@@ -888,7 +887,7 @@ void BookExportCoordinator::addItems(const QList<core::ProjectElement>& elements
         return chosen == nullptr || chosen->contains(element.id);
     };
     for (const core::ProjectElement& element : elements) {
-        const core::ElementForm form = m_book.formOf(element);
+        const core::ElementForm form = core::ProjectManager::formOf(element);
         if (form == core::ElementForm::Group) {
             // A part goes with its title when any of its texts goes
             std::vector<editor::ExportItem> inside;
@@ -899,7 +898,7 @@ void BookExportCoordinator::addItems(const QList<core::ProjectElement>& elements
                 group.elementId = element.id;
                 group.title = element.title;
                 group.titleStyle = PART_TITLE_STYLE;
-                group.start = m_book.pageStartOf(element);
+                group.start = core::ProjectManager::pageStartOf(element);
                 items.push_back(std::move(group));
                 std::move(inside.begin(), inside.end(), std::back_inserter(items));
             }
@@ -907,7 +906,7 @@ void BookExportCoordinator::addItems(const QList<core::ProjectElement>& elements
             if (wanted(element)) {
                 items.push_back(textItem(element, open));
             }
-        } else if (m_book.isSpread(element)) {
+        } else if (core::ProjectManager::isSpread(element)) {
             if (wanted(element)) {
                 items.push_back(spreadItem(element));
             }

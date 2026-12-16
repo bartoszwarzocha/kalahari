@@ -241,13 +241,32 @@ set(KALAHARI_SOURCES
     core/log_panel_sink.cpp # LogPanelSink - spdlog Qt sink (OpenSpec #00024)
     core/resource_paths.cpp # ResourcePaths - Platform-aware resource locator (OpenSpec #00029)
     core/recent_books_manager.cpp # RecentBooksManager - Recent files management (OpenSpec #00030)
-    core/project_manager.cpp # ProjectManager - Project lifecycle management (OpenSpec #00033)
+    core/project_manager.cpp # ProjectManager: the book project open, its paths and state
     core/card_relations.cpp # The relations between the cards of a book (uses ProjectManager)
     core/volume_copies.cpp  # The volumes of a series as books, and books as volumes (card_relations)
     core/project_manager_card_fields.cpp # ProjectManager: the fields of the cards of the book
     core/project_manager_publishing.cpp # ProjectManager: the texts for publishers of the book
     core/project_manager_series.cpp     # ProjectManager: a series, several books of one project
     core/project_manager_plan.cpp       # ProjectManager: the texts in the plan, without files
+    core/project_manager_older_books.cpp # ProjectManager: books of older versions of Kalahari
+    core/project_manager_new_project.cpp # ProjectManager: a new project, its folder and .klh file
+    core/project_manager_book_types.cpp # ProjectManager: the types of books and kinds of elements
+    core/project_manager_elements.cpp # ProjectManager: adding, renaming and removing elements
+    core/project_manager_places.cpp # ProjectManager: where elements go and move
+    core/project_manager_files.cpp # ProjectManager: files of the disk in the book
+    core/project_manager_book_settings.cpp # ProjectManager: the settings of the book in its .klh file
+    core/project_manager_details.cpp # ProjectManager: the details of an element
+    core/project_manager_scenes.cpp # ProjectManager: the scenes of a text
+    core/project_manager_links.cpp # ProjectManager: the links of elements and paragraphs
+    core/project_manager_cards.cpp # ProjectManager: the cards of the Workshop and relations
+    core/project_manager_dictionary.cpp # ProjectManager: the dictionary of the book
+    core/project_manager_sources.cpp # ProjectManager: sources, bookmarks and quotes
+    core/project_manager_clippings.cpp # ProjectManager: clippings of text
+    core/project_manager_texts.cpp # ProjectManager: the texts of elements and chapter files
+    core/project_manager_statistics.cpp # ProjectManager: the words and statuses of the texts
+    core/project_manager_versions.cpp # ProjectManager: the versions of the texts
+    core/project_manager_archive.cpp # ProjectManager: writing the archive of a project
+    core/project_manager_archive_unpacking.cpp # ProjectManager: reading and unpacking an archive
     core/package_card.cpp   # Cards of the packages a book uses: names and icons (IconRegistry)
     gui/kalahari_style.cpp  # KalahariStyle - Dynamic icon sizing (OpenSpec #00026)
     gui/widget_wheel.cpp  # The mouse wheel changes only the field with the focus

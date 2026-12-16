@@ -168,7 +168,8 @@ TEST_CASE("Quick insert items: the names of the cards of the Workshop, a group f
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(dir.path(), QStringLiteral("Cards"), QStringLiteral("Author"),
                              QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
     REQUIRE(pm.project() != nullptr);
@@ -186,7 +187,8 @@ TEST_CASE("Quick insert items: the names of the cards of the Workshop, a group f
                             QStringLiteral(" Jan Anioł ")));
     workshop.append(element(QStringLiteral("c5"), "kalahari.base:character", QStringLiteral(" ")));
 
-    const QList<QuickInsertItem> cards = gui::cardItems(*pm.project(), pm.bookTypes());
+    const QList<QuickInsertItem> cards = gui::cardItems(*pm.project(),
+                                                        core::ProjectManager::installedBookTypes());
     // The kinds in the order of their first card, the cards of a kind in the Workshop's order
     CHECK(namesOf(cards) == QStringList{QStringLiteral("Żoliborz"), QStringLiteral("Anna Wolska"),
                                         QStringLiteral("Jan Anioł")});

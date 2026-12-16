@@ -149,8 +149,9 @@ QList<ScheduleRow> scheduleRowsOf(const core::ProjectManager& projects)
     rows << whole;
     const auto iconOf = [&projects](const QString& id) {
         const core::ProjectElement* element = projects.findElement(id);
-        return element != nullptr ? NavigatorPanel::iconIdOf(projects.bookTypes(), *element)
-                                  : QString();
+        return element != nullptr
+                   ? NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), *element)
+                   : QString();
     };
     int words = 0;
     for (const PlotBand& band : PlotBoard::bandsOf(projects)) {

@@ -89,11 +89,11 @@ PublishingCardPanel* NavigatorCoordinator::openPublishingCard(const QString& ele
 
 void NavigatorCoordinator::openWindowEditor(const core::ProjectElement& element) {
     // A spread has the card of the program
-    if (m_book.isSpread(element)) {
+    if (core::ProjectManager::isSpread(element)) {
         openSpreadCard(element);
         return;
     }
-    const core::KindRef kind = m_book.kindOf(element);
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     const std::shared_ptr<core::IWindowEditorProvider> provider =
         kind ? core::windowEditorProvider(kind.kind->editor) : nullptr;
     if (!provider) {
@@ -114,7 +114,8 @@ void NavigatorCoordinator::openWindowEditor(const core::ProjectElement& element)
     if (page == nullptr) {
         return;
     }
-    const QString iconId = NavigatorPanel::iconIdOf(m_book.bookTypes(), element, nullptr);
+    const QString iconId = NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(),
+                                                    element, nullptr);
     page->setProperty("elementId", elementId);
     page->setProperty("tabIconId", iconId);
     const int index = m_centralTabs->addTab(
@@ -127,7 +128,8 @@ void NavigatorCoordinator::openWindowEditor(const core::ProjectElement& element)
 
 void NavigatorCoordinator::openSpreadCard(const core::ProjectElement& element) {
     auto* card = new SpreadCard(m_book, m_pageNumbers, element.id, m_centralTabs);
-    const QString iconId = NavigatorPanel::iconIdOf(m_book.bookTypes(), element, nullptr);
+    const QString iconId = NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(),
+                                                    element, nullptr);
     card->setProperty("tabIconId", iconId);
     connect(card, &SpreadCard::moveRequested, this, &NavigatorCoordinator::onRequestMove);
     connect(card, &SpreadCard::materialAdded, this, &NavigatorCoordinator::refreshNavigator);

@@ -8,6 +8,7 @@
 #include <kalahari/timeline/timeline_index.h>
 
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/timeline/timeline_look.h>
 
@@ -65,7 +66,7 @@ TimelineIndex TimelineIndex::of(const core::ProjectManager& book) {
         };
     addCards(project->workshop.elements);
     for (const core::ProjectElement* element : project->readingOrder()) {
-        if (book.formOf(*element) == core::ElementForm::Text) {
+        if (core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
             index.chapters.append(Entry{element->id, element->title, QColor()});
         }
     }

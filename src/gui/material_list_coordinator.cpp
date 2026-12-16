@@ -367,7 +367,7 @@ void MaterialListCoordinator::edit(const QString& elementId, bool text) {
         return;
     }
     // A working note in the editor, a material on its card
-    if (pm.isMaterial(*element)) {
+    if (core::ProjectManager::isMaterial(*element)) {
         m_navigator->onRequestOpenMaterialCard(elementId, text);
     } else {
         m_navigator->onElementSelected(elementId, element->title);
@@ -380,7 +380,7 @@ void MaterialListCoordinator::open(const QString& elementId) {
     if (element == nullptr) {
         return;
     }
-    if (pm.isMaterial(*element)) {
+    if (core::ProjectManager::isMaterial(*element)) {
         m_navigator->onRequestOpenMaterial(elementId);
     } else {
         m_navigator->onElementSelected(elementId, element->title);
@@ -402,7 +402,7 @@ void MaterialListCoordinator::link(const QString& elementId) {
         return;
     }
     // A card has its relations with the other cards; both cards tell of a new one
-    if (pm.isCard(*element)) {
+    if (core::ProjectManager::isCard(*element)) {
         dialogs::editRelation(m_book, elementId, std::nullopt, window());
         return;
     }
@@ -422,7 +422,7 @@ void MaterialListCoordinator::link(const QString& elementId) {
 QString MaterialListCoordinator::add(MaterialListPanel* panel, const QString& list,
                                   const QString& coverPart) {
     auto& pm = m_book;
-    if (!pm.isProjectOpen() || pm.isReadOnly()) {
+    if (!pm.canChange()) {
         return {};
     }
     // The small window of the kind of the list, or the Add Element window with the kinds of
@@ -433,9 +433,9 @@ QString MaterialListCoordinator::add(MaterialListPanel* panel, const QString& li
     const bool sources = list == QLatin1String(MaterialList::SOURCES);
     for (const QString& kindName : MaterialList::addKindsOf(m_book, list)) {
         const std::optional<core::KindReference> reference = core::KindReference::parse(kindName);
-        const core::KindRef kind =
-            reference ? pm.bookTypes().findKind(reference->packageId, reference->kindId)
-                      : core::KindRef{};
+        const core::KindRef kind = reference ? core::ProjectManager::installedBookTypes().findKind(
+                                                   reference->packageId, reference->kindId)
+                                             : core::KindRef{};
         if (core::ProjectManager::canAdd(kind)) {
             target.kinds.append(kind);
         }
@@ -468,7 +468,7 @@ QString MaterialListCoordinator::add(MaterialListPanel* panel, const QString& li
     if (const core::ProjectElement* element = pm.findElement(added);
         sources && element != nullptr && element->source.isEmpty()) {
         core::SourceDescription source;
-        source.type = core::SourceDescription::kindFor(SourceNames::baseKindOf(m_book, *element));
+        source.type = core::SourceDescription::kindFor(SourceNames::baseKindOf(*element));
         source.setValue(QString::fromLatin1(core::SourceDescription::TITLE), element->title);
         if (!pm.setSource(added, source)) {
             //: In Polish: Nie zapisano opisu bibliograficznego
@@ -536,7 +536,8 @@ void MaterialListCoordinator::showInCover(const QString& elementId) {
         return;
     }
     // The list of the kind of the material, which is the cover
-    if (MaterialListPanel* panel = openList(m_book.kindOf(*element).reference(), true)) {
+    if (MaterialListPanel* panel = openList(core::ProjectManager::kindOf(*element).reference(),
+                                            true)) {
         panel->selectMaterial(elementId);
     }
 }

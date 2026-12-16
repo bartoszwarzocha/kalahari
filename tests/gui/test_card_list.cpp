@@ -59,8 +59,8 @@ QString listOf(const char* kindId) {
 /// A new card @p title of kind @p kindId of the Base in the Workshop of the open book
 QString addCard(const char* kindId, const QString& title) {
     auto& pm = test::book();
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());

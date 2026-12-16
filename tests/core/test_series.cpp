@@ -45,13 +45,14 @@ namespace {
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }
 
 /// Kind @p kindId of the base package
-kalahari::core::KindRef base(const ProjectManager& pm, const char* kindId) {
-    return pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
+kalahari::core::KindRef base(const char* kindId) {
+    return ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                         QString::fromLatin1(kindId));
 }
 
 /// The titles of @p elements, separated by commas
@@ -192,7 +193,7 @@ TEST_CASE("Series: a new book with the pages of the book before it, the title pa
     REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
     // The book has its title page and a page about the author, with the writer's text
     const QString about =
-        pm.addElement(base(pm, "about_author"), QStringLiteral("O autorce"), BookPlace::Back);
+        pm.addElement(base("about_author"), QStringLiteral("O autorce"), BookPlace::Back);
     REQUIRE_FALSE(about.isEmpty());
     pm.setChapterContent(about, QStringLiteral("<kml><p>Ewa Lis mieszka w Gdyni.</p></kml>"));
     REQUIRE(pm.saveChapterContent(about));
@@ -238,7 +239,7 @@ TEST_CASE("Series: the current book takes the new elements, its order and its re
     CHECK(changed == 1);
     CHECK(pm.book()->title == QStringLiteral("Wydmy"));
     const QString chapter =
-        pm.addElement(base(pm, "chapter"), QStringLiteral("Rozdział 2"), BookPlace::Main);
+        pm.addElement(base("chapter"), QStringLiteral("Rozdział 2"), BookPlace::Main);
     REQUIRE_FALSE(chapter.isEmpty());
     CHECK(titles(pm.project()->books.at(1).mainElements) ==
           QStringLiteral("Rozdział 1, Rozdział 2"));
@@ -257,7 +258,7 @@ TEST_CASE("Series: the current book takes the new elements, its order and its re
     // A card of the Workshop linked with a chapter and a section of a book loses its links
     // with the book, and keeps the link with a chapter of another book
     const QString card =
-        pm.addElement(base(pm, "character"), QStringLiteral("Lejla"), BookPlace::Workshop);
+        pm.addElement(base("character"), QStringLiteral("Lejla"), BookPlace::Workshop);
     REQUIRE_FALSE(card.isEmpty());
     const QString firstChapter = pm.project()->books.at(1).mainElements.first().id;
     const QString section = pm.project()->sectionLink(BookPlace::Back, 0);
@@ -334,7 +335,7 @@ TEST_CASE("Series: a chapter moved to another book, with the elements inside it"
 
     // An element of the Workshop does not go to a book
     const QString note =
-        pm.addElement(base(pm, "work_note"), QStringLiteral("Notatka"), BookPlace::Workshop);
+        pm.addElement(base("work_note"), QStringLiteral("Notatka"), BookPlace::Workshop);
     REQUIRE_FALSE(note.isEmpty());
     CHECK(pm.movePlacesIn(note, second).isEmpty());
     CHECK_FALSE(pm.moveElementTo(note, start, second));

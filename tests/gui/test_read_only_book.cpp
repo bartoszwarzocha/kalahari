@@ -111,12 +111,12 @@ struct ReadOnlyNovel {
         REQUIRE(booksDir.isValid());
         REQUIRE(typesDir.isValid());
         gui::registerAllIcons();  // the cards take the icons of the program along
-        pm.loadBookTypes({BUILT_IN});
+        core::ProjectManager::loadBookTypes({BUILT_IN});
         REQUIRE(pm.createProject(booksDir.path(), QStringLiteral("Rain"),
                                  QStringLiteral("Author"), QStringLiteral("en"), false,
                                  QStringLiteral("kalahari.novel")));
         manifest = pm.getManifestPath();
-        REQUIRE_FALSE(pm.addElement(pm.installedBookTypes().findKind(
+        REQUIRE_FALSE(pm.addElement(core::ProjectManager::installedBookTypes().findKind(
                                         QStringLiteral("kalahari.novel"),
                                         QStringLiteral("prologue")),
                                     QStringLiteral("Prologue"), core::BookPlace::Main)
@@ -139,7 +139,7 @@ struct ReadOnlyNovel {
             removeKind(QDir(types).filePath(QStringLiteral("kalahari.novel")),
                        QStringLiteral("prologue"));
         }
-        pm.loadBookTypes({types});
+        core::ProjectManager::loadBookTypes({types});
         REQUIRE(pm.openProject(manifest));
         REQUIRE(pm.isReadOnly());
     }
@@ -148,7 +148,7 @@ struct ReadOnlyNovel {
             if (pm.isProjectOpen()) {
                 pm.closeProject(false);
             }
-            pm.loadBookTypes({BUILT_IN});
+            core::ProjectManager::loadBookTypes({BUILT_IN});
         } catch (...) {
             // A destructor may not throw: the later tests then find this book or its types
             std::fputs("ReadOnlyNovel: the book or the book types of the test stay\n", stderr);

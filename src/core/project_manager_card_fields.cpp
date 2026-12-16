@@ -14,6 +14,7 @@
 #include "kalahari/core/card_data.h"
 #include "kalahari/core/card_field_set.h"
 #include "kalahari/core/card_relations.h"
+#include "kalahari/core/element_tree.h"
 
 #include <QHash>
 #include <QList>
@@ -31,20 +32,6 @@ namespace kalahari::core {
 
 namespace {
 
-/// Each element of @p elements and of the groups inside them, with @p visit (which changes the
-/// elements, not the lists of them)
-void forEachElement(QList<ProjectElement>& elements,
-                    const std::function<void(ProjectElement&)>& visit) {
-    QList<QList<ProjectElement>*> lists{&elements};
-    while (!lists.isEmpty()) {
-        QList<ProjectElement>* list = lists.takeLast();
-        for (ProjectElement& element : *list) {
-            visit(element);
-            lists.append(&element.elements);
-        }
-    }
-}
-
 /// The relation of the writer @p id in @p relations; nullptr when there is none
 OwnRelation* ownRelationOf(QList<OwnRelation>& relations, const QString& id) {
     const auto found = std::find_if(relations.begin(), relations.end(),
@@ -54,13 +41,13 @@ OwnRelation* ownRelationOf(QList<OwnRelation>& relations, const QString& id) {
 
 /// The links of the elements of @p project with relation @p before get relation @p after
 void moveLinks(BookProject& project, const QString& before, const QString& after) {
-    forEachElement(project.workshop.elements, [&before, &after](ProjectElement& element) {
-        for (ElementLink& link : element.links) {
+    for (ProjectElement* element : allElementsIn(project.workshop.elements)) {
+        for (ElementLink& link : element->links) {
             if (link.role == before) {
                 link.role = after;
             }
         }
-    });
+    }
 }
 
 /// Whether relation @p relation can take the names @p name and @p inverse in place: of kinds
@@ -138,18 +125,18 @@ QStringList nameChoicesGone(BookProject& project, const KindReference& kind,
     if (gone.isEmpty()) {
         return changed;
     }
-    forEachElement(project.workshop.elements, [&](ProjectElement& element) {
-        if (!(element.kind == kind)) {
-            return;
+    for (ProjectElement* element : allElementsIn(project.workshop.elements)) {
+        if (!(element->kind == kind)) {
+            continue;
         }
         for (auto field = gone.cbegin(); field != gone.cend(); ++field) {
-            const QString value = element.card.values.value(field.key());
+            const QString value = element->card.values.value(field.key());
             if (field.value().contains(value)) {
-                element.card.values.insert(field.key(), field.value().value(value));
-                changed << element.id;
+                element->card.values.insert(field.key(), field.value().value(value));
+                changed << element->id;
             }
         }
-    });
+    }
     return changed;
 }
 
@@ -157,19 +144,14 @@ QStringList nameChoicesGone(BookProject& project, const KindReference& kind,
 /// went stay, so a new field does not take them
 QStringList valueIds(const BookProject& project, const KindReference& kind) {
     QSet<QString> ids;
-    std::function<void(const QList<ProjectElement>&)> visit =
-        [&](const QList<ProjectElement>& elements) {
-            for (const ProjectElement& element : elements) {
-                if (element.kind == kind) {
-                    for (auto it = element.card.values.cbegin(); it != element.card.values.cend();
-                         ++it) {
-                        ids.insert(it.key());
-                    }
-                }
-                visit(element.elements);
+    for (const ProjectElement* element : allElementsIn(project.workshop.elements)) {
+        if (element->kind == kind) {
+            for (auto it = element->card.values.cbegin(); it != element->card.values.cend();
+                 ++it) {
+                ids.insert(it.key());
             }
-        };
-    visit(project.workshop.elements);
+        }
+    }
     return {ids.cbegin(), ids.cend()};
 }
 
@@ -196,22 +178,22 @@ bool isTextFieldNamed(const ElementKind& kind, const BookCardField& field, const
 QStringList takeOwnFields(BookProject& project, const KindReference& kind, const QString& name,
                           const QString& fieldId) {
     QStringList changed;
-    forEachElement(project.workshop.elements, [&](ProjectElement& element) {
-        if (!(element.kind == kind)) {
-            return;
+    for (ProjectElement* element : allElementsIn(project.workshop.elements)) {
+        if (!(element->kind == kind)) {
+            continue;
         }
-        for (qsizetype i = element.fields.size() - 1; i >= 0; --i) {
-            const ElementField& own = element.fields.at(i);
+        for (qsizetype i = element->fields.size() - 1; i >= 0; --i) {
+            const ElementField& own = element->fields.at(i);
             if (own.name.trimmed().compare(name, Qt::CaseInsensitive) != 0) {
                 continue;
             }
-            if (element.card.values.value(fieldId).isEmpty() && !own.value.isEmpty()) {
-                element.card.values.insert(fieldId, own.value);
+            if (element->card.values.value(fieldId).isEmpty() && !own.value.isEmpty()) {
+                element->card.values.insert(fieldId, own.value);
             }
-            element.fields.removeAt(i);
-            changed << element.id;
+            element->fields.removeAt(i);
+            changed << element->id;
         }
-    });
+    }
     return changed;
 }
 

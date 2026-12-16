@@ -54,7 +54,7 @@ NewText newTextAfter(const core::ProjectManager& book, const QString& afterId) {
     }
     // The element is no more where it was once the book has another one: its title is kept
     text.afterTitle = after->title;
-    text.kind = book.kindOf(*after);
+    text.kind = core::ProjectManager::kindOf(*after);
     text.place = *afterPlace;
     ++text.place.index;
     return text;
@@ -171,7 +171,8 @@ QString PlotBoardCoordinator::addedTextMessage(const QString& title, const QStri
 
 void PlotBoardCoordinator::createFile(const QString& textId) {
     const core::ProjectElement* element = m_book.findElement(textId);
-    if (element == nullptr || !m_book.isPlannedText(*element) || m_book.isReadOnly()) {
+    if (element == nullptr || !core::ProjectManager::isPlannedText(*element) ||
+        m_book.isReadOnly()) {
         return;
     }
     const QString title = element->title;
@@ -241,7 +242,7 @@ void PlotBoardCoordinator::removePlannedText(const QString& textId) {
     const core::ProjectElement* element = m_book.findElement(textId);
     const std::optional<core::ElementPlace> place =
         element != nullptr ? m_book.project()->placeOf(textId) : std::nullopt;
-    if (element == nullptr || !place || !m_book.isPlannedText(*element)) {
+    if (element == nullptr || !place || !core::ProjectManager::isPlannedText(*element)) {
         return;
     }
     const core::ProjectElement copy = *element;

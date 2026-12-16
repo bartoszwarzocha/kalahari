@@ -169,7 +169,7 @@ QString ChapterBreakCoordinator::whyNotBreak(const editor::BookEditor* text) con
         //: In Polish: Kursor nie jest w tekście książki
         return tr("The cursor is not in a text of the book");
     }
-    const core::KindRef kind = projects.kindOf(*element);
+    const core::KindRef kind = core::ProjectManager::kindOf(*element);
     if (!kind || !projects.newPlaceAfter(elementId, kind)) {
         const QHash<QString, core::KindWords> nouns{
             {QStringLiteral("kind"), wordsOf(m_book, *element)}};
@@ -207,7 +207,7 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
     const QString elementId = panel->property("elementId").toString();
     // A copy: the project changes
     const core::ProjectElement element = *projects.findElement(elementId);
-    const core::KindRef kind = projects.kindOf(element);
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     const QHash<QString, core::KindWords> nouns{{QStringLiteral("kind"), wordsOf(m_book, element)}};
     //: The title of the warnings of Book > Chapter Break. In Polish: Nie udało się podzielić
     //: {kind:genitive}
@@ -295,7 +295,7 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
 
 bool ChapterBreakCoordinator::canUndo() const {
     const auto& projects = m_book;
-    return m_undo && projects.isProjectOpen() && !projects.isReadOnly() &&
+    return m_undo && projects.canChange() &&
            projects.findElement(m_undo->addedId) != nullptr &&
            projects.findElement(m_undo->elementId) != nullptr &&
            editorOf(m_undo->elementId) == m_undo->text &&

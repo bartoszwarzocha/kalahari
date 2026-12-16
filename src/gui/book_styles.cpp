@@ -24,7 +24,7 @@ QList<core::PackageParagraphStyle> bookTypeStyles(const core::ProjectManager& bo
     const core::BookProject* project = book.project();
     QList<core::PackageParagraphStyle> styles;
     if (project != nullptr && project->type.has_value()) {
-        styles = book.bookTypes().paragraphStyles(project->type->id);
+        styles = core::ProjectManager::installedBookTypes().paragraphStyles(project->type->id);
     }
     // A type the program does not have gives none: the styles every book has
     return styles.isEmpty() ? baseStyles() : styles;

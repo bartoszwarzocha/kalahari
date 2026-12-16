@@ -619,7 +619,7 @@ std::vector<AnnotationsCoordinator::ChapterAnnotations> AnnotationsCoordinator::
 
     // The text elements of the book, in reading order
     for (const core::ProjectElement* element : project->readingOrder()) {
-        if (projects.formOf(*element) == core::ElementForm::Text) {
+        if (core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
             chapters.push_back({element->id, element->title, chapterAnnotations(element->id)});
         }
     }
@@ -636,7 +636,7 @@ editor::AnnotationList AnnotationsCoordinator::chapterAnnotations(const QString&
 editor::AnnotationList AnnotationsCoordinator::fileAnnotations(const QString& elementId) {
     auto& projects = m_book;
     const core::ProjectElement* element = projects.findElement(elementId);
-    if (element == nullptr || projects.formOf(*element) != core::ElementForm::Text) {
+    if (element == nullptr || core::ProjectManager::formOf(*element) != core::ElementForm::Text) {
         return {};
     }
     const QString filePath = projects.filePathOf(*element);

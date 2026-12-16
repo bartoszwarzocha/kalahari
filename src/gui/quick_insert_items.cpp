@@ -158,7 +158,8 @@ QList<editor::QuickInsertItem> nameItems(const core::ProjectManager& book) {
     const core::BookDictionary& dictionary = book.bookDictionary();
     QList<editor::QuickInsertItem> names = dictionaryItems(dictionary);
     if (const core::BookProject* project = book.project()) {
-        const QList<editor::QuickInsertItem> cards = cardItems(*project, book.bookTypes());
+        const QList<editor::QuickInsertItem> cards = cardItems(
+            *project, core::ProjectManager::installedBookTypes());
         giveCardColors(names, dictionary, *project, cards);
         for (const editor::QuickInsertItem& card : cards) {
             if (dictionary.findNameWithText(card.name) == nullptr) {

@@ -83,8 +83,8 @@ namespace {
 
 /// Kind @p kindId of the base package
 core::KindRef baseKind(const char* kindId) {
-    return test::book().bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                             QString::fromLatin1(kindId));
+    return core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                               QString::fromLatin1(kindId));
 }
 
 /// What @p bands show: the titles of the texts, each part with its title before them, the

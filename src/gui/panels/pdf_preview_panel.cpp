@@ -679,7 +679,7 @@ void PdfPreviewPanel::showZoom() {
 void PdfPreviewPanel::updateCommands() {
     const bool shown = hasDocument();
     const bool selected = shown && m_view->hasSelection();
-    const bool writable = m_book.isProjectOpen() && !m_book.isReadOnly();
+    const bool writable = m_book.canChange();
     const int page = m_view->currentPage();
     m_previousAction->setEnabled(shown && page > 0);
     m_nextAction->setEnabled(shown && page < m_view->pageCount() - 1);

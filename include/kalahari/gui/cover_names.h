@@ -33,9 +33,8 @@ public:
     /// @brief Whether @p kind is the kind of the materials of the cover of the base package
     static bool isCoverKind(const core::KindRef& kind);
 
-    /// @brief Whether @p element is a material of the cover of the book open in @p book
-    static bool isCoverMaterial(const core::ProjectManager& book,
-                                const core::ProjectElement& element);
+    /// @brief Whether @p element is a material of the cover (isCoverKind())
+    static bool isCoverMaterial(const core::ProjectElement& element);
 
     /// @brief Name of @p part: "Description for the cover", "Tagline"...; empty for an unknown
     /// part

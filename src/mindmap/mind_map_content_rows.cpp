@@ -139,8 +139,8 @@ QList<RowChoice> MindMapContent::rowChoices(const MindMapNode& node) const {
         choices = {{.id=QString::fromLatin1(NodeRows::EVENTS), .label=tr("Events")}};
         return choices;
     }
-    if (m_book->isCard(*element)) {
-        const core::KindRef kind = m_book->kindOf(*element);
+    if (core::ProjectManager::isCard(*element)) {
+        const core::KindRef kind = core::ProjectManager::kindOf(*element);
         if (kind) {
             for (const core::CardField& field : m_book->cardFields(kind)) {
                 choices.append({.id = QString::fromLatin1(NodeRows::FIELD) + field.id,
@@ -181,7 +181,7 @@ QStringList MindMapContent::defaultRows(const MindMapNode& node) const {
     if (element == nullptr) {
         return {};
     }
-    if (m_book->isCard(*element)) {
+    if (core::ProjectManager::isCard(*element)) {
         return defaultCardRows(*element);
     }
     if (colorOf(*element) == NodeColor::Text) {
@@ -192,7 +192,7 @@ QStringList MindMapContent::defaultRows(const MindMapNode& node) const {
 
 QStringList MindMapContent::defaultCardRows(const core::ProjectElement& card) const {
     QStringList rows;
-    const core::KindRef kind = m_book->kindOf(card);
+    const core::KindRef kind = core::ProjectManager::kindOf(card);
     const core::CardField* shown = kind ? m_book->subtitleField(kind) : nullptr;
     if (shown == nullptr && kind) {
         const QList<core::CardField>& fields = m_book->cardFields(kind);
@@ -235,7 +235,7 @@ void MindMapContent::addFieldRow(const core::ProjectElement& card, const core::K
 void MindMapContent::addCardRows(const MindMapNode& node, const core::ProjectElement& card,
                                  const QStringList& rows, NodeContent& content) const {
     Q_UNUSED(node)
-    const core::KindRef kind = m_book->kindOf(card);
+    const core::KindRef kind = core::ProjectManager::kindOf(card);
     const QList<NodeRow> relations = relationRows(card.kind.toString());
     for (const QString& id : rows) {
         if (id.startsWith(QLatin1String(NodeRows::FIELD))) {
@@ -413,7 +413,7 @@ QImage MindMapContent::materialImage(const QString& materialId) const {
 
 QImage MindMapContent::portraitOf(const MindMapNode& node) const {
     const core::ProjectElement* card = m_book->findElement(node.link);
-    if (card == nullptr || !m_book->isCard(*card) ||
+    if (card == nullptr || !core::ProjectManager::isCard(*card) ||
         node.kind != QLatin1String(MindMapNode::ELEMENT_KIND)) {
         return {};
     }
@@ -493,13 +493,13 @@ void MindMapContent::fillElementNode(const MindMapNode& node, const QString& kin
         return;
     }
     content.color = colorOf(element);
-    const core::KindRef elementKind = m_book->kindOf(element);
+    const core::KindRef elementKind = core::ProjectManager::kindOf(element);
     content.kindName =
         elementKind ? elementKind.kind->name.text(gui::programLanguage()) : element.kind.kindId;
     content.icon = elementKind && !elementKind.kind->icon.isEmpty()
                        ? elementKind.kind->icon
                        : QStringLiteral("mindmap.kind.element");
-    if (m_book->isCard(element)) {
+    if (core::ProjectManager::isCard(element)) {
         content.cardKind = element.kind.toString();
         addCardRows(node, element, rows, content);
     } else if (content.color == NodeColor::Text) {

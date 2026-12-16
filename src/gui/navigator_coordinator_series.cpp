@@ -58,8 +58,7 @@ QList<const core::ProjectElement*> topElementsOf(const core::ProjectBook& book) 
 }
 
 /// The first text of @p elements, inside parts too; nullptr: none
-const core::ProjectElement* firstTextOf(const QList<core::ProjectElement>& elements,
-                                        const core::ProjectManager& book) {
+const core::ProjectElement* firstTextOf(const QList<core::ProjectElement>& elements) {
     // Depth first, in reading order: the elements still to look at, the next one last
     QList<const core::ProjectElement*> waiting;
     const auto wait = [&waiting](const QList<core::ProjectElement>& list) {
@@ -70,7 +69,7 @@ const core::ProjectElement* firstTextOf(const QList<core::ProjectElement>& eleme
     wait(elements);
     while (!waiting.isEmpty()) {
         const core::ProjectElement* element = waiting.takeLast();
-        if (book.formOf(*element) == core::ElementForm::Text) {
+        if (core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
             return element;
         }
         wait(element->elements);
@@ -147,7 +146,7 @@ bool takeOutAnyway(QWidget* window, const QStringList& unsaved) {
 void NavigatorCoordinator::onRequestNewVolume() {
     auto& pm = m_book;
     auto* window = qobject_cast<QWidget*>(parent());
-    if (!pm.isProjectOpen() || pm.isReadOnly()) {
+    if (!pm.canChange()) {
         core::Logger::getInstance().warn(
             "NavigatorCoordinator: New volume requested without a book that can be changed");
         return;
@@ -180,7 +179,7 @@ void NavigatorCoordinator::onRequestNewVolume() {
     // The new volume is shown, with its first chapter open for writing
     const core::ProjectBook* volume = pm.book();
     const core::ProjectElement* first =
-        volume != nullptr ? firstTextOf(volume->mainElements, pm) : nullptr;
+        volume != nullptr ? firstTextOf(volume->mainElements) : nullptr;
     if (first != nullptr) {
         showAdded(first->id, first->title);
     } else {
@@ -227,7 +226,7 @@ void NavigatorCoordinator::onRequestOpenVolume(const QString& bookId) {
         return;
     }
     pm.setCurrentBook(bookId);
-    const core::ProjectElement* first = firstTextOf(project->books.at(index).mainElements, pm);
+    const core::ProjectElement* first = firstTextOf(project->books.at(index).mainElements);
     if (first == nullptr) {
         m_navigatorPanel->revealBook(bookId);
         return;
@@ -387,7 +386,7 @@ void NavigatorCoordinator::onRequestTakeOutVolume(const QString& bookId) {
 
 void NavigatorCoordinator::onRequestJoinVolume(const BookSaver& saveBook) {
     auto& pm = m_book;
-    if (!pm.isProjectOpen() || pm.isReadOnly()) {
+    if (!pm.canChange()) {
         core::Logger::getInstance().warn(
             "NavigatorCoordinator: Join a book requested without a book that can be changed");
         return;

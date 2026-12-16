@@ -101,9 +101,10 @@ QStringList relationGroupsOf(const QString& kind, const QString& other,
     return groups;
 }
 
-core::KindRef kindRefOf(const core::ProjectManager& book, const QString& kind) {
+core::KindRef kindRefOf(const QString& kind) {
     const std::optional<core::KindReference> reference = core::KindReference::parse(kind);
-    return reference ? book.bookTypes().findKind(reference->packageId, reference->kindId)
+    return reference ? core::ProjectManager::installedBookTypes().findKind(reference->packageId,
+                                                                           reference->kindId)
                      : core::KindRef();
 }
 
@@ -177,11 +178,12 @@ QString MindMapContent::cardKindOf(const QString& elementId) const {
         return {};
     }
     const core::ProjectElement* element = m_book->findElement(elementId);
-    return element != nullptr && m_book->isCard(*element) ? element->kind.toString() : QString();
+    return element != nullptr && core::ProjectManager::isCard(*element) ? element->kind.toString()
+                                                                        : QString();
 }
 
 QString MindMapContent::pluralOf(const QString& kind) const {
-    const core::KindRef reference = m_book != nullptr ? kindRefOf(*m_book, kind) : core::KindRef();
+    const core::KindRef reference = m_book != nullptr ? kindRefOf(kind) : core::KindRef();
     if (!reference) {
         return kindIdOf(kind);
     }
@@ -193,10 +195,10 @@ NodeColor MindMapContent::colorOf(const core::ProjectElement& element) const {
     if (m_book == nullptr) {
         return NodeColor::Element;
     }
-    if (m_book->isCard(element)) {
+    if (core::ProjectManager::isCard(element)) {
         return cardColorOf(element.kind.kindId);
     }
-    const core::KindRef kind = m_book->kindOf(element);
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     if (kind && kind.kind->form == core::ElementForm::Text) {
         return NodeColor::Text;
     }
@@ -567,8 +569,9 @@ QList<CatalogEntry> MindMapContent::textEntries() const {
     QList<CatalogEntry> sceneEntries;
     for (const core::ProjectElement* text :
          m_book->project()->readingOrder(m_book->currentBookIndex())) {
-        const core::KindRef kind = m_book->kindOf(*text);
-        if (!kind || kind.kind->form != core::ElementForm::Text || m_book->isCard(*text)) {
+        const core::KindRef kind = core::ProjectManager::kindOf(*text);
+        if (!kind || kind.kind->form != core::ElementForm::Text ||
+            core::ProjectManager::isCard(*text)) {
             continue;
         }
         entries.append(CatalogEntry{.kind=element, .elementId=text->id, .scene=-1, .planned=false, .thread=QString(), .title=text->title, .group=texts,
@@ -599,7 +602,7 @@ void MindMapContent::addThreadEntries(const core::ProjectElement& top, const QSt
     QList<const core::ProjectElement*> waiting{&top};
     while (!waiting.isEmpty()) {
         const core::ProjectElement* item = waiting.takeLast();
-        const core::KindRef kind = m_book->kindOf(*item);
+        const core::KindRef kind = core::ProjectManager::kindOf(*item);
         if (kind && kind.kind->editor == TIMELINE_EDITOR) {
             for (const auto& [id, thread] : threadsOf(item->id)) {
                 entries.append(CatalogEntry{.kind = QString::fromLatin1(MindMapNode::THREAD_KIND),

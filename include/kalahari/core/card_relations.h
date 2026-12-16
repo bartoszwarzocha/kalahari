@@ -148,7 +148,7 @@ public:
 
     /// @brief The kind of card @p card: "kalahari.base:character"; empty when the program does
     /// not have it
-    [[nodiscard]] QString kindOf(const ProjectElement& card) const;
+    [[nodiscard]] static QString kindOf(const ProjectElement& card);
 
     /// @brief The gender of card @p card: the value of its field CardRelation::GENDER_FIELD
     [[nodiscard]] static QString genderOf(const ProjectElement& card);
@@ -158,8 +158,8 @@ public:
 
 private:
     /// @brief Relation @p relationId of the packages for a card of kind @p kind
-    [[nodiscard]] std::optional<RelationInfo> findInPackages(const QString& relationId,
-                                                             const QString& kind) const;
+    [[nodiscard]] static std::optional<RelationInfo> findInPackages(const QString& relationId,
+                                                                    const QString& kind);
 
     const ProjectManager* m_book;          ///< The open book; never nullptr
     QList<const ProjectElement*> m_cards;  ///< The cards of the Workshop, in its order

@@ -566,7 +566,10 @@ ExportArchiveDialog::Book ExportArchiveDialog::openBook(const core::ProjectManag
     for (const auto& [id, status] : projects.getIncompleteElements()) {
         if (const core::ProjectElement* element = projects.findElement(id)) {
             book.unready.append(
-                {element->title, status, NavigatorPanel::iconIdOf(projects.bookTypes(), *element)});
+                {.title = element->title,
+                 .status = status,
+                 .iconId =
+                     NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), *element)});
         }
     }
     book.backups = static_cast<int>(projects.databaseBackups().size());

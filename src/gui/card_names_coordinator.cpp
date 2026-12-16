@@ -42,8 +42,8 @@ namespace {
 QList<core::KindRef> addableCardKinds(const core::ProjectManager& book) {
     QList<core::KindRef> kinds;
     if (const core::BookProject* project = book.project()) {
-        for (const core::KindRef& kind :
-             project->kindsIn(book.bookTypes(), core::BookPlace::Workshop)) {
+        for (const core::KindRef& kind : project->kindsIn(
+                 core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
             if (kind && kind.kind->isCard() && core::ProjectManager::canAdd(kind)) {
                 kinds << kind;
             }
@@ -67,16 +67,15 @@ CardNamesCoordinator::CardNamesCoordinator(core::ProjectManager& book,
     }
 }
 
-core::NameKind CardNamesCoordinator::nameKindOf(const core::ProjectManager& book,
-                                                const core::ProjectElement& card) {
-    const core::KindRef kind = book.kindOf(card);
+core::NameKind CardNamesCoordinator::nameKindOf(const core::ProjectElement& card) {
+    const core::KindRef kind = core::ProjectManager::kindOf(card);
     return kind ? core::nameKindOf(*kind.kind) : core::NameKind::Other;
 }
 
 bool CardNamesCoordinator::editName(const QString& cardId) {
     const core::ProjectElement* card = m_book.findElement(cardId);
     return card != nullptr &&
-           m_dictionary.editCardName(cardId, card->title, nameKindOf(m_book, *card));
+           m_dictionary.editCardName(cardId, card->title, nameKindOf(*card));
 }
 
 bool CardNamesCoordinator::addOtherName(const QString& cardId, QWidget* window) {
@@ -97,7 +96,7 @@ bool CardNamesCoordinator::addOtherName(const QString& cardId, QWidget* window) 
     if (written.isEmpty()) {
         return false;
     }
-    const core::NameKind kind = nameKindOf(m_book, *card);
+    const core::NameKind kind = nameKindOf(*card);
     core::DictionaryName name =
         core::nameOfCard(m_book.bookDictionary(), cardId, card->title, kind,
                          m_dictionary.declension(), m_dictionary.dictionaryForms());
@@ -124,7 +123,7 @@ void CardNamesCoordinator::nameCard(const QString& cardId) {
         return;
     }
     const core::DictionaryName name =
-        core::nameOfCard(m_book.bookDictionary(), cardId, card->title, nameKindOf(m_book, *card),
+        core::nameOfCard(m_book.bookDictionary(), cardId, card->title, nameKindOf(*card),
                          m_dictionary.declension(), m_dictionary.dictionaryForms());
     if (!m_book.changeBookDictionary(
             [&name](core::BookDictionary& dictionary) { dictionary.putName(name); })) {
@@ -180,9 +179,9 @@ void CardNamesCoordinator::offerCards(QWidget* page) {
 
 void CardNamesCoordinator::onCreateCardAsked(const QString& title, const QString& kind) {
     const std::optional<core::KindReference> reference = core::KindReference::parse(kind);
-    const core::KindRef found =
-        reference ? m_book.bookTypes().findKind(reference->packageId, reference->kindId)
-                  : core::KindRef();
+    const core::KindRef found = reference ? core::ProjectManager::installedBookTypes().findKind(
+                                                reference->packageId, reference->kindId)
+                                          : core::KindRef();
     if (found) {
         emit addCardRequested(title, found);
     }

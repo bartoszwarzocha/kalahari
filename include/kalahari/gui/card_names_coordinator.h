@@ -50,8 +50,7 @@ public:
                          QTabWidget* centralTabs, QObject* parent = nullptr);
 
     /// @brief What a name of card @p card is in the book's dictionary (core::nameKindOf())
-    [[nodiscard]] static core::NameKind nameKindOf(const core::ProjectManager& book,
-                                                   const core::ProjectElement& card);
+    [[nodiscard]] static core::NameKind nameKindOf(const core::ProjectElement& card);
 
 public slots:
     /// @brief The window "Name" of the book's dictionary for the name of card @p cardId: its

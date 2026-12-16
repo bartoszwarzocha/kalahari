@@ -333,7 +333,7 @@ SourceDescriptionBox::~SourceDescriptionBox() {
 void SourceDescriptionBox::showMaterial(const core::ProjectElement& element) {
     const bool other = element.id != m_elementId;
     m_elementId = element.id;
-    m_materialKind = SourceNames::baseKindOf(m_book, element);
+    m_materialKind = SourceNames::baseKindOf(element);
     m_pdf = PdfFiles::previewAvailable() && PdfFiles::isPdf(m_book.filePathOf(element));
     m_source = element.source;
     m_updating = true;

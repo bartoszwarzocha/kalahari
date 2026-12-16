@@ -49,8 +49,8 @@ inline QString addCoverText(const QString& title, const char* part, const QStrin
     core::NewMaterial material;
     material.title = title;
     material.cover.part = QString::fromLatin1(part);
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("cover"));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("cover"));
     const QString id = pm.addMaterial(material, kind);
     REQUIRE_FALSE(id.isEmpty());
     REQUIRE(pm.setDescription(id, text));

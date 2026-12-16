@@ -127,7 +127,7 @@ LocalizedText english(const char* text) {
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }
 
@@ -741,8 +741,8 @@ TEST_CASE("ProjectManager keeps the texts for publishers of a book", "[core][pub
     auto& pm = projects();
     REQUIRE(pm.createProject(dir.path(), "Karawana", "Ewa Lis", "pl", true, "kalahari.novel"));
     const QString manifest = pm.getManifestPath();
-    const KindRef cover = pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                  QStringLiteral("cover"));
+    const KindRef cover = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("cover"));
     REQUIRE(cover);
     const auto addText = [&pm](const KindRef& kind, const char* part, const char* text) {
         NewMaterial material;
@@ -751,8 +751,8 @@ TEST_CASE("ProjectManager keeps the texts for publishers of a book", "[core][pub
         material.publishing.part = QString::fromLatin1(part);
         return pm.addMaterial(material, kind);
     };
-    const KindRef quote = pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                                  QStringLiteral("quote"));
+    const KindRef quote = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("quote"));
     const QString first = addText(quote, PublishingTexts::PITCH, "Gdy studnia wysycha.");
     const QString second = addText(quote, PublishingTexts::PITCH, "Lejla szuka wody.");
     const QString synopsis = addText(quote, PublishingTexts::SYNOPSIS, "Sahara, 1912.");
@@ -788,8 +788,8 @@ TEST_CASE("ProjectManager keeps the texts for publishers of a book", "[core][pub
     CHECK(pm.publishingTargetOf(synopsis, false) == 600 * chapters);
     CHECK(pm.publishingTargetOf(first, true) == 35);
     CHECK(pm.publishingTargetOf(QStringLiteral("none"), true) == 0);
-    REQUIRE(pm.publishingTemplate(data.templateId).has_value());
-    CHECK_FALSE(pm.publishingTemplate(QStringLiteral("user:t1")).has_value());
+    REQUIRE(ProjectManager::publishingTemplate(data.templateId).has_value());
+    CHECK_FALSE(ProjectManager::publishingTemplate(QStringLiteral("user:t1")).has_value());
 
     // The templates of the book: of its type, then the writer's own for it
     {
@@ -807,8 +807,8 @@ TEST_CASE("ProjectManager keeps the texts for publishers of a book", "[core][pub
         REQUIRE(templates.size() == 7);
         CHECK(templates.first().reference() == QStringLiteral("kalahari.novel:one_page"));
         CHECK(templates.last().reference() == QStringLiteral("user:t1"));
-        CHECK(pm.publishingTemplate(QStringLiteral("user:t2")).has_value());
-        CHECK_FALSE(pm.publishingTemplate(QStringLiteral("user:t3")).has_value());
+        CHECK(ProjectManager::publishingTemplate(QStringLiteral("user:t2")).has_value());
+        CHECK_FALSE(ProjectManager::publishingTemplate(QStringLiteral("user:t3")).has_value());
     }
 
     // The set: the chosen versions; the texts of its parts
@@ -869,14 +869,14 @@ TEST_CASE("ProjectManager adds texts for publishers of their kind, after the Cov
     const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject(dir.path(), "Karawana", "Ewa Lis", "pl", true, "kalahari.novel"));
-    const KindRef kind = pm.publishingKind();
+    const KindRef kind = ProjectManager::publishingKind();
     REQUIRE(kind);
     CHECK(kind.kind->form == kalahari::core::ElementForm::Text);
     CHECK(kind.kind->workshopGroup == kalahari::core::WorkshopGroup::Resources);
     CHECK(kind.kind->icon == QStringLiteral("material.publishing"));
     // In the Workshop of a novel, after the Cover
-    const QList<KindRef> workshop =
-        pm.project()->kindsIn(pm.bookTypes(), kalahari::core::BookPlace::Workshop);
+    const QList<KindRef> workshop = pm.project()->kindsIn(ProjectManager::installedBookTypes(),
+                                                          kalahari::core::BookPlace::Workshop);
     const auto at = [&workshop](const char* kindId) {
         return std::ranges::find_if(workshop, [kindId](const KindRef& each) {
                    return each.kind->id == QLatin1String(kindId);
@@ -1038,8 +1038,8 @@ TEST_CASE("A user project without the texts for publishers among its kinds takes
     request.title = QStringLiteral("Notes");
     request.author = QStringLiteral("Anna Nowak");
     request.language = QStringLiteral("en");
-    const KindRef chapter =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("chapter"));
+    const KindRef chapter = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("chapter"));
     REQUIRE(chapter);
     kalahari::core::PaletteChoice palette;
     palette.kinds = {chapter};

@@ -77,7 +77,7 @@ bool NavigatorCoordinator::addWithWindow(
     const AddTarget& target, const std::function<void(dialogs::NewFileDialog&)>& prepare,
     const QString& title) {
     auto& logger = core::Logger::getInstance();
-    if (!m_book.isProjectOpen() || m_book.isReadOnly()) {
+    if (!m_book.canChange()) {
         logger.warn("NavigatorCoordinator: Add requested but no book can be changed");
         return false;
     }
@@ -97,7 +97,8 @@ bool NavigatorCoordinator::addWithWindow(
         return addCardByName(book.kinds.at(book.current), title);
     }
 
-    dialogs::NewFileDialog dialog(book, m_book.bookTypes(), qobject_cast<QWidget*>(parent()));
+    dialogs::NewFileDialog dialog(book, core::ProjectManager::installedBookTypes(),
+                                  qobject_cast<QWidget*>(parent()));
     if (!title.isEmpty()) {
         dialog.setTitle(title);
     }
@@ -201,9 +202,9 @@ bool NavigatorCoordinator::showAddedOrWhy(const QString& elementId, const core::
 void NavigatorCoordinator::onRequestNewSpread() {
     const auto& pm = m_book;
     const core::BookProject* project = pm.project();
-    const core::KindRef spread =
-        pm.bookTypes().findKind(QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
-                                QString::fromLatin1(core::SpreadData::KIND));
+    const core::KindRef spread = core::ProjectManager::installedBookTypes().findKind(
+        QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
+        QString::fromLatin1(core::SpreadData::KIND));
     if ((project == nullptr) || !spread) {
         core::Logger::getInstance().warn(
             "NavigatorCoordinator: New spread requested but no project open or no kind of it");

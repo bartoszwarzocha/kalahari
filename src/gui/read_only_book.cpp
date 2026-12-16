@@ -23,7 +23,8 @@ namespace {
 /// package (a package without all the kinds of the book), else the one on the book's card of
 /// it, else its id
 QString packageName(const core::ProjectManager& pm, const QString& packageId) {
-    if (const core::BookTypePackage* package = pm.installedBookTypes().package(packageId)) {
+    if (const core::BookTypePackage* package = core::ProjectManager::installedBookTypes().package(
+            packageId)) {
         return package->name.text(programLanguage());
     }
     const core::PackageCard* card = pm.packageCard(packageId);
@@ -45,7 +46,8 @@ QString readOnlyBookMessage(const core::ProjectManager& book) {
         return {};
     }
     // The type first: the writer knows the book by it
-    if (project->type && book.installedBookTypes().package(project->type->id) == nullptr) {
+    if (project->type &&
+        core::ProjectManager::installedBookTypes().package(project->type->id) == nullptr) {
         //: The message at the bottom of the window over a book open read-only; %1: the name of
         //: its type. In Polish: Książka otwarta tylko do odczytu: typu „%1” nie ma w programie.
         //: Możesz ją czytać i eksportować.

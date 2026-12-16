@@ -61,16 +61,16 @@ void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
 }
 
 /// The kind @p kindId of the cards of the Base
-KindRef baseKind(const ProjectManager& pm, const char* kindId) {
-    const KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
+KindRef baseKind(const char* kindId) {
+    const KindRef kind = ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QString::fromLatin1(kindId));
     REQUIRE(kind);
     return kind;
 }
 
 /// A new card of kind @p kindId of the Base titled @p title
 QString addCard(ProjectManager& pm, const char* kindId, const QString& title) {
-    const QString id = pm.addElement(baseKind(pm, kindId), title, BookPlace::Workshop);
+    const QString id = pm.addElement(baseKind(kindId), title, BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
     return id;
 }
@@ -275,7 +275,7 @@ TEST_CASE("Card fields: the book keeps the fields of the cards as the writer set
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     openBook(pm, dir);
-    const KindRef character = baseKind(pm, "character");
+    const KindRef character = baseKind("character");
     const QString anna = addCard(pm, "character", QStringLiteral("Anna"));
     REQUIRE(pm.setCardValue(anna, QStringLiteral("age"), QStringLiteral("30")));
     QStringList changedKinds;
@@ -330,7 +330,7 @@ TEST_CASE("Card fields: a value that goes from a list of the writer stays on the
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     openBook(pm, dir);
-    const KindRef character = baseKind(pm, "character");
+    const KindRef character = baseKind("character");
     const QString anna = addCard(pm, "character", QStringLiteral("Anna"));
     const QString jan = addCard(pm, "character", QStringLiteral("Jan"));
     BookCardField race = ownField("own-1", QStringLiteral("Rasa"), CardFieldType::Choice);
@@ -363,7 +363,7 @@ TEST_CASE("Card fields: a field of a newer package stays in the book",
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     openBook(pm, dir);
-    const KindRef character = baseKind(pm, "character");
+    const KindRef character = baseKind("character");
     QList<BookCardField> set = pm.cardFieldSet(character);
     set.move(0, 1);
     REQUIRE(pm.setCardFields(character, set));
@@ -407,7 +407,7 @@ TEST_CASE("Card fields: a field of the writer that names a card has a relation n
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     openBook(pm, dir);
-    const KindRef character = baseKind(pm, "character");
+    const KindRef character = baseKind("character");
     const QString anna = addCard(pm, "character", QStringLiteral("Anna"));
     const QString jan = addCard(pm, "character", QStringLiteral("Jan"));
     addCard(pm, "character", QStringLiteral("Ola"));
@@ -507,7 +507,7 @@ TEST_CASE("Card fields: an own field of a card made a field of all the cards of 
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     openBook(pm, dir);
-    const KindRef character = baseKind(pm, "character");
+    const KindRef character = baseKind("character");
     const QString anna = addCard(pm, "character", QStringLiteral("Anna"));
     const QString jan = addCard(pm, "character", QStringLiteral("Jan"));
     const QString krakow = addCard(pm, "location", QStringLiteral("Kraków"));
@@ -578,7 +578,7 @@ TEST_CASE("Card fields: a new book starts with the fields set in the Settings",
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     openBook(pm, dir);
-    const KindRef character = baseKind(pm, "character");
+    const KindRef character = baseKind("character");
 
     CHECK(pm.hasOwnCardFields(character));
     CHECK(onCardOf(pm.cardFields(character)) ==

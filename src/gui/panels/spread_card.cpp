@@ -182,7 +182,7 @@ core::KindRef pictureKind(const core::ProjectManager& book) {
         return {};
     }
     for (const core::KindRef& kind :
-         project->kindsIn(book.bookTypes(), core::BookPlace::Workshop)) {
+         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
         if (kind.kind->isMaterial() &&
             kind.kind->id == QLatin1String(core::MaterialKinds::PICTURE) &&
             core::ProjectManager::canAdd(kind)) {
@@ -850,7 +850,7 @@ void SpreadCard::fillPictures() {
     QList<const core::ProjectElement*> pictures;
     QList<const core::ProjectElement*> covers;
     for (const core::ProjectElement* picture : m_book.pictureMaterials()) {
-        (CoverNames::isCoverMaterial(m_book, *picture) ? covers : pictures) << picture;
+        (CoverNames::isCoverMaterial(*picture) ? covers : pictures) << picture;
     }
     QString list;
     for (const core::ProjectElement* picture : pictures + covers) {
@@ -975,10 +975,11 @@ void SpreadCard::showPicture() {
         //: Under the list of the picture of a spread: the file, its pixels and its list; %1:
         //: the name of the file, %2 and %3: its width and height, %4: the list ("Pictures").
         //: In Polish: %1 · %2 × %3 px · %4
-        m_fileInfo->setText(tr("%1 · %2 × %3 px · %4")
-                                .arg(file.name, locale.toString(m_pictureSize.width()),
-                                     locale.toString(m_pictureSize.height()),
-                                     MaterialList::nameOf(m_book.kindOf(*material).reference())));
+        m_fileInfo->setText(
+            tr("%1 · %2 × %3 px · %4")
+                .arg(file.name, locale.toString(m_pictureSize.width()),
+                     locale.toString(m_pictureSize.height()),
+                     MaterialList::nameOf(core::ProjectManager::kindOf(*material).reference())));
     }
     m_fileInfo->show();
     m_view->setPicture(m_picture);

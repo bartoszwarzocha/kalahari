@@ -76,10 +76,10 @@ AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& proj
         }
     };
     const std::function<void(core::BookPlace, const QList<core::ProjectElement>&)> addGroups =
-        [&projects, &addKinds, &addGroups](core::BookPlace place,
-                                     const QList<core::ProjectElement>& elements) {
+        [&addKinds, &addGroups](core::BookPlace place,
+                                const QList<core::ProjectElement>& elements) {
             for (const core::ProjectElement& element : elements) {
-                if (projects.formOf(element) == core::ElementForm::Group) {
+                if (core::ProjectManager::formOf(element) == core::ElementForm::Group) {
                     addKinds(place, element.id);
                     addGroups(place, element.elements);
                 }

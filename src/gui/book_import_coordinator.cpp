@@ -53,7 +53,7 @@ QString firstTextOf(const core::ProjectManager& book, const QStringList& added) 
         if (element == nullptr) {
             continue;
         }
-        if (book.formOf(*element) != core::ElementForm::Group) {
+        if (core::ProjectManager::formOf(*element) != core::ElementForm::Group) {
             return id;
         }
         if (!element->elements.isEmpty()) {
@@ -291,7 +291,7 @@ bool BookImportCoordinator::importInto(core::ProjectManager& book,
                                        const dialogs::ArchiveDialog::Progress& progress,
                                        dialogs::ImportBookDialog::Outcome* outcome,
                                        QString* problem, QStringList* details) {
-    if (!book.isProjectOpen() || book.isReadOnly()) {
+    if (!book.canChange()) {
         //: In Polish: Żadna książka nie jest otwarta do zmian.
         *problem = tr("No book is open for changes.");
         return false;

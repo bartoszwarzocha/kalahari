@@ -476,7 +476,7 @@ ImportKinds importKindsOf(const core::ProjectManager& book) {
     if (!project || !first) {
         return {};
     }
-    const core::BookTypeRegistry& registry = book.bookTypes();
+    const core::BookTypeRegistry& registry = core::ProjectManager::installedBookTypes();
     // The elements of each kind the book has now
     std::map<const core::ElementKind*, int> counts;
     const std::function<void(const QList<core::ProjectElement>&)> count =

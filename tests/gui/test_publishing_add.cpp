@@ -88,7 +88,7 @@ NewFileDialog::Book workshop(const QString& part = QString(), bool kind = false)
     target.scope = gui::AddTarget::Scope::Workshop;
     target.publishingPart = part;
     if (kind) {
-        target.kind = test::book().publishingKind();
+        target.kind = core::ProjectManager::publishingKind();
     }
     return NewFileDialog::forAdding(test::book(), target, gui::AddChooser::None);
 }
@@ -130,7 +130,7 @@ TEST_CASE("Add Element: a text for publishers of its kind and template, or a tex
     gui::registerAllIcons();
     const test::OpenNovel book(QStringLiteral("Sand"));
     const KeptSettings kept;
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
 
     // Other kinds do not have it
     NewFileDialog dialog(workshop(), types);

@@ -217,8 +217,8 @@ private:
 QList<core::KindRef> bookCardKinds(const core::ProjectManager& book) {
     QList<core::KindRef> kinds;
     if (const core::BookProject* project = book.project()) {
-        for (const core::KindRef& kind :
-             project->kindsIn(book.bookTypes(), core::BookPlace::Workshop)) {
+        for (const core::KindRef& kind : project->kindsIn(
+                 core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
             if (kind && kind.kind->isCard()) {
                 kinds << kind;
             }

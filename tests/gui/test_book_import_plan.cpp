@@ -32,7 +32,8 @@ class Novel {
    public:
     Novel() {
         REQUIRE(m_folder.isValid());
-        test::book().loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes(
+            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(test::book().createProject(m_folder.path(), QStringLiteral("Szkło"),
                                            QStringLiteral("Anna"), QStringLiteral("pl"), true,
                                            QStringLiteral("kalahari.novel")));
@@ -180,7 +181,7 @@ TEST_CASE("Import plan: the texts of the files, their titles and kinds, and the 
     }
 
     SECTION("A new book: the room of each kind is its limit") {
-        const ImportKinds made = importKindsOf(novel.book().bookTypes(),
+        const ImportKinds made = importKindsOf(core::ProjectManager::installedBookTypes(),
                                                QStringLiteral("kalahari.novel"));
         REQUIRE(made.titlePage);
         CHECK(made.find(made.titlePage.reference())->room == 1);

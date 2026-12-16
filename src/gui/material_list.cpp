@@ -110,7 +110,7 @@ QList<core::KindRef> materialKinds(const core::ProjectManager& book) {
         return kinds;
     }
     // The texts for publishers are on the card For Publishers, not in a list of the Materials
-    const core::KindRef publishing = pm.publishingKind();
+    const core::KindRef publishing = core::ProjectManager::publishingKind();
     const auto add = [&kinds, &publishing](const core::KindRef& kind) {
         if (inMaterials(kind, publishing) &&
             std::none_of(kinds.cbegin(), kinds.cend(),
@@ -118,14 +118,15 @@ QList<core::KindRef> materialKinds(const core::ProjectManager& book) {
             kinds.append(kind);
         }
     };
-    for (const core::KindRef& kind : project->kindsIn(pm.bookTypes(), core::BookPlace::Workshop)) {
+    for (const core::KindRef& kind :
+         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
         // As the Navigator: a kind with no elements only while the program makes them
         if (core::ProjectManager::canAdd(kind)) {
             add(kind);
         }
     }
     for (const core::ProjectElement& element : project->workshop.elements) {
-        add(pm.kindOf(element));
+        add(core::ProjectManager::kindOf(element));
     }
     return kinds;
 }
@@ -141,9 +142,9 @@ QList<const core::ProjectElement*> elementsOf(const core::ProjectManager& book,
     }
     const bool sources = list == QLatin1String(MaterialList::SOURCES);
     // The texts for publishers are on the card For Publishers (materialKinds())
-    const core::KindRef publishing = pm.publishingKind();
+    const core::KindRef publishing = core::ProjectManager::publishingKind();
     for (const core::ProjectElement& element : project->workshop.elements) {
-        const core::KindRef kind = pm.kindOf(element);
+        const core::KindRef kind = core::ProjectManager::kindOf(element);
         if (inMaterials(kind, publishing) &&
             (sources ? kind.kind->isMaterial() && !element.source.isEmpty()
                      : list.isEmpty() || kind.reference() == list)) {
@@ -361,7 +362,7 @@ MaterialRow rowOf(const core::ProjectManager& book, const core::ProjectElement& 
     MaterialRow row;
     row.id = element.id;
     row.kind = kind.reference();
-    row.iconId = NavigatorPanel::iconIdOf(pm.bookTypes(), element);
+    row.iconId = NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), element);
     row.text = !kind.kind->isMaterial();
     row.rotation = element.rotation;
     row.links = element.linkTargets();
@@ -533,7 +534,7 @@ QStringList MaterialList::settingsKinds(const core::ProjectManager& book) {
     QStringList lists = allKinds(book);
     const auto& pm = book;
     if (pm.project() == nullptr) {
-        for (const core::KindRef& kind : pm.bookTypes().kindsIn(
+        for (const core::KindRef& kind : core::ProjectManager::installedBookTypes().kindsIn(
                  QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
                  core::BookPlace::Workshop)) {
             if (kind.kind->workshopGroup == core::WorkshopGroup::Resources &&
@@ -852,7 +853,7 @@ QList<MaterialRow> MaterialList::rowsOf(const core::ProjectManager& book, const 
     const bool sources = list == QLatin1String(SOURCES);
     const QString style = sources ? pm.bibliographyStyle() : QString();
     for (const core::ProjectElement* element : elementsOf(book, list)) {
-        MaterialRow row = rowOf(book, *element, pm.kindOf(*element));
+        MaterialRow row = rowOf(book, *element, core::ProjectManager::kindOf(*element));
         if (sources) {
             row.copy = core::Bibliography::entry(element->source, element->title, style,
                                                  pm.bookLanguage(), false);
@@ -1004,7 +1005,7 @@ QString MaterialList::copyTextOf(const core::ProjectManager& book, const QString
     if (element == nullptr) {
         return {};
     }
-    const core::KindRef kind = pm.kindOf(*element);
+    const core::KindRef kind = core::ProjectManager::kindOf(*element);
     if (baseKindOf(kind) == QLatin1String(core::MaterialKinds::QUOTE) &&
         !element->description.trimmed().isEmpty()) {
         return element->description.trimmed();

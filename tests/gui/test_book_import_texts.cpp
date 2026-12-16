@@ -31,7 +31,8 @@ class Novel {
 public:
     Novel() {
         REQUIRE(m_folder.isValid());
-        test::book().loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes(
+            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(test::book().createProject(m_folder.path(), QStringLiteral("Szkło"), QStringLiteral("Anna"),
                                            QStringLiteral("pl"), true, QStringLiteral("kalahari.novel")));
     }
@@ -42,9 +43,9 @@ public:
     core::ProjectManager& book() { return test::book(); }
 
     /// The kind of this id
-    core::KindRef kind(const char* id) const {
+    static core::KindRef kind(const char* id) {
         core::KindRef found;
-        for (const core::KindRef& kind : test::book().bookTypes().allKinds()) {
+        for (const core::KindRef& kind : core::ProjectManager::installedBookTypes().allKinds()) {
             if (kind.kind->id == QLatin1String(id)) {
                 found = kind;
                 break;
@@ -107,15 +108,21 @@ TEST_CASE("Import into a book: the texts at the place and at their kinds' places
     const QStringList backBefore = Novel::titles(before->backElements);
     REQUIRE(mainBefore.size() == 1);
 
-    ImportedText part = text(novel.kind("part"), QStringLiteral("Część pierwsza"));
-    part.texts = {text(novel.kind("chapter"), QStringLiteral("Rozdział 1"), QStringLiteral("<kml><p>Raz.</p></kml>")),
-                  text(novel.kind("chapter"), QStringLiteral("Rozdział 2"), QStringLiteral("<kml><p>Dwa.</p></kml>"))};
+    ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
+    part.texts = {text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
+                       QStringLiteral("<kml><p>Raz.</p></kml>")),
+                  text(Novel::kind("chapter"), QStringLiteral("Rozdział 2"),
+                       QStringLiteral("<kml><p>Dwa.</p></kml>"))};
     const std::vector<ImportedText> texts{
-        text(novel.kind("prologue"), QStringLiteral("Prolog"), QStringLiteral("<kml><p>Noc.</p></kml>")),
+        text(Novel::kind("prologue"), QStringLiteral("Prolog"),
+             QStringLiteral("<kml><p>Noc.</p></kml>")),
         part,
-        text(novel.kind("chapter"), QStringLiteral("Rozdział 3"), QStringLiteral("<kml><p>Trzy.</p></kml>")),
-        text(novel.kind("epilogue"), QStringLiteral("Epilog"), QStringLiteral("<kml><p>Koniec.</p></kml>")),
-        text(novel.kind("acknowledgments"), QStringLiteral("Podziękowania"), QStringLiteral("<kml><p>Dzięki.</p></kml>"))};
+        text(Novel::kind("chapter"), QStringLiteral("Rozdział 3"),
+             QStringLiteral("<kml><p>Trzy.</p></kml>")),
+        text(Novel::kind("epilogue"), QStringLiteral("Epilog"),
+             QStringLiteral("<kml><p>Koniec.</p></kml>")),
+        text(Novel::kind("acknowledgments"), QStringLiteral("Podziękowania"),
+             QStringLiteral("<kml><p>Dzięki.</p></kml>"))};
 
     ImportPlace place;
     place.at = {core::BookPlace::Main, QString(), 1};  // after the chapter of the new book
@@ -148,9 +155,11 @@ TEST_CASE("Import into a book: a kind the book cannot have stops the import", "[
     Novel novel;
     core::ProjectManager& book = novel.book();
     const std::vector<ImportedText> texts{
-        text(novel.kind("chapter"), QStringLiteral("Rozdział A"), QStringLiteral("<kml><p>A.</p></kml>")),
-        text(novel.kind("title_page"), QStringLiteral("Druga strona tytułowa")),  // the book has one
-        text(novel.kind("chapter"), QStringLiteral("Rozdział B"))};
+        text(Novel::kind("chapter"), QStringLiteral("Rozdział A"),
+             QStringLiteral("<kml><p>A.</p></kml>")),
+        // The book has one
+        text(Novel::kind("title_page"), QStringLiteral("Druga strona tytułowa")),
+        text(Novel::kind("chapter"), QStringLiteral("Rozdział B"))};
     ImportPlace place;
     place.at = {core::BookPlace::Main, QString(), 0};
     ImportedElements added;
@@ -164,10 +173,12 @@ TEST_CASE("Import into a book: a kind the book cannot have stops the import", "[
 TEST_CASE("Import into a book: the texts as other files of the book", "[import][gui]") {
     Novel novel;
     core::ProjectManager& book = novel.book();
-    ImportedText part = text(novel.kind("part"), QStringLiteral("Część pierwsza"));
-    part.texts = {text(novel.kind("chapter"), QStringLiteral("Rozdział 1"), QStringLiteral("<kml><p>Raz.</p></kml>"))};
-    const std::vector<ImportedText> texts{part, text(novel.kind("prologue"), QStringLiteral("Prolog"),
-                                                     QStringLiteral("<kml><p>Noc.</p></kml>"))};
+    ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
+    part.texts = {text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
+                       QStringLiteral("<kml><p>Raz.</p></kml>"))};
+    const std::vector<ImportedText> texts{
+        part, text(Novel::kind("prologue"), QStringLiteral("Prolog"),
+                   QStringLiteral("<kml><p>Noc.</p></kml>"))};
     ImportPlace place;
     place.otherFiles = true;
     ImportedElements added;

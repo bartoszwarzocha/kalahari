@@ -167,7 +167,7 @@ void MainWindow::bindBookCommands() {
                 return false;
             }
             const QList<core::KindRef> kinds =
-                project->kindsIn(projects.bookTypes(), core::BookPlace::Main);
+                project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Main);
             return std::ranges::any_of(kinds, [](const core::KindRef& kind) {
                 return kind.kind->editor == QLatin1String(core::SpreadData::EDITOR);
             });

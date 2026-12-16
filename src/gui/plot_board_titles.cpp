@@ -90,12 +90,12 @@ QList<PlotBoard::TitleChange> PlotBoard::renumbered(const core::ProjectManager& 
     const std::function<void(const QList<core::ProjectElement>&)> collect =
         [&](const QList<core::ProjectElement>& elements) {
             for (const core::ProjectElement& element : elements) {
-                const core::ElementForm form = book.formOf(element);
+                const core::ElementForm form = core::ProjectManager::formOf(element);
                 if (form == core::ElementForm::Group) {
                     collect(element.elements);
                     continue;
                 }
-                const core::KindRef kind = book.kindOf(element);
+                const core::KindRef kind = core::ProjectManager::kindOf(element);
                 if (form != core::ElementForm::Text || !kind) {
                     continue;
                 }

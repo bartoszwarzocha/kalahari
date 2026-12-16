@@ -59,8 +59,8 @@ using gui::dialogs::LinkDialog;
 
 /// A new card @p title of kind @p kindId of the Base in the Workshop
 QString addCard(core::ProjectManager& pm, const char* kindId, const QString& title) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -96,7 +96,7 @@ QString writePicture(const QString& dir, const QString& name) {
 /// A picture material of file @p path titled @p title, linked with @p links
 QString addPicture(core::ProjectManager& pm, const QString& path, const QString& title,
                    const QStringList& links) {
-    const core::KindRef kind = pm.bookTypes().findKind(
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
         QStringLiteral("kalahari.base"), QLatin1String(core::MaterialKinds::PICTURE));
     REQUIRE(kind);
     core::NewMaterial material;

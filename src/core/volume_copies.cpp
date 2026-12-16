@@ -14,6 +14,7 @@
 #include <kalahari/core/card_data.h>
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/chapter_versions.h>
+#include <kalahari/core/element_tree.h>
 #include <kalahari/core/volume_materials.h>
 
 #include <QDir>
@@ -38,36 +39,6 @@
 namespace kalahari::core {
 
 namespace {
-
-/// Each element of @p elements and of its groups, a group before its elements; @p visit may
-/// change the element, but not the lists it is in
-void forEachIn(QList<ProjectElement>& elements,
-               const std::function<void(ProjectElement&)>& visit) {
-    // Depth first, in their order: the elements still to visit, the next one last
-    QList<ProjectElement*> waiting;
-    const auto wait = [&waiting](QList<ProjectElement>& list) {
-        for (ProjectElement& element : std::views::reverse(list)) {
-            waiting << &element;
-        }
-    };
-    wait(elements);
-    while (!waiting.isEmpty()) {
-        ProjectElement* element = waiting.takeLast();
-        visit(*element);
-        wait(element->elements);
-    }
-}
-
-/// Each element of the book of @p project, of its files outside its text and of the Workshop
-void forEachOf(BookProject& project, const std::function<void(ProjectElement&)>& visit) {
-    for (ProjectBook& book : project.books) {
-        forEachIn(book.frontElements, visit);
-        forEachIn(book.mainElements, visit);
-        forEachIn(book.backElements, visit);
-        forEachIn(book.files, visit);
-    }
-    forEachIn(project.workshop.elements, visit);
-}
 
 /// @p path as the file system tells files apart: without the case of the letters
 QString keyOf(const QString& path) {
@@ -120,16 +91,8 @@ void keepVolumeMaterials(const BookProject& series, const QString& bookId,
 /// of @p folder keep their names, the others get free ones, which @p taken then has
 QList<ProjectCopy> moveBookFiles(ProjectBook& book, const QString& folder,
                                  const QString& targetFolder, QSet<QString>& taken) {
-    QList<ProjectElement*> elements;
-    const std::function<void(ProjectElement&)> collect = [&elements](ProjectElement& element) {
-        if (!element.file.isEmpty()) {
-            elements << &element;
-        }
-    };
-    for (QList<ProjectElement>* list :
-         {&book.frontElements, &book.mainElements, &book.backElements, &book.files}) {
-        forEachIn(*list, collect);
-    }
+    QList<ProjectElement*> elements = allElementsOf(book);
+    elements.removeIf([](const ProjectElement* element) { return element->file.isEmpty(); });
     const QString prefix = folder + u'/';
     const QString target = targetFolder + u'/';
     QList<ProjectCopy> copies;
@@ -153,13 +116,13 @@ QList<ProjectCopy> moveBookFiles(ProjectBook& book, const QString& folder,
 /// leave them
 void dropLostLinks(BookProject& project) {
     const BookProject& shown = project;
-    forEachOf(project, [&shown](ProjectElement& element) {
-        element.links.removeIf(
+    for (ProjectElement* element : allElementsOf(project)) {
+        element->links.removeIf(
             [&shown](const ElementLink& link) { return !shown.hasLinkTarget(link.to); });
-        element.card.portraits.removeIf([&shown](const CardPortrait& portrait) {
+        element->card.portraits.removeIf([&shown](const CardPortrait& portrait) {
             return !portrait.image.isEmpty() && shown.findElement(portrait.image) == nullptr;
         });
-    });
+    }
 }
 
 /// Copy the files of folder @p from, and of its folders, to @p to, those @p written lists;
@@ -406,14 +369,13 @@ QList<ProjectCopy> moveWorkshopFiles(BookProject& project, const QSet<QString>& 
                                      QSet<QString>& taken,
                                      const std::function<bool(const QString&)>& onDisk) {
     QList<ProjectCopy> copies;
-    forEachIn(project.workshop.elements,
-              [&added, &taken, &onDisk, &copies](ProjectElement& element) {
-                  if (added.contains(element.id) && !element.file.isEmpty()) {
-                      const QString to = freePath(element.file, taken, onDisk);
-                      copies.append({element.file, to});
-                      element.file = to;
-                  }
-              });
+    for (ProjectElement* element : allElementsIn(project.workshop.elements)) {
+        if (added.contains(element->id) && !element->file.isEmpty()) {
+            const QString to = freePath(element->file, taken, onDisk);
+            copies.append({.from = element->file, .to = to});
+            element->file = to;
+        }
+    }
     return copies;
 }
 
@@ -450,11 +412,11 @@ std::optional<TakenOutVolume> VolumeCopies::takeOut(const BookProject& series,
     QSet<QString> files;
     taken.files = moveBookFiles(project.books.first(), folder,
                                 QString::fromLatin1(BookProject::BOOK_FOLDER), files);
-    forEachIn(project.workshop.elements, [&taken](ProjectElement& element) {
-        if (!element.file.isEmpty()) {
-            taken.files.append({element.file, element.file});
+    for (const ProjectElement* element : allElementsIn(project.workshop.elements)) {
+        if (!element->file.isEmpty()) {
+            taken.files.append({.from = element->file, .to = element->file});
         }
-    });
+    }
     // The images of its texts (editor::IMAGES_FOLDER, in the folder of the book)
     const QString images = QStringLiteral("/images");
     taken.folders.append({folder + images, QString::fromLatin1(BookProject::BOOK_FOLDER) + images});
@@ -553,9 +515,8 @@ std::optional<JoinedVolume> VolumeCopies::join(const BookProject& series, const 
     joinSettings(project, book);
 
     // The volume names the cards of the series
-    for (QList<ProjectElement>* list :
-         {&volume.frontElements, &volume.mainElements, &volume.backElements, &volume.files}) {
-        forEachIn(*list, [&ids](ProjectElement& element) { remap(element, ids); });
+    for (ProjectElement* element : allElementsOf(volume)) {
+        remap(*element, ids);
     }
     if (volume.publishingSet) {
         for (QString& pick : volume.publishingSet->picks) {

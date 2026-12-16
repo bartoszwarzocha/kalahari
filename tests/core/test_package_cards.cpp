@@ -142,7 +142,7 @@ struct Installed {
         // The icons of the program, which the cards take along
         kalahari::gui::registerAllIcons();
     }
-    ~Installed() { kalahari::test::book().loadBookTypes({BUILT_IN}); }
+    ~Installed() { ProjectManager::loadBookTypes({BUILT_IN}); }
     Installed(const Installed&) = delete;
     Installed& operator=(const Installed&) = delete;
 
@@ -151,9 +151,8 @@ struct Installed {
 
     /// The program loads the packages of the folder, as when it starts
     void load() const {
-        auto& pm = kalahari::test::book();
-        pm.loadBookTypes({folder()});
-        REQUIRE(pm.installedBookTypes().problems().isEmpty());
+        ProjectManager::loadBookTypes({folder()});
+        REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     }
 
     /// Packages @p ids are not installed any more
@@ -221,7 +220,8 @@ struct Novel {
                                  "kalahari.novel"));
         manifest = pm.getManifestPath();
         projectDir = pm.getProjectPath();
-        prologue = pm.addElement(pm.installedBookTypes().findKind("kalahari.novel", "prologue"),
+        prologue = pm.addElement(ProjectManager::installedBookTypes().findKind("kalahari.novel",
+                                                                               "prologue"),
                                  "Prolog", BookPlace::Main);
         REQUIRE_FALSE(prologue.isEmpty());
         chapter = pm.book()->mainElements.last().id;
@@ -320,7 +320,7 @@ TEST_CASE("Package cards: a new book has a card of each package it uses",
         request.title = QStringLiteral("Essays");
         request.author = QStringLiteral("Anna");
         request.language = QStringLiteral("en");
-        const BookTypeRegistry& types = pm.installedBookTypes();
+        const BookTypeRegistry& types = ProjectManager::installedBookTypes();
         PaletteChoice palette;
         palette.kinds = {types.findKind("kalahari.base", "chapter"),
                          types.findKind("kalahari.nonfiction", "bibliography")};
@@ -338,7 +338,7 @@ TEST_CASE("Package cards: a new book has a card of each package it uses",
         request.author = QStringLiteral("Anna");
         request.language = QStringLiteral("en");
         request.typeId = QStringLiteral("kalahari.poetry");
-        const QString manifest = pm.createProjectWithoutOpening(request);
+        const QString manifest = ProjectManager::createProjectWithoutOpening(request);
         REQUIRE_FALSE(manifest.isEmpty());
         CHECK(cardsOf(QFileInfo(manifest).absolutePath()) ==
               QStringList{"kalahari.base", "kalahari.poetry"});
@@ -347,7 +347,7 @@ TEST_CASE("Package cards: a new book has a card of each package it uses",
 
 TEST_CASE("Package cards: a card is read as it is written", "[core][package_cards]") {
     const Installed installed;
-    const BookTypePackage* novel = kalahari::test::book().installedBookTypes().package(
+    const BookTypePackage* novel = ProjectManager::installedBookTypes().package(
         "kalahari.novel");
     REQUIRE(novel != nullptr);
     const PackageCard card = PackageCard::of(*novel);
@@ -419,14 +419,15 @@ TEST_CASE("Package cards: a book whose type the program does not have opens read
     CHECK(card->name.text("pl") == "Powieść");
     CHECK_FALSE(card->iconFile("template.novel", "twotone").isEmpty());
     CHECK(pm.packageCard("kalahari.base") != nullptr);
-    CHECK(pm.bookTypes().package("kalahari.novel") == nullptr);
+    CHECK(ProjectManager::installedBookTypes().package("kalahari.novel") == nullptr);
     CHECK(pm.loadChapterContent(novel.chapter) == "<kml><p>Ciemna noc</p></kml>");
     const ProjectElement* prologue = pm.findElement(novel.prologue);
     REQUIRE(prologue != nullptr);
-    CHECK(pm.formOf(*prologue) == ElementForm::Text);
+    CHECK(ProjectManager::formOf(*prologue) == ElementForm::Text);
 
     // Nothing changes it
-    const KindRef chapterKind = pm.installedBookTypes().findKind("kalahari.base", "chapter");
+    const KindRef chapterKind = ProjectManager::installedBookTypes().findKind("kalahari.base",
+                                                                              "chapter");
     REQUIRE(chapterKind);
     CHECK(pm.addElement(chapterKind, "New", BookPlace::Main).isEmpty());
     CHECK(pm.addBookFile("Notes").isEmpty());
@@ -481,7 +482,7 @@ TEST_CASE("Package cards: a book opens read-only where the program has its type 
     // A version of the novel without the prologue, which the book has
     removeKind(installed.package("kalahari.novel"), "prologue");
     installed.load();
-    REQUIRE(pm.installedBookTypes().package("kalahari.novel") != nullptr);
+    REQUIRE(ProjectManager::installedBookTypes().package("kalahari.novel") != nullptr);
 
     REQUIRE(pm.openProject(novel.manifest));
     CHECK(pm.isReadOnly());
@@ -538,7 +539,7 @@ TEST_CASE("Package cards: a newer installed package refreshes the card, an older
     REQUIRE(pm.openProject(manifest));
     CHECK_FALSE(pm.isReadOnly());
     CHECK(pm.project()->type->version == "1.1");
-    CHECK(pm.bookTypes().package("kalahari.novel")->version == "1.0");
+    CHECK(ProjectManager::installedBookTypes().package("kalahari.novel")->version == "1.0");
     CHECK(contentsOf(QDir(PackageCards::folderOf(projectDir, "kalahari.novel"))
                          .filePath("card.json")) == card);
     REQUIRE(pm.closeProject(false));

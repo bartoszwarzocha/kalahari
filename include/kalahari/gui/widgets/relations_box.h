@@ -118,7 +118,7 @@ private:
 
     /// @brief The kinds of the groups: those of the Workshop in its order, then those of the
     /// other cards the program does not have
-    [[nodiscard]] QStringList groupKinds(const core::CardRelations& relations) const;
+    [[nodiscard]] QStringList groupKinds() const;
 
     /// @brief What @p key does in the list: Insert adds a relation, Delete takes it out, F2
     /// changes it, Enter shows the other card; nothing for another key

@@ -292,7 +292,7 @@ gui::AddTarget onWorkshop() {
 
 /// @brief Kind @p kindId of a novel: of the novel package, else of the base package
 core::KindRef novelKind(const QString& kindId) {
-    const core::BookTypeRegistry& types = test::book().bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     const core::KindRef kind = types.findKind(QStringLiteral("kalahari.novel"), kindId);
     return kind ? kind : types.findKind(QStringLiteral("kalahari.base"), kindId);
 }
@@ -449,7 +449,8 @@ struct OpenNovel {
     core::ProjectManager& pm = test::book();
 
     OpenNovel() {
-        pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes(
+            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(pm.createProject(dir.path(), QStringLiteral("Navigator Test"),
                                  QStringLiteral("Author"), QStringLiteral("en"), false,
                                  QStringLiteral("kalahari.novel")));
@@ -1482,7 +1483,8 @@ TEST_CASE("Navigator commands: an element moves to the place chosen in the Move 
     navigator.added(QStringLiteral("chapter"), core::BookPlace::Main, partId);
     navigator.added(QStringLiteral("chapter"));
     const QString epilogueId = pm.addElement(
-        pm.bookTypes().findKind(QStringLiteral("kalahari.novel"), QStringLiteral("epilogue")),
+        core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.novel"),
+                                                            QStringLiteral("epilogue")),
         QStringLiteral("Epilogue"), core::BookPlace::Main);
     navigator.coordinator.refreshNavigator();
     REQUIRE(titles(novel.book().mainElements) == "Part I, Chapter 2, Epilogue");
@@ -1524,7 +1526,8 @@ TEST_CASE("Navigator commands: an element moves to the place chosen in the Move 
 
     SECTION("Move... is offered for an element that has another place, of a known kind") {
         const QString titleId = pm.addElement(
-            pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("title_page")),
+            core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                                QStringLiteral("title_page")),
             QStringLiteral("Title Page"), core::BookPlace::Front);
         core::ProjectElement unknown;
         unknown.id = QStringLiteral("arc");
@@ -2366,12 +2369,12 @@ TEST_CASE("Navigator menu: moving an element to the start and to the end of its 
     // A chapter moved to the start stays after the prologue, and one moved to the end before
     // the epilogue; the chapter before the epilogue is at the end already
     core::ProjectManager& pm = novel.pm;
-    REQUIRE_FALSE(pm.addElement(pm.bookTypes().findKind(QStringLiteral("kalahari.novel"),
-                                                        QStringLiteral("prologue")),
+    REQUIRE_FALSE(pm.addElement(core::ProjectManager::installedBookTypes().findKind(
+                                    QStringLiteral("kalahari.novel"), QStringLiteral("prologue")),
                                 QStringLiteral("Prologue"), core::BookPlace::Main)
                       .isEmpty());
-    REQUIRE_FALSE(pm.addElement(pm.bookTypes().findKind(QStringLiteral("kalahari.novel"),
-                                                        QStringLiteral("epilogue")),
+    REQUIRE_FALSE(pm.addElement(core::ProjectManager::installedBookTypes().findKind(
+                                    QStringLiteral("kalahari.novel"), QStringLiteral("epilogue")),
                                 QStringLiteral("Epilogue"), core::BookPlace::Main)
                       .isEmpty());
     navigator.coordinator.refreshNavigator();
@@ -2500,10 +2503,10 @@ TEST_CASE("Navigator menu: nothing is moved before the title page", "[gui][navig
     navigator.window.show();
 
     // A title page and a dedication in the front section, a chapter in the main one
-    const core::KindRef titlePage =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("title_page"));
-    const core::KindRef dedication =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("dedication"));
+    const core::KindRef titlePage = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("title_page"));
+    const core::KindRef dedication = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("dedication"));
     REQUIRE(titlePage);
     REQUIRE(dedication);
     const QString titleId =
@@ -2542,8 +2545,8 @@ TEST_CASE("Navigator menu: nothing is moved before the title page", "[gui][navig
     CHECK(pm.startIndexOf(chapterId) == 1);
     CHECK(pm.endIndexOf(titleId) == 0);
     CHECK_FALSE(pm.canMoveTo(chapterId, {core::BookPlace::Front, QString(), 0}));
-    const core::KindRef motto =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("motto"));
+    const core::KindRef motto = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("motto"));
     REQUIRE(motto);
     CHECK(pm.addElement(motto, QStringLiteral("Motto"), core::BookPlace::Front, QString(), 0)
               .isEmpty());
@@ -3526,8 +3529,8 @@ TEST_CASE("Navigator: Create Card adds the card with the name at once, a card de
     OpenNovel novel;
     Navigator navigator;
     auto& pm = novel.pm;
-    const core::KindRef character =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("character"));
+    const core::KindRef character = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("character"));
     REQUIRE(character);
     QStringList added;
     const QObject listener;
@@ -3546,7 +3549,7 @@ TEST_CASE("Navigator: Create Card adds the card with the name at once, a card de
     const core::ProjectElement* jan = pm.findElement(added.first());
     REQUIRE(jan != nullptr);
     CHECK(jan->title == QStringLiteral("Jan Kos"));
-    CHECK(pm.kindOf(*jan).reference() == character.reference());
+    CHECK(core::ProjectManager::kindOf(*jan).reference() == character.reference());
     auto* form = qobject_cast<gui::CardPanel*>(navigator.tabs->currentWidget());
     REQUIRE(form != nullptr);
     CHECK(form->elementId() == jan->id);

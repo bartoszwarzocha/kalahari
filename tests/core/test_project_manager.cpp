@@ -10,6 +10,7 @@
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/archive_problem.h>
 #include <kalahari/core/backup_manager.h>
+#include <kalahari/core/bibliography.h>
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -65,13 +66,13 @@ namespace {
 /// ProjectManager with the built-in book types of the source tree
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.bookTypes().problems().isEmpty());
+    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }
 
 KindRef kind(const QString& packageId, const QString& kindId) {
-    const KindRef found = kalahari::test::book().bookTypes().findKind(packageId, kindId);
+    const KindRef found = ProjectManager::installedBookTypes().findKind(packageId, kindId);
     REQUIRE(found);
     return found;
 }
@@ -474,7 +475,8 @@ TEST_CASE("ProjectManager creates a book of a type", "[project_manager]") {
     REQUIRE(project != nullptr);
     REQUIRE(project->type.has_value());
     CHECK(project->type->id == "kalahari.novel");
-    CHECK(project->type->version == pm.bookTypes().package("kalahari.novel")->version);
+    CHECK(project->type->version ==
+          ProjectManager::installedBookTypes().package("kalahari.novel")->version);
     CHECK(project->kinds.isEmpty());
     CHECK_FALSE(project->id.isEmpty());
     CHECK(project->created.isValid());
@@ -671,6 +673,83 @@ TEST_CASE("ProjectManager names the book and the Workshop and groups the Worksho
     REQUIRE(pm.closeProject(false));
 }
 
+TEST_CASE("The settings of a book that cannot be saved stay as they were", "[project_manager]") {
+    const QTemporaryDir dir;
+    auto& pm = projects();
+    // No book is open
+    CHECK_FALSE(pm.setParagraphStyles({}));
+    CHECK_FALSE(pm.setListSets({}));
+    CHECK_FALSE(pm.setCustomFields({}, {}, {}));
+    CHECK_FALSE(pm.setBookPublication(QString(), QString()));
+    CHECK_FALSE(pm.setBookBibliographyStyle(QString()));
+
+    REQUIRE(pm.createProject(dir.path(), "Unsaved", "Anna", "en", true, "kalahari.novel"));
+    const QString manifest = pm.getManifestPath();
+    const QString chapter = pm.book()->mainElements.first().id;
+    CHECK_FALSE(pm.setNotes(QStringLiteral("no-element"), QStringLiteral("Notes")));
+    CHECK_FALSE(pm.renameElement(QStringLiteral("no-element"), QStringLiteral("Title")));
+    const BookProject unchanged = *pm.project();
+
+    // A folder in the place of the .klh file
+    REQUIRE(QFile::remove(manifest));
+    REQUIRE(QDir().mkdir(manifest));
+    BookCaptions captions;
+    captions.labels = {QStringLiteral("Map")};
+    CHECK_FALSE(pm.setBookCaptions(captions));
+    BookFootnotes footnotes;
+    footnotes.endnotesAtBookEnd = true;
+    CHECK_FALSE(pm.setBookFootnotes(footnotes));
+    CHECK_FALSE(pm.setBookName(QStringLiteral("Volume One")));
+    CHECK_FALSE(pm.setWorkshopName(QStringLiteral("Desk")));
+    CHECK_FALSE(pm.setWorkshopGrouped(true));
+    BookParagraphStyle style;
+    style.id = QStringLiteral("letter");
+    style.name = QStringLiteral("Letter");
+    CHECK_FALSE(pm.setParagraphStyles({style}));
+    BookListSet steps;
+    steps.id = QStringLiteral("steps");
+    steps.name = QStringLiteral("Steps");
+    CHECK_FALSE(pm.setListSets({steps}));
+    BookCustomField narrator;
+    narrator.id = QStringLiteral("narrator");
+    narrator.name = QStringLiteral("Narrator's Name");
+    CHECK_FALSE(pm.setCustomFields({narrator}, {}, {}));
+    CHECK_FALSE(
+        pm.setBookPublication(QStringLiteral("978-3-16-148410-0"), QStringLiteral("Sand Press")));
+    CHECK_FALSE(pm.setBookBibliographyStyle(QString::fromLatin1(Bibliography::APA)));
+    CHECK_FALSE(pm.setStatus(chapter, QStringLiteral("final")));
+    CHECK_FALSE(pm.setFirstPage(chapter, PageStart::Left));
+    CHECK_FALSE(pm.renameElement(chapter, QStringLiteral("Renamed")));
+    CHECK(*pm.project() == unchanged);
+    REQUIRE(QDir().rmdir(manifest));
+    REQUIRE(pm.closeProject(false));
+}
+
+TEST_CASE("The details of a text whose chapter file cannot be written", "[project_manager]") {
+    const QTemporaryDir dir;
+    auto& pm = projects();
+    REQUIRE(pm.createProject(dir.path(), "Unwritten", "Anna", "en", true, "kalahari.novel"));
+    const QString manifest = pm.getManifestPath();
+    const ProjectElement first = pm.book()->mainElements.first();
+    const QString path = pm.filePathOf(first);
+
+    // A folder in the place of the chapter file
+    REQUIRE(QFile::remove(path));
+    REQUIRE(QDir().mkdir(path));
+    // Its notes are in its file only
+    CHECK_FALSE(pm.setNotes(first.id, QStringLiteral("Check the dates")));
+    CHECK(pm.notes(first.id).isEmpty());
+    // Its title and status are in the .klh file, which keeps them
+    CHECK(pm.renameElement(first.id, QStringLiteral("The Well")));
+    CHECK(pm.setStatus(first.id, QStringLiteral("final")));
+    BookProject saved = savedProject(manifest);
+    REQUIRE(saved.findElement(first.id) != nullptr);
+    CHECK(saved.findElement(first.id)->title == "The Well");
+    CHECK(saved.findElement(first.id)->status == "final");
+    REQUIRE(QDir().rmdir(path));
+    REQUIRE(pm.closeProject(false));
+}
+
 TEST_CASE("A new book starts with the elements of its type", "[project_manager]") {
     QTemporaryDir dir;
     auto& pm = projects();
@@ -701,7 +780,7 @@ TEST_CASE("A user project has the kinds of the base package", "[project_manager]
     CHECK(pm.project()->isUserProject());
 
     qsizetype baseKinds = 0;
-    for (const KindRef& ref : pm.bookTypes().allKinds()) {
+    for (const KindRef& ref : ProjectManager::installedBookTypes().allKinds()) {
         baseKinds += ref.package->id == "kalahari.base" ? 1 : 0;
     }
     CHECK(pm.project()->kinds.size() == baseKinds);
@@ -858,7 +937,7 @@ TEST_CASE("ProjectManager creates a project without opening it", "[project_manag
     QStringList problems;
 
     SECTION("The open book stays open, and the new one is whole") {
-        const QString manifest = pm.createProjectWithoutOpening(request, &problems);
+        const QString manifest = ProjectManager::createProjectWithoutOpening(request, &problems);
         CHECK(problems.isEmpty());
         CHECK(QFileInfo(manifest) == QFileInfo(QDir(dir.path()).filePath("Second/Second.klh")));
         CHECK(pm.isProjectOpen());
@@ -876,7 +955,7 @@ TEST_CASE("ProjectManager creates a project without opening it", "[project_manag
     SECTION("A project that cannot be made leaves nothing behind") {
         REQUIRE(QDir(dir.path()).mkpath("Second"));
         writeFile(QDir(dir.path()).filePath("Second/notes.txt"), "mine");
-        CHECK(pm.createProjectWithoutOpening(request, &problems).isEmpty());
+        CHECK(ProjectManager::createProjectWithoutOpening(request, &problems).isEmpty());
         REQUIRE(problems.size() == 1);
         CHECK(problems.first().endsWith(": the folder exists and is not empty"));
         CHECK(QDir(QDir(dir.path()).filePath("Second"))
@@ -917,9 +996,17 @@ TEST_CASE("ProjectManager does not create a user project from a wrong palette",
         palette.elements = {{kind("kalahari.base", "part"), BookPlace::Front}};
         expected = {"kalahari.base:part cannot be in front"};
     }
+    SECTION("A kind that is not installed") {
+        palette.kinds.append(KindRef());
+        expected = {"a kind of the palette is not installed"};
+    }
+    SECTION("An element without a kind") {
+        palette.elements = {{.kind = KindRef(), .place = BookPlace::Main}};
+        expected = {"an element of the palette has no kind"};
+    }
     request.palette = palette;
 
-    CHECK(pm.newProjectProblems(request) == expected);
+    CHECK(ProjectManager::newProjectProblems(request) == expected);
     QStringList problems;
     CHECK_FALSE(pm.createProject(request, &problems));
     CHECK(problems == expected);
@@ -944,6 +1031,21 @@ TEST_CASE("ProjectManager does not create a project it cannot make", "[project_m
                                      &problems));
         CHECK(problems == QStringList{"kalahari.base is not a book type"});
         CHECK_FALSE(QFileInfo::exists(QDir(dir.path()).filePath("Base")));
+    }
+
+    SECTION("A book without a title") {
+        CHECK_FALSE(pm.createProject(dir.path(), "  ", "Anna", "en", true, QString(), &problems));
+        CHECK(problems == QStringList{"the book has no title"});
+    }
+
+    SECTION("A folder that cannot be made") {
+        // A file in the place of a folder of the path
+        const QString file = QDir(dir.path()).filePath("file.txt");
+        writeFile(file, "x");
+        CHECK_FALSE(pm.createProject(QDir(file).filePath("Books"), "Thriller", "Anna", "en", true,
+                                     QString(), &problems));
+        REQUIRE(problems.size() == 1);
+        CHECK(problems.first().endsWith(": the folder cannot be made"));
     }
 
     SECTION("A folder with files") {
@@ -1199,7 +1301,7 @@ TEST_CASE("ProjectManager converts a book of an older version and keeps its old 
         QString copy;
         QStringList others;
         QStringList problems;
-        REQUIRE(pm.convertOlderBook(manifest, &copy, &others, &problems));
+        REQUIRE(ProjectManager::convertOlderBook(manifest, &copy, &others, &problems));
         CHECK(problems.isEmpty());
         CHECK(QFileInfo(copy) == QFileInfo(folder.filePath("Old Novel.format1.klh.bak")));
         CHECK(bytesOf(copy) == old);
@@ -1225,7 +1327,7 @@ TEST_CASE("ProjectManager converts a book of an older version and keeps its old 
 
         // Converted once
         problems.clear();
-        CHECK_FALSE(pm.convertOlderBook(manifest, nullptr, nullptr, &problems));
+        CHECK_FALSE(ProjectManager::convertOlderBook(manifest, nullptr, nullptr, &problems));
         CHECK(problems ==
               QStringList{"Old Novel.klh: not a book of an older version of Kalahari"});
         CHECK(QFileInfo::exists(folder.filePath("Old Novel.format1.klh.bak")));
@@ -1239,7 +1341,7 @@ TEST_CASE("ProjectManager converts a book of an older version and keeps its old 
         QString copy;
         QStringList others{"before"};
         QStringList problems;
-        CHECK_FALSE(pm.convertOlderBook(manifest, &copy, &others, &problems));
+        CHECK_FALSE(ProjectManager::convertOlderBook(manifest, &copy, &others, &problems));
         CHECK(problems == QStringList{"structure.body[0].chapters[0].file: the file "
                                       "../outside.kchapter is outside the folder of the book"});
         CHECK(copy.isEmpty());
@@ -1253,12 +1355,19 @@ TEST_CASE("ProjectManager converts a book of an older version and keeps its old 
         REQUIRE(other.pid() != 0);
         REQUIRE(kalahari::test::lockBook(folder.path(), other.pid()));
         QStringList problems;
-        CHECK_FALSE(pm.convertOlderBook(manifest, nullptr, nullptr, &problems));
+        CHECK_FALSE(ProjectManager::convertOlderBook(manifest, nullptr, nullptr, &problems));
         REQUIRE(problems.size() == 1);
         CHECK(problems.first().startsWith(
             "Old Novel.klh: the book is open in another program that is running ("));
         CHECK(bytesOf(manifest) == old);
         CHECK_FALSE(QFileInfo::exists(folder.filePath("Old Novel.format1.klh.bak")));
+    }
+
+    SECTION("a file that cannot be read") {
+        QStringList problems;
+        CHECK_FALSE(ProjectManager::convertOlderBook(folder.filePath("Missing.klh"), nullptr,
+                                                     nullptr, &problems));
+        CHECK(problems == QStringList{"Missing.klh: cannot be read"});
     }
 }
 
@@ -1367,10 +1476,10 @@ TEST_CASE("ProjectManager opens elements whose package is not installed, read-on
     REQUIRE(arc != nullptr);
     REQUIRE(sceneElement != nullptr);
     REQUIRE(board != nullptr);
-    CHECK_FALSE(pm.kindOf(*sceneElement));
-    CHECK(pm.formOf(*arc) == ElementForm::Group);
-    CHECK(pm.formOf(*sceneElement) == ElementForm::Text);
-    CHECK(pm.formOf(*board) == ElementForm::Window);
+    CHECK_FALSE(ProjectManager::kindOf(*sceneElement));
+    CHECK(ProjectManager::formOf(*arc) == ElementForm::Group);
+    CHECK(ProjectManager::formOf(*sceneElement) == ElementForm::Text);
+    CHECK(ProjectManager::formOf(*board) == ElementForm::Window);
 
     // Its text opens, is counted and keeps its status, which does not change: the book is
     // read-only without the package, and keeps no versions
@@ -1550,9 +1659,9 @@ TEST_CASE("ProjectManager puts a new element in the place of its kind", "[projec
     const QString part = pm.addElement(pm.partKind(), "Part One", BookPlace::Main);
     REQUIRE_FALSE(part.isEmpty());
     CHECK(titles(pm.book()->mainElements) == "Prologue, Chapter 1, Chapter 2, Part One, Epilogue");
-    CHECK(pm.newIndexIn(pm.book()->mainElements, prologueKind) == 0);
-    CHECK(pm.newIndexIn(pm.book()->mainElements, chapter) == 4);
-    CHECK(pm.newIndexIn(pm.book()->mainElements, epilogueKind) == 5);
+    CHECK(ProjectManager::newIndexIn(pm.book()->mainElements, prologueKind) == 0);
+    CHECK(ProjectManager::newIndexIn(pm.book()->mainElements, chapter) == 4);
+    CHECK(ProjectManager::newIndexIn(pm.book()->mainElements, epilogueKind) == 5);
 
     // In a part as well
     REQUIRE(pm.removeElement(prologue).has_value());
@@ -1842,7 +1951,7 @@ TEST_CASE("ProjectManager adds working notes and copies of files to the Workshop
     const QString idea = pm.addElement(note, "Idea", BookPlace::Workshop);
     REQUIRE_FALSE(idea.isEmpty());
     CHECK(pm.findElement(idea)->file == "workshop/work_note_001.kchapter");
-    CHECK(pm.formOf(*pm.findElement(idea)) == ElementForm::Text);
+    CHECK(ProjectManager::formOf(*pm.findElement(idea)) == ElementForm::Text);
 
     // A material is a copy of the file, named as it, without a status; the file stays
     const QString picture = QDir(dir.path()).filePath("island map.jpg");
@@ -1855,7 +1964,7 @@ TEST_CASE("ProjectManager adds working notes and copies of files to the Workshop
     CHECK(mapElement->file == "workshop/island map.jpg");
     CHECK(mapElement->kind == KindReference{"kalahari.base", "picture"});
     CHECK(mapElement->status.isEmpty());
-    CHECK(pm.formOf(*mapElement) == ElementForm::Window);
+    CHECK(ProjectManager::formOf(*mapElement) == ElementForm::Window);
     QFile copy(pm.filePathOf(*mapElement));
     REQUIRE(copy.open(QIODevice::ReadOnly));
     CHECK(copy.readAll() == "a picture");
@@ -1923,8 +2032,8 @@ TEST_CASE("ProjectManager keeps the description, own fields, links and turn of a
     const QString photo = pm.addMaterial(picture, material, "Photo");
     REQUIRE_FALSE(map.isEmpty());
     REQUIRE_FALSE(photo.isEmpty());
-    CHECK(pm.isMaterial(*pm.findElement(map)));
-    CHECK_FALSE(pm.isMaterial(*pm.findElement(first)));
+    CHECK(ProjectManager::isMaterial(*pm.findElement(map)));
+    CHECK_FALSE(ProjectManager::isMaterial(*pm.findElement(first)));
     const QString body = pm.project()->sectionLink(BookPlace::Main);
     REQUIRE_FALSE(body.isEmpty());
 
@@ -2434,7 +2543,7 @@ TEST_CASE("ProjectManager gives the materials of earlier versions the kinds of t
     CHECK(note->description.isEmpty());
     CHECK(note->status == "draft");
     CHECK(note->file == "workshop/work_note_001.kchapter");
-    CHECK(pm.formOf(*note) == ElementForm::Text);
+    CHECK(ProjectManager::formOf(*note) == ElementForm::Text);
     CHECK(paragraphsOf("m8") == QStringList{"Notes from the road."});
 
     // The kinds of the book: the working notes once, and the kinds of materials in place of
@@ -2766,7 +2875,7 @@ TEST_CASE("ProjectManager keeps empty text files with the book, outside its text
     CHECK(file->kind.toString().isEmpty());
     CHECK(file->status.isEmpty());
     CHECK(pm.isBookFile(notes));
-    CHECK(pm.formOf(*file) == ElementForm::Text);
+    CHECK(ProjectManager::formOf(*file) == ElementForm::Text);
     CHECK(chapterFileOf(notes).title() == "Notes");
     CHECK(chapterFileOf(notes).kml().isEmpty());
 
@@ -3778,6 +3887,46 @@ TEST_CASE("ProjectManager imports only what goes into the book's folder",
         CHECK(problem.kind == ArchiveProblem::Kind::NoBook);
         CHECK(problem.lines == QStringList{"Notes.klh.zip: the archive has no .klh file"});
         CHECK_FALSE(QFileInfo::exists(QDir(target).filePath("Notes")));
+    }
+}
+
+TEST_CASE("ProjectManager makes the folders of an archive and says which file it cannot unpack",
+          "[project_manager][archive]") {
+    const QTemporaryDir dir;
+    auto& pm = projects();
+    REQUIRE(pm.createProject(dir.path(), "Folders", "Anna", "en", true));
+    QFile file(pm.getManifestPath());
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QByteArray book = file.readAll();
+    REQUIRE(pm.closeProject(false));
+    const QString target = QDir(dir.path()).filePath("imported");
+
+    SECTION("A folder of the archive is made, also an empty one") {
+        const QString archive = QDir(dir.path()).filePath("Empty folders.klh.zip");
+        writeArchive(archive, {{"Folders.klh", book}, {"notes/", ""}, {"notes\\later\\", ""}});
+        const QString manifest = ProjectManager::unpackArchive(archive, target);
+        REQUIRE_FALSE(manifest.isEmpty());
+        const QDir unpacked(QFileInfo(manifest).absolutePath());
+        CHECK(QFileInfo(unpacked.filePath("notes")).isDir());
+        CHECK(QFileInfo(unpacked.filePath("notes/later")).isDir());
+    }
+
+    SECTION("A file in the place of the folder of another file") {
+        const QString archive = QDir(dir.path()).filePath("In the way.klh.zip");
+        writeArchive(archive, {{"Folders.klh", book}, {"notes", "x"}, {"notes/plan.txt", "y"}});
+        ArchiveProblem problem;
+        CHECK(ProjectManager::unpackArchive(archive, target, nullptr, &problem).isEmpty());
+        CHECK(problem.kind == ArchiveProblem::Kind::CannotWrite);
+        REQUIRE(problem.lines.size() == 1);
+        CHECK(problem.lines.first().startsWith("notes/plan.txt: "));
+        CHECK_FALSE(QFileInfo::exists(QDir(target).filePath("In the way")));
+    }
+
+    SECTION("No archive without an open book") {
+        ArchiveProblem problem;
+        CHECK_FALSE(pm.exportArchive(QDir(dir.path()).filePath("None.klh.zip"), nullptr, &problem));
+        CHECK(problem.kind == ArchiveProblem::Kind::Other);
+        CHECK(problem.lines == QStringList{"no project is open"});
     }
 }
 

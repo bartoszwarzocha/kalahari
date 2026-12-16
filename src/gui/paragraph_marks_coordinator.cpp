@@ -70,7 +70,8 @@ QList<std::pair<const core::ProjectElement*, QString>> linkedWithMarks(
         return linked;
     }
     for (const core::ProjectElement* card : book.cardsLinkedTo(elementId)) {
-        linked.append({card, NavigatorPanel::iconIdOf(book.bookTypes(), *card)});
+        linked.append(
+            {card, NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), *card)});
     }
     return linked;
 }
@@ -210,7 +211,7 @@ void ParagraphMarksCoordinator::refreshPanel(EditorPanel* panel) {
 
 void ParagraphMarksCoordinator::open(const QString& id) const {
     const core::ProjectElement* element = m_book.findElement(id);
-    if (element != nullptr && m_book.isCard(*element)) {
+    if (element != nullptr && core::ProjectManager::isCard(*element)) {
         if (m_openCard) {
             m_openCard(id);
         }

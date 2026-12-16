@@ -1023,7 +1023,8 @@ void checkNavigatorMenus(QStringList& problems) {
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
     core::ProjectManager& pm = test::book();
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     // A novel starts with a title page and Chapter 1
     REQUIRE(pm.createProject(dir.path(), QStringLiteral("Book"), QStringLiteral("Author"),
                              QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
@@ -1052,7 +1053,7 @@ void checkNavigatorMenus(QStringList& problems) {
     pm.book()->frontElements.append(contents);
     // The Workshop with a working note and a material, grouped: the groups of their kinds in
     // Materials
-    const core::BookTypeRegistry& types = pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     REQUIRE_FALSE(pm.addElement(types.findKind(QStringLiteral("kalahari.base"),
                                                QStringLiteral("work_note")),
                                 QStringLiteral("Ideas"), core::BookPlace::Workshop)

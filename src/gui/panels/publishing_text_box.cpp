@@ -849,7 +849,7 @@ std::optional<core::PublishingTemplate> PublishingTextBox::currentTemplate() con
     if (m_data.templateId.isEmpty()) {
         return std::nullopt;
     }
-    return m_book.publishingTemplate(m_data.templateId);
+    return core::ProjectManager::publishingTemplate(m_data.templateId);
 }
 
 bool PublishingTextBox::save(const core::PublishingData& publishing) {

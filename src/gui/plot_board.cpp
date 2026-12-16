@@ -185,14 +185,14 @@ PlotCard plainCard(const core::ProjectManager& book, const core::ProjectElement&
                    const QString& language) {
     PlotCard card;
     card.id = element.id;
-    const core::KindRef kind = book.kindOf(element);
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     card.kindName = kind ? kind.kind->name.text(language) : QString();
     card.title = element.title;
     card.description = element.description;
     card.plot = element.plot;
     card.status = core::ProjectManager::statusOf(element);
     // A text in the plan has no file: no words and no state yet
-    card.planned = book.isPlannedText(element);
+    card.planned = core::ProjectManager::isPlannedText(element);
     card.words = card.planned ? 0 : book.wordCount(element.id);
     return card;
 }
@@ -221,7 +221,7 @@ void collectTexts(const CardSource& source, const QList<core::ProjectElement>& e
     const std::function<void(const QList<core::ProjectElement>&)> collect =
         [&](const QList<core::ProjectElement>& list) {
             for (const core::ProjectElement& element : list) {
-                const core::ElementForm form = source.book->formOf(element);
+                const core::ElementForm form = core::ProjectManager::formOf(element);
                 if (form == core::ElementForm::Text) {
                     band.cards << textCard(source, element, band.partId, ++number);
                 } else if (form == core::ElementForm::Group) {
@@ -310,7 +310,7 @@ QList<PlotBand> PlotBoard::bandsOf(const core::ProjectManager& book,
     QList<PlotBand> bands;
     int number = 0;
     for (const core::ProjectElement& element : volume->mainElements) {
-        const core::ElementForm form = book.formOf(element);
+        const core::ElementForm form = core::ProjectManager::formOf(element);
         if (form == core::ElementForm::Group) {
             PlotBand band;
             band.partId = element.id;
@@ -339,7 +339,7 @@ PlotBand PlotBoard::sectionBand(const core::ProjectManager& book, core::BookPlac
     const std::function<void(const QList<core::ProjectElement>&)> collect =
         [&](const QList<core::ProjectElement>& elements) {
             for (const core::ProjectElement& element : elements) {
-                const core::ElementForm form = book.formOf(element);
+                const core::ElementForm form = core::ProjectManager::formOf(element);
                 if (form == core::ElementForm::Text) {
                     band.cards << plainCard(book, element, language);
                 } else if (form == core::ElementForm::Group) {

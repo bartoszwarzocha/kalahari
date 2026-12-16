@@ -51,9 +51,9 @@ QList<const ProjectElement*> inReadingOrder(const QList<ProjectElement>& element
 
 }  // namespace
 
-KindRef ProjectManager::publishingKind() const {
-    return bookTypes().findKind(QString::fromLatin1(BASE_PACKAGE),
-                                QString::fromLatin1(PublishingTexts::KIND));
+KindRef ProjectManager::publishingKind() {
+    return installedBookTypes().findKind(QString::fromLatin1(BASE_PACKAGE),
+                                         QString::fromLatin1(PublishingTexts::KIND));
 }
 
 bool ProjectManager::isPublishingText(const ProjectElement& element) {
@@ -77,17 +77,9 @@ QString ProjectManager::addPublishingText(const QString& part, const QString& te
         return {};
     }
 
-    // A book without the texts among its kinds takes them, saved with the new text
-    const BookProject before = *m_project;
-    const QList<KindRef> offered = m_project->kindsIn(bookTypes(), BookPlace::Workshop);
-    if (std::ranges::none_of(offered,
-                             [&kind](const KindRef& each) { return each.kind == kind.kind; })) {
-        m_project->kinds.append(
-            KindReference{.packageId = kind.package->id, .kindId = kind.kind->id});
-    }
-    QString textId = addElement(kind, title, BookPlace::Workshop, QString(), -1, {}, QString());
+    // A book without the texts among its kinds takes them
+    QString textId = addToWorkshop(kind, title, QString());
     if (textId.isEmpty()) {
-        *m_project = before;
         return {};
     }
     PublishingData data;
@@ -385,7 +377,7 @@ QList<PublishingTemplate> ProjectManager::publishingTemplates() const {
     if (!m_project) {
         return {};
     }
-    const BookTypeRegistry& registry = bookTypes();
+    const BookTypeRegistry& registry = installedBookTypes();
     QList<PublishingTemplate> templates;
     const std::optional<ProjectType>& projectType = m_project->type;
     const QString typeId = projectType.has_value() ? projectType->id : QString();
@@ -405,11 +397,11 @@ QList<PublishingTemplate> ProjectManager::publishingTemplates() const {
 }
 
 std::optional<PublishingTemplate> ProjectManager::publishingTemplate(
-    const QString& reference) const {
+    const QString& reference) {
     const QString ownPrefix =
         QString::fromLatin1(PublishingTexts::OWN_TEMPLATE_PREFIX) + QLatin1Char(':');
     if (!reference.startsWith(ownPrefix)) {
-        return bookTypes().findPublishingTemplate(reference);
+        return installedBookTypes().findPublishingTemplate(reference);
     }
     const QString id = reference.mid(ownPrefix.size());
     for (const PublishingTemplate& own : PublishingTexts::ownTemplates()) {

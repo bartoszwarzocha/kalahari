@@ -638,8 +638,9 @@ TEST_CASE("Own windows: a window that got the heading is higher by it", "[gui][d
 
     gui::dialogs::NewItemDialog newBook(gui::dialogs::NewItemMode::Project);
     check(newBook, QSize(850, 620));
-    gui::dialogs::NewFileDialog newFile(
-        gui::dialogs::NewFileDialog::openBook(kalahari::test::book()), book.pm.bookTypes());
+    gui::dialogs::NewFileDialog newFile(gui::dialogs::NewFileDialog::openBook(
+                                            kalahari::test::book()),
+                                        core::ProjectManager::installedBookTypes());
     check(newFile, QSize(880, 740));
     gui::dialogs::ToolbarManagerDialog toolbarManager(&toolbars, &window);
     check(toolbarManager, QSize(1000, 650));

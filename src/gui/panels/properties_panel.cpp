@@ -1049,12 +1049,12 @@ void PropertiesPanel::showChapterProperties(const QString& elementId) {
     // A material has its card, and so has a character, a location or an item
     const auto& pm = m_book;
     if (const core::ProjectElement* element = pm.findElement(elementId);
-        element && pm.isMaterial(*element)) {
+        element != nullptr && core::ProjectManager::isMaterial(*element)) {
         showMaterialProperties(elementId);
         return;
     }
     if (const core::ProjectElement* element = pm.findElement(elementId);
-        element != nullptr && pm.isCard(*element)) {
+        element != nullptr && core::ProjectManager::isCard(*element)) {
         showCardProperties(elementId);
         return;
     }
@@ -1822,7 +1822,7 @@ void PropertiesPanel::showBookType(const core::BookProject& project,
                                    const core::ProjectBook& book) {
     const auto& pm = m_book;
     auto& art = core::ArtProvider::getInstance();
-    const core::BookTypeRegistry& types = pm.installedBookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     const core::BookTypePackage* package =
         project.type ? types.package(project.type->id) : nullptr;
     const bool missing = project.type && package == nullptr;
@@ -1883,7 +1883,7 @@ void PropertiesPanel::showSectionNamesRow() {
 void PropertiesPanel::showChapterFirstPage(const core::ProjectElement& element) {
     // Auto names the page of its kind, or of the settings
     QString automatic;
-    switch (m_book.kindPageStartOf(element)) {
+    switch (core::ProjectManager::kindPageStartOf(element)) {
         case core::PageStart::Left:
             //: The page a text starts on, as its kind says: a left one. In Polish:
             //: Automatycznie (lewa)
@@ -1942,7 +1942,7 @@ void PropertiesPanel::showSpread(const core::ProjectElement& element) {
 void PropertiesPanel::showChapterPages() {
     const core::ProjectElement* element =
         m_currentChapterId.isEmpty() ? nullptr : m_book.findElement(m_currentChapterId);
-    if (element == nullptr || !m_book.isSpread(*element)) {
+    if (element == nullptr || !core::ProjectManager::isSpread(*element)) {
         return;
     }
     const std::optional<TextFirstPage> first =
@@ -2005,9 +2005,9 @@ void PropertiesPanel::populateChapterFields(const QString& elementId) {
     const std::optional<core::ElementPlace> at =
         pm.project() ? pm.project()->placeOf(elementId) : std::nullopt;
     const bool workshop = at && at->place == core::BookPlace::Workshop;
-    const bool text = pm.formOf(*element) == core::ElementForm::Text;
+    const bool text = core::ProjectManager::formOf(*element) == core::ElementForm::Text;
     // A spread has a status, a left page always and its pages in the book, and no words
-    const bool spread = pm.isSpread(*element);
+    const bool spread = core::ProjectManager::isSpread(*element);
     m_chapterInfoLayout->setRowVisible(m_chapterStatusCombo,
                                        !bookFile && !workshop && (text || spread));
     m_chapterInfoLayout->setRowVisible(m_chapterFirstPage, !bookFile && !workshop && text);

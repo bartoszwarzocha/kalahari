@@ -370,6 +370,25 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/project_manager_publishing.cpp
     ${CMAKE_SOURCE_DIR}/src/core/project_manager_series.cpp
     ${CMAKE_SOURCE_DIR}/src/core/project_manager_plan.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_older_books.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_new_project.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_book_types.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_elements.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_places.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_files.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_book_settings.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_details.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_scenes.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_links.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_cards.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_dictionary.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_sources.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_clippings.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_texts.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_statistics.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_versions.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_archive.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/project_manager_archive_unpacking.cpp
     ${CMAKE_SOURCE_DIR}/src/core/recent_books_manager.cpp
     # OpenSpec #00041: SQLite Project Database
     ${CMAKE_SOURCE_DIR}/src/core/project_database.cpp

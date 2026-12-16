@@ -1155,7 +1155,8 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
     core::ProjectManager& pm = novel.pm;
     // A dedication without a title, a part with the chapter and a second one
     const QString dedication = pm.addElement(
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("dedication")),
+        core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                            QStringLiteral("dedication")),
         QStringLiteral("Dedication"), core::BookPlace::Front);
     REQUIRE_FALSE(dedication.isEmpty());
     const QString part = pm.addElement(pm.partKind(), QStringLiteral("Part One"),
@@ -1247,8 +1248,8 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
     const SettingsKept kept;
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
-    const auto kindOf = [&pm](const char* kindId) {
-        const core::KindRef kind = pm.bookTypes().findKind(
+    const auto kindOf = [](const char* kindId) {
+        const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
             QString::fromLatin1(core::ProjectManager::BASE_PACKAGE), QString::fromLatin1(kindId));
         REQUIRE(kind);
         return kind;
@@ -1435,8 +1436,8 @@ TEST_CASE("Export Book: a PDF and an EPUB of the book: the colors, the cover and
     picture.fill(Qt::darkGreen);
     const QString pictureFile = QDir(files.path()).filePath(QStringLiteral("front.png"));
     REQUIRE(picture.save(pictureFile));
-    const core::KindRef coverKind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("cover"));
+    const core::KindRef coverKind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("cover"));
     const auto addCover = [&](const QString& title, const char* part, const char* place,
                               const char* state, const QString& file, const QString& text) {
         core::NewMaterial material;

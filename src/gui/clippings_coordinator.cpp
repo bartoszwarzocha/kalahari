@@ -357,7 +357,7 @@ QString ClippingsCoordinator::clippingName(const QString& title, const QString& 
         !name.isEmpty()) {
         return name;
     }
-    return m_book.defaultTitle(m_book.clippingKind());  // an image alone
+    return m_book.defaultTitle(core::ProjectManager::clippingKind());  // an image alone
 }
 
 QString ClippingsCoordinator::addCutClipping(const QString& name, const QString& kml,

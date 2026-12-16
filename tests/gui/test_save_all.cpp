@@ -133,7 +133,8 @@ TEST_CASE("Opening another book asks only about the changes of the open book",
     auto& pm = test::book();
     QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(otherFolder.path(), QStringLiteral("Other Book"),
                              QStringLiteral("Author"), QStringLiteral("en"), false,
                              QStringLiteral("kalahari.novel")));
@@ -224,7 +225,8 @@ TEST_CASE("Opening a book of an older version converts it when the writer agrees
           "[gui][save]") {
     const RecentBooks recent;
     auto& pm = test::book();
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     QTemporaryDir files;
     REQUIRE(files.isValid());
     const QDir folder(files.path());
@@ -456,7 +458,8 @@ TEST_CASE("Opening a book that another Kalahari program has open says so, with T
     auto& pm = test::book();
     QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(otherFolder.path(), QStringLiteral("Storm"),
                              QStringLiteral("Author"), QStringLiteral("en"), false,
                              QStringLiteral("kalahari.novel")));

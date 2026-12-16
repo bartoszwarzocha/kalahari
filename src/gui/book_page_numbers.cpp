@@ -185,7 +185,7 @@ void BookPageNumbers::apply(EditorPanel& panel, const QString& elementId) const 
     const core::ProjectElement* element =
         elementId.isEmpty() ? nullptr : m_book.findElement(elementId);
     panel.setFirstPage(1, element != nullptr &&
-                              m_book.pageStartOf(*element) == core::PageStart::Left);
+                              core::ProjectManager::pageStartOf(*element) == core::PageStart::Left);
 }
 
 void BookPageNumbers::schedule() {
@@ -263,7 +263,7 @@ std::vector<BookPageNumbers::Unit> BookPageNumbers::unitsOfBook() const {
 }
 
 void BookPageNumbers::addUnits(const QList<core::ProjectElement>& elements, int volume,
-                               std::vector<Unit>& units) const {
+                               std::vector<Unit>& units) {
     // As the book goes to print (BookExportCoordinator): a part with its title when it has a
     // text, the texts with their files, the tables of contents. The parts are walked with a
     // stack: a part's unit goes in first and is taken out when none of its elements has one
@@ -284,19 +284,22 @@ void BookPageNumbers::addUnits(const QList<core::ProjectElement>& elements, int 
             continue;
         }
         const core::ProjectElement& element = level.elements->at(level.next++);
-        const core::ElementForm form = m_book.formOf(element);
+        const core::ElementForm form = core::ProjectManager::formOf(element);
         if (form == core::ElementForm::Group) {
             levels.push_back(Level{.elements=&element.elements, .next=0, .partAt=units.size()});
             units.push_back(Unit{.kind=UnitKind::Group, .elementId=element.id, .title=element.title,
-                                 .start=m_book.pageStartOf(element), .volume=volume});
+                                 .start=core::ProjectManager::pageStartOf(element),
+                                 .volume=volume});
         } else if (form == core::ElementForm::Text && !element.file.isEmpty()) {
             units.push_back(Unit{.kind=UnitKind::Text, .elementId=element.id, .title=element.title,
-                                 .start=m_book.pageStartOf(element), .volume=volume});
+                                 .start=core::ProjectManager::pageStartOf(element),
+                                 .volume=volume});
         } else if (form == core::ElementForm::Window &&
                    element.kind.kindId == QLatin1String(CONTENTS_KIND)) {
             units.push_back(Unit{.kind=UnitKind::Contents, .elementId=element.id, .title=element.title,
-                                 .start=m_book.pageStartOf(element), .volume=volume});
-        } else if (m_book.isSpread(element)) {
+                                 .start=core::ProjectManager::pageStartOf(element),
+                                 .volume=volume});
+        } else if (core::ProjectManager::isSpread(element)) {
             units.push_back(Unit{.kind=UnitKind::Spread, .elementId=element.id, .title=element.title,
                                  .start=core::PageStart::Left, .volume=volume});
         }
@@ -323,7 +326,7 @@ bool BookPageNumbers::isSpreadPage(const QWidget* page) const {
     const QString elementId = page->property("elementId").toString();
     const core::ProjectElement* element =
         elementId.isEmpty() ? nullptr : m_book.findElement(elementId);
-    return element != nullptr && m_book.isSpread(*element);
+    return element != nullptr && core::ProjectManager::isSpread(*element);
 }
 
 EditorPanel* BookPageNumbers::openEditor(const QString& elementId) const {

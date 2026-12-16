@@ -136,7 +136,7 @@ core::KindRef pictureKind(const core::ProjectManager& book) {
         return {};
     }
     for (const core::KindRef& kind :
-         project->kindsIn(book.bookTypes(), core::BookPlace::Workshop)) {
+         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
         if (kind.kind->isMaterial() &&
             kind.kind->id == QLatin1String(core::MaterialKinds::PICTURE) &&
             core::ProjectManager::canAdd(kind)) {
@@ -819,7 +819,8 @@ void CardPage::showCard(const QString& elementId) {
 
 void CardPage::refresh() {
     const core::ProjectElement* element = m_book.findElement(m_elementId);
-    const core::KindRef kind = element != nullptr ? m_book.kindOf(*element) : core::KindRef{};
+    const core::KindRef kind = element != nullptr ? core::ProjectManager::kindOf(*element)
+                                                  : core::KindRef{};
     if (!kind || !kind.kind->isCard()) {
         return;
     }
@@ -869,7 +870,7 @@ void CardPage::showKindIcon(const core::ProjectElement& element) {
     auto& art = core::ArtProvider::getInstance();
     const int size = art.getIconSize(core::IconContext::Menu);
     m_kindIcon->setPixmap(
-        art.getIcon(NavigatorPanel::iconIdOf(m_book.bookTypes(), element),
+        art.getIcon(NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), element),
                     core::IconContext::Menu)
             .pixmap(QSize(size, size), devicePixelRatioF()));
 }
@@ -1041,7 +1042,7 @@ QWidget* CardPage::createEditor(const core::CardField& field) {
 }
 
 void CardPage::fillFields(const core::ProjectElement& element) {
-    const core::KindRef kind = m_book.kindOf(element);
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     const bool readOnly = m_book.isReadOnly();
     for (auto it = m_editors.cbegin(); it != m_editors.cend(); ++it) {
         showValue(it.value(), m_book.cardField(kind, it.key()),
@@ -1094,7 +1095,7 @@ QPixmap CardPage::portraitOf(const core::ProjectManager& book, const core::Proje
         portrait = pictureSquare(book, shown->image, pixels);
     }
     if (portrait.isNull()) {
-        const core::KindRef kind = book.kindOf(element);
+        const core::KindRef kind = core::ProjectManager::kindOf(element);
         portrait = kindIconWithoutPicture() && kind
                        ? iconPortrait(kind.kind->icon, QColor(element.card.color), pixels)
                        : initialsPortrait(element.title, QColor(element.card.color), pixels);
@@ -1237,7 +1238,7 @@ void CardPage::setPortrait(const QString& imageId) {
 bool CardPage::linkWithCard(const QString& imageId) {
     const core::ProjectElement* image = m_book.findElement(imageId);
     if (m_book.findElement(m_elementId) == nullptr || image == nullptr || m_book.isReadOnly() ||
-        !m_book.isMaterial(*image)) {
+        !core::ProjectManager::isMaterial(*image)) {
         return false;
     }
     if (image->linkTo(m_elementId) != nullptr) {
@@ -1504,7 +1505,8 @@ QString CardPage::subtitleOf(const core::ProjectManager& book,
 
 QStringList CardPage::suggestedCards(const QString& fieldId) const {
     const core::ProjectElement* element = m_book.findElement(m_elementId);
-    const core::KindRef kind = element != nullptr ? m_book.kindOf(*element) : core::KindRef{};
+    const core::KindRef kind = element != nullptr ? core::ProjectManager::kindOf(*element)
+                                                  : core::KindRef{};
     const core::CardField* field = m_book.cardField(kind, fieldId);
     if (field == nullptr || kind.package == nullptr) {
         return {};

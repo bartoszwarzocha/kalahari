@@ -336,7 +336,7 @@ void NavigatorCoordinator::refreshNavigator() {
     if (const core::BookProject* project = pm.project()) {
         // Rebuilding the tree resets expansion to defaults, so keep the user's state
         const QStringList expandedIds = m_navigatorPanel->expandedItemIds();
-        m_navigatorPanel->loadProject(*project, pm.bookTypes());
+        m_navigatorPanel->loadProject(*project, core::ProjectManager::installedBookTypes());
         m_navigatorPanel->setExpandedItemIds(expandedIds);
         // The files no element has, after the elements: it keeps whether it was open
         m_navigatorPanel->setUnassignedFiles(pm.unassignedFiles(), pm.getProjectPath());
@@ -426,15 +426,15 @@ void NavigatorCoordinator::onElementSelected(const QString& elementId, const QSt
 
     // A text in the plan has no file to edit yet: its card of the Book Plan shows it
     if (const core::ProjectElement* planned = pm.findElement(elementId);
-        planned != nullptr && pm.isPlannedText(*planned)) {
+        planned != nullptr && core::ProjectManager::isPlannedText(*planned)) {
         emit requestShowPlanned(elementId);
         return;
     }
 
     // An element of a window kind opens on the tab of the module that edits it
     if (const core::ProjectElement* element = pm.findElement(elementId);
-        element != nullptr && pm.formOf(*element) == core::ElementForm::Window &&
-        !pm.isMaterial(*element)) {
+        element != nullptr && core::ProjectManager::formOf(*element) == core::ElementForm::Window &&
+        !core::ProjectManager::isMaterial(*element)) {
         openWindowEditor(*element);
         return;
     }
@@ -472,11 +472,13 @@ void NavigatorCoordinator::onElementSelected(const QString& elementId, const QSt
     m_pageNumbers->apply(*newEditor, elementId);
     // A kind the program does not have: its icon on the book's card of its package
     const core::PackageCard* card =
-        element != nullptr && element->hasKind() && !pm.kindOf(*element)
+        element != nullptr && element->hasKind() && !core::ProjectManager::kindOf(*element)
             ? pm.packageCard(element->kind.packageId)
             : nullptr;
-    const QString iconId = element ? NavigatorPanel::iconIdOf(pm.bookTypes(), *element, card)
-                                   : QStringLiteral("template.chapter");
+    const QString iconId =
+        element != nullptr
+            ? NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), *element, card)
+            : QStringLiteral("template.chapter");
     QIcon chapterIcon = core::ArtProvider::getInstance().getPackageIcon(iconId, card);
     // Store element ID for save operations, before the tab comes: the tab in front decides
     // what Save and Save As do
@@ -548,7 +550,7 @@ void NavigatorCoordinator::onElementSelected(const QString& elementId, const QSt
 
 EditorPanel* NavigatorCoordinator::createEditorPanel(const core::ProjectElement* element,
                                                      const QString& elementId) {
-    if (element != nullptr && m_book.isCard(*element)) {
+    if (element != nullptr && core::ProjectManager::isCard(*element)) {
         return createCardPanel(elementId);
     }
     return new EditorPanel(m_book, m_commands, m_centralTabs);
@@ -617,9 +619,9 @@ void NavigatorCoordinator::onRequestRename(const QString& elementId, const QStri
     const QString cleanTitle = element->title;
 
     // Ask for the new name (it starts as the clean title)
-    dialogs::RenameElementDialog dialog(cleanTitle,
-                                        NavigatorPanel::iconIdOf(pm.bookTypes(), *element),
-                                        qobject_cast<QWidget*>(parent()));
+    dialogs::RenameElementDialog dialog(
+        cleanTitle, NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), *element),
+        qobject_cast<QWidget*>(parent()));
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
@@ -683,7 +685,8 @@ void NavigatorCoordinator::onRequestDelete(const QString& elementId) {
     // A card's name in the book's dictionary goes with it, unless the writer keeps it there
     const core::DictionaryName cardName = dictionaryNameOf(pm, elementId);
     content.dictionaryName = cardName.text();
-    dialogs::DeleteFromBookDialog dialog(content, pm.bookTypes(), window);
+    dialogs::DeleteFromBookDialog dialog(content, core::ProjectManager::installedBookTypes(),
+                                         window);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
@@ -760,7 +763,8 @@ QList<const core::ProjectElement*> NavigatorCoordinator::saveTextsOf(
 
     // A text with a file gets the changes of its open tab; a part or a window element has no
     // text
-    if (pm.formOf(element) == core::ElementForm::Text && !element.file.isEmpty()) {
+    if (core::ProjectManager::formOf(element) == core::ElementForm::Text &&
+        !element.file.isEmpty()) {
         EditorPanel* editor = nullptr;
         for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
             auto* tab = qobject_cast<EditorPanel*>(page);
@@ -942,7 +946,7 @@ void NavigatorCoordinator::onRequestAddUnassigned(const QString& file) {
         return;
     }
     dialogs::AddToBookDialog dialog({path, chapter->title(), chapter->status(), true}, book,
-                                    pm.bookTypes(), window);
+                                    core::ProjectManager::installedBookTypes(), window);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
@@ -1219,7 +1223,8 @@ void NavigatorCoordinator::onRequestMoveTo(const QString& elementId) {
         refreshNavigator();
         return;
     }
-    dialogs::MoveElementDialog dialog(book, pm.bookTypes(), qobject_cast<QWidget*>(parent()));
+    dialogs::MoveElementDialog dialog(book, core::ProjectManager::installedBookTypes(),
+                                      qobject_cast<QWidget*>(parent()));
     if (dialog.exec() == QDialog::Accepted && dialog.movesElement()) {
         moveElementTo(elementId, dialog.place(), dialog.volume());
     }
@@ -1327,7 +1332,7 @@ AddTarget NavigatorCoordinator::addTargetHere() const {
     // An element of the Workshop: the group of its kind; one of the book: right after it
     if (at->place == core::BookPlace::Workshop) {
         target.scope = AddTarget::Scope::Workshop;
-        if (const core::KindRef kind = pm.kindOf(*element)) {
+        if (const core::KindRef kind = core::ProjectManager::kindOf(*element)) {
             target.kinds.append(kind);
             target.kind = kind;
         }
@@ -1345,12 +1350,12 @@ void NavigatorCoordinator::showAdded(const QString& elementId, const QString& ti
     refreshNavigator();
     m_navigatorPanel->revealElement(elementId);
     const core::ProjectElement* element = pm.findElement(elementId);
-    if (element != nullptr && pm.formOf(*element) == core::ElementForm::Window &&
-        !pm.isMaterial(*element)) {
+    if (element != nullptr && core::ProjectManager::formOf(*element) == core::ElementForm::Window &&
+        !core::ProjectManager::isMaterial(*element)) {
         onElementSelected(elementId, title);  // a mind map, a timeline: on its tab
         return;
     }
-    if (!element || pm.formOf(*element) != core::ElementForm::Text) {
+    if (element == nullptr || core::ProjectManager::formOf(*element) != core::ElementForm::Text) {
         return;
     }
 
@@ -1498,7 +1503,7 @@ void NavigatorCoordinator::onRequestOpenMaterialCard(const QString& elementId,
                                                      bool description) {
     const auto& pm = m_book;
     const core::ProjectElement* element = pm.findElement(elementId);
-    if (!element || !pm.isMaterial(*element)) {
+    if (element == nullptr || !core::ProjectManager::isMaterial(*element)) {
         return;
     }
     MaterialCardPanel* card = nullptr;
@@ -1746,7 +1751,7 @@ void NavigatorCoordinator::onRequestQuoteFromPreview(const QString& sourceId, co
                                                      const QString& page) {
     auto& pm = m_book;
     const core::ProjectElement* source = pm.findElement(sourceId);
-    if (source == nullptr || !pm.isProjectOpen() || pm.isReadOnly()) {
+    if (source == nullptr || !pm.canChange()) {
         return;
     }
     // The chapter in front last, while it is open
@@ -1804,10 +1809,10 @@ QString NavigatorCoordinator::addQuote(const QString& sourceId, const QString& t
                                        const QString& page, const QStringList& links) {
     auto& pm = m_book;
     const core::ProjectElement* source = pm.findElement(sourceId);
-    if (source == nullptr || !pm.isProjectOpen() || pm.isReadOnly()) {
+    if (source == nullptr || !pm.canChange()) {
         return {};
     }
-    const core::KindRef kind = pm.bookTypes().findKind(
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
         QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
         QString::fromLatin1(core::MaterialKinds::QUOTE));
     if (!core::ProjectManager::canAdd(kind)) {
@@ -1859,7 +1864,8 @@ core::KindRef NavigatorCoordinator::materialKind(const QString& kindId) const {
         return {};
     }
     core::KindRef first;
-    for (const core::KindRef& kind : project->kindsIn(pm.bookTypes(), core::BookPlace::Workshop)) {
+    for (const core::KindRef& kind :
+         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
         if (!kind.kind->isMaterial() || !core::ProjectManager::canAdd(kind)) {
             continue;
         }
@@ -1878,7 +1884,7 @@ void NavigatorCoordinator::onRequestAddMaterials(const IncomingMaterials& incomi
     auto& logger = core::Logger::getInstance();
     auto& pm = m_book;
     auto* window = qobject_cast<QWidget*>(parent());
-    if (!pm.isProjectOpen() || pm.isReadOnly() || !materialKind(QString())) {
+    if (!pm.canChange() || !materialKind(QString())) {
         logger.warn("NavigatorCoordinator: No materials can be added now");
         return;
     }
@@ -2148,14 +2154,14 @@ void NavigatorCoordinator::onRequestOpenLink(const QString& link) {
     if (!element) {
         return;
     }
-    if (pm.isMaterial(*element)) {
+    if (core::ProjectManager::isMaterial(*element)) {
         onRequestOpenMaterial(link);
         return;
     }
     // Shown where it is in the book; a text opens in the editor too, an element of a module
     // on its tab
     m_navigatorPanel->revealElement(link);
-    if (pm.formOf(*element) != core::ElementForm::Group) {
+    if (core::ProjectManager::formOf(*element) != core::ElementForm::Group) {
         onElementSelected(link, element->title);
     }
 }
@@ -2196,7 +2202,7 @@ NavigatorCoordinator::NewFile NavigatorCoordinator::onRequestNewFile(const QStri
 
     // The writer chooses the kind, the title and the place, or an empty text file
     dialogs::NewFileDialog dialog(dialogs::NewFileDialog::openBook(m_book, untitled),
-                                  pm.bookTypes(), window);
+                                  core::ProjectManager::installedBookTypes(), window);
     if (dialog.exec() != QDialog::Accepted) {
         return {};
     }

@@ -179,18 +179,18 @@ void RelationsBox::refresh() {
     updateButtons();
 }
 
-QStringList RelationsBox::groupKinds(const core::CardRelations& relations) const {
+QStringList RelationsBox::groupKinds() const {
     QStringList kinds;
     if (const core::BookProject* project = m_book.project()) {
-        for (const core::KindRef& kind :
-             project->kindsIn(m_book.bookTypes(), core::BookPlace::Workshop)) {
+        for (const core::KindRef& kind : project->kindsIn(
+                 core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
             kinds << kind.reference();
         }
     }
     for (const core::ShownRelation& relation : m_shown) {
         const core::ProjectElement* other = m_book.findElement(relation.otherId);
-        if (other != nullptr && !kinds.contains(relations.kindOf(*other))) {
-            kinds << relations.kindOf(*other);
+        if (other != nullptr && !kinds.contains(core::CardRelations::kindOf(*other))) {
+            kinds << core::CardRelations::kindOf(*other);
         }
     }
     return kinds;
@@ -198,11 +198,11 @@ QStringList RelationsBox::groupKinds(const core::CardRelations& relations) const
 
 void RelationsBox::addGroups(const core::CardRelations& relations) {
     // The groups in the order of the kinds of the Workshop
-    for (const QString& kind : groupKinds(relations)) {
+    for (const QString& kind : groupKinds()) {
         QTreeWidgetItem* group = nullptr;
         for (int i = 0; i < m_shown.size(); ++i) {
             const core::ProjectElement* other = m_book.findElement(m_shown.at(i).otherId);
-            if (other == nullptr || relations.kindOf(*other) != kind) {
+            if (other == nullptr || core::CardRelations::kindOf(*other) != kind) {
                 continue;
             }
             if (group == nullptr) {
@@ -230,8 +230,9 @@ void RelationsBox::addRow(QTreeWidgetItem* parent, int index,
         return;
     }
     auto* item = parent != nullptr ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_list);
-    item->setText(NAME_COLUMN, relations.labelOf(relation.relation, relations.kindOf(*card),
-                                                 *other, programLanguage()));
+    item->setText(NAME_COLUMN,
+                  relations.labelOf(relation.relation, core::CardRelations::kindOf(*card), *other,
+                                    programLanguage()));
     item->setText(CARD_COLUMN, other->title);
     item->setIcon(CARD_COLUMN,
                   QIcon(PaletteEdit::swatchOf(QColor(other->card.color), SWATCH_SIDE,

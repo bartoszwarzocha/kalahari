@@ -13,6 +13,7 @@
 #include <kalahari/core/card_field_set.h>
 #include <kalahari/core/clipping.h>
 #include <kalahari/core/cover_material.h>
+#include <kalahari/core/element_tree.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/page_start.h>
 #include <kalahari/core/publishing_texts.h>
@@ -371,7 +372,7 @@ void readView(Fields& fields, ProjectElement& element, QStringList& problems) {
     const QJsonValue rotation = viewFields.take("rotation");
     if (!rotation.isUndefined()) {
         const int degrees = isWholeNumber(rotation) ? rotation.toInt(-1) : -1;
-        if (degrees != 0 && degrees != 90 && degrees != 180 && degrees != 270) {
+        if (!ProjectElement::isRotation(degrees)) {
             viewFields.problem("rotation", QStringLiteral("must be 0, 90, 180 or 270"));
         } else {
             element.rotation = degrees;
@@ -1877,27 +1878,6 @@ ElementList<Project>* findList(Project& project, const QString& id, qsizetype& i
     return findInList(project.workshop.elements, id, index);
 }
 
-void forEachElement(const QList<ProjectElement>& elements,
-                    const std::function<void(const ProjectElement&)>& visit) {
-    for (const ProjectElement& element : elements) {
-        visit(element);
-        forEachElement(element.elements, visit);
-    }
-}
-
-/// Every element of the books and the Workshop of @p project, and every file of its books
-/// outside their text
-void forEachElement(const BookProject& project,
-                    const std::function<void(const ProjectElement&)>& visit) {
-    for (const ProjectBook& book : project.books) {
-        for (const BookPart& part : BOOK_PARTS) {
-            forEachElement(book.*part.elements, visit);
-        }
-        forEachElement(book.files, visit);
-    }
-    forEachElement(project.workshop.elements, visit);
-}
-
 /// The place of element @p id in @p list of group @p groupId, at any depth: @p place gets its
 /// group and index
 bool findPlaceIn(const QList<ProjectElement>& list, const QString& id, const QString& groupId,
@@ -1931,13 +1911,6 @@ void appendContent(const BookTypeRegistry& registry, const QList<ProjectElement>
 KindPosition positionOf(const BookTypeRegistry& registry, const ProjectElement& element) {
     const KindRef kind = BookProject::kindOf(registry, element);
     return kind ? kind.kind->position : KindPosition::Any;
-}
-
-void appendInOrder(const QList<ProjectElement>& elements, QList<const ProjectElement*>& order) {
-    for (const ProjectElement& element : elements) {
-        order.append(&element);
-        appendInOrder(element.elements, order);
-    }
 }
 
 /// Index of the book of @p project that has element @p id; -1 for an element of the Workshop
@@ -2161,6 +2134,12 @@ const ElementLink* ProjectElement::linkTo(const QString& target) const {
     return found == links.cend() ? nullptr : &*found;
 }
 
+bool ProjectElement::isRotation(int degrees) {
+    constexpr int QUARTER_TURN = 90;
+    constexpr int FULL_TURN = 360;
+    return degrees >= 0 && degrees < FULL_TURN && degrees % QUARTER_TURN == 0;
+}
+
 bool ProjectElement::operator==(const ProjectElement& other) const {
     const auto fieldsOf = [](const ProjectElement& element) {
         return std::tie(element.id, element.kind, element.title, element.file, element.url,
@@ -2197,7 +2176,7 @@ const QList<ProjectElement>& BookProject::elementsIn(BookPlace place, qsizetype 
 QList<const ProjectElement*> BookProject::readingOrder(qsizetype book) const {
     QList<const ProjectElement*> order;
     for (const BookPart& part : BOOK_PARTS) {
-        appendInOrder(elementsIn(part.place, book), order);
+        order << allElementsIn(elementsIn(part.place, book));
     }
     return order;
 }
@@ -2417,13 +2396,10 @@ qsizetype BookProject::bookIndexOf(const QString& elementId) const {
 }
 
 bool BookProject::hasFile(const QString& file) const {
-    bool found = false;
-    if (!file.isEmpty()) {
-        forEachElement(*this, [&file, &found](const ProjectElement& element) {
-            found = found || element.file == file;
-        });
-    }
-    return found;
+    return !file.isEmpty() &&
+           std::ranges::any_of(allElementsOf(*this), [&file](const ProjectElement* element) {
+               return element->file == file;
+           });
 }
 
 QString BookProject::newElementId() const {
@@ -2432,6 +2408,14 @@ QString BookProject::newElementId() const {
         newId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     } while (findElement(newId) != nullptr);
     return newId;
+}
+
+ProjectElement BookProject::newElement(const KindRef& kind, const QString& title) const {
+    ProjectElement element;
+    element.id = newElementId();
+    element.kind = kind.kindReference();
+    element.title = title;
+    return element;
 }
 
 // =============================================================================
@@ -2559,17 +2543,15 @@ QStringList BookProject::packageIds() const {
             ids.append(packageId);
         }
     };
-    const auto noteElement = [&note](const ProjectElement& element) {
-        note(element.kind.packageId);
-    };
-
     if (type) {
         note(type->id);
     }
     for (const KindReference& reference : kinds) {
         note(reference.packageId);
     }
-    forEachElement(*this, noteElement);
+    for (const ProjectElement* element : allElementsOf(*this)) {
+        note(element->kind.packageId);
+    }
     return ids;
 }
 
@@ -2595,7 +2577,9 @@ QStringList BookProject::missingPackages(const BookTypeRegistry& registry) const
     for (const KindReference& reference : kinds) {
         noteKind(reference);
     }
-    forEachElement(*this, [&noteKind](const ProjectElement& element) { noteKind(element.kind); });
+    for (const ProjectElement* element : allElementsOf(*this)) {
+        noteKind(element->kind);
+    }
     missing.sort();
     return missing;
 }

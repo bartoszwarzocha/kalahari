@@ -489,7 +489,8 @@ TEST_CASE("New File: a toolbar customized before gets Open File once, where the 
 TEST_CASE("New File: the kinds of the book in its parts, the greyed ones saying why",
           "[gui][newfile]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()), book.pm.bookTypes());
+    const NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
+                               core::ProjectManager::installedBookTypes());
 
     // The parts of the book have their names in the Navigator. A part (a group) is no file,
     // so it has no tile; a book can have one title page, and the program has no window of
@@ -507,7 +508,8 @@ TEST_CASE("New File: the kinds of the book in its parts, the greyed ones saying 
 TEST_CASE("New File: the chosen kind, the title of the new element and its place",
           "[gui][newfile]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()), book.pm.bookTypes());
+    const NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
+                               core::ProjectManager::installedBookTypes());
 
     // A chapter at the start, the third one of the book, at the end of the main section
     CHECK(dialog.nameLabel()->text().toStdString() == "Chapter");
@@ -567,7 +569,8 @@ TEST_CASE("New File: the kind, then the title, then the place; the title in view
           "also on a small screen",
           "[gui][newfile]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()), book.pm.bookTypes());
+    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
+                         core::ProjectManager::installedBookTypes());
     dialog.show();
     QCoreApplication::processEvents();
 
@@ -613,7 +616,8 @@ TEST_CASE("New File: the kind, then the title, then the place; the title in view
 TEST_CASE("New File: a click in the proposed title selects it, so that typing replaces it",
           "[gui][newfile]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()), book.pm.bookTypes());
+    const NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
+                               core::ProjectManager::installedBookTypes());
     QLineEdit* title = dialog.titleEdit();
 
     // The click gives the field the focus, then puts the cursor
@@ -639,7 +643,7 @@ TEST_CASE("New File: an empty text file outside the book, or with it in Other Fi
     test::OpenNovel book(QStringLiteral("Rain"));
     NewFileDialog dialog(
         NewFileDialog::openBook(kalahari::test::book(), QStringLiteral("Untitled 2")),
-        book.pm.bookTypes());
+        core::ProjectManager::installedBookTypes());
 
     // After the parts of the book, the group of the other files
     const QStringList rows = rowsOf(*dialog.kindList());
@@ -745,7 +749,7 @@ TEST_CASE("New File: choosing the empty text file moves neither the tiles nor th
     test::OpenNovel book(QStringLiteral("Rain"));
     NewFileDialog dialog(
         NewFileDialog::openBook(kalahari::test::book(), QStringLiteral("Untitled 1")),
-        book.pm.bookTypes());
+        core::ProjectManager::installedBookTypes());
     dialog.show();
     // In a low window the content scrolls: its scroll bar comes after the first layout
     QCoreApplication::processEvents();
@@ -764,7 +768,8 @@ TEST_CASE("New File: choosing the empty text file moves neither the tiles nor th
 TEST_CASE("New File: the description of the kind keeps all its lines in a low window",
           "[gui][newfile]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()), book.pm.bookTypes());
+    NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
+                         core::ProjectManager::installedBookTypes());
     dialog.show();
     QCoreApplication::processEvents();
 
@@ -1033,7 +1038,8 @@ TEST_CASE("New File: Add to Book puts a new file into the open book at once, ask
     auto& pm = test::book();
     QTemporaryDir books;
     REQUIRE(books.isValid());
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(books.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
                              QStringLiteral("en"), true, QStringLiteral("kalahari.novel")));
     const QString manifest = pm.getManifestPath();
@@ -1122,7 +1128,8 @@ TEST_CASE("New File: a book opened from Recent Books leaves the changed files ou
     auto& pm = test::book();
     QTemporaryDir books;
     REQUIRE(books.isValid());
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(books.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
                              QStringLiteral("en"), true, QStringLiteral("kalahari.novel")));
     const QString manifest = pm.getManifestPath();
@@ -1155,7 +1162,8 @@ TEST_CASE("New File: a book opened from its card on the Dashboard leaves the cha
     auto& pm = test::book();
     QTemporaryDir books;
     REQUIRE(books.isValid());
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(books.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
                              QStringLiteral("en"), true, QStringLiteral("kalahari.novel")));
     const QString manifest = pm.getManifestPath();
@@ -1284,7 +1292,7 @@ QStringList enabledRowsOf(const NewFileDialog& dialog) {
 TEST_CASE("Add Element: the kinds of the place it was opened on, the usual one chosen",
           "[gui][newfile][addelement]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     REQUIRE(book.pm.book() != nullptr);
     const QString chapterOne = book.pm.book()->mainElements.first().id;
 
@@ -1364,7 +1372,7 @@ TEST_CASE("Add Element: a new part takes the elements that close the main sectio
           "them",
           "[gui][newfile][addelement]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     // The epilogue closes the main section at the end of its only part
     const QString part =
         book.pm.addElement(book.pm.partKind(), QStringLiteral("Part One"), BookPlace::Main);
@@ -1395,7 +1403,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
           "places and statuses",
           "[gui][newfile][addelement][clipboard]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
 
     SECTION("the kinds of the Workshop; those without an editor say why") {
         NewFileDialog dialog(withoutChoice(addingOn(gui::AddTarget::Scope::Workshop)), types);
@@ -1715,7 +1723,7 @@ NewFileDialog::Book bySections(const gui::AddTarget& target) {
 TEST_CASE("Add Element: the sections of the book and the Workshop at the top, one at a time",
           "[gui][newfile][addelement]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     REQUIRE(book.pm.book() != nullptr);
     const QString chapterOne = book.pm.book()->mainElements.first().id;
 
@@ -1822,7 +1830,7 @@ TEST_CASE("Add Element: the keys choose the sections at the top", "[gui][newfile
              "QT_QPA_PLATFORM=offscreen");
     }
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     NewFileDialog dialog(bySections(addingOn(gui::AddTarget::Scope::Book)), types);
     dialog.show();
     dialog.activateWindow();
@@ -1850,7 +1858,7 @@ TEST_CASE("Add Element: the keys choose the sections at the top", "[gui][newfile
 TEST_CASE("Add Element: the book and the Workshop at the top, all sections of the book at once",
           "[gui][newfile][addelement]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
 
     NewFileDialog dialog(
         NewFileDialog::forAdding(kalahari::test::book(), addingOn(gui::AddTarget::Scope::Book),
@@ -1883,13 +1891,15 @@ TEST_CASE("Add Element: in Polish the sections are chosen with Alt+P, G, K and W
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
-    pm.loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(pm.createProject(dir.path(), QStringLiteral("Deszcz"), QStringLiteral("Autor"),
                              QStringLiteral("pl"), false, QStringLiteral("kalahari.novel")));
     QStringList choices;
     QCoreApplication::installTranslator(&polish);
     {
-        NewFileDialog dialog(bySections(addingOn(gui::AddTarget::Scope::Book)), pm.bookTypes());
+        const NewFileDialog dialog(bySections(addingOn(gui::AddTarget::Scope::Book)),
+                                   core::ProjectManager::installedBookTypes());
         choices = choicesOf(dialog);
     }
     QCoreApplication::removeTranslator(&polish);
@@ -1902,7 +1912,7 @@ TEST_CASE("Add Element: in Polish the sections are chosen with Alt+P, G, K and W
 TEST_CASE("Add Element: a material of the cover with its kind, source, title and place",
           "[gui][newfile][addelement][cover]") {
     test::OpenNovel book(QStringLiteral("Rain"));
-    const core::BookTypeRegistry& types = book.pm.bookTypes();
+    const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     KeptMaterialSettings kept;
     auto& settings = core::SettingsManager::getInstance();
     const std::string part =

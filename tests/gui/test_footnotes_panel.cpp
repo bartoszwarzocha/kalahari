@@ -180,10 +180,11 @@ struct Notes {
               [&window](const QString& id) { window.navigator.onElementSelected(id, QString()); },
               &window.window)
         , coordinator(kalahari::test::book(), footnotes, &panel, nullptr, window.tabs,
-                      [&window](const QString& id) {
-                          window.navigator.onElementSelected(id, QString());
-                      },
-                      std::move(showNotice)) {
+                      {.open =
+                           [&window](const QString& id) {
+                               window.navigator.onElementSelected(id, QString());
+                           },
+                       .showNotice = std::move(showNotice)}) {
         footnotes.connectCommands();
     }
 

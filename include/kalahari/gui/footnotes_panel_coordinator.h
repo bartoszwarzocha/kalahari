@@ -62,18 +62,23 @@ public:
                                             const QString& actionToolTip,
                                             std::function<void()> action)>;
 
+    /// @brief What the coordinator asks of the book window about the texts of the book
+    struct BookTexts {
+        ChapterOpener open;       ///< Opens a text of the book
+        NoticeShower showNotice;  ///< Where the notice of a note deleted shows, with Undo;
+                                  ///< none: nowhere
+    };
+
     /// @param book The book of its window
     /// @param footnotes The numbers of the notes in the book and the frame of a note
     /// @param panel The Footnotes panel
     /// @param dock Its dock (the list is made while it can be seen); may be null
     /// @param centralTabs The tabs of the book window
-    /// @param openChapter Opens a text of the book
-    /// @param showNotice Where the notice of a note deleted shows, with Undo; none: nowhere
+    /// @param texts What it asks of the book window about the texts of the book
     /// @param parent Parent object
     FootnotesPanelCoordinator(core::ProjectManager& book, FootnoteCoordinator& footnotes,
                               FootnotesPanel* panel, QDockWidget* dock, QTabWidget* centralTabs,
-                              ChapterOpener openChapter, NoticeShower showNotice = {},
-                              QObject* parent = nullptr);
+                              BookTexts texts, QObject* parent = nullptr);
 
     FootnotesPanelCoordinator(const FootnotesPanelCoordinator&) = delete;
     FootnotesPanelCoordinator& operator=(const FootnotesPanelCoordinator&) = delete;
@@ -133,8 +138,7 @@ private:
     FootnotesPanel* m_panel;
     QDockWidget* m_dock;
     QTabWidget* m_centralTabs;
-    ChapterOpener m_openChapter;
-    NoticeShower m_showNotice;
+    BookTexts m_texts;
     QTimer m_refreshTimer;
     mutable QHash<QString, SavedNotes> m_saved;
     bool m_stale = true;  ///< Changed while the panel could not be seen

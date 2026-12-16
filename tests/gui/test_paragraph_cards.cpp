@@ -64,8 +64,8 @@ QString text(const char* utf8) {
 /// in the forms of Polish
 QString addCard(const char* kindId, const char* title) {
     auto& pm = test::book();
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, text(title), core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -199,8 +199,8 @@ TEST_CASE("Paragraph cards: the window Link Paragraph with Card", "[gui][cards][
     gui::registerAllIcons();
     Cast cast;
     auto& pm = cast.novel.pm;
-    const core::KindRef character = pm.kindOf(*pm.findElement(cast.anna));
-    const core::KindRef location = pm.kindOf(*pm.findElement(cast.forest));
+    const core::KindRef character = core::ProjectManager::kindOf(*pm.findElement(cast.anna));
+    const core::KindRef location = core::ProjectManager::kindOf(*pm.findElement(cast.forest));
     REQUIRE(character);
     REQUIRE(location);
 
@@ -328,9 +328,10 @@ TEST_CASE("Paragraph cards: the signs of the kinds of the cards beside the parag
     editor::BookEditor* editor = openChapter(window, cast);
 
     // One sign for each kind, in the order of the Workshop
-    const QString person = gui::NavigatorPanel::iconIdOf(pm.bookTypes(), *pm.findElement(cast.anna));
-    const QString place =
-        gui::NavigatorPanel::iconIdOf(pm.bookTypes(), *pm.findElement(cast.forest));
+    const QString person = gui::NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(),
+                                                         *pm.findElement(cast.anna));
+    const QString place = gui::NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(),
+                                                        *pm.findElement(cast.forest));
     REQUIRE(person != place);
     QList<editor::ParagraphMark> marks = editor->paragraphMarks();
     REQUIRE(marks.size() == 2);

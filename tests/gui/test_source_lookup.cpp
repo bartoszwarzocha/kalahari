@@ -236,8 +236,9 @@ TEST_CASE("Source card: From the Web by ISBN or DOI, shown when the Settings all
     auto& pm = novel.pm;
     core::NewMaterial material;
     material.title = QStringLiteral("Atlas");
-    const QString id = pm.addMaterial(
-        material, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
+    const QString id = pm.addMaterial(material,
+                                      core::ProjectManager::installedBookTypes().findKind(
+                                          QStringLiteral("kalahari.base"),
                                           QString::fromLatin1(core::MaterialKinds::PUBLICATION)));
     REQUIRE_FALSE(id.isEmpty());
     SourceDescription source;

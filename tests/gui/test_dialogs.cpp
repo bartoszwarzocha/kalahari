@@ -429,7 +429,7 @@ namespace {
 /// @brief The New Book window with the built-in book types, and its fields of sections
 struct NewBook {
     NewBook() {
-        kalahari::test::book().loadBookTypes(
+        kalahari::core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         dialog = std::make_unique<NewItemDialog>(NewItemMode::Project);
         sections = dialog->findChild<QComboBox*>(QStringLiteral("newBookSectionsCombo"));

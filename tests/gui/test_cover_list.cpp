@@ -64,8 +64,8 @@ QString addCover(const QString& title, const char* part, const char* place,
     material.filePath = file;
     material.cover.part = QString::fromLatin1(part);
     material.cover.place = QString::fromLatin1(place);
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("cover"));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("cover"));
     const QString id = pm.addMaterial(material, kind);
     REQUIRE_FALSE(id.isEmpty());
     if (!text.isEmpty()) {
@@ -437,7 +437,8 @@ TEST_CASE("Cover materials: the text, its counts and target, and the data on the
     core::NewMaterial quote;
     quote.title = QStringLiteral("Quote");
     const QString quoteId = pm.addMaterial(
-        quote, pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("quote")));
+        quote, core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                                   QStringLiteral("quote")));
     REQUIRE_FALSE(quoteId.isEmpty());
     other.showMaterial(quoteId);
     CHECK(other.descriptionGroup()->title() == QStringLiteral("Quote"));

@@ -145,9 +145,10 @@ int joining(const std::function<void()>& command,
     return working<JoinBookDialog>(command, fill, result);
 }
 
-/// The kind of the characters of @p pm
-core::KindRef character(const core::ProjectManager& pm) {
-    return pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("character"));
+/// The kind of the characters of the base package
+core::KindRef character() {
+    return core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                               QStringLiteral("character"));
 }
 
 /// A book @p title of type @p type in the folder @p folder, with the characters @p cards and
@@ -163,7 +164,7 @@ QString writeBook(const QString& folder, const QString& title, const QStringList
                                 false, type));
     for (const QString& card : cards) {
         REQUIRE_FALSE(
-            other.addElement(character(other), card, core::BookPlace::Workshop).isEmpty());
+            other.addElement(character(), card, core::BookPlace::Workshop).isEmpty());
     }
     for (const QString& volume : volumes) {
         addVolume(other, volume);
@@ -392,7 +393,7 @@ TEST_CASE("Series: the window Join Book as Volume says why a book cannot join, a
     gui::registerAllIcons();
     const test::OpenNovel novel(QStringLiteral("Sand"));
     const QString anna =
-        novel.pm.addElement(character(novel.pm), QStringLiteral("Anna"), core::BookPlace::Workshop);
+        novel.pm.addElement(character(), QStringLiteral("Anna"), core::BookPlace::Workshop);
     REQUIRE_FALSE(anna.isEmpty());
     const QTemporaryDir books;
     REQUIRE(books.isValid());
@@ -497,7 +498,7 @@ TEST_CASE("Series: the window Join Book as Volume fits a small screen, in Englis
                             QStringLiteral("Ewa"), QStringLiteral("Marek")};
     for (const QString& name : names) {
         REQUIRE_FALSE(
-            novel.pm.addElement(character(novel.pm), name, core::BookPlace::Workshop).isEmpty());
+            novel.pm.addElement(character(), name, core::BookPlace::Workshop).isEmpty());
     }
     addVolume(novel.pm, QStringLiteral("A rather long title of the second volume"));
     const QTemporaryDir books;

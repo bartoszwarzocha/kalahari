@@ -807,7 +807,7 @@ bool BookSearchCoordinator::confirm(int matches, int texts) const {
 int BookSearchCoordinator::replaceAllInBook() {
     auto& projects = m_book;
     // Not every form at once (the option of all forms): that would break the declension
-    if (!projects.isProjectOpen() || projects.isReadOnly() || !m_query || !m_engine.canSearch() ||
+    if (!projects.canChange() || !m_query || !m_engine.canSearch() ||
         m_query->options.allForms) {
         say(whyNotReplace());
         return -1;

@@ -154,7 +154,8 @@ void CursorCardBox::showCard(const QString& cardId) {
 void CursorCardBox::refresh() {
     const core::ProjectElement* element =
         m_cardId.isEmpty() ? nullptr : m_book.findElement(m_cardId);
-    const core::KindRef kind = element != nullptr ? m_book.kindOf(*element) : core::KindRef{};
+    const core::KindRef kind = element != nullptr ? core::ProjectManager::kindOf(*element)
+                                                  : core::KindRef{};
     if (!kind || !kind.kind->isCard()) {
         setVisible(false);
         return;

@@ -134,7 +134,8 @@ QList<core::BookParagraphStyle> StyleCoordinator::entries() const {
 QString StyleCoordinator::typeName() const {
     const auto& projects = m_book;
     const core::BookProject* book = projects.project();
-    return book != nullptr ? typeNameOf(projects.bookTypes(), *book) : QString();
+    return book != nullptr ? typeNameOf(core::ProjectManager::installedBookTypes(), *book)
+                           : QString();
 }
 
 QHash<QString, StyleCoordinator::Usage> StyleCoordinator::usage() const {

@@ -187,21 +187,20 @@ void MainWindow::createListSetsMenus() {
         const EditorPanel* panel = getCurrentEditor();
         return panel != nullptr && panel->isBookText() ? m_book.get() : nullptr;
     };
-    for (const ListSetsMenu::Kind kind :
-         {ListSetsMenu::Kind::All, ListSetsMenu::Kind::Numbered, ListSetsMenu::Kind::Bulleted}) {
+    const auto newMenu = [this, &editorInFront, &bookInFront](ListSetsMenu::Kind kind) {
         auto* menu = new ListSetsMenu(kind, *m_commands, editorInFront, bookInFront, this);
         connect(menu, &ListSetsMenu::setChosen, this, [this]() { updateEditorActionStates(); });
-        if (kind == ListSetsMenu::Kind::All) {
-            m_listSetsMenu = menu;
-            if (QAction* command = commands().getAction(QStringLiteral("format.listSets"))) {
-                command->setMenu(menu);
-            }
-        } else if (m_toolbarManager != nullptr) {
-            m_toolbarManager->setButtonMenu(kind == ListSetsMenu::Kind::Numbered
-                                                ? QStringLiteral("format.numbering")
-                                                : QStringLiteral("format.bullets"),
-                                            menu);
-        }
+        return menu;
+    };
+    m_listSetsMenu = newMenu(ListSetsMenu::Kind::All);
+    if (QAction* command = commands().getAction(QStringLiteral("format.listSets"))) {
+        command->setMenu(m_listSetsMenu);
+    }
+    if (m_toolbarManager != nullptr) {
+        m_toolbarManager->setButtonMenu(QStringLiteral("format.numbering"),
+                                        newMenu(ListSetsMenu::Kind::Numbered));
+        m_toolbarManager->setButtonMenu(QStringLiteral("format.bullets"),
+                                        newMenu(ListSetsMenu::Kind::Bulleted));
     }
 }
 

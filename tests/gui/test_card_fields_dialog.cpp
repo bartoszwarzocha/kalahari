@@ -61,8 +61,8 @@ constexpr QLatin1String CHARACTER("kalahari.base:character");
 
 /// A new card @p title of kind @p kindId of the Base in the Workshop
 QString addCard(core::ProjectManager& pm, const char* kindId, const QString& title) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     const QString id = pm.addElement(kind, title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
@@ -70,9 +70,9 @@ QString addCard(core::ProjectManager& pm, const char* kindId, const QString& tit
 }
 
 /// The kind @p kindId of the cards of the Base
-core::KindRef baseKind(const core::ProjectManager& pm, const char* kindId) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+core::KindRef baseKind(const char* kindId) {
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     return kind;
 }
@@ -161,7 +161,7 @@ TEST_CASE("Card fields window: the fields of a kind, in the order of the card, w
     CHECK(dialog.windowTitle() == QStringLiteral("Card Fields: characters"));
 
     // The name and In Short, which every card has everywhere, then the fields of the kind
-    const core::KindRef character = baseKind(pm, "character");
+    const core::KindRef character = baseKind("character");
     REQUIRE(table->rowCount() == CardFieldsDialog::FIXED_ROWS + character.kind->fields.size());
     CHECK(table->item(0, CardFieldsDialog::NAME_COLUMN)->text() == QStringLiteral("Name"));
     CHECK(table->item(1, CardFieldsDialog::NAME_COLUMN)->text() == QStringLiteral("In Short"));
@@ -323,7 +323,7 @@ TEST_CASE("Card fields window: a field of the writer added, changed and taken ou
     // The type's fields again: the writer's fields go
     dialog.restoreTypeFields();
     CHECK(dialog.fieldsOf(CHARACTER) ==
-          core::card_fields::ofKind(*baseKind(pm, "character").kind));
+          core::card_fields::ofKind(*baseKind("character").kind));
 }
 
 TEST_CASE("Card fields window: the values of a list", "[gui][cards][card_fields]") {
@@ -362,8 +362,8 @@ TEST_CASE("Card fields window: saved in the book, and as the fields of new books
     const test::KeptSetting<nlohmann::json> kept(core::card_fields::DEFAULTS_SETTING);
     const test::OpenNovel novel(QStringLiteral("Fields"));
     auto& pm = novel.pm;
-    const core::KindRef character = baseKind(pm, "character");
-    const core::KindRef item = baseKind(pm, "item");
+    const core::KindRef character = baseKind("character");
+    const core::KindRef item = baseKind("item");
 
     // Nothing changed, nothing saved
     CHECK(test::accepting([&pm]() {
@@ -388,7 +388,7 @@ TEST_CASE("Card fields window: saved in the book, and as the fields of new books
     REQUIRE(pm.cardField(character, QStringLiteral("age")) != nullptr);
     CHECK_FALSE(pm.cardField(character, QStringLiteral("age"))->onCard);
     CHECK(pm.cardField(item, QStringLiteral("origin"))->onCard);
-    CHECK_FALSE(pm.hasOwnCardFields(baseKind(pm, "location")));
+    CHECK_FALSE(pm.hasOwnCardFields(baseKind("location")));
     const core::CardFieldSets defaults = core::card_fields::defaults();
     CHECK(defaults.keys() == QStringList({CHARACTER, QStringLiteral("kalahari.base:item")}));
     CHECK(defaults.value(CHARACTER) == pm.cardFieldSet(character));
@@ -435,7 +435,7 @@ void checkFieldWindowsFit(const core::ProjectManager& pm, const char* language) 
     CHECK(defaults.sizeHint().height() <= MAX_HEIGHT);
     core::BookCardField field;
     field.type = core::CardFieldType::Card;
-    const CardFieldDialog one(baseKind(pm, "character"), field, {});
+    const CardFieldDialog one(baseKind("character"), field, {});
     INFO("Card Field " << one.sizeHint().width() << "x" << one.sizeHint().height());
     CHECK(one.sizeHint().width() <= 911);
     CHECK(one.sizeHint().height() <= MAX_HEIGHT);
@@ -521,7 +521,7 @@ TEST_CASE("Card fields: Fields... of the full card, and an own field made a fiel
     REQUIRE(toKind != nullptr);
     CHECK(toKind->isEnabled());
     toKind->trigger();
-    const core::CardField* race = pm.cardField(baseKind(pm, "character"), QStringLiteral("own-1"));
+    const core::CardField* race = pm.cardField(baseKind("character"), QStringLiteral("own-1"));
     REQUIRE(race != nullptr);
     CHECK(race->name.text(QStringLiteral("en")) == QStringLiteral("Race"));
     CHECK(pm.findElement(jan)->card.value(QStringLiteral("own-1")) == QStringLiteral("dwarf"));

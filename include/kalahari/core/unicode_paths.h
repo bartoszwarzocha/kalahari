@@ -20,7 +20,9 @@
 #include <string>
 #include <string_view>
 
-struct zip;  // zip_t of libzip
+struct zip;         // zip_t of libzip
+struct zip_error;   // zip_error_t of libzip
+struct zip_source;  // zip_source_t of libzip
 
 namespace kalahari::core {
 
@@ -30,6 +32,16 @@ std::string pathText(const std::filesystem::path& path);
 /// @brief The path of UTF-8 text @p text, e.g. of the name of an entry of a ZIP archive
 std::filesystem::path pathOfText(std::string_view text);
 
+/// @brief A source of libzip for the file @p path, as zip_source_file_create() makes it
+///
+/// zip_source_file_create() takes a narrow file name, which on Windows is not Unicode; this
+/// takes the path itself. libzip reads the file when it opens an archive of the source, or when
+/// it closes an archive the source was added to.
+/// @param error Gets what went wrong when the source cannot be made
+/// @return The source, freed with zip_source_free() unless libzip took it; nullptr when it
+///         cannot be made
+zip_source* zipFileSource(const std::filesystem::path& path, zip_error* error);
+
 /// @brief Open the ZIP archive @p path with libzip, as zip_open() does
 ///
 /// zip_open() takes a narrow file name, which on Windows is not Unicode; this takes the path
@@ -38,6 +50,12 @@ std::filesystem::path pathOfText(std::string_view text);
 /// @param error Gets the error of libzip (ZIP_ER_*) when the archive does not open; may be null
 /// @return The archive, closed with zip_close() or zip_discard(); nullptr when it does not open
 zip* openZipFile(const std::filesystem::path& path, int flags, int* error);
+
+/// @brief Open the ZIP archive @p path with libzip, as openZipFile() above does, with all that
+///        libzip says when it does not open: its error, the error of the system and the text
+/// @param error Initialized by the caller (zip_error_init()), which also frees it
+///              (zip_error_fini())
+zip* openZipFile(const std::filesystem::path& path, int flags, zip_error* error);
 
 }  // namespace kalahari::core
 

@@ -125,8 +125,8 @@ bool isRed(const QImage& image, int x, int y) {
 QString addMaterial(core::ProjectManager& pm, const QString& path, const QString& title) {
     const QString id = pm.addMaterial(
         path,
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                core::MaterialKinds::ofFile(path)),
+        core::ProjectManager::installedBookTypes().findKind(QStringLiteral("kalahari.base"),
+                                                            core::MaterialKinds::ofFile(path)),
         title);
     REQUIRE_FALSE(id.isEmpty());
     return id;
@@ -836,9 +836,10 @@ TEST_CASE("Link: each link has its role, its place in the text and a note",
     REQUIRE(pm.saveChapterContent(novel.chapterId));
     core::NewMaterial words;
     words.title = QStringLiteral("Water");
-    const QString quote = pm.addMaterial(
-        words, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                       QString::fromLatin1(core::MaterialKinds::QUOTE)));
+    const QString quote = pm.addMaterial(words,
+                                         core::ProjectManager::installedBookTypes().findKind(
+                                             QStringLiteral("kalahari.base"),
+                                             QString::fromLatin1(core::MaterialKinds::QUOTE)));
     REQUIRE_FALSE(quote.isEmpty());
     REQUIRE(pm.setDescription(quote, QStringLiteral("\u201EAnd the water?\u201D")));
     const QString body = pm.project()->sectionLink(core::BookPlace::Main);
@@ -1078,9 +1079,9 @@ TEST_CASE("Materials of an element: the chapter, the section and the part link t
     REQUIRE(pm.setFields(map, {core::ElementField{QStringLiteral("Scale"),
                                                   QStringLiteral("1 : 50 000"), {}}}));
     REQUIRE(pm.setLinks(map, {novel.chapterId}));
-    const QString part = pm.addElement(
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("part")),
-        QStringLiteral("Part One"), core::BookPlace::Main);
+    const QString part = pm.addElement(core::ProjectManager::installedBookTypes().findKind(
+                                           QStringLiteral("kalahari.base"), QStringLiteral("part")),
+                                       QStringLiteral("Part One"), core::BookPlace::Main);
     REQUIRE_FALSE(part.isEmpty());
 
     gui::PropertiesPanel properties(kalahari::test::book());

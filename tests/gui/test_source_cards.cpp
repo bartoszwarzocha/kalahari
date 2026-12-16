@@ -53,9 +53,9 @@ QString addOf(core::ProjectManager& pm, const char* kindId, const QString& title
     material.title = title;
     material.fileName = fileName;
     material.data = data;
-    const QString id = pm.addMaterial(
-        material, pm.bookTypes().findKind(QStringLiteral("kalahari.base"),
-                                          QString::fromLatin1(kindId)));
+    const QString id = pm.addMaterial(material, core::ProjectManager::installedBookTypes().findKind(
+                                                    QStringLiteral("kalahari.base"),
+                                                    QString::fromLatin1(kindId)));
     REQUIRE_FALSE(id.isEmpty());
     return id;
 }

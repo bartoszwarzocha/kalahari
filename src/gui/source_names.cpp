@@ -26,22 +26,20 @@ namespace kalahari::gui {
 
 using core::SourceDescription;
 
-QString SourceNames::baseKindOf(const core::ProjectManager& book,
-                                const core::ProjectElement& element) {
-    const core::KindRef kind = book.kindOf(element);
+QString SourceNames::baseKindOf(const core::ProjectElement& element) {
+    const core::KindRef kind = core::ProjectManager::kindOf(element);
     return kind && kind.package != nullptr &&
                    kind.package->id == QLatin1String(core::ProjectManager::BASE_PACKAGE)
                ? kind.kind->id
                : QString();
 }
 
-bool SourceNames::canDescribe(const core::ProjectManager& book,
-                              const core::ProjectElement& element) {
-    return SourceDescription::canDescribe(baseKindOf(book, element));
+bool SourceNames::canDescribe(const core::ProjectElement& element) {
+    return SourceDescription::canDescribe(baseKindOf(element));
 }
 
-bool SourceNames::isQuote(const core::ProjectManager& book, const core::ProjectElement& element) {
-    return baseKindOf(book, element) == QLatin1String(core::MaterialKinds::QUOTE);
+bool SourceNames::isQuote(const core::ProjectElement& element) {
+    return baseKindOf(element) == QLatin1String(core::MaterialKinds::QUOTE);
 }
 
 QString SourceNames::kindName(const QString& kind) {

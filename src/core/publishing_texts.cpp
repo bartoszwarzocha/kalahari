@@ -9,6 +9,7 @@
 
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/cover_material.h>
+#include <kalahari/core/element_tree.h>
 #include <kalahari/core/package_json.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/volume_materials.h>
@@ -357,42 +358,6 @@ QJsonArray ownItemsToJson(const QList<Item>& items) {
 // The set
 // ---------------------------------------------------------------------------------------------
 
-/// @p visit for each element of @p elements and of its groups, in order (a group before its
-/// elements), without recursion; @p List is const for the elements not to change
-template <typename List, typename Visit>
-void forEachIn(List& elements, const Visit& visit) {
-    QList<std::pair<List*, qsizetype>> lists{{&elements, 0}};
-    while (!lists.isEmpty()) {
-        auto& [list, next] = lists.last();
-        if (next >= list->size()) {
-            lists.removeLast();
-            continue;
-        }
-        auto& element = (*list)[next];
-        ++next;
-        visit(element);
-        if (!element.elements.isEmpty()) {
-            lists.append({&element.elements, 0});
-        }
-    }
-}
-
-/// Each element of @p elements and of its groups for which @p wanted is true, in order
-void collect(const QList<ProjectElement>& elements,
-             const std::function<bool(const ProjectElement&)>& wanted,
-             QList<const ProjectElement*>& found) {
-    forEachIn(elements, [&wanted, &found](const ProjectElement& element) {
-        if (wanted(element)) {
-            found << &element;
-        }
-    });
-}
-
-/// Each element of @p elements and of its groups, in order, to change
-void collectAll(QList<ProjectElement>& elements, QList<ProjectElement*>& found) {
-    forEachIn(elements, [&found](ProjectElement& element) { found << &element; });
-}
-
 /// The version of a sentence or a synopsis chosen for the set of @p book: of its volume
 /// first, else of the whole series
 const ProjectElement* chosenText(const BookProject& project, const ProjectBook& book,
@@ -434,13 +399,11 @@ const ProjectElement* chosenForCover(const BookProject& project, const ProjectBo
 
 /// The first note about the author in the back part of @p book
 const ProjectElement* firstAboutAuthorOf(const ProjectBook& book) {
-    QList<const ProjectElement*> notes;
-    collect(book.backElements,
-            [](const ProjectElement& element) {
-                return element.kind.kindId == QLatin1String(PublishingTexts::ABOUT_AUTHOR_KIND);
-            },
-            notes);
-    return notes.isEmpty() ? nullptr : notes.first();
+    const QList<const ProjectElement*> back = allElementsIn(book.backElements);
+    const auto note = std::ranges::find_if(back, [](const ProjectElement* element) {
+        return element->kind.kindId == QLatin1String(PublishingTexts::ABOUT_AUTHOR_KIND);
+    });
+    return note == back.cend() ? nullptr : *note;
 }
 
 /// The version of @p part chosen for the set, not its pick
@@ -945,22 +908,17 @@ QString PublishingTexts::newOwnTemplateId(const QList<PublishingTemplate>& templ
 
 QList<const ProjectElement*> PublishingTexts::textsOf(const BookProject& project,
                                                       const QString& part) {
-    QList<const ProjectElement*> texts;
-    collect(project.workshop.elements,
-            [&part](const ProjectElement& element) { return element.publishing.part == part; },
-            texts);
+    QList<const ProjectElement*> texts = allElementsIn(project.workshop.elements);
+    texts.removeIf([&part](const ProjectElement* text) { return text->publishing.part != part; });
     return texts;
 }
 
 QStringList PublishingTexts::setState(BookProject& project, const QString& elementId,
                                      const QString& state) {
-    QList<ProjectElement*> workshop;
-    collectAll(project.workshop.elements, workshop);
-    const auto text = std::find_if(workshop.begin(), workshop.end(),
-                                   [&elementId](const ProjectElement* element) {
-                                       return element->id == elementId;
-                                   });
-    if (text == workshop.end()) {
+    const QList<ProjectElement*> workshop = allElementsIn(project.workshop.elements);
+    const auto text = std::ranges::find_if(
+        workshop, [&elementId](const ProjectElement* element) { return element->id == elementId; });
+    if (text == workshop.cend()) {
         return {};
     }
     (*text)->publishing.state = state;
@@ -975,9 +933,9 @@ QList<const ProjectElement*> PublishingTexts::versionsOf(const BookProject& proj
                                                          const ProjectBook* book) {
     QList<const ProjectElement*> versions;
     if (part == QLatin1String(TAGLINE) || part == QLatin1String(BLURB)) {
-        collect(project.workshop.elements,
-                [&part](const ProjectElement& element) { return element.cover.part == part; },
-                versions);
+        versions = allElementsIn(project.workshop.elements);
+        versions.removeIf(
+            [&part](const ProjectElement* version) { return version->cover.part != part; });
     } else if (parts().contains(part)) {
         versions = textsOf(project, part);
     }

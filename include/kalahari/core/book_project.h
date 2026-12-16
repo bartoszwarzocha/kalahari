@@ -330,6 +330,10 @@ struct ProjectElement {
     /// @brief Its link with @p target; nullptr when it has none
     [[nodiscard]] const ElementLink* linkTo(const QString& target) const;
 
+    /// @brief Whether @p degrees is a turn of a picture that an element keeps (rotation): 0,
+    /// 90, 180 or 270
+    [[nodiscard]] static bool isRotation(int degrees);
+
     /// Not defaulted: a defaulted == would depend on the == of QList<ProjectElement>, which
     /// depends on it, so the compiler would delete it
     bool operator==(const ProjectElement& other) const;
@@ -685,6 +689,10 @@ struct BookProject {
     /// @brief A new id that no element of the project, and no file of a book outside its text,
     /// has
     [[nodiscard]] QString newElementId() const;
+
+    /// @brief A new element of @p kind titled @p title, with a new id (newElementId()); the
+    /// project does not have it yet
+    [[nodiscard]] ProjectElement newElement(const KindRef& kind, const QString& title) const;
 
     /// @brief Kinds the project offers in @p place: those of its type, then those it took
     ///

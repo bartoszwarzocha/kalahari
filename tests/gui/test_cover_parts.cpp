@@ -79,8 +79,8 @@ QString addCover(const QString& title, const char* part, const char* place,
     material.filePath = file;
     material.cover.part = QString::fromLatin1(part);
     material.cover.place = QString::fromLatin1(place);
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("cover"));
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("cover"));
     const QString id = pm.addMaterial(material, kind);
     REQUIRE_FALSE(id.isEmpty());
     if (!text.isEmpty()) {
@@ -498,8 +498,8 @@ TEST_CASE("Cover parts: the card of a material, its places in groups, the note a
     REQUIRE(card.bioButton() != nullptr);
     CHECK(card.bioButton()->isVisibleTo(&card));
     CHECK_FALSE(card.bioButton()->isEnabled());
-    const core::KindRef about =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QStringLiteral("about_author"));
+    const core::KindRef about = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QStringLiteral("about_author"));
     const QString note = pm.addElement(about, QStringLiteral("About the Author"),
                                        core::BookPlace::Back);
     REQUIRE_FALSE(note.isEmpty());

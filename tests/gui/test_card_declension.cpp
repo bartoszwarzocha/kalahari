@@ -104,16 +104,16 @@ struct CardNames {
 };
 
 /// The kind @p kindId of the Base
-core::KindRef baseKind(const core::ProjectManager& pm, const char* kindId) {
-    const core::KindRef kind =
-        pm.bookTypes().findKind(QStringLiteral("kalahari.base"), QLatin1String(kindId));
+core::KindRef baseKind(const char* kindId) {
+    const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
+        QStringLiteral("kalahari.base"), QLatin1String(kindId));
     REQUIRE(kind);
     return kind;
 }
 
 /// A new card @p title of kind @p kindId of the Base in the Workshop
 QString addCard(core::ProjectManager& pm, const char* kindId, const QString& title) {
-    const QString id = pm.addElement(baseKind(pm, kindId), title, core::BookPlace::Workshop);
+    const QString id = pm.addElement(baseKind(kindId), title, core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
     return id;
 }
@@ -487,7 +487,7 @@ TEST_CASE("Card declension: the texts of the book offer Create Card with the kin
     }
     CHECK(offered == QStringList{QStringLiteral("&Character..."), QStringLiteral("&Location..."),
                                  QStringLiteral("&Item...")});
-    CHECK(references.first() == baseKind(pm, "character").reference());
+    CHECK(references.first() == baseKind("character").reference());
 
     // Create Card of the text: Add Element with the kind and the name
     emit text->createCardAsked(QStringLiteral("Jan Kos"), references.at(1));

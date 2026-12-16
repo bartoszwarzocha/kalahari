@@ -455,7 +455,8 @@ int main(int argc, char *argv[]) {
                     // The first text element of the book, in reading order, whose title is
                     // the chapter's title or begins with it
                     for (const kalahari::core::ProjectElement* element : project->readingOrder()) {
-                        if (pm.formOf(*element) == kalahari::core::ElementForm::Text &&
+                        if (kalahari::core::ProjectManager::formOf(*element) ==
+                                kalahari::core::ElementForm::Text &&
                             element->title.startsWith(chapterTitle)) {
                             foundId = element->id;
                             foundTitle = element->title;

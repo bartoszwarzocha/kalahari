@@ -61,8 +61,8 @@ constexpr int LIST_INDENT = 12;
 QList<core::KindRef> cardKinds(const core::ProjectManager& book) {
     QList<core::KindRef> kinds;
     if (const core::BookProject* project = book.project()) {
-        for (const core::KindRef& kind :
-             project->kindsIn(book.bookTypes(), core::BookPlace::Workshop)) {
+        for (const core::KindRef& kind : project->kindsIn(
+                 core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
             if (kind && kind.kind->isCard()) {
                 kinds << kind;
             }
@@ -121,9 +121,9 @@ QString onCard(const QString& card, const QString& genitive) {
 /// says; empty when it was not added
 QString addCard(core::ProjectManager& book, const RelationChoice& choice) {
     const std::optional<core::KindReference> reference = core::KindReference::parse(choice.newKind);
-    const core::KindRef kind =
-        reference ? book.bookTypes().findKind(reference->packageId, reference->kindId)
-                  : core::KindRef();
+    const core::KindRef kind = reference ? core::ProjectManager::installedBookTypes().findKind(
+                                               reference->packageId, reference->kindId)
+                                         : core::KindRef();
     return kind ? book.addElement(kind, choice.newTitle, core::BookPlace::Workshop) : QString();
 }
 
@@ -145,7 +145,7 @@ RelationDialog::RelationDialog(const core::ProjectManager& book, const QString& 
       m_preview(new QLabel(this)),
       m_note(new QLineEdit(this)) {
     setObjectName(QStringLiteral("relationDialog"));
-    m_kind = m_card != nullptr ? m_relations.kindOf(*m_card) : QString();
+    m_kind = m_card != nullptr ? core::CardRelations::kindOf(*m_card) : QString();
     if (const core::NameDeclension declension(book.bookLanguage());
         declension.language() == core::NameDeclension(programLanguage()).language()) {
         m_declension = declension;
@@ -270,7 +270,7 @@ void RelationDialog::fillCards() {
     for (const core::KindRef& kind : cardKinds(m_book)) {
         QList<const core::ProjectElement*> cards;
         for (const core::ProjectElement* each : m_relations.cards()) {
-            if (each != m_card && m_relations.kindOf(*each) == kind.reference()) {
+            if (each != m_card && core::CardRelations::kindOf(*each) == kind.reference()) {
                 cards << each;
             }
         }
@@ -342,9 +342,9 @@ QString RelationDialog::genitiveOf(const QString& cardId, const QString& title,
         return {};
     }
     const std::optional<core::KindReference> reference = core::KindReference::parse(kind);
-    const core::KindRef found =
-        reference ? m_book.bookTypes().findKind(reference->packageId, reference->kindId)
-                  : core::KindRef();
+    const core::KindRef found = reference ? core::ProjectManager::installedBookTypes().findKind(
+                                                reference->packageId, reference->kindId)
+                                          : core::KindRef();
     const core::NameKind nameKind = found ? core::nameKindOf(*found.kind) : core::NameKind::Other;
     return core::formOfName(
         core::nameOfCard(m_book.bookDictionary(), cardId, title, nameKind, *m_declension),
@@ -476,7 +476,7 @@ QString RelationDialog::otherKind() const {
         return {};
     }
     if (const core::ProjectElement* card = otherCard()) {
-        return m_relations.kindOf(*card);
+        return core::CardRelations::kindOf(*card);
     }
     return item->data(0, CREATE_ROLE).toString();
 }
@@ -588,9 +588,9 @@ QString saveRelation(core::ProjectManager& book, const QString& cardId,
     const core::ProjectElement* card = book.findElement(cardId);
     const core::ProjectElement* other = book.findElement(otherId);
     if (relationId.isEmpty() && card != nullptr && other != nullptr) {
-        const core::CardRelations relations = book.cardRelations();
-        relationId = book.ownRelation(relations.kindOf(*card), relations.kindOf(*other),
-                                      choice.name, choice.inverseName);
+        relationId = book.ownRelation(core::CardRelations::kindOf(*card),
+                                      core::CardRelations::kindOf(*other), choice.name,
+                                      choice.inverseName);
     }
     const bool saved =
         !relationId.isEmpty() &&

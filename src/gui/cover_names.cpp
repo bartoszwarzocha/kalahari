@@ -27,9 +27,8 @@ bool CoverNames::isCoverKind(const core::KindRef& kind) {
            kind.kind->id == QLatin1String(core::MaterialKinds::COVER);
 }
 
-bool CoverNames::isCoverMaterial(const core::ProjectManager& book,
-                                 const core::ProjectElement& element) {
-    return isCoverKind(book.kindOf(element));
+bool CoverNames::isCoverMaterial(const core::ProjectElement& element) {
+    return isCoverKind(core::ProjectManager::kindOf(element));
 }
 
 QString CoverNames::partName(const QString& part) {
@@ -147,7 +146,7 @@ QString CoverNames::newTitle(const core::ProjectManager& book, const QString& pa
         const std::function<void(const QList<core::ProjectElement>&)> countIn =
             [&](const QList<core::ProjectElement>& elements) {
                 for (const core::ProjectElement& element : elements) {
-                    if (element.cover.part == part && isCoverMaterial(book, element)) {
+                    if (element.cover.part == part && isCoverMaterial(element)) {
                         ++count;
                     }
                     countIn(element.elements);

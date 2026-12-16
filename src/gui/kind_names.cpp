@@ -106,7 +106,8 @@ core::KindWords wordsOf(const core::BookTypeRegistry& registry,
 }
 
 core::KindWords wordsOf(const core::ProjectManager& book, const core::ProjectElement& element) {
-    return wordsOf(book.bookTypes(), element, book.packageCard(element.kind.packageId));
+    return wordsOf(core::ProjectManager::installedBookTypes(), element,
+                   book.packageCard(element.kind.packageId));
 }
 
 bool sameKind(const core::BookTypeRegistry& registry, const core::ProjectElement& a,
