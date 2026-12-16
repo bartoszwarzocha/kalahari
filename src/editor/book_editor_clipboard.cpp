@@ -6,6 +6,7 @@
 /// @brief BookEditor: the clipboard - copy, cut, paste, Paste Special and its forms, and text
 ///        dropped on the editor
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include "kalahari/editor/detail/pasted_content.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
@@ -339,8 +340,7 @@ std::unique_ptr<QMimeData> BookEditor::createMimeDataFromSelection() const
     // counted
     const CaptionNumbers& numbers = captionNumbers();
     const FieldTextOf shownField = [this, &numbers](int position, const QTextFormat& format) {
-        const auto* layout =
-            qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+        const auto* layout = layoutOf(m_textBuffer.get());
         return layout != nullptr ? layout->fieldText(position, format)
                                  : numbers.fieldText(position, format);
     };
@@ -351,8 +351,7 @@ std::unique_ptr<QMimeData> BookEditor::createMimeDataFromSelection() const
                             std::make_move_iterator(texts.end()));
     }
     // The notes with the numbers the editor shows
-    if (const auto* layout =
-            qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())) {
+    if (const auto* layout = layoutOf(m_textBuffer.get())) {
         addNoteNumbers(layout->footnoteNumbers(), ranges, marks);
     }
     std::unique_ptr<QMimeData> mime = ClipboardHandler::mimeDataOf(kml, &marks, m_imageStore->folder());

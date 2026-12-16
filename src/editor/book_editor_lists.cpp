@@ -300,8 +300,7 @@ void BookEditor::changeIndent(int direction, bool otherParagraphs)
     if (!m_textBuffer) {
         return;
     }
-    const auto* layout =
-        qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     std::vector<std::pair<QTextBlock, QTextBlockFormat>> formats;
     for (const QTextBlock& block : selectedTextBlocks()) {
         QTextBlockFormat format = block.blockFormat();
@@ -615,8 +614,7 @@ ParagraphFormat BookEditor::shownParagraphFormat() const
     if (!m_textBuffer) {
         return {};
     }
-    const auto* layout =
-        qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
     return layout && block.isValid() ? layout->shownParagraphFormat(block)
                                      : paragraphFormatOf(block.blockFormat());
@@ -628,8 +626,7 @@ void BookEditor::applyParagraphFormat(const ParagraphFormat& changes,
     if (refusesChange() || !m_textBuffer) {
         return;
     }
-    const auto* layout =
-        qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     std::vector<std::pair<QTextBlock, QTextBlockFormat>> formats;
     for (const QTextBlock& block : selectedTextBlocks()) {
         QTextBlockFormat format = block.blockFormat();

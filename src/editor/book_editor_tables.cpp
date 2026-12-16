@@ -5,6 +5,7 @@
 /// @file book_editor_tables.cpp
 /// @brief BookEditor: tables, the keys in them and at their edges
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
@@ -179,7 +180,7 @@ std::optional<int> BookEditor::verticalNeighbourInTable(const QTextBlock& block,
     }
 
     // The column of a table under x
-    const auto* layout = qobject_cast<KalahariTextDocumentLayout*>(document.documentLayout());
+    const auto* layout = layoutOf(&document);
     const auto columnAt = [layout, x](const QTextTable& table) {
         if (!layout) {
             return 0;
@@ -252,7 +253,7 @@ std::optional<BookEditor::ColumnEdge> BookEditor::columnEdgeAt(const QPointF& wi
     if (!m_textBuffer || m_readOnly || !m_renderPipeline) {
         return std::nullopt;
     }
-    const auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     if (!layout) {
         return std::nullopt;
     }
@@ -303,7 +304,7 @@ QTextTable* BookEditor::columnDragTable() const
 
 void BookEditor::dragColumnEdge(const QPointF& widgetPos)
 {
-    const auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     QTextTable* table = columnDragTable();
     if (!m_columnDrag || !table || !layout) {
         return;
@@ -323,9 +324,7 @@ void BookEditor::dragColumnEdge(const QPointF& widgetPos)
 
 void BookEditor::paintColumnGuide(QPainter& painter) const
 {
-    const auto* layout = m_textBuffer
-                             ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                             : nullptr;
+    const auto* layout = layoutOf(m_textBuffer.get());
     QTextTable* table = columnDragTable();
     if (!table || !layout) {
         return;

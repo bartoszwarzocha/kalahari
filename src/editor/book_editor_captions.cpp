@@ -33,14 +33,6 @@ namespace kalahari::editor {
 
 namespace {
 
-/// The layout of a document; nullptr: another one
-KalahariTextDocumentLayout* layoutOf(const QTextDocument* document)
-{
-    return document != nullptr
-               ? qobject_cast<KalahariTextDocumentLayout*>(document->documentLayout())
-               : nullptr;
-}
-
 /// The first image of a block; std::nullopt: none
 std::optional<int> firstImageOf(const QTextDocument& document, const QTextBlock& block)
 {
@@ -756,7 +748,7 @@ std::optional<BookEditor::CaptionLink> BookEditor::captionLinkAt(const QPointF& 
         return std::nullopt;
     }
     const CaptionNumbers& numbers = layout->captionNumbers();
-    const QPointF docPoint = m_renderPipeline->widgetToDocument(widgetPos);
+    const QPointF docPoint = documentPointAt(widgetPos);
 
     // A cross-reference that is a link: the character under the point
     const int hit = layout->hitTest(docPoint, Qt::ExactHit);

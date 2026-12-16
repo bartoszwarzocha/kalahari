@@ -8,6 +8,7 @@
 #ifndef KALAHARI_EDITOR_DETAIL_BOOK_EDITOR_INTERNAL_H
 #define KALAHARI_EDITOR_DETAIL_BOOK_EDITOR_INTERNAL_H
 
+#include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_captions.h>
@@ -23,6 +24,13 @@
 #include <utility>
 
 namespace kalahari::editor {
+
+/// @brief The layout of a document (nullptr: none, or not Kalahari's)
+inline KalahariTextDocumentLayout* layoutOf(const QTextDocument* document) {
+    return document != nullptr
+               ? qobject_cast<KalahariTextDocumentLayout*>(document->documentLayout())
+               : nullptr;
+}
 
 /// @brief Get paragraph length (excluding block separator)
 /// @param doc QTextDocument pointer

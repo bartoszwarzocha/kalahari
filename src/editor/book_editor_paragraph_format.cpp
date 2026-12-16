@@ -311,8 +311,7 @@ Qt::Alignment BookEditor::currentAlignment() const
         return DEFAULT_PARAGRAPH_ALIGNMENT;
     }
     // A heading is centred by its style
-    if (const auto* layout =
-            qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())) {
+    if (const auto* layout = layoutOf(m_textBuffer.get())) {
         return layout->shownAlignment(block);
     }
     return effectiveAlignment(ownAlignment(block.blockFormat()));
@@ -337,7 +336,7 @@ void BookEditor::setParagraphStyles(const ParagraphStyleSet& styles)
         blocks.push_back(block);
     }
     checkParagraphsAgain(blocks);
-    if (auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())) {
+    if (auto* layout = layoutOf(m_textBuffer.get())) {
         layout->setParagraphStyles(styles);
     }
     if (m_renderPipeline) {

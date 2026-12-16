@@ -8,6 +8,7 @@
 
 #include <kalahari/editor/book_editor.h>
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/buffer_commands.h>
 #include <kalahari/editor/editor_types.h>
@@ -31,14 +32,6 @@
 namespace kalahari::editor {
 
 namespace {
-
-/// The layout of a document; nullptr: another one
-const KalahariTextDocumentLayout* layoutOf(const QTextDocument* document)
-{
-    return document != nullptr
-               ? qobject_cast<const KalahariTextDocumentLayout*>(document->documentLayout())
-               : nullptr;
-}
 
 /// The positions of the tables of a frame and of the frames in it, in text order
 std::vector<int> tablePositions(const QTextFrame& root)

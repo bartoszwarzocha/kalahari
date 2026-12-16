@@ -418,7 +418,7 @@ void BookEditor::moveCursorByViewHeight(double direction)
         // lines of two pages do not line up where their paragraphs differ). The text down
         // to the cursor and as far as that view is laid out first: estimated heights above
         // a page shift its text, and laying a block out breaks the pages below it anew.
-        if (auto* layout = qobject_cast<KalahariTextDocumentLayout*>(doc->documentLayout())) {
+        if (auto* layout = layoutOf(doc)) {
             layout->ensureLaidOut(0, m_cursorPosition.paragraph);
         }
         Line ahead = start;
@@ -703,6 +703,13 @@ CursorPosition BookEditor::validateCursorPosition(const CursorPosition& position
 // Private Methods (Phase 3.9/3.10/3.11/3.12)
 // =============================================================================
 
+QPointF BookEditor::documentPointAt(const QPointF& widgetPos) const
+{
+    const QPointF point = m_renderPipeline->widgetToDocument(widgetPos);
+    const KalahariTextDocumentLayout* layout = layoutOf(m_textBuffer.get());
+    return layout != nullptr ? layout->fromRepeatedHeader(point) : point;
+}
+
 CursorPosition BookEditor::positionFromPoint(const QPointF& widgetPos) const
 {
     // Phase 11.6: Position calculation using QTextDocument layout
@@ -715,12 +722,7 @@ CursorPosition BookEditor::positionFromPoint(const QPointF& widgetPos) const
         return {0, 0};
     }
 
-    // The document point under the widget point, through the same mapping as the painting
-    // (the layout has the lines on their pages in page mode); a point in a copy of a table's
-    // header rows is in the header itself
-    const QPointF viewPoint = m_renderPipeline->widgetToDocument(widgetPos);
-    const auto* layout = qobject_cast<const KalahariTextDocumentLayout*>(doc->documentLayout());
-    const QPointF docPoint = layout != nullptr ? layout->fromRepeatedHeader(viewPoint) : viewPoint;
+    const QPointF docPoint = documentPointAt(widgetPos);
     const double docY = std::max(0.0, docPoint.y());
     const double localX = std::max(0.0, docPoint.x());
 

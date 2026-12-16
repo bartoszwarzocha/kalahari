@@ -3150,12 +3150,14 @@ private:
     /// @brief Setup cursor blink timer
     void setupCursorBlinkTimer();
 
-    /// @brief Convert widget point to cursor position
-    /// @param widgetPos Point in widget coordinates
-    /// @return Cursor position using QTextDocument block lookup
-    ///
-    /// Uses QTextDocument and ViewportManager for efficient position calculation.
-    /// Page Mode delegates to EditorRenderPipeline::positionFromPoint() (Phase 13.5)
+    /// @brief The document point under a widget point, through the same mapping as the
+    ///        painting (the layout has the lines on their pages in page mode); a point in a
+    ///        copy of a table's header rows, at the top of a page the table goes on to, is in
+    ///        the header itself
+    [[nodiscard]] QPointF documentPointAt(const QPointF& widgetPos) const;
+
+    /// @brief The cursor position nearest to a widget point (documentPointAt(), the layout's
+    ///        fuzzy hit test)
     [[nodiscard]] CursorPosition positionFromPoint(const QPointF& widgetPos) const;
 
     // Drag and drop of text (stage 3)

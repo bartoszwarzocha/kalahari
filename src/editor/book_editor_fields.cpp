@@ -36,14 +36,6 @@ namespace kalahari::editor {
 
 namespace {
 
-/// The layout of a document; nullptr: another one
-KalahariTextDocumentLayout* layoutOf(const QTextDocument* document)
-{
-    return document != nullptr
-               ? qobject_cast<KalahariTextDocumentLayout*>(document->documentLayout())
-               : nullptr;
-}
-
 /// The format of the character at a position of a document
 QTextCharFormat characterFormat(QTextDocument* document, int position)
 {
@@ -439,7 +431,7 @@ std::optional<int> BookEditor::fieldAt(const QPointF& widgetPos) const
     if (layout == nullptr || !m_renderPipeline) {
         return std::nullopt;
     }
-    const int hit = layout->hitTest(m_renderPipeline->widgetToDocument(widgetPos), Qt::ExactHit);
+    const int hit = layout->hitTest(documentPointAt(widgetPos), Qt::ExactHit);
     if (!isFieldAt(m_textBuffer.get(), hit)) {
         return std::nullopt;
     }

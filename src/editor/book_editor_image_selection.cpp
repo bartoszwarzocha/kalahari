@@ -5,6 +5,7 @@
 /// @file book_editor_image_selection.cpp
 /// @brief BookEditor: the selected image – its handles, resizing, drawing and context menu
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
@@ -151,8 +152,7 @@ void BookEditor::dragImageHandle(const QPointF& widgetPos)
         return;
     }
     ImageResize& resize = *m_imageResize;
-    const auto* layout =
-        qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     const QTextBlock block = m_textBuffer->findBlock(resize.position);
     if (layout == nullptr || !block.isValid()) {
         return;
@@ -199,9 +199,7 @@ QString BookEditor::imageWidthLabel(int position, qreal widgetWidth) const
 {
     const std::optional<ImageProperties> image =
         m_textBuffer ? editor::imageAt(*m_textBuffer, position) : std::nullopt;
-    const auto* layout =
-        m_textBuffer ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                     : nullptr;
+    const auto* layout = layoutOf(m_textBuffer.get());
     const qreal scale = m_renderPipeline ? m_renderPipeline->context().computed.viewScale : 0.0;
     if (!image || layout == nullptr || !(scale > 0.0)) {
         return {};

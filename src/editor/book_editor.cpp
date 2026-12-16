@@ -344,9 +344,7 @@ void BookEditor::setAppearance(const EditorAppearance& appearance)
     }
 
     // How the scene breaks look, the frame of a missing image
-    if (auto* layout = m_textBuffer ? qobject_cast<KalahariTextDocumentLayout*>(
-                                          m_textBuffer->documentLayout())
-                                    : nullptr) {
+    if (auto* layout = layoutOf(m_textBuffer.get())) {
         layout->setSceneBreakLook(m_appearance.sceneBreakLook);
         layout->setMissingImageColor(m_appearance.colors.imageMissingColor(m_appearance.colorMode));
     }
@@ -393,9 +391,7 @@ void BookEditor::setEditorColorMode(EditorColorMode mode)
         if (m_renderPipeline) {
             m_renderPipeline->setConfigColors(renderColorsFor(m_appearance, mode));
         }
-        if (auto* layout = m_textBuffer ? qobject_cast<KalahariTextDocumentLayout*>(
-                                              m_textBuffer->documentLayout())
-                                        : nullptr) {
+        if (auto* layout = layoutOf(m_textBuffer.get())) {
             layout->setMissingImageColor(m_appearance.colors.imageMissingColor(mode));
         }
         updateAnnotationCards();  // in the colors of the paper
@@ -1141,8 +1137,7 @@ void BookEditor::createDocument(const KmlDocumentModel& content)
     }
     m_fieldWordsTimer->stop();
     connect(m_textBuffer.get(), &QTextDocument::contentsChanged, this, [this]() {
-        const auto* shown =
-            qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+        const auto* shown = layoutOf(m_textBuffer.get());
         if (shown != nullptr && shown->hasTextField(FieldType::Words)) {
             m_fieldWordsTimer->start();
         }

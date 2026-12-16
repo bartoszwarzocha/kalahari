@@ -341,9 +341,7 @@ void BookEditor::distributeTableRows()
         return;
     }
     const std::optional<TableCellRange> cells = tableCells();
-    const auto* layout =
-        m_textBuffer ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                     : nullptr;
+    const auto* layout = layoutOf(m_textBuffer.get());
     if (!cells || !layout) {
         return;
     }
@@ -655,9 +653,7 @@ void BookEditor::convertTableToText(QChar separator)
 std::optional<TablePropertiesData> BookEditor::tablePropertiesData() const
 {
     const std::optional<TableCellRange> cells = tableCells();
-    const auto* layout =
-        m_textBuffer ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                     : nullptr;
+    const auto* layout = layoutOf(m_textBuffer.get());
     if (!cells || !layout || layout->pixelsPerPoint() <= 0) {
         return std::nullopt;
     }
@@ -751,9 +747,7 @@ void BookEditor::setColumnEdge(QTextTable& table, int column, qreal x)
     if (refusesChange()) {
         return;
     }
-    const auto* layout =
-        m_textBuffer ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                     : nullptr;
+    const auto* layout = layoutOf(m_textBuffer.get());
     if (!layout || column < 1 || column >= table.columns()) {
         return;
     }

@@ -17,7 +17,9 @@
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/search_engine.h>
 #include <kalahari/editor/spell_check_service.h>
+#include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_highlight.h>
+#include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/text_tables.h>
 #include <kalahari/editor/view_modes.h>
@@ -42,6 +44,7 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -505,8 +508,9 @@ TEST_CASE("Tables: the cells of a row on one line in the editor, a click in a ce
 namespace {
 
 /// A header row and more rows than a page holds, in the page view: the table goes on to the
-/// next page, under a copy of the header. Blocks: 0 "Before", 1-2 the header, 2r+1 and 2r+2
-/// row r. The first row under the copy and the row after it map the document to the view.
+/// next page, under a copy of the header. Blocks: 0 the paragraph before the table (@p before),
+/// 1-2 the header (@p headerCell the first cell's KML), 2r+1 and 2r+2 row r. The first row
+/// under the copy and the row after it map the document to the view.
 struct PagedHeaderTable {
     static constexpr int ROWS = 80;
     std::unique_ptr<BookEditor> editor;
@@ -518,12 +522,13 @@ struct PagedHeaderTable {
     QRect belowCaret;           ///< The caret at its start
     double scale = 0.0;         ///< Widget pixels of a document unit
 
-    PagedHeaderTable() {
-        QString rows = QStringLiteral("<tr><th><p>H1</p></th><th><p>H2</p></th></tr>");
+    explicit PagedHeaderTable(const QString& headerCell = QStringLiteral("<p>H1</p>"),
+                              const QString& before = QStringLiteral("<p>Before</p>")) {
+        QString rows = QStringLiteral("<tr><th>%1</th><th><p>H2</p></th></tr>").arg(headerCell);
         for (int row = 1; row <= ROWS; ++row) {
             rows += QStringLiteral("<tr><td><p>a%1</p></td><td><p>b%1</p></td></tr>").arg(row);
         }
-        editor = editorWith(QStringLiteral("<kml><p>Before</p><table>") + rows +
+        editor = editorWith(QStringLiteral("<kml>") + before + QStringLiteral("<table>") + rows +
                             QStringLiteral("</table><p>After</p></kml>"));
         editor->setViewMode(ViewMode::Page);
         layout =
@@ -563,6 +568,12 @@ struct PagedHeaderTable {
     [[nodiscard]] double widgetY(double documentY) const {
         return belowCaret.top() + ((documentY - lineTop(below)) * scale);
     }
+
+    /// A point on the first character of the header's first cell in the copy
+    [[nodiscard]] QPointF onCopyStart() const {
+        const double lineTopInCopy = copyTop + (lineTop(1) - headerTop);
+        return {belowCaret.left() + 2.0, widgetY(lineTopInCopy) + (belowCaret.height() / 2.0)};
+    }
 };
 
 }  // anonymous namespace
@@ -576,6 +587,41 @@ TEST_CASE("Tables: in the page view a click on a copy of the header row puts the
 
     click(*paged.editor, inCopy);
     CHECK(paged.editor->cursorPosition().paragraph == 1);
+}
+
+TEST_CASE("Tables: in the page view a link, a field, a note and a cross-reference in a copy "
+          "of the header row are those of the header",
+          "[editor][tables][view][pages]") {
+    SECTION("a link") {
+        const PagedHeaderTable paged(
+            QStringLiteral("<p><a href=\"https://example.com\">H1</a></p>"));
+        const std::optional<TextLink> link = paged.editor->linkAt(paged.onCopyStart());
+        REQUIRE(link.has_value());
+        CHECK(link->address == QStringLiteral("https://example.com"));
+    }
+    SECTION("a field") {
+        const PagedHeaderTable paged(QStringLiteral("<p><field type=\"page\"/> H1</p>"));
+        const std::optional<int> field = paged.editor->fieldAt(paged.onCopyStart());
+        REQUIRE(field.has_value());
+        CHECK(paged.editor->textDocument()->findBlock(*field).blockNumber() == 1);
+    }
+    SECTION("a footnote's number") {
+        const PagedHeaderTable paged(
+            QStringLiteral("<p><footnote id=\"f1\">The note.</footnote>H1</p>"));
+        const std::optional<NotePlace> note = paged.editor->noteAt(paged.onCopyStart());
+        REQUIRE(note.has_value());
+        CHECK(note->note.id == QStringLiteral("f1"));
+    }
+    SECTION("a cross-reference") {
+        const PagedHeaderTable paged(
+            QStringLiteral("<p><cross-reference to=\"f1\"/> H1</p>"),
+            QStringLiteral("<p style=\"caption\">Figure <caption-number label=\"Figure\" "
+                           "id=\"f1\"/>. The figure</p>"));
+        const std::optional<BookEditor::CaptionLink> target =
+            paged.editor->captionLinkAt(paged.onCopyStart());
+        REQUIRE(target.has_value());
+        CHECK(target->captionId == QStringLiteral("f1"));
+    }
 }
 
 TEST_CASE("Tables: in the page view the copy of the header row shows its text",

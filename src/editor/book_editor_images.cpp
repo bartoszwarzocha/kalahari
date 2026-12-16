@@ -47,7 +47,7 @@ void BookEditor::setImagesFolder(const QString& folder)
     if (m_imageStore->folder() == before || !m_textBuffer) {
         return;
     }
-    if (auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())) {
+    if (auto* layout = layoutOf(m_textBuffer.get())) {
         layout->refreshImages();  // their files' sizes
     }
     if (m_renderPipeline) {
@@ -94,7 +94,7 @@ void BookEditor::moveImagesFolder(const QString& folder)
         changed = true;
     }
     if (changed) {
-        if (auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())) {
+        if (auto* layout = layoutOf(m_textBuffer.get())) {
             layout->refreshImages();
         }
         if (m_renderPipeline) {
@@ -126,7 +126,7 @@ int BookEditor::newImageCopyWidth(const QString& path) const
         return 0;
     }
     const std::optional<QSize> pixels = ImageStore::fileSize(path);
-    const auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     if (!pixels || pixels->width() <= 0 || layout == nullptr || layout->pixelsPerPoint() <= 0.0) {
         return 0;
     }
@@ -329,7 +329,7 @@ std::optional<QRectF> BookEditor::imageRect(int position) const
     if (!m_textBuffer || !m_renderPipeline) {
         return std::nullopt;
     }
-    auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    auto* layout = layoutOf(m_textBuffer.get());
     const QTextBlock block = m_textBuffer->findBlock(position);
     if (layout == nullptr || !block.isValid() || !editor::imageAt(*m_textBuffer, position)) {
         return std::nullopt;
@@ -496,7 +496,7 @@ std::optional<ImagePropertiesData> BookEditor::imagePropertiesData(int position)
         propertiesData.fileBytes = QFileInfo(propertiesData.filePath).size();
     }
     // The widths in points, as the layout measures them
-    const auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     if (layout != nullptr && layout->pixelsPerPoint() > 0.0) {
         const QTextBlock block = m_textBuffer->findBlock(position);
         const QMarginsF frame = layout->imageFrameMargins(*image);
@@ -582,9 +582,7 @@ bool BookEditor::setImageLayoutWidth(int position, qreal width)
 {
     const std::optional<ImageProperties> image =
         m_textBuffer ? editor::imageAt(*m_textBuffer, position) : std::nullopt;
-    auto* layout = m_textBuffer
-                       ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                       : nullptr;
+    auto* layout = layoutOf(m_textBuffer.get());
     if (!image || layout == nullptr || !(width > 0.0)) {
         return false;
     }

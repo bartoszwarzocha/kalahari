@@ -5,6 +5,7 @@
 /// @file book_editor_view.cpp
 /// @brief BookEditor: scrolling, view modes, zoom, pages, typewriter scrolling, Focus, Distraction-Free mode
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/logger.h>
 #include <kalahari/core/text_statistics.h>
 #include <kalahari/editor/book_editor.h>
@@ -292,7 +293,7 @@ void BookEditor::goToPage(int page)
 
     // Estimated heights above a page shift its text: the blocks down to the page are laid
     // out first, so the page is where its text will stay
-    if (auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())) {
+    if (auto* layout = layoutOf(m_textBuffer.get())) {
         layout->ensureLaidOutTo(m_renderPipeline->pageTextTop(page - 1));
     }
     page = std::min(page, totalPages());

@@ -40,13 +40,6 @@ namespace {
 /// The room kept between a note scrolled into view and the view's edges, in pixels
 constexpr qreal NOTE_SCROLL_MARGIN = 30.0;
 
-/// @brief The layout of a document (nullptr: none, or not Kalahari's)
-KalahariTextDocumentLayout* layoutOf(const QTextDocument* document) {
-    return document != nullptr
-               ? qobject_cast<KalahariTextDocumentLayout*>(document->documentLayout())
-               : nullptr;
-}
-
 }  // namespace
 
 QString BookEditor::insertNote(NoteKind kind)
@@ -113,7 +106,7 @@ std::optional<NoteRange> BookEditor::notePlaceAt(const QPointF& widgetPos) const
     if (layout == nullptr || !m_renderPipeline) {
         return std::nullopt;
     }
-    return layout->notePositionAt(m_renderPipeline->widgetToDocument(widgetPos));
+    return layout->notePositionAt(documentPointAt(widgetPos));
 }
 
 QString BookEditor::noteTextAt(const QPointF& widgetPos) const
@@ -123,7 +116,7 @@ QString BookEditor::noteTextAt(const QPointF& widgetPos) const
         return {};
     }
     const std::optional<KalahariTextDocumentLayout::NoteArea> area =
-        layout->noteAreaAt(m_renderPipeline->widgetToDocument(widgetPos));
+        layout->noteAreaAt(documentPointAt(widgetPos));
     return area && area->elementId.isEmpty() ? area->id : QString();
 }
 
@@ -135,7 +128,7 @@ std::optional<std::pair<QString, QString>> BookEditor::bookEndnoteAt(
         return std::nullopt;
     }
     const std::optional<KalahariTextDocumentLayout::NoteArea> area =
-        layout->noteAreaAt(m_renderPipeline->widgetToDocument(widgetPos));
+        layout->noteAreaAt(documentPointAt(widgetPos));
     if (!area || area->elementId.isEmpty()) {
         return std::nullopt;
     }
@@ -255,7 +248,7 @@ std::optional<NotePlace> BookEditor::noteAt(const QPointF& widgetPos) const
     if (layout == nullptr || !m_renderPipeline) {
         return std::nullopt;
     }
-    const QPointF point = m_renderPipeline->widgetToDocument(widgetPos);
+    const QPointF point = documentPointAt(widgetPos);
 
     // Its text: under its paragraph, at the bottom of a page, after the last paragraph
     const std::optional<KalahariTextDocumentLayout::NoteArea> area = layout->noteAreaAt(point);

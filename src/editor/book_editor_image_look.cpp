@@ -64,9 +64,7 @@ bool BookEditor::rotateImage(int position, int quarters)
 {
     const std::optional<ImageProperties> image =
         m_textBuffer ? editor::imageAt(*m_textBuffer, position) : std::nullopt;
-    auto* layout = m_textBuffer
-                       ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                       : nullptr;
+    auto* layout = layoutOf(m_textBuffer.get());
     if (!image || layout == nullptr) {
         return false;
     }
@@ -172,9 +170,7 @@ bool BookEditor::resizeImageByStep(int position, bool larger)
 {
     const std::optional<ImageProperties> image =
         m_textBuffer ? editor::imageAt(*m_textBuffer, position) : std::nullopt;
-    auto* layout = m_textBuffer
-                       ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                       : nullptr;
+    auto* layout = layoutOf(m_textBuffer.get());
     if (!image || layout == nullptr) {
         return false;
     }
@@ -300,9 +296,7 @@ const BookEditor::ImageCropping* BookEditor::imageCropping() const
 std::optional<std::pair<QRectF, QRectF>> BookEditor::imageCropRects() const
 {
     const ImageCropping* cropping = imageCropping();
-    auto* layout = m_textBuffer
-                       ? qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout())
-                       : nullptr;
+    auto* layout = layoutOf(m_textBuffer.get());
     if (cropping == nullptr || layout == nullptr || !m_renderPipeline) {
         return std::nullopt;
     }

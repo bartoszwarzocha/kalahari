@@ -5,6 +5,7 @@
 /// @file book_editor_cards.cpp
 /// @brief BookEditor: the cards of the annotations under their paragraphs
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/book_editor.h>
@@ -47,13 +48,6 @@ constexpr qreal CARD_SCROLL_MARGIN = 30.0;
 
 /// The first line of an annotation's text on the label of its menu, at most this long
 constexpr int MENU_LABEL_LENGTH = 40;
-
-/// @brief The layout of a document (nullptr: none, or not Kalahari's)
-KalahariTextDocumentLayout* layoutOf(const QTextDocument* document) {
-    return document != nullptr
-               ? qobject_cast<KalahariTextDocumentLayout*>(document->documentLayout())
-               : nullptr;
-}
 
 /// @brief The colors the layout draws the notes in: the paper's text, line and links, and
 ///        those of the marks of the text (@p view: the colors the view is drawn in)

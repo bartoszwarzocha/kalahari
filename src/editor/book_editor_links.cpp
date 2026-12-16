@@ -217,8 +217,8 @@ std::optional<TextLink> BookEditor::linkAt(const QPointF& widgetPos) const
     }
     // The character under the point: the layout's exact hit, which misses the space around
     // the text
-    const QPointF docPoint = m_renderPipeline->widgetToDocument(widgetPos);
-    const int hit = m_textBuffer->documentLayout()->hitTest(docPoint, Qt::ExactHit);
+    const int hit = m_textBuffer->documentLayout()->hitTest(documentPointAt(widgetPos),
+                                                            Qt::ExactHit);
     if (hit < 0) {
         return std::nullopt;
     }

@@ -93,9 +93,7 @@ void BookEditor::applyTabGuides(const std::vector<double>& guides) {
 }
 
 double BookEditor::textWidthMillimetres() const {
-    const auto* layout = m_textBuffer ? qobject_cast<const KalahariTextDocumentLayout*>(
-                                            m_textBuffer->documentLayout())
-                                      : nullptr;
+    const auto* layout = layoutOf(m_textBuffer.get());
     const double perMillimetre = layout != nullptr ? layout->typography().pixelsPerMillimetre : 0.0;
     if (!m_renderPipeline || perMillimetre <= 0.0) {
         return 0.0;
@@ -107,8 +105,7 @@ std::optional<double> BookEditor::cursorMillimetres() const {
     if (!m_textBuffer || !m_renderPipeline) {
         return std::nullopt;
     }
-    const auto* layout =
-        qobject_cast<const KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    const auto* layout = layoutOf(m_textBuffer.get());
     const double perMillimetre = layout != nullptr ? layout->typography().pixelsPerMillimetre : 0.0;
     const QRectF caret = m_renderPipeline->caretRect(m_cursorPosition);
     if (perMillimetre <= 0.0 || caret.isNull()) {

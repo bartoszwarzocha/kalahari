@@ -6,6 +6,7 @@
 /// @brief BookEditor: the cursor's place and its blinking, and the view kept on the cursor
 ///        (scrolled to it, centred on it, moved by its height)
 
+#include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
@@ -226,7 +227,7 @@ void BookEditor::scrollToCursorLine()
     // On pages, estimated heights above the line shift it to another page when they are laid
     // out (a paint does that): the blocks down to it are laid out first, so the line is
     // where it will stay, and so is the text at the top of the view kept in place
-    auto* kalahariLayout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    auto* kalahariLayout = layoutOf(m_textBuffer.get());
     if ((kalahariLayout != nullptr) && m_viewMode == ViewMode::Page) {
         kalahariLayout->ensureLaidOut(0, block.blockNumber());
     }
@@ -311,7 +312,7 @@ void BookEditor::scrollCursorLineTo(qreal heightInView)
     const qreal inset = m_viewportManager->viewTopInset();
     const qreal top =
         std::max(heightInView * static_cast<qreal>(height()), CURSOR_SCROLL_MARGIN);
-    auto* layout = qobject_cast<KalahariTextDocumentLayout*>(m_textBuffer->documentLayout());
+    auto* layout = layoutOf(m_textBuffer.get());
     const qreal newScroll = laidOutScroll(
         layout, [&] { return getCursorDocumentY() - ((top - inset) / scale); }, -(inset / scale),
         m_cursorPosition.paragraph);
