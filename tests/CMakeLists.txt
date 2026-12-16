@@ -359,6 +359,10 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/source_catalogs.cpp
     ${CMAKE_SOURCE_DIR}/src/core/link_roles.cpp
     ${CMAKE_SOURCE_DIR}/src/core/book_project.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/book_project_kinds.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/book_project_reading.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/book_project_reading_elements.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/book_project_writing.cpp
     ${CMAKE_SOURCE_DIR}/src/core/element_tree.cpp
     ${CMAKE_SOURCE_DIR}/src/core/clipping.cpp
     ${CMAKE_SOURCE_DIR}/src/core/old_book_conversion.cpp

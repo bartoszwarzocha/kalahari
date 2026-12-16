@@ -141,7 +141,11 @@ set(KALAHARI_CORE_SOURCES
     core/bibliography_records.cpp  # The descriptions pasted as BibTeX and RIS
     core/source_catalogs.cpp    # The catalogs on the web of an ISBN and a DOI, their answers
     core/link_roles.cpp         # The roles of links, and the paragraph a link names
-    core/book_project.cpp       # Book project as its .klh file saves it
+    core/book_project.cpp       # Book project: the parts of its books, its elements and where they are
+    core/book_project_kinds.cpp # Book project: the kinds of its elements and the places they allow
+    core/book_project_reading.cpp # Book project: reading its .klh file
+    core/book_project_reading_elements.cpp # Book project: reading the elements of its .klh file
+    core/book_project_writing.cpp # Book project: writing its .klh file
     core/element_tree.cpp       # The elements of a list together with the elements inside them
     core/clipping.cpp           # Clippings: their titles and the places they were cut from
     core/old_book_conversion.cpp # Books of the first .klh format, converted to this version

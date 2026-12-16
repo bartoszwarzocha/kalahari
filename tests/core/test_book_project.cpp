@@ -357,6 +357,20 @@ TEST_CASE("Book project: a project is saved and read back unchanged", "[core][bo
     CHECK_FALSE(changed == project);
 }
 
+TEST_CASE("Book project: the fields of a series and the values each book gives them",
+          "[core][bookproject]") {
+    BookProject project = fullProject();
+    BookCustomField publisher;
+    publisher.id = QStringLiteral("f1");
+    publisher.name = QStringLiteral("Publisher");
+    project.seriesFields = {publisher};
+    project.books[0].seriesFieldValues.insert(QStringLiteral("f1"), QStringLiteral("Iskry"));
+
+    QStringList problems;
+    CHECK(BookProject::fromJson(project.toJson(), problems) == project);
+    CHECK(problems.isEmpty());
+}
+
 TEST_CASE("Book project: the description, own fields, links and turn of a material",
           "[core][bookproject]") {
     const char* const text = R"({
@@ -1499,6 +1513,14 @@ TEST_CASE("Book project: a .klh file with problems", "[core][bookproject]") {
          project(R"({ "format": 2, "id": "p", "books": [ { "id": "b", "folder": "book" },
                                                         { "id": "b", "folder": "book2" } ] })"),
          "books[1].id: 'b' is already the id of books[0]"},
+        {"values of the fields of a series that are not an object",
+         project(R"({ "format": 2, "id": "p", "books": [ { "id": "b", "folder": "book",
+                                                         "seriesFieldValues": 3 } ] })"),
+         "books[0].seriesFieldValues: must be an object of texts"},
+        {"a value of a field of a series that is not a text",
+         project(R"({ "format": 2, "id": "p", "books": [ { "id": "b", "folder": "book",
+                      "seriesFieldValues": { "f1": "Iskry", "f2": 3 } } ] })"),
+         "books[0].seriesFieldValues: must be an object of texts"},
         {"two books with one folder",
          project(R"({ "format": 2, "id": "p", "books": [ { "id": "b1", "folder": "book" },
                                                         { "id": "b2", "folder": "book" } ] })"),
