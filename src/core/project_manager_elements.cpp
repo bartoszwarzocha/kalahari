@@ -27,7 +27,6 @@
 #include <QSet>
 
 #include <algorithm>
-#include <cerrno>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -171,8 +170,7 @@ const ProjectElement* ProjectManager::elementWithFile(const QString& path) const
 
 QString ProjectManager::addElement(const KindRef& kind, const QString& title, BookPlace place,
                                    const QString& groupId, qsizetype index,
-                                   const QStringList& takeInside,
-                                   const std::optional<QString>& text, const QString& status) {
+                                   const NewElementContent& content) {
     auto& logger = Logger::getInstance();
     if (!m_project) {
         logger.error("addElement: No project is open");
@@ -181,8 +179,9 @@ QString ProjectManager::addElement(const KindRef& kind, const QString& title, Bo
     if (refusesChange("addElement")) {
         return {};
     }
-    if (!status.isEmpty() && !isTextStatus(status)) {
-        logger.error("addElement: {} is not a status of text elements", status.toStdString());
+    if (!content.status.isEmpty() && !isTextStatus(content.status)) {
+        logger.error("addElement: {} is not a status of text elements",
+                     content.status.toStdString());
         return {};
     }
 
@@ -196,18 +195,20 @@ QString ProjectManager::addElement(const KindRef& kind, const QString& title, Bo
         return {};
     }
     const QString outside = cannotGoInside(
-        installedBookTypes(), kind, m_project->elementsIn(place, currentBookIndex()), takeInside);
+        installedBookTypes(), kind, m_project->elementsIn(place, currentBookIndex()),
+        content.takeInside);
     if (!outside.isEmpty()) {
         logger.error("addElement: {} cannot go inside a new element of {}",
                      outside.toStdString(), kind.reference().toStdString());
         return {};
     }
 
-    const std::optional<ProjectElement> element = newElementOf(kind, title, place, text, status);
+    const std::optional<ProjectElement> element =
+        newElementOf(kind, title, place, content.text, content.status);
     if (!element) {
         return {};
     }
-    insertTaking(*element, place, at, takeInside);
+    insertTaking(*element, place, at, content.takeInside);
     if (!saveManifest()) {
         *m_project = previous;
         if (!element->file.isEmpty()) {
@@ -219,7 +220,7 @@ QString ProjectManager::addElement(const KindRef& kind, const QString& title, Bo
 
     logger.info("addElement: Added '{}' ({}, id: {}) with {} elements inside it",
                 title.toStdString(), kind.reference().toStdString(), element->id.toStdString(),
-                takeInside.size());
+                content.takeInside.size());
     sayIfCard(kind, element->id);
     return element->id;
 }
@@ -231,7 +232,7 @@ QString ProjectManager::addToWorkshop(const KindRef& kind, const QString& title,
     if (!offered.contains(kind)) {
         m_project->kinds.append(kind.kindReference());
     }
-    QString elementId = addElement(kind, title, BookPlace::Workshop, QString(), -1, {}, text);
+    QString elementId = addElement(kind, title, BookPlace::Workshop, QString(), -1, {.text = text});
     if (elementId.isEmpty()) {
         *m_project = before;
     }

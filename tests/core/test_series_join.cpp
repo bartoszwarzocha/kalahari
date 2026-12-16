@@ -181,7 +181,8 @@ TEST_CASE("Series: a volume taken out is a book of its own, with what it has of 
     REQUIRE(dir.isValid());
     REQUIRE(out.isValid());
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
     const QString sandChapter = pm.book()->mainElements.first().id;
     const QString sandBlurb = addBlurb(pm, "Opis tomu 1");
@@ -299,8 +300,9 @@ TEST_CASE("Series: a book joined as a volume brings its texts, files and goals, 
 
     // The book: a chapter with a version, cards, a working note, a description of the back
     // cover, its dictionary and its goals
-    REQUIRE(pm.createProject(bookFolder.path(), "Wydmy", "Ewa Lis", "pl", false,
-                             "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = bookFolder.path(), .title = "Wydmy", .author = "Ewa Lis",
+                              .language = "pl", .createSubfolder = false,
+                              .typeId = "kalahari.novel"}));
     const QString bookId = pm.book()->id;
     const QString chapter = pm.book()->mainElements.first().id;
     writeText(pm, chapter, "Wiatr.");
@@ -332,8 +334,9 @@ TEST_CASE("Series: a book joined as a volume brings its texts, files and goals, 
 
     // The series, of one book: its own Anna, a working note of the same name, its own
     // description of the back cover
-    REQUIRE(pm.createProject(seriesFolder.path(), "Piasek", "Ewa Lis", "pl", false,
-                             "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = seriesFolder.path(), .title = "Piasek",
+                              .author = "Ewa Lis", .language = "pl", .createSubfolder = false,
+                              .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
     const QString anna =
         pm.addElement(base("character"), QStringLiteral("Anna"), BookPlace::Workshop);
@@ -426,7 +429,8 @@ TEST_CASE("Series: a volume taken out and deleted joins back with the same Works
     REQUIRE(dir.isValid());
     REQUIRE(out.isValid());
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString anna =
         pm.addElement(base("character"), QStringLiteral("Anna"), BookPlace::Workshop);
     const QString second =

@@ -28,7 +28,6 @@
 #include <QUuid>
 
 #include <algorithm>
-#include <cerrno>
 #include <optional>
 #include <utility>
 
@@ -288,25 +287,6 @@ QStringList paletteProblems(const PaletteChoice& palette) {
 }
 
 }  // namespace
-
-bool ProjectManager::createProject(const QString& parentDir,
-                                   const QString& title,
-                                   const QString& author,
-                                   const QString& language,
-                                   bool createSubfolder,
-                                   const QString& typeId,
-                                   QStringList* problems,
-                                   const std::optional<BookSections>& sections) {
-    NewProject project;
-    project.parentDir = parentDir;
-    project.title = title;
-    project.author = author;
-    project.language = language;
-    project.createSubfolder = createSubfolder;
-    project.typeId = typeId;
-    project.sections = sections;
-    return createProject(project, problems);
-}
 
 bool ProjectManager::createProject(const NewProject& project, QStringList* problems) {
     auto& logger = Logger::getInstance();

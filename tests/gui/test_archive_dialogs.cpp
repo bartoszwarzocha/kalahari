@@ -185,7 +185,8 @@ QString novelArchive(const QTemporaryDir& dir) {
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(dir.path(), "Travels", "Anna", "en", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
+                              .language = "en", .typeId = "kalahari.novel"}));
     const QString archive = QDir(dir.path()).filePath(QStringLiteral("Travels.klh.zip"));
     REQUIRE(pm.exportArchive(archive));
     REQUIRE(pm.closeProject(false));

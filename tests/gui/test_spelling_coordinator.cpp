@@ -265,8 +265,10 @@ TEST_CASE("Spelling coordinator: the book's language when the settings name none
                                     nullptr);
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    REQUIRE(projects.createProject(folder.path(), QStringLiteral("Spelling Test"),
-                                   QStringLiteral("Author"), QStringLiteral("pl"), true));
+    REQUIRE(projects.createProject({.parentDir = folder.path(),
+                                    .title = QStringLiteral("Spelling Test"),
+                                    .author = QStringLiteral("Author"),
+                                    .language = QStringLiteral("pl")}));
     CHECK(SpellingCoordinator::wantedLanguage(kalahari::test::book()) == QStringLiteral("pl"));
     CHECK(checksWith(coordinator, QStringLiteral("pl_PL")));
 
@@ -346,8 +348,10 @@ TEST_CASE("Spelling coordinator: a document outside the book is checked in the d
         // A book in Polish, with a chapter: NavigatorCoordinator tags it after its tab is shown
         QTemporaryDir folder;
         REQUIRE(folder.isValid());
-        REQUIRE(projects.createProject(folder.path(), QStringLiteral("Spelling Test"),
-                                       QStringLiteral("Author"), QStringLiteral("pl"), true));
+        REQUIRE(projects.createProject({.parentDir = folder.path(),
+                                        .title = QStringLiteral("Spelling Test"),
+                                        .author = QStringLiteral("Author"),
+                                        .language = QStringLiteral("pl")}));
         REQUIRE(checksWith(coordinator, QStringLiteral("pl_PL")));
         CHECK(SpellingCoordinator::defaultLanguage() == QStringLiteral("en"));
         auto* chapter = new EditorPanel(kalahari::test::book(), kalahari::test::commands());
@@ -455,8 +459,10 @@ TEST_CASE("Spelling coordinator: the chapters are checked with the book's dictio
                                         &statusBar);
         const QTemporaryDir folder;
         REQUIRE(folder.isValid());
-        REQUIRE(projects.createProject(folder.path(), QStringLiteral("Dictionary Test"),
-                                       QStringLiteral("Author"), QStringLiteral("en"), true));
+        REQUIRE(projects.createProject({.parentDir = folder.path(),
+                                        .title = QStringLiteral("Dictionary Test"),
+                                        .author = QStringLiteral("Author"),
+                                        .language = QStringLiteral("en")}));
         REQUIRE(checksWith(coordinator, QStringLiteral("en_US")));
         const QString text = QStringLiteral("Kirran wrote an email.");
 

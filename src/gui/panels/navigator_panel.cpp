@@ -47,6 +47,13 @@ QString typeOf(const QTreeWidgetItem* item) {
     return item->data(0, TYPE_ROLE).toString();
 }
 
+void setDragAndDrop(QTreeWidgetItem* item, bool dragged, bool takesDrops) {
+    Qt::ItemFlags flags = item->flags();
+    flags.setFlag(Qt::ItemIsDragEnabled, dragged);
+    flags.setFlag(Qt::ItemIsDropEnabled, takesDrops);
+    item->setFlags(flags);
+}
+
 QList<QTreeWidgetItem*> nodesUnder(const QTreeWidgetItem* item) {
     // Without recursion: the nodes still to visit, the next one last
     QList<QTreeWidgetItem*> nodes;
@@ -373,7 +380,7 @@ QTreeWidgetItem* NavigatorPanel::addProjectItem(const core::BookProject& project
                              core::IconContext::TreeView));
     rootItem->setExpanded(true);
     // Not dragged; the volumes of a series make it take their drops (addBookItem())
-    rootItem->setFlags(rootItem->flags() & ~Qt::ItemIsDragEnabled & ~Qt::ItemIsDropEnabled);
+    navigator::setDragAndDrop(rootItem, false, false);
     return rootItem;
 }
 

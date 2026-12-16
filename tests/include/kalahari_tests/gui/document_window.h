@@ -224,8 +224,10 @@ struct OpenNovel {
         REQUIRE(dir.isValid());
         core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-        REQUIRE(pm.createProject(dir.path(), title, QStringLiteral("Author"), QStringLiteral("en"),
-                                 false, QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = dir.path(), .title = title,
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         chapterId = pm.addElement(pm.chapterKindFor(core::BookPlace::Main),
                                   QStringLiteral("The Storm"), core::BookPlace::Main);
         REQUIRE_FALSE(chapterId.isEmpty());

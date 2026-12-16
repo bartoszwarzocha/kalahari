@@ -21,7 +21,6 @@
 #include <kalahari/core/window_editor_provider.h>
 
 #include <algorithm>
-#include <cerrno>
 #include <memory>
 #include <optional>
 

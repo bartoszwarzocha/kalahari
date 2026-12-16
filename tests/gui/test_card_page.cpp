@@ -372,9 +372,10 @@ struct ReadOnlyNovel {
         REQUIRE(booksDir.isValid());
         REQUIRE(typesDir.isValid());
         core::ProjectManager::loadBookTypes({QString::fromUtf8(BUILT_IN)});
-        REQUIRE(pm.createProject(booksDir.path(), QStringLiteral("Rain"),
-                                 QStringLiteral("Author"), QStringLiteral("en"), false,
-                                 QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         anna = addCard(pm, "character", QStringLiteral("Anna"));
         REQUIRE(pm.setCardValue(anna, QStringLiteral("age"), QStringLiteral("29")));
         REQUIRE(pm.setDescription(anna, QStringLiteral("A cartographer.")));

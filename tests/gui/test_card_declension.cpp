@@ -73,8 +73,10 @@ struct PolishNovel {
         REQUIRE(dir.isValid());
         core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-        REQUIRE(pm.createProject(dir.path(), QStringLiteral("Deszcz"), QStringLiteral("Autor"),
-                                 QStringLiteral("pl"), false, QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Deszcz"),
+                                  .author = QStringLiteral("Autor"),
+                                  .language = QStringLiteral("pl"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         chapterId = pm.addElement(pm.chapterKindFor(core::BookPlace::Main),
                                   QStringLiteral("Burza"), core::BookPlace::Main);
         REQUIRE_FALSE(chapterId.isEmpty());

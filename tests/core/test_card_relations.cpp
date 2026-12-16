@@ -41,7 +41,8 @@ namespace {
 void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
-    REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cards", .author = "Anna",
+                              .language = "pl", .typeId = "kalahari.novel"}));
 }
 
 /// A new card of kind @p kindId of the Base titled @p title, of gender @p gender (empty: not

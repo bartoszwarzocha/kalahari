@@ -285,8 +285,10 @@ struct Novel {
         REQUIRE(dir.isValid());
         core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-        REQUIRE(pm.createProject(dir.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
-                                 QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Rain"),
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         const core::ProjectBook* book = pm.book();
         REQUIRE(book != nullptr);
         for (const QList<core::ProjectElement>* list : {&book->frontElements, &book->mainElements}) {

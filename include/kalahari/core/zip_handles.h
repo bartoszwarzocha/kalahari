@@ -17,7 +17,9 @@ namespace kalahari::core {
 
 /// @brief Closes an archive of libzip without writing it, or a file read from it
 struct ZipCloser {
+    /// @brief Closes @p archive without writing it
     void operator()(zip_t* archive) const { zip_discard(archive); }
+    /// @brief Closes @p file
     void operator()(zip_file_t* file) const { zip_fclose(file); }
 };
 

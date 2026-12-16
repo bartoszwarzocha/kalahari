@@ -453,9 +453,11 @@ struct OpenNovel {
     OpenNovel() {
         core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-        REQUIRE(pm.createProject(dir.path(), QStringLiteral("Navigator Test"),
-                                 QStringLiteral("Author"), QStringLiteral("en"), false,
-                                 QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = dir.path(),
+                                  .title = QStringLiteral("Navigator Test"),
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         for (const QList<core::ProjectElement>* list :
              {&book().frontElements, &book().mainElements}) {
             while (!list->isEmpty()) {
@@ -3619,7 +3621,7 @@ TEST_CASE("Navigator: Create Card adds the card with the name at once, a card de
 
 TEST_CASE("Navigator menus: a working note, a material, a file of the book and a part",
           "[gui][navigator][materials]") {
-    KeptMaterialSettings kept;
+    const KeptMaterialSettings kept;
     OpenNovel novel;
     // The materials are in the Navigator, under their kinds
     core::SettingsManager::getInstance().set<std::string>(
@@ -3629,7 +3631,7 @@ TEST_CASE("Navigator menus: a working note, a material, a file of the book and a
         pm.addElement(novelKind(QStringLiteral("work_note")), QStringLiteral("Ideas"),
                       core::BookPlace::Workshop);
     REQUIRE_FALSE(note.isEmpty());
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
     QImage image(30, 20, QImage::Format_RGB32);
@@ -3684,8 +3686,8 @@ TEST_CASE("Navigator menus: a working note, a material, a file of the book and a
 TEST_CASE("Navigator: a file dragged from outside over the tree shows a frame where it goes, "
           "gone when it leaves",
           "[gui][navigator][materials]") {
-    KeptMaterialSettings kept;
-    OpenNovel novel;
+    const KeptMaterialSettings kept;
+    const OpenNovel novel;
     Navigator navigator;
     const QString chapter = navigator.added(QStringLiteral("chapter"));
     navigator.window.resize(600, 800);
@@ -3699,7 +3701,7 @@ TEST_CASE("Navigator: a file dragged from outside over the tree shows a frame wh
     const QPoint at = tree->visualItemRect(item).center();
     const QImage before = tree->viewport()->grab().toImage();
 
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
     QImage image(30, 20, QImage::Format_RGB32);
@@ -3739,6 +3741,8 @@ struct UnsavableBook {
     ~UnsavableBook() { QDir().rmdir(manifest); }
     UnsavableBook(const UnsavableBook&) = delete;
     UnsavableBook& operator=(const UnsavableBook&) = delete;
+    UnsavableBook(UnsavableBook&&) = delete;
+    UnsavableBook& operator=(UnsavableBook&&) = delete;
 };
 
 /// @brief Run @p command of @p coordinator and wait, at most 10 seconds, for the download it
@@ -3782,7 +3786,7 @@ void create(QDialog& dialog) {
 
 TEST_CASE("Navigator commands: without a book or without their element they do nothing",
           "[gui][navigator]") {
-    KeptMaterialSettings kept;
+    const KeptMaterialSettings kept;
     Navigator navigator;
     auto& coordinator = navigator.coordinator;
     const QString gone = QStringLiteral("gone");
@@ -3868,8 +3872,8 @@ TEST_CASE("Navigator commands: without a book or without their element they do n
 TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and the writer is "
           "told",
           "[gui][navigator]") {
-    KeptMaterialSettings kept;
-    OpenNovel novel;
+    const KeptMaterialSettings kept;
+    const OpenNovel novel;
     Navigator navigator;
     auto& pm = test::book();
     auto& coordinator = navigator.coordinator;
@@ -3884,7 +3888,7 @@ TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and 
     QString said;
 
     SECTION("renaming an element, the book, the Workshop and a section") {
-        UnsavableBook unsavable(novel);
+        const UnsavableBook unsavable(novel);
         CHECK(answering([&] { coordinator.onRequestRename(chapter, QStringLiteral("Chapter 1")); },
                         {acceptWith(QStringLiteral("The Storm")), answerMessage(&said)}) == 2);
         CHECK(said.contains(QStringLiteral("Rename Failed")));
@@ -3905,7 +3909,7 @@ TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and 
     SECTION("showing, hiding and renaming the sections, grouping the Workshop") {
         const bool shown = novel.book().sections().shown;
         {
-            UnsavableBook unsavable(novel);
+            const UnsavableBook unsavable(novel);
             CHECK(answering([&] { coordinator.onRequestShowSections(!shown); },
                             {answerMessage(&said)}) == 1);
             CHECK(said.contains(shown ? QStringLiteral("Hide Sections Failed")
@@ -3913,7 +3917,7 @@ TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and 
         }
         coordinator.onRequestShowSections(!shown);
         REQUIRE(novel.book().sections().shown == !shown);
-        UnsavableBook unsavable(novel);
+        const UnsavableBook unsavable(novel);
         CHECK(answering([&] { coordinator.onRequestShowSections(shown); },
                         {answerMessage(&said)}) == 1);
         CHECK(said.contains(shown ? QStringLiteral("Show Sections Failed")
@@ -3932,7 +3936,7 @@ TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and 
     }
 
     SECTION("deleting, moving and adding") {
-        UnsavableBook unsavable(novel);
+        const UnsavableBook unsavable(novel);
         CHECK(answering([&] { coordinator.onRequestDelete(chapter); },
                         {answerDelete(true), answerMessage(&said)}) == 2);
         CHECK(said.contains(QStringLiteral("Delete Failed")));
@@ -3958,7 +3962,7 @@ TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and 
                 1);
         REQUIRE(pm.unassignedFiles().size() == 1);
         const QString file = pm.unassignedFiles().first().file;
-        UnsavableBook unsavable(novel);
+        const UnsavableBook unsavable(novel);
         CHECK(answering([&] { coordinator.onRequestAddUnassigned(file); },
                         {acceptAsItIs, answerMessage(&said)}) == 2);
         CHECK(said.contains(QStringLiteral("The file could not be added to the book.")));
@@ -3969,7 +3973,7 @@ TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and 
 TEST_CASE("Navigator commands: an element whose changes could not be saved is deleted only "
           "when the writer says so",
           "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     auto& pm = test::book();
     auto& coordinator = navigator.coordinator;
@@ -4013,14 +4017,14 @@ TEST_CASE("Navigator commands: an element whose changes could not be saved is de
 TEST_CASE("Navigator: Save a Copy downloads the picture or the title of the page; a failure the "
           "writer asked about is told in a window",
           "[gui][navigator][materials]") {
-    KeptMaterialSettings kept;
-    OpenNovel novel;
+    const KeptMaterialSettings kept;
+    const OpenNovel novel;
     Navigator navigator;
     auto& pm = test::book();
     auto& coordinator = navigator.coordinator;
     auto& settings = core::SettingsManager::getInstance();
     // The web of the test is files: the program has no network in the tests
-    QTemporaryDir web;
+    const QTemporaryDir web;
     REQUIRE(web.isValid());
     const auto material = [&pm, &navigator](const QString& path, const char* kindId) {
         const QUrl url = QUrl::fromLocalFile(path);
@@ -4089,7 +4093,7 @@ TEST_CASE("Navigator: Save a Copy downloads the picture or the title of the page
     }
 
     SECTION("a book that cannot be saved keeps neither the copy nor the title") {
-        UnsavableBook unsavable(novel);
+        const UnsavableBook unsavable(novel);
         QString said;
         CHECK(answering([&] { downloading(coordinator, [&] { coordinator.onRequestSaveCopy(palm); }); },
                         {answerMessage(&said)}) == 1);
@@ -4108,13 +4112,13 @@ TEST_CASE("Navigator: Save a Copy downloads the picture or the title of the page
 TEST_CASE("Navigator: materials dropped or pasted, each in the Add Element window or at once; "
           "those that could not be added are told",
           "[gui][navigator][materials]") {
-    KeptMaterialSettings kept;
-    OpenNovel novel;
+    const KeptMaterialSettings kept;
+    const OpenNovel novel;
     Navigator navigator;
     auto& pm = test::book();
     auto& coordinator = navigator.coordinator;
     auto& settings = core::SettingsManager::getInstance();
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = QDir(files.path()).filePath(QStringLiteral("map.png"));
     QImage image(30, 20, QImage::Format_RGB32);
@@ -4161,7 +4165,7 @@ TEST_CASE("Navigator: materials dropped or pasted, each in the Add Element windo
 
     SECTION("at once, with the downloads always: the title of the page comes") {
         settings.set<std::string>(gui::MaterialDownloader::SETTING, "always");
-        QTemporaryDir web;
+        const QTemporaryDir web;
         REQUIRE(web.isValid());
         gui::IncomingMaterials incoming;
         incoming.addresses << QUrl::fromLocalFile(

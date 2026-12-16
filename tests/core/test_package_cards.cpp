@@ -216,8 +216,9 @@ struct Novel {
 
     explicit Novel(const QString& parentDir) {
         auto& pm = kalahari::test::book();
-        REQUIRE(pm.createProject(parentDir, "Moja powieść", "Anna Nowak", "pl", true,
-                                 "kalahari.novel"));
+        REQUIRE(pm.createProject({.parentDir = parentDir, .title = "Moja powieść",
+                                  .author = "Anna Nowak", .language = "pl",
+                                  .typeId = "kalahari.novel"}));
         manifest = pm.getManifestPath();
         projectDir = pm.getProjectPath();
         prologue = pm.addElement(ProjectManager::installedBookTypes().findKind("kalahari.novel",
@@ -251,8 +252,8 @@ TEST_CASE("Package cards: a new book has a card of each package it uses",
     auto& pm = kalahari::test::book();
 
     SECTION("A novel: the name, the version and the icons of its type and of the base") {
-        REQUIRE(pm.createProject(dir.path(), "Moja powieść", "Anna", "pl", true,
-                                 "kalahari.novel"));
+        REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Moja powieść",
+                                  .author = "Anna", .language = "pl", .typeId = "kalahari.novel"}));
         const QString projectDir = pm.getProjectPath();
         CHECK(cardsOf(projectDir) == QStringList{"kalahari.base", "kalahari.novel"});
 
@@ -303,15 +304,16 @@ TEST_CASE("Package cards: a new book has a card of each package it uses",
     }
 
     SECTION("A collection of stories: also the novel, whose kinds it uses") {
-        REQUIRE(pm.createProject(dir.path(), "Stories", "Anna", "en", true,
-                                 "kalahari.short_stories"));
+        REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Stories", .author = "Anna",
+                                  .language = "en", .typeId = "kalahari.short_stories"}));
         CHECK(cardsOf(pm.getProjectPath()) ==
               QStringList{"kalahari.base", "kalahari.novel", "kalahari.short_stories"});
         REQUIRE(pm.closeProject(false));
     }
 
     SECTION("A user project: the packages of its kinds") {
-        REQUIRE(pm.createProject(dir.path(), "Notes", "Anna", "en", true));
+        REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Notes", .author = "Anna",
+                                  .language = "en"}));
         CHECK(cardsOf(pm.getProjectPath()) == QStringList{"kalahari.base"});
         REQUIRE(pm.closeProject(false));
 
@@ -497,7 +499,8 @@ TEST_CASE("Package cards: a newer installed package refreshes the card, an older
     QTemporaryDir dir;
     auto& pm = kalahari::test::book();
 
-    REQUIRE(pm.createProject(dir.path(), "Moja powieść", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Moja powieść", .author = "Anna",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString manifest = pm.getManifestPath();
     const QString projectDir = pm.getProjectPath();
 
@@ -551,7 +554,8 @@ TEST_CASE("Package cards: a book gets its cards when it opens without them",
     const Installed installed;
     QTemporaryDir dir;
     auto& pm = kalahari::test::book();
-    REQUIRE(pm.createProject(dir.path(), "Old", "Anna", "en", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Old", .author = "Anna",
+                              .language = "en", .typeId = "kalahari.novel"}));
     const QString manifest = pm.getManifestPath();
     const QString projectDir = pm.getProjectPath();
     REQUIRE(pm.closeProject(false));
@@ -604,7 +608,8 @@ TEST_CASE("Package cards: the archive of a book takes them to another computer",
     const Installed installed;
     QTemporaryDir dir;
     auto& pm = kalahari::test::book();
-    REQUIRE(pm.createProject(dir.path(), "Travels", "Anna", "en", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
+                              .language = "en", .typeId = "kalahari.novel"}));
     const QString archive = QDir(dir.path()).filePath("Travels.klh.zip");
     REQUIRE(pm.exportArchive(archive));
     REQUIRE(pm.closeProject(false));
@@ -636,7 +641,8 @@ TEST_CASE("Package cards: the cards of the book of an archive are unpacked befor
     const Installed installed;
     QTemporaryDir dir;
     auto& pm = kalahari::test::book();
-    REQUIRE(pm.createProject(dir.path(), "Travels", "Anna", "en", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
+                              .language = "en", .typeId = "kalahari.novel"}));
     const QString projectDir = pm.getProjectPath();
     const QString archive = QDir(dir.path()).filePath("Travels.klh.zip");
     REQUIRE(pm.exportArchive(archive));

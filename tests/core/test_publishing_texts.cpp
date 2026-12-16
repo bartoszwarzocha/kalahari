@@ -739,7 +739,8 @@ TEST_CASE("Texts for publishers: the templates of the book types", "[core][publi
 TEST_CASE("ProjectManager keeps the texts for publishers of a book", "[core][publishing]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Karawana", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString manifest = pm.getManifestPath();
     const KindRef cover = ProjectManager::installedBookTypes().findKind(
         QStringLiteral("kalahari.base"), QStringLiteral("cover"));
@@ -868,7 +869,8 @@ TEST_CASE("ProjectManager adds texts for publishers of their kind, after the Cov
           "[core][publishing]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Karawana", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const KindRef kind = ProjectManager::publishingKind();
     REQUIRE(kind);
     CHECK(kind.kind->form == kalahari::core::ElementForm::Text);
@@ -940,7 +942,8 @@ TEST_CASE("ProjectManager: a new synopsis is empty; the headings of an old skele
           "[core][publishing]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Karawana", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString text = pm.addPublishingText(QString::fromLatin1(PublishingTexts::SYNOPSIS),
                                               QStringLiteral("kalahari.novel:one_page"),
                                               QStringLiteral("Streszczenie"));
@@ -960,7 +963,8 @@ TEST_CASE("ProjectManager saves the points ticked off of a synopsis with its tex
     // book could say a point was written when its file did not have it
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Karawana", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString manifest = pm.getManifestPath();
     const QString id = pm.addPublishingText(QString::fromLatin1(PublishingTexts::SYNOPSIS),
                                             QStringLiteral("kalahari.novel:one_page"),

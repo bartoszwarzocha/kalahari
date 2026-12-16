@@ -33,7 +33,6 @@
 #include <QSet>
 
 #include <algorithm>
-#include <cerrno>
 #include <memory>
 #include <optional>
 

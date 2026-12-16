@@ -1040,8 +1040,9 @@ TEST_CASE("New File: Add to Book puts a new file into the open book at once, ask
     REQUIRE(books.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(books.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
-                             QStringLiteral("en"), true, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = books.path(), .title = QStringLiteral("Rain"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString manifest = pm.getManifestPath();
     REQUIRE(pm.closeProject(false));
 
@@ -1130,8 +1131,9 @@ TEST_CASE("New File: a book opened from Recent Books leaves the changed files ou
     REQUIRE(books.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(books.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
-                             QStringLiteral("en"), true, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = books.path(), .title = QStringLiteral("Rain"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString manifest = pm.getManifestPath();
     REQUIRE(pm.closeProject(false));
 
@@ -1164,8 +1166,9 @@ TEST_CASE("New File: a book opened from its card on the Dashboard leaves the cha
     REQUIRE(books.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(books.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
-                             QStringLiteral("en"), true, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = books.path(), .title = QStringLiteral("Rain"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString manifest = pm.getManifestPath();
     REQUIRE(pm.closeProject(false));
     core::RecentBooksManager::getInstance().addRecentFile(manifest);
@@ -1893,8 +1896,10 @@ TEST_CASE("Add Element: in Polish the sections are chosen with Alt+P, G, K and W
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(dir.path(), QStringLiteral("Deszcz"), QStringLiteral("Autor"),
-                             QStringLiteral("pl"), false, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Deszcz"),
+                              .author = QStringLiteral("Autor"), .language = QStringLiteral("pl"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     QStringList choices;
     QCoreApplication::installTranslator(&polish);
     {

@@ -478,7 +478,8 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
-    REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cards", .author = "Anna",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const ChangedPalette changed({"#111111", "#222222"});
 
     const KindRef character = ProjectManager::installedBookTypes().findKind(
@@ -594,7 +595,8 @@ TEST_CASE("Cards: the names that a field of a card suggests, and the pictures of
     CHECK(pm.cardTitles(QStringLiteral("kalahari.base"), QStringLiteral("character")).isEmpty());
     CHECK(pm.pictureMaterials().isEmpty());
 
-    REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cards", .author = "Anna",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const KindRef character = ProjectManager::installedBookTypes().findKind(
         QStringLiteral("kalahari.base"), QStringLiteral("character"));
     const KindRef location = ProjectManager::installedBookTypes().findKind(

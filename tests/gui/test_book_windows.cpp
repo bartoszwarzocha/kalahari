@@ -109,8 +109,9 @@ private:
 QString novel(const QTemporaryDir& dir, const QString& title) {
     core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     core::ProjectManager pm;
-    REQUIRE(pm.createProject(dir.path(), title, QStringLiteral("Author"), QStringLiteral("en"),
-                             true, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = title,
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString manifest = pm.getManifestPath();
     pm.closeProject(false);
     REQUIRE_FALSE(manifest.isEmpty());
@@ -625,9 +626,12 @@ TEST_CASE("Book windows: a command that runs is not greyed out in the menus for 
     };
     // Without a book, and with one
     CHECK(greyed().join(QLatin1Char(' ')).toStdString().empty());
-    REQUIRE(window->book().createProject(folder.path(), QStringLiteral("Rain"),
-                                         QStringLiteral("Author"), QStringLiteral("en"), false,
-                                         QStringLiteral("kalahari.novel")));
+    REQUIRE(window->book().createProject({.parentDir = folder.path(),
+                                          .title = QStringLiteral("Rain"),
+                                          .author = QStringLiteral("Author"),
+                                          .language = QStringLiteral("en"),
+                                          .createSubfolder = false,
+                                          .typeId = QStringLiteral("kalahari.novel")}));
     QCoreApplication::processEvents();
     CHECK(greyed().join(QLatin1Char(' ')).toStdString().empty());
     for (const char* id : {"file.import.docx", "file.import.markdown", "file.import.text"}) {
@@ -744,16 +748,22 @@ TEST_CASE("Book windows: a greyed out item of the menus says why", "[gui][window
     }
 
     SECTION("a book is open, the Dashboard in front") {
-        REQUIRE(window->book().createProject(folder.path(), QStringLiteral("Rain"),
-                                             QStringLiteral("Author"), QStringLiteral("en"),
-                                             false, QStringLiteral("kalahari.novel")));
+        REQUIRE(window->book().createProject({.parentDir = folder.path(),
+                                              .title = QStringLiteral("Rain"),
+                                              .author = QStringLiteral("Author"),
+                                              .language = QStringLiteral("en"),
+                                              .createSubfolder = false,
+                                              .typeId = QStringLiteral("kalahari.novel")}));
         CHECK(silentGreys(*window).join(QLatin1Char('\n')).toStdString().empty());
     }
 
     SECTION("a chapter is in front, with the keys in its text or in a field") {
-        REQUIRE(window->book().createProject(folder.path(), QStringLiteral("Rain"),
-                                             QStringLiteral("Author"), QStringLiteral("en"),
-                                             false, QStringLiteral("kalahari.novel")));
+        REQUIRE(window->book().createProject({.parentDir = folder.path(),
+                                              .title = QStringLiteral("Rain"),
+                                              .author = QStringLiteral("Author"),
+                                              .language = QStringLiteral("en"),
+                                              .createSubfolder = false,
+                                              .typeId = QStringLiteral("kalahari.novel")}));
         const QString chapter = window->book().addElement(
             window->book().chapterKindFor(core::BookPlace::Main), QStringLiteral("The Storm"),
             core::BookPlace::Main);

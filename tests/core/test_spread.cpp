@@ -100,8 +100,10 @@ TEST_CASE("Spread: a new one as the Settings say, its changes saved", "[core][sp
     REQUIRE(dir.isValid());
     auto& pm = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(dir.path(), QStringLiteral("Caravan"), QStringLiteral("Author"),
-                             QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Caravan"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const KindRef kind = spreadKind();
     REQUIRE(kind);
     CHECK(ProjectManager::canAdd(kind));

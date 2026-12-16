@@ -132,8 +132,8 @@ public:
     explicit OpenBook(const QString& language = QStringLiteral("pl")) {
         REQUIRE(m_folder.isValid());
         REQUIRE(book().closeProject(false));
-        REQUIRE(book().createProject(m_folder.path(), QStringLiteral("Rain"),
-                                     QStringLiteral("Author"), language, true));
+        REQUIRE(book().createProject({.parentDir = m_folder.path(), .title = QStringLiteral("Rain"),
+                                      .author = QStringLiteral("Author"), .language = language}));
     }
     ~OpenBook() {
         try {
@@ -344,9 +344,10 @@ struct ReadOnlyNovel {
         REQUIRE(typesDir.isValid());
         REQUIRE(pm.closeProject(false));
         core::ProjectManager::loadBookTypes({builtInTypes()});
-        REQUIRE(pm.createProject(booksDir.path(), QStringLiteral("Rain"),
-                                 QStringLiteral("Author"), QStringLiteral("en"), false,
-                                 QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         const QString manifest = pm.getManifestPath();
         REQUIRE(pm.changeBookDictionary([](core::BookDictionary& dictionary) {
             dictionary.addWord(QStringLiteral("Kirran"));
@@ -1046,8 +1047,10 @@ TEST_CASE("Book dictionary: in the book window", "[gui][dictionary][window]") {
     core::ProjectManager::loadBookTypes({builtInTypes()});
     auto window = std::make_unique<gui::MainWindow>();
     window->show();
-    REQUIRE(window->book().createProject(folder.path(), QStringLiteral("Rain"),
-                                         QStringLiteral("Author"), QStringLiteral("pl"), true));
+    REQUIRE(window->book().createProject({.parentDir = folder.path(),
+                                          .title = QStringLiteral("Rain"),
+                                          .author = QStringLiteral("Author"),
+                                          .language = QStringLiteral("pl")}));
     auto* tabs = window->findChild<gui::CentralTabs*>();
     REQUIRE(tabs != nullptr);
     const auto front = [tabs]() {

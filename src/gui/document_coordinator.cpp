@@ -1767,7 +1767,7 @@ void DocumentCoordinator::addNewFileToProject(EditorPanel* editor) {
     const QHash<QString, core::KindWords> nouns{{QStringLiteral("kind"), wordsOf(choice.kind)}};
     const QString elementId =
         pm.addElement(choice.kind, title, choice.place.place, choice.place.groupId,
-                      choice.place.index, {}, editor->getContent());
+                      choice.place.index, {.text = editor->getContent()});
     if (elementId.isEmpty()) {
         //: In Polish: Nie udało się dodać {kind:genitive}
         dialogs::MessageDialog::warning(

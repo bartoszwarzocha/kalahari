@@ -55,6 +55,10 @@ constexpr int NOTE_ROLE = Qt::UserRole + 10;
 /// @brief The type of @p item (TYPE_ROLE): "text_element", "section_body"...
 [[nodiscard]] QString typeOf(const QTreeWidgetItem* item);
 
+/// @brief Let @p item be dragged in the tree (@p dragged) and take the nodes dropped on it
+/// (@p takesDrops), or not
+void setDragAndDrop(QTreeWidgetItem* item, bool dragged, bool takesDrops);
+
 /// @brief All the nodes under @p item, at any depth, in the order of the tree (each node
 /// before the nodes under it); without @p item
 [[nodiscard]] QList<QTreeWidgetItem*> nodesUnder(const QTreeWidgetItem* item);

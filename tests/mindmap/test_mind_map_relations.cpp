@@ -95,7 +95,8 @@ TEST_CASE("Mind map of relations: the cards with their relations, in generations
     const QTemporaryDir dir;
     auto& book = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(book.createProject(dir.path(), "Karawana", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Anna",
+                                .language = "pl", .typeId = "kalahari.novel"}));
     const kalahari::core::WindowEditorContext context{.book=book, .commands=kalahari::test::commands(), .elementId={}, .openSettings={}, .openElement={}};
 
     const QString amara = addCard(book, "character", QStringLiteral("Amara"),
@@ -236,7 +237,8 @@ TEST_CASE("Mind map of relations: the cards in a grid by kind, then arranged in 
     const QTemporaryDir dir;
     auto& book = kalahari::test::book();
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(book.createProject(dir.path(), "Karawana", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Anna",
+                                .language = "pl", .typeId = "kalahari.novel"}));
 
     // The place and an item first in the Workshop: the grid puts the characters first anyway
     const QString well = addCard(book, "location", QStringLiteral("Studnia Trzech Palm"));

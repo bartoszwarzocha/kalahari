@@ -57,7 +57,8 @@ void loadBookTypes() {
 /// A new book in @p dir open in @p pm, with the built-in book types
 void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
     loadBookTypes();
-    REQUIRE(pm.createProject(dir.path(), "Cards", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cards", .author = "Anna",
+                              .language = "pl", .typeId = "kalahari.novel"}));
 }
 
 /// The kind @p kindId of the cards of the Base

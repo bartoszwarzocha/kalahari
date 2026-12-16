@@ -15,7 +15,6 @@
 #include <kalahari/core/volume_materials.h>
 #include <kalahari/core/window_editor_provider.h>
 
-#include <cerrno>
 #include <memory>
 #include <optional>
 

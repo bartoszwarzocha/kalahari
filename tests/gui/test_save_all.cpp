@@ -135,9 +135,11 @@ TEST_CASE("Opening another book asks only about the changes of the open book",
     REQUIRE(otherFolder.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(otherFolder.path(), QStringLiteral("Other Book"),
-                             QStringLiteral("Author"), QStringLiteral("en"), false,
-                             QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = otherFolder.path(),
+                              .title = QStringLiteral("Other Book"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString otherBook = pm.getManifestPath();
     pm.closeProject(false);
 
@@ -460,9 +462,10 @@ TEST_CASE("Opening a book that another Kalahari program has open says so, with T
     REQUIRE(otherFolder.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(otherFolder.path(), QStringLiteral("Storm"),
-                             QStringLiteral("Author"), QStringLiteral("en"), false,
-                             QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = otherFolder.path(), .title = QStringLiteral("Storm"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString storm = pm.getManifestPath();
     pm.closeProject(false);
     test::OtherProgram other;

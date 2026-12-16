@@ -28,7 +28,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-#include <cerrno>
 #include <memory>
 #include <optional>
 #include <utility>

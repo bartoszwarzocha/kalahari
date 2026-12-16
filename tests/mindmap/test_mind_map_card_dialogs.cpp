@@ -147,8 +147,10 @@ struct Caravan {
     Caravan() {
         ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
         REQUIRE(dir.isValid());
-        REQUIRE(book.createProject(dir.path(), QStringLiteral("Karawana"), QStringLiteral("Anna"),
-                                   QStringLiteral("pl"), true, QStringLiteral("kalahari.novel")));
+        REQUIRE(book.createProject({.parentDir = dir.path(), .title = QStringLiteral("Karawana"),
+                                    .author = QStringLiteral("Anna"),
+                                    .language = QStringLiteral("pl"),
+                                    .typeId = QStringLiteral("kalahari.novel")}));
         amara = addCard(book, "character", QStringLiteral("Amara"));
         selim = addCard(book, "character", QStringLiteral("Selim"));
         well = addCard(book, "location", QStringLiteral("Studnia"));

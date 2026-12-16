@@ -160,8 +160,10 @@ QString writeBook(const QString& folder, const QString& title, const QStringList
     core::ProjectManager other;
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(other.createProject(folder, title, QStringLiteral("Author"), QStringLiteral("en"),
-                                false, type));
+    REQUIRE(other.createProject({.parentDir = folder, .title = title,
+                                 .author = QStringLiteral("Author"),
+                                 .language = QStringLiteral("en"), .createSubfolder = false,
+                                 .typeId = type}));
     for (const QString& card : cards) {
         REQUIRE_FALSE(
             other.addElement(character(), card, core::BookPlace::Workshop).isEmpty());

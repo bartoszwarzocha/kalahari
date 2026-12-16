@@ -93,7 +93,8 @@ bool addTexts(core::ProjectManager& book, const std::vector<ImportedText>& texts
             place = *other;
         }
         const std::optional<QString> content = group ? std::nullopt : std::optional<QString>(text.kml);
-        const QString id = book.addElement(text.kind, text.title, place.place, place.groupId, place.index, {}, content);
+        const QString id =
+            book.addElement(text.kind, text.title, place.place, place.groupId, place.index, {.text = content});
         if (id.isEmpty()) {
             core::Logger::getInstance().warn("Import: '{}' could not be added to the book", text.title.toStdString());
             return false;

@@ -112,9 +112,10 @@ struct ReadOnlyNovel {
         REQUIRE(typesDir.isValid());
         gui::registerAllIcons();  // the cards take the icons of the program along
         core::ProjectManager::loadBookTypes({BUILT_IN});
-        REQUIRE(pm.createProject(booksDir.path(), QStringLiteral("Rain"),
-                                 QStringLiteral("Author"), QStringLiteral("en"), false,
-                                 QStringLiteral("kalahari.novel")));
+        REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
         manifest = pm.getManifestPath();
         REQUIRE_FALSE(pm.addElement(core::ProjectManager::installedBookTypes().findKind(
                                         QStringLiteral("kalahari.novel"),

@@ -21,7 +21,6 @@
 #include <QSet>
 
 #include <algorithm>
-#include <cerrno>
 #include <functional>
 #include <optional>
 #include <utility>

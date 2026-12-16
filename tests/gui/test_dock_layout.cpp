@@ -135,8 +135,8 @@ struct OpenBook {
 
     OpenBook() {
         REQUIRE(dir.isValid());
-        REQUIRE(test::book().createProject(dir.path(), "Panels",
-                                                                  "Author", "en", true));
+        REQUIRE(test::book().createProject({.parentDir = dir.path(), .title = "Panels",
+                                            .author = "Author", .language = "en"}));
     }
     ~OpenBook() { test::book().closeProject(false); }
 

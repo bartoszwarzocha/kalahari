@@ -121,7 +121,8 @@ TEST_CASE("Series: a new book after the current one, with its first chapter, in 
           "[core][series]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
     CHECK_FALSE(pm.isSeries());
     CHECK(pm.seriesName() == QStringLiteral("Piasek"));
@@ -190,7 +191,8 @@ TEST_CASE("Series: a new book with the pages of the book before it, the title pa
           "[core][series]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     // The book has its title page and a page about the author, with the writer's text
     const QString about =
         pm.addElement(base("about_author"), QStringLiteral("O autorce"), BookPlace::Back);
@@ -219,7 +221,8 @@ TEST_CASE("Series: the current book takes the new elements, its order and its re
           "[core][series]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
     const QString second =
         pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
@@ -296,7 +299,8 @@ TEST_CASE("Series: a chapter moved to another book, with the elements inside it"
           "[core][series]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString chapter = pm.book()->mainElements.first().id;
     const QString second =
         pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
@@ -348,7 +352,8 @@ TEST_CASE("Series: each volume has its own style of the bibliography, a new one 
           "[core][series][bibliography]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
     REQUIRE(pm.setBookBibliographyStyle(QString::fromLatin1(Bibliography::APA)));
 

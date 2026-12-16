@@ -170,8 +170,10 @@ TEST_CASE("Quick insert items: the names of the cards of the Workshop, a group f
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(dir.path(), QStringLiteral("Cards"), QStringLiteral("Author"),
-                             QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Cards"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     REQUIRE(pm.project() != nullptr);
 
     // The program makes no cards yet: the book has them, as a book of a later version can
@@ -390,8 +392,10 @@ TEST_CASE("Quick insert items: @ offers the names of the book dictionary before 
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(pm.createProject(dir.path(), QStringLiteral("Names"), QStringLiteral("Author"),
-                             QStringLiteral("pl"), false, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Names"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("pl"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     REQUIRE(pm.project() != nullptr);
     QList<core::ProjectElement>& workshop =
         pm.project()->elementsIn(core::BookPlace::Workshop);

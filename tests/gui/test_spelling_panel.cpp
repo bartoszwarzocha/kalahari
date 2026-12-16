@@ -1258,8 +1258,10 @@ TEST_CASE("Spelling panel: in a chapter, the departures from the rules of the bo
     REQUIRE(projects.closeProject(false));
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    REQUIRE(projects.createProject(folder.path(), QStringLiteral("Dictionary Test"),
-                                   QStringLiteral("Author"), QStringLiteral("en"), true));
+    REQUIRE(projects.createProject({.parentDir = folder.path(),
+                                    .title = QStringLiteral("Dictionary Test"),
+                                    .author = QStringLiteral("Author"),
+                                    .language = QStringLiteral("en")}));
     core::SpellingRule rule;
     rule.right = QStringLiteral("e-mail");
     rule.wrong = {QStringLiteral("email")};

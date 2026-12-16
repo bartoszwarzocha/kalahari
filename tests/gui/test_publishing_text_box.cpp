@@ -384,8 +384,10 @@ TEST_CASE("Texts for publishers: in the book window a synopsis and its points ar
     auto window = std::make_unique<gui::MainWindow>();
     window->show();
     auto& pm = window->book();
-    REQUIRE(pm.createProject(folder.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
-                             QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = folder.path(), .title = QStringLiteral("Rain"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     QCoreApplication::processEvents();
     const QString manifest = pm.getManifestPath();
     const QString id = pm.addPublishingText(QString::fromLatin1(PublishingTexts::SYNOPSIS),

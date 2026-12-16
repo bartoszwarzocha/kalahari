@@ -234,8 +234,8 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
     }
     const std::optional<core::ElementPlace> at = projects.newPlaceAfter(elementId, kind);
     QString addedId =
-        at ? projects.addElement(kind, title, at->place, at->groupId, at->index, {}, moved,
-                                 element.status)
+        at ? projects.addElement(kind, title, at->place, at->groupId, at->index,
+                                 {.text = moved, .status = element.status})
            : QString();
     if (addedId.isEmpty()) {
         logger.error("ChapterBreakCoordinator: the new text after '{}' could not be added",

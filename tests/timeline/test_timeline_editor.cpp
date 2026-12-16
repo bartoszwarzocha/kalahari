@@ -489,7 +489,8 @@ TEST_CASE("Timeline module: the program finds its editor, its new files and its 
     auto& book = kalahari::test::book();
     kalahari::core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(book.createProject(dir.path(), "Times", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Times", .author = "Anna",
+                                .language = "pl", .typeId = "kalahari.novel"}));
     const kalahari::core::KindRef kind =
         kalahari::core::ProjectManager::installedBookTypes().findKind(
             QStringLiteral("kalahari.base"), QStringLiteral("timeline"));
@@ -567,7 +568,8 @@ TEST_CASE("Timeline editor: the commands of its bar add, move, delete and undo e
     auto& book = kalahari::test::book();
     kalahari::core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    REQUIRE(book.createProject(dir.path(), "Times", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Times", .author = "Anna",
+                                .language = "pl", .typeId = "kalahari.novel"}));
     const kalahari::core::KindRef kind =
         kalahari::core::ProjectManager::installedBookTypes().findKind(
             QStringLiteral("kalahari.base"), QStringLiteral("timeline"));

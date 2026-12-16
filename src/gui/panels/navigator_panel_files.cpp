@@ -147,8 +147,7 @@ void NavigatorPanel::ensureOtherFilesSection() {
                                      getIconIdForType(QStringLiteral("other_files")),
                                      core::IconContext::TreeView));
     m_otherFilesItem->setExpanded(true);
-    m_otherFilesItem->setFlags(m_otherFilesItem->flags() & ~Qt::ItemIsDragEnabled &
-                               ~Qt::ItemIsDropEnabled);
+    navigator::setDragAndDrop(m_otherFilesItem, false, false);
 }
 
 void NavigatorPanel::addStandaloneFile(const QString& path) {
@@ -175,7 +174,7 @@ void NavigatorPanel::addStandaloneFile(const QString& path) {
     fileItem->setIcon(0,
                       core::ArtProvider::getInstance().getIcon(iconId, core::IconContext::TreeView));
     // Not dragged, and nothing is dropped on it
-    fileItem->setFlags(fileItem->flags() & ~Qt::ItemIsDragEnabled & ~Qt::ItemIsDropEnabled);
+    navigator::setDragAndDrop(fileItem, false, false);
     m_standaloneFiles.insert(path, fileItem);
 }
 

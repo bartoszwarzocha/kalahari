@@ -1160,7 +1160,8 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
         QStringLiteral("Dedication"), core::BookPlace::Front);
     REQUIRE_FALSE(dedication.isEmpty());
     const QString part = pm.addElement(pm.partKind(), QStringLiteral("Part One"),
-                                       core::BookPlace::Main, QString(), -1, {novel.chapterId});
+                                       core::BookPlace::Main, QString(), -1,
+                                       {.takeInside = {novel.chapterId}});
     REQUIRE_FALSE(part.isEmpty());
     const QString second = pm.addElement(pm.chapterKindFor(core::BookPlace::Main, part),
                                          QStringLiteral("The Calm"), core::BookPlace::Main, part);

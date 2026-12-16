@@ -169,8 +169,8 @@ QString NavigatorCoordinator::addTextChosen(const dialogs::NewFileDialog& dialog
         return m_book.addPublishingText(part, dialog.publishingTemplate(), title);
     }
     const core::ElementPlace at = dialog.place();
-    return m_book.addElement(kind, title, at.place, at.groupId, at.index, dialog.takeInside(),
-                             std::nullopt, dialog.status());
+    return m_book.addElement(kind, title, at.place, at.groupId, at.index,
+                             {.takeInside = dialog.takeInside(), .status = dialog.status()});
 }
 
 QString NavigatorCoordinator::whyMaterialFailed(const dialogs::NewFileDialog& dialog) {

@@ -1026,8 +1026,10 @@ void checkNavigatorMenus(QStringList& problems) {
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     // A novel starts with a title page and Chapter 1
-    REQUIRE(pm.createProject(dir.path(), QStringLiteral("Book"), QStringLiteral("Author"),
-                             QStringLiteral("en"), false, QStringLiteral("kalahari.novel")));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Book"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
     const QString part =
         pm.addElement(pm.partKind(), QStringLiteral("Part One"), core::BookPlace::Main);
     REQUIRE_FALSE(part.isEmpty());

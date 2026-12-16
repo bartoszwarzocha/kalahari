@@ -17,7 +17,8 @@
 /// ProjectManager pm;
 ///
 /// // Create a new novel and open it
-/// pm.createProject("E:/Books", "My Novel", "John Doe", "en", true, "kalahari.novel");
+/// pm.createProject({.parentDir = "E:/Books", .title = "My Novel", .author = "John Doe",
+///                   .language = "en", .typeId = "kalahari.novel"});
 ///
 /// // Open an existing project
 /// pm.openProject("E:/Books/My Novel/My Novel.klh");
@@ -124,20 +125,20 @@ struct PaletteChoice {
 
 /// @brief A new project, as ProjectManager::createProject() makes it
 struct NewProject {
-    QString parentDir;            ///< Folder of the project, or the folder it is made in
-    QString title;                ///< Title of the book; it also names the folder and the file
-    QString author;               ///< Author of the book
-    QString language;             ///< Language code of the text (e.g., "en", "pl")
+    QString parentDir{};          ///< Folder of the project, or the folder it is made in
+    QString title{};              ///< Title of the book; it also names the folder and the file
+    QString author{};             ///< Author of the book
+    QString language{};           ///< Language code of the text (e.g., "en", "pl")
     bool createSubfolder = true;  ///< Make the project's folder, named after the title, in
                                   ///< parentDir
-    QString typeId;               ///< Package of the book type, e.g. "kalahari.novel"; empty: a
+    QString typeId{};             ///< Package of the book type, e.g. "kalahari.novel"; empty: a
                                   ///< user project
     /// Whether the Navigator shows the sections of the book, and their names; none: as the
     /// type says (a user project shows none), with the first set of names
-    std::optional<BookSections> sections;
+    std::optional<BookSections> sections{};
     /// A user project's kinds and the elements it starts with; none: the kinds of the base
     /// package, and no elements
-    std::optional<PaletteChoice> palette;
+    std::optional<PaletteChoice> palette{};
 };
 
 /// @brief A new book of a series, as ProjectManager::addBook() makes it
@@ -150,6 +151,17 @@ struct NewBook {
     /// Whether it starts with the elements of the front and back sections of the book before
     /// it, besides its first chapter
     bool pagesOfPrevious = false;
+};
+
+/// @brief What a new element holds at first, as ProjectManager::addElement() takes it
+struct NewElementContent {
+    /// Ids of elements of the book that a new group takes inside it, at its end, in this order
+    QStringList takeInside{};
+    /// The text of a text element (KML), such as the text of a new file that the writer adds
+    /// to the book; none: the text of its kind's template
+    std::optional<QString> text{};
+    /// The status of a text element ("draft", "revision" or "final"); empty: "draft"
+    QString status{};
 };
 
 /// @brief A new material of the Workshop, as ProjectManager::addMaterial() adds it: a copy of
@@ -208,39 +220,18 @@ public:
     // =========================================================================
 
     /// @brief Create a new project and open it
-    /// @param parentDir Folder of the project, or the folder it is made in (createSubfolder)
-    /// @param title Title of the book; it also names the folder and the .klh file
-    /// @param author Author of the book
-    /// @param language Language code of the text (e.g., "en", "pl")
-    /// @param createSubfolder Make the project's folder, named after the title, in parentDir
-    /// @param typeId Package of the book type, e.g. "kalahari.novel"; empty: a user project
-    ///        with the kinds of the base package
+    /// @param project The project; a book of a type takes no palette
     /// @param problems Gets what is wrong when the project cannot be created, one line each
-    /// @param sections Whether the Navigator shows the sections of the book, and their names;
-    ///        none: as the type says (a user project shows none), with the first set of names
-    /// @return false when the folder exists and is not empty, the type is not installed or a
-    ///         file cannot be written; the open project stays open when the folder is wrong
+    /// @return false when the project cannot be created: the folder exists and is not empty,
+    ///         the type is not installed or a file cannot be written; the open project stays
+    ///         open when the project is wrong (newProjectProblems())
     ///
     /// A book of a type starts with the elements the type names, titled in the language of
     /// the book: a novel with a title page and Chapter 1, a screenplay with a title page and
     /// Act I. A kind's template gives a new element its text, with the book's title and author
-    /// in place of "{title}" and "{author}". A user project starts empty. The folders of the
-    /// other files are made when they are needed.
-    bool createProject(const QString& parentDir,
-                       const QString& title,
-                       const QString& author,
-                       const QString& language,
-                       bool createSubfolder = true,
-                       const QString& typeId = QString(),
-                       QStringList* problems = nullptr,
-                       const std::optional<BookSections>& sections = std::nullopt);
-
-    /// @brief Create a new project and open it, as the other createProject() does, also a user
-    /// project with the kinds and the elements of the palette
-    /// @param project The project; a book of a type takes no palette
-    /// @param problems Gets what is wrong when the project cannot be created, one line each
-    /// @return false when the project cannot be created; the open project stays open when the
-    ///         project is wrong (newProjectProblems())
+    /// in place of "{title}" and "{author}". A user project starts with the kinds and the
+    /// elements of its palette, or empty. The folders of the other files are made when they
+    /// are needed.
     ///
     /// The elements of the palette are made in its order: the groups first, then the text
     /// elements, each in its place of the book where its kind puts a new element (a prologue
@@ -495,30 +486,24 @@ public:
     /// @brief Add a new element of @p kind with @p title to @p place of the book, or to group
     /// @p groupId
     ///
-    /// A text element gets a chapter file of its own in the book's folder, with @p text or
-    /// else the text of its kind's template, and the status "draft". A group can take elements
-    /// of the book inside it, at its end, in the order given: a new part takes the epilogue
-    /// from the end of the last part, so that the chapters added to the new part go before it.
-    /// An element of a window kind whose editor a module brings gets the file that the module
-    /// writes (IWindowEditorProvider::newFile()) in the Workshop's folder: workshop/mindmap.kmap,
-    /// workshop/mindmap_2.kmap... Saves the .klh file.
+    /// A text element gets a chapter file of its own in the book's folder, with the text of
+    /// @p content or else the text of its kind's template, and its status. A group can take
+    /// elements of the book inside it, at its end, in the order given: a new part takes the
+    /// epilogue from the end of the last part, so that the chapters added to the new part go
+    /// before it. An element of a window kind whose editor a module brings gets the file that
+    /// the module writes (IWindowEditorProvider::newFile()) in the Workshop's folder:
+    /// workshop/mindmap.kmap, workshop/mindmap_2.kmap... Saves the .klh file.
     /// @param index Place of the element in its list; -1: the place of its kind, newPlaceOf(),
     ///        which can be in a group of the body of the book
-    /// @param takeInside Ids of elements that the new group takes inside it
-    /// @param text The text of a text element (KML), such as the text of a new file that the
-    ///        writer adds to the book; none: the text of its kind's template
-    /// @param status The status of a text element ("draft", "revision" or "final"); empty:
-    ///        "draft"
+    /// @param content The elements a new group takes inside it, the text and the status of a
+    ///        new text element
     /// @return The new element's id; empty when the kind cannot be there or is a window kind
-    ///         that no module edits,
-    ///         the project has no group @p groupId, @p index is beyond the list, an element of
-    ///         @p takeInside cannot be inside the group, @p status is not a status of text
-    ///         elements, or a file cannot be written
+    ///         that no module edits, the project has no group @p groupId, @p index is beyond
+    ///         the list, an element that the group takes cannot be inside it, the status is not
+    ///         a status of text elements, or a file cannot be written
     QString addElement(const KindRef& kind, const QString& title, BookPlace place,
                        const QString& groupId = QString(), qsizetype index = -1,
-                       const QStringList& takeInside = {},
-                       const std::optional<QString>& text = std::nullopt,
-                       const QString& status = QString());
+                       const NewElementContent& content = {});
 
     /// @brief Whether the program can add elements of @p kind: text kinds, group kinds, the
     /// kinds of materials (ElementKind::isMaterial()) and the window kinds whose editor a

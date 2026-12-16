@@ -23,7 +23,6 @@
 #include <QFileInfo>
 
 #include <algorithm>
-#include <cerrno>
 #include <chrono>
 #include <filesystem>
 #include <optional>

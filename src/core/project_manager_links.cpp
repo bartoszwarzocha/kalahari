@@ -20,7 +20,6 @@
 #include <kalahari/core/window_editor_provider.h>
 
 #include <algorithm>
-#include <cerrno>
 #include <functional>
 #include <iterator>
 #include <memory>

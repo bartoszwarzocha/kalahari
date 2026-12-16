@@ -48,9 +48,10 @@ public:
         m_window->activateWindow();
         REQUIRE(waitUntil([this] { return QApplication::activeWindow() == m_window.get(); }));
         core::ProjectManager& book = m_window->book();
-        REQUIRE(book.createProject(m_folder.path(), QStringLiteral("Rain"),
-                                   QStringLiteral("Author"), QStringLiteral("en"), false,
-                                   QStringLiteral("kalahari.novel")));
+        REQUIRE(book.createProject({.parentDir = m_folder.path(), .title = QStringLiteral("Rain"),
+                                    .author = QStringLiteral("Author"),
+                                    .language = QStringLiteral("en"), .createSubfolder = false,
+                                    .typeId = QStringLiteral("kalahari.novel")}));
         m_chapter = book.addElement(book.chapterKindFor(core::BookPlace::Main),
                                     QStringLiteral("The Storm"), core::BookPlace::Main);
         REQUIRE_FALSE(m_chapter.isEmpty());

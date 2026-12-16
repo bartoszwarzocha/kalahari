@@ -26,7 +26,6 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 
-#include <cerrno>
 #include <memory>
 #include <optional>
 #include <utility>

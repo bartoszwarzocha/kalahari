@@ -269,7 +269,8 @@ TEST_CASE("ProjectManager: the cover and the texts for publishers of each volume
           "[core][series][publishing]") {
     const QTemporaryDir dir;
     auto& pm = projects();
-    REQUIRE(pm.createProject(dir.path(), "Piasek", "Ewa Lis", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
+                              .language = "pl", .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
     const QString blurb1 = addBlurb(pm, "Trzy dni drogi.");
     const QString pitch1 = addPitch(pm, "Gdy studnia wysycha.");

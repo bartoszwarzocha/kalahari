@@ -33,8 +33,11 @@ public:
         REQUIRE(m_folder.isValid());
         core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-        REQUIRE(test::book().createProject(m_folder.path(), QStringLiteral("Szkło"), QStringLiteral("Anna"),
-                                           QStringLiteral("pl"), true, QStringLiteral("kalahari.novel")));
+        REQUIRE(test::book().createProject({.parentDir = m_folder.path(),
+                                            .title = QStringLiteral("Szkło"),
+                                            .author = QStringLiteral("Anna"),
+                                            .language = QStringLiteral("pl"),
+                                            .typeId = QStringLiteral("kalahari.novel")}));
     }
     ~Novel() { test::book().closeProject(false); }
     Novel(const Novel&) = delete;

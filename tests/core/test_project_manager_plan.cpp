@@ -47,9 +47,10 @@ public:
     Novel() {
         REQUIRE(m_dir.isValid());
         core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-        REQUIRE(m_pm.createProject(m_dir.path(), QStringLiteral("Rain"), QStringLiteral("Author"),
-                                   QStringLiteral("en"), false,
-                                   QStringLiteral("kalahari.novel")));
+        REQUIRE(m_pm.createProject({.parentDir = m_dir.path(), .title = QStringLiteral("Rain"),
+                                    .author = QStringLiteral("Author"),
+                                    .language = QStringLiteral("en"), .createSubfolder = false,
+                                    .typeId = QStringLiteral("kalahari.novel")}));
         m_storm =
             m_pm.addElement(baseKind("chapter"), QStringLiteral("The Storm"), BookPlace::Main);
         REQUIRE_FALSE(m_storm.isEmpty());

@@ -92,7 +92,7 @@ QTreeWidgetItem* NavigatorPanel::addSectionItem(QTreeWidgetItem* parent, const Q
                                                              core::IconContext::TreeView));
     // Sections take the drops of their elements; they are dragged only to the links of a
     // material
-    item->setFlags(item->flags() | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
+    navigator::setDragAndDrop(item, true, true);
     return item;
 }
 
@@ -150,11 +150,7 @@ QTreeWidgetItem* NavigatorPanel::addElementItem(QTreeWidgetItem* parent,
         showPlanned(item);
     }
     item->setIcon(0, itemIcon(item, iconId));
-    Qt::ItemFlags flags = Qt::ItemIsDragEnabled;
-    if (form == core::ElementForm::Group) {
-        flags |= Qt::ItemIsDropEnabled;
-    }
-    item->setFlags((item->flags() & ~Qt::ItemIsDragEnabled & ~Qt::ItemIsDropEnabled) | flags);
+    navigator::setDragAndDrop(item, true, form == core::ElementForm::Group);
     return item;
 }
 

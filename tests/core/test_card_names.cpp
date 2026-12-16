@@ -43,7 +43,8 @@ QString text(const char* utf8) {
 void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
     ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
-    REQUIRE(pm.createProject(dir.path(), "Names", "Anna", "pl", true, "kalahari.novel"));
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Names", .author = "Anna",
+                              .language = "pl", .typeId = "kalahari.novel"}));
 }
 
 /// Closes the book of the tests when a test ends, before its folder is removed: its database

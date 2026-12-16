@@ -8,41 +8,25 @@
 
 #include <kalahari/core/project_manager.h>
 
-#include <kalahari/core/archive_problem.h>
 #include <kalahari/core/backup_manager.h>
-#include <kalahari/core/bibliography.h>
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/busy_pulse.h>
-#include <kalahari/core/card_data.h>
 #include <kalahari/core/card_name_index.h>
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/chapter_document.h>
-#include <kalahari/core/chapter_versions.h>
-#include <kalahari/core/clipping.h>
-#include <kalahari/core/cover_material.h>
 #include <kalahari/core/detail/project_manager_internal.h>
 #include <kalahari/core/element_tree.h>
-#include <kalahari/core/link_roles.h>
 #include <kalahari/core/logger.h>
-#include <kalahari/core/material_kinds.h>
-#include <kalahari/core/old_book_conversion.h>
 #include <kalahari/core/package_card.h>
-#include <kalahari/core/page_start.h>
 #include <kalahari/core/project_database.h>
 #include <kalahari/core/project_lock.h>
-#include <kalahari/core/resource_paths.h>
 #include <kalahari/core/settings_manager.h>
-#include <kalahari/core/source_description.h>
-#include <kalahari/core/spread.h>
-#include <kalahari/core/standalone_file.h>
-#include <kalahari/core/text_file.h>
 #include <kalahari/core/text_statistics.h>
 #include <kalahari/core/volume_materials.h>
 #include <kalahari/core/window_editor_provider.h>
-#include <kalahari/editor/clipboard_handler.h>
 
 #include <QDateTime>
 #include <QDir>
@@ -51,15 +35,10 @@
 #include <QTimeZone>
 
 #include <algorithm>
-#include <cerrno>
 #include <filesystem>
-#include <functional>
-#include <iterator>
-#include <map>
 #include <memory>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace kalahari::core {
 

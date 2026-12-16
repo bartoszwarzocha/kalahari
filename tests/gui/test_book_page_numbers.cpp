@@ -223,7 +223,8 @@ TEST_CASE("Book pages: a part with a text has a page for its title; the writing 
     keepOnly(novel);
     core::ProjectManager& pm = novel.pm;
     const QString part = pm.addElement(pm.partKind(), QStringLiteral("Part One"),
-                                       core::BookPlace::Main, QString(), -1, {novel.chapterId});
+                                       core::BookPlace::Main, QString(), -1,
+                                       {.takeInside = {novel.chapterId}});
     REQUIRE_FALSE(part.isEmpty());
     const QString second =
         addChapter(pm, QStringLiteral("The Calm"), QStringLiteral("<kml><p>Calm.</p></kml>"));

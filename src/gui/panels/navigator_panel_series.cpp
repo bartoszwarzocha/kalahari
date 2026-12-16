@@ -168,17 +168,16 @@ QTreeWidgetItem* NavigatorPanel::addBookItem(QTreeWidgetItem* rootItem,
     bookItem->setData(0, BOOK_ROLE, names.id);
     bookItem->setIcon(0, core::ArtProvider::getInstance().getIcon(getIconIdForType(BOOK_TYPE),
                                                                  core::IconContext::TreeView));
-    bookItem->setFlags(bookItem->flags() & ~Qt::ItemIsDragEnabled & ~Qt::ItemIsDropEnabled);
+    // A volume of a series is dragged among the others, whose places are in the root; the item
+    // of a book without sections takes the drops of its elements
+    const bool withoutSections = book != nullptr && !book->partsLayer;
+    navigator::setDragAndDrop(bookItem, index >= 0, withoutSections);
     if (index >= 0) {
-        // A volume of a series is dragged among the others, whose places are in the root
-        bookItem->setFlags(bookItem->flags() | Qt::ItemIsDragEnabled);
-        rootItem->setFlags(rootItem->flags() | Qt::ItemIsDropEnabled);
+        navigator::setDragAndDrop(rootItem, false, true);
     }
 
-    if (book != nullptr && !book->partsLayer) {
-        // A book without sections: the elements of its three sections in reading order. The
-        // book's item takes the drops of the elements.
-        bookItem->setFlags(bookItem->flags() | Qt::ItemIsDropEnabled);
+    if (withoutSections) {
+        // A book without sections: the elements of its three sections in reading order
         addElementItems(bookItem, book->frontElements, registry);
         addElementItems(bookItem, book->mainElements, registry);
         addElementItems(bookItem, book->backElements, registry);

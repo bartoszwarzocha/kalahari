@@ -640,8 +640,10 @@ TEST_CASE("Autocorrect: a chapter has the quotation marks of the book's language
 
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    REQUIRE(projects.createProject(folder.path(), QStringLiteral("Autocorrect Test"),
-                                   QStringLiteral("Author"), QStringLiteral("pl"), true));
+    REQUIRE(projects.createProject({.parentDir = folder.path(),
+                                    .title = QStringLiteral("Autocorrect Test"),
+                                    .author = QStringLiteral("Author"),
+                                    .language = QStringLiteral("pl")}));
 
     EditorPanel chapter(kalahari::test::book(), kalahari::test::commands());
     chapter.setProperty("elementId", QStringLiteral("chapter-1"));
