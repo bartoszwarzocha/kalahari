@@ -106,6 +106,10 @@ struct TextStatistics {
     std::map<QString, int> statuses;  ///< Status ("draft", "revision", "final") -> elements
     std::map<QString, int> kinds;     ///< Kind ("kalahari.base:chapter", KindRef::reference())
                                       ///< -> elements
+
+    /// @brief The main texts among them: the elements of the main kind @p mainKind of the book
+    ///        (chapters, stories...), or all of them for a book without a main kind
+    [[nodiscard]] int mainTexts(const KindRef& mainKind) const;
 };
 
 /// @brief A chapter file in the folder of the book or of the Workshop that no element has: the

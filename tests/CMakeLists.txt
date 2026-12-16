@@ -523,6 +523,13 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_quotes.cpp  # The quotes of the sources
     ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_incoming.cpp  # The materials dropped or pasted
     ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel.cpp # Properties panel of the Navigator commands
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_book.cpp  # The page of the book
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_chapter.cpp  # The page of an element of the book
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_spread.cpp  # A spread on the page of an element
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_versions.cpp  # The group of the versions of a text
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_divisions.cpp  # The pages of a section and of a part
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_editor.cpp  # The page of the text in the editor
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel_endpaper.cpp  # The page of an endpaper
     ${CMAKE_SOURCE_DIR}/src/gui/panels/plot_fields_box.cpp  # Its group of the plot of a text
     ${CMAKE_SOURCE_DIR}/src/gui/panels/book_fields_box.cpp  # Its group of the own fields of the book
     ${CMAKE_SOURCE_DIR}/src/gui/panels/footnotes_panel.cpp  # The Footnotes panel
@@ -684,7 +691,6 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/settings_coordinator.cpp    # The Settings dialog of a book window
     ${CMAKE_SOURCE_DIR}/src/gui/diagnostic_controller.cpp   # The Diagnostics menu of a book window
     ${CMAKE_SOURCE_DIR}/src/editor/editor_benchmark.cpp     # The editor's benchmark of the Diagnostics menu
-    ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel.cpp # Panels of DockCoordinator
     ${CMAKE_SOURCE_DIR}/src/gui/panels/dashboard_panel.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/loading_overlay.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/panels/dashboard_layouts.cpp  # The Dashboard on a narrow panel
@@ -1012,7 +1018,6 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/settings_coordinator.h  # SettingsCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/diagnostic_controller.h  # DiagnosticController with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/editor/editor_benchmark.h  # EditorBenchmark with Q_OBJECT
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/properties_panel.h  # Panels of DockCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/dashboard_panel.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/loading_overlay.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/log_panel.h

@@ -24,6 +24,14 @@
 
 namespace kalahari::core {
 
+int TextStatistics::mainTexts(const KindRef& mainKind) const {
+    if (!mainKind) {
+        return elements;
+    }
+    const auto it = kinds.find(mainKind.reference());
+    return it == kinds.end() ? 0 : it->second;
+}
+
 int ProjectManager::wordCount(const QString& elementId) const {
     return wordsUnder(elementId, wordCountRules());
 }

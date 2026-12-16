@@ -12,10 +12,12 @@
 
 #include <QCoreApplication>
 #include <QLocale>
+#include <QStringList>
 #include <QTranslator>
 
 #include <utility>
 
+using kalahari::gui::utils::bookLanguages;
 using kalahari::gui::utils::languageName;
 
 namespace {
@@ -87,4 +89,17 @@ TEST_CASE("Language names: in the language of the program", "[gui][spelling]") {
 
     QCoreApplication::removeTranslator(&polish);
     CHECK(languageName(QStringLiteral("fr")) == QStringLiteral("French"));
+}
+
+TEST_CASE("Language names: the languages a book can be written in", "[gui][spelling]") {
+    const QStringList languages = bookLanguages();
+    CHECK(languages == QStringList{QStringLiteral("en"), QStringLiteral("pl"), QStringLiteral("de"),
+                                   QStringLiteral("fr"), QStringLiteral("es"), QStringLiteral("it"),
+                                   QStringLiteral("pt"), QStringLiteral("ru"), QStringLiteral("zh"),
+                                   QStringLiteral("ja")});
+    // Each of them has a name of its own, not its code
+    for (const QString& language : languages) {
+        CAPTURE(language);
+        CHECK(languageName(language) != language);
+    }
 }

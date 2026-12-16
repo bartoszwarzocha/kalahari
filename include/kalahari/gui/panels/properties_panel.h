@@ -22,11 +22,12 @@
 #include <QString>
 #include <QWidget>
 
+#include <optional>
+
 class QDateTime;
 class QStackedWidget;
 class QLabel;
 class QLineEdit;
-class QCheckBox;
 class QComboBox;
 class QTextEdit;
 class QFormLayout;
@@ -39,6 +40,7 @@ class QToolButton;
 namespace kalahari::core {
 class ProjectManager;
 struct ProjectElement;
+struct TextStatistics;
 }  // namespace kalahari::core
 
 namespace kalahari::editor {
@@ -128,8 +130,8 @@ public:
 
     /// @brief The materials of the element of the chapter page, of the section and of the part
     [[nodiscard]] LinkedMaterialsBox* chapterMaterials() const { return m_chapterMaterials; }
-    [[nodiscard]] LinkedMaterialsBox* sectionMaterials() const { return m_sectionMaterials; }
-    [[nodiscard]] LinkedMaterialsBox* partMaterials() const { return m_partMaterials; }
+    [[nodiscard]] LinkedMaterialsBox* sectionMaterials() const { return m_sectionPage.materials; }
+    [[nodiscard]] LinkedMaterialsBox* partMaterials() const { return m_partPage.materials; }
 
     /// @brief Where the clipping of the chapter page comes from (hidden for another element)
     [[nodiscard]] ClippingOriginBox* clippingOrigin() const { return m_clippingOrigin; }
@@ -137,9 +139,6 @@ public:
     /// @brief The pages of the book, for the pages of a spread on the chapter page (counted
     ///        while pages show); nullptr: none
     void setPageNumbers(const BookPageNumbers* pages);
-
-
-
 
 public slots:
     /// @brief Show project properties view
@@ -184,9 +183,8 @@ public slots:
     /// Switches to placeholder page when no project is open.
     void showNoProject();
 
-    /// @brief Show section properties view (aggregate statistics)
-    /// @param sectionType Section type ("section_frontmatter", "section_body", "section_backmatter")
-    void showSectionProperties(const QString& sectionType);
+    /// @brief Show the section of @p place of the book: its counts and its materials
+    void showSectionProperties(core::BookPlace place);
 
     /// @brief Show part properties view (aggregate statistics)
     /// @param partId Part ID
@@ -405,32 +403,32 @@ signals:
     void requestClippingOrigin(const QString& elementId);
 
 private:
+    /// The labels of the counts of the book, a section or a part (addCounts()): its main texts
+    /// (or its elements), its words, and how many of its texts are drafts, revisions and final
+    struct Counts {
+        QLabel* textsTitle = nullptr;  ///< "Chapters:", "Stories:", or "Elements:"
+        QLabel* texts = nullptr;
+        QLabel* words = nullptr;
+        QLabel* drafts = nullptr;
+        QLabel* revisions = nullptr;
+        QLabel* finals = nullptr;
+    };
+
+    /// The page of a division of the book (createDivisionPage()): a section, or a part in it
+    struct DivisionPage {
+        QLabel* title = nullptr;  ///< The name of the section or the title of the part
+        Counts counts;
+        LinkedMaterialsBox* materials = nullptr;  ///< The materials linked with it
+    };
+
+    // The panel (properties_panel.cpp)
+
     /// @brief Setup UI components
     void setupUI();
 
     /// @brief Setup "No Project" page
     /// @return Created widget
     QWidget* createNoProjectPage();
-
-    /// @brief Setup "Project Properties" page
-    /// @return Created widget
-    QWidget* createProjectPage();
-
-    /// @brief Setup "Chapter Properties" page
-    /// @return Created widget
-    QWidget* createChapterPage();
-
-    /// @brief Setup "Section Properties" page (aggregate statistics)
-    /// @return Created widget
-    QWidget* createSectionPage();
-
-    /// @brief Setup "Part Properties" page (aggregate statistics)
-    /// @return Created widget
-    QWidget* createPartPage();
-
-    /// @brief Setup "Editor Properties" page (selection/document statistics)
-    /// @return Created widget
-    QWidget* createEditorPage();
 
     /// @brief Setup the page of the card of a material
     /// @return Created widget
@@ -440,24 +438,153 @@ private:
     /// @return Created widget
     QWidget* createCardPage();
 
-    /// @brief Setup the page of an endpaper of the plan of the cover
-    /// @return Created widget
-    QWidget* createEndpaperPage();
+    /// @brief A box of the materials linked with an element or a section, which forwards their
+    /// opening
+    LinkedMaterialsBox* createMaterialsBox(QWidget* parent);
 
-    /// @brief Fill the page of the endpaper shown with how the book has it
-    void populateEndpaper();
+    /// @brief Show page @p page of the stack
+    void showPage(Page page);
+
+    /// @brief Forget the element, the section and the part shown: another page shows
+    void forgetShown();
 
     /// @brief Show the short card again as the book has it, or the book's page when the card
     /// was deleted
     void refreshCard();
 
-    /// @brief Show the part again as the book has it, or the book's page when the part was
-    /// deleted
-    void refreshPart();
+    // The page of the book (properties_panel_book.cpp)
 
-    /// @brief A box of the materials linked with an element or a section, which forwards their
-    /// opening
-    LinkedMaterialsBox* createMaterialsBox(QWidget* parent);
+    /// @brief Setup "Project Properties" page
+    /// @return Created widget
+    QWidget* createProjectPage();
+
+    /// @brief The group of the information of the book: its type, volume, title, author,
+    /// language, bibliography, genre and sections
+    QGroupBox* createBookInfoGroup(QWidget* parent);
+
+    /// @brief Save the fields of the book as the writer changes them
+    void connectBookFields();
+
+    /// @brief Populate project fields from current project
+    void populateProjectFields();
+
+    /// @brief Update project statistics
+    void updateProjectStatistics();
+
+    /// @brief Give the open book the text of @p edit, without spaces at its ends, as its
+    /// @p field (its title, author or genre), and mark the project changed
+    /// @return false when the text is the same, the panel fills its fields or the book is open
+    ///         read-only
+    bool takeBookText(const QLineEdit* edit, QString core::ProjectBook::* field);
+
+    /// @brief Fill the Sections field and the own names of the sections of book @p book
+    void populateBookSections(const core::ProjectBook& book);
+
+    /// @brief Fill the style of the bibliography of the book: its own, or that of the Settings
+    void populateBibliographyStyle();
+
+    /// @brief Show the row of own names when the Sections field says own names
+    void showSectionNamesRow();
+
+    /// @brief Format date for display
+    /// @param dateTime Date and time; invalid when unknown
+    /// @return Formatted date string, in local time
+    [[nodiscard]] static QString formatDate(const QDateTime& dateTime);
+
+    /// @brief Show the type of the open book @p project: its icon and its name, greyed out
+    /// when the program does not have it, as the Dashboard shows it
+    void showBookType(const core::BookProject& project, const core::ProjectBook& book);
+
+    /// @brief In a series the page of the book is that of the current volume: its group says
+    /// so, with the number of the volume; a book has neither
+    void showVolumeRow(const core::BookProject& project);
+
+    // The page of an element of the book (properties_panel_chapter.cpp)
+
+    /// @brief Setup "Chapter Properties" page
+    /// @return Created widget
+    QWidget* createChapterPage();
+
+    /// @brief The group of the information of the element: its title, words, status and first
+    /// page, and the pages of a spread
+    QGroupBox* createChapterInfoGroup(QWidget* parent);
+
+    /// @brief Save the fields of the element as the writer changes them
+    void connectChapterFields();
+
+    /// @brief Populate chapter fields from specified element
+    /// @param elementId Element ID of the chapter
+    void populateChapterFields(const QString& elementId);
+
+    /// @brief Name the group of element @p element and the tooltips of its fields after its
+    /// kind ("Story Information"), and show the materials linked with it, with a note named so
+    /// when it has none
+    void nameChapterFields(const core::ProjectElement& element);
+
+    /// @brief Show the rows and the groups element @p element has: a file of the book has only
+    /// its title and its words, a spread its pages and its group
+    void showChapterRows(const core::ProjectElement& element);
+
+    /// @brief Select @p status in the chapter's status combo; "draft" when it is not there
+    void selectChapterStatus(const QString& status);
+
+    /// @brief Show the first page of @p element in its field: Automatic named after the page
+    ///        of its kind or of the settings (ProjectManager::kindPageStartOf()), or its own
+    void showChapterFirstPage(const core::ProjectElement& element);
+
+    // A spread on the page of an element (properties_panel_spread.cpp)
+
+    /// @brief The group of a spread: its settings in short (showSpread())
+    QGroupBox* createSpreadGroup(QWidget* parent);
+
+    /// @brief The group of spread @p element: its picture, where it lies, how it fits and the
+    ///        room at the spine (its card has the settings)
+    void showSpread(const core::ProjectElement& element);
+
+    /// @brief The pages in the book of the element of the chapter page (a spread)
+    void showChapterPages();
+
+    // The versions of a text (properties_panel_versions.cpp)
+
+    /// @brief The group of the versions of a text: how many, the last one, and the commands of
+    /// the File menu for them (showVersions())
+    QGroupBox* createVersionsGroup(QWidget* parent);
+
+    /// @brief The group of the versions of the text of element @p elementId: how many, the
+    /// last one and its description; hidden for an element whose text has none. While
+    /// versions are turned off it says so, and how many can be read in the history.
+    void showVersions(const QString& elementId);
+
+    /// @brief Put the gear of the group of the versions at the end of the line of its title
+    void placeVersionSettingsButton();
+
+    /// @brief The icons of the buttons of the group of the versions, in the icon colors
+    void updateVersionIcons();
+
+    // The pages of a section and of a part (properties_panel_divisions.cpp)
+
+    /// @brief Add the group "Statistics" (the main texts or the elements, and the words) and
+    /// the group @p statusTitle (the drafts, revisions and final texts) to @p layout, their
+    /// labels to @p counts
+    /// @return The form of the statistics, for the rows of the book
+    static QFormLayout* addCounts(QVBoxLayout* layout, Counts& counts,
+                                  const QString& statusTitle);
+
+    /// @brief Show @p statistics in @p counts: @p texts texts (the main texts of the book, or
+    /// every element), their words and statuses; an unknown status counts as a draft
+    static void showCounts(const Counts& counts, const core::TextStatistics& statistics,
+                           int texts);
+
+    /// @brief Setup the page of a section or a part, its labels to @p division
+    /// @return Created widget
+    QWidget* createDivisionPage(DivisionPage& division);
+
+    /// @brief Populate section fields (aggregate statistics) of the section of @p place
+    void populateSectionFields(core::BookPlace place);
+
+    /// @brief Populate part fields (aggregate statistics)
+    /// @param partId Part ID
+    void populatePartFields(const QString& partId);
 
     /// @brief Show the materials linked with the section of the section page
     void showSectionMaterials();
@@ -465,8 +592,15 @@ private:
     /// @brief Show the materials linked with the part of the part page
     void showPartMaterials();
 
-    /// @brief Connect signals to ProjectManager
-    void connectSignals();
+    /// @brief Show the part again as the book has it, or the book's page when the part was
+    /// deleted
+    void refreshPart();
+
+    // The page of the text in the editor (properties_panel_editor.cpp)
+
+    /// @brief Setup "Editor Properties" page (selection/document statistics)
+    /// @return Created widget
+    QWidget* createEditorPage();
 
     /// @brief Disconnect from current editor
     void disconnectFromEditor();
@@ -487,70 +621,14 @@ private:
     ///        @p elementId: shown for a chapter of the book (nullptr: none shown)
     void showParagraphCards(const editor::BookEditor* text, const QString& elementId);
 
-    /// @brief Populate project fields from current project
-    void populateProjectFields();
+    // The page of an endpaper (properties_panel_endpaper.cpp)
 
-    /// @brief Populate chapter fields from specified element
-    /// @param elementId Element ID of the chapter
-    void populateChapterFields(const QString& elementId);
+    /// @brief Setup the page of an endpaper of the plan of the cover
+    /// @return Created widget
+    QWidget* createEndpaperPage();
 
-    /// @brief Populate section fields (aggregate statistics)
-    /// @param sectionType Section type
-    void populateSectionFields(const QString& sectionType);
-
-    /// @brief Populate part fields (aggregate statistics)
-    /// @param partId Part ID
-    void populatePartFields(const QString& partId);
-
-    /// @brief Update project statistics
-    void updateProjectStatistics();
-
-    /// @brief Fill the Sections field and the own names of the sections of book @p book
-    void populateBookSections(const core::ProjectBook& book);
-
-    /// @brief Fill the style of the bibliography of the book: its own, or that of the Settings
-    void populateBibliographyStyle();
-
-    /// @brief Show the row of own names when the Sections field says own names
-    void showSectionNamesRow();
-
-    /// @brief Format date for display
-    /// @param dateTime Date and time; invalid when unknown
-    /// @return Formatted date string, in local time
-    [[nodiscard]] QString formatDate(const QDateTime& dateTime) const;
-
-    /// @brief Select @p status in the chapter's status combo; "draft" when it is not there
-    void selectChapterStatus(const QString& status);
-
-    /// @brief Show the first page of @p element in its field: Automatic named after the page
-    ///        of its kind or of the settings (ProjectManager::kindPageStartOf()), or its own
-    void showChapterFirstPage(const core::ProjectElement& element);
-
-    /// @brief The group of spread @p element: its picture, where it lies, how it fits and the
-    ///        room at the spine (its card has the settings)
-    void showSpread(const core::ProjectElement& element);
-
-    /// @brief The pages in the book of the element of the chapter page (a spread)
-    void showChapterPages();
-
-    /// @brief The group of the versions of the text of element @p elementId: how many, the
-    /// last one and its description; hidden for an element whose text has none. While
-    /// versions are turned off it says so, and how many can be read in the history.
-    void showVersions(const QString& elementId);
-
-    /// @brief Put the gear of the group of the versions at the end of the line of its title
-    void placeVersionSettingsButton();
-
-    /// @brief The icons of the buttons of the group of the versions, in the icon colors
-    void updateVersionIcons();
-
-    /// @brief Show the type of the open book @p project: its icon and its name, greyed out
-    /// when the program does not have it, as the Dashboard shows it
-    void showBookType(const core::BookProject& project, const core::ProjectBook& book);
-
-    /// @brief In a series the page of the book is that of the current volume: its group says
-    /// so, with the number of the volume; a book has neither
-    void showVolumeRow(const core::BookProject& project);
+    /// @brief Fill the page of the endpaper shown with how the book has it
+    void populateEndpaper();
 
     // Main widget
     QStackedWidget* m_stackedWidget = nullptr;
@@ -571,15 +649,9 @@ private:
     QFormLayout* m_projectInfoLayout = nullptr;          ///< Rows of the book's information
     SectionsComboBox* m_projectSectionsCombo = nullptr;  ///< The sections of the book, or none
     SectionNamesEdit* m_projectSectionNames = nullptr;   ///< Own names of the sections
-    QLabel* m_projectChaptersTitle = nullptr;  ///< "Total Chapters:", "Total Stories:": the main
-                                               ///< texts
-    QLabel* m_projectChaptersLabel = nullptr;
-    QLabel* m_projectWordsLabel = nullptr;
+    Counts m_bookCounts;  ///< "Total Chapters:", "Total Stories:": the main texts, the words
     QLabel* m_projectCreatedLabel = nullptr;
     QLabel* m_projectModifiedLabel = nullptr;
-    QLabel* m_projectDraftCountLabel = nullptr;
-    QLabel* m_projectRevisionCountLabel = nullptr;
-    QLabel* m_projectFinalCountLabel = nullptr;
 
     // Chapter Page widgets: a text element of any kind, or a file of the book outside its
     // text, which has only its title and its words
@@ -613,27 +685,8 @@ private:
     QVBoxLayout* m_chapterPageLayout = nullptr;  ///< The Chapter page, for the versions group
     QVBoxLayout* m_editorPageLayout = nullptr;   ///< The Editor page, for the versions group
 
-    // Section Page widgets
-    QLabel* m_sectionTitleLabel = nullptr;
-    QLabel* m_sectionChapterCountTitle = nullptr;  ///< "Chapters:", "Stories:", or "Elements:"
-                                                   ///< outside the main one
-    QLabel* m_sectionChapterCountLabel = nullptr;
-    QLabel* m_sectionWordCountLabel = nullptr;
-    QLabel* m_sectionDraftCountLabel = nullptr;
-    QLabel* m_sectionRevisionCountLabel = nullptr;
-    QLabel* m_sectionFinalCountLabel = nullptr;
-    LinkedMaterialsBox* m_sectionMaterials = nullptr;  ///< The materials of the section
-
-    // Part Page widgets
-    QLabel* m_partTitleLabel = nullptr;
-    QLabel* m_partChapterCountTitle = nullptr;  ///< "Chapters:", "Stories:": the main texts of the
-                                                ///< book
-    QLabel* m_partChapterCountLabel = nullptr;
-    QLabel* m_partWordCountLabel = nullptr;
-    QLabel* m_partDraftCountLabel = nullptr;
-    QLabel* m_partRevisionCountLabel = nullptr;
-    QLabel* m_partFinalCountLabel = nullptr;
-    LinkedMaterialsBox* m_partMaterials = nullptr;  ///< The materials of the part
+    DivisionPage m_sectionPage;  ///< "Chapters:", "Stories:", or "Elements:" outside the main one
+    DivisionPage m_partPage;     ///< "Chapters:", "Stories:": the main texts of the book
     // The card of a material
     MaterialPage* m_materialPage = nullptr;
     CardPage* m_cardPage = nullptr;  ///< The short card of a character, a location or an item
@@ -655,10 +708,10 @@ private:
     QLabel* m_editorReadingTimeLabel = nullptr;     ///< Estimated reading time
 
     // State tracking
-    QString m_currentChapterId;    ///< Currently displayed chapter ID
-    QString m_currentSectionType;  ///< Currently displayed section type
-    QString m_currentPartId;       ///< Currently displayed part ID
-    bool m_isUpdating = false;     ///< Flag to prevent recursive updates
+    QString m_currentChapterId;                       ///< Currently displayed chapter ID
+    std::optional<core::BookPlace> m_currentSection;  ///< Currently displayed section
+    QString m_currentPartId;                          ///< Currently displayed part ID
+    bool m_isUpdating = false;                        ///< Flag to prevent recursive updates
 
     // Active editor tracking (OpenSpec #00042 Task 7.4)
     EditorPanel* m_activeEditorPanel{nullptr};  ///< Currently tracked editor panel

@@ -582,6 +582,13 @@ set(KALAHARI_SOURCES
     gui/panels/navigator_panel_workshop.cpp
     gui/panels/navigator_tree.cpp
     gui/panels/properties_panel.cpp
+    gui/panels/properties_panel_book.cpp  # The page of the book
+    gui/panels/properties_panel_chapter.cpp  # The page of an element of the book
+    gui/panels/properties_panel_spread.cpp  # A spread on the page of an element
+    gui/panels/properties_panel_versions.cpp  # The group of the versions of a text
+    gui/panels/properties_panel_divisions.cpp  # The pages of a section and of a part
+    gui/panels/properties_panel_editor.cpp  # The page of the text in the editor
+    gui/panels/properties_panel_endpaper.cpp  # The page of an endpaper
     gui/panels/plot_fields_box.cpp   # PlotFieldsBox - the plot of a text in the Properties panel
     gui/panels/book_fields_box.cpp   # BookFieldsBox - the own fields of the book in the Properties panel
     gui/panels/footnotes_panel.cpp   # FootnotesPanel - the footnotes and endnotes of a text or the book

@@ -599,9 +599,8 @@ signals:
     /// (Show on the Plot Board): a text, a part, or the book (empty)
     void requestShowOnPlotBoard(const QString& elementId);
 
-    /// @brief Request to show section properties (aggregate statistics)
-    /// @param sectionType Section type ("section_frontmatter", "section_body", "section_backmatter")
-    void requestSectionProperties(const QString& sectionType);
+    /// @brief Request to show the properties of the section of @p place (its counts)
+    void requestSectionProperties(kalahari::core::BookPlace place);
 
     /// @brief Request to show part properties (aggregate statistics)
     /// @param partId Group (part) ID

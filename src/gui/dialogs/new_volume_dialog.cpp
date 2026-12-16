@@ -10,6 +10,7 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
+#include "kalahari/gui/utils/language_names.h"
 
 #include <QComboBox>
 #include <QGridLayout>
@@ -23,7 +24,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <utility>
 
 namespace kalahari::gui::dialogs {
 
@@ -61,20 +61,6 @@ public:
 /// A note under a field or an option
 QLabel* noteLabel(const QString& text, QWidget* parent) {
     return new Note(text, parent);
-}
-
-/// The languages of the text a volume can have, as the book's properties offer them
-QList<std::pair<QString, QString>> languages() {
-    return {{QStringLiteral("en"), NewVolumeDialog::tr("English")},
-            {QStringLiteral("pl"), NewVolumeDialog::tr("Polish")},
-            {QStringLiteral("de"), NewVolumeDialog::tr("German")},
-            {QStringLiteral("fr"), NewVolumeDialog::tr("French")},
-            {QStringLiteral("es"), NewVolumeDialog::tr("Spanish")},
-            {QStringLiteral("it"), NewVolumeDialog::tr("Italian")},
-            {QStringLiteral("pt"), NewVolumeDialog::tr("Portuguese")},
-            {QStringLiteral("ru"), NewVolumeDialog::tr("Russian")},
-            {QStringLiteral("zh"), NewVolumeDialog::tr("Chinese")},
-            {QStringLiteral("ja"), NewVolumeDialog::tr("Japanese")}};
 }
 
 }  // namespace
@@ -147,8 +133,8 @@ QWidget* NewVolumeDialog::volumeGroup(const core::ProjectManager& book) {
     m_titleEdit = new QLineEdit(group);
     m_authorEdit = new QLineEdit(current != nullptr ? current->author : QString(), group);
     m_languageBox = new QComboBox(group);
-    for (const auto& [code, name] : languages()) {
-        m_languageBox->addItem(name, code);
+    for (const QString& language : utils::bookLanguages()) {
+        m_languageBox->addItem(utils::languageName(language), language);
     }
     const QString language = current != nullptr ? current->language : QString();
     if (!language.isEmpty() && m_languageBox->findData(language) < 0) {

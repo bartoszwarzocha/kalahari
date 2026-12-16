@@ -54,15 +54,6 @@ QLabel* hintLabel(const QString& text, QWidget* parent) {
     return hint;
 }
 
-/// The number of the main texts of @p kind in @p statistics; every text without a main kind
-int mainTextsOf(const core::TextStatistics& statistics, const core::KindRef& kind) {
-    if (!kind) {
-        return statistics.elements;
-    }
-    const auto it = statistics.kinds.find(kind.reference());
-    return it == statistics.kinds.end() ? 0 : it->second;
-}
-
 /// What the keys @p keys do in the table of the volumes
 enum class VolumeKey { None, Earlier, Later, Open };
 
@@ -208,7 +199,7 @@ void SeriesPage::refresh() {
         row->setText(NUMBER_COLUMN, locale.toString(i + 1));
         row->setText(TITLE_COLUMN, volume.title);
         row->setText(WORDS_COLUMN, locale.toString(body.words));
-        row->setText(TEXTS_COLUMN, locale.toString(mainTextsOf(body, mainKind)));
+        row->setText(TEXTS_COLUMN, locale.toString(body.mainTexts(mainKind)));
         for (const int column : {NUMBER_COLUMN, WORDS_COLUMN, TEXTS_COLUMN}) {
             row->setTextAlignment(column, Qt::AlignRight | Qt::AlignVCenter);
         }

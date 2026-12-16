@@ -2629,7 +2629,7 @@ TEST_CASE("Navigator commands: the sections are hidden, shown and renamed, saved
     const QString second = novel.book().mainElements.at(1).id;
 
     // A section shown in the Properties panel goes when the sections are hidden
-    navigator.properties->showSectionProperties(QStringLiteral("section_body"));
+    coordinator.onRequestSectionProperties(core::BookPlace::Main);
     REQUIRE(navigator.properties->currentPage() == gui::PropertiesPanel::Page::Section);
 
     // Hidden from the book's menu: the elements one after another, each in its section
@@ -2710,7 +2710,7 @@ TEST_CASE("Navigator commands: the sections are hidden, shown and renamed, saved
     // A section gets the writer's name; the others keep theirs
     CHECK(navigator.inMenuOf(navigator.section(QStringLiteral("section_body")),
                              QStringLiteral("Rename..."), false));
-    navigator.properties->showSectionProperties(QStringLiteral("section_body"));
+    navigator.properties->showSectionProperties(core::BookPlace::Main);
     CHECK(answering([&] { coordinator.onRequestRenameSection(QStringLiteral("section_body")); },
                     {acceptWith(QStringLiteral(" Story "))}) == 1);
     CHECK(novel.book().sectionSet == QStringLiteral("custom"));
@@ -2731,7 +2731,7 @@ TEST_CASE("Navigator commands: the sections are hidden, shown and renamed, saved
     CHECK(propertiesShow(QStringLiteral("Chapters:")));
 
     // The back section counts its elements, not chapters
-    navigator.properties->showSectionProperties(QStringLiteral("section_backmatter"));
+    navigator.properties->showSectionProperties(core::BookPlace::Back);
     CHECK(propertiesShow(QStringLiteral("Back Section")));
     CHECK(propertiesShow(QStringLiteral("Elements:")));
     CHECK_FALSE(propertiesShow(QStringLiteral("Chapters:")));
@@ -3800,7 +3800,7 @@ TEST_CASE("Navigator commands: without a book or without their element they do n
         CHECK(answering([&] {
                   coordinator.onRequestProperties(gone);
                   coordinator.onRequestEndpaperProperties(QStringLiteral("front"));
-                  coordinator.onRequestSectionProperties(QStringLiteral("section_body"));
+                  coordinator.onRequestSectionProperties(core::BookPlace::Main);
                   coordinator.onRequestPartProperties(gone);
                   coordinator.onRequestNewChapter();
                   CHECK(coordinator.onRequestNewFile(QStringLiteral("Untitled")).made ==

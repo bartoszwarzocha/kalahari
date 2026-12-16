@@ -1134,7 +1134,7 @@ TEST_CASE("Materials of an element: the chapter, the section and the part link t
 
     // A section and a part have them too
     REQUIRE(pm.setLinks(map, {pm.project()->sectionLink(core::BookPlace::Main), part}));
-    properties.showSectionProperties(QStringLiteral("section_body"));
+    properties.showSectionProperties(core::BookPlace::Main);
     CHECK(properties.sectionMaterials()->link() ==
           pm.project()->sectionLink(core::BookPlace::Main));
     CHECK(properties.sectionMaterials()->list()->count() == 1);
@@ -1289,7 +1289,7 @@ TEST_CASE("Navigator: a material clicked shows its card, and Alt+Enter brings th
     QObject::connect(&navigator, &gui::NavigatorPanel::requestProperties,
                      [&](const QString& id) { shown << id; });
     QObject::connect(&navigator, &gui::NavigatorPanel::requestSectionProperties,
-                     [&](const QString& type) { shown << type; });
+                     [&](core::BookPlace place) { shown << core::bookPlaceName(place); });
     QObject::connect(&navigator, &gui::NavigatorPanel::requestPropertiesPanel,
                      [&]() { ++panels; });
     QObject::connect(&navigator, &gui::NavigatorPanel::requestPropertiesFocus,
@@ -1322,7 +1322,7 @@ TEST_CASE("Navigator: a material clicked shows its card, and Alt+Enter brings th
     CHECK(focuses == 1);
     tree->setCurrentItem(navigatorItem(tree, QStringLiteral("section_body")));
     press(tree, Qt::Key_Return, Qt::AltModifier);
-    CHECK(shown.last() == QStringLiteral("section_body"));
+    CHECK(shown.last() == QStringLiteral("main"));
     CHECK(panels == 3);
     CHECK(focuses == 2);
 }

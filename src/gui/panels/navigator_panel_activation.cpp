@@ -9,6 +9,7 @@
 #include "kalahari/gui/panels/navigator_panel.h"
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/panels/detail/navigator_panel_internal.h"
@@ -18,6 +19,8 @@
 #include <QKeyEvent>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
+
+#include <optional>
 
 namespace kalahari::gui {
 
@@ -105,8 +108,8 @@ bool NavigatorPanel::requestPropertiesOf(const QTreeWidgetItem* item) {
     // of the series. Sections and groups emit with their type for aggregate statistics
     if (type == QLatin1String("document") || type == QLatin1String("book")) {
         requestBookProperties(type);
-    } else if (sectionPlaceOf(type)) {
-        emit requestSectionProperties(type);
+    } else if (const std::optional<core::BookPlace> place = sectionPlaceOf(type)) {
+        emit requestSectionProperties(*place);
     } else if (type == QLatin1String("group_element")) {
         emit requestPartProperties(elementId);
     } else if (type == QLatin1String("text_element") || type == QLatin1String("book_file") ||

@@ -141,4 +141,11 @@ QString languageName(const QString& language) {
     return name.isEmpty() ? given : name;
 }
 
+QStringList bookLanguages() {
+    return {QStringLiteral("en"), QStringLiteral("pl"), QStringLiteral("de"),
+            QStringLiteral("fr"), QStringLiteral("es"), QStringLiteral("it"),
+            QStringLiteral("pt"), QStringLiteral("ru"), QStringLiteral("zh"),
+            QStringLiteral("ja")};
+}
+
 }  // namespace kalahari::gui::utils

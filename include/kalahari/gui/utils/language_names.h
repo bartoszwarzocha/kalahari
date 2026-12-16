@@ -9,6 +9,7 @@
 #define KALAHARI_GUI_UTILS_LANGUAGE_NAMES_H
 
 #include <QString>
+#include <QStringList>
 
 namespace kalahari::gui::utils {
 
@@ -21,6 +22,11 @@ namespace kalahari::gui::utils {
 /// @param language A language (fr) or a language with its country or variant (fr_FR, en-GB,
 ///        ca-valencia), in any case
 QString languageName(const QString& language);
+
+/// @brief The languages a book can be written in, as the windows of a new book and of a new
+/// volume and the properties of the book offer them: their codes (en, pl...), in their order;
+/// languageName() names them
+[[nodiscard]] QStringList bookLanguages();
 
 }  // namespace kalahari::gui::utils
 

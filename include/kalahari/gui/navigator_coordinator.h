@@ -294,9 +294,9 @@ public slots:
     /// of the cover (CoverPlan::FRONT_ENDPAPER, BACK_ENDPAPER)
     void onRequestEndpaperProperties(const QString& side);
 
-    /// @brief Handle section properties request from navigator
-    /// @param sectionType Section type ("section_frontmatter", "section_body", "section_backmatter")
-    void onRequestSectionProperties(const QString& sectionType);
+    /// @brief Show the properties of the section of @p place of the book: its counts and its
+    /// materials
+    void onRequestSectionProperties(core::BookPlace place);
 
     /// @brief Handle part properties request from navigator
     /// @param partId Group (part) ID

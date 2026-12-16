@@ -28,6 +28,7 @@ class QSplitter;
 
 namespace kalahari::core {
 class ProjectManager;
+enum class BookPlace;
 }  // namespace kalahari::core
 namespace kalahari::gui {
 class CommandRegistry;
@@ -397,8 +398,8 @@ signals:
     /// @brief Emitted when properties are requested from navigator
     void navigatorRequestProperties(const QString& elementId);
 
-    /// @brief Emitted when section properties are requested from navigator
-    void navigatorRequestSectionProperties(const QString& sectionType);
+    /// @brief Emitted when the Navigator asks for the properties of the section of @p place
+    void navigatorRequestSectionProperties(kalahari::core::BookPlace place);
 
     /// @brief Emitted when part properties are requested from navigator
     void navigatorRequestPartProperties(const QString& partId);

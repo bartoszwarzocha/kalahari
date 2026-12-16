@@ -18,6 +18,7 @@
 #include "kalahari/gui/dialogs/item_templates.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/kind_names.h"
+#include "kalahari/gui/utils/language_names.h"
 #include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/sections_field.h"
@@ -291,17 +292,9 @@ QWidget* NewItemDialog::createDetailsGroup() {
 
         m_languageCombo = new QComboBox(group);
         m_languageCombo->setToolTip(tr("Primary language for the book content"));
-        // Add common languages
-        m_languageCombo->addItem(tr("English"), "en");
-        m_languageCombo->addItem(tr("Polish"), "pl");
-        m_languageCombo->addItem(tr("German"), "de");
-        m_languageCombo->addItem(tr("French"), "fr");
-        m_languageCombo->addItem(tr("Spanish"), "es");
-        m_languageCombo->addItem(tr("Italian"), "it");
-        m_languageCombo->addItem(tr("Portuguese"), "pt");
-        m_languageCombo->addItem(tr("Russian"), "ru");
-        m_languageCombo->addItem(tr("Chinese"), "zh");
-        m_languageCombo->addItem(tr("Japanese"), "ja");
+        for (const QString& language : utils::bookLanguages()) {
+            m_languageCombo->addItem(utils::languageName(language), language);
+        }
         layout->addWidget(m_languageCombo, row, 1, 1, 2);
         row++;
 

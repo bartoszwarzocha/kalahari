@@ -11,6 +11,7 @@
 
 #include "kalahari/gui/navigator_coordinator.h"
 
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -303,15 +304,15 @@ void NavigatorCoordinator::onRequestEndpaperProperties(const QString& side) {
     }
 }
 
-void NavigatorCoordinator::onRequestSectionProperties(const QString& sectionType) {
+void NavigatorCoordinator::onRequestSectionProperties(core::BookPlace place) {
     auto& logger = core::Logger::getInstance();
     if (!m_book.isProjectOpen()) {
         logger.warn("NavigatorCoordinator: Section properties requested but no project open");
         return;
     }
     logger.debug("NavigatorCoordinator: Showing section properties: {}",
-                 sectionType.toStdString());
-    m_propertiesPanel->showSectionProperties(sectionType);
+                 core::bookPlaceName(place).toStdString());
+    m_propertiesPanel->showSectionProperties(place);
 }
 
 void NavigatorCoordinator::onRequestPartProperties(const QString& partId) {
