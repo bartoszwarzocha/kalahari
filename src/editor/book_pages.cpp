@@ -72,9 +72,6 @@ constexpr double TAB_CENTIMETRES = 1.25;
 
 constexpr double CENTIMETRES_PER_INCH = 2.54;
 
-/// Positions closer than this are the same (document units)
-constexpr double SAME_PLACE = 0.5;
-
 /// @brief A quarter of a turn of a picture (degrees)
 constexpr int QUARTER_TURN = 90;
 

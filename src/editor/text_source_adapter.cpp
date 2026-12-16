@@ -357,10 +357,6 @@ std::optional<TableCellSelection> QTextDocumentSource::cellSelection(
     return cells;
 }
 
-QPointF QTextDocumentSource::fromRepeatedHeader(const QPointF& point) const {
-    const auto* layout = kalahariLayout();
-    return layout ? layout->fromRepeatedHeader(point) : point;
-}
 
 size_t QTextDocumentSource::paragraphAtY(double y) const {
     if (!m_document || y < 0) return 0;

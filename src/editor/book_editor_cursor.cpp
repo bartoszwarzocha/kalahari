@@ -716,8 +716,11 @@ CursorPosition BookEditor::positionFromPoint(const QPointF& widgetPos) const
     }
 
     // The document point under the widget point, through the same mapping as the painting
-    // (the layout has the lines on their pages in page mode)
-    const QPointF docPoint = m_renderPipeline->widgetToDocument(widgetPos);
+    // (the layout has the lines on their pages in page mode); a point in a copy of a table's
+    // header rows is in the header itself
+    const QPointF viewPoint = m_renderPipeline->widgetToDocument(widgetPos);
+    const auto* layout = qobject_cast<const KalahariTextDocumentLayout*>(doc->documentLayout());
+    const QPointF docPoint = layout != nullptr ? layout->fromRepeatedHeader(viewPoint) : viewPoint;
     const double docY = std::max(0.0, docPoint.y());
     const double localX = std::max(0.0, docPoint.x());
 

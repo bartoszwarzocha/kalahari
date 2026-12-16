@@ -46,6 +46,10 @@ constexpr double MAX_ZOOM_FACTOR = 4.0;
 /// that would take more are scaled down
 constexpr double MIN_PAGE_TEXT_SHARE = 0.2;
 
+/// @brief Document positions closer than this are the same place: the layout puts the lines
+/// on whole pixels, so a line this little above the top of a page's text area is on that page
+constexpr double SAME_PLACE = 0.5;
+
 /// @brief The wave under a place breaking a spelling rule of the book's dictionary until the
 /// theme gives its color (RenderColors::bookRule): that of the light theme
 constexpr QRgb DEFAULT_BOOK_RULE_COLOR = qRgb(130, 80, 223);

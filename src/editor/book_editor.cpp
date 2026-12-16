@@ -672,7 +672,7 @@ void BookEditor::syncPipelineState()
         m_renderPipeline->setScreenDpi(screen() ? screen()->logicalDotsPerInch() : DEFAULT_DPI);
         m_renderPipeline->setViewportSize(QSizeF(width(), height()));
         m_renderPipeline->setConfigZoom(m_appearance.pageLayout.zoomLevel);
-        m_renderPipeline->setFont(m_appearance.typography.textFont);
+        m_renderPipeline->setConfigFont(m_appearance.typography.textFont);
         m_renderPipeline->setConfigTypography(layoutTypography(m_appearance.typography));
         applyPageLayout();
 

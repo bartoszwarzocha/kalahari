@@ -731,7 +731,15 @@ set(KALAHARI_SOURCES
     editor/formatting_marks.cpp               # The formatting marks of a paragraph (¶ · ° → ↵ ¬), drawn by the layout
     editor/text_source_adapter.cpp            # OpenSpec #00043 Phase 12.1: Text source adapters
     editor/editor_render_pipeline.cpp         # OpenSpec #00043 Phase 12.1: Unified render pipeline
-    editor/editor_render_marks.cpp            # EditorRenderPipeline: tab guides and the marks of the points
+    editor/editor_render_pipeline_settings.cpp # Render pipeline: its settings and what they compute
+    editor/editor_render_pipeline_geometry.cpp # Render pipeline: where the document is in the widget, its pages
+    editor/editor_render_pipeline_pages.cpp   # Render pipeline: the desk, the sheets, a page as printed
+    editor/editor_render_pipeline_text.cpp    # Render pipeline: the paragraphs, their colors as shown, Focus
+    editor/editor_render_pipeline_tables.cpp  # Render pipeline: the grids of the tables, their header copies
+    editor/editor_render_pipeline_highlights.cpp # Render pipeline: ranges of the text and their highlights
+    editor/editor_render_pipeline_cursor.cpp  # Render pipeline: the cursor, the drop caret, the selection
+    editor/editor_render_pipeline_marks.cpp   # Render pipeline: the marks of the annotations and of the paragraphs
+    editor/editor_render_pipeline_margin_numbers.cpp # Render pipeline: the numbers on the margin
     # The pages of a book use the layout of the editor above, so they are not in kalahari_core
     editor/book_pages.cpp                     # The pages of a book as the page view shows them (PDF, printer)
     editor/book_print.cpp                     # The print of a book: the pages on the sheets, their drawing

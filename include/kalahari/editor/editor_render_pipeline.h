@@ -25,18 +25,22 @@
 
 #include <QHash>
 #include <QIcon>
+#include <QList>
 #include <QMap>
 #include <QObject>
 #include <QPolygonF>
 #include <QRect>
+#include <QTextLayout>
 
 #include <cstddef>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
 
+class QFontMetricsF;
 class QPainter;
 class QTextDocument;
 
@@ -97,9 +101,6 @@ public:
     /// @return Pointer to text source, or nullptr if not set
     ITextSource* textSource() const { return m_textSource.get(); }
 
-    /// @brief Check if text source is set
-    bool hasTextSource() const { return m_textSource != nullptr; }
-
     // =========================================================================
     // Render Context (Stage 2)
     // =========================================================================
@@ -118,26 +119,14 @@ public:
     RenderContext& context() { return m_context; }
 
     // =========================================================================
-    // Context Shortcuts (commonly modified properties)
+    // Context values, set as they are (applyInitialConfig() computes what depends on them)
     // =========================================================================
 
     /// @brief Get current zoom factor
     double zoomFactor() const { return m_context.zoomFactor; }
 
-    /// @brief Set font
-    void setFont(const QFont& font);
-
-    /// @brief Set text color
-    void setTextColor(const QColor& color);
-
-    /// @brief Set background color
-    void setBackgroundColor(const QColor& color);
-
     /// @brief Set view mode
     void setViewMode(ViewMode mode);
-
-    /// @brief Set scroll position
-    void setScrollY(double y);
 
     /// @brief Set viewport size
     void setViewportSize(const QSizeF& size);
@@ -161,10 +150,6 @@ public:
     // =========================================================================
     // These setters update static configuration and recalculate ONLY
     // the values that depend on what changed. Much faster than configure().
-
-    /// @brief Set screen DPI (recalculates: mmToPixels, pageLayout, textWidth)
-    /// @param dpi Logical screen DPI (from screen()->logicalDotsPerInch())
-    void setConfigDpi(double dpi);
 
     /// @brief Set base font (recalculates: typography; relayout)
     /// @param font User's selected font
@@ -266,12 +251,6 @@ public:
     // Lightweight updates (called frequently)
     // =========================================================================
 
-    /// @brief Update cursor state only
-    void updateCursor(const CursorPosition& pos, bool visible, bool blinkState);
-
-    /// @brief Update selection only
-    void updateSelection(const SelectionRange& selection);
-
     /// @brief Update scroll position only
     void updateScroll(double scrollY);
 
@@ -361,9 +340,6 @@ public:
     /// visibility and blinking.
     void setDropCaret(const std::optional<CursorPosition>& position);
 
-    /// @brief Position shown by the drop caret, if any
-    const std::optional<CursorPosition>& dropCaret() const { return m_dropCaret; }
-
     /// @brief Area the cursor is painted in (cursorRect() adjusted to the cursor style)
     ///
     /// Also the area to repaint when the cursor blinks or moves.
@@ -430,11 +406,6 @@ public:
     /// @brief Show a fragment of the text in a color (std::nullopt: none)
     void setFragmentHighlight(const std::optional<FragmentHighlight>& highlight);
 
-    /// @brief The fragment shown in a color, if any
-    const std::optional<FragmentHighlight>& fragmentHighlight() const {
-        return m_fragmentHighlight;
-    }
-
     /// @brief A fragment of a text for publishers linked to a point of its template: a fill
     ///        under its text (the points shown in the text) and a bar beside its lines on the
     ///        left margin
@@ -450,9 +421,6 @@ public:
 
     /// @brief Show the fragments linked to the points (none: no marks)
     void setPointMarks(std::vector<PointMark> marks);
-
-    /// @brief The fragments linked to the points, as shown
-    const std::vector<PointMark>& pointMarks() const { return m_pointMarks; }
 
     // =========================================================================
     // Main Render Entry Point (Stage 3+4)
@@ -489,34 +457,17 @@ public:
     void renderPrintedPage(QPainter* painter, int page);
 
     // =========================================================================
-    // Dirty Region Tracking
+    // Repaints
     // =========================================================================
 
-    /// @brief Mark entire viewport as needing repaint
-    /// @note Also used when the layout may have changed.
-    ///       For color-only changes, use markRepaintOnly() instead.
+    /// @brief Ask for the whole view to be painted again (the text, a color, a setting changed)
     void markAllDirty();
 
-    /// @brief Mark viewport for repaint without implying layout invalidation
-    /// @note Use this for color-only changes where the layout remains valid.
-    ///       Semantically equivalent to markAllDirty() but tells callers that
-    ///       nothing needs to be laid out again.
-    void markRepaintOnly();
-
-    /// @brief Mark specific region as needing repaint
+    /// @brief Ask for a region of the view to be painted again
     void markDirty(const QRect& region);
 
-    /// @brief Mark paragraph as needing repaint
+    /// @brief Ask for a paragraph's band of the view to be painted again
     void markParagraphDirty(size_t paragraphIndex);
-
-    /// @brief Check if any region needs repaint
-    bool isDirty() const { return !m_dirtyRegion.isEmpty(); }
-
-    /// @brief Get dirty region
-    QRegion dirtyRegion() const { return m_dirtyRegion; }
-
-    /// @brief Clear dirty region (after painting)
-    void clearDirtyRegion();
 
     // =========================================================================
     // Geometry: document <-> widget, pages
@@ -555,77 +506,153 @@ public:
     /// @brief Largest horizontal scroll offset (pixels; 0 when the page fits the view)
     double maxScrollX() const;
 
-    /// @brief Find position (paragraph, offset) at widget point
-    /// @param point Point in widget coordinates
-    /// @return CursorPosition at point (the nearest one for a point off the text)
-    CursorPosition positionFromPoint(const QPointF& point) const;
-
 signals:
     /// @brief Emitted when repaint is needed
     /// @param region Area to repaint
     void repaintRequested(const QRegion& region);
 
-    /// @brief Emitted when document height changes
-    /// @param newHeight New total height
-    void documentHeightChanged(double newHeight);
-
 private:
     // =========================================================================
-    // Internal Render Methods (Stage 4)
+    // What is drawn, in order (editor_render_pipeline.cpp)
     // =========================================================================
 
-    /// @brief Render background
-    void renderBackground(QPainter* painter, const QRect& clipRect);
+    /// @brief Render the visible text and what the view shows on it, in their order: the grids
+    ///        of the tables, the highlights, the selection, the marks, the paragraphs, the
+    ///        numbers on the margin, the cursor and the drop caret (only the visible
+    ///        paragraphs: O(visible), not O(n))
+    void renderText(QPainter* painter, const QRect& clipRect);
 
-    /// @brief Render text frame border
-    void renderTextFrameBorder(QPainter* painter, const QRect& clipRect);
+    /// @brief Calculate the visible paragraph range from the scroll position
+    void updateVisibleRange();
+
+    // =========================================================================
+    // Where the text is in the widget (editor_render_pipeline_geometry.cpp)
+    // =========================================================================
+
+    /// @brief The widget y of the top of a paragraph
+    [[nodiscard]] double paragraphWidgetY(size_t index) const;
+
+    /// @brief Box of a laid out line of a paragraph: the line plus its share of the line
+    ///        spacing of the paragraph's style
+    [[nodiscard]] QRectF lineBox(size_t paraIndex, const QTextLine& line) const;
+
+    // =========================================================================
+    // The pages (editor_render_pipeline_pages.cpp)
+    // =========================================================================
+
+    /// @brief Render the desk around the pages, or the paper of a text field
+    void renderBackground(QPainter* painter, const QRect& clipRect) const;
+
+    /// @brief Render the sheets of the pages in the clip rect: shadow, paper, border, tab
+    ///        guides, text frame and page number (page mode)
+    void renderPages(QPainter* painter, const QRect& clipRect) const;
+
+    /// @brief Render the number of a page at the bottom centre of its @p sheet
+    void renderPageNumber(QPainter* painter, const QRectF& sheet, int page) const;
+
+    /// @brief Render the endless page of the continuous views (the part in the clip rect): its
+    ///        sheet (a text field is all paper), the frame and the tab guides of its text area
+    void renderEndlessPage(QPainter* painter, const QRect& clipRect) const;
+
+    /// @brief Render the sheet of the endless page: as wide as the page, from the top margin
+    ///        above the text to the bottom margin below it
+    void renderEndlessSheet(QPainter* painter, const QRect& clipRect) const;
+
+    /// @brief The text area of the endless page in the widget: as tall as the text, and at
+    ///        least as a page's text area
+    [[nodiscard]] QRectF endlessTextArea() const;
+
+    /// @brief Render a sheet of paper: its shadow, the paper and its edge
+    void renderSheet(QPainter* painter, const QRectF& sheet) const;
+
+    /// @brief Render the frame around the text area of the endless page (@p frame, widget
+    ///        coordinates), where it reaches into the clip rect
+    void renderTextFrameBorder(QPainter* painter, const QRectF& frame,
+                               const QRect& clipRect) const;
 
     /// @brief Render the tab guides of the text (TextSource::tabGuidePositions()): dashed
     ///        lines down a text area (widget coordinates), where they reach into the clip rect;
     ///        none without their color (a printed page)
     void renderTabGuides(QPainter* painter, const QRectF& textArea, const QRect& clipRect) const;
 
-    /// @brief Render visible paragraphs
+    /// @brief Draw what the pages in the clip rect have besides their lines (the decorator)
+    void renderPageDecorations(QPainter* painter, const QRect& clipRect);
+
+    // =========================================================================
+    // The text (editor_render_pipeline_text.cpp)
+    // =========================================================================
+
+    /// @brief Render the visible paragraphs: their text, formatting marks and decorations
     void renderParagraphs(QPainter* painter, const QRect& clipRect);
-
-    /// @brief Render the grids of the visible tables: the backgrounds of their cells (of the
-    ///        header rows: a shade of the settings), the selected cells, their borders and
-    ///        the faint lines where they have none, and the copies of their header rows
-    void renderTables(QPainter* painter, const std::vector<TableGrid>& tables,
-                      const std::optional<TableCellSelection>& selected);
-
-    /// @brief Render the rows of a table's grid down to @p lastRow, @p shift lower
-    ///        (document coordinates: a copy of its header)
-    void renderTableGrid(QPainter* painter, const TableGrid& grid,
-                         const std::optional<TableCellSelection>& selected, int lastRow,
-                         double shift);
-
-    /// @brief Render the text of the copies of the tables' header rows
-    void renderHeaderCopies(QPainter* painter, const std::vector<TableGrid>& tables,
-                            const QRect& clipRect);
 
     /// @brief Render single paragraph
     /// @param copyShift A copy of it so far below it in the text (a repeated header row of
     ///        a table): drawn on the copy's page
     void renderParagraph(QPainter* painter, size_t index, double widgetY, double copyShift = 0.0);
 
+    /// @brief The first and the last page a paragraph's lines are drawn on: one for each page
+    ///        of its lines with mirror margins (the text of every other page further right or
+    ///        left), else page 0 (no shift)
+    [[nodiscard]] std::pair<int, int> pagesOfLines(const QTextLayout& layout,
+                                                   double paragraphY) const;
+
+    /// @brief The colors of a paragraph's text as shown (none on a printed page)
+    [[nodiscard]] QList<QTextLayout::FormatRange> shownColors(size_t index) const;
+
+    /// @brief Draw a paragraph's lines and the number or bullet of a list item, the painter in
+    ///        its coordinates; on a printed page only its lines on the page
+    void drawParagraphLines(QPainter* painter, const QTextLayout& layout, size_t index,
+                            double paragraphY, const QList<QTextLayout::FormatRange>& colors);
+
     /// @brief Draw the formatting marks of a paragraph over its text, in their color
     void renderFormattingMarks(QPainter* painter, size_t index,
                                const std::vector<FormattingMark>& marks, double widgetY);
 
-    /// @brief Render selection highlights
-    void renderSelection(QPainter* painter, const QRect& clipRect);
+    /// @brief Draw what a paragraph has in the room under its text (the decorator)
+    void renderParagraphDecoration(QPainter* painter, size_t index, double widgetY);
 
-    /// @brief Render selection for single paragraph
-    void renderParagraphSelection(QPainter* painter, size_t paraIndex,
-                                   int startOffset, int endOffset, double widgetY);
+    /// @brief Whether Focus dims a paragraph: every one but the cursor's
+    [[nodiscard]] bool isDimmed(int paragraph) const;
 
-    /// @brief Part of a text range on one line: the line and the range's x extent on it
-    ///        (layout coordinates of the paragraph)
+    /// @brief How opaque what the view adds beside a paragraph's text is (its marks, its
+    ///        decorations): fainter when Focus dims it
+    [[nodiscard]] double marksOpacity(int paragraph) const;
+
+    // =========================================================================
+    // The tables (editor_render_pipeline_tables.cpp)
+    // =========================================================================
+
+    /// @brief Render the grids of the visible tables: the backgrounds of their cells (of the
+    ///        header rows: a shade of the settings), the selected cells, their borders and
+    ///        the faint lines where they have none, and the copies of their header rows
+    void renderTables(QPainter* painter, const std::vector<TableGrid>& tables,
+                      const std::optional<TableCellSelection>& selected) const;
+
+    /// @brief Render the text of the copies of the tables' header rows
+    void renderHeaderCopies(QPainter* painter, const std::vector<TableGrid>& tables,
+                            const QRect& clipRect);
+
+    // =========================================================================
+    // Ranges of the text and their highlights (editor_render_pipeline_highlights.cpp)
+    // =========================================================================
+
+    /// @brief The part of a range of the text in one paragraph: [start, end) of its characters
+    struct TextPart {
+        size_t paragraph = 0;
+        int start = 0;
+        int end = 0;
+    };
+
+    /// @brief The parts of the range [@p start, @p end) in the visible paragraphs, without the
+    ///        empty ones
+    [[nodiscard]] std::vector<TextPart> visibleParts(const CursorPosition& start,
+                                                     const CursorPosition& end) const;
+
+    /// @brief Part of a text range on one line: the line, and the part in the widget, as high
+    ///        as the text of the line, on the page of the line
     struct LinePiece {
         QTextLine line;
-        qreal x1 = 0.0;
-        qreal x2 = 0.0;
+        QRectF rect;
     };
 
     /// @brief Parts of a text range of one paragraph, one per line it runs on
@@ -634,7 +661,7 @@ private:
     /// @brief Fill the background of a text range of one paragraph, line by line
     /// @param lineBoxes Whole line boxes (lines join up) instead of the text height
     void fillTextRange(QPainter* painter, size_t paraIndex, int startOffset, int endOffset,
-                       double widgetY, const QColor& color, bool lineBoxes);
+                       const QColor& color, bool lineBoxes) const;
 
     /// @brief Highlight of a paragraph (paragraph index, highlighted range)
     using ParagraphHighlight = std::pair<size_t, TextHighlight>;
@@ -643,22 +670,68 @@ private:
     ///        paragraphs in the clip rect), search matches, spoken word, repeated words
     std::vector<ParagraphHighlight> visibleHighlights(const QRect& clipRect) const;
 
+    /// @brief Add the search matches in the visible paragraphs to @p highlights
+    void addSearchMatches(std::vector<ParagraphHighlight>& highlights) const;
+
     /// @brief Fill the highlight backgrounds (under the text)
     void renderHighlightBackgrounds(QPainter* painter,
-                                    const std::vector<ParagraphHighlight>& highlights);
+                                    const std::vector<ParagraphHighlight>& highlights) const;
 
     /// @brief Fill the backgrounds of the fields (under the selection)
     void renderFieldBackgrounds(QPainter* painter,
-                                const std::vector<ParagraphHighlight>& highlights);
+                                const std::vector<ParagraphHighlight>& highlights) const;
 
     /// @brief Draw the highlight marks (over the text): spelling and grammar waves, the waves
     ///        and the frames of the repeated words
     void renderHighlightMarks(QPainter* painter,
-                              const std::vector<ParagraphHighlight>& highlights);
+                              const std::vector<ParagraphHighlight>& highlights) const;
+
+    /// @brief Draw the marks of a repeated word over the text: its wave (the wave style), and
+    ///        the frame of a word of the repetition chosen in the panel
+    void markRepetition(QPainter* painter, size_t paragraph, const TextHighlight& range) const;
 
     /// @brief Draw a wave under a text range of one paragraph, line by line
     void drawWave(QPainter* painter, size_t paragraph, const TextHighlight& range,
-                  const QColor& color);
+                  const QColor& color) const;
+
+    /// @brief Draw the fragment shown in a color (under the text)
+    void renderFragmentHighlight(QPainter* painter) const;
+
+    /// @brief Draw the fills and the bars of the fragments linked to the points
+    void renderPointMarks(QPainter* painter) const;
+
+    /// @brief Draw the bars of @p mark beside each line of @p part, on the margin of the
+    ///        line's page
+    void renderPointBars(QPainter* painter, const PointMark& mark, const TextPart& part) const;
+
+    // =========================================================================
+    // The cursor and the selection (editor_render_pipeline_cursor.cpp)
+    // =========================================================================
+
+    /// @brief Ask for the area of the cursor to be painted again
+    void markCursorDirty();
+
+    /// @brief Ask for the paragraphs of the selection to be painted again
+    void markSelectionDirty();
+
+    /// @brief Render the selection in the visible paragraphs (whole line boxes)
+    void renderSelection(QPainter* painter) const;
+
+    /// @brief Render the cursor and the drop caret, where their paragraphs are in view
+    void renderCarets(QPainter* painter) const;
+
+    /// @brief Render cursor
+    void renderCursor(QPainter* painter) const;
+
+    /// @brief Width of the character at a position, in layout units
+    ///
+    /// Block and underline cursors are as wide. At the end of a line, where there is no
+    /// character, the average character width.
+    [[nodiscard]] double caretCharWidth(const CursorPosition& position) const;
+
+    // =========================================================================
+    // The marks of the annotations and of the paragraphs (editor_render_pipeline_marks.cpp)
+    // =========================================================================
 
     /// @brief An annotation's mark on the screen
     struct AnnotationMarkShape {
@@ -674,30 +747,10 @@ private:
     std::optional<AnnotationMarkShape> annotationMarkShapeAt(const QPointF& point) const;
 
     /// @brief Draw the marks of the annotations (under the text, which stays readable)
-    void renderAnnotationMarks(QPainter* painter, const QRect& clipRect);
-
-    /// @brief Draw the fragment shown in a color (under the text)
-    void renderFragmentHighlight(QPainter* painter);
-
-    /// @brief Draw the fills and the bars of the fragments linked to the points
-    void renderPointMarks(QPainter* painter);
-
-    /// @brief Draw the part of @p mark in paragraph @p paragraph: its fill and its bars
-    void renderPointMarkIn(QPainter* painter, const PointMark& mark, int paragraph);
-
-    /// @brief Draw the bars of @p mark beside each line of [@p start, @p end) of a paragraph
-    ///        (@p widgetY: its top), on the margin of the line's page
-    void renderPointBars(QPainter* painter, const PointMark& mark, size_t paraIndex, int start,
-                         int end, double widgetY);
-
-    /// @brief Draw what a paragraph has in the room under its text (the decorator)
-    void renderParagraphDecoration(QPainter* painter, size_t index, double widgetY);
-
-    /// @brief Draw what the pages in the clip rect have besides their lines (the decorator)
-    void renderPageDecorations(QPainter* painter, const QRect& clipRect);
+    void renderAnnotationMarks(QPainter* painter, const QRect& clipRect) const;
 
     /// @brief Draw the marks beside the paragraphs (in the left margin)
-    void renderParagraphMarks(QPainter* painter, const QRect& clipRect);
+    void renderParagraphMarks(QPainter* painter, const QRect& clipRect) const;
 
     /// @brief Draw @p mark in @p rect, in the color of the text, for the screen's @p ratio;
     ///        dimmed beside a paragraph other than that of the cursor while the text has the
@@ -705,18 +758,30 @@ private:
     void drawParagraphMark(QPainter& painter, const ParagraphMark& mark, const QRectF& rect,
                            qreal ratio) const;
 
-    /// @brief Render cursor
-    void renderCursor(QPainter* painter);
-
-    /// @brief Render the visible text: selection, highlights, paragraphs, cursor and drop
-    ///        caret (only the visible paragraphs: O(visible), not O(n))
-    void renderText(QPainter* painter, const QRect& clipRect);
+    // =========================================================================
+    // The numbers on the margin (editor_render_pipeline_margin_numbers.cpp)
+    // =========================================================================
 
     /// @brief Render the numbers on the left margin of the visible lines or paragraphs
     void renderMarginNumbers(QPainter* painter, const QRect& clipRect);
 
+    /// @brief Render the numbers of the lines of a paragraph that has them (not one in a cell
+    ///        of a table); @p pageFirstLines keeps the number of the first line of each page
+    ///        met when they start from 1 on every page
+    void renderLineNumbers(QPainter* painter, const QFontMetricsF& metrics, size_t paragraph,
+                           const QRect& clipRect, std::map<int, int>& pageFirstLines) const;
+
+    /// @brief Draw @p number beside @p line of the paragraph at document y @p paragraphY,
+    ///        right-aligned left of the text of the line's page, where it is in the clip rect
+    ///        (@p metrics: of the painter's font)
+    void drawMarginNumber(QPainter* painter, const QFontMetricsF& metrics, int number,
+                          double paragraphY, const QTextLine& line, const QRect& clipRect) const;
+
     /// @brief Number (from 1 in the chapter) of the first line of a page (page mode)
     int firstLineOfPage(int page) const;
+
+    /// @brief The largest number on the margin of the text: of its lines or its paragraphs
+    [[nodiscard]] int largestMarginNumber() const;
 
     /// @brief The font of the numbers on the margin, in points (the painter zooms it)
     QFont marginNumberFont() const;
@@ -742,33 +807,51 @@ private:
     ///        numbered from 1 on every page the first one of its page
     size_t firstParagraphToLayOut(size_t first) const;
 
-    /// @brief Render the sheets of the pages in the clip rect: shadow, paper, border,
-    ///        text frame and page number (page mode)
-    void renderPages(QPainter* painter, const QRect& clipRect);
-
-    /// @brief Render the endless page of the continuous views (the part in the clip rect):
-    ///        a sheet as wide as the page, from the top margin above the text to the bottom
-    ///        margin below it
-    void renderEndlessPage(QPainter* painter, const QRect& clipRect);
-
-    /// @brief Render a sheet of paper: its shadow, the paper and its edge
-    void renderSheet(QPainter* painter, const QRectF& sheet);
-
-    /// @brief Width of the character at a position, in layout units
-    ///
-    /// Block and underline cursors are as wide. At the end of a line, where there is no
-    /// character, the average character width.
-    double caretCharWidth(const CursorPosition& position) const;
-
     // =========================================================================
-    // Layout Helpers (Stage 3)
+    // The settings and what they compute (editor_render_pipeline_settings.cpp)
     // =========================================================================
 
-    /// @brief Calculate visible paragraph range from scroll position
-    void updateVisibleRange();
+    /// @brief Calculate DPI-derived values
+    void computeDpiScaling();
 
-    /// @brief Get widget Y coordinate for paragraph
-    double paragraphWidgetY(size_t index) const;
+    /// @brief Calculate effective margins: the page's, in every view (SINGLE PLACE!)
+    void computeMargins();
+
+    /// @brief Calculate text width
+    void computeTextWidth();
+
+    /// @brief Calculate the page's size and margins (every view) and pitch (page mode)
+    void computePageLayout();
+
+    /// @brief Calculate the typography handed to the layout (reference font size)
+    void computeTypography();
+
+    /// @brief Calculate the view mapping: origin, page position, scroll padding; also
+    ///        handed to the viewport manager (view scale and top inset)
+    void computeViewGeometry();
+
+    /// @brief Apply computed values to text source
+    void applyComputedToSource();
+
+    /// @brief Apply only font to text source (no width change)
+    void applyFontToSource();
+
+    /// @brief Apply only text width to text source (no font change)
+    void applyWidthToSource();
+
+    /// @brief Apply only the typography to the text source
+    void applyTypographyToSource();
+
+    /// @brief Apply the page flow (page mode: the text areas of the pages) to the source
+    void applyPageFlowToSource();
+
+    /// @brief Calculate the page and the view mapping anew and give the text its width and
+    ///        page flow: the page's size or margins changed
+    void recomputePage();
+
+    /// @brief The view's size or scale changed: a text field's page takes the view again
+    ///        (recomputePage()), another page only moves in it
+    void fitPageToView();
 
     // =========================================================================
     // State
@@ -810,64 +893,7 @@ private:
     ViewportManager* m_viewportManager = nullptr;
     SearchEngine* m_searchEngine = nullptr;
 
-    // Dirty tracking
-    QRegion m_dirtyRegion;
-
     CursorStyle m_cursorStyle = CursorStyle::Line;  ///< Cursor style
-
-    // Cached values
-    mutable double m_cachedTotalHeight = 0.0;
-    mutable bool m_heightDirty = true;
-
-    /// @brief Box of a laid out line of a paragraph: the line plus its share of the line
-    ///        spacing of the paragraph's style
-    QRectF lineBox(size_t paraIndex, const QTextLine& line) const;
-
-    // =========================================================================
-    // Internal Calculation Methods (Phase 14: called by configure())
-    // =========================================================================
-
-    /// @brief Calculate DPI-derived values
-    void computeDpiScaling();
-
-    /// @brief Calculate effective margins: the page's, in every view (SINGLE PLACE!)
-    void computeMargins();
-
-    /// @brief Calculate text width
-    void computeTextWidth();
-
-    /// @brief Calculate the page's size and margins (every view) and pitch (page mode)
-    void computePageLayout();
-
-    /// @brief Calculate the typography handed to the layout (reference font size)
-    void computeTypography();
-
-    /// @brief Apply computed values to text source
-    void applyComputedToSource();
-
-    // =========================================================================
-    // Targeted Apply Methods (Phase 15: granular updates)
-    // =========================================================================
-
-    /// @brief Apply only font to text source (no width change)
-    void applyFontToSource();
-
-    /// @brief Apply only text width to text source (no font change)
-    void applyWidthToSource();
-
-    /// @brief Apply only the typography to the text source
-    void applyTypographyToSource();
-
-    /// @brief Apply the page flow (page mode: the text areas of the pages) to the source
-    void applyPageFlowToSource();
-
-    /// @brief Calculate the view mapping: origin, page position, scroll padding; also
-    ///        handed to the viewport manager (view scale and top inset)
-    void computeViewGeometry();
-
-    /// @brief Calculate the page and the view mapping anew and give the text its width and
-    ///        page flow: the page's size or margins changed
-    void recomputePage();
 };
 
 }  // namespace kalahari::editor

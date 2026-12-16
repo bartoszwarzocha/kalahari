@@ -215,10 +215,6 @@ public:
         return std::nullopt;
     }
 
-    /// @brief A point (document coordinates) in a copy of a table's header moved to the same
-    ///        place of the header itself; another point as it is
-    [[nodiscard]] virtual QPointF fromRepeatedHeader(const QPointF& point) const { return point; }
-
     // =========================================================================
     // Configuration
     // =========================================================================
@@ -319,7 +315,6 @@ public:
     [[nodiscard]] std::vector<TableGrid> tablesIn(size_t first, size_t last) const override;
     [[nodiscard]] std::optional<TableCellSelection> cellSelection(
         const SelectionRange& selection) const override;
-    [[nodiscard]] QPointF fromRepeatedHeader(const QPointF& point) const override;
 
     void setTextWidth(double width) override;
     [[nodiscard]] double textWidth() const override;

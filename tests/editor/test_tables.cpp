@@ -20,7 +20,9 @@
 #include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/text_tables.h>
+#include <kalahari/editor/view_modes.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
@@ -28,6 +30,9 @@
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPointF>
+#include <QRect>
+#include <QRgb>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -497,6 +502,102 @@ TEST_CASE("Tables: the cells of a row on one line in the editor, a click in a ce
     CHECK(editor->cursorPosition().paragraph == 5);
 }
 
+namespace {
+
+/// A header row and more rows than a page holds, in the page view: the table goes on to the
+/// next page, under a copy of the header. Blocks: 0 "Before", 1-2 the header, 2r+1 and 2r+2
+/// row r. The first row under the copy and the row after it map the document to the view.
+struct PagedHeaderTable {
+    static constexpr int ROWS = 80;
+    std::unique_ptr<BookEditor> editor;
+    const KalahariTextDocumentLayout* layout = nullptr;
+    double headerTop = 0.0;     ///< The top of the header row (document)
+    double headerHeight = 0.0;  ///< Its height
+    double copyTop = 0.0;       ///< The top of its first copy (document)
+    int below = 0;              ///< The first paragraph under the copy
+    QRect belowCaret;           ///< The caret at its start
+    double scale = 0.0;         ///< Widget pixels of a document unit
+
+    PagedHeaderTable() {
+        QString rows = QStringLiteral("<tr><th><p>H1</p></th><th><p>H2</p></th></tr>");
+        for (int row = 1; row <= ROWS; ++row) {
+            rows += QStringLiteral("<tr><td><p>a%1</p></td><td><p>b%1</p></td></tr>").arg(row);
+        }
+        editor = editorWith(QStringLiteral("<kml><p>Before</p><table>") + rows +
+                            QStringLiteral("</table><p>After</p></kml>"));
+        editor->setViewMode(ViewMode::Page);
+        layout =
+            qobject_cast<KalahariTextDocumentLayout*>(editor->textDocument()->documentLayout());
+        REQUIRE(layout != nullptr);
+        QTextCursor inTable(editor->textDocument());
+        inTable.setPosition(editor->textDocument()->findBlockByNumber(1).position());
+        REQUIRE(inTable.currentTable() != nullptr);
+        const std::vector<qreal> repeats = layout->headerRepeats(*inTable.currentTable());
+        REQUIRE_FALSE(repeats.empty());
+        const std::vector<KalahariTextDocumentLayout::TableRow> tableRows =
+            layout->tableRows(*inTable.currentTable());
+        headerTop = tableRows.front().top;
+        headerHeight = tableRows.front().height;
+        copyTop = repeats.front();
+
+        size_t first = 1;
+        while (first + 1 < tableRows.size() && tableRows[first].top < copyTop) {
+            ++first;
+        }
+        REQUIRE(first + 1 < tableRows.size());
+        below = (2 * static_cast<int>(first)) + 1;
+        const CursorPosition nextStart{.paragraph = below + 2, .offset = 0};
+        const double nextTop = caretAt(*editor, nextStart).top();
+        belowCaret = caretAt(*editor, {.paragraph = below, .offset = 0});
+        REQUIRE(caretAt(*editor, nextStart).top() == nextTop);  // the view did not scroll
+        scale = (nextTop - belowCaret.top()) / (lineTop(nextStart.paragraph) - lineTop(below));
+    }
+
+    /// The top of the first line of a paragraph (document)
+    [[nodiscard]] double lineTop(int block) const {
+        return layout->blockY(block) +
+               layout->document()->findBlockByNumber(block).layout()->lineAt(0).y();
+    }
+
+    /// The place of a document height in the view
+    [[nodiscard]] double widgetY(double documentY) const {
+        return belowCaret.top() + ((documentY - lineTop(below)) * scale);
+    }
+};
+
+}  // anonymous namespace
+
+TEST_CASE("Tables: in the page view a click on a copy of the header row puts the cursor in it",
+          "[editor][tables][view][pages]") {
+    PagedHeaderTable paged;
+    const QPointF inCopy(paged.belowCaret.center().x() + 1.0,
+                         paged.widgetY(paged.copyTop + (paged.headerHeight / 2)));
+    REQUIRE(inCopy.y() >= 0.0);
+
+    click(*paged.editor, inCopy);
+    CHECK(paged.editor->cursorPosition().paragraph == 1);
+}
+
+TEST_CASE("Tables: in the page view the copy of the header row shows its text",
+          "[editor][tables][view][pages]") {
+    PagedHeaderTable paged;
+    // The first line of "H1" in the copy: as far below the copy's top as in the header
+    const double top = paged.widgetY(paged.copyTop + (paged.lineTop(1) - paged.headerTop));
+    const QImage image = paged.editor->grab().toImage();
+    const QRect text(paged.belowCaret.left() + 1, static_cast<int>(top) + 2, 10,
+                     paged.belowCaret.height() - 4);
+    REQUIRE(image.rect().contains(text));
+    // The background of the header cell, right of its short text
+    const QRgb background = image.pixel(text.left() + (6 * text.width()), text.center().y());
+    int ink = 0;
+    for (int y = text.top(); y <= text.bottom(); ++y) {
+        for (int x = text.left(); x <= text.right(); ++x) {
+            ink += image.pixel(x, y) != background ? 1 : 0;
+        }
+    }
+    CHECK(ink > 0);
+}
+
 TEST_CASE("Tables: the grid of a table as the view draws it", "[editor][tables][view]") {
     auto editor = editorWith(TABLE_KML);
     QTextDocumentSource source(editor->textDocument());
@@ -518,6 +619,88 @@ TEST_CASE("Tables: the grid of a table as the view draws it", "[editor][tables][
     // The whole view is drawn with the table
     const QImage image = editor->grab().toImage();
     CHECK_FALSE(image.isNull());
+}
+
+namespace {
+
+/// The runs of black pixels in a row or a column of pixels: the first and the last of each
+std::vector<std::pair<int, int>> blackRuns(const std::vector<QRgb>& pixels) {
+    std::vector<std::pair<int, int>> runs;
+    for (size_t i = 0; i < pixels.size(); ++i) {
+        if (pixels[i] != qRgb(0, 0, 0)) {
+            continue;
+        }
+        const auto place = static_cast<int>(i);
+        if (!runs.empty() && runs.back().second == place - 1) {
+            runs.back().second = place;
+        } else {
+            runs.emplace_back(place, place);
+        }
+    }
+    return runs;
+}
+
+/// A table of one high row of two cells, all its borders in a style, black and 3 pt wide
+std::unique_ptr<BookEditor> editorWithBorders(const QString& style) {
+    return editorWith(QStringLiteral("<kml><p>Before</p>"
+                                     "<table borders=\"left right top bottom columns rows\" "
+                                     "border-style=\"%1\" border-width=\"3pt\" "
+                                     "border-color=\"#000000\"><tr height=\"60pt\">"
+                                     "<td><p>A</p></td><td><p>B</p></td></tr></table>"
+                                     "<p>After</p></kml>")
+                          .arg(style));
+}
+
+/// Where the text of the two cells ends and starts: after "A", before "B" (the cursor goes
+/// back to the first paragraph, out of the way)
+std::pair<QRect, QRect> cellTexts(BookEditor& editor) {
+    std::pair<QRect, QRect> texts{caretAt(editor, {.paragraph = 1, .offset = 1}),
+                                  caretAt(editor, {.paragraph = 2, .offset = 0})};
+    editor.setCursorPosition({.paragraph = 0, .offset = 0});
+    return texts;
+}
+
+/// The pixels across the border between the two cells, from the text of one to the other's
+std::vector<QRgb> acrossColumnBorder(BookEditor& editor) {
+    const auto [afterA, beforeB] = cellTexts(editor);
+    const QImage image = editor.grab().toImage();
+    std::vector<QRgb> pixels;
+    for (int x = afterA.right() + 2; x < beforeB.left(); ++x) {
+        pixels.push_back(image.pixel(x, afterA.center().y()));
+    }
+    return pixels;
+}
+
+/// The pixels down the border between the two cells, at @p x, from the top of the text
+std::vector<QRgb> downColumnBorder(BookEditor& editor, int x) {
+    const QRect afterA = cellTexts(editor).first;
+    const QImage image = editor.grab().toImage();
+    std::vector<QRgb> pixels;
+    for (int y = afterA.top(); y < afterA.top() + (3 * afterA.height()); ++y) {
+        pixels.push_back(image.pixel(x, y));
+    }
+    return pixels;
+}
+
+}  // anonymous namespace
+
+TEST_CASE("Tables: the view draws the borders in their style", "[editor][tables][view]") {
+    // Solid: one line across and down the border between the cells
+    auto solid = editorWithBorders(QStringLiteral("solid"));
+    const std::vector<std::pair<int, int>> solidAcross = blackRuns(acrossColumnBorder(*solid));
+    REQUIRE(solidAcross.size() == 1);
+    const int borderX = cellTexts(*solid).first.right() + 2 +
+                        ((solidAcross.front().first + solidAcross.front().second) / 2);
+    CHECK(blackRuns(downColumnBorder(*solid, borderX)).size() == 1);
+
+    // Double: two lines across; dashed and dotted: broken lines down
+    auto doubled = editorWithBorders(QStringLiteral("double"));
+    CHECK(blackRuns(acrossColumnBorder(*doubled)).size() == 2);
+    for (const QString& broken : {QStringLiteral("dashed"), QStringLiteral("dotted")}) {
+        CAPTURE(broken.toStdString());
+        auto editor = editorWithBorders(broken);
+        CHECK(blackRuns(downColumnBorder(*editor, borderX)).size() > 1);
+    }
 }
 
 TEST_CASE("Tables: of a long table the view draws the cells of the rows it shows", "[editor][tables][view]") {

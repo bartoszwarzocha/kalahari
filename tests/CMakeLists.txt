@@ -494,7 +494,15 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_floats.cpp  # The images the text flows around
     ${CMAKE_SOURCE_DIR}/src/editor/text_source_adapter.cpp      # OpenSpec #00043 Phase 12.1: Text source adapters
     ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline.cpp   # OpenSpec #00043 Phase 12.1: Unified render pipeline
-    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_marks.cpp      # Tab guides and the marks of the points
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_settings.cpp # Render pipeline: its settings and what they compute
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_geometry.cpp # Render pipeline: where the document is in the widget, its pages
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_pages.cpp # Render pipeline: the desk, the sheets, a page as printed
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_text.cpp # Render pipeline: the paragraphs, their colors as shown, Focus
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_tables.cpp # Render pipeline: the grids of the tables, their header copies
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_highlights.cpp # Render pipeline: ranges of the text and their highlights
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_cursor.cpp # Render pipeline: the cursor, the drop caret, the selection
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_marks.cpp # Render pipeline: the marks of the annotations and of the paragraphs
+    ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline_margin_numbers.cpp # Render pipeline: the numbers on the margin
     ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel.cpp  # Navigator expansion state tests
     ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_activation.cpp  # A node chosen, activated or given keys
     ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_adding.cpp  # Add... on a node
