@@ -320,13 +320,8 @@ editor::BookEditor* ClippingsCoordinator::editorOf(const QString& elementId) con
     if (m_centralTabs == nullptr || elementId.isEmpty()) {
         return nullptr;
     }
-    for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
-        if (auto* panel = qobject_cast<EditorPanel*>(page);
-            panel != nullptr && page->property("elementId").toString() == elementId) {
-            return panel->getBookEditor();
-        }
-    }
-    return nullptr;
+    auto* panel = DocumentWindows::of(*m_centralTabs).pageOf<EditorPanel>(elementId);
+    return panel != nullptr ? panel->getBookEditor() : nullptr;
 }
 
 editor::BookEditor* ClippingsCoordinator::open(const QString& elementId) {

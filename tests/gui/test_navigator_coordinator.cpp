@@ -64,6 +64,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QDropEvent>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -75,6 +76,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QMetaObject>
 #include <QMimeData>
 #include <QPushButton>
 #include <QRadioButton>
@@ -3720,4 +3722,452 @@ TEST_CASE("Navigator: a file dragged from outside over the tree shows a frame wh
     QDragLeaveEvent leave;
     QCoreApplication::sendEvent(tree->viewport(), &leave);
     CHECK(tree->viewport()->grab().toImage() == before);
+}
+
+namespace {
+
+/// @brief The .klh file of the book is a folder until the test ends: no change of the book can
+/// be saved
+struct UnsavableBook {
+    QString manifest;  ///< The path of the .klh file
+
+    explicit UnsavableBook(const OpenNovel& novel)
+        : manifest(QDir(novel.dir.path()).filePath(QStringLiteral("Navigator Test.klh"))) {
+        REQUIRE(QFile::remove(manifest));
+        REQUIRE(QDir().mkdir(manifest));
+    }
+    ~UnsavableBook() { QDir().rmdir(manifest); }
+    UnsavableBook(const UnsavableBook&) = delete;
+    UnsavableBook& operator=(const UnsavableBook&) = delete;
+};
+
+/// @brief Run @p command of @p coordinator and wait, at most 10 seconds, for the download it
+/// starts to end
+void downloading(gui::NavigatorCoordinator& coordinator, const std::function<void()>& command) {
+    bool ended = false;
+    QEventLoop loop;
+    const QMetaObject::Connection connection =
+        QObject::connect(coordinator.materialDownloader(), &gui::MaterialDownloader::finished,
+                         [&ended, &loop](const gui::MaterialDownloader::Result&) {
+                             ended = true;
+                             loop.quit();
+                         });
+    QTimer::singleShot(10000, &loop, &QEventLoop::quit);
+    command();
+    if (!ended) {
+        loop.exec();
+    }
+    QObject::disconnect(connection);
+    CHECK(ended);
+}
+
+/// @brief Write the file @p name with @p bytes in folder @p folder
+/// @return Its path
+QString writeFile(const QString& folder, const QString& name, const QByteArray& bytes) {
+    const QString path = QDir(folder).filePath(name);
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    REQUIRE(file.write(bytes) == bytes.size());
+    return path;
+}
+
+/// @brief Click Create in the Add Element window
+void create(QDialog& dialog) {
+    auto* window = qobject_cast<gui::dialogs::NewFileDialog*>(&dialog);
+    REQUIRE(window != nullptr);
+    window->createButton()->click();
+}
+
+}  // namespace
+
+TEST_CASE("Navigator commands: without a book or without their element they do nothing",
+          "[gui][navigator]") {
+    KeptMaterialSettings kept;
+    Navigator navigator;
+    auto& coordinator = navigator.coordinator;
+    const QString gone = QStringLiteral("gone");
+    REQUIRE_FALSE(test::book().isProjectOpen());
+
+    SECTION("without a book: no window, no tab") {
+        coordinator.onElementSelected(gone, QStringLiteral("Gone"));
+        CHECK(navigator.statusBar->currentMessage() == QStringLiteral("No book loaded"));
+        gui::IncomingMaterials incoming;
+        incoming.addresses << QUrl(QStringLiteral("https://example.com/oasis"));
+        CHECK(answering([&] {
+                  coordinator.onRequestProperties(gone);
+                  coordinator.onRequestEndpaperProperties(QStringLiteral("front"));
+                  coordinator.onRequestSectionProperties(QStringLiteral("section_body"));
+                  coordinator.onRequestPartProperties(gone);
+                  coordinator.onRequestNewChapter();
+                  CHECK(coordinator.onRequestNewFile(QStringLiteral("Untitled")).made ==
+                        gui::NavigatorCoordinator::NewFile::Made::Nothing);
+                  coordinator.onRequestDelete(gone);
+                  coordinator.onRequestRename(gone, QStringLiteral("Gone"));
+                  coordinator.onRequestRenameNode(QStringLiteral("book"));
+                  coordinator.onRequestRenameSection(QStringLiteral("section_body"));
+                  coordinator.onRequestMove(gone, 1);
+                  coordinator.onRequestMoveTo(gone);
+                  coordinator.onRequestShowSections(true);
+                  coordinator.onRequestSections(core::BookSections{});
+                  coordinator.onRequestWorkshopGrouped(true);
+                  coordinator.onRequestOpenLink(gone);
+                  coordinator.onRequestPreviewUnassigned(gone);
+                  coordinator.onRequestAddUnassigned(gone);
+                  coordinator.onRequestDeleteUnassigned(gone);
+                  coordinator.onRequestDeleteAllUnassigned();
+                  coordinator.onRequestAddMaterials(incoming, QString());
+              }) == 0);
+        CHECK(navigator.tabs->count() == 0);
+    }
+
+    SECTION("with a book, without the element: Delete says so, the others do nothing") {
+        OpenNovel novel;
+        coordinator.refreshNavigator();
+        QString said;
+        CHECK(answering([&] { coordinator.onRequestDelete(gone); }, {answerMessage(&said)}) ==
+              1);
+        CHECK(said.contains(QStringLiteral("Could not find the element to delete.")));
+
+        const core::BookProject saved = novel.savedProject();
+        CHECK(answering([&] {
+                  coordinator.onRequestRename(gone, QStringLiteral("Gone"));
+                  coordinator.onRequestRenameNode(gone);
+                  coordinator.onRequestRenameSection(gone);
+                  coordinator.onRequestMove(gone, 1);
+                  coordinator.onRequestMoveTo(gone);
+                  coordinator.onElementMovedTo(gone, {core::BookPlace::Main, QString(), 0});
+                  coordinator.onRequestSections(novel.book().sections());
+                  coordinator.onRequestWorkshopGrouped(saved.workshop.grouped);
+                  coordinator.onRequestOpenLink(gone);
+                  coordinator.onRequestDeleteUnassigned(gone);
+                  coordinator.onRequestDeleteAllUnassigned();
+                  coordinator.onRequestNewQuote(gone);
+                  coordinator.onRequestQuoteFromPreview(gone, QStringLiteral("Words"), QString());
+                  coordinator.onRequestOpenMaterial(gone);
+                  coordinator.onRequestOpenMaterialCard(gone);
+                  coordinator.onRequestOpenInBrowser(gone);
+                  coordinator.onRequestOpenWithSystem(gone);
+                  coordinator.onRequestSaveCopy(gone);
+                  coordinator.onRequestPreview(gone);
+                  coordinator.onRequestShowPage(gone, QStringLiteral("2"));
+              }) == 0);
+        CHECK(navigator.tabs->count() == 0);
+        CHECK(novel.savedProject().modified == saved.modified);
+
+        // A file of "Unassigned Files" gone meanwhile: the writer is told, the Navigator shows
+        // the files there are
+        CHECK(answering([&] { coordinator.onRequestPreviewUnassigned(gone); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("The file could not be read:")));
+        CHECK(answering([&] { coordinator.onRequestAddUnassigned(gone); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Add to Book")));
+    }
+}
+
+TEST_CASE("Navigator commands: a book that cannot be saved stays as it was, and the writer is "
+          "told",
+          "[gui][navigator]") {
+    KeptMaterialSettings kept;
+    OpenNovel novel;
+    Navigator navigator;
+    auto& pm = test::book();
+    auto& coordinator = navigator.coordinator;
+    const QString chapter = navigator.added(QStringLiteral("chapter"));
+    navigator.added(QStringLiteral("chapter"));
+    core::NewMaterial book;
+    book.title = QStringLiteral("Caravan Trails");
+    const QString source = pm.addMaterial(book, novelKind(QStringLiteral("publication")));
+    REQUIRE_FALSE(source.isEmpty());
+    coordinator.refreshNavigator();
+    const core::BookProject before = novel.savedProject();
+    QString said;
+
+    SECTION("renaming an element, the book, the Workshop and a section") {
+        UnsavableBook unsavable(novel);
+        CHECK(answering([&] { coordinator.onRequestRename(chapter, QStringLiteral("Chapter 1")); },
+                        {acceptWith(QStringLiteral("The Storm")), answerMessage(&said)}) == 2);
+        CHECK(said.contains(QStringLiteral("Rename Failed")));
+        CHECK(pm.findElement(chapter)->title == QStringLiteral("Chapter 1"));
+        for (const char* node : {"book", "workshop"}) {
+            said.clear();
+            CHECK(answering([&] { coordinator.onRequestRenameNode(QString::fromLatin1(node)); },
+                            {acceptWith(QStringLiteral("Dunes")), answerMessage(&said)}) == 2);
+            CHECK(said.contains(QStringLiteral("Rename Failed")));
+        }
+        said.clear();
+        CHECK(answering([&] { coordinator.onRequestRenameSection(QStringLiteral("section_body")); },
+                        {acceptWith(QStringLiteral("Story")), answerMessage(&said)}) == 2);
+        CHECK(said.contains(QStringLiteral("Rename Failed")));
+        CHECK(novel.book().sectionName(core::BookPlace::Main) != QStringLiteral("Story"));
+    }
+
+    SECTION("showing, hiding and renaming the sections, grouping the Workshop") {
+        const bool shown = novel.book().sections().shown;
+        {
+            UnsavableBook unsavable(novel);
+            CHECK(answering([&] { coordinator.onRequestShowSections(!shown); },
+                            {answerMessage(&said)}) == 1);
+            CHECK(said.contains(shown ? QStringLiteral("Hide Sections Failed")
+                                      : QStringLiteral("Show Sections Failed")));
+        }
+        coordinator.onRequestShowSections(!shown);
+        REQUIRE(novel.book().sections().shown == !shown);
+        UnsavableBook unsavable(novel);
+        CHECK(answering([&] { coordinator.onRequestShowSections(shown); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(shown ? QStringLiteral("Show Sections Failed")
+                                  : QStringLiteral("Hide Sections Failed")));
+        core::BookSections renamed = novel.book().sections();
+        renamed.set = QString::fromLatin1(core::ProjectBook::CUSTOM_SECTIONS);
+        renamed.names = QStringList{QStringLiteral("Before"), QStringLiteral("Story"),
+                                    QStringLiteral("After")};
+        CHECK(answering([&] { coordinator.onRequestSections(renamed); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Rename Sections Failed")));
+        CHECK(answering([&] { coordinator.onRequestWorkshopGrouped(!before.workshop.grouped); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Grouping Failed")));
+        CHECK(pm.project()->workshop.grouped == before.workshop.grouped);
+    }
+
+    SECTION("deleting, moving and adding") {
+        UnsavableBook unsavable(novel);
+        CHECK(answering([&] { coordinator.onRequestDelete(chapter); },
+                        {answerDelete(true), answerMessage(&said)}) == 2);
+        CHECK(said.contains(QStringLiteral("Delete Failed")));
+        CHECK(pm.findElement(chapter) != nullptr);
+
+        coordinator.onRequestMove(chapter, 1);
+        coordinator.onElementMoved(chapter, 1);
+        CHECK(titles(novel.book().mainElements) == "Chapter 1, Chapter 2");
+
+        said.clear();
+        CHECK(answering([&] { coordinator.onRequestNewQuote(source); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Add Quote Failed")));
+        said.clear();
+        CHECK(answering([&] { coordinator.onRequestNewFile(QStringLiteral("Untitled")); },
+                        {addAs({.kind = "chapter"}), answerMessage(&said)}) == 2);
+        CHECK(said.contains(QStringLiteral("Add Chapter Failed")));
+        CHECK(titles(novel.book().mainElements) == "Chapter 1, Chapter 2");
+    }
+
+    SECTION("adding a file of \"Unassigned Files\"") {
+        REQUIRE(answering([&] { coordinator.onRequestDelete(chapter); }, {answerDelete(true)}) ==
+                1);
+        REQUIRE(pm.unassignedFiles().size() == 1);
+        const QString file = pm.unassignedFiles().first().file;
+        UnsavableBook unsavable(novel);
+        CHECK(answering([&] { coordinator.onRequestAddUnassigned(file); },
+                        {acceptAsItIs, answerMessage(&said)}) == 2);
+        CHECK(said.contains(QStringLiteral("The file could not be added to the book.")));
+        CHECK(pm.unassignedFiles().size() == 1);
+    }
+}
+
+TEST_CASE("Navigator commands: an element whose changes could not be saved is deleted only "
+          "when the writer says so",
+          "[gui][navigator]") {
+    OpenNovel novel;
+    Navigator navigator;
+    auto& pm = test::book();
+    auto& coordinator = navigator.coordinator;
+    const QString part = navigator.added(QStringLiteral("part"));
+    const QString first = navigator.added(QStringLiteral("chapter"), core::BookPlace::Main, part);
+    const QString second = navigator.added(QStringLiteral("chapter"), core::BookPlace::Main, part);
+
+    // Both chapters open, changed, and their files folders, which nothing can be written to
+    QStringList chapters;
+    for (const QString& id : {first, second}) {
+        const core::ProjectElement* element = pm.findElement(id);
+        REQUIRE(element != nullptr);
+        chapters << element->title;
+        coordinator.onElementSelected(id, element->title);
+        write(*navigator.tabs, navigator.tabs->count() - 1, QStringLiteral("Not saved"));
+        const QString path = pm.filePathOf(*element);
+        REQUIRE(QFile::remove(path));
+        REQUIRE(QDir().mkdir(path));
+    }
+    REQUIRE(navigator.tabs->count() == 2);
+
+    QString asked;
+    CHECK(answering([&] { coordinator.onRequestDelete(first); },
+                    {answerDelete(true), answerQuestion(false, &asked)}) == 2);
+    CHECK(asked.contains(
+        QStringLiteral("The changes in the chapter \"%1\" could not be saved to its file.")
+            .arg(chapters.first())));
+    CHECK(pm.findElement(first) != nullptr);
+    CHECK(navigator.tabs->count() == 2);
+
+    CHECK(answering([&] { coordinator.onRequestDelete(part); },
+                    {answerDelete(true), answerQuestion(true, &asked)}) == 2);
+    CHECK(asked.contains(
+        QStringLiteral("The changes in these elements could not be saved to their files:\n"
+                       "  %1\n  %2")
+            .arg(chapters.first(), chapters.last())));
+    CHECK(pm.findElement(part) == nullptr);
+    CHECK(navigator.tabs->count() == 0);
+}
+
+TEST_CASE("Navigator: Save a Copy downloads the picture or the title of the page; a failure the "
+          "writer asked about is told in a window",
+          "[gui][navigator][materials]") {
+    KeptMaterialSettings kept;
+    OpenNovel novel;
+    Navigator navigator;
+    auto& pm = test::book();
+    auto& coordinator = navigator.coordinator;
+    auto& settings = core::SettingsManager::getInstance();
+    // The web of the test is files: the program has no network in the tests
+    QTemporaryDir web;
+    REQUIRE(web.isValid());
+    const auto material = [&pm, &navigator](const QString& path, const char* kindId) {
+        const QUrl url = QUrl::fromLocalFile(path);
+        core::NewMaterial added;
+        added.title = gui::titleOfAddress(url);
+        added.url = url.toString();
+        const QString id = pm.addMaterial(added, novelKind(QString::fromLatin1(kindId)));
+        REQUIRE_FALSE(id.isEmpty());
+        navigator.coordinator.refreshNavigator();
+        return id;
+    };
+    const QString oasis = material(
+        writeFile(web.path(), QStringLiteral("oasis.html"),
+                  "<html><head><title>The Green Oasis</title></head></html>"),
+        "web_page");
+    const QString untitled =
+        material(writeFile(web.path(), QStringLiteral("untitled.html"), "<html></html>"),
+                 "web_page");
+    const QString missing =
+        material(QDir(web.path()).filePath(QStringLiteral("missing.html")), "web_page");
+    const QString picturePath = QDir(web.path()).filePath(QStringLiteral("Palm_tree.png"));
+    QImage image(12, 8, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    REQUIRE(image.save(picturePath));
+    const QString palm = material(picturePath, "picture");
+    auto* downloader = coordinator.materialDownloader();
+
+    SECTION("never: nothing is downloaded") {
+        settings.set<std::string>(gui::MaterialDownloader::SETTING, "never");
+        coordinator.onRequestSaveCopy(oasis);
+        CHECK_FALSE(downloader->isFetching(oasis));
+    }
+
+    SECTION("the title of the page, once while it is downloaded; none found is said") {
+        downloading(coordinator, [&] {
+            coordinator.onRequestSaveCopy(oasis);
+            coordinator.onRequestSaveCopy(oasis);
+        });
+        CHECK(pm.findElement(oasis)->title == QStringLiteral("The Green Oasis"));
+        CHECK(navigator.statusBar->currentMessage() ==
+              QStringLiteral("Title from the page: The Green Oasis"));
+
+        downloading(coordinator, [&] { coordinator.onRequestSaveCopy(untitled); });
+        CHECK(navigator.statusBar->currentMessage() ==
+              QStringLiteral("The program found no title on the page of \"%1\".")
+                  .arg(pm.findElement(untitled)->title));
+    }
+
+    SECTION("a page that cannot be downloaded: a window, the material keeps its address") {
+        QString said;
+        CHECK(answering([&] { downloading(coordinator, [&] { coordinator.onRequestSaveCopy(missing); }); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Download Failed")));
+        CHECK(said.contains(QStringLiteral("The material keeps its address:")));
+    }
+
+    SECTION("the copy of the picture, once") {
+        downloading(coordinator, [&] { coordinator.onRequestSaveCopy(palm); });
+        const core::ProjectElement* copied = pm.findElement(palm);
+        REQUIRE(copied != nullptr);
+        CHECK_FALSE(copied->file.isEmpty());
+        CHECK(navigator.statusBar->currentMessage() ==
+              QStringLiteral("Copy of the picture saved: Palm tree"));
+        coordinator.onRequestSaveCopy(palm);
+        CHECK_FALSE(downloader->isFetching(palm));
+    }
+
+    SECTION("a book that cannot be saved keeps neither the copy nor the title") {
+        UnsavableBook unsavable(novel);
+        QString said;
+        CHECK(answering([&] { downloading(coordinator, [&] { coordinator.onRequestSaveCopy(palm); }); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("The copy of the picture could not be saved")));
+        CHECK(pm.findElement(palm)->file.isEmpty());
+        said.clear();
+        CHECK(answering([&] { downloading(coordinator, [&] { coordinator.onRequestSaveCopy(oasis); }); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Rename Failed")));
+        const core::ProjectElement* page = pm.findElement(oasis);
+        REQUIRE(page != nullptr);
+        CHECK(page->title == gui::titleOfAddress(QUrl(page->url)));
+    }
+}
+
+TEST_CASE("Navigator: materials dropped or pasted, each in the Add Element window or at once; "
+          "those that could not be added are told",
+          "[gui][navigator][materials]") {
+    KeptMaterialSettings kept;
+    OpenNovel novel;
+    Navigator navigator;
+    auto& pm = test::book();
+    auto& coordinator = navigator.coordinator;
+    auto& settings = core::SettingsManager::getInstance();
+    QTemporaryDir files;
+    REQUIRE(files.isValid());
+    const QString map = QDir(files.path()).filePath(QStringLiteral("map.png"));
+    QImage image(30, 20, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    REQUIRE(image.save(map));
+    const auto materials = [&pm]() { return pm.project()->workshop.elements.size(); };
+
+    SECTION("in the window, each in turn; Cancel stops the rest") {
+        settings.set<std::string>(gui::NavigatorPanel::QUICK_MATERIALS_SETTING, "window");
+        gui::IncomingMaterials incoming;
+        incoming.files << map;
+        incoming.addresses << QUrl(QStringLiteral("https://example.com/oasis"));
+        incoming.picture = image;
+        const qsizetype before = materials();
+        CHECK(answering([&] { coordinator.onRequestAddMaterials(incoming, QString()); }) == 1);
+        CHECK(materials() == before);
+        CHECK(answering([&] { coordinator.onRequestAddMaterials(incoming, QString()); },
+                        {create, create, create}) == 3);
+        CHECK(materials() == before + 3);
+    }
+
+    SECTION("at once: several kinds go to the Materials; those that could not be added are "
+            "told") {
+        settings.set<std::string>(gui::NavigatorPanel::QUICK_MATERIALS_SETTING, "add");
+        gui::IncomingMaterials incoming;
+        incoming.files << map;
+        incoming.addresses << QUrl(QStringLiteral("https://example.com/oasis"));
+        coordinator.onRequestAddMaterials(incoming, QString());
+        CHECK(navigator.statusBar->currentMessage() ==
+              QStringLiteral("Added to \"Materials\": map, oasis"));
+
+        gui::IncomingMaterials gone;
+        const QString lostMap = QDir(files.path()).filePath(QStringLiteral("lost.png"));
+        const QString lostNotes = QDir(files.path()).filePath(QStringLiteral("lost.pdf"));
+        gone.files << lostMap << lostNotes;
+        QString said;
+        CHECK(answering([&] { coordinator.onRequestAddMaterials(gone, QString()); },
+                        {answerMessage(&said)}) == 1);
+        CHECK(said.contains(QStringLiteral("Add Materials Failed")));
+        CHECK(said.contains(QStringLiteral("These could not be added to the book:\n  %1\n  %2\n")
+                                .arg(QDir::toNativeSeparators(lostMap),
+                                     QDir::toNativeSeparators(lostNotes))));
+    }
+
+    SECTION("at once, with the downloads always: the title of the page comes") {
+        settings.set<std::string>(gui::MaterialDownloader::SETTING, "always");
+        QTemporaryDir web;
+        REQUIRE(web.isValid());
+        gui::IncomingMaterials incoming;
+        incoming.addresses << QUrl::fromLocalFile(
+            writeFile(web.path(), QStringLiteral("dunes.html"),
+                      "<html><head><title>The Red Dunes</title></head></html>"));
+        downloading(coordinator, [&] { coordinator.onRequestAddMaterials(incoming, QString()); });
+        CHECK(lastMaterial().title == QStringLiteral("The Red Dunes"));
+    }
 }

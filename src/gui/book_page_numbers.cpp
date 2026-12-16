@@ -333,13 +333,7 @@ EditorPanel* BookPageNumbers::openEditor(const QString& elementId) const {
     if (m_centralTabs == nullptr || elementId.isEmpty()) {
         return nullptr;
     }
-    for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
-        auto* panel = qobject_cast<EditorPanel*>(page);
-        if (panel != nullptr && panel->property("elementId").toString() == elementId) {
-            return panel;
-        }
-    }
-    return nullptr;
+    return DocumentWindows::of(*m_centralTabs).pageOf<EditorPanel>(elementId);
 }
 
 QString BookPageNumbers::contentsKml(const Unit& contents) const {

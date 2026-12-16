@@ -6,6 +6,8 @@
 /// @brief NavigatorCoordinator: the volumes of a series – a new one, their order, their removal,
 ///        a volume taken out as a book of its own, a book joined as a volume
 
+#include "kalahari/gui/navigator_coordinator.h"
+
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/file_trash.h"
@@ -14,12 +16,12 @@
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/recent_books_manager.h"
 #include "kalahari/core/volume_copies.h"
+#include "kalahari/gui/detail/navigator_coordinator_internal.h"
 #include "kalahari/gui/dialogs/delete_dialogs.h"
 #include "kalahari/gui/dialogs/join_book_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/new_volume_dialog.h"
 #include "kalahari/gui/dialogs/take_out_volume_dialog.h"
-#include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/panels/properties_panel.h"
 
@@ -27,6 +29,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QHash>
+#include <QList>
 #include <QLocale>
 #include <QStatusBar>
 #include <QStringList>
@@ -131,7 +134,7 @@ bool takeOutAnyway(QWidget* window, const QStringList& unsaved) {
         NavigatorCoordinator::tr("The changes in these texts could not be saved to their "
                                  "files:\n%1\n\nTake out the volume anyway? The new book gets "
                                  "the text saved before.")
-            .arg(unsaved.join(QLatin1Char('\n')));
+            .arg(navigator::listLines(unsaved));
     //: The title of the question of Take Out as a Book... In Polish: Wydziel tom
     const QString title = NavigatorCoordinator::tr("Take Out Volume");
     //: In Polish: Wydziel &mimo to
@@ -240,7 +243,7 @@ QStringList NavigatorCoordinator::saveOpenTexts(
     QStringList unsaved;
     for (const core::ProjectElement* element : elements) {
         for (const core::ProjectElement* text : saveTextsOf(*element)) {
-            unsaved << QStringLiteral("  ") + text->title;
+            unsaved << text->title;
         }
     }
     return unsaved;
@@ -256,7 +259,7 @@ bool NavigatorCoordinator::saveTextsOfVolume(const core::ProjectBook& book) {
     const QString question = tr("The changes in these texts of the volume could not be saved "
                                 "to their files:\n%1\n\nDelete the volume anyway? Their files "
                                 "keep the text saved before.")
-                                 .arg(unsaved.join(QLatin1Char('\n')));
+                                 .arg(navigator::listLines(unsaved));
     //: The title of the questions of Delete Volume... In Polish: Usuń tom
     const QString title = tr("Delete Volume");
     //: In Polish: Usuń &mimo to

@@ -511,8 +511,17 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/menu_builder.cpp            # The menus of the commands: the File menu, the titles and order for the shortcuts list
     ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator.cpp   # Navigator commands on the open project
     ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_series.cpp  # The volumes of a series
-    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_editors.cpp  # The elements that open in a window editor
-    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_adding.cpp  # The elements added with the window of a new element
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_editors.cpp  # The elements open on tabs to edit them
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_adding.cpp  # The elements added and shown where they went
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_deleting.cpp  # An element deleted from the book
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_unassigned.cpp  # The files of "Unassigned Files"
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_moving.cpp  # The elements moved
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_renaming.cpp  # The names of elements, nodes and sections
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_grouping.cpp  # The sections shown, the Workshop grouped
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_materials.cpp  # The materials open
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_downloads.cpp  # The downloads for the materials
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_quotes.cpp  # The quotes of the sources
+    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator_incoming.cpp  # The materials dropped or pasted
     ${CMAKE_SOURCE_DIR}/src/gui/panels/properties_panel.cpp # Properties panel of the Navigator commands
     ${CMAKE_SOURCE_DIR}/src/gui/panels/plot_fields_box.cpp  # Its group of the plot of a text
     ${CMAKE_SOURCE_DIR}/src/gui/panels/book_fields_box.cpp  # Its group of the own fields of the book
@@ -654,7 +663,6 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/panel_tabs.cpp              # The program's own tabs of the docked panels
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/panel_tab_bar.cpp   # The tabs of a group of panels
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/central_tabs.cpp    # The tabs in the middle of the window
-    ${CMAKE_SOURCE_DIR}/src/gui/navigator_coordinator.cpp   # The Navigator's requests
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator.cpp    # Save All and the document commands
     ${CMAKE_SOURCE_DIR}/src/gui/document_windows.cpp        # The texts in the tabs and in windows of their own
     ${CMAKE_SOURCE_DIR}/src/gui/main_window.cpp             # The book windows of the program, with their parts below
@@ -1004,7 +1012,6 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/settings_coordinator.h  # SettingsCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/diagnostic_controller.h  # DiagnosticController with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/editor/editor_benchmark.h  # EditorBenchmark with Q_OBJECT
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/navigator_coordinator.h  # NavigatorCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/properties_panel.h  # Panels of DockCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/dashboard_panel.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/loading_overlay.h

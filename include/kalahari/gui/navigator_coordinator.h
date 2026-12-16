@@ -569,6 +569,11 @@ private:
     /// @return The files that are still on the disk
     QStringList deleteFiles(const QStringList& files, bool trash, bool* forGood = nullptr);
 
+    /// @brief Write the unsaved text of text @p text, with the changes of its open tab, to its
+    /// chapter file, with its title, its status and its notes (saveTextsOf())
+    /// @return false when the text could not be written
+    bool saveText(const core::ProjectElement& text);
+
     /// @brief Save the open texts of volume @p book; when some cannot be saved, ask whether
     /// to delete the volume anyway
     /// @return Whether the volume can be deleted
@@ -580,7 +585,7 @@ private:
     bool saveTextsForTakeOut(const core::ProjectBook& book);
 
     /// @brief Save the open texts of @p elements and of the elements inside them (saveTextsOf())
-    /// @return The titles of the texts whose changes could not be saved, each indented
+    /// @return The titles of the texts whose changes could not be saved
     QStringList saveOpenTexts(const QList<const core::ProjectElement*>& elements);
 
     /// @brief Volume @p bookId goes from the series (core::ProjectManager::removeBook()), its
@@ -640,9 +645,6 @@ private:
     /// @brief The element of the book chosen for Book > New Spread...: the one in front, else
     ///        the one chosen in the Navigator; empty: none, or one of the Workshop
     [[nodiscard]] QString chosenBookElement(const core::BookProject& project) const;
-    /// @brief The kind of materials @p kindId (core::MaterialKinds) of the open book; its first
-    /// kind of materials when it has not that one or @p kindId is empty; none without any
-    [[nodiscard]] core::KindRef materialKind(const QString& kindId) const;
 
     /// @brief Download what material @p elementId needs from its address: the title of its
     /// page, or the copy of its picture; @p asked: the writer asked for it, so a failure is
@@ -652,6 +654,18 @@ private:
     /// @brief A download for a material ended with @p result: the title of its page replaces
     /// the title its address gave, unless the writer changed it, and the picture is its copy
     void onDownloadFinished(const MaterialDownloader::Result& result);
+
+    /// @brief The picture of download @p result is the copy of material @p title, which has
+    /// none; the writer is told when it cannot be saved
+    /// @return Whether the material has the copy
+    bool keepPictureCopy(const MaterialDownloader::Result& result, const QString& title);
+
+    /// @brief The title of the page of download @p result replaces title @p title of the
+    /// material, the one its address gave; not the writer's own. The status bar says when the
+    /// page has none and the writer asked (@p asked).
+    /// @return Whether the material has the title of the page
+    bool takePageTitle(const MaterialDownloader::Result& result, const QString& title,
+                       bool asked);
 
     /// @brief Nothing was downloaded for @p material because of @p error: in a window when
     ///        the writer asked for it (@p asked), else as a notification
@@ -664,10 +678,33 @@ private:
     /// @brief The tabs of the cards of materials
     [[nodiscard]] QList<MaterialCardPanel*> materialCards() const;
 
-    /// @brief The tab of element @p element (@p elementId): the full card of a character, a
-    /// location or an item, the card of a sentence about the book, the editor of a text
-    /// otherwise
-    EditorPanel* createEditorPanel(const core::ProjectElement* element, const QString& elementId);
+    /// @brief The card of material @p material on a new tab of its own, not yet in front, with
+    /// its requests connected
+    MaterialCardPanel* newMaterialCard(const core::ProjectElement& material);
+
+    /// @brief Each of the materials @p incoming in the Add Element window, linked with @p links;
+    /// Cancel stops the rest (onRequestAddMaterials())
+    void addEachWithWindow(const IncomingMaterials& incoming, const QStringList& links);
+
+    /// @brief The materials @p incoming added at once, linked with @p links; the Navigator shows
+    /// them and the status bar says what was added (onRequestAddMaterials())
+    void addAtOnce(const IncomingMaterials& incoming, const QStringList& links);
+
+    /// @brief Element @p element (@p elementId) with @p title on a new tab in front, with its
+    /// text: a character, a location or an item on its full card, a text in the editor; its
+    /// changes not saved yet are an edit of the tab (Replace All in Book)
+    void openTextTab(const core::ProjectElement* element, const QString& elementId,
+                     const QString& title);
+
+    /// @brief The new tab of element @p element (@p elementId) with @p title, in front, without
+    /// its text: the full card of a character, a location or an item, the editor of a text
+    /// otherwise, with the pages and the icon of the element
+    EditorPanel* addTextTab(const core::ProjectElement* element, const QString& elementId,
+                            const QString& title);
+
+    /// @brief The tab @p editor of element @p elementId shows its changes, counts its words for
+    /// the book and keeps the text before Replace All as a version
+    void connectTextTab(EditorPanel* editor, const QString& elementId);
 
     /// @brief The full card of character, location or item @p elementId, for its tab: its
     /// name shows on the tab and in the Navigator, its gear opens Settings > Cards

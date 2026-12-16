@@ -544,13 +544,10 @@ void MainWindow::placeOpenedChapterCursor(const QString& elementId) {
     if (opensAt == utils::CHAPTER_OPENS_AT_START || database == nullptr || !database->isOpen()) {
         return;  // at its start, as a new editor has it
     }
-    for (QWidget* page : DocumentWindows::of(*m_dockCoordinator->centralTabs()).pages()) {
-        auto* editor = qobject_cast<EditorPanel*>(page);
-        if (editor != nullptr && editor->getBookEditor() != nullptr
-            && editor->property("elementId").toString() == elementId) {
-            utils::restoreChapterCursor(*database, elementId, *editor->getBookEditor());
-            return;
-        }
+    const DocumentWindows& texts = DocumentWindows::of(*m_dockCoordinator->centralTabs());
+    if (auto* editor = texts.pageOf<EditorPanel>(elementId);
+        editor != nullptr && editor->getBookEditor() != nullptr) {
+        utils::restoreChapterCursor(*database, elementId, *editor->getBookEditor());
     }
 }
 

@@ -3,12 +3,12 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file navigator_coordinator_adding.cpp
-/// @brief NavigatorCoordinator: the elements added with the window of a new element (Add
-///        Element, a card by its name, a new spread)
+/// @brief NavigatorCoordinator: the elements added – in the window of a new element (Add
+///        Element, New File), a card by its name, a new chapter, a new spread – and shown where
+///        they went
 
 #include "kalahari/gui/navigator_coordinator.h"
 
-#include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
@@ -16,6 +16,8 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/spread.h"
+#include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/editor_types.h"
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/new_file_dialog.h"
@@ -23,6 +25,8 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_source.h"
+#include "kalahari/gui/panels/card_page.h"
+#include "kalahari/gui/panels/card_panel.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 
 #include <QDateTime>
@@ -64,6 +68,14 @@ core::NewMaterial newMaterialOf(const dialogs::NewFileDialog& dialog,
 }
 
 }  // namespace
+
+void NavigatorCoordinator::onRequestAdd(const AddTarget& target) {
+    addWithWindow(target);
+}
+
+void NavigatorCoordinator::onRequestAddHere() {
+    onRequestAdd(addTargetHere());
+}
 
 bool NavigatorCoordinator::onRequestAddCard(const QString& title, const core::KindRef& kind) {
     AddTarget target;
@@ -195,8 +207,96 @@ bool NavigatorCoordinator::showAddedOrWhy(const QString& elementId, const core::
                 elementId.toStdString());
     showAdded(elementId, title);
     //: In Polish: Dodano {kind:accusative}: %1
-    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title), STATUS_MESSAGE_MS);
+    m_statusBar->showMessage(core::fillWords(tr("{Kind} added: %1"), nouns).arg(title),
+                             STATUS_MESSAGE_MS);
     return true;
+}
+
+void NavigatorCoordinator::showAdded(const QString& elementId, const QString& title) {
+    // The new element is shown, also inside a collapsed part
+    refreshNavigator();
+    m_navigatorPanel->revealElement(elementId);
+    const core::ProjectElement* element = m_book.findElement(elementId);
+    if (element != nullptr &&
+        core::ProjectManager::formOf(*element) == core::ElementForm::Window &&
+        !core::ProjectManager::isMaterial(*element)) {
+        onElementSelected(elementId, title);  // a mind map, a timeline: on its tab
+        return;
+    }
+    if (element == nullptr || core::ProjectManager::formOf(*element) != core::ElementForm::Text) {
+        return;
+    }
+
+    // A text opens in the editor, ready for writing at its start; a card on its form, with
+    // the name selected, so that typing replaces the proposed one ("Character 3")
+    onElementSelected(elementId, title);
+    if (auto* card = qobject_cast<CardPanel*>(m_centralTabs->currentWidget());
+        card != nullptr && card->elementId() == elementId) {
+        card->page()->focusName();
+        return;
+    }
+    if (EditorPanel* editor = getCurrentEditor();
+        editor != nullptr && editor->property("elementId").toString() == elementId) {
+        editor->getBookEditor()->setCursorPosition(editor::CursorPosition{});
+        editor->getBookEditor()->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void NavigatorCoordinator::onRequestNewChapter() {
+    const auto& pm = m_book;
+    const core::BookProject* project = pm.project();
+    if (project == nullptr) {
+        core::Logger::getInstance().warn(
+            "NavigatorCoordinator: New chapter requested but no project open");
+        return;
+    }
+
+    // Right after the element in front when its list can have a chapter there (in a part, the
+    // kind of a chapter in it); else in the whole book, at the end of the main section
+    AddTarget target = addTargetHere();
+    const std::optional<core::ElementPlace> at =
+        target.scope == AddTarget::Scope::Element ? project->placeOf(target.id) : std::nullopt;
+    const core::KindRef chapter =
+        at && at->place == core::BookPlace::Main ? pm.chapterKindFor(at->place, at->groupId)
+                                                 : core::KindRef{};
+    if (chapter && pm.newPlaceAfter(target.id, chapter)) {
+        target.kind = chapter;
+    } else {
+        target = AddTarget{};
+        target.kind = pm.chapterKindFor(core::BookPlace::Main);
+    }
+    // A chapter by its name: the small window of its title
+    target.byName = true;
+    onRequestAdd(target);
+}
+
+AddTarget NavigatorCoordinator::addTargetHere() const {
+    const auto& pm = m_book;
+    const core::BookProject* project = pm.project();
+    AddTarget target;  // The whole book
+    const EditorPanel* editor = getCurrentEditor();
+    if (project == nullptr || editor == nullptr) {
+        return target;
+    }
+    const QString elementId = editor->property("elementId").toString();
+    const core::ProjectElement* element = pm.findElement(elementId);
+    const std::optional<core::ElementPlace> at = project->placeOf(elementId);
+    if (element == nullptr || !at) {
+        return target;  // A file of the book outside its text, or a file outside the book
+    }
+
+    // An element of the Workshop: the group of its kind; one of the book: right after it
+    if (at->place == core::BookPlace::Workshop) {
+        target.scope = AddTarget::Scope::Workshop;
+        if (const core::KindRef kind = core::ProjectManager::kindOf(*element)) {
+            target.kinds.append(kind);
+            target.kind = kind;
+        }
+    } else {
+        target.scope = AddTarget::Scope::Element;
+        target.id = elementId;
+    }
+    return target;
 }
 
 void NavigatorCoordinator::onRequestNewSpread() {
@@ -246,6 +346,62 @@ QString NavigatorCoordinator::chosenBookElement(const core::BookProject& project
     }
     const std::optional<core::ElementPlace> at = project.placeOf(chosen);
     return at && at->place != core::BookPlace::Workshop ? chosen : QString();
+}
+
+NavigatorCoordinator::NewFile NavigatorCoordinator::onRequestNewFile(const QString& untitled) {
+    auto& logger = core::Logger::getInstance();
+    auto& pm = m_book;
+    auto* window = qobject_cast<QWidget*>(parent());
+
+    if (!pm.isProjectOpen()) {
+        logger.warn("NavigatorCoordinator: New file requested but no project open");
+        return {};
+    }
+
+    // The writer chooses the kind, the title and the place, or an empty text file
+    dialogs::NewFileDialog dialog(dialogs::NewFileDialog::openBook(m_book, untitled),
+                                  core::ProjectManager::installedBookTypes(), window);
+    if (dialog.exec() != QDialog::Accepted) {
+        return {};
+    }
+    const QString title = dialog.title();
+    if (dialog.outsideBook()) {
+        return {.made = NewFile::Made::OutsideFile, .title = title};
+    }
+
+    // An empty text file of the book is no element of its text: it goes to "Other Files"
+    if (dialog.emptyFileInBook()) {
+        const QString fileId = pm.addBookFile(title);
+        if (fileId.isEmpty()) {
+            logger.error("NavigatorCoordinator: Failed to add the file '{}'", title.toStdString());
+            //: In Polish: Nie udało się dodać pliku
+            dialogs::MessageDialog::warning(window, tr("Add File Failed"),
+                                            tr("Failed to save changes."));
+            return {};
+        }
+        logger.info("NavigatorCoordinator: New file of the book '{}' (id={})",
+                    title.toStdString(), fileId.toStdString());
+        refreshNavigator();
+        m_navigatorPanel->revealElement(fileId);
+        onElementSelected(fileId, title);
+        //: An empty text file added to the files of the book outside its text. In Polish:
+        //: Dodano plik do grupy „Inne pliki”: %1
+        m_statusBar->showMessage(tr("File added to Other Files: %1").arg(title),
+                                 STATUS_MESSAGE_MS);
+        emit documentModified();
+        return {.made = NewFile::Made::BookFile, .title = title};
+    }
+
+    // ProjectManager makes the chapter file of the element and saves the project at once; the
+    // new element is shown, also inside a collapsed part, and opens in the editor
+    const core::KindRef kind = dialog.kind();
+    const core::ElementPlace at = dialog.place();
+    if (!showAddedOrWhy(pm.addElement(kind, title, at.place, at.groupId, at.index), kind,
+                        title)) {
+        return {};
+    }
+    emit documentModified();
+    return {.made = NewFile::Made::Element, .title = title};
 }
 
 }  // namespace kalahari::gui

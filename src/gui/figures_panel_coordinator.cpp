@@ -288,13 +288,7 @@ EditorPanel* FiguresPanelCoordinator::openPanel(const QString& elementId) const
     if (elementId.isEmpty()) {
         return frontPanel();
     }
-    for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
-        auto* panel = qobject_cast<EditorPanel*>(page);
-        if (panel != nullptr && panel->property("elementId").toString() == elementId) {
-            return panel;
-        }
-    }
-    return nullptr;
+    return DocumentWindows::of(*m_centralTabs).pageOf<EditorPanel>(elementId);
 }
 
 editor::BookEditor* FiguresPanelCoordinator::editorFor(const FigureEntry& entry)

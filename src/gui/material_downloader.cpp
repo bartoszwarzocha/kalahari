@@ -119,8 +119,10 @@ void MaterialDownloader::fetch(const QString& elementId, const QUrl& url, bool p
                                              ended.url.toString().toStdString(),
                                              ended.error.toStdString());
         }
-        emit finished(ended);
+        // The reply ends before the slots: one may show a window, whose event loop deletes a
+        // reply that finishes meanwhile
         reply->abort();
+        emit finished(ended);
     };
     // A page is read up to its title; a picture whole, up to its limit
     const auto take = [reply, data, done, end, result]() {

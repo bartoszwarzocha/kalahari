@@ -379,8 +379,17 @@ set(KALAHARI_SOURCES
     gui/settings_coordinator.cpp  # SettingsCoordinator - Settings management extracted from MainWindow (OpenSpec #00038 Phase 5)
     gui/navigator_coordinator.cpp  # NavigatorCoordinator - Navigator handlers extracted from MainWindow (OpenSpec #00038 Phase 6)
     gui/navigator_coordinator_series.cpp  # The volumes of a series: new, in order, deleted
-    gui/navigator_coordinator_editors.cpp  # NavigatorCoordinator - the elements that open in a window editor
-    gui/navigator_coordinator_adding.cpp  # NavigatorCoordinator - the elements added with the window of a new element
+    gui/navigator_coordinator_editors.cpp  # NavigatorCoordinator - the elements open on tabs to edit them
+    gui/navigator_coordinator_adding.cpp  # NavigatorCoordinator - the elements added and shown where they went
+    gui/navigator_coordinator_deleting.cpp  # NavigatorCoordinator - an element deleted from the book, with its files
+    gui/navigator_coordinator_unassigned.cpp  # NavigatorCoordinator - the files of "Unassigned Files"
+    gui/navigator_coordinator_moving.cpp  # NavigatorCoordinator - the elements moved
+    gui/navigator_coordinator_renaming.cpp  # NavigatorCoordinator - the names of elements, nodes and sections
+    gui/navigator_coordinator_grouping.cpp  # NavigatorCoordinator - the sections shown, the Workshop grouped
+    gui/navigator_coordinator_materials.cpp  # NavigatorCoordinator - the materials open: cards, previews, browser
+    gui/navigator_coordinator_downloads.cpp  # NavigatorCoordinator - the titles and pictures downloaded for materials
+    gui/navigator_coordinator_quotes.cpp  # NavigatorCoordinator - the quotes of the sources
+    gui/navigator_coordinator_incoming.cpp  # NavigatorCoordinator - the materials dropped or pasted on the Navigator
     gui/document_coordinator.cpp  # DocumentCoordinator - Document operations extracted from MainWindow (OpenSpec #00038 Phase 7)
     gui/document_windows.cpp  # The texts of the book window in its tabs and in windows of their own
     gui/annotations_coordinator.cpp  # AnnotationsCoordinator - annotation commands and the Annotations panel

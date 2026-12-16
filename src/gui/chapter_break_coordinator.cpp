@@ -376,13 +376,8 @@ editor::BookEditor* ChapterBreakCoordinator::editorOf(const QString& elementId) 
     if (m_centralTabs == nullptr || elementId.isEmpty()) {
         return nullptr;
     }
-    for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
-        if (auto* panel = qobject_cast<EditorPanel*>(page);
-            panel != nullptr && page->property("elementId").toString() == elementId) {
-            return panel->getBookEditor();
-        }
-    }
-    return nullptr;
+    auto* panel = DocumentWindows::of(*m_centralTabs).pageOf<EditorPanel>(elementId);
+    return panel != nullptr ? panel->getBookEditor() : nullptr;
 }
 
 void ChapterBreakCoordinator::say(const QString& message) const {

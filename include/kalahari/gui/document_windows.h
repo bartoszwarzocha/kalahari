@@ -103,6 +103,20 @@ public:
     /// @brief The pages of the tabs of the book window, then those of each window of its own
     [[nodiscard]] QList<QWidget*> pages() const;
 
+    /// @brief The page of type @p Page that shows element @p elementId (its "elementId"
+    /// property), in the tabs of the book window or in a window of its own; none when it is
+    /// not open
+    template <class Page>
+    [[nodiscard]] Page* pageOf(const QString& elementId) const {
+        for (QWidget* page : pages()) {
+            if (auto* found = qobject_cast<Page*>(page);
+                found != nullptr && page->property("elementId").toString() == elementId) {
+                return found;
+            }
+        }
+        return nullptr;
+    }
+
     /// @brief The page the keys went to last: the one in front of its tabs (none: no tab)
     [[nodiscard]] QWidget* frontPage() const;
 
