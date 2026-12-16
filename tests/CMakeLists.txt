@@ -492,7 +492,19 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/editor_render_pipeline.cpp   # OpenSpec #00043 Phase 12.1: Unified render pipeline
     ${CMAKE_SOURCE_DIR}/src/editor/editor_render_marks.cpp      # Tab guides and the marks of the points
     ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel.cpp  # Navigator expansion state tests
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_activation.cpp  # A node chosen, activated or given keys
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_adding.cpp  # Add... on a node
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_elements.cpp  # The nodes of the elements of the book
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_expansion.cpp  # The open nodes kept between sessions
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_files.cpp  # Files outside the book and unassigned
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_filter.cpp  # The filter of the tree
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_highlight.cpp  # The node of the open text
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_icons.cpp  # The icons of the nodes
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_menu.cpp  # The context menu of a node
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_places.cpp  # Where elements are dropped and moved
     ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_series.cpp  # The volumes of a series
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_panel_workshop.cpp  # The Workshop and its groups
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/navigator_tree.cpp  # The tree of the Navigator
     ${CMAKE_SOURCE_DIR}/src/gui/recent_books_menu.cpp       # File > Recent Books submenu
     ${CMAKE_SOURCE_DIR}/src/gui/program_instance.cpp        # A later start hands its request over
     ${CMAKE_SOURCE_DIR}/src/gui/installation.cpp            # The log of an installed program, --self-test

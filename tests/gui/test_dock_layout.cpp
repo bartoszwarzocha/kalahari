@@ -30,6 +30,7 @@
 #include "kalahari/gui/widgets/info_bar.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
 #include "kalahari/gui/widgets/standalone_info_bar.h"
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -44,7 +45,6 @@
 #include <QLayout>
 #include <QMainWindow>
 #include <QMenuBar>
-#include <QMetaObject>
 #include <QPushButton>
 #include <QRect>
 #include <QScreen>
@@ -810,10 +810,28 @@ TEST_CASE("Panels: the Properties command of the Navigator brings the Properties
           "[gui][panels][navigator]") {
     OpenBook book;
     Panels panels;
+    NavigatorPanel* navigator = panels.docks->navigatorPanel();
+    const auto& projects = test::book();
+    REQUIRE(projects.project() != nullptr);
+    navigator->loadProject(*projects.project(), core::ProjectManager::installedBookTypes());
+    auto* tree = navigator->findChild<QTreeWidget*>();
+    REQUIRE(tree != nullptr);
+    // The node of the book, under the project's
+    const QTreeWidgetItem* root = tree->topLevelItem(0);
+    REQUIRE(root != nullptr);
+    REQUIRE(root->childCount() > 0);
+    const QTreeWidgetItem* bookNode = root->child(0);
     REQUIRE(panels.onTop(panels.docks->annotationsDock()));
 
-    REQUIRE(QMetaObject::invokeMethod(panels.docks->navigatorPanel(), "onContextMenuProperties",
-                                      Qt::DirectConnection));
+    // The menu of the node, as the writer opens it, and its Book Properties... command
+    const auto openMenu = [tree, bookNode]() {
+        emit tree->customContextMenuRequested(tree->visualItemRect(bookNode).center());
+    };
+    const QStringList texts = test::runPopupMenu(openMenu);
+    const auto properties = std::ranges::find_if(
+        texts, [](const QString& text) { return text.contains(QStringLiteral("P&roperties...")); });
+    REQUIRE(properties != texts.end());
+    test::runPopupMenu(openMenu, *properties);
     QApplication::processEvents();
 
     CHECK(panels.onTop(panels.docks->propertiesDock()));

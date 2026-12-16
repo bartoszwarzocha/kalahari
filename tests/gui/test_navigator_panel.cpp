@@ -9,12 +9,20 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
+#include <kalahari/gui/panels/detail/navigator_panel_internal.h>
 #include <kalahari/gui/panels/navigator_panel.h>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QComboBox>
+#include <QDir>
+#include <QEventLoop>
+#include <QLineEdit>
+#include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
+#include <QTreeWidgetItemIterator>
 
 #include <optional>
 
@@ -160,6 +168,24 @@ TEST_CASE("Navigator: the elements of a book in its three sections", "[gui][navi
     CHECK(findItem(tree, "Chapter 1")->text(0) == QStringLiteral("*Chapter 1 [Draft]"));
 }
 
+TEST_CASE("Navigator: the node of a book shows no note at its right", "[gui][navigator]") {
+    // Regression: the role of the id of a book was also that of the note at the right of a row,
+    // so the tree showed the id of the book at the right of its node
+    core::BookProject project =
+        novel({}, {element("Chapter 1", "kalahari.base:chapter", "book/chapter_001.kchapter")});
+    project.books.first().id = QStringLiteral("b3c1e2d4-0000-4000-8000-000000000001");
+
+    gui::NavigatorPanel panel(kalahari::test::book());
+    auto* tree = panel.findChild<QTreeWidget*>();
+    REQUIRE(tree != nullptr);
+    panel.loadProject(project, registry());
+
+    const QTreeWidgetItem* book = findSection(tree, QStringLiteral("book"));
+    REQUIRE(book != nullptr);
+    CHECK(book->data(0, gui::navigator::BOOK_ROLE).toString() == project.books.first().id);
+    CHECK_FALSE(book->data(0, gui::navigator::NOTE_ROLE).isValid());
+}
+
 TEST_CASE("Navigator: the book's dictionary at the top of the Workshop opens its page",
           "[gui][navigator][dictionary]") {
     gui::NavigatorPanel panel(kalahari::test::book());
@@ -225,6 +251,104 @@ TEST_CASE("Navigator: the Book Plan, the first node of the Workshop, opens on it
     CHECK(opened == QList<bool>{false, true});
     CHECK(dictionary.isEmpty());
     CHECK(selected.isEmpty());
+}
+
+namespace {
+
+/// @brief Wait for the filter of the Navigator, which filters the tree a moment after the last
+/// key
+void waitForFilter() {
+    QEventLoop loop;
+    QTimer::singleShot(400, &loop, &QEventLoop::quit);
+    loop.exec();
+}
+
+/// @brief The texts of the elements and the files of @p tree that are shown: not hidden, nor
+/// is any node above them
+QStringList shownNodes(QTreeWidget* tree) {
+    static const QStringList named{QStringLiteral("text_element"), QStringLiteral("group_element"),
+                                   QStringLiteral("standalone_file")};
+    QStringList texts;
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
+        bool shown = named.contains(typeOf(*it));
+        for (const QTreeWidgetItem* node = *it; shown && node != nullptr; node = node->parent()) {
+            shown = !node->isHidden();
+        }
+        if (shown) {
+            texts << (*it)->text(0);
+        }
+    }
+    return texts;
+}
+
+} // namespace
+
+TEST_CASE("Navigator: the filter shows the nodes with its text, of the type chosen",
+          "[gui][navigator]") {
+    core::ProjectElement part = element("Part One", "kalahari.base:part");
+    part.elements.append(
+        element("Chapter 1", "kalahari.base:chapter", "book/chapter_001.kchapter", "final"));
+    const core::BookProject project =
+        novel({element("Motto", "kalahari.base:motto", "book/motto_001.kchapter", "final")},
+              {element("Prologue", "kalahari.base:chapter", "book/chapter_002.kchapter", "final"),
+               part});
+
+    gui::NavigatorPanel panel(kalahari::test::book());
+    auto* tree = panel.findChild<QTreeWidget*>();
+    auto* text = panel.findChild<QLineEdit*>();
+    auto* type = panel.findChild<QComboBox*>();
+    REQUIRE(tree != nullptr);
+    REQUIRE(text != nullptr);
+    REQUIRE(type != nullptr);
+    panel.loadProject(project, registry());
+    panel.addStandaloneFile(QDir::temp().filePath(QStringLiteral("ideas.kmap")));
+    panel.addStandaloneFile(QDir::temp().filePath(QStringLiteral("notes.txt")));
+    const QStringList all{"Motto",     "Prologue",   "Part One",
+                          "Chapter 1", "ideas.kmap", "notes.txt"};
+    REQUIRE(shownNodes(tree) == all);
+
+    // The text, in any case: a part with a node that has it is shown and opens
+    QTreeWidgetItem* partItem = findItem(tree, QStringLiteral("Part One"));
+    REQUIRE(partItem != nullptr);
+    partItem->setExpanded(false);
+    text->setText(QStringLiteral("CHAP"));
+    waitForFilter();
+    CHECK(shownNodes(tree) == QStringList{"Part One", "Chapter 1"});
+    CHECK(partItem->isExpanded());
+
+    // The button clears the text: all the nodes are shown again
+    QToolButton* clear = nullptr;
+    for (QToolButton* button : panel.findChildren<QToolButton*>()) {
+        if (button->toolTip() == QStringLiteral("Clear filter")) {
+            clear = button;
+        }
+    }
+    REQUIRE(clear != nullptr);
+    clear->click();
+    waitForFilter();
+    CHECK(text->text().isEmpty());
+    CHECK(shownNodes(tree) == all);
+
+    // The types: the texts; the mind maps, the timelines (none) and the files outside the book;
+    // with a text, the texts that have it
+    type->setCurrentIndex(type->findText(QStringLiteral("Text")));
+    CHECK(shownNodes(tree) == QStringList{"Motto", "Prologue", "Part One", "Chapter 1"});
+    type->setCurrentIndex(type->findText(QStringLiteral("Mind Maps")));
+    CHECK(shownNodes(tree) == QStringList{"ideas.kmap"});
+    type->setCurrentIndex(type->findText(QStringLiteral("Timelines")));
+    CHECK(shownNodes(tree).isEmpty());
+    type->setCurrentIndex(type->findText(QStringLiteral("Other")));
+    CHECK(shownNodes(tree) == QStringList{"ideas.kmap", "notes.txt"});
+    type->setCurrentIndex(type->findText(QStringLiteral("Text")));
+    text->setText(QStringLiteral("o"));
+    waitForFilter();
+    CHECK(shownNodes(tree) == QStringList{"Motto", "Prologue"});
+
+    // Both filters empty: all the nodes
+    type->setCurrentIndex(type->findText(QStringLiteral("All")));
+    text->clear();
+    waitForFilter();
+    CHECK(shownNodes(tree) == all);
 }
 
 TEST_CASE("Navigator: the header says whether a book is open", "[gui][navigator]") {

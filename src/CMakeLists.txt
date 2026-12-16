@@ -559,7 +559,19 @@ set(KALAHARI_SOURCES
     gui/panels/log_panel.cpp
     gui/panels/notifications_panel.cpp  # The notifications of the session
     gui/panels/navigator_panel.cpp
+    gui/panels/navigator_panel_activation.cpp
+    gui/panels/navigator_panel_adding.cpp
+    gui/panels/navigator_panel_elements.cpp
+    gui/panels/navigator_panel_expansion.cpp
+    gui/panels/navigator_panel_files.cpp
+    gui/panels/navigator_panel_filter.cpp
+    gui/panels/navigator_panel_highlight.cpp
+    gui/panels/navigator_panel_icons.cpp
+    gui/panels/navigator_panel_menu.cpp
+    gui/panels/navigator_panel_places.cpp
     gui/panels/navigator_panel_series.cpp
+    gui/panels/navigator_panel_workshop.cpp
+    gui/panels/navigator_tree.cpp
     gui/panels/properties_panel.cpp
     gui/panels/plot_fields_box.cpp   # PlotFieldsBox - the plot of a text in the Properties panel
     gui/panels/book_fields_box.cpp   # BookFieldsBox - the own fields of the book in the Properties panel

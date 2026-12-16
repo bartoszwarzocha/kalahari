@@ -3614,3 +3614,110 @@ TEST_CASE("Navigator: Create Card adds the card with the name at once, a card de
     CHECK(hidden);
     CHECK(pm.findElement(ewa) == nullptr);
 }
+
+TEST_CASE("Navigator menus: a working note, a material, a file of the book and a part",
+          "[gui][navigator][materials]") {
+    KeptMaterialSettings kept;
+    OpenNovel novel;
+    // The materials are in the Navigator, under their kinds
+    core::SettingsManager::getInstance().set<std::string>(
+        gui::NavigatorPanel::MATERIALS_TREE_SETTING, "expand");
+    auto& pm = novel.pm;
+    const QString note =
+        pm.addElement(novelKind(QStringLiteral("work_note")), QStringLiteral("Ideas"),
+                      core::BookPlace::Workshop);
+    REQUIRE_FALSE(note.isEmpty());
+    QTemporaryDir files;
+    REQUIRE(files.isValid());
+    const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
+    QImage image(30, 20, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    REQUIRE(image.save(picture));
+    const QString map =
+        pm.addMaterial(picture, novelKind(QStringLiteral("picture")), QStringLiteral("Map"));
+    REQUIRE_FALSE(map.isEmpty());
+    const QString notes = pm.addBookFile(QStringLiteral("Notes"));
+    REQUIRE_FALSE(notes.isEmpty());
+    Navigator navigator;
+    const QString part = navigator.added(QStringLiteral("part"));
+    navigator.window.resize(600, 800);
+    navigator.window.show();
+    QCoreApplication::processEvents();
+
+    // A working note opens in the editor; no status and no moves: the finished book does not
+    // have it
+    CHECK(navigator.menuTexts(navigator.item(note)) ==
+          QStringList{"Open", "Add...", "Add Working note...", "Rename...", "Delete...",
+                      "Version History...", "Properties..."});
+    // A material opens as the settings say, or its card; its file in its folder
+    CHECK(navigator.menuTexts(navigator.item(map)) ==
+          QStringList{"Open", "Open Card", "Show in Folder", "Add...", "Add Picture...",
+                      "Rename...", "Delete...", "Properties..."});
+    // A file of the book outside its text: no place in the text and no status
+    CHECK(navigator.menuTexts(navigator.item(notes)) ==
+          QStringList{"Open", "Rename...", "Delete...", "Version History...", "Properties..."});
+    CHECK(navigator.menuTexts(navigator.item(part)) ==
+          QStringList{"Add...", "Add Chapter...", "Rename...", "Delete...", "Move...",
+                      "Move to Start", "Move Up", "Move Down", "Move to End",
+                      "Show in the Book Plan", "Properties...", "Expand All", "Collapse All"});
+
+    // Their commands ask for the material, its card and the statistics of the part
+    QStringList asked;
+    const QObject listener;
+    QObject::connect(navigator.panel, &gui::NavigatorPanel::requestOpenMaterial, &listener,
+                     [&asked](const QString& id) { asked << "material " + id; });
+    QObject::connect(navigator.panel, &gui::NavigatorPanel::requestOpenMaterialCard, &listener,
+                     [&asked](const QString& id) { asked << "card " + id; });
+    QObject::connect(navigator.panel, &gui::NavigatorPanel::requestPartProperties, &listener,
+                     [&asked](const QString& id) { asked << "part " + id; });
+    QObject::connect(navigator.panel, &gui::NavigatorPanel::requestPropertiesPanel, &listener,
+                     [&asked]() { asked << QStringLiteral("panel"); });
+    CHECK(navigator.inMenuOf(navigator.item(map), QStringLiteral("Open")));
+    CHECK(navigator.inMenuOf(navigator.item(map), QStringLiteral("Open Card")));
+    CHECK(navigator.inMenuOf(navigator.item(part), QStringLiteral("Properties...")));
+    CHECK(asked ==
+          QStringList{"material " + map, "card " + map, "part " + part, QStringLiteral("panel")});
+}
+
+TEST_CASE("Navigator: a file dragged from outside over the tree shows a frame where it goes, "
+          "gone when it leaves",
+          "[gui][navigator][materials]") {
+    KeptMaterialSettings kept;
+    OpenNovel novel;
+    Navigator navigator;
+    const QString chapter = navigator.added(QStringLiteral("chapter"));
+    navigator.window.resize(600, 800);
+    navigator.window.show();
+    QCoreApplication::processEvents();
+    auto* tree = navigator.panel->findChild<QTreeWidget*>();
+    REQUIRE(tree != nullptr);
+    QTreeWidgetItem* item = navigator.item(chapter);
+    REQUIRE(item != nullptr);
+    tree->scrollToItem(item);
+    const QPoint at = tree->visualItemRect(item).center();
+    const QImage before = tree->viewport()->grab().toImage();
+
+    QTemporaryDir files;
+    REQUIRE(files.isValid());
+    const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
+    QImage image(30, 20, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    REQUIRE(image.save(picture));
+    QMimeData dragged;
+    dragged.setUrls({QUrl::fromLocalFile(picture)});
+    QDragEnterEvent enter(at, Qt::CopyAction | Qt::MoveAction, &dragged, Qt::LeftButton,
+                          Qt::NoModifier);
+    QCoreApplication::sendEvent(tree->viewport(), &enter);
+    CHECK(enter.isAccepted());
+    QDragMoveEvent move(at, Qt::CopyAction | Qt::MoveAction, &dragged, Qt::LeftButton,
+                        Qt::NoModifier);
+    QCoreApplication::sendEvent(tree->viewport(), &move);
+    CHECK(move.isAccepted());
+    CHECK(move.dropAction() == Qt::CopyAction);
+    // The frame around the chapter that the material will be linked with
+    CHECK(tree->viewport()->grab().toImage() != before);
+
+    QDragLeaveEvent leave;
+    QCoreApplication::sendEvent(tree->viewport(), &leave);
+    CHECK(tree->viewport()->grab().toImage() == before);
+}

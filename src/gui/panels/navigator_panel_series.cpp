@@ -10,11 +10,11 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/panels/detail/navigator_panel_internal.h"
 #include "kalahari/gui/shortcut_rules.h"
 
 #include <QAbstractItemView>
 #include <QAction>
-#include <QCoreApplication>
 #include <QFont>
 #include <QKeyCombination>
 #include <QList>
@@ -24,16 +24,19 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 
+#include <algorithm>
 #include <optional>
 
 namespace kalahari::gui {
 
+using navigator::BOOK_ROLE;
+using navigator::ID_ROLE;
+using navigator::TYPE_ROLE;
+
 namespace {
 
-/// The type of the node of a book (Qt::UserRole + 1)
+/// The type of the node of a book
 constexpr QLatin1String BOOK_TYPE("book");
-/// The role of the type of a node
-constexpr int TYPE_ROLE = Qt::UserRole + 1;
 
 /// @brief The step of the keys of a volume: -1 Alt+Up (earlier), 1 Alt+Down (later), 0 Delete;
 /// none for other keys
@@ -160,7 +163,7 @@ QTreeWidgetItem* NavigatorPanel::addBookItem(QTreeWidgetItem* rootItem,
     const core::ProjectBook& names = book != nullptr ? *book : noBook;
     auto* bookItem = new QTreeWidgetItem(rootItem);
     bookItem->setText(0, index < 0 ? bookName(names) : volumeName(names, index));
-    bookItem->setData(0, Qt::UserRole, QString());
+    bookItem->setData(0, ID_ROLE, QString());
     bookItem->setData(0, TYPE_ROLE, BOOK_TYPE);
     bookItem->setData(0, BOOK_ROLE, names.id);
     bookItem->setIcon(0, core::ArtProvider::getInstance().getIcon(getIconIdForType(BOOK_TYPE),
@@ -238,7 +241,12 @@ QTreeWidgetItem* NavigatorPanel::itemOfBookNodeKey(const QString& key) const {
     if (book == nullptr || parts.at(2) == BOOK_TYPE) {
         return book;
     }
-    return findItemByTypeAndTextRecursive(book, parts.at(2), QString());
+    // The first node of its type under the book, at any depth
+    const QList<QTreeWidgetItem*> nodes = navigator::nodesUnder(book);
+    const auto found = std::ranges::find_if(nodes, [&parts](const QTreeWidgetItem* node) {
+        return node->data(0, TYPE_ROLE).toString() == parts.at(2);
+    });
+    return found != nodes.end() ? *found : nullptr;
 }
 
 QAction* NavigatorPanel::addNewVolumeAction(QMenu& menu) const {
@@ -383,13 +391,6 @@ void NavigatorPanel::revealBook(const QString& bookId) {
         m_treeWidget->setCurrentItem(item);
         m_treeWidget->scrollToItem(item, QAbstractItemView::EnsureVisible);
     }
-}
-
-QString NavigatorPanel::menuText(const QString& text, QKeyCombination keys) {
-    if (QCoreApplication::testAttribute(Qt::AA_DontShowShortcutsInContextMenus)) {
-        return text;
-    }
-    return text + QLatin1Char('\t') + ShortcutRules::keysText(keys);
 }
 
 }  // namespace kalahari::gui

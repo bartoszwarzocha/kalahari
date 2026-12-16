@@ -16,6 +16,7 @@
 #define KALAHARI_GUI_PANELS_NAVIGATOR_PANEL_H
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/window_editor_provider.h"
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/material_source.h"
@@ -45,6 +46,7 @@ class QMimeData;
 class QToolButton;
 class QTimer;
 class QComboBox;
+class QHBoxLayout;
 
 namespace kalahari::core {
 class ProjectManager;
@@ -76,7 +78,7 @@ namespace gui {
 /// node, "Series Structure" in the header, and a node for each volume in their order ("Volume
 /// 1: Sand"), each with its sections, elements and files; the current volume
 /// (core::ProjectManager::book()) is bold, and a node chosen in a volume makes that volume the
-/// current one. The node of a book keeps the id of the book (BOOK_ROLE).
+/// current one. The node of a book keeps the id of the book.
 ///
 /// The Workshop, which the finished book does not have, has a group for each of its kinds in
 /// the order of the book's type, named after the kind ("Working notes"), with the elements in
@@ -262,9 +264,6 @@ public:
     /// @brief The name of the node of @p book: the writer's own, or "Book"
     static QString bookName(const core::ProjectBook& book);
 
-    /// The id of the book of the node of a book (Qt::UserRole + 9)
-    static constexpr int BOOK_ROLE = Qt::UserRole + 9;
-
     /// @brief The name of the node of the volume @p book of a series, at place @p index of its
     /// volumes (from 0): "Volume 1: Sand", or "Volume 1" for a volume without a title
     [[nodiscard]] static QString volumeName(const core::ProjectBook& book, qsizetype index);
@@ -399,7 +398,7 @@ public:
     /// @param projectId Unique identifier for the project (e.g., manifest path hash)
     /// @note Stores expanded item IDs in SettingsManager under navigator.expansion.<projectId>
     /// @note For sections without IDs, uses format "type:<elementType>:<text>"
-    void saveExpansionState(const QString& projectId);
+    void saveExpansionState(const QString& projectId) const;
 
     /// @brief Restore expansion state for a project (OpenSpec #00034 Phase F)
     /// @param projectId Unique identifier for the project
@@ -667,36 +666,20 @@ private slots:
     /// @param pos Position in widget coordinates
     void showContextMenu(const QPoint& pos);
 
-    /// @brief Add Show on the Plot Board to @p menu for element @p elementId (empty: the
-    /// book): only an element of the main section has a card there, followed by a separator
-    void addPlotBoardAction(QMenu& menu, const QString& elementId);
-
     /// @brief Add Rename... of a node to @p menu, which runs @p rename; it works in an open
     /// project
     QAction* addRenameAction(QMenu& menu, const std::function<void()>& rename);
 
-    // Context menu action handlers
-    void onContextMenuOpen();
-    void onContextMenuRename();
-    void onContextMenuDelete();
-    void onContextMenuMoveUp();
-    void onContextMenuMoveDown();
-    void onContextMenuExpandAll();
-    void onContextMenuCollapseAll();
-    void onContextMenuProperties();
-    void onContextMenuAddToProject();
-    void onContextMenuRemoveFromList();
-    void onContextMenuSetStatus(QAction* action);
+    /// @brief A click on @p item: its page on a tab, or its properties (a material brings the
+    /// Properties panel to the front)
+    void onItemClicked(const QTreeWidgetItem* item);
 
-    /// @brief Handle keyboard navigation - update Properties panel
-    /// @param current Current item (newly selected via arrow keys)
-    /// @param previous Previous item (before navigation)
-    void onCurrentItemChanged(QTreeWidgetItem* current, QTreeWidgetItem* previous);
+    /// @brief The current node is @p current, chosen with the keys or by the program: its
+    /// properties
+    void onCurrentItemChanged(const QTreeWidgetItem* current);
 
-    /// @brief Handle Enter key or double-click on item - open element
-    /// @param item Activated item
-    /// @param column Column index
-    void onItemActivated(QTreeWidgetItem* item, int column);
+    /// @brief Enter or a double click on @p item: it opens
+    void onItemActivated(const QTreeWidgetItem* item);
 
 protected:
     /// @brief The keys of the tree: Insert and Ctrl+Shift+Enter add, F2 renames, Delete deletes,
@@ -705,6 +688,27 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// The context menu of a node (navigator_panel_menu.cpp)
+    class NodeMenu;
+
+    /// @brief The bar above the tree: the filters, Add... and Expand All and Collapse All
+    QHBoxLayout* createFilterBar();
+
+    /// @brief The tree, with its drops, its keys and its menu
+    void createTree();
+
+    /// @brief Add the node of @p project, named after the title of its book or after its
+    /// series, at the top of the tree
+    QTreeWidgetItem* addProjectItem(const core::BookProject& project);
+
+    /// @brief Open @p elementId, an element of the Workshop that opens in a window: a material
+    /// as the settings say, another one (titled @p title) on the tab of its module
+    void openWindowElement(const QString& elementId, const QString& title);
+
+    /// @brief Give element @p elementId status @p status ("draft", "revision", "final"), or
+    /// say that it could not be saved
+    void setStatusOf(const QString& elementId, const QString& status);
+
     /// @brief Add... on @p item: the Add Element window with its kinds; with a kind @p kind
     /// chosen by its name (Add Chapter...), the small window of that kind
     /// (AddTarget::byName); nothing when nothing can be added there
@@ -752,24 +756,41 @@ private:
     /// @return Whether @p item has a page
     bool requestPageOf(const QTreeWidgetItem* item, bool keys);
 
-    /// @brief Add Book Dictionary at the top of the Workshop (@p workshopItem)
-    void addDictionaryItem(QTreeWidgetItem* workshopItem);  ///< and For Publishers after it
-    /// @brief The node Book Plan, the first one of the Workshop
-    void addPlanItem(QTreeWidgetItem* workshopItem);
+    /// @brief Add the node of the Workshop of @p project under @p rootItem: Book Plan, Book
+    /// Dictionary and For Publishers at its top, then its groups (addWorkshopItems())
+    void addWorkshopItem(QTreeWidgetItem* rootItem, const core::BookProject& project,
+                         const core::BookTypeRegistry& registry);
+
+    /// @brief Add a node of the Workshop under @p parent (none: added later), with id @p id,
+    /// type @p type and icon @p iconId
+    QTreeWidgetItem* addWorkshopNode(QTreeWidgetItem* parent, const QString& id,
+                                     const QString& type, const QString& iconId);
+
+    /// @brief The node of the groups of the kinds of @p shelf in the Workshop (@p
+    /// workshopItem): the Workshop itself, Materials, or Libraries while the Workshop is
+    /// grouped (@p grouped); a shelf is added where its first group goes
+    QTreeWidgetItem* shelfOf(QTreeWidgetItem* workshopItem, core::WorkshopGroup shelf,
+                             bool grouped);
+
+    /// @brief Add Libraries (@p library) or Materials to the Workshop (@p workshopItem)
+    QTreeWidgetItem* addShelfItem(QTreeWidgetItem* workshopItem, bool library);
+
+    /// @brief Give Materials (@p materials) the number of all of them, with @p hiddenCount of
+    /// the kinds hidden in the settings, and Sources at its top
+    void addSourcesItem(QTreeWidgetItem* materials, qsizetype hiddenCount);
 
     /// @brief Add the groups of the kinds of the Workshop of @p project with their elements
     /// under @p workshopItem
     void addWorkshopItems(QTreeWidgetItem* workshopItem, const core::BookProject& project,
                           const core::BookTypeRegistry& registry);
 
-    /// @brief Recursively refresh icons on all tree items
-    /// @param item Starting item (nullptr for root)
+    /// @brief Refresh the icons of @p item and of all the nodes under it
     void refreshItemIcons(QTreeWidgetItem* item);
 
     /// @brief Get icon ID for item type
     /// @param elementType Type string stored in Qt::UserRole + 1
     /// @return Icon ID for ArtProvider (e.g., "common.folder", "template.chapter")
-    [[nodiscard]] QString getIconIdForType(const QString& elementType) const;
+    [[nodiscard]] static QString getIconIdForType(const QString& elementType);
 
     /// @brief The icon @p iconId of @p item: from the book's card of the package of its kind
     /// when the program does not have the kind; grey for the files that are not in the book,
@@ -888,13 +909,13 @@ private:
                                    bool isModified);
 
     /// @brief Add a section of the book (front, body, back) under @p parent
-    QTreeWidgetItem* addSectionItem(QTreeWidgetItem* parent, const QString& title,
-                                    const QString& sectionType);
+    static QTreeWidgetItem* addSectionItem(QTreeWidgetItem* parent, const QString& title,
+                                           const QString& sectionType);
 
     /// @brief Get icon ID for file based on extension
     /// @param path File path
     /// @return Icon ID for ArtProvider
-    [[nodiscard]] QString getIconIdForFile(const QString& path) const;
+    [[nodiscard]] static QString getIconIdForFile(const QString& path);
 
     /// @brief Ensure "Files Outside the Book" exists, after the project
     void ensureOtherFilesSection();
@@ -907,35 +928,26 @@ private:
     /// not be shown
     void showInFileManager(const QString& path);
 
-    /// @brief Process filter for a single item and its children
-    /// @param item Item to process
-    /// @param filterText Filter text (lowercase)
-    /// @return True if item or any children match the filter
-    bool processFilterItem(QTreeWidgetItem* item, const QString& filterText);
+    /// @brief Show or hide @p item by the filters, the nodes under it filtered before it: a
+    /// container while a node under it is shown, another node when it matches the text
+    /// @p filterText (lowercase) and the type; a node with shown nodes under it opens
+    void filterItem(QTreeWidgetItem* item, const QString& filterText) const;
 
     /// @brief Check if item matches the current type filter
     /// @param item Item to check
     /// @return True if item matches type filter or type filter is "All"
-    bool matchesTypeFilter(QTreeWidgetItem* item) const;
-
-    /// @brief Set item and all children visible/hidden recursively
-    /// @param item Item to modify
-    /// @param visible Visibility state
-    void setItemVisibleRecursive(QTreeWidgetItem* item, bool visible);
+    [[nodiscard]] bool matchesTypeFilter(const QTreeWidgetItem* item) const;
 
     /// @brief Find tree item by element ID (OpenSpec #00034 Phase C)
     /// @param elementId Element ID to find
     /// @return Tree item or nullptr if not found
     [[nodiscard]] QTreeWidgetItem* findItemByElementId(const QString& elementId) const;
 
-    /// @brief Recursive helper for findItemByElementId (OpenSpec #00034 Phase C)
-    /// @param parent Parent item to search
-    /// @param elementId Element ID to find
-    /// @return Tree item or nullptr if not found
-    QTreeWidgetItem* findItemByElementIdRecursive(QTreeWidgetItem* parent,
-                                                   const QString& elementId) const;
+    /// @brief The node of a material @p elementId that its kind does not show: the node of
+    /// its kind in the Materials; nullptr for another element
+    [[nodiscard]] QTreeWidgetItem* materialKindItemOf(const QString& elementId) const;
 
-    /// @brief Collect expanded item IDs recursively (OpenSpec #00034 Phase F)
+    /// @brief Collect the ids of @p item and of the nodes under it that are open
     /// @param item Starting item
     /// @param expandedIds Output list of IDs for expanded items
     /// @note For sections without IDs, stores "type:<elementType>:<text>"
@@ -946,13 +958,18 @@ private:
     /// @note Handles both regular IDs and "type:<elementType>:<text>" format
     void expandItemsById(const QStringList& ids);
 
+    /// @brief The node of @p id of the list of open nodes (expandedItemIds()): of an element,
+    /// of a volume or a node of it (bookNodeKey()), "type:<type>:<text>"; nullptr when the tree
+    /// has none
+    [[nodiscard]] QTreeWidgetItem* itemOfExpandedId(const QString& id) const;
+
     /// @brief The dot of the color of card @p element at the right of @p item, while the
     /// setting shows it; none for another element
     static void showCardColor(QTreeWidgetItem* item, const core::ProjectElement& element);
 
     /// @brief Move @p item of a group of the Workshop, or of a card above it in a tree, to the
-    /// place of its title among the others; the tree keeps its current item, the items open under it and its scroll, and
-    /// asks for no properties
+    /// place of its title among the others; the tree keeps its current item, the items open
+    /// under it and its scroll, and asks for no properties
     void placeInWorkshopGroup(QTreeWidgetItem* item);
 
     /// @brief Find item by type-text identifier (OpenSpec #00034 Phase F)
@@ -962,11 +979,6 @@ private:
     /// @return Tree item or nullptr if not found
     [[nodiscard]] QTreeWidgetItem* findItemByTypeAndText(const QString& elementType,
                                                          const QString& text) const;
-
-    /// @brief Recursive helper for findItemByTypeAndText (OpenSpec #00034 Phase F)
-    QTreeWidgetItem* findItemByTypeAndTextRecursive(QTreeWidgetItem* parent,
-                                                     const QString& elementType,
-                                                     const QString& text) const;
 
     /// @brief Document type filter options
     enum class FilterType {
@@ -998,9 +1010,6 @@ private:
     QToolButton* m_expandAllButton = nullptr;          ///< Expand all tree items button
     QToolButton* m_collapseAllButton = nullptr;        ///< Collapse all tree items button
     QTimer* m_filterDebounceTimer = nullptr;           ///< Debounce timer for filter (300ms)
-
-    // Context menu
-    QTreeWidgetItem* m_contextMenuItem = nullptr;  ///< Item for current context menu (temporary)
 
     // Editor synchronization (OpenSpec #00034 Phase C)
     QTreeWidgetItem* m_highlightedItem = nullptr;  ///< Currently highlighted item (nullptr if none)
