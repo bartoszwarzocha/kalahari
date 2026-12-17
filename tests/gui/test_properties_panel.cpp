@@ -21,6 +21,7 @@
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QComboBox>
@@ -31,10 +32,13 @@
 #include <QFocusEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QLocale>
 #include <QObject>
 #include <QStringList>
 #include <QTextEdit>
+
+#include <algorithm>
 
 using namespace kalahari;
 
@@ -84,13 +88,13 @@ void choose(const gui::PropertiesPanel& panel, const char* name, const QString& 
 
 /// The text of the count the panel shows with the tooltip @p toolTip, on the page in front
 QString count(const gui::PropertiesPanel& panel, const QString& toolTip) {
-    for (const QLabel* label : panel.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&panel) && label->toolTip() == toolTip) {
-            return label->text();
-        }
-    }
-    FAIL("No count with the tooltip " << toolTip.toStdString());
-    return {};
+    const QList<QLabel*> labels = panel.findChildren<QLabel*>();
+    const auto shown = std::ranges::find_if(labels, [&panel, &toolTip](const QLabel* label) {
+        return label->isVisibleTo(&panel) && label->toolTip() == toolTip;
+    });
+    INFO("The count with the tooltip " << toolTip.toStdString());
+    REQUIRE(shown != labels.end());
+    return (*shown)->text();
 }
 
 /// Whether the page in front shows a label with the text @p text
