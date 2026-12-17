@@ -85,6 +85,8 @@ TEST_CASE("Statistics bar: the round tops of the scales", "[gui][statistics]")
     CHECK(stats_painter::niceMax(7100) == 8000);
     CHECK(stats_painter::hoursMinutes(155 * 60 * 1000) == QStringLiteral("2:35"));
     CHECK(stats_painter::hoursMinutes(-5) == QStringLiteral("0:00"));
+    CHECK(stats_painter::percent(0.856) == QStringLiteral("86%"));
+    CHECK(stats_painter::percent(1.2) == QStringLiteral("120%"));
 }
 
 TEST_CASE("Statistics bar: the pieces of a writing day", "[gui][statistics]")

@@ -11,6 +11,7 @@
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/text_tables.h"
 #include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/utils/scaled_font.h"
 
 #include <QDate>
 #include <QDateTime>
@@ -33,6 +34,8 @@
 #include <vector>
 
 namespace kalahari::editor {
+
+using gui::utils::scaledFont;
 
 namespace {
 
@@ -78,17 +81,6 @@ constexpr int SHADOW_DARKER = 112;
 
 /// @brief How much of the kind's color the "..." button under the mouse has
 constexpr double MENU_HOVER = 0.2;
-
-/// @brief A font of another size
-QFont scaledFont(const QFont& font, qreal factor) {
-    QFont scaled = font;
-    if (font.pointSizeF() > 0) {
-        scaled.setPointSizeF(font.pointSizeF() * factor);
-    } else if (font.pixelSize() > 0) {
-        scaled.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * factor))));
-    }
-    return scaled;
-}
 
 /// @brief The fonts and the em of the cards
 struct Metrics {

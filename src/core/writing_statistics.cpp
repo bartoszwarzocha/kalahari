@@ -21,6 +21,8 @@ namespace kalahari::core {
 namespace {
 
 constexpr int MINUTES_PER_DAY = 24 * 60;
+/// The bits of the days of a week in WritingRules::writingDays
+constexpr unsigned WEEK_DAYS_BITS = 0x7f;
 
 /// @brief The time of the writing day, in minutes from its start, that a slot starts at
 int minutesInWritingDay(const QDate& writingDay, const WritingActivity& activity,
@@ -59,12 +61,17 @@ int WritingRules::dailyGoalOn(const QDate& day) const
     return isWritingDay(day) ? std::max(0, dailyGoal) : 0;
 }
 
+int WritingRules::writingDaysOfWeek() const
+{
+    return std::popcount(static_cast<unsigned>(writingDays) & WEEK_DAYS_BITS);
+}
+
 int WritingRules::weeklyGoalWords() const
 {
     if (weeklyGoal > 0) {
         return weeklyGoal;
     }
-    return std::max(0, dailyGoal) * std::popcount(unsigned(writingDays & 0x7f));
+    return std::max(0, dailyGoal) * writingDaysOfWeek();
 }
 
 WritingRules WritingRules::fromSettings()

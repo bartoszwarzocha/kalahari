@@ -74,9 +74,6 @@ std::pair<QTextBlock, QTextBlock> bandBlocks(const QTextTable& table, int firstR
 ///        the lines of the text measure it)
 void layOutUnwrapped(QTextLayout& text);
 
-/// @brief @p font at @p scale times its size, in its own unit (points, else pixels)
-QFont scaledFont(QFont font, qreal scale);
-
 }  // namespace layout
 
 /// @brief The rows of a list of figures as its object places them

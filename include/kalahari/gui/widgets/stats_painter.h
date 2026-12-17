@@ -103,6 +103,9 @@ QString words(qint64 count);
 /// @brief A time of writing as hours and minutes: "2:35"
 QString hoursMinutes(qint64 ms);
 
+/// @brief A share as a whole percent: 0.856 is "86%"
+QString percent(double share);
+
 /// @brief The name of a pace of work (core::WritingTemperature), as the writer reads it:
 /// "more and faster than usual"; empty when it is unknown
 QString temperatureName(core::WritingTemperature temperature);

@@ -19,10 +19,12 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QHelpEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QTemporaryDir>
 #include <QToolButton>
+#include <QToolTip>
 
 using namespace kalahari;
 using gui::WritingStatsModel;
@@ -215,7 +217,7 @@ TEST_CASE("Statistics panel: the settings choose the views of the list", "[gui][
     WritingStatsPanel panel;
     panel.setModel(&journal.model);
     panel.show();
-    CHECK(panel.listedViews() == QList<View>{View::Today, View::Week, View::Book, View::Awards});
+    CHECK(WritingStatsPanel::listedViews() == QList<View>{View::Today, View::Week, View::Book, View::Awards});
     CHECK(panel.viewList()->count() == 4);
 
     // A view chosen elsewhere is shown, though not in the list
@@ -246,6 +248,33 @@ TEST_CASE("Statistics panel: every view fits the narrowest panel", "[gui][statis
                 CHECK(label->mapTo(&panel, QPoint(label->width(), 0)).x() <= panel.width());
             }
         }
+    }
+}
+
+TEST_CASE("Statistics panel: the graphs are drawn and name the piece under the mouse",
+          "[gui][statistics]")
+{
+    Journal journal;
+    WritingStatsPanel panel;
+    panel.setModel(&journal.model);
+    panel.resize(320, 900);
+    panel.show();
+    QApplication::processEvents();
+    auto* graph = panel.findChild<QWidget*>(QStringLiteral("statsViewGraph"));
+    REQUIRE(graph != nullptr);
+    for (const View view : {View::Today, View::Week, View::Month, View::Hours}) {
+        panel.setView(view);
+        QApplication::processEvents();
+        INFO(panel.titleText().toStdString());
+        CHECK_FALSE(graph->grab().isNull());
+        // The middle of the plot: the piece, the day or the hour there
+        const QPoint middle(graph->width() / 2, graph->height() / 2);
+        QHelpEvent help(QEvent::ToolTip, middle, graph->mapToGlobal(middle));
+        CHECK(QApplication::sendEvent(graph, &help));
+        CHECK_FALSE(QToolTip::text().isEmpty());
+        // Over the captions: none (the tip shown goes, after a moment)
+        QHelpEvent caption(QEvent::ToolTip, QPoint(1, 1), graph->mapToGlobal(QPoint(1, 1)));
+        CHECK(QApplication::sendEvent(graph, &caption));
     }
 }
 

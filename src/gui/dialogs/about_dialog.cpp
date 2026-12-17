@@ -13,6 +13,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/utils/layout_utils.h"
+#include "kalahari/gui/utils/scaled_font.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari/version.h"
 
@@ -42,6 +43,7 @@
 #include <QVBoxLayout>
 
 using namespace kalahari::gui::dialogs;
+using kalahari::gui::utils::scaledFont;
 
 namespace {
 
@@ -93,13 +95,6 @@ constexpr int DIALOG_HEIGHT = 640;
 /// @brief How much of the color of text the line in the heading has, on the background of
 /// text fields: seen on a light and on a dark theme
 constexpr double HEADING_LINE_SHARE = 0.2;
-
-/// @brief @p font scaled by @p scale
-QFont scaledFont(QFont font, qreal scale, QFont::Weight weight = QFont::Normal) {
-    font.setPointSizeF(font.pointSizeF() * scale);
-    font.setWeight(weight);
-    return font;
-}
 
 /// @brief A horizontal line in the color of the dialog's lines
 QFrame* horizontalLine(QWidget* parent) {
@@ -426,7 +421,9 @@ QWidget* AboutDialog::createAboutTab() {
     //: Windows, macOS i Linux
     auto* tagline =
         new QLabel(tr("Cross-platform Writer's IDE for Windows, macOS, and Linux"), widget);
-    tagline->setFont(scaledFont(font(), TAGLINE_SCALE, QFont::DemiBold));
+    QFont taglineFont = scaledFont(font(), TAGLINE_SCALE);
+    taglineFont.setWeight(QFont::DemiBold);
+    tagline->setFont(taglineFont);
     tagline->setWordWrap(true);
     intro->addWidget(tagline);
     //: Under the first line of the About tab. In Polish: Kalahari to nowoczesne środowisko
@@ -444,7 +441,8 @@ QWidget* AboutDialog::createAboutTab() {
         auto* part = new QVBoxLayout();
         part->setSpacing(PART_INNER_SPACING);
         auto* title = mutedLabel(heading, widget);
-        QFont titleFont = scaledFont(font(), PART_HEADING_SCALE, QFont::DemiBold);
+        QFont titleFont = scaledFont(font(), PART_HEADING_SCALE);
+        titleFont.setWeight(QFont::DemiBold);
         titleFont.setCapitalization(QFont::AllUppercase);
         titleFont.setLetterSpacing(QFont::PercentageSpacing, PART_HEADING_LETTER_SPACING);
         title->setFont(titleFont);

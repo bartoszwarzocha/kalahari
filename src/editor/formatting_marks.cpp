@@ -10,6 +10,7 @@
 #include "kalahari/editor/kalahari_text_document_layout.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/text_tables.h"
+#include "kalahari/gui/utils/scaled_font.h"
 
 #include <QFontMetricsF>
 #include <QString>
@@ -24,6 +25,8 @@
 #include <vector>
 
 namespace kalahari::editor {
+
+using gui::utils::scaledFont;
 
 namespace {
 
@@ -73,17 +76,6 @@ QFont emptyParagraphFont(const QTextBlock& block, const QFont& documentFont) {
         format.merge(layout->blockMetrics(block).charFormat);
     }
     return shownFont(format, documentFont);
-}
-
-/// A font this many times smaller or larger
-QFont scaledFont(const QFont& font, qreal scale) {
-    QFont scaled = font;
-    if (font.pointSizeF() > 0) {
-        scaled.setPointSizeF(font.pointSizeF() * scale);
-    } else if (font.pixelSize() > 0) {
-        scaled.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * scale))));
-    }
-    return scaled;
 }
 
 /// The ¶ after a scene break, as it looks; none after the other objects (as wide as the text)

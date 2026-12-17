@@ -218,6 +218,7 @@ set(TEST_SOURCES
     gui/test_writing_schedule_tab.cpp            # The tab Writing Schedule: the chart, its keys, the plan of a text
     gui/test_stats_pages.cpp                     # Settings > Statistics and Goals
     gui/test_reading_time.cpp                    # The reading time of a text as the program shows it
+    gui/test_scaled_font.cpp                     # A font of another size, in its own unit
     gui/test_properties_panel.cpp                # Properties panel: the counts of the editor in front
     gui/test_material_card.cpp                   # The card of a material, its preview and Link
     gui/test_card_page.cpp                       # The cards of characters, locations and items
@@ -630,6 +631,14 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/panels/spelling_panel.cpp  # Spelling and Grammar panel
     ${CMAKE_SOURCE_DIR}/src/gui/panels/repetitions_panel.cpp  # Repetitions panel
     ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_panel.cpp  # Statistics panel
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_panel_today.cpp  # Statistics panel: the view Today
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_panel_days.cpp  # Statistics panel: the views Week and 30 Days
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_panel_book.cpp  # Statistics panel: the view Book
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_panel_hours.cpp  # Statistics panel: the view When You Write
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_panel_awards.cpp  # Statistics panel: the view Achievements
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_graph.cpp  # Statistics panel: the graphs
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_numbers.cpp  # Statistics panel: the numbers under a graph
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_stats_badge.cpp  # Statistics panel: the badge won last
     ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_goals_tab.cpp  # The tab Writing Goals and Deadlines
     ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_awards_tab.cpp  # The tab Challenges and Badges
     ${CMAKE_SOURCE_DIR}/src/gui/panels/writing_schedule_tab.cpp  # The tab Writing Schedule
@@ -750,6 +759,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/schedule_view_input.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/schedule_view_paint.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/utils/reading_time.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/utils/scaled_font.cpp  # A font of another size, in its own unit
     ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager.cpp         # Toolbars of the main window
     ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_defaults.cpp  # The built-in toolbars
     ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_layout.cpp  # Their places, the default layout

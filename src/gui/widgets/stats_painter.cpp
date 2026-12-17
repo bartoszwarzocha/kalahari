@@ -290,6 +290,11 @@ QString hoursMinutes(qint64 ms)
     return QStringLiteral("%1:%2").arg(minutes / 60).arg(minutes % 60, 2, 10, QLatin1Char('0'));
 }
 
+QString percent(double share)
+{
+    return QStringLiteral("%1%").arg(std::lround(share * 100.0));
+}
+
 QString temperatureName(core::WritingTemperature temperature)
 {
     // The last 30 minutes compared with the writer's usual work of the last 4 weeks

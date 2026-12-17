@@ -53,9 +53,11 @@ TEST_CASE("Writing rules: writing days and goals", "[core][statistics]")
     REQUIRE_FALSE(rules.isWritingDay(QDate()));
     REQUIRE(rules.dailyGoalOn(nov(10)) == 1000);
     REQUIRE(rules.dailyGoalOn(nov(15)) == 0);
+    REQUIRE(rules.writingDaysOfWeek() == 5);
     REQUIRE(rules.weeklyGoalWords() == 5000);
 
     rules.writingDays = 0x7f;
+    REQUIRE(rules.writingDaysOfWeek() == 7);
     rules.dailyGoal = 500;
     REQUIRE(rules.weeklyGoalWords() == 3500);
     rules.weeklyGoal = 4000;

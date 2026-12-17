@@ -38,6 +38,11 @@ class StatsKpiGrid;
 class StatsDetails;
 class StatsProgress;
 
+namespace writing_stats {
+struct Context;
+struct ViewData;
+}  // namespace writing_stats
+
 /// @brief The Statistics panel
 class WritingStatsPanel : public QWidget {
     Q_OBJECT
@@ -77,7 +82,7 @@ public:
     void setView(View view);
 
     /// @brief The views of the list, as the settings say (stats.panel.*)
-    [[nodiscard]] QList<View> listedViews() const;
+    [[nodiscard]] static QList<View> listedViews();
 
     /// @brief The list of the views
     [[nodiscard]] QListWidget* viewList() const { return m_list; }
@@ -125,8 +130,8 @@ protected:
     void changeEvent(QEvent* event) override;
 
 private:
-    struct Context;
-    struct ViewData;
+    using Context = writing_stats::Context;
+    using ViewData = writing_stats::ViewData;
 
     /// @brief What every view counts from, once for each refresh
     [[nodiscard]] Context context() const;
@@ -142,7 +147,7 @@ private:
     void showWeek(const Context& context, ViewData& viewData) const;
     void showMonth(const Context& context, ViewData& viewData) const;
     void showBook(const Context& context, ViewData& viewData) const;
-    void showHours(const Context& context, ViewData& viewData) const;
+    static void showHours(const Context& context, ViewData& viewData);
     void showAwards(const Context& context, ViewData& viewData) const;
     /// @brief The texts of the view Achievements in the language of the program
     void retranslateAwards();

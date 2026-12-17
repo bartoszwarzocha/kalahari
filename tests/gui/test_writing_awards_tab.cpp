@@ -581,7 +581,7 @@ TEST_CASE("Writing awards: the view Achievements shows the badge won last",
     panel.setAwardsTracker(&tracker);
     panel.resize(240, 700);
     panel.show();
-    REQUIRE(panel.listedViews().contains(WritingStatsPanel::View::Awards));
+    REQUIRE(WritingStatsPanel::listedViews().contains(WritingStatsPanel::View::Awards));
 
     // Choosing the view opens nothing
     int opened = 0;
@@ -595,10 +595,13 @@ TEST_CASE("Writing awards: the view Achievements shows the badge won last",
     REQUIRE(badge != nullptr);
     CHECK(badge->isVisible());
     CHECK(badge->accessibleName().startsWith(QStringLiteral("No badges yet")));
+    // Drawn as a dashed ring with the cup in it
+    CHECK_FALSE(badge->grab().isNull());
 
     tracker.evaluate();
     const int won = int(tracker.shownBadges().size());
     CHECK(badge->accessibleName().contains(QStringLiteral("won on")));
+    CHECK_FALSE(badge->grab().isNull());
     CHECK(badge->accessibleName().endsWith(QStringLiteral("%1 badges").arg(won)));
     CHECK(panel.listTexts().last() == QStringLiteral("Achievements: %1 badges").arg(won));
 
@@ -621,6 +624,10 @@ TEST_CASE("Writing awards: the view Achievements shows the badge won last",
     // A click on the badge opens the tab; Add Challenge is on top
     badge->click();
     CHECK(opened == 1);
+    // Enter opens it too, as Space does
+    QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(badge, &enter);
+    CHECK(opened == 2);
     child<QPushButton>(panel, "statsAddChallenge")->click();
     CHECK(added == 1);
 

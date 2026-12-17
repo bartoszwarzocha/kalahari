@@ -23,6 +23,7 @@
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
+#include <kalahari/gui/utils/scaled_font.h>
 
 #include <QFileInfo>
 #include <QFontMetricsF>
@@ -42,7 +43,7 @@ namespace kalahari::editor {
 
 using layout::layOutUnwrapped;
 using layout::OBJECT_LINE_OPACITY;
-using layout::scaledFont;
+using gui::utils::scaledFont;
 
 namespace {
 
@@ -144,15 +145,6 @@ void layout::layOutUnwrapped(QTextLayout& text) {
         line.setLineWidth(UNWRAPPED_LINE_WIDTH);
     }
     text.endLayout();
-}
-
-QFont layout::scaledFont(QFont font, qreal scale) {
-    if (font.pointSizeF() > 0) {
-        font.setPointSizeF(font.pointSizeF() * scale);
-    } else if (font.pixelSize() > 0) {
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(font.pixelSize() * scale))));
-    }
-    return font;
 }
 
 // =============================================================================

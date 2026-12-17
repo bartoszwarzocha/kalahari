@@ -72,6 +72,9 @@ struct WritingRules {
     /// @brief The daily goal of @p day: 0 on a day off
     [[nodiscard]] int dailyGoalOn(const QDate& day) const;
 
+    /// @brief The writing days of a week
+    [[nodiscard]] int writingDaysOfWeek() const;
+
     /// @brief The goal of a week: the weekly goal, or the daily goals of its writing days
     [[nodiscard]] int weeklyGoalWords() const;
 

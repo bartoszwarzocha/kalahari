@@ -48,6 +48,7 @@
 #include <QToolButton>
 #include <QTreeWidget>
 
+#include <algorithm>
 #include <functional>
 
 using namespace kalahari;
@@ -357,6 +358,52 @@ TEST_CASE("Writing goals: a book open read-only keeps its goals", "[gui][statist
     CHECK_FALSE(goals.model.isBookReadOnly());
     CHECK(child<QSpinBox>(tab, "bookLength")->isEnabled());
     CHECK(goals.model.setGoals(changed));
+}
+
+TEST_CASE("Writing goals: the view Book draws the length, the deadline and the forecast",
+          "[gui][statistics][goals]")
+{
+    Goals goals;
+    REQUIRE(goals.database.open(goals.dir.path()));
+    // 500 words on each of the last 7 days: the pace of the forecast
+    QList<core::WritingActivity> week;
+    for (int daysAgo = 1; daysAgo <= 7; ++daysAgo) {
+        core::WritingActivity activity;
+        activity.date = NOW.date().addDays(-daysAgo);
+        activity.slot = core::activitySlotOf(QTime(10, 0));
+        activity.bookId = QStringLiteral("book");
+        activity.elementId = QStringLiteral("ch-1");
+        activity.written = 500;
+        week.append(activity);
+    }
+    REQUIRE(goals.database.addWritingActivity(week));
+    goals.model.setBook(&goals.database, QStringLiteral("book"));
+    core::BookGoals book;
+    book.targetWords = 90000;
+    book.deadline = NOW.date().addDays(10);
+    REQUIRE(goals.model.setGoals(book));
+
+    gui::WritingStatsPanel panel;
+    panel.setModel(&goals.model);
+    panel.resize(320, 900);
+    panel.show();
+    panel.setView(gui::WritingStatsPanel::View::Book);
+    QApplication::processEvents();
+    const QStringList details = panel.details();
+    INFO(details.join(QStringLiteral(" | ")).toStdString());
+    CHECK(details.contains(
+        QStringLiteral("Left: %1").arg(gui::stats_painter::words(90000 - BOOK_WORDS))));
+    // Far too slow for the deadline: the forecast is months after it, past the end of the graph
+    CHECK(std::ranges::any_of(details, [](const QString& text) {
+        return text.startsWith(QStringLiteral("Forecast at the present pace: about "));
+    }));
+    CHECK(std::ranges::any_of(details, [](const QString& text) {
+        return text.startsWith(QStringLiteral("Needed on a writing day: "));
+    }));
+    auto* graph = panel.findChild<QWidget*>(QStringLiteral("statsViewGraph"));
+    REQUIRE(graph != nullptr);
+    CHECK(graph->isVisible());
+    CHECK_FALSE(graph->grab().isNull());
 }
 
 TEST_CASE("Writing goals: the deadlines of the book in their window", "[gui][statistics][goals]")

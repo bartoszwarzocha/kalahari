@@ -8,6 +8,7 @@
 #include <kalahari/editor/detail/layout_internal.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/text_footnotes.h>
+#include <kalahari/gui/utils/scaled_font.h>
 
 #include <QFont>
 #include <QFontMetricsF>
@@ -25,7 +26,7 @@
 namespace kalahari::editor {
 
 using layout::layOutUnwrapped;
-using layout::scaledFont;
+using gui::utils::scaledFont;
 
 namespace {
 

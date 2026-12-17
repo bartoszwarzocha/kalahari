@@ -674,6 +674,14 @@ set(KALAHARI_SOURCES
     gui/panels/spelling_panel.cpp  # Spelling and Grammar panel: the counts, the state, the keys
     gui/panels/repetitions_panel.cpp  # Repetitions panel: the words too close, the most frequent, the keys
     gui/panels/writing_stats_panel.cpp  # Statistics panel: the views of the writing
+    gui/panels/writing_stats_panel_today.cpp  # Statistics panel: the view Today
+    gui/panels/writing_stats_panel_days.cpp  # Statistics panel: the views Week and 30 Days
+    gui/panels/writing_stats_panel_book.cpp  # Statistics panel: the view Book
+    gui/panels/writing_stats_panel_hours.cpp  # Statistics panel: the view When You Write
+    gui/panels/writing_stats_panel_awards.cpp  # Statistics panel: the view Achievements
+    gui/panels/writing_stats_graph.cpp  # Statistics panel: the graphs
+    gui/panels/writing_stats_numbers.cpp  # Statistics panel: the numbers under a graph
+    gui/panels/writing_stats_badge.cpp  # Statistics panel: the badge won last
     gui/panels/writing_goals_tab.cpp  # The tab Writing Goals and Deadlines
     gui/panels/writing_awards_tab.cpp  # The tab Challenges and Badges
     gui/panels/writing_schedule_tab.cpp  # The tab Writing Schedule
@@ -683,6 +691,7 @@ set(KALAHARI_SOURCES
     gui/utils/layout_utils.cpp  # OpenSpec #00038: Layout utilities (clearLayout)
     gui/utils/panel_toggle.cpp  # Show/hide toggles of the dock panels
     gui/utils/reading_time.cpp  # The reading time of a text as the program shows it
+    gui/utils/scaled_font.cpp  # A font of another size, in its own unit
     gui/utils/setting_toggle.cpp  # Toggles that show an on/off setting
     gui/utils/program_folders.cpp  # The folders of the program and of the windows choosing files
     gui/utils/file_location.cpp  # A file or a folder shown in the file manager of the system
