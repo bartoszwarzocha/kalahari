@@ -25,6 +25,7 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/spelling_issue_card.h"
 #include "kalahari/gui/panels/spelling_issue_list.h"
 #include "kalahari/gui/panels/spelling_panel.h"
 #include "kalahari/gui/read_only_book.h"
@@ -43,14 +44,18 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
+#include <QColor>
 #include <QDockWidget>
 #include <QFont>
+#include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMainWindow>
+#include <QMouseEvent>
+#include <QPointF>
 #include <QPushButton>
 #include <QStatusBar>
 #include <QTabBar>
@@ -671,6 +676,135 @@ TEST_CASE("Spelling panel: a suggestion in lines leaves nothing out", "[gui][spe
     const QString words = QStringLiteral("w ogóle nie");
     CHECK(suggestionLines(words, font, widthOf(QStringLiteral("w ogóle "))) ==
           QStringList{QStringLiteral("w ogóle "), QStringLiteral("nie")});
+}
+
+TEST_CASE("Spelling panel: the line of a folded card keeps the issue's text whole",
+          "[gui][spelling-panel]") {
+    const QFont font = QApplication::font();
+    QFont textFont = font;
+    textFont.setWeight(QFont::DemiBold);
+    const QFontMetrics metrics(font);
+    const QFontMetrics textMetrics(textFont);
+    const IssueLine line{.before = QStringLiteral("…two three four "),
+                         .text = QStringLiteral("mistakke"),
+                         .after = QStringLiteral(" five six seven eight…")};
+    const int whole = metrics.horizontalAdvance(line.before) +
+                      textMetrics.horizontalAdvance(line.text) +
+                      metrics.horizontalAdvance(line.after);
+    const auto widthOf = [&metrics, &textMetrics](const IssueLine& fitted) {
+        return metrics.horizontalAdvance(fitted.before) +
+               textMetrics.horizontalAdvance(fitted.text) + metrics.horizontalAdvance(fitted.after);
+    };
+
+    // Room for all of it, or no width known yet: the whole line
+    CHECK(fittedLine(line, font, textFont, whole) == line);
+    CHECK(fittedLine(line, font, textFont, 0) == line);
+
+    // A little less: the words after it shortened first
+    const int lessRoom = whole - metrics.horizontalAdvance(QStringLiteral("eight"));
+    const IssueLine shorter = fittedLine(line, font, textFont, lessRoom);
+    CHECK(shorter.before == line.before);
+    CHECK(shorter.text == line.text);
+    CHECK(shorter.after != line.after);
+    CHECK(shorter.after.endsWith(QChar(0x2026)));
+    CHECK(widthOf(shorter) <= lessRoom);
+
+    // Not even the words before it: those from their start, "…" after the text
+    const int tight = textMetrics.horizontalAdvance(line.text) +
+                      metrics.horizontalAdvance(QStringLiteral("…four …"));
+    const IssueLine tightLine = fittedLine(line, font, textFont, tight);
+    CHECK(tightLine.text == line.text);
+    CHECK(tightLine.after == QString(QChar(0x2026)));
+    CHECK(tightLine.before.startsWith(QChar(0x2026)));
+    CHECK(line.before.endsWith(tightLine.before.mid(1)));
+    CHECK(widthOf(tightLine) <= tight);
+
+    // Nothing after it: the words before it get the whole room
+    const IssueLine last{.before = line.before, .text = line.text, .after = {}};
+    const IssueLine lastFitted = fittedLine(last, font, textFont, tight);
+    CHECK(lastFitted.after.isEmpty());
+    CHECK(widthOf(lastFitted) <= tight);
+
+    // The text wider than the line: alone in it, shortened at its end
+    const int narrow = textMetrics.horizontalAdvance(line.text) / 2;
+    const IssueLine alone = fittedLine(line, font, textFont, narrow);
+    CHECK(alone.before.isEmpty());
+    CHECK(alone.after.isEmpty());
+    CHECK(alone.text.endsWith(QChar(0x2026)));
+    CHECK(textMetrics.horizontalAdvance(alone.text) <= narrow);
+}
+
+TEST_CASE("Spelling panel: a card's buttons leave the keys of the selection to the panel, and "
+          "show their state",
+          "[gui][spelling-panel]") {
+    SpellingIssueCard card;
+    QFont font = QApplication::font();
+    font.setPointSizeF(10.0);
+    card.setFont(font);
+    card.resize(360, 240);
+    card.setColors(issueCardColors(QColor(Qt::red), QColor(Qt::white), QColor(Qt::black)),
+                   QColor(Qt::blue));
+    card.setIssue(sampleIssues().front());
+    card.setSuggestions({QStringLiteral("mistake"), QStringLiteral("mistakes")});
+    card.setSelected(true);
+    card.setExpanded(true);
+    card.show();
+    const QList<QAbstractButton*> buttons = card.buttons();
+    REQUIRE(buttons.size() >= 3);
+
+    // The arrows, Home, End and the pages go on to the panel; Space presses the button
+    for (QAbstractButton* button : buttons) {
+        QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+        QApplication::sendEvent(button, &down);
+        CHECK_FALSE(down.isAccepted());
+        QKeyEvent pageUp(QEvent::KeyPress, Qt::Key_PageUp, Qt::KeypadModifier);
+        QApplication::sendEvent(button, &pageUp);
+        CHECK_FALSE(pageUp.isAccepted());
+        QKeyEvent space(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(button, &space);
+        CHECK(space.isAccepted());
+        QKeyEvent released(QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier);
+        QApplication::sendEvent(button, &released);
+    }
+
+    // The first suggestion and another: pressed, under the mouse, with the keys, greyed out
+    for (QAbstractButton* suggestion : card.suggestionButtons()) {
+        const QImage normal = suggestion->grab().toImage();
+        suggestion->setDown(true);
+        CHECK(suggestion->grab().toImage() != normal);
+        suggestion->setDown(false);
+        suggestion->setAttribute(Qt::WA_UnderMouse, true);
+        CHECK(suggestion->grab().toImage() != normal);
+        suggestion->setAttribute(Qt::WA_UnderMouse, false);
+        card.activateWindow();
+        REQUIRE(waitUntil([&card]() { return QApplication::activeWindow() == &card; }));
+        suggestion->setFocus(Qt::TabFocusReason);
+        REQUIRE(suggestion->hasFocus());
+        CHECK(suggestion->grab().toImage() != normal);
+        suggestion->clearFocus();
+    }
+    card.setReadOnly(true);
+    const QAbstractButton* first = card.suggestionButtons().front();
+    CHECK_FALSE(first->isEnabled());
+    CHECK(first->toolTip() == readOnlyReason());
+
+    // A click on the card itself selects it; another button does nothing
+    int clicks = 0;
+    QObject::connect(&card, &SpellingIssueCard::clicked, [&clicks]() { ++clicks; });
+    const QPointF inside(card.width() - 4.0, 4.0);
+    QMouseEvent right(QEvent::MouseButtonPress, inside, card.mapToGlobal(inside),
+                      Qt::RightButton, Qt::RightButton, Qt::NoModifier);
+    QApplication::sendEvent(&card, &right);
+    CHECK(clicks == 0);
+    QMouseEvent left(QEvent::MouseButtonPress, inside, card.mapToGlobal(inside), Qt::LeftButton,
+                     Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&card, &left);
+    CHECK(clicks == 1);
+
+    // The frame of the selected card in the highlight's color while the keys are in the list
+    const QImage away = card.grab().toImage();
+    card.setListFocused(true);
+    CHECK(card.grab().toImage() != away);
 }
 
 TEST_CASE("Spelling panel: only the cards in view are made, and the selected one unfolded",

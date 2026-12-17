@@ -15,6 +15,7 @@
 #include "kalahari/editor/text_issue.h"
 #include "kalahari/gui/issue_colors.h"
 #include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/panels/spelling_issue_card.h"
 #include "kalahari/gui/panels/spelling_issue_list.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
@@ -26,8 +27,6 @@
 #include <QIcon>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QPainter>
-#include <QPixmap>
 #include <QPushButton>
 #include <QScopedValueRollback>
 #include <QStyle>
@@ -58,15 +57,6 @@ constexpr std::array<const char*, 3> KIND_STYLE_NAMES = {"spelling", "bookRule",
 /// @brief The buttons of the spelling and of the grammar (KINDS)
 constexpr std::size_t SPELLING_BUTTON = 0;
 constexpr std::size_t GRAMMAR_BUTTON = 2;
-
-/// @brief The suggestions the keys 1 to 5 choose
-constexpr int MAX_SUGGESTION_KEYS = 5;
-
-/// @brief How far the less important texts are from the text, toward the background
-constexpr double SECONDARY_SHARE = 0.38;
-
-/// @brief How far the controls' borders are from the text, toward the background
-constexpr double BORDER_SHARE = 0.55;
 
 /// @brief The index of a kind among the buttons of the kinds
 std::size_t kindIndex(editor::TextIssueKind kind) {
@@ -100,28 +90,9 @@ QToolButton#spellingKindButton:focus {
 }
 )";
 
-/// @brief A dot in a kind's color, for its button
-QIcon kindDot(const QColor& color, qreal devicePixelRatio) {
-    constexpr int SIZE = 8;
-    QPixmap pixmap(QSize(SIZE, SIZE) * devicePixelRatio);
-    pixmap.setDevicePixelRatio(devicePixelRatio);
-    pixmap.fill(Qt::transparent);
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(color);
-    painter.drawEllipse(QRectF(0, 0, SIZE, SIZE));
-    return QIcon(pixmap);
-}
-
-/// @brief A theme's color, or the palette's when the theme has none
-QColor themeColor(const QColor& color, const QPalette& palette, QPalette::ColorRole role) {
-    return color.isValid() ? color : palette.color(role);
-}
-
 /// @brief The suggestion a digit key chooses (0 for 1), or -1 for another key
 int suggestionOfKey(int key) {
-    return key >= Qt::Key_1 && key < Qt::Key_1 + MAX_SUGGESTION_KEYS ? key - Qt::Key_1 : -1;
+    return key >= Qt::Key_1 && key < Qt::Key_1 + MAX_CARD_SUGGESTIONS ? key - Qt::Key_1 : -1;
 }
 
 }  // namespace
@@ -448,10 +419,9 @@ void SpellingPanel::applyTheme(const core::Theme& theme) {
 
     // The controls lie on the window
     const QColor windowText = themeColor(theme.palette.windowText, current, QPalette::WindowText);
-    const QColor secondary = readableColor(mixedColor(windowText, window, SECONDARY_SHARE), window,
-                                           MIN_TEXT_CONTRAST);
+    const QColor secondary = secondaryTextColor(windowText, window);
     QString style = QString::fromLatin1(PANEL_STYLE)
-                        .arg(mixedColor(windowText, window, BORDER_SHARE).name(), secondary.name());
+                        .arg(controlBorderColor(windowText, window).name(), secondary.name());
     for (std::size_t i = 0; i < KINDS.size(); ++i) {
         const IssueCardColors& kindColors = colors.at(i);
         style += QString::fromLatin1(KIND_STYLE).arg(QLatin1String(KIND_STYLE_NAMES.at(i)),
@@ -774,7 +744,7 @@ void SpellingPanel::chooseSuggestion(int index) {
         return;
     }
     const QStringList suggestions = m_list->suggestionsFor(*issue);
-    if (index < std::min<int>(static_cast<int>(suggestions.size()), MAX_SUGGESTION_KEYS)) {
+    if (index < std::min<int>(static_cast<int>(suggestions.size()), MAX_CARD_SUGGESTIONS)) {
         emit suggestionChosen(*issue, suggestions.at(index));
     }
 }

@@ -675,6 +675,9 @@ set(KALAHARI_SOURCES
     gui/panels/paragraph_panel.cpp
     gui/panels/search_panel.cpp
     gui/panels/spelling_issue_list.cpp  # Spelling and Grammar panel: the cards, made only in view
+    gui/panels/spelling_issue_card.cpp  # Spelling and Grammar panel: the card of an issue, its colors
+    gui/panels/spelling_issue_buttons.cpp  # Spelling and Grammar panel: a card's suggestions, actions
+    gui/panels/spelling_issue_context.cpp  # Spelling and Grammar panel: the words around an issue
     gui/panels/spelling_panel.cpp  # Spelling and Grammar panel: the counts, the state, the keys
     gui/panels/repetitions_panel.cpp  # Repetitions panel: the words too close, the most frequent, the keys
     gui/panels/writing_stats_panel.cpp  # Statistics panel: the views of the writing
@@ -1000,7 +1003,8 @@ set(KALAHARI_SOURCES
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/material_downloader.h  # MaterialDownloader with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/source_lookup.h  # SourceLookup with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/search_panel.h
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/spelling_issue_list.h  # SpellingIssueCard, SpellingIssueList with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/spelling_issue_list.h  # SpellingIssueList with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/spelling_issue_card.h  # SpellingIssueCard with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/spelling_panel.h  # SpellingPanel with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/repetitions_panel.h  # RepetitionsPanel with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/writing_stats_panel.h  # WritingStatsPanel with Q_OBJECT

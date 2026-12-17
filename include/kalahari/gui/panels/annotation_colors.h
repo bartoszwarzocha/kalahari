@@ -3,7 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file annotation_colors.h
-/// @brief The colors of the annotations' cards, readable on the panel and on the paper
+/// @brief The colors of the panels of kinds (Annotations; Spelling and Grammar): the cards,
+///        readable on the panel and on the paper, the dots of the kinds and the texts
 
 #ifndef KALAHARI_GUI_PANELS_ANNOTATION_COLORS_H
 #define KALAHARI_GUI_PANELS_ANNOTATION_COLORS_H
@@ -11,6 +12,8 @@
 #include "kalahari/core/theme.h"
 
 #include <QColor>
+#include <QIcon>
+#include <QPalette>
 
 namespace kalahari::gui {
 
@@ -47,6 +50,18 @@ struct AnnotationCardColors {
 /// itself.
 QColor shownColor(const QColor& color, const QColor& background, bool optimize);
 
+/// @brief Whether a surface the cards lie on is dark: the cards there take more of their
+///        kinds' colors to be told apart
+bool isDarkSurface(const QColor& surface);
+
+/// @brief The colors of a card of a kind whose background is tinted already: the kind's name
+///        and the texts readable on it
+/// @param kindColor The kind's color
+/// @param background The card's background
+/// @param text The color of the text on the surface the card lies on
+AnnotationCardColors cardColorsOn(const QColor& kindColor, const QColor& background,
+                                  const QColor& text);
+
 /// @brief The colors of the cards of a kind
 /// @param kindColor The kind's color (from the theme)
 /// @param surface What the cards lie on: the panel's base, or the paper
@@ -55,6 +70,19 @@ QColor shownColor(const QColor& color, const QColor& background, bool optimize);
 ///        under the paragraphs, Settings > Annotations); at most 0.6 of the color in all
 AnnotationCardColors annotationCardColors(const QColor& kindColor, const QColor& surface,
                                           const QColor& text, double tint = 1.0);
+
+/// @brief Less important text on a background (a date, a hint): between the text and the
+///        background, readable on it
+QColor secondaryTextColor(const QColor& text, const QColor& background);
+
+/// @brief The frame of a control on a background: between the text and the background
+QColor controlBorderColor(const QColor& text, const QColor& background);
+
+/// @brief A theme's color, or the palette's when the theme has none
+QColor themeColor(const QColor& color, const QPalette& palette, QPalette::ColorRole role);
+
+/// @brief The dot in a kind's color on the button of the kind
+QIcon kindDot(const QColor& color, qreal devicePixelRatio);
 
 }  // namespace kalahari::gui
 
