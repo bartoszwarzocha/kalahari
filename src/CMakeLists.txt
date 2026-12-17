@@ -78,6 +78,8 @@ set(KALAHARI_CORE_SOURCES
     editor/docx_reader_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
     editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     editor/markdown_reader.cpp         # Import of Markdown
+    editor/rtf_reader.cpp              # Import of RTF (Scrivener, Word, TextEdit)
+    editor/scrivener_reader.cpp        # Import of a project of Scrivener
     editor/text_reader.cpp             # Import of plain text: encodings, paragraphs, titles
     editor/epub_writer.cpp             # Export of a book to an EPUB 3 e-book
     editor/epub_writer_look.cpp  # EPUB: the styles of the book as CSS, the font of the text in its files

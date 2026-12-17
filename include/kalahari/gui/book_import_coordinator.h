@@ -3,8 +3,9 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file book_import_coordinator.h
-/// @brief File > Import > DOCX, Markdown and Plain Text: the window of the import, with the
-///        choice of the files in it, and the texts added to the open book or to a new one
+/// @brief File > Import > DOCX, Markdown, Plain Text and Scrivener Project: the window of the
+///        import, with the choice of the files in it, and the texts added to the open book or
+///        to a new one
 
 #ifndef KALAHARI_GUI_BOOK_IMPORT_COORDINATOR_H
 #define KALAHARI_GUI_BOOK_IMPORT_COORDINATOR_H
@@ -29,8 +30,8 @@ namespace kalahari::gui {
 
 class CommandRegistry;
 
-/// @brief Imports Word documents, Markdown and plain text into the book of the window or into
-///        a new book
+/// @brief Imports Word documents, Markdown, plain text and projects of Scrivener into the book
+///        of the window or into a new book
 ///
 /// The commands work always: without an open book the import makes a new one; Other Formats
 /// while a plugin imports a format of its own (core::IImporter). A command opens the window
@@ -59,7 +60,8 @@ class BookImportCoordinator : public QObject {
     BookImportCoordinator(const BookImportCoordinator&) = delete;
     BookImportCoordinator& operator=(const BookImportCoordinator&) = delete;
 
-    /// @brief Give File > Import > DOCX, Markdown, Plain Text and Other Formats their callbacks
+    /// @brief Give File > Import > DOCX, Markdown, Plain Text, Scrivener Project and Other
+    ///        Formats their callbacks
     /// @note Call after the commands are registered
     void connectCommands();
 

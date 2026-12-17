@@ -3,8 +3,9 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file book_import_coordinator.cpp
-/// @brief File > Import > DOCX, Markdown and Plain Text: the window of the import, with the
-///        choice of the files in it, and the texts added to the open book or to a new one
+/// @brief File > Import > DOCX, Markdown, Plain Text and Scrivener Project: the window of the
+///        import, with the choice of the files in it, and the texts added to the open book or
+///        to a new one
 
 #include "kalahari/gui/book_import_coordinator.h"
 
@@ -29,6 +30,7 @@ namespace {
 constexpr const char* DOCX_COMMAND = "file.import.docx";
 constexpr const char* MARKDOWN_COMMAND = "file.import.markdown";
 constexpr const char* TEXT_COMMAND = "file.import.text";
+constexpr const char* SCRIVENER_COMMAND = "file.import.scrivener";
 constexpr const char* PLUGIN_COMMAND = "file.import.plugin";
 
 /// Progress of the import: the styles and the images up to this, then the texts
@@ -44,6 +46,15 @@ void countTexts(const std::vector<ImportedText>& texts, int* count, int* parts) 
             ++*count;
         }
     }
+}
+
+/// The versions of @p texts, those of the texts of the parts too
+int countVersions(const std::vector<ImportedText>& texts) {
+    int count = 0;
+    for (const ImportedText& text : texts) {
+        count += static_cast<int>(text.versions.size()) + countVersions(text.texts);
+    }
+    return count;
 }
 
 /// The first text of the elements the import added: a part's first text
@@ -109,7 +120,7 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
     }
     outcome->images = static_cast<int>(added.images.size());
 
-    std::vector<ImportedText> texts = importedTexts(files, rows, kinds, options);
+    std::vector<ImportedText> texts = importedTexts(files, rows, kinds, options, choice.details);
     if (newBook) {
         clearNewBookStart(book, texts);
         place.at = {core::BookPlace::Main, QString(),
@@ -135,12 +146,21 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
         *outcome = dialogs::ImportBookDialog::Outcome();
         return false;
     }
+    outcome->versions = countVersions(texts);
+    outcome->firstText = firstTextOf(book, added.elements);
+    // The research of a project in the Workshop: one that cannot be added does not stop the
+    // import, the result says so
+    if (choice.research) {
+        const std::vector<ImportedMaterial> materials = importedMaterials(files, options);
+        outcome->lostMaterials = addImportedMaterials(book, materials, &added);
+        outcome->materials = static_cast<int>(materials.size()) - outcome->lostMaterials;
+    }
     if (progress) {
         progress(100);
     }
-    outcome->firstText = firstTextOf(book, added.elements);
-    logger.info("Import: {} texts in {} parts, {} images, {} new styles", outcome->texts,
-                outcome->parts, outcome->images, outcome->styles);
+    logger.info("Import: {} texts in {} parts, {} versions, {} images, {} new styles, {} materials",
+                outcome->texts, outcome->parts, outcome->versions, outcome->images,
+                outcome->styles, outcome->materials);
     return true;
 }
 
@@ -157,7 +177,8 @@ BookImportCoordinator::BookImportCoordinator(core::ProjectManager& book, Command
 void BookImportCoordinator::connectCommands() {
     for (const auto& [id, format] : {std::pair{DOCX_COMMAND, ImportFormat::Docx},
                                      std::pair{MARKDOWN_COMMAND, ImportFormat::Markdown},
-                                     std::pair{TEXT_COMMAND, ImportFormat::PlainText}}) {
+                                     std::pair{TEXT_COMMAND, ImportFormat::PlainText},
+                                     std::pair{SCRIVENER_COMMAND, ImportFormat::Scrivener}}) {
         if (Command* command = m_commands.getCommand(id)) {
             command->execute = [this, format = format]() {
                 importFormat(format);

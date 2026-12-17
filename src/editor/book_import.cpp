@@ -11,6 +11,7 @@
 #include "kalahari/editor/detail/docx_style_ids.h"
 #include <kalahari/core/text_statistics.h>
 
+#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -432,6 +433,10 @@ std::vector<ImportPiece> splitDocument(const ImportDocument& document, const Spl
     return pieces;
 }
 
+int importWords(const ImportDocument& document, size_t from, size_t to) {
+    return wordsOf(document, from, to);
+}
+
 std::map<int, int> headingCounts(const ImportDocument& document) {
     std::map<int, int> counts;
     for (const ImportBlock& block : document.blocks) {
@@ -550,6 +555,14 @@ QString suggestedBookStyle(const ImportDocument& document, const QString& key, c
         current = style->basedOn;
     }
     return QStringLiteral("normal");
+}
+
+int headingLevelOfStyleName(const QString& name) {
+    static const QRegularExpression heading(
+        QStringLiteral("^(?:heading|nagłówek|überschrift|titre)\\s*([1-9])$"),
+        QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpressionMatch match = heading.match(name.trimmed());
+    return match.hasMatch() ? match.captured(1).toInt() : 0;
 }
 
 }  // namespace kalahari::editor

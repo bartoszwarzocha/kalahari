@@ -12,7 +12,6 @@
 #include <QLatin1Char>
 #include <QLatin1String>
 #include <QList>
-#include <QRegularExpression>
 #include <QSet>
 #include <QString>
 #include <QVariantMap>
@@ -32,16 +31,6 @@ namespace {
 using Qt::Literals::StringLiterals::operator""_L1;
 
 constexpr int MAX_HEADING_LEVEL = 9;
-
-/// The heading level of a style's name: "heading 1" (Word, LibreOffice, Google Docs),
-/// "Nagłówek 1"
-int headingLevelOfName(const QString& name) {
-    static const QRegularExpression heading(
-        QStringLiteral("^(?:heading|nagłówek|überschrift|titre)\\s*([1-9])$"),
-        QRegularExpression::CaseInsensitiveOption);
-    const QRegularExpressionMatch match = heading.match(name.trimmed());
-    return match.hasMatch() ? match.captured(1).toInt() : 0;
-}
 
 /// A property of a style that has a value
 template <typename T>
@@ -180,7 +169,7 @@ int Styles::headingLevelOf(const QString& id) const {
         if (style.outline != 0) {
             return std::max(0, style.outline);
         }
-        if (const int level = headingLevelOfName(style.name); level > 0) {
+        if (const int level = headingLevelOfStyleName(style.name); level > 0) {
             return level;
         }
         if (current.compare(QLatin1String("Title"), Qt::CaseInsensitive) == 0) {
