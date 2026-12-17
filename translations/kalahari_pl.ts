@@ -39289,9 +39289,14 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
         <translation>własny kolor</translation>
     </message>
     <message>
-        <source>The font of the editor (in place of the font of the program)</source>
-        <extracomment>In Polish: Czcionka edytora (zamiast czcionki programu)</extracomment>
-        <translation>Czcionka edytora (zamiast czcionki programu)</translation>
+        <source>The font of the editor</source>
+        <extracomment>In Polish: Czcionka edytora</extracomment>
+        <translation>Czcionka edytora</translation>
+    </message>
+    <message>
+        <source>Without it, the maps have the font of the program.</source>
+        <extracomment>In Polish: Bez tego mapy mają czcionkę programu.</extracomment>
+        <translation>Bez tego mapy mają czcionkę programu.</translation>
     </message>
     <message>
         <source>Size of the text:</source>
@@ -39319,14 +39324,14 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
         <translation>Wklejanie</translation>
     </message>
     <message>
-        <source>Pasted text with indents makes branches (a line is a node)</source>
-        <extracomment>In Polish: Wklejony tekst z wcięciami tworzy gałęzie (wiersz to węzeł)</extracomment>
-        <translation>Wklejony tekst z wcięciami tworzy gałęzie (wiersz to węzeł)</translation>
+        <source>Pasted text with indents makes branches</source>
+        <extracomment>In Polish: Wklejony tekst z wcięciami tworzy gałęzie</extracomment>
+        <translation>Wklejony tekst z wcięciami tworzy gałęzie</translation>
     </message>
     <message>
-        <source>Without it, all the text pasted goes into one node.</source>
-        <extracomment>In Polish: Bez tego cały wklejony tekst wchodzi do jednego węzła.</extracomment>
-        <translation>Bez tego cały wklejony tekst wchodzi do jednego węzła.</translation>
+        <source>Each line becomes a node. Without it, all the text pasted goes into one node.</source>
+        <extracomment>In Polish: Każdy wiersz staje się węzłem. Bez tego cały wklejony tekst wchodzi do jednego węzła.</extracomment>
+        <translation>Każdy wiersz staje się węzłem. Bez tego cały wklejony tekst wchodzi do jednego węzła.</translation>
     </message>
     <message>
         <source>Colors</source>
@@ -39394,19 +39399,24 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
         <translation>Znacznik: do sprawdzenia</translation>
     </message>
     <message>
-        <source>The nodes of the cards show the main portraits of the cards</source>
+        <source>Card nodes show their main portraits</source>
         <extracomment>In Polish: Węzły kart pokazują główne portrety kart</extracomment>
         <translation>Węzły kart pokazują główne portrety kart</translation>
     </message>
     <message>
-        <source>A new node shows only its header (H unfolds it)</source>
-        <extracomment>In Polish: Nowy węzeł pokazuje tylko nagłówek (rozwija go H)</extracomment>
-        <translation>Nowy węzeł pokazuje tylko nagłówek (rozwija go H)</translation>
+        <source>A new node shows only its header</source>
+        <extracomment>In Polish: Nowy węzeł pokazuje tylko nagłówek</extracomment>
+        <translation>Nowy węzeł pokazuje tylko nagłówek</translation>
     </message>
     <message>
-        <source>The first relation of a card offers a relation map</source>
-        <extracomment>In Polish: Pierwsza relacja karty proponuje mapę relacji</extracomment>
-        <translation>Po pierwszej relacji karty program proponuje mapę relacji</translation>
+        <source>The H key unfolds it.</source>
+        <extracomment>In Polish: Klawisz H go rozwija.</extracomment>
+        <translation>Klawisz H go rozwija.</translation>
+    </message>
+    <message>
+        <source>A card&apos;s first relation offers a relation map</source>
+        <extracomment>In Polish: Propozycja mapy relacji po pierwszej relacji</extracomment>
+        <translation>Propozycja mapy relacji po pierwszej relacji</translation>
     </message>
     <message>
         <source>A relation map shows the cards of the Workshop with the relations they have. Book &gt; New Relation Map… makes a new one.</source>

@@ -108,10 +108,15 @@ MindMapSettingsPage::MindMapSettingsPage(QWidget* parent) : gui::SettingsPage(pa
                   {tr("own color"), QStringLiteral("own")}},
                  QStringLiteral("mindMapsBackground")),
              MindMapSettings::BACKGROUND);
-    addCheckBox(look,
-                //: In Polish: Czcionka edytora (zamiast czcionki programu)
-                tr("The font of the editor (in place of the font of the program)"),
-                MindMapSettings::EDITOR_FONT);
+    // Short texts of the check boxes, with their notes under them: a check box does not
+    // wrap, and every page fits the narrowest window of Settings
+    const QCheckBox* editorFont = addCheckBox(look,
+                                              //: In Polish: Czcionka edytora
+                                              tr("The font of the editor"),
+                                              MindMapSettings::EDITOR_FONT);
+    addOptionNote(look, editorFont,
+                  //: In Polish: Bez tego mapy mają czcionkę programu.
+                  tr("Without it, the maps have the font of the program."));
     addField(look,
              //: In Polish: Wielkość tekstu:
              tr("Size of the text:"),
@@ -129,33 +134,35 @@ MindMapSettingsPage::MindMapSettingsPage(QWidget* parent) : gui::SettingsPage(pa
     QFormLayout* nodes = addGroup(tr("Nodes"));
     addCheckBox(nodes,
                 //: In Polish: Węzły kart pokazują główne portrety kart
-                tr("The nodes of the cards show the main portraits of the cards"),
-                MindMapSettings::PORTRAITS);
-    addCheckBox(nodes,
-                //: In Polish: Nowy węzeł pokazuje tylko nagłówek (rozwija go H)
-                tr("A new node shows only its header (H unfolds it)"), MindMapSettings::NEW_FOLDED);
-    QCheckBox* ask = addCheckBox(nodes,
-                                 //: In Polish: Pierwsza relacja karty proponuje mapę relacji
-                                 tr("The first relation of a card offers a relation map"),
-                                 MindMapSettings::ASK_RELATION_MAP);
-    alignWithText(addNote(nodes,
-                          //: In Polish: Mapa relacji pokazuje karty Warsztatu z relacjami, które
-                          //: mają. Nową tworzy Książka > Nowa mapa relacji…
-                          tr("A relation map shows the cards of the Workshop with the relations "
-                             "they have. Book > New Relation Map… makes a new one.")),
-                  ask);
+                tr("Card nodes show their main portraits"), MindMapSettings::PORTRAITS);
+    const QCheckBox* folded = addCheckBox(nodes,
+                                          //: In Polish: Nowy węzeł pokazuje tylko nagłówek
+                                          tr("A new node shows only its header"),
+                                          MindMapSettings::NEW_FOLDED);
+    addOptionNote(nodes, folded,
+                  //: In Polish: Klawisz H go rozwija.
+                  tr("The H key unfolds it."));
+    const QCheckBox* ask = addCheckBox(nodes,
+                                       //: In Polish: Propozycja mapy relacji po pierwszej relacji
+                                       tr("A card's first relation offers a relation map"),
+                                       MindMapSettings::ASK_RELATION_MAP);
+    addOptionNote(nodes, ask,
+                  //: In Polish: Mapa relacji pokazuje karty Warsztatu z relacjami, które mają.
+                  //: Nową tworzy Książka > Nowa mapa relacji…
+                  tr("A relation map shows the cards of the Workshop with the relations they "
+                     "have. Book > New Relation Map… makes a new one."));
 
     //: In Polish: Wklejanie
     QFormLayout* pasting = addGroup(tr("Pasting"));
-    QCheckBox* tree = addCheckBox(
-        pasting,
-        //: In Polish: Wklejony tekst z wcięciami tworzy gałęzie (wiersz to węzeł)
-        tr("Pasted text with indents makes branches (a line is a node)"),
-        MindMapSettings::PASTE_TREE);
-    alignWithText(addNote(pasting,
-                          //: In Polish: Bez tego cały wklejony tekst wchodzi do jednego węzła.
-                          tr("Without it, all the text pasted goes into one node.")),
-                  tree);
+    const QCheckBox* tree = addCheckBox(pasting,
+                                        //: In Polish: Wklejony tekst z wcięciami tworzy gałęzie
+                                        tr("Pasted text with indents makes branches"),
+                                        MindMapSettings::PASTE_TREE);
+    addOptionNote(pasting, tree,
+                  //: In Polish: Każdy wiersz staje się węzłem. Bez tego cały wklejony tekst
+                  //: wchodzi do jednego węzła.
+                  tr("Each line becomes a node. Without it, all the text pasted goes into one "
+                     "node."));
 
     //: In Polish: Kolory
     QFormLayout* colors = addGroup(tr("Colors"));

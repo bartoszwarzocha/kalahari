@@ -12,7 +12,6 @@
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/card_data.h>
 #include <kalahari/core/card_relations.h>
-#include <kalahari/core/extension_points.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/avatar.h>
 #include <kalahari/gui/dialogs/kalahari_dialog.h>
@@ -25,10 +24,10 @@
 #include <kalahari/mindmap/mind_map_picker.h>
 #include <kalahari/mindmap/mind_map_scene.h>
 #include <kalahari/mindmap/mind_map_view.h>
-#include <kalahari/timeline/timeline_module.h>
 
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/mindmap/registered_mind_maps.h"
+#include "kalahari_tests/timeline/registered_timelines.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -80,22 +79,6 @@ namespace {
 constexpr QLatin1StringView CHARACTER{"kalahari.base:character"};
 constexpr QLatin1StringView LOCATION{"kalahari.base:location"};
 constexpr QLatin1StringView ITEM{"kalahari.base:item"};
-
-/// The modules of the mind maps and of the timelines until the test ends
-struct Modules {
-    test::RegisteredMindMaps mindMaps;
-
-    Modules() { kalahari::timeline::registerTimelineModule(); }
-    ~Modules() {
-        auto& registry = core::ExtensionPointRegistry::getInstance();
-        registry.unregisterPlugin("kalahari.timelines");
-        registry.unregisterPlugin("kalahari.timelines.plan");
-    }
-    Modules(const Modules&) = delete;
-    Modules& operator=(const Modules&) = delete;
-    Modules(Modules&&) = delete;
-    Modules& operator=(Modules&&) = delete;
-};
 
 /// A card of kind @p kindId titled @p title in the Workshop of @p book
 QString addCard(core::ProjectManager& book, const char* kindId, const QString& title,
@@ -391,7 +374,8 @@ void press(QWidget* widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoMod
 TEST_CASE("Mind map content: what the nodes of the cards, the texts, the scenes and the threads "
           "show",
           "[mindmap][content][gui]") {
-    const Modules modules;
+    const test::RegisteredMindMaps mindMaps;
+    const test::RegisteredTimelines timelines;
     CaravanBook caravan;
     core::ProjectManager& book = caravan.book;
     const QString chapter = caravan.novel.chapterId;
@@ -561,7 +545,8 @@ TEST_CASE("Mind map content: what the nodes of the cards, the texts, the scenes 
 
 TEST_CASE("Mind map view: the relations of two cards joined on the map, changed and deleted",
           "[mindmap][view][gui]") {
-    const Modules modules;
+    const test::RegisteredMindMaps mindMaps;
+    const test::RegisteredTimelines timelines;
     CaravanBook caravan;
     core::ProjectManager& book = caravan.book;
     BookMap shown(book);
@@ -720,7 +705,8 @@ TEST_CASE("Mind map view: the relations of two cards joined on the map, changed 
 
 TEST_CASE("Mind map view: what the book offers to Add Node, and the cards from the Navigator",
           "[mindmap][view][gui]") {
-    const Modules modules;
+    const test::RegisteredMindMaps mindMaps;
+    const test::RegisteredTimelines timelines;
     CaravanBook caravan;
     core::ProjectManager& book = caravan.book;
     BookMap shown(book);

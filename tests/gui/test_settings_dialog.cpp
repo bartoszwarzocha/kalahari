@@ -22,7 +22,9 @@
 #include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari_tests/mindmap/registered_mind_maps.h"
 #include "kalahari_tests/test_support/window_parts.h"
+#include "kalahari_tests/timeline/registered_timelines.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_message.hpp>
@@ -284,6 +286,9 @@ TEST_CASE("Settings dialog: no page squeezes its groups", "[gui][settings]") {
     // style (Fusion) on every system: in the macOS style a group whose fields go under their
     // labels in a narrow window measures a height that depends on the widths measured before
     ProgramStyle programStyle;
+    // With the pages of the modules, Mind Maps and Timelines, as in the program
+    const kalahari::test::RegisteredMindMaps mindMaps;
+    const kalahari::test::RegisteredTimelines timelines;
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     dialog.resize(dialog.minimumSize());
     dialog.show();
@@ -322,8 +327,12 @@ TEST_CASE("Settings dialog: every page fits the narrowest window, in English and
     // The dialog narrowed as far as it goes, as on a small screen (1366x768 at 125% or 150%):
     // a page may scroll down, never sideways. Regression: Editor > General, Pages and Margins
     // and Keyboard Shortcuts were wider than the window in Polish, Keyboard Shortcuts also in
-    // English. In the program's style (Fusion) on every system
+    // English; Mind Maps, the page of a module, in both (407 px), unseen while the test had no
+    // modules. In the program's style (Fusion) on every system
     ProgramStyle programStyle;
+    // With the pages of the modules, Mind Maps and Timelines, as in the program
+    const kalahari::test::RegisteredMindMaps mindMaps;
+    const kalahari::test::RegisteredTimelines timelines;
     // With every row shown: the inner and the outer margin with their preview too
     auto& settings = kalahari::core::SettingsManager::getInstance();
     const bool mirrored = settings.get<bool>("editor.margins.mirrorEnabled");
