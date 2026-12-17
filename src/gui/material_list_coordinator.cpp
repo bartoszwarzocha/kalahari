@@ -63,18 +63,6 @@ constexpr const char* COVER_SETTINGS = "materials.cover.";
 /// bibliography and the form of the references (core::Bibliography::STYLE_SETTING...)
 constexpr const char* SOURCE_SETTINGS = "materials.sources.";
 
-
-/// @brief The titles of the elements @p ids of the open book, those it has
-QStringList titlesOf(const core::ProjectManager& book, const QStringList& ids) {
-    QStringList titles;
-    for (const QString& id : ids) {
-        if (const core::ProjectElement* element = book.findElement(id)) {
-            titles << element->title;
-        }
-    }
-    return titles;
-}
-
 /// @brief The ids of all the elements of the Workshop of the open book
 QSet<QString> workshopIds(const core::ProjectManager& book) {
     QSet<QString> ids;
@@ -522,7 +510,7 @@ void MaterialListCoordinator::setCoverState(const QString& elementId, const QStr
                                         MaterialList::tr("Failed to save changes."));
         return;
     }
-    const QString text = CoverNames::stateMessage(title, state, titlesOf(pm, drafts));
+    const QString text = CoverNames::stateMessage(title, state, pm.titlesOf(drafts));
     m_statusBar->showMessage(text, LONG_MESSAGE_TIMEOUT);
     m_navigator->onMaterialChanged(elementId);
     for (const QString& id : drafts) {

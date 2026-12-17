@@ -32,17 +32,6 @@ namespace kalahari::gui {
 
 namespace {
 
-/// The titles of the elements @p ids of @p book, in their order
-QStringList titlesOf(const core::ProjectManager& book, const QStringList& ids) {
-    QStringList titles;
-    for (const QString& id : ids) {
-        if (const core::ProjectElement* element = book.findElement(id)) {
-            titles << element->title;
-        }
-    }
-    return titles;
-}
-
 /// Add heading @p text to @p box: an item in bold that cannot be chosen
 void addHeadingItem(QComboBox* box, const QString& text) {
     box->addItem(text);
@@ -392,7 +381,7 @@ void MaterialPage::saveState() {
         }
         return;
     }
-    emit message(CoverNames::stateMessage(title, state, titlesOf(m_book, drafts)));
+    emit message(CoverNames::stateMessage(title, state, m_book.titlesOf(drafts)));
     emit changed(m_elementId);
     for (const QString& id : drafts) {
         emit changed(id);
@@ -430,7 +419,7 @@ void MaterialPage::saveVolume() {
         return;
     }
     emit message(VolumeNames::changeMessage(title, m_coverVolumeBox->currentText(),
-                                            titlesOf(m_book, drafts)));
+                                            m_book.titlesOf(drafts)));
     emit changed(m_elementId);
     for (const QString& id : drafts) {
         emit changed(id);

@@ -154,6 +154,16 @@ const ProjectElement* ProjectManager::findElement(const QString& elementId) cons
     return m_project ? m_project->findElement(elementId) : nullptr;
 }
 
+QStringList ProjectManager::titlesOf(const QStringList& elementIds) const {
+    QStringList titles;
+    for (const QString& id : elementIds) {
+        if (const ProjectElement* element = findElement(id)) {
+            titles << element->title;
+        }
+    }
+    return titles;
+}
+
 const ProjectElement* ProjectManager::elementWithFile(const QString& path) const {
     if (!m_project || path.isEmpty()) {
         return nullptr;

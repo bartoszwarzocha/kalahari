@@ -482,6 +482,10 @@ public:
     ProjectElement* findElement(const QString& elementId);
     [[nodiscard]] const ProjectElement* findElement(const QString& elementId) const;
 
+    /// @brief The titles of the elements @p elementIds of the project, those it has, in their
+    /// order
+    [[nodiscard]] QStringList titlesOf(const QStringList& elementIds) const;
+
     /// @brief The element of the project whose file is @p path (absolute), also when the path
     /// names it in another way (another case of letters on Windows, a link); nullptr when no
     /// element has it

@@ -550,6 +550,24 @@ TEST_CASE("ProjectManager creates a book of a type", "[project_manager]") {
     }
 }
 
+TEST_CASE("ProjectManager gives the titles of elements by their ids", "[project_manager]") {
+    QTemporaryDir dir;
+    auto& pm = projects();
+    REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Titles", .author = "Anna Nowak",
+                              .language = "en", .typeId = "kalahari.novel"}));
+    const ProjectElement chapter = pm.book()->mainElements.first();
+    const ProjectElement titlePage = pm.book()->frontElements.first();
+
+    // In the order asked for; an id the book does not have gives no title
+    CHECK(pm.titlesOf({chapter.id, QStringLiteral("missing"), titlePage.id}) ==
+          QStringList{chapter.title, titlePage.title});
+    CHECK(pm.titlesOf({}).isEmpty());
+
+    // Without a book no element has a title
+    REQUIRE(pm.closeProject(false));
+    CHECK(pm.titlesOf({chapter.id}).isEmpty());
+}
+
 TEST_CASE("A new book shows the sections the writer chose", "[project_manager]") {
     QTemporaryDir dir;
     auto& pm = projects();
