@@ -49,15 +49,6 @@ QString codeHtml(const QString& text)
     return QStringLiteral("<code>%1</code>").arg(text.toHtmlEscaped());
 }
 
-/// @brief Keys as the system writes them
-QString keysText(const KeyboardShortcut& keys)
-{
-    return keys.isEmpty()
-               ? QString()
-               : ShortcutRules::keysText(QKeyCombination::fromCombined(
-                     keys.keyCode | static_cast<int>(keys.modifiers.toInt())));
-}
-
 /// @brief The name of a command of @p commands, as its menu item says it
 QString commandTitle(const CommandRegistry& commands, const std::string& id)
 {
@@ -89,7 +80,7 @@ CharacterShortcutDialog::CharacterShortcutDialog(CommandRegistry& commands, char
     m_field = new ShortcutRecorder(this);
     m_field->setReadOnly(true);
     m_field->setPlaceholderText(tr("No shortcut"));
-    m_field->setText(keysText(keysNow));
+    m_field->setText(ShortcutRules::shortcutText(keysNow));
     addField(tr("Shortcut"), m_field);
 
     m_message = new QLabel(this);
@@ -142,9 +133,8 @@ void CharacterShortcutDialog::showMessage(const QString& html)
 void CharacterShortcutDialog::record(QKeyCombination keys)
 {
     m_recordButton->setEnabled(true);
-    const KeyboardShortcut pressed(keys.toCombined() & ~int(Qt::KeyboardModifierMask),
-                                   keys.keyboardModifiers());
-    m_field->setText(keysText(pressed));
+    const KeyboardShortcut pressed = KeyboardShortcut::fromKeyCombination(keys);
+    m_field->setText(ShortcutRules::shortcutText(pressed));
 
     const KeyCheck check = ShortcutRules().check(keys, m_commandId);
     if (check.result == KeyCheck::Result::Refused) {
@@ -162,7 +152,7 @@ void CharacterShortcutDialog::record(QKeyCombination keys)
         //: %1 are keys, %2 the command that has them
         lines.append(tr("%1 belongs to <b>%2</b> now: if you assign it here, that command "
                         "will be left without a shortcut.")
-                         .arg(keysText(pressed).toHtmlEscaped(),
+                         .arg(ShortcutRules::shortcutText(pressed).toHtmlEscaped(),
                               commandTitle(m_commands, owner).toHtmlEscaped()));
     }
     if (check.result == KeyCheck::Result::Warning) {

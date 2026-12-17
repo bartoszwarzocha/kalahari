@@ -40,7 +40,6 @@
 
 #include <algorithm>
 #include <set>
-#include <sstream>
 
 namespace kalahari::gui {
 
@@ -60,19 +59,6 @@ QList<PluginCoordinator*>& coordinatorList() {
 
 QString qt(const std::string& text) {
     return QString::fromStdString(text);
-}
-
-/// The parts of a menu path: "TOOLS/Statistics" → ["TOOLS", "Statistics"]
-std::vector<std::string> partsOf(const std::string& path) {
-    std::vector<std::string> parts;
-    std::istringstream stream(path);
-    std::string part;
-    while (std::getline(stream, part, '/')) {
-        if (!part.empty()) {
-            parts.push_back(part);
-        }
-    }
-    return parts;
 }
 
 /// The submenu of @p menu with the text @p text, nullptr when it has none
@@ -275,7 +261,7 @@ void PluginCoordinator::addCommand(const std::string& pluginId, const QString& p
     command.label = label.toStdString();
     command.menuText = info.label;
     command.tooltip = info.tooltip;
-    command.category = partsOf(menuPath).front();
+    command.category = MenuBuilder::menuPathParts(menuPath).front();
     command.menuPath = menuPath + "/" + command.label;
     command.isPluginCommand = true;
     command.pluginId = pluginId;
@@ -392,8 +378,7 @@ QString PluginCoordinator::allowedKeys(const std::string& commandId,
         logger.warn("Plugins: '{}' has keys the program does not know: '{}'", commandId, keys);
         return {};
     }
-    const QKeyCombination combination(shortcut.modifiers, static_cast<Qt::Key>(shortcut.keyCode));
-    const KeyCheck check = ShortcutRules().check(combination, commandId);
+    const KeyCheck check = ShortcutRules().check(shortcut.toKeyCombination(), commandId);
     if (check.result == KeyCheck::Result::Refused) {
         logger.warn("Plugins: '{}' cannot have the keys {}: {}", commandId, keys,
                     check.reason.toStdString());
@@ -438,7 +423,7 @@ QDockWidget* PluginCoordinator::tabNeighbour() const {
 }
 
 QMenu* PluginCoordinator::existingMenu(const std::string& menuPath) const {
-    const std::vector<std::string> parts = partsOf(menuPath);
+    const std::vector<std::string> parts = MenuBuilder::menuPathParts(menuPath);
     if (parts.empty() || m_window == nullptr) {
         return nullptr;
     }

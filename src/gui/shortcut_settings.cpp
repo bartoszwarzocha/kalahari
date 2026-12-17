@@ -132,13 +132,18 @@ CommandRegistry::ShortcutMap loadCustomShortcuts() {
 }
 
 std::string ownerOfKeys(const CommandRegistry& registry, const KeyboardShortcut& keys) {
+    return ownerOfKeys(CommandRegistry::resolveShortcuts(registry.defaultShortcuts(),
+                                                         registry.customShortcuts()),
+                       keys);
+}
+
+std::string ownerOfKeys(const CommandRegistry::ShortcutMap& keysNow, const KeyboardShortcut& keys,
+                        const std::string& exceptId) {
     if (keys.isEmpty()) {
         return {};
     }
-    const CommandRegistry::ShortcutMap keysNow = CommandRegistry::resolveShortcuts(
-        registry.defaultShortcuts(), registry.customShortcuts());
     for (const auto& [id, commandKeys] : keysNow) {
-        if (commandKeys == keys) {
+        if (id != exceptId && commandKeys == keys) {
             return id;
         }
     }

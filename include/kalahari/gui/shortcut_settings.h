@@ -62,6 +62,13 @@ inline constexpr const char* SHORTCUTS_SETTING = "keyboard.shortcuts";
 [[nodiscard]] std::string ownerOfKeys(const CommandRegistry& registry,
                                       const KeyboardShortcut& keys);
 
+/// @brief The command that has keys among the keys of the commands, other than one; empty: none
+/// @param keysNow The keys the commands have (CommandRegistry::resolveShortcuts())
+/// @param exceptId A command left out (empty: none)
+[[nodiscard]] std::string ownerOfKeys(const CommandRegistry::ShortcutMap& keysNow,
+                                      const KeyboardShortcut& keys,
+                                      const std::string& exceptId = {});
+
 /// @brief The user's keys with @p keys given to a command of @p registry (none: the command left
 ///        without keys); another command that has them now is left without keys
 [[nodiscard]] CommandRegistry::ShortcutMap withKeys(const CommandRegistry& registry,

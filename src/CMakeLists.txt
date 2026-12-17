@@ -520,6 +520,10 @@ set(KALAHARI_SOURCES
     gui/settings/import_page.cpp
     gui/settings/file_associations_page.cpp  # Settings > Files > File Associations
     gui/settings/shortcuts_page.cpp  # Settings > Keyboard Shortcuts
+    gui/settings/shortcuts_page_list.cpp  # Keyboard Shortcuts: the list
+    gui/settings/shortcuts_page_search.cpp  # Keyboard Shortcuts: the search
+    gui/settings/shortcuts_page_detail.cpp  # Keyboard Shortcuts: the selected command, messages
+    gui/settings/shortcuts_page_files.cpp  # Keyboard Shortcuts: Import and Export
     gui/settings/stats_pages.cpp  # Settings > Statistics and Goals
     gui/shortcut_rules.cpp  # Which keys a command can have
     gui/shortcut_settings.cpp  # The user's keys in the settings and in the files

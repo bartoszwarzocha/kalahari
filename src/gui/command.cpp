@@ -218,14 +218,20 @@ QString KeyboardShortcut::toString() const {
     return result;
 }
 
-QKeySequence KeyboardShortcut::toQKeySequence() const {
-    if (isEmpty()) {
-        return QKeySequence();
-    }
+QKeyCombination KeyboardShortcut::toKeyCombination() const {
+    const auto modifierBits = static_cast<unsigned>(modifiers.toInt());
+    return QKeyCombination::fromCombined(
+        static_cast<int>(static_cast<unsigned>(keyCode) | modifierBits));
+}
 
-    // Combine key code with modifiers
-    int combined = keyCode | modifiers;
-    return QKeySequence(combined);
+KeyboardShortcut KeyboardShortcut::fromKeyCombination(QKeyCombination keys) {
+    const auto modifierBits = static_cast<unsigned>(Qt::KeyboardModifierMask);
+    return {static_cast<int>(static_cast<unsigned>(keys.toCombined()) & ~modifierBits),
+            keys.keyboardModifiers()};
+}
+
+QKeySequence KeyboardShortcut::toQKeySequence() const {
+    return isEmpty() ? QKeySequence() : QKeySequence(toKeyCombination());
 }
 
 QList<QKeySequence> KeyboardShortcut::toQKeySequences() const {
@@ -243,18 +249,7 @@ QList<QKeySequence> KeyboardShortcut::toQKeySequences() const {
 }
 
 KeyboardShortcut KeyboardShortcut::fromQKeySequence(const QKeySequence& seq) {
-    if (seq.isEmpty()) {
-        return KeyboardShortcut();
-    }
-
-    // Extract first key combination (use toCombined() instead of deprecated operator int)
-    int combined = seq[0].toCombined();
-
-    KeyboardShortcut result;
-    result.keyCode = combined & ~Qt::KeyboardModifierMask;
-    result.modifiers = Qt::KeyboardModifiers(combined & Qt::KeyboardModifierMask);
-
-    return result;
+    return seq.isEmpty() ? KeyboardShortcut() : fromKeyCombination(seq[0]);
 }
 
 KeyboardShortcut KeyboardShortcut::fromString(const QString& str) {

@@ -15,6 +15,7 @@
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/character_dialogs.h"
 #include "kalahari/gui/dialogs/special_character_dialog.h"
+#include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/shortcut_settings.h"
 #include "kalahari/gui/special_character_choices.h"
 #include "kalahari/gui/special_character_coordinator.h"
@@ -35,6 +36,7 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QMenu>
@@ -660,4 +662,25 @@ TEST_CASE("Special characters: a replacement of auto-correct",
     CHECK(autoCorrectSources(QStringLiteral("…")) == QStringList{QStringLiteral("...")});
     core::SettingsManager::getInstance().set<bool>("editor.autoCorrect.enabled", false);
     CHECK(autoCorrectSources(QStringLiteral("…")).isEmpty());
+}
+
+TEST_CASE("Special characters: the window of a character's keys names the command that has them",
+          "[gui][special-characters]") {
+    CommandRegistry& commands = kalahari::test::commands();
+    registerAllCommands(commands, CommandCallbacks{});
+    const Command* save = commands.getCommand("file.save");
+    REQUIRE(save != nullptr);
+    REQUIRE_FALSE(save->shortcut.isEmpty());
+    const KeyboardShortcut keysNow(Qt::Key_Minus, Qt::AltModifier | Qt::ShiftModifier);
+    dialogs::CharacterShortcutDialog dialog(commands, U'—', characterCommandId(U'—'), keysNow);
+    const auto* field = dialog.findChild<QLineEdit*>();
+    REQUIRE(field != nullptr);
+
+    dialog.record(save->shortcut.toKeyCombination());
+    CHECK(dialog.keys() == save->shortcut);
+    CHECK(field->text() == ShortcutRules::shortcutText(save->shortcut));
+    const QList<QLabel*> labels = dialog.findChildren<QLabel*>();
+    CHECK(std::ranges::any_of(labels, [](const QLabel* label) {
+        return label->text().contains(QStringLiteral("belongs to <b>"));
+    }));
 }

@@ -22,12 +22,10 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <iterator>
 #include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace kalahari::gui {
@@ -103,6 +101,28 @@ const std::vector<std::string>& MenuBuilder::topLevelMenus() {
         "WINDOW", "HELP"
     };
     return menus;
+}
+
+std::vector<std::string> MenuBuilder::menuPathParts(const std::string& menuPath) {
+    std::vector<std::string> parts;
+    std::istringstream stream(menuPath);
+    std::string part;
+    while (std::getline(stream, part, '/')) {
+        if (!part.empty()) {
+            parts.push_back(part);
+        }
+    }
+    return parts;
+}
+
+std::vector<std::string> MenuBuilder::submenusOf(const std::string& menuPath) {
+    std::vector<std::string> parts = menuPathParts(menuPath);
+    if (parts.size() <= 2) {
+        return {};
+    }
+    parts.pop_back();
+    parts.erase(parts.begin());
+    return parts;
 }
 
 QString MenuBuilder::submenuIconId(const std::string& technicalName) {
@@ -183,16 +203,11 @@ void MenuBuilder::buildMenuHierarchy(QMenuBar* menuBar,
     std::map<std::string, std::vector<Command>> commandsByMenu;
 
     for (const Command& cmd : commands) {
-        if (!cmd.showInMenu || cmd.menuPath.empty()) {
+        const std::vector<std::string> parts = menuPathParts(cmd.menuPath);
+        if (!cmd.showInMenu || parts.empty()) {
             continue;  // Skip commands not shown in menu
         }
-
-        // Parse menuPath: "FILE/Import/DOCX" → top="FILE"
-        std::istringstream pathStream(cmd.menuPath);
-        std::string topLevel;
-        std::getline(pathStream, topLevel, '/');
-
-        commandsByMenu[topLevel].push_back(cmd);
+        commandsByMenu[parts.front()].push_back(cmd);
     }
 
     // Create top-level menus in order
@@ -224,18 +239,7 @@ void MenuBuilder::buildMenuHierarchy(QMenuBar* menuBar,
         std::vector<std::vector<std::string>> submenus;
         submenus.reserve(sortedCommands.size());
         for (const Command& cmd : sortedCommands) {
-            std::vector<std::string> levels;
-            std::istringstream pathStream(cmd.menuPath);
-            std::string level;
-            while (std::getline(pathStream, level, '/')) {
-                levels.push_back(level);
-            }
-            // Skip first (top-level) and last (action)
-            std::vector<std::string> path;
-            if (levels.size() > 2) {
-                path.assign(std::next(levels.begin()), std::prev(levels.end()));
-            }
-            submenus.push_back(std::move(path));
+            submenus.push_back(submenusOf(cmd.menuPath));
         }
 
         // The menu at the path of submenus under the top-level menu (translated, with access

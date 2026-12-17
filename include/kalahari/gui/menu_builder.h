@@ -132,6 +132,14 @@ public:
     /// @brief The menus of the menu bar in their order ("FILE", "EDIT"...)
     [[nodiscard]] static const std::vector<std::string>& topLevelMenus();
 
+    /// @brief The parts of a menu path, empty ones left out
+    ///        ("FILE/Import/DOCX Document..." → FILE, Import, DOCX Document...)
+    [[nodiscard]] static std::vector<std::string> menuPathParts(const std::string& menuPath);
+
+    /// @brief The submenus of a command's menu path, without its menu and its own name
+    ///        ("FILE/Import/DOCX Document..." → Import)
+    [[nodiscard]] static std::vector<std::string> submenusOf(const std::string& menuPath);
+
     /// @brief The icon of a submenu in IconRegistry ("Import" → "menu.import"); empty for a
     ///        name with none
     /// @param technicalName A part of Command::menuPath, or a submenu made elsewhere

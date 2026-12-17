@@ -490,3 +490,19 @@ TEST_CASE("Shortcut rules: every fixed key says what it does", "[gui][shortcuts]
         }
     }
 }
+
+TEST_CASE("Shortcut rules: a command's keys as a key press brings them and as text",
+          "[gui][shortcuts][rules]") {
+    const KeyboardShortcut save(Qt::Key_S, Qt::ControlModifier);
+    const QKeyCombination pressed = save.toKeyCombination();
+    CHECK(pressed == QKeyCombination(Qt::ControlModifier, Qt::Key_S));
+    CHECK(KeyboardShortcut::fromKeyCombination(pressed) == save);
+    CHECK(KeyboardShortcut::fromQKeySequence(save.toQKeySequence()) == save);
+    // A key Qt::Key has no name for (Cyrillic Zhe) goes through as its number
+    constexpr int ZHE = 0x0416;
+    const KeyboardShortcut zhe(ZHE, Qt::ControlModifier | Qt::ShiftModifier);
+    CHECK(KeyboardShortcut::fromKeyCombination(zhe.toKeyCombination()) == zhe);
+
+    CHECK(ShortcutRules::shortcutText(save) == ShortcutRules::keysText(pressed));
+    CHECK(ShortcutRules::shortcutText(KeyboardShortcut()).isEmpty());
+}

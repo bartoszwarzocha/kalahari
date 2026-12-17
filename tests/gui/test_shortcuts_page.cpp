@@ -23,6 +23,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <QApplication>
+#include <QByteArray>
 #include <QCheckBox>
 #include <QDir>
 #include <QFile>
@@ -958,6 +959,38 @@ TEST_CASE("Shortcuts page: export and import", "[gui][shortcuts][page]") {
           QStringLiteral("%1 is not a file of Kalahari keyboard shortcuts.")
               .arg(QDir::toNativeSeparators(notShortcuts).toHtmlEscaped()));
     CHECK(other.shortcutOf("file.save") == shortcut(Qt::Key_J, CTRL | SHIFT));
+
+    // A file that is not there, or far bigger than one of shortcuts
+    const QString missing = directory.filePath(QStringLiteral("missing.json"));
+    CHECK_FALSE(other.importShortcuts(missing));
+    CHECK(messageOf(other).startsWith(QStringLiteral("%1 could not be read: ")
+                                          .arg(QDir::toNativeSeparators(missing).toHtmlEscaped())));
+    const QString big = directory.filePath(QStringLiteral("big.json"));
+    QFile bigFile(big);
+    REQUIRE(bigFile.open(QIODevice::WriteOnly));
+    bigFile.write(QByteArray(qsizetype{2} * 1024 * 1024, ' '));
+    bigFile.close();
+    CHECK_FALSE(other.importShortcuts(big));
+    CHECK(messageOf(other) == QStringLiteral("%1 is not a file of Kalahari keyboard shortcuts.")
+                                  .arg(QDir::toNativeSeparators(big).toHtmlEscaped()));
+
+    // Many skipped: the first ones named, the others counted
+    nlohmann::json unknown = nlohmann::json::object();
+    for (int number = 1; number <= 10; ++number) {
+        unknown["plugin.unknown" + std::to_string(number)] = "Ctrl+Shift+L";
+    }
+    const QString many = directory.filePath(QStringLiteral("many.json"));
+    QFile manyFile(many);
+    REQUIRE(manyFile.open(QIODevice::WriteOnly));
+    manyFile.write(QByteArray::fromStdString(nlohmann::json({{"shortcuts", unknown}}).dump()));
+    manyFile.close();
+    REQUIRE(other.importShortcuts(many));
+    CHECK(messageOf(other).contains(QStringLiteral("Skipped 10: ")));
+    CHECK(messageOf(other).contains(QStringLiteral("; and 2 more.")));
+
+    // A folder that is not there: nothing written, and the page says why
+    CHECK_FALSE(other.exportShortcuts(directory.filePath(QStringLiteral("none/shortcuts.json"))));
+    CHECK(messageOf(other).startsWith(QStringLiteral("The shortcuts could not be saved to ")));
 }
 
 TEST_CASE("Shortcuts page: fits a small screen", "[gui][shortcuts][page]") {

@@ -15,6 +15,7 @@
 #ifndef KALAHARI_GUI_SETTINGS_SHORTCUTS_PAGE_H
 #define KALAHARI_GUI_SETTINGS_SHORTCUTS_PAGE_H
 
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/shortcut_rules.h"
@@ -32,6 +33,7 @@
 class QCheckBox;
 class QFrame;
 class QGridLayout;
+class QKeyEvent;
 class QLabel;
 class QPushButton;
 class QResizeEvent;
@@ -98,6 +100,28 @@ private:
     /// @brief Fill the list: the commands in the order of the menus, then the fixed keys
     void buildList();
 
+    /// @brief The groups of the menus: the commands the menus show and the program runs (or
+    ///        keeps keys for, as F1 for the help to come)
+    void addMenuGroups(const std::vector<Command>& commands);
+
+    /// @brief The group of a menu: its commands in the menu's order, those of a submenu where
+    ///        the submenu is
+    void addMenuGroup(const std::string& menu, std::vector<const Command*> commands);
+
+    /// @brief The group of the characters given keys in Insert > Special Character...
+    void addCharacterGroup(const std::vector<Command>& commands);
+
+    /// @brief The groups of the keys no command can have
+    void addFixedGroups();
+
+    /// @brief Put a command in a group of the list
+    /// @param label Its name with the submenus ("Open › Open File...")
+    void addEntry(QTreeWidgetItem* group, const Command& command, const QString& label);
+
+    /// @brief Show the keys a command has in the list
+    /// @return The width of the keys as the list shows them, in pixels
+    int showKeys(const Entry& entry, const KeyboardShortcut& keys);
+
     /// @brief The command of an item, or nullptr for a group or the fixed keys
     [[nodiscard]] const Entry* entryOf(const QTreeWidgetItem* item) const;
     [[nodiscard]] const Entry* currentEntry() const;
@@ -140,6 +164,21 @@ private:
     /// @brief Hide what the search and "Only Changed" leave out
     void applyFilter();
 
+    /// @brief Hide the items of a group the search leaves out, and the group if it leaves
+    ///        them all out
+    /// @param filtering Whether a search or "Only Changed" is on: a group closed before
+    ///        opens to show what it found
+    /// @return Whether the group stays in the list
+    bool filterGroup(QTreeWidgetItem* group, const CommandRegistry::ShortcutMap& keysNow,
+                     const QString& query, bool filtering);
+
+    /// @brief Whether the keys of some item have the search up to the end of a key name
+    [[nodiscard]] bool anyKeysHave(const CommandRegistry::ShortcutMap& keysNow,
+                                   const QString& query) const;
+
+    /// @brief Keep the selection on what the list shows, in sight
+    void keepSelection();
+
     /// @brief Whether the search and "Only Changed" leave an item of a command or of fixed
     ///        keys in the list
     /// @param query The text searched for, as searchForm() makes it (empty: none); a name
@@ -147,6 +186,12 @@ private:
     [[nodiscard]] bool isShown(const QTreeWidgetItem* item,
                                const CommandRegistry::ShortcutMap& keysNow,
                                const QString& query) const;
+
+    /// @brief Whether the search and "Only Changed" leave an item of fixed keys in the list
+    ///        (see isShown())
+    [[nodiscard]] bool isFixedShown(const QTreeWidgetItem* item,
+                                    const CommandRegistry::ShortcutMap& keysNow,
+                                    const QString& query) const;
 
     /// @brief Whether the keys of an item of a command or of fixed keys have the search
     /// @param toNameEnd Up to the end of a key name, for a search that ends with a whole one
@@ -167,6 +212,13 @@ private:
     /// @brief Show the selected command or fixed keys under the list
     void showDetail();
 
+    /// @brief Show a command under the list: its keys, the buttons that change them, notes
+    void showCommand(const Entry& entry);
+
+    /// @brief What the system does with the key that closes the window, for Exit; empty
+    ///        where it does nothing
+    [[nodiscard]] QString closeKeyNote() const;
+
     /// @brief Put the buttons of the keys beside the field, or under it where they would
     ///        leave it too little room for the longest keys of the list
     void arrangeKeysRow();
@@ -180,7 +232,7 @@ private:
     [[nodiscard]] int scrollBarRoom() const;
 
     /// @brief Why a command cannot have fixed keys (row: nullptr for the whole group)
-    [[nodiscard]] QString explanationOf(const FixedKeyGroup& group, const FixedKeys* row) const;
+    [[nodiscard]] static QString explanationOf(const FixedKeyGroup& group, const FixedKeys* row);
 
     /// @brief Show a message under the field
     /// @param html The message (rich text: escape what is not)
@@ -212,6 +264,12 @@ private:
     void chooseExportFile();
     void chooseImportFile();
 
+    /// @brief The keys of a file the commands can have, as if they were pressed here but
+    ///        without questions
+    /// @param skipped Gets what cannot be, each with why in a few words
+    [[nodiscard]] CommandRegistry::ShortcutMap importable(
+        const CommandRegistry::ShortcutMap& fromFile, QStringList& skipped) const;
+
     /// @brief Turn search by keys on or off
     void setKeySearch(bool on);
 
@@ -230,6 +288,18 @@ private:
 
     /// @brief Give the keys back to what started a change (the list, or a button)
     void returnFocus();
+
+    /// @brief Enter or a double click on an item: a command's keys change, a group opens or
+    ///        closes
+    void activateItem(QTreeWidgetItem* item);
+
+    /// @brief Keys pressed on a part of the page
+    /// @return Whether the page used them
+    bool keyPressed(const QObject* watched, const QKeyEvent& key);
+
+    /// @brief Keys pressed on the list (Enter changes the keys, it does not press OK)
+    /// @return Whether the page used them
+    bool listKeyPressed(const QKeyEvent& key);
 
     ShortcutRules m_rules;
     std::vector<FixedKeyGroup> m_fixedGroups;

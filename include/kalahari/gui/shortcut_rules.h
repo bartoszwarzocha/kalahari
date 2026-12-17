@@ -32,6 +32,8 @@ enum class TextKeyAction;
 
 namespace gui {
 
+struct KeyboardShortcut;
+
 /// @brief The system whose keys the rules follow
 enum class ShortcutPlatform { Windows, Linux, MacOS };
 
@@ -115,6 +117,9 @@ public:
     ///
     /// The Windows key and the Super key, which Qt writes as Meta, go by their own names.
     [[nodiscard]] static QString keysText(QKeyCombination keys);
+
+    /// @brief The keys of a shortcut as keysText() writes them; empty for none
+    [[nodiscard]] static QString shortcutText(const KeyboardShortcut& keys);
 
     /// @brief @p text of a command of a menu with its keys @p keys in the column of the keys,
     /// unless the program shows no keys in context menus (Qt::AA_DontShowShortcutsInContextMenus)

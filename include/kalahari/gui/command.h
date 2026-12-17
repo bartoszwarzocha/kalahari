@@ -16,6 +16,7 @@
 #include <QAction>
 #include <QColor>
 #include <QIcon>
+#include <QKeyCombination>
 #include <QKeySequence>
 #include <QPixmap>
 #include <QString>
@@ -110,6 +111,11 @@ struct KeyboardShortcut {
     /// @return String like "Ctrl+S", "Ctrl+Shift+N", "F1"
     [[nodiscard]] QString toString() const;
 
+    /// @brief The keys as one combination, as a key press brings them
+    ///
+    /// The key code goes as a number: a key press can have a value Qt::Key does not name.
+    [[nodiscard]] QKeyCombination toKeyCombination() const;
+
     /// @brief Convert to QKeySequence for Qt integration
     /// @return QKeySequence for use in QAction::setShortcut()
     [[nodiscard]] QKeySequence toQKeySequence() const;
@@ -117,6 +123,9 @@ struct KeyboardShortcut {
     /// @brief The keys of the shortcut for QAction::setShortcuts(): toQKeySequence(), and with
     ///        Enter the Enter of the keypad too (both are written "Enter")
     [[nodiscard]] QList<QKeySequence> toQKeySequences() const;
+
+    /// @brief The shortcut of the keys pressed (see toKeyCombination())
+    static KeyboardShortcut fromKeyCombination(QKeyCombination keys);
 
     /// @brief Parse shortcut from QKeySequence
     /// @param seq QKeySequence to convert

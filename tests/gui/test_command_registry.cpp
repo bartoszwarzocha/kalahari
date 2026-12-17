@@ -20,6 +20,7 @@
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/kalahari_style.h"
+#include "kalahari/gui/menu_builder.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -426,4 +427,18 @@ TEST_CASE("A grey menu item of a command in preparation describes it on the stat
     }
 
     registry.clear();
+}
+
+TEST_CASE("Menu paths: the menu, the submenus and the command", "[gui][command][menus]") {
+    using Parts = std::vector<std::string>;
+    CHECK(MenuBuilder::menuPathParts("FILE/Import/DOCX Document...") ==
+          Parts{"FILE", "Import", "DOCX Document..."});
+    // Empty parts are no submenus
+    CHECK(MenuBuilder::menuPathParts("TOOLS//Plugins/") == Parts{"TOOLS", "Plugins"});
+    CHECK(MenuBuilder::menuPathParts("").empty());
+
+    CHECK(MenuBuilder::submenusOf("FILE/Import/Recent/DOCX Document...") ==
+          Parts{"Import", "Recent"});
+    CHECK(MenuBuilder::submenusOf("FILE/Save").empty());
+    CHECK(MenuBuilder::submenusOf("FILE").empty());
 }

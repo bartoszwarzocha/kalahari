@@ -8,6 +8,7 @@
 #include "kalahari/gui/shortcut_rules.h"
 
 #include "kalahari/editor/text_keys.h"
+#include "kalahari/gui/command.h"
 
 #include <QCoreApplication>
 #include <QKeyEvent>
@@ -33,15 +34,14 @@ constexpr Qt::KeyboardModifiers CTRL = Qt::ControlModifier;  // Cmd on macOS
 constexpr Qt::KeyboardModifiers ALT = Qt::AltModifier;       // Option on macOS
 constexpr Qt::KeyboardModifiers META = Qt::MetaModifier;     // Windows, Super; Control on macOS
 
-/// The key without its modifiers, as a number: a key press can have a value Qt::Key does not
-/// name, so it is not cast to one
+/// The key without its modifiers, as a number (see KeyboardShortcut::toKeyCombination())
 int keyCodeOf(QKeyCombination keys) {
-    return keys.toCombined() & ~int(Qt::KeyboardModifierMask);
+    return KeyboardShortcut::fromKeyCombination(keys).keyCode;
 }
 
 /// The same key with other modifiers
 QKeyCombination withModifiers(QKeyCombination keys, Qt::KeyboardModifiers modifiers) {
-    return QKeyCombination::fromCombined(keyCodeOf(keys) | static_cast<int>(modifiers.toInt()));
+    return KeyboardShortcut(keyCodeOf(keys), modifiers).toKeyCombination();
 }
 
 /// The keypad and the group switch make no difference to a shortcut
@@ -177,6 +177,10 @@ QString ShortcutRules::keysText(QKeyCombination keys) {
     }
 #endif
     return QKeySequence(keys).toString(QKeySequence::NativeText);
+}
+
+QString ShortcutRules::shortcutText(const KeyboardShortcut& keys) {
+    return keys.isEmpty() ? QString() : keysText(keys.toKeyCombination());
 }
 
 QString ShortcutRules::menuText(const QString& text, QKeyCombination keys) {

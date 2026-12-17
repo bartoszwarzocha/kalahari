@@ -584,6 +584,10 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/settings/import_page.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/settings/file_associations_page.cpp  # Files > File Associations
     ${CMAKE_SOURCE_DIR}/src/gui/settings/shortcuts_page.cpp  # Settings > Keyboard Shortcuts
+    ${CMAKE_SOURCE_DIR}/src/gui/settings/shortcuts_page_list.cpp  # Keyboard Shortcuts: the list
+    ${CMAKE_SOURCE_DIR}/src/gui/settings/shortcuts_page_search.cpp  # Keyboard Shortcuts: the search
+    ${CMAKE_SOURCE_DIR}/src/gui/settings/shortcuts_page_detail.cpp  # Keyboard Shortcuts: the selected command, messages
+    ${CMAKE_SOURCE_DIR}/src/gui/settings/shortcuts_page_files.cpp  # Keyboard Shortcuts: Import and Export
     ${CMAKE_SOURCE_DIR}/src/gui/settings/stats_pages.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/shortcut_rules.cpp          # Which keys a command can have
     ${CMAKE_SOURCE_DIR}/src/gui/shortcut_settings.cpp       # The user's keys in the settings and files
