@@ -33,7 +33,6 @@
 #include <QTableView>
 #include <QToolButton>
 
-#include <algorithm>
 #include <array>
 #include <optional>
 
@@ -73,10 +72,12 @@ constexpr std::array<ListKeyBinding, 10> LIST_KEYS{{
 
 ListKey listKeyOf(QKeyEvent* event) {
     const QKeyCombination keys = ShortcutRules::keysOf(event);
-    const auto* binding = std::ranges::find_if(LIST_KEYS, [&keys](const ListKeyBinding& each) {
-        return each.key == keys.key() && each.modifiers == keys.keyboardModifiers();
-    });
-    return binding != LIST_KEYS.end() ? binding->listKey : ListKey::None;
+    for (const ListKeyBinding& binding : LIST_KEYS) {
+        if (binding.key == keys.key() && binding.modifiers == keys.keyboardModifiers()) {
+            return binding.listKey;
+        }
+    }
+    return ListKey::None;
 }
 
 }  // namespace
