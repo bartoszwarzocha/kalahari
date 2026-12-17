@@ -12,8 +12,8 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/standalone_file.h"
-#include "kalahari/editor/statistics_collector.h"
-#include "kalahari/editor/style_resolver.h"
+#include "kalahari/editor/statistics_collector.h"  // IWYU pragma: keep (unique_ptr member)
+#include "kalahari/editor/style_resolver.h"  // IWYU pragma: keep (unique_ptr member)
 #include "kalahari/gui/detail/document_coordinator_internal.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panels/editor_panel.h"

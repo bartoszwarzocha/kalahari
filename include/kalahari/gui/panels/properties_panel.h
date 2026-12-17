@@ -128,9 +128,11 @@ public:
     ///        Chapter page of the text in front
     [[nodiscard]] ParagraphCardsBox* paragraphCards() const { return m_paragraphCards; }
 
-    /// @brief The materials of the element of the chapter page, of the section and of the part
+    /// @brief The materials of the element of the chapter page
     [[nodiscard]] LinkedMaterialsBox* chapterMaterials() const { return m_chapterMaterials; }
+    /// @brief The materials of the section of the section page
     [[nodiscard]] LinkedMaterialsBox* sectionMaterials() const { return m_sectionPage.materials; }
+    /// @brief The materials of the part of the part page
     [[nodiscard]] LinkedMaterialsBox* partMaterials() const { return m_partPage.materials; }
 
     /// @brief Where the clipping of the chapter page comes from (hidden for another element)
@@ -407,17 +409,17 @@ private:
     /// (or its elements), its words, and how many of its texts are drafts, revisions and final
     struct Counts {
         QLabel* textsTitle = nullptr;  ///< "Chapters:", "Stories:", or "Elements:"
-        QLabel* texts = nullptr;
-        QLabel* words = nullptr;
-        QLabel* drafts = nullptr;
-        QLabel* revisions = nullptr;
-        QLabel* finals = nullptr;
+        QLabel* texts = nullptr;      ///< How many main texts (or elements) it has
+        QLabel* words = nullptr;      ///< How many words its texts have
+        QLabel* drafts = nullptr;     ///< How many of its texts are drafts
+        QLabel* revisions = nullptr;  ///< How many of its texts are in revision
+        QLabel* finals = nullptr;     ///< How many of its texts are final
     };
 
     /// The page of a division of the book (createDivisionPage()): a section, or a part in it
     struct DivisionPage {
         QLabel* title = nullptr;  ///< The name of the section or the title of the part
-        Counts counts;
+        Counts counts;  ///< Its counts
         LinkedMaterialsBox* materials = nullptr;  ///< The materials linked with it
     };
 

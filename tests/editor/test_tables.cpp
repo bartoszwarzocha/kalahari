@@ -580,7 +580,7 @@ struct PagedHeaderTable {
 
 TEST_CASE("Tables: in the page view a click on a copy of the header row puts the cursor in it",
           "[editor][tables][view][pages]") {
-    PagedHeaderTable paged;
+    const PagedHeaderTable paged;
     const QPointF inCopy(paged.belowCaret.center().x() + 1.0,
                          paged.widgetY(paged.copyTop + (paged.headerHeight / 2)));
     REQUIRE(inCopy.y() >= 0.0);
@@ -626,7 +626,7 @@ TEST_CASE("Tables: in the page view a link, a field, a note and a cross-referenc
 
 TEST_CASE("Tables: in the page view the copy of the header row shows its text",
           "[editor][tables][view][pages]") {
-    PagedHeaderTable paged;
+    const PagedHeaderTable paged;
     // The first line of "H1" in the copy: as far below the copy's top as in the header
     const double top = paged.widgetY(paged.copyTop + (paged.lineTop(1) - paged.headerTop));
     const QImage image = paged.editor->grab().toImage();

@@ -29,6 +29,7 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <cerrno>
 #include <functional>
 #include <memory>
 #include <string>

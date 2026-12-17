@@ -10,7 +10,6 @@
 
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_source_adapter.h>
-#include <kalahari/editor/text_tables.h>
 #include <kalahari/editor/view_modes.h>
 #include <kalahari/editor/viewport_manager.h>
 
