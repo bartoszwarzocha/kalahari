@@ -9,8 +9,11 @@
 
 #include "kalahari/gui/book_import_coordinator.h"
 
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/gui/book_import_plan.h"
+#include "kalahari/gui/book_import_texts.h"
 #include "kalahari/gui/book_styles.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/section_words.h"
@@ -22,6 +25,7 @@
 #include <algorithm>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 
@@ -36,23 +40,28 @@ constexpr const char* PLUGIN_COMMAND = "file.import.plugin";
 /// Progress of the import: the styles and the images up to this, then the texts
 constexpr int FILES_PROGRESS = 40;
 
-/// The texts and the parts of @p texts, those inside the parts too
+/// The texts and the parts of @p texts, those inside the parts too (a part has texts in it, a
+/// text none)
 void countTexts(const std::vector<ImportedText>& texts, int* count, int* parts) {
     for (const ImportedText& text : texts) {
         if (text.kind && text.kind.kind->form == core::ElementForm::Group) {
             ++*parts;
-            countTexts(text.texts, count, parts);
+            *count += static_cast<int>(text.texts.size());
         } else {
             ++*count;
         }
     }
 }
 
-/// The versions of @p texts, those of the texts of the parts too
+/// The versions of @p texts, those of the texts of the parts too (a part has texts in it, a
+/// text none)
 int countVersions(const std::vector<ImportedText>& texts) {
     int count = 0;
     for (const ImportedText& text : texts) {
-        count += static_cast<int>(text.versions.size()) + countVersions(text.texts);
+        count += static_cast<int>(text.versions.size());
+        for (const ImportedText& inPart : text.texts) {
+            count += static_cast<int>(inPart.versions.size());
+        }
     }
     return count;
 }
@@ -120,7 +129,8 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
     }
     outcome->images = static_cast<int>(added.images.size());
 
-    std::vector<ImportedText> texts = importedTexts(files, rows, kinds, options, choice.details);
+    const std::vector<ImportedText> texts =
+        importedTexts(files, rows, kinds, options, choice.details);
     if (newBook) {
         clearNewBookStart(book, texts);
         place.at = {core::BookPlace::Main, QString(),

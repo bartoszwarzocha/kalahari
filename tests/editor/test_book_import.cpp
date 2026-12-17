@@ -32,6 +32,8 @@
 #include <zip.h>
 
 #include <algorithm>
+#include <memory>
+#include <vector>
 
 using namespace kalahari::editor;
 
@@ -1840,4 +1842,55 @@ TEST_CASE("Import: the text around the numbers of a Word list and the numbers ab
     CHECK(list.levels[1].shownLevels == 1);
     CHECK(list.levels[2].shownLevels == 2);
     CHECK(list.levels[2].suffix == QStringLiteral(")"));
+}
+
+TEST_CASE("Import: a document after another, its notes, images, annotations and lists after the other's",
+          "[import]") {
+    ImportDocument before;
+    before.notes.resize(2);
+    before.images.resize(1);
+    before.annotations.resize(3);
+    before.lists.resize(1);
+    const ImportOffsets offsets = importOffsetsOf(before);
+    CHECK(offsets.notes == 2);
+    CHECK(offsets.images == 1);
+    CHECK(offsets.annotations == 3);
+    CHECK(offsets.lists == 1);
+
+    const auto run = [](ImportRun::Kind kind, int index) {
+        ImportRun made;
+        made.kind = kind;
+        made.index = index;
+        return made;
+    };
+    ImportBlock item;
+    item.list = 0;
+    item.runs = {run(ImportRun::Kind::Note, 0), run(ImportRun::Kind::Image, 0),
+                 run(ImportRun::Kind::Annotation, 1), run(ImportRun::Kind::Text, -1),
+                 run(ImportRun::Kind::Field, 0)};
+    item.runs[3].annotations = {0};
+    ImportBlock inCell;
+    inCell.runs = {run(ImportRun::Kind::Note, 0)};
+    ImportBlock table;
+    table.kind = ImportBlock::Kind::Table;
+    table.table = std::make_shared<ImportTable>();
+    table.table->rows.resize(1);
+    table.table->rows[0].cells.resize(1);
+    table.table->rows[0].cells[0].blocks = {inCell};
+    const std::shared_ptr<const ImportTable> shared = table.table;
+    std::vector<ImportBlock> blocks{item, table};
+
+    changeImportBlocks(blocks, [&offsets](ImportBlock& block) { shiftImportBlock(block, offsets); });
+    const std::vector<ImportRun>& runs = blocks[0].runs;
+    CHECK(blocks[0].list == 1);
+    CHECK(runs[0].index == 2);
+    CHECK(runs[1].index == 1);
+    CHECK(runs[2].index == 4);
+    CHECK(runs[3].index == -1);
+    CHECK(runs[3].annotations == std::vector<int>{3});
+    CHECK(runs[4].index == 0);  // a field has no number of the document
+    // The blocks of a table's cells too, in a copy of the table: the one it shares stays
+    CHECK(blocks[1].table != shared);
+    CHECK(blocks[1].table->rows[0].cells[0].blocks[0].runs[0].index == 2);
+    CHECK(shared->rows[0].cells[0].blocks[0].runs[0].index == 0);
 }

@@ -63,7 +63,7 @@ inline constexpr qreal DEFAULT_NORMAL_POINT_SIZE = 12.0;
 inline constexpr int HEADING_LEVELS = 3;
 
 /// @brief Id of the style of a heading level: "heading_1", "heading_2", "heading_3"
-/// @param level 1 to HEADING_LEVELS
+/// @param level 1 or more; a level deeper than HEADING_LEVELS gets the deepest style of KML
 QString headingStyleId(int level);
 
 /// @brief Heading level of a style (1 to HEADING_LEVELS), 0 for any other style
@@ -370,10 +370,12 @@ QList<core::BookParagraphStyle> withStyleEntry(const QList<core::BookParagraphSt
 QList<core::BookParagraphStyle> withoutStyleEntry(const QList<core::BookParagraphStyle>& entries,
                                                   const QString& id);
 
-/// @brief The id of a new style of the writer's named @p name: its letters and digits without
+/// @brief The id of a new style named @p name: @p prefix, then its letters and digits without
 ///        their marks, in lower case, the words joined with '_' ("Wiadomość tekstowa":
-///        "wiadomosc_tekstowa"), with a number after it when @p taken has it
-QString paragraphStyleIdFor(const QString& name, const QStringList& taken);
+///        "wiadomosc_tekstowa"; "style" when it has none), with a number after it when
+///        @p taken has it
+QString paragraphStyleIdFor(const QString& name, const QStringList& taken,
+                            const QString& prefix = QString());
 
 /// @brief The styles @p id may be based on: those of @p styles but itself and the styles
 ///        based on it, at any depth (a circle would have no end)

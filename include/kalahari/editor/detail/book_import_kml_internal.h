@@ -20,9 +20,6 @@
 
 namespace kalahari::editor::import_kml {
 
-/// @brief The deepest level of a heading of KML
-inline constexpr int KML_HEADING_LEVELS = 3;
-
 // -----------------------------------------------------------------------------
 // Cleanups (book_import_cleanups.cpp)
 // -----------------------------------------------------------------------------

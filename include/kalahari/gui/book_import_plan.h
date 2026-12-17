@@ -101,22 +101,23 @@ struct ImportSnapshot {
     QString title;      ///< Its title; empty: none
     QDateTime created;  ///< When it was taken; invalid: unknown
     size_t from = 0;    ///< Its blocks [from, to) of the document
-    size_t to = 0;
+    size_t to = 0;      ///< The end of its blocks, past the last
 };
 
 /// @brief What a project says of a text or a part of its draft
 struct ImportTextDetails {
-    QString synopsis;
-    QString notes;
-    QString label;
-    QString status;  ///< The project's own ("First Draft")
-    QStringList keywords;
+    QString synopsis;      ///< Its synopsis (plain text)
+    QString notes;         ///< Its notes (plain text)
+    QString label;         ///< The name of its label; empty: none
+    QString status;        ///< The project's own ("First Draft")
+    QStringList keywords;  ///< The names of its keywords
     std::vector<editor::ScrivenerScene> scenes;  ///< Of a text of several documents
     std::vector<ImportSnapshot> snapshots;       ///< From the oldest
 };
 
 /// @brief A document of the research of a project, as the Workshop of the book gets it
 struct ImportMaterial {
+    /// @brief What the document is
     enum class Kind {
         Note,      ///< A text: a work note
         Picture,   ///< A picture
@@ -125,11 +126,11 @@ struct ImportMaterial {
         File,      ///< Another file
     };
 
-    Kind kind = Kind::Note;
-    QString title;
+    Kind kind = Kind::Note;  ///< What it is
+    QString title;     ///< Its title in the binder
     QString file;      ///< Not Kind::Note: its file; empty: none
     size_t from = 0;   ///< Kind::Note: its blocks [from, to) of the document, after the draft's
-    size_t to = 0;
+    size_t to = 0;     ///< Kind::Note: the end of its blocks, past the last
     QString synopsis;  ///< Its synopsis; empty: none
     QString notes;     ///< Its notes; empty: none
 };
@@ -152,7 +153,7 @@ struct ImportProject {
     int trash = 0;           ///< The documents in its Trash, left out
 
     /// @brief The snapshots of its texts
-    int snapshots() const;
+    [[nodiscard]] int snapshots() const;
 };
 
 /// @brief What of a project goes to the book with its texts

@@ -5,9 +5,12 @@
 /// @file test_scrivener_reader.cpp
 /// @brief Import of a project of Scrivener: its binder and metadata, the texts of its draft
 
-#include <catch2/catch_test_macros.hpp>
-#include <kalahari/editor/scrivener_import.h>
+#include "kalahari/editor/book_import.h"
+#include "kalahari/editor/scrivener_import.h"
+#include "kalahari/editor/text_lists.h"
 #include "kalahari_tests/test_support/scrivener_project.h"
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
 #include <QFile>
@@ -15,7 +18,26 @@
 #include <QTemporaryDir>
 #include <QTimeZone>
 
-using namespace kalahari::editor;
+#include <vector>
+
+using kalahari::editor::ImportBlock;
+using kalahari::editor::ImportDocument;
+using kalahari::editor::ImportOmission;
+using kalahari::editor::ImportProblem;
+using kalahari::editor::ImportRun;
+using kalahari::editor::ImportStyle;
+using kalahari::editor::ListDefinition;
+using kalahari::editor::ScrivenerDraft;
+using kalahari::editor::ScrivenerDraftOptions;
+using kalahari::editor::ScrivenerItem;
+using kalahari::editor::ScrivenerProject;
+using kalahari::editor::ScrivenerSnapshot;
+using kalahari::editor::ScrivenerText;
+using kalahari::editor::appendImportDocument;
+using kalahari::editor::importPlainText;
+using kalahari::editor::readScrivenerProject;
+using kalahari::editor::scrivenerBookStatus;
+using kalahari::editor::scrivenerProjectFile;
 using kalahari::test::makeScrivenerProject;
 
 namespace {
@@ -38,7 +60,7 @@ QString textOf(const ImportDocument& document) {
 }  // namespace
 
 TEST_CASE("Import Scrivener: the project file of its folder", "[import][scrivener]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString project = makeScrivenerProject(folder.path());
     const QString file = QDir(project).filePath(QStringLiteral("Karawana.scrivx"));
@@ -62,7 +84,7 @@ TEST_CASE("Import Scrivener: the project file of its folder", "[import][scrivene
 }
 
 TEST_CASE("Import Scrivener: the binder and the metadata of its documents", "[import][scrivener]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = makeScrivenerProject(folder.path());
     ScrivenerProject project;
@@ -133,7 +155,7 @@ TEST_CASE("Import Scrivener: the binder and the metadata of its documents", "[im
 }
 
 TEST_CASE("Import Scrivener: the texts and parts of the draft", "[import][scrivener]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     ScrivenerProject project;
     ImportProblem problem;
@@ -271,7 +293,7 @@ TEST_CASE("Import Scrivener: a document appended to another", "[import][scrivene
 }
 
 TEST_CASE("Import Scrivener: the scenes divided by their titles or not at all", "[import][scrivener]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     ScrivenerProject project;
     ImportProblem problem;
@@ -309,7 +331,7 @@ TEST_CASE("Import Scrivener: the scenes divided by their titles or not at all", 
 
 TEST_CASE("Import Scrivener: the headings of a snapshot as low as those of its text",
           "[import][scrivener]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = makeScrivenerProject(folder.path());
     // A snapshot of "Rozdział 2" with a heading of its own

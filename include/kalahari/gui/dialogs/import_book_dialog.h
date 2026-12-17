@@ -22,7 +22,11 @@
 #include <QString>
 #include <QStringList>
 
+#include <array>
 #include <functional>
+#include <map>
+#include <string>
+#include <utility>
 #include <vector>
 
 class QCheckBox;
@@ -327,19 +331,26 @@ class ImportBookDialog : public ArchiveDialog {
     /// @brief The comments of Word as annotations
     QCheckBox* commentsBox() const { return m_commentsBox; }
 
-    /// @brief A project of Scrivener: only the documents Included in Compile, and what divides
-    ///        the scenes of a text
-    QCheckBox* compiledOnlyBox() const { return m_compiledOnlyBox; }
-    QComboBox* scenesBox() const { return m_scenesBox; }
+    /// @brief A project of Scrivener: only the documents Included in Compile
+    [[nodiscard]] QCheckBox* compiledOnlyBox() const { return m_compiledOnlyBox; }
 
-    /// @brief A project of Scrivener: the synopses in the notes, the notes as notes, the
-    ///        comments and annotations as annotations, the snapshots as versions, the research
-    ///        to the Workshop
-    QCheckBox* synopsesBox() const { return m_synopsesBox; }
-    QCheckBox* projectNotesBox() const { return m_projectNotesBox; }
-    QCheckBox* projectCommentsBox() const { return m_projectCommentsBox; }
-    QCheckBox* snapshotsBox() const { return m_snapshotsBox; }
-    QCheckBox* researchBox() const { return m_researchBox; }
+    /// @brief A project of Scrivener: what divides the scenes of a text
+    [[nodiscard]] QComboBox* scenesBox() const { return m_scenesBox; }
+
+    /// @brief A project of Scrivener: the synopses in the notes
+    [[nodiscard]] QCheckBox* synopsesBox() const { return m_synopsesBox; }
+
+    /// @brief A project of Scrivener: its notes as notes
+    [[nodiscard]] QCheckBox* projectNotesBox() const { return m_projectNotesBox; }
+
+    /// @brief A project of Scrivener: the comments and annotations as annotations
+    [[nodiscard]] QCheckBox* projectCommentsBox() const { return m_projectCommentsBox; }
+
+    /// @brief A project of Scrivener: the snapshots as versions of the texts
+    [[nodiscard]] QCheckBox* snapshotsBox() const { return m_snapshotsBox; }
+
+    /// @brief A project of Scrivener: the research to the Workshop
+    [[nodiscard]] QCheckBox* researchBox() const { return m_researchBox; }
 
     /// @brief The tracked changes rejected
     QRadioButton* rejectButton() const { return m_rejectButton; }
@@ -379,17 +390,7 @@ class ImportBookDialog : public ArchiveDialog {
                      const QString& plugin, const QStringList& files, Actions actions,
                      QWidget* parent);
 
-    /// @brief The tabs of the window: the files, the place, the division, the styles, the
-    /// cleanups, and the annotations and the images
-    void buildFileTab();
-    void buildPlaceTab();
-    void buildDivisionTab();
-    void buildStylesTab();
-    /// @brief The list of the styles takes the height of its tab; without it (plain text) the
-    /// paragraphs stay at the top
-    void stretchStyles();
-    void buildCleanupTab();
-    void buildExtrasTab();
+    // The window (import_book_dialog.cpp)
 
     /// @brief The fields of the window follow the writer's changes
     void connectFields();
@@ -397,36 +398,133 @@ class ImportBookDialog : public ArchiveDialog {
     /// @brief The format chosen in its list: its choices, its fields and its files read again
     void formatChanged();
 
+    /// @brief The fields of the format on each tab, and the tabs it has
+    void showFormat();
+
     /// @brief The tab of the options of the format of a plugin chosen, made when it is first
     ///        chosen; the tabs of the other formats hidden
     void showPluginPage();
 
+    /// @brief The notes of the tabs, and the accept button
+    void updateFields();
+
+    /// @brief The format of the list of the formats
+    [[nodiscard]] ImportFormat format() const;
+
+    // The tab File (import_book_dialog_files.cpp, import_book_dialog_contents.cpp)
+
+    /// @brief The tab of the format and the files
+    void buildFileTab();
+
+    /// @brief The fields of the tab File follow the writer's changes
+    void connectFileFields();
+
+    /// @brief The fields of the tab File of format @p now: the encoding and the preview of text,
+    ///        the buttons of the list of the files or of the one project of Scrivener
+    void showFileFormat(ImportFormat now);
+
+    /// @brief The buttons of the list of the files follow the file chosen in it
+    void showFileButtons();
+
+    /// @brief Read the files again, unless the window fills its fields
+    void readAgain();
+
     /// @brief Read the files again, as the format and the reading of plain text say
     void readFiles();
-
-    /// @brief The texts of the files again, as the division says
-    void splitFiles();
 
     /// @brief Show the files in their list, and what is in them
     void showFiles();
 
-    /// @brief The fields of the format: the encoding, the division, the styles, the tabs
-    void showFormat();
+    /// @brief What is in the files, as the tab File says it under them
+    [[nodiscard]] QString filesContents() const;
+
+    /// @brief Choose the files in the system window; of a project of Scrivener, the project
+    void browseFiles();
+
+    /// @brief Choose a project of Scrivener in the system window, which opens at @p start
+    void browseProject(const QString& start);
+
+    // The tab Place (import_book_dialog_place.cpp)
+
+    /// @brief The tab of the place the texts go to
+    void buildPlaceTab();
+
+    /// @brief The fields of a new book: its title, author, language, type and folder
+    void buildNewBookPage();
+
+    /// @brief The fields of the tab Place follow the writer's changes
+    void connectPlaceFields();
+
+    /// @brief The open book, or that the import makes a new one, and the place of the last
+    ///        import
+    void showBook();
 
     /// @brief The fields of the place, and the kinds of the book the texts go to
     void showTarget();
 
+    /// @brief The buttons of the place of the texts, each with the target it chooses
+    [[nodiscard]] std::array<std::pair<QRadioButton*, Target>, 3> targetButtons() const;
+
+    /// @brief A new book takes its title, author and language from @p first (nullptr: no file
+    ///        was read), until the writer types its title
+    void suggestNewBook(const ImportFile* first);
+
+    /// @brief Whether the texts can go to the place chosen; of a new book, the note says where
+    ///        it is made or what keeps it from being made
+    bool checkPlace();
+
+    /// @brief What keeps a new book in folder @p bookFolder from being made, in the program's
+    ///        language; empty: nothing
+    [[nodiscard]] QString newBookProblem(const QString& bookFolder) const;
+
+    /// @brief Choose the folder of a new book in the system window
+    void browseFolder();
+
+    // The tab Division (import_book_dialog_division.cpp)
+
+    /// @brief The tab of the division into texts
+    void buildDivisionTab();
+
+    /// @brief The division of a project of Scrivener, in grid @p split of its tab
+    void buildProjectDivision(QGridLayout* split);
+
+    /// @brief The patterns of the titles of plain text, in grid @p split of its tab
+    void buildTitlePatterns(QGridLayout* split);
+
+    /// @brief The list of the texts with its buttons, on @p parent
+    QWidget* newTextList(QWidget* parent);
+
+    /// @brief The fields of the tab Division follow the writer's changes
+    void connectDivisionFields();
+
+    /// @brief The ways of the division format @p now has, and their names
+    void showDivisionFormat(ImportFormat now);
+
+    /// @brief Divide the files into texts again, unless the window fills its fields
+    void splitAgain();
+
+    /// @brief The texts of the files again, as the division says
+    void splitFiles();
+
+    /// @brief The lists of the levels of the headings with @p levels (the headings of each
+    ///        level); at the first division of the files the one @p first suggests
+    void showLevels(const std::map<int, int>& levels, const ImportFile* first);
+
+    /// @brief The button of division @p mode is chosen
+    void chooseSplitMode(editor::SplitMode mode);
+
+    /// @brief The buttons of the division into texts, each with its name in the settings
+    [[nodiscard]] std::array<std::pair<QRadioButton*, const char*>, 3> splitButtons() const;
+
+    /// @brief Whether each file is one text: checked, with files to join, of a format that
+    ///        divides its texts
+    [[nodiscard]] bool wholeFiles() const;
+
     /// @brief Show the texts in their list
     void showRows();
 
-    /// @brief Show the styles of the files in their list
-    void showStyles();
-
-    /// @brief The sentences of the annotations and the images
-    void showExtras();
-
-    /// @brief The lines under the fields, the sentences under the list, and the accept button
-    void updateFields();
+    /// @brief A check box or a title of the list changed
+    void rowChanged(QTreeWidgetItem* item, int column);
 
     /// @brief The kind of the text chosen in the list shows in the list of the kinds
     void showKindOfCurrent();
@@ -434,39 +532,103 @@ class ImportBookDialog : public ArchiveDialog {
     /// @brief The writer chose a kind for the text chosen in the list
     void kindChosen();
 
-    /// @brief A check box or a title of the list changed
-    void rowChanged(QTreeWidgetItem* item, int column);
+    /// @brief The sentence of the texts that go to the book, and of the kinds it has no room for
+    void showTextsNotes();
 
-    /// @brief Choose the files in the system window; of a project of Scrivener, the project
-    void browseFiles();
+    // The tabs Styles and Cleanup (import_book_dialog_styles.cpp)
 
-    /// @brief What is in a project of Scrivener, as the window says it under it
-    QString projectContents() const;
+    /// @brief The tab of the styles
+    void buildStylesTab();
 
-    /// @brief What the import of a project of Scrivener left out, and the materials it could
-    ///        not add, as lines of the result
-    QStringList projectOmissions(const Outcome& outcome) const;
+    /// @brief The paragraphs of plain text and their style, on @p parent
+    QWidget* newTextParagraphs(QWidget* parent);
 
-    /// @brief Choose the folder of a new book in the system window
-    void browseFolder();
+    /// @brief The list of the styles takes the height of its tab; without it (plain text) the
+    /// paragraphs stay at the top
+    void stretchStyles();
+
+    /// @brief The tab of the cleanups of the text
+    void buildCleanupTab();
+
+    /// @brief The fields of the tabs Styles and Cleanup follow the writer's changes
+    void connectStyleFields();
+
+    /// @brief The tabs Styles and Cleanup of format @p now and their fields
+    void showStylesFormat(ImportFormat now);
+
+    /// @brief What makes the paragraphs of plain text file @p first, as its note says it
+    void showParagraphsFound(const ImportFile& first);
+
+    /// @brief Show the styles of the files in their list
+    void showStyles();
+
+    // The tab Annotations and Images (import_book_dialog_extras.cpp)
+
+    /// @brief The tab of the annotations and the images
+    void buildExtrasTab();
+
+    /// @brief The group of the annotations: the comments and the tracked changes
+    QGroupBox* newNotesGroup();
+
+    /// @brief The group of what the documents of a project of Scrivener say of themselves
+    QGroupBox* newProjectGroup();
+
+    /// @brief The fields of the tab Annotations and Images follow the writer's changes
+    void connectExtrasFields();
+
+    /// @brief The tab Annotations and Images of format @p now and its groups
+    void showExtrasFormat(ImportFormat now);
+
+    /// @brief The sentences of the annotations and the images
+    void showExtras();
+
+    // The choices (import_book_dialog_choices.cpp)
+
+    /// @brief The place of the last import, as the settings keep it
+    static Target rememberedTarget();
 
     /// @brief The split options of the window
-    editor::SplitOptions splitOptions() const;
+    [[nodiscard]] editor::SplitOptions splitOptions() const;
+
+    /// @brief The split options of plain text, with @p options of the other formats
+    [[nodiscard]] editor::SplitOptions textSplitOptions(editor::SplitOptions options) const;
 
     /// @brief How the files are read
-    ImportReading reading() const;
+    [[nodiscard]] ImportReading reading() const;
+
+    /// @brief How the texts of files of @p format are written in a book in @p language
+    [[nodiscard]] editor::ImportKmlOptions kmlOptions(ImportFormat format,
+                                                      const QString& language) const;
 
     /// @brief The settings' prefix of the format: "import.docx."
-    std::string settingsPrefix() const;
+    [[nodiscard]] std::string settingsPrefix() const;
 
     /// @brief The writer's last choices of the format
     void loadChoices();
 
+    /// @brief The writer's last choices of a project of Scrivener, under @p prefix
+    void loadProjectChoices(const std::string& prefix);
+
+    /// @brief The writer's last choices of plain text, under @p prefix
+    void loadTextChoices(const std::string& prefix);
+
     /// @brief Keep the choices of the window for the next import
     void rememberChoices() const;
 
-    /// @brief The format of the list of the formats
-    ImportFormat format() const;
+    /// @brief Keep choices @p now of a project of Scrivener under @p prefix
+    void rememberProjectChoices(const std::string& prefix, const Choice& now) const;
+
+    /// @brief Keep the choices of plain text under @p prefix
+    void rememberTextChoices(const std::string& prefix) const;
+
+    // The import (import_book_dialog_run.cpp)
+
+    /// @brief The links under the result: Show in Navigator, Open First Text and Undo Import
+    void buildResultLinks();
+
+    /// @brief What import @p now added to the book, as @p outcome says, in the first sentence
+    ///        of the result
+    [[nodiscard]] QString outcomeText(const Choice& now, const Outcome& outcome) const;
 
     Book m_book;
     const core::BookTypeRegistry& m_registry;

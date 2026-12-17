@@ -37,7 +37,7 @@ namespace kalahari::editor {
 // =============================================================================
 
 QString headingStyleId(int level) {
-    return QStringLiteral("heading_%1").arg(level);
+    return QStringLiteral("heading_%1").arg(std::min(level, HEADING_LEVELS));
 }
 
 int headingLevelOf(const QString& styleId) {
@@ -653,28 +653,40 @@ QList<core::BookParagraphStyle> withoutStyleEntry(const QList<core::BookParagrap
     return result;
 }
 
-QString paragraphStyleIdFor(const QString& name, const QStringList& taken) {
-    // The letters without their marks: the decomposed letter without the marks after it; the
-    // letters that do not decompose (the Polish l with a stroke, the German sharp s) by hand
+namespace {
+
+/// The ASCII letters of a lower-case letter that does not decompose into a Latin letter and a
+/// mark (the Polish l with a stroke, the German sharp s); empty: another character
+QString latinOf(QChar lower) {
+    switch (lower.unicode()) {
+        case u'\u0142':  // l with a stroke
+            return QStringLiteral("l");
+        case u'\u00F8':  // o with a stroke
+            return QStringLiteral("o");
+        case u'\u0111':  // d with a stroke
+            return QStringLiteral("d");
+        case u'\u00DF':  // sharp s
+            return QStringLiteral("ss");
+        case u'\u00E6':  // ae
+            return QStringLiteral("ae");
+        case u'\u0153':  // oe
+            return QStringLiteral("oe");
+        default:
+            return {};
+    }
+}
+
+/// The letters and digits of @p name in ASCII, in lower case, without the marks of the letters;
+/// each run of other characters between them is one '_'
+QString asciiIdOf(const QString& name) {
     QString id;
     bool gap = false;
     for (const QChar character : name.normalized(QString::NormalizationForm_KD)) {
         if (character.category() == QChar::Mark_NonSpacing) {
             continue;
         }
-        QString ascii;
         const QChar lower = character.toLower();
-        if (lower == QChar(0x0142)) {
-            ascii = QStringLiteral("l");
-        } else if (lower == QChar(0x00DF)) {
-            ascii = QStringLiteral("ss");
-        } else if (lower == QChar(0x00F8)) {
-            ascii = QStringLiteral("o");
-        } else if (lower == QChar(0x00E6)) {
-            ascii = QStringLiteral("ae");
-        } else if (core::isAsciiLetterOrNumber(lower)) {
-            ascii = lower;
-        }
+        const QString ascii = core::isAsciiLetterOrNumber(lower) ? QString(lower) : latinOf(lower);
         if (ascii.isEmpty()) {
             gap = !id.isEmpty();
             continue;
@@ -685,9 +697,14 @@ QString paragraphStyleIdFor(const QString& name, const QStringList& taken) {
         }
         id += ascii;
     }
-    if (id.isEmpty()) {
-        id = QStringLiteral("style");
-    }
+    return id;
+}
+
+}  // namespace
+
+QString paragraphStyleIdFor(const QString& name, const QStringList& taken, const QString& prefix) {
+    const QString ascii = asciiIdOf(name);
+    const QString id = prefix + (ascii.isEmpty() ? QStringLiteral("style") : ascii);
     if (!taken.contains(id)) {
         return id;
     }

@@ -5,9 +5,14 @@
 /// @file test_rtf_reader.cpp
 /// @brief Import of RTF: the files of Word and WordPad, the texts of TextEdit and Scrivener
 
+#include "kalahari/editor/book_import.h"
+#include "kalahari/editor/paragraph_format.h"
+#include "kalahari/editor/text_images.h"
+#include "kalahari/editor/text_lists.h"
+
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include <kalahari/editor/book_import.h>
 
 #include <QBuffer>
 #include <QDir>
@@ -16,8 +21,35 @@
 #include <QTemporaryDir>
 #include <QXmlStreamReader>
 
-using namespace kalahari::editor;
+#include <algorithm>
+#include <cstddef>
+#include <iterator>
+#include <vector>
+
 using Catch::Matchers::WithinAbs;
+using kalahari::editor::BULLET_CIRCLE;
+using kalahari::editor::BULLET_DISC;
+using kalahari::editor::ImageWidthUnit;
+using kalahari::editor::ImportBlock;
+using kalahari::editor::ImportCharFormat;
+using kalahari::editor::ImportDocument;
+using kalahari::editor::ImportFormatting;
+using kalahari::editor::ImportKmlOptions;
+using kalahari::editor::ImportNote;
+using kalahari::editor::ImportOmission;
+using kalahari::editor::ImportPiece;
+using kalahari::editor::ImportRow;
+using kalahari::editor::ImportRun;
+using kalahari::editor::ImportStyle;
+using kalahari::editor::ImportTable;
+using kalahari::editor::LineSpacingRule;
+using kalahari::editor::LinkedNote;
+using kalahari::editor::ListKind;
+using kalahari::editor::ListNumberFormat;
+using kalahari::editor::RtfReadOptions;
+using kalahari::editor::importKml;
+using kalahari::editor::importPlainText;
+using kalahari::editor::readRtf;
 
 namespace {
 
@@ -39,14 +71,14 @@ QString textOf(const ImportBlock& block) {
 /// The text runs of a paragraph, without the others
 std::vector<ImportRun> textRuns(const ImportBlock& block) {
     std::vector<ImportRun> runs;
-    std::copy_if(block.runs.begin(), block.runs.end(), std::back_inserter(runs),
-                 [](const ImportRun& run) { return run.kind == ImportRun::Kind::Text; });
+    std::ranges::copy_if(block.runs, std::back_inserter(runs),
+                         [](const ImportRun& run) { return run.kind == ImportRun::Kind::Text; });
     return runs;
 }
 
 /// The index of the first run of a kind in a paragraph; -1: none
 int runOf(const ImportBlock& block, ImportRun::Kind kind) {
-    for (size_t i = 0; i < block.runs.size(); ++i) {
+    for (std::size_t i = 0; i < block.runs.size(); ++i) {
         if (block.runs[i].kind == kind) {
             return static_cast<int>(i);
         }
@@ -159,9 +191,9 @@ TEST_CASE("Import RTF: a document of Word", "[import][rtf]") {
     CHECK(runs[7].format.color == QStringLiteral("#ff0000"));
     const int note = runOf(first, ImportRun::Kind::Note);
     REQUIRE(note >= 0);
-    CHECK_FALSE(first.runs[static_cast<size_t>(note)].format.superscript);
+    CHECK_FALSE(first.runs[static_cast<std::size_t>(note)].format.superscript);
     REQUIRE(read.notes.size() == 2);
-    const ImportNote& footnoteNote = read.notes[static_cast<size_t>(first.runs[static_cast<size_t>(note)].index)];
+    const ImportNote& footnoteNote = read.notes[static_cast<std::size_t>(first.runs[static_cast<std::size_t>(note)].index)];
     CHECK_FALSE(footnoteNote.endnote);
     CHECK(noteText(footnoteNote) == QStringLiteral("Treść przypisu."));
     CHECK(footnoteNote.paragraphs.front().style == QStringLiteral("s15"));
@@ -176,18 +208,18 @@ TEST_CASE("Import RTF: a document of Word", "[import][rtf]") {
     CHECK(read.annotations[0].author == QStringLiteral("Kasia"));
     CHECK(read.annotations[0].text == QStringLiteral("Sprawdź to."));
     const std::vector<ImportRun> secondRuns = textRuns(second);
-    const auto link = std::find_if(secondRuns.begin(), secondRuns.end(),
-                                   [](const ImportRun& run) { return !run.link.isEmpty(); });
+    const auto link = std::ranges::find_if(
+        secondRuns, [](const ImportRun& run) { return !run.link.isEmpty(); });
     REQUIRE(link != secondRuns.end());
     CHECK(link->text == QStringLiteral("łącze"));
     CHECK(link->link == QStringLiteral("https://example.com/"));
     CHECK(link->format.underline);
-    const auto raised = std::find_if(secondRuns.begin(), secondRuns.end(),
-                                     [](const ImportRun& run) { return run.format.superscript; });
+    const auto raised = std::ranges::find_if(
+        secondRuns, [](const ImportRun& run) { return run.format.superscript; });
     REQUIRE(raised != secondRuns.end());
     CHECK(raised->text == QStringLiteral("2"));
-    CHECK(std::any_of(secondRuns.begin(), secondRuns.end(),
-                      [](const ImportRun& run) { return run.format.subscript; }));
+    CHECK(std::ranges::any_of(secondRuns,
+                              [](const ImportRun& run) { return run.format.subscript; }));
 
     // A line break, a tab and a page break in a paragraph
     const ImportBlock& third = read.blocks[3];
@@ -336,7 +368,7 @@ TEST_CASE("Import RTF: sections and page breaks", "[import][rtf]") {
 }
 
 TEST_CASE("Import RTF: a text of TextEdit and Scrivener (Cocoa)", "[import][rtf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     QFile picture(QDir(folder.path()).filePath(QStringLiteral("palma.png")));
     REQUIRE(picture.open(QIODevice::WriteOnly));
@@ -427,16 +459,16 @@ Bez ko{\Scrv_comm\id5}\uc0\u324 ca})RTF";
     const ImportBlock& first = read.blocks[0];
     CHECK(textOf(first) == QStringLiteral("Tekst komentowany i przypis tutaj."));
     const std::vector<ImportRun> runs = textRuns(first);
-    const auto commented = std::find_if(runs.begin(), runs.end(),
-                                        [](const ImportRun& run) { return !run.annotations.empty(); });
+    const auto commented = std::ranges::find_if(
+        runs, [](const ImportRun& run) { return !run.annotations.empty(); });
     REQUIRE(commented != runs.end());
     CHECK(commented->text == QStringLiteral("komentowany"));
-    CHECK(read.annotations[static_cast<size_t>(commented->annotations.front())].text ==
+    CHECK(read.annotations[static_cast<std::size_t>(commented->annotations.front())].text ==
           QStringLiteral("Komentarz."));
     const int note = runOf(first, ImportRun::Kind::Note);
     REQUIRE(note > 0);
-    CHECK(first.runs[static_cast<size_t>(note) - 1].text.endsWith(QStringLiteral("przypis tutaj")));
-    CHECK(noteText(read.notes[static_cast<size_t>(first.runs[static_cast<size_t>(note)].index)]) ==
+    CHECK(first.runs[static_cast<std::size_t>(note) - 1].text.endsWith(QStringLiteral("przypis tutaj")));
+    CHECK(noteText(read.notes[static_cast<std::size_t>(first.runs[static_cast<std::size_t>(note)].index)]) ==
           QStringLiteral("Przypis połączony."));
 
     // Inline annotations and footnotes: in a group, between the groups that start and end
@@ -446,13 +478,13 @@ Bez ko{\Scrv_comm\id5}\uc0\u324 ca})RTF";
     std::vector<QString> annotations;
     for (const ImportRun& run : second.runs) {
         if (run.kind == ImportRun::Kind::Annotation) {
-            annotations.push_back(read.annotations[static_cast<size_t>(run.index)].text);
+            annotations.push_back(read.annotations[static_cast<std::size_t>(run.index)].text);
         }
     }
     CHECK(annotations == std::vector<QString>{QStringLiteral("w grupie"), QStringLiteral("w tekście")});
     const int inlineNote = runOf(second, ImportRun::Kind::Note);
     REQUIRE(inlineNote >= 0);
-    CHECK(noteText(read.notes[static_cast<size_t>(second.runs[static_cast<size_t>(inlineNote)].index)]) ==
+    CHECK(noteText(read.notes[static_cast<std::size_t>(second.runs[static_cast<std::size_t>(inlineNote)].index)]) ==
           QStringLiteral("przypis"));
 
     // A start without its end: the text stays in the text

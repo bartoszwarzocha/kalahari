@@ -10,16 +10,21 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QBuffer>
+#include <QByteArray>
+#include <QByteArrayView>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QString>
+
+#include <string_view>
 
 namespace kalahari::test {
 
 namespace {
 
-const QByteArray BINDER = R"XML(<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+constexpr std::string_view BINDER = R"XML(<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <ScrivenerProject Template="No" Version="2.0" Identifier="1A" Creator="SCRMAC-3.3.1-15651">
   <Binder>
     <BinderItem UUID="DRAFT" Type="DraftFolder">
@@ -110,11 +115,11 @@ QByteArray pngBytes() {
     return bytes;
 }
 
-void write(const QString& path, const QByteArray& data) {
+void write(const QString& path, QByteArrayView data) {
     QDir().mkpath(QFileInfo(path).absolutePath());
     QFile file(path);
     REQUIRE(file.open(QIODevice::WriteOnly));
-    file.write(data);
+    file.write(data.data(), data.size());
 }
 
 }  // namespace
@@ -122,13 +127,15 @@ void write(const QString& path, const QByteArray& data) {
 QString makeScrivenerProject(const QString& folder) {
     const QDir project(QDir(folder).filePath(QStringLiteral("Karawana.scriv")));
     const auto data = [&project](const char* id, const char* name) {
-        return project.filePath(QStringLiteral("Files/Data/%1/%2").arg(QLatin1String(id), QLatin1String(name)));
+        return project.filePath(
+            QStringLiteral("Files/Data/%1/%2").arg(QLatin1String(id), QLatin1String(name)));
     };
     write(project.filePath(QStringLiteral("Karawana.scrivx")), BINDER);
     write(data("P1", "content.rtf"), cocoaText(R"(Wst\u281 p do cz\u281 \u347 ci.)"));
     write(data("C1", "synopsis.txt"), QStringLiteral("Rozdział o wyjeździe.\n").toUtf8());
     write(data("S1", "content.rtf"),
-          cocoaText(R"(Pierwsza {\field{\*\fldinst{HYPERLINK "scrivcmt://CM1"}}{\fldrslt scena}}{\field{\*\fldinst{HYPERLINK "scrivcmt://FN1"}}{\fldrslt .}})"));
+          cocoaText(R"(Pierwsza {\field{\*\fldinst{HYPERLINK "scrivcmt://CM1"}}{\fldrslt scena}})"
+                    R"({\field{\*\fldinst{HYPERLINK "scrivcmt://FN1"}}{\fldrslt .}})"));
     write(data("S1", "content.comments"), R"XML(<?xml version="1.0" encoding="UTF-8"?>
 <Comments>
   <Comment ID="CM1" Color="1 1 0"><![CDATA[{\rtf1\ansi\ansicpg1250 Sprawd\'9f dat\'ea.}]]></Comment>
@@ -139,7 +146,8 @@ QString makeScrivenerProject(const QString& folder) {
     write(data("S1", "notes.rtf"), cocoaText(R"(Notatka do sceny.\
 Druga linia.)"));
     write(data("S2", "content.rtf"),
-          R"RTF({\rtf1\ansi\ansicpg1250{\stylesheet{\s0 Normal;}{\s1\b heading 1;}}\pard\s1 Podtytu\'b3\par\pard Druga scena.\par})RTF");
+          R"RTF({\rtf1\ansi\ansicpg1250{\stylesheet{\s0 Normal;}{\s1\b heading 1;}})RTF"
+          R"RTF(\pard\s1 Podtytu\'b3\par\pard Druga scena.\par})RTF");
     write(data("S3", "content.rtf"), cocoaText("Wyci\\u281 ty tekst."));
     write(data("C2", "content.rtf"), cocoaText("Tekst rozdzia\\u322 u drugiego."));
     const QDir snapshots(project.filePath(QStringLiteral("Snapshots/C2.snapshots")));
@@ -149,8 +157,10 @@ Druga linia.)"));
   <Snapshot><Title>Pierwsza wersja</Title><Date>2025-10-27 02:20:40 -0700</Date></Snapshot>
 </Snapshots>
 )XML");
-    write(snapshots.filePath(QStringLiteral("2025-10-27-02-20-40-0700.rtf")), cocoaText("Stary tekst."));
-    write(snapshots.filePath(QStringLiteral("2025-10-28-10-00-00-0700.rtf")), cocoaText("Nowszy tekst."));
+    write(snapshots.filePath(QStringLiteral("2025-10-27-02-20-40-0700.rtf")),
+          cocoaText("Stary tekst."));
+    write(snapshots.filePath(QStringLiteral("2025-10-28-10-00-00-0700.rtf")),
+          cocoaText("Nowszy tekst."));
     write(data("E1", "content.rtf"), cocoaText("Koniec."));
     write(data("IMG", "content.png"), pngBytes());
     write(data("IMG", "synopsis.txt"), QStringLiteral("Mapa szlaku.").toUtf8());

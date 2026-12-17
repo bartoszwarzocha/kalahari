@@ -7,6 +7,7 @@
 ///        read itself (footnotes, a YAML header, hard line breaks, underline) marked before it
 
 #include <kalahari/editor/book_import.h>
+#include <kalahari/editor/paragraph_styles.h>
 
 #include <QDir>
 #include <QFile>
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <map>
+#include <utility>
 
 namespace kalahari::editor {
 
@@ -35,9 +37,6 @@ constexpr char16_t MARK_SCENE_BREAK = 0xE003;
 constexpr char16_t MARK_NOTE_START = 0xE004;  ///< Followed by the note's index and MARK_NOTE_END
 constexpr char16_t MARK_NOTE_END = 0xE005;
 constexpr char16_t LAST_MARK = 0xE00F;
-
-/// The deepest heading of KML
-constexpr int KML_HEADING_LEVELS = 3;
 
 /// The longest YAML header the reader looks for, in lines
 constexpr qsizetype MAX_HEADER_LINES = 50;
@@ -298,7 +297,7 @@ private:
         paragraph.style = QStringLiteral("normal");
         if (const int level = format.headingLevel(); level > 0) {
             paragraph.headingLevel = level;
-            paragraph.style = QStringLiteral("heading_%1").arg(std::min(level, KML_HEADING_LEVELS));
+            paragraph.style = headingStyleId(level);
         } else if (format.hasProperty(QTextFormat::BlockCodeFence) || format.nonBreakableLines() ||
                    format.hasProperty(QTextFormat::BlockCodeLanguage)) {
             paragraph.style = QStringLiteral("code");
@@ -556,18 +555,25 @@ ImportDocument readMarkdown(const QString& text, const QString& folder) {
     textDocument.setMarkdown(markdown.text, QTextDocument::MarkdownDialectGitHub);
     walker.walk(textDocument, document.blocks, false);
 
-    for (const QString& key : {QStringLiteral("normal"), QStringLiteral("heading_1"), QStringLiteral("heading_2"),
-                              QStringLiteral("heading_3"), QStringLiteral("quote"), QStringLiteral("code")}) {
-        if (const int count = walker.m_used.value(key); count > 0) {
+    document.styles = markdownStyles(walker.m_used);
+    return document;
+}
+
+std::vector<ImportStyle> markdownStyles(const QHash<QString, int>& paragraphs) {
+    std::vector<ImportStyle> styles;
+    const QString normal = QStringLiteral("normal");
+    for (const QString& key : {normal, headingStyleId(1), headingStyleId(2), headingStyleId(3),
+                               QStringLiteral("quote"), QStringLiteral("code")}) {
+        if (const int count = paragraphs.value(key); count > 0) {
             ImportStyle style;
             style.key = key;
             style.name = key;
-            style.headingLevel = key.startsWith(QLatin1String("heading_")) ? key.mid(8).toInt() : 0;
+            style.headingLevel = headingLevelOf(key);
             style.paragraphs = count;
-            document.styles.push_back(std::move(style));
+            styles.push_back(std::move(style));
         }
     }
-    return document;
+    return styles;
 }
 
 }  // namespace kalahari::editor

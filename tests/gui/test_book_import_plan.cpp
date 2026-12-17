@@ -12,6 +12,7 @@
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/gui/book_import_plan.h>
+#include <kalahari/gui/book_import_texts.h>
 #include <kalahari/gui/book_styles.h>
 #include <catch2/catch_test_macros.hpp>
 #include "kalahari_tests/test_support/window_parts.h"
@@ -393,7 +394,7 @@ TEST_CASE("Import plan: the texts a plugin read, with their titles, as one docum
 TEST_CASE("Import plan: a project of Scrivener, its texts, what it says of them, its research",
           "[import][gui][scrivener]") {
     Novel novel;
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     ImportReading reading;
     reading.format = ImportFormat::Scrivener;

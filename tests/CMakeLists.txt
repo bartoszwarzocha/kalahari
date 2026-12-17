@@ -680,6 +680,11 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/plugin_coordinator.cpp      # The commands and panels of the plugins
     ${CMAKE_SOURCE_DIR}/src/gui/book_import_texts.cpp       # The texts of an imported file added to the book
     ${CMAKE_SOURCE_DIR}/src/gui/book_import_plan.cpp        # The plan of an import: the texts, kinds, styles
+    ${CMAKE_SOURCE_DIR}/src/gui/book_import_plan_plugins.cpp  # Import plan: the formats of the plugins and their texts
+    ${CMAKE_SOURCE_DIR}/src/gui/book_import_plan_project.cpp  # Import plan: a project of Scrivener: notes, research
+    ${CMAKE_SOURCE_DIR}/src/gui/book_import_plan_kinds.cpp  # Import plan: the kinds of the texts
+    ${CMAKE_SOURCE_DIR}/src/gui/book_import_plan_texts.cpp  # Import plan: the rows and the texts they become
+    ${CMAKE_SOURCE_DIR}/src/gui/book_import_plan_styles.cpp  # Import plan: the styles of the files and new book styles
     ${CMAKE_SOURCE_DIR}/src/gui/book_import_coordinator.cpp # The import of DOCX, Markdown and plain text
     ${CMAKE_SOURCE_DIR}/src/gui/footnote_coordinator.cpp    # Insert > Footnote, Endnote and the frame of a note
     ${CMAKE_SOURCE_DIR}/src/gui/image_filter_coordinator.cpp  # One filter for every image of the book
@@ -831,6 +836,14 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_sheet_preview.cpp      # Its preview of a sheet
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/export_book_dialog.cpp       # Export of the book to DOCX, PDF, Markdown, EPUB
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog.cpp       # Import of DOCX, Markdown and plain text
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_files.cpp  # ImportBookDialog - the tab File: the files, their encoding, how they are read
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_contents.cpp  # ImportBookDialog - what the tab File says is in the files and in a project of Scrivener
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_place.cpp  # ImportBookDialog - the tab Place: the book the texts go to, a new book
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_division.cpp  # ImportBookDialog - the tab Division: where the texts start, the list of the texts
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_styles.cpp  # ImportBookDialog - the tabs Styles and Cleanup: how the text is written in the book
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_extras.cpp  # ImportBookDialog - the tab Annotations and Images: comments, notes, images, research
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_choices.cpp  # ImportBookDialog - the choices of the window and the settings import.*
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/import_book_dialog_run.cpp  # ImportBookDialog - the import, its result and Undo Import
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/file_preview_dialog.cpp      # The text of a file no element has
     ${CMAKE_SOURCE_DIR}/src/gui/utils/file_location.cpp              # A file shown in the file manager
     ${CMAKE_SOURCE_DIR}/src/gui/utils/file_associations.cpp          # The program of the files of Kalahari
@@ -994,6 +1007,14 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_reader.cpp      # Import of Markdown
     ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader.cpp           # Import of RTF (Scrivener, Word, TextEdit)
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_controls.cpp  # RTF import: the control words and symbols
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_formatting.cpp  # RTF import: the words of the characters, paragraphs, fonts and colors
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_text.cpp  # RTF import: the text in the code pages of its fonts
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_paragraphs.cpp  # RTF import: the paragraphs, lists, page breaks and sections
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_tables.cpp  # RTF import: the tables, their rows and cells
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_notes.cpp  # RTF import: the notes, annotations and fields
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_pictures.cpp  # RTF import: the pictures and the attachments of TextEdit
+    ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_styles.cpp  # RTF import: the stylesheet and the formatting of the styles
     ${CMAKE_SOURCE_DIR}/src/editor/scrivener_reader.cpp     # Import of a project of Scrivener
     ${CMAKE_SOURCE_DIR}/src/editor/text_reader.cpp          # Import of plain text: encodings, paragraphs, titles
     ${CMAKE_SOURCE_DIR}/src/editor/book_pages.cpp           # The pages of a book as the page view shows them (PDF, printer)

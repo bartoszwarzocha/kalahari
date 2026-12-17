@@ -6,12 +6,14 @@
 /// @brief Import of plain text: its encodings, paragraphs and the titles of its texts and parts
 
 #include <kalahari/editor/book_import.h>
+#include <kalahari/editor/paragraph_styles.h>
 
 #include <QRegularExpression>
 #include <QStringDecoder>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <map>
 #include <optional>
 
@@ -71,6 +73,10 @@ constexpr std::array<char16_t, 32> WINDOWS_1252{
 };
 
 constexpr unsigned char HIGH_BYTES = 0x80;
+/// The code page of Windows for Central Europe (Windows-1250)
+constexpr int CENTRAL_EUROPEAN_CODE_PAGE = 1250;
+/// The code page of Windows for Western Europe (Windows-1252)
+constexpr int WESTERN_CODE_PAGE = 1252;
 constexpr unsigned char ISO_LETTERS = 0xA0;
 
 /// The character of a byte in an 8-bit encoding
@@ -276,11 +282,12 @@ std::optional<QChar> windowsCharacter(unsigned char byte, int codePage) {
     if (byte < HIGH_BYTES) {
         return QChar(byte);
     }
+    const auto high = static_cast<std::size_t>(byte - HIGH_BYTES);
     switch (codePage) {
-        case 1250:
-            return QChar(WINDOWS_1250[byte - HIGH_BYTES]);
-        case 1252:
-            return QChar(byte < ISO_LETTERS ? WINDOWS_1252[byte - HIGH_BYTES] : char16_t(byte));
+        case CENTRAL_EUROPEAN_CODE_PAGE:
+            return QChar(WINDOWS_1250.at(high));
+        case WESTERN_CODE_PAGE:
+            return QChar(byte < ISO_LETTERS ? WINDOWS_1252.at(high) : static_cast<char16_t>(byte));
         default:
             return std::nullopt;
     }
@@ -386,7 +393,7 @@ ImportDocument readPlainText(const QString& text, const TextReadOptions& options
             }
         }
         ImportBlock block = paragraphOf(level > 0 ? line : paragraph,
-                                        level > 0 ? QStringLiteral("heading_%1").arg(level)
+                                        level > 0 ? headingStyleId(level)
                                                   : QStringLiteral("normal"),
                                         level);
         block.startsText = starts;

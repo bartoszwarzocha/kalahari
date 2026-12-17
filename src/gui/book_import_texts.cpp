@@ -7,6 +7,7 @@
 
 #include <kalahari/gui/book_import_texts.h>
 
+#include <kalahari/core/book_project.h>
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
@@ -100,11 +101,12 @@ void addDetails(core::ProjectManager& book, const QString& id, const ImportedTex
 /// The kind of the Workshop of the book with the id @p id; none: the book has none
 core::KindRef workshopKind(const core::ProjectManager& book, const QString& id) {
     const core::BookProject* project = book.project();
-    if (!project) {
+    if (project == nullptr) {
         return {};
     }
-    const QList<core::KindRef> kinds = project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop);
-    const auto found = std::find_if(kinds.begin(), kinds.end(), [&id](const core::KindRef& kind) {
+    const QList<core::KindRef> kinds =
+        project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop);
+    const auto found = std::ranges::find_if(kinds, [&id](const core::KindRef& kind) {
         return kind && kind.kind->id == id && !kind.kind->retired;
     });
     return found != kinds.end() ? *found : core::KindRef();
@@ -289,7 +291,7 @@ int addImportedMaterials(core::ProjectManager& book, const std::vector<ImportedM
             ++failed;
             continue;
         }
-        if (added) {
+        if (added != nullptr) {
             added->elements << id;
         }
         if (text) {

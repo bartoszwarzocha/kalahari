@@ -32,6 +32,7 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -258,6 +259,27 @@ struct ImportDocument {
 ///        paragraph go with it
 ImportDocument withChangesResolved(const ImportDocument& document, bool reject);
 
+/// @brief Where the notes, images, annotations and lists of a document go when it is added
+///        after another one: after those of the other document
+struct ImportOffsets {
+    int notes = 0;        ///< The notes of the other document
+    int images = 0;       ///< Its images
+    int annotations = 0;  ///< Its annotations
+    int lists = 0;        ///< Its lists
+};
+
+/// @brief The offsets of a document added after @p document
+ImportOffsets importOffsetsOf(const ImportDocument& document);
+
+/// @brief The list, notes, images and annotations of @p block (not of the blocks in its table)
+///        after those of the document it is added after
+void shiftImportBlock(ImportBlock& block, const ImportOffsets& offsets);
+
+/// @brief Change each of @p blocks with @p change, also the blocks in the cells of their
+///        tables; the tables are copies first, as the document they came from may share them
+void changeImportBlocks(std::vector<ImportBlock>& blocks,
+                        const std::function<void(ImportBlock&)>& change);
+
 // =============================================================================
 // Readers
 // =============================================================================
@@ -303,6 +325,10 @@ bool readDocx(const QString& path, ImportDocument* document, ImportProblem* prob
 /// @param folder The folder the paths of the images are relative to; empty: the images are
 ///        missing
 ImportDocument readMarkdown(const QString& text, const QString& folder);
+
+/// @brief The styles of Markdown that @p paragraphs (by the key of the style) counts paragraphs
+///        of, in Markdown's order: normal, heading_1 to heading_3, quote and code
+std::vector<ImportStyle> markdownStyles(const QHash<QString, int>& paragraphs);
 
 /// @brief A comment or a footnote that a text of Scrivener links to, kept beside its RTF
 ///        (a link scrivcmt://<id> on the text it is about)

@@ -10,6 +10,7 @@
 #include "kalahari/editor/detail/book_import_kml_internal.h"
 
 #include <kalahari/editor/book_import.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_tables.h>
@@ -31,7 +32,6 @@ using import_kml::isEmptyParagraph;
 using import_kml::isLeadingSpace;
 using import_kml::isSceneMarker;
 using import_kml::keptFormat;
-using import_kml::KML_HEADING_LEVELS;
 using import_kml::merged;
 using import_kml::paragraphAttributes;
 using import_kml::removeDoubleSpaces;
@@ -93,7 +93,7 @@ private:
         }
         // A paragraph that is a heading of its own (its outline level)
         if (!chosen && block.headingLevel > 0 && exporting::headingLevelOfStyle(m_options.bookStyles, style) == 0) {
-            style = QStringLiteral("heading_%1").arg(std::min(block.headingLevel, KML_HEADING_LEVELS));
+            style = headingStyleId(block.headingLevel);
         }
         return style;
     }
@@ -354,12 +354,8 @@ private:
             case ImportBlock::Kind::Paragraph:
                 break;
         }
-        QString element = QStringLiteral("p");
-        for (int level = 1; level <= KML_HEADING_LEVELS; ++level) {
-            if (block.style == QStringLiteral("heading_%1").arg(level)) {
-                element = QStringLiteral("h%1").arg(level);
-            }
-        }
+        const int level = headingLevelOf(block.style);
+        const QString element = level > 0 ? QStringLiteral("h%1").arg(level) : QStringLiteral("p");
         return QLatin1Char('<') + element + paragraphAttributes(block, false, m_options) +
                QLatin1Char('>') + runsKml(block.runs, false) + QStringLiteral("</") + element +
                QLatin1Char('>');

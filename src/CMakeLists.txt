@@ -79,6 +79,14 @@ set(KALAHARI_CORE_SOURCES
     editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     editor/markdown_reader.cpp         # Import of Markdown
     editor/rtf_reader.cpp              # Import of RTF (Scrivener, Word, TextEdit)
+    editor/rtf_reader_controls.cpp  # RTF import: the control words and symbols
+    editor/rtf_reader_formatting.cpp  # RTF import: the words of the characters, paragraphs, fonts and colors
+    editor/rtf_reader_text.cpp  # RTF import: the text in the code pages of its fonts
+    editor/rtf_reader_paragraphs.cpp  # RTF import: the paragraphs, lists, page breaks and sections
+    editor/rtf_reader_tables.cpp  # RTF import: the tables, their rows and cells
+    editor/rtf_reader_notes.cpp  # RTF import: the notes, annotations and fields
+    editor/rtf_reader_pictures.cpp  # RTF import: the pictures and the attachments of TextEdit
+    editor/rtf_reader_styles.cpp  # RTF import: the stylesheet and the formatting of the styles
     editor/scrivener_reader.cpp        # Import of a project of Scrivener
     editor/text_reader.cpp             # Import of plain text: encodings, paragraphs, titles
     editor/epub_writer.cpp             # Export of a book to an EPUB 3 e-book
@@ -317,6 +325,14 @@ set(KALAHARI_SOURCES
     gui/dialogs/print_sheet_preview.cpp  # SheetPreview - a side of a sheet in File > Print
     gui/dialogs/export_book_dialog.cpp  # ExportBookDialog - File > Export > DOCX, PDF, Markdown and EPUB
     gui/dialogs/import_book_dialog.cpp  # ImportBookDialog - File > Import > DOCX, Markdown and Plain Text
+    gui/dialogs/import_book_dialog_files.cpp  # ImportBookDialog - the tab File: the files, their encoding, how they are read
+    gui/dialogs/import_book_dialog_contents.cpp  # ImportBookDialog - what the tab File says is in the files and in a project of Scrivener
+    gui/dialogs/import_book_dialog_place.cpp  # ImportBookDialog - the tab Place: the book the texts go to, a new book
+    gui/dialogs/import_book_dialog_division.cpp  # ImportBookDialog - the tab Division: where the texts start, the list of the texts
+    gui/dialogs/import_book_dialog_styles.cpp  # ImportBookDialog - the tabs Styles and Cleanup: how the text is written in the book
+    gui/dialogs/import_book_dialog_extras.cpp  # ImportBookDialog - the tab Annotations and Images: comments, notes, images, research
+    gui/dialogs/import_book_dialog_choices.cpp  # ImportBookDialog - the choices of the window and the settings import.*
+    gui/dialogs/import_book_dialog_run.cpp  # ImportBookDialog - the import, its result and Undo Import
     gui/dialogs/file_preview_dialog.cpp  # FilePreviewDialog - the text of a file no element has
     gui/dialogs/user_project_dialog.cpp  # UserProjectDialog - the kinds of elements of a user project
     gui/section_words.cpp  # SectionWords - the front, main and back part of a book in sentences
@@ -448,6 +464,11 @@ set(KALAHARI_SOURCES
     gui/plugin_coordinator.cpp  # The commands and panels of the plugins in a book window
     gui/book_import_texts.cpp  # The texts of an imported file added to the book, and Undo import
     gui/book_import_plan.cpp  # The plan of an import: the files read, the texts, their kinds and styles
+    gui/book_import_plan_plugins.cpp  # The plan of an import: the formats of the plugins and their texts
+    gui/book_import_plan_project.cpp  # The plan of an import: a project of Scrivener: notes, research
+    gui/book_import_plan_kinds.cpp  # The plan of an import: the kinds of the texts
+    gui/book_import_plan_texts.cpp  # The plan of an import: the rows and the texts they become
+    gui/book_import_plan_styles.cpp  # The plan of an import: the styles of the files and new book styles
     gui/book_import_coordinator.cpp  # BookImportCoordinator - the import of DOCX, Markdown and plain text
     gui/footnote_coordinator.cpp  # FootnoteCoordinator - Insert > Footnote, Endnote and the frame of a note
     gui/image_filter_coordinator.cpp  # ImageFilterCoordinator - one filter for every image of the book

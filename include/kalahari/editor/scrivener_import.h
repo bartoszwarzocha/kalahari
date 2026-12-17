@@ -21,7 +21,7 @@
 #ifndef KALAHARI_EDITOR_SCRIVENER_IMPORT_H
 #define KALAHARI_EDITOR_SCRIVENER_IMPORT_H
 
-#include <kalahari/editor/book_import.h>
+#include "kalahari/editor/book_import.h"
 
 #include <QDateTime>
 #include <QString>
@@ -35,21 +35,22 @@ namespace kalahari::editor {
 struct ScrivenerSnapshot {
     QString title;      ///< Its title; empty: none
     QDateTime created;  ///< When it was taken; invalid: unknown
-    ImportDocument text;
+    ImportDocument text;  ///< Its text, as it was then
 };
 
 /// @brief A document or a folder of the binder
 struct ScrivenerItem {
+    /// @brief What the item is
     enum class Kind {
         Folder,  ///< A folder (with a text of its own, often empty)
         Text,    ///< A text (content.rtf)
         File,    ///< A file of research: a picture, a PDF, a page of the web (file)
     };
 
-    Kind kind = Kind::Text;
+    Kind kind = Kind::Text;  ///< What it is
     QString id;     ///< Its UUID
     QString type;   ///< Its type in the binder (Text, Folder, PDF, Image, WebArchive...)
-    QString title;
+    QString title;  ///< Its title in the binder
     bool compiled = true;  ///< Include in Compile
     QString label;         ///< The name of its label; empty: none
     QString status;        ///< The name of its status; empty: none
@@ -59,10 +60,10 @@ struct ScrivenerItem {
     ImportDocument text;   ///< Its text, with its comments and footnotes
     std::vector<ScrivenerSnapshot> snapshots;  ///< From the oldest
     QString file;          ///< Kind::File: the path of its file; empty: none
-    std::vector<ScrivenerItem> children;
+    std::vector<ScrivenerItem> children;  ///< The documents in it, in the order of the binder
 
     /// @brief Whether it has a text: a paragraph with a character, a picture or a table
-    bool hasText() const;
+    [[nodiscard]] bool hasText() const;
 };
 
 /// @brief A project of Scrivener
@@ -97,12 +98,12 @@ QString scrivenerBookStatus(const QString& status);
 
 /// @brief A document of a text made of several (a scene), with what it says of itself
 struct ScrivenerScene {
-    QString title;
-    QString synopsis;
-    QString notes;
-    QString label;
-    QString status;
-    QStringList keywords;
+    QString title;         ///< Its title in the binder
+    QString synopsis;      ///< Its synopsis (plain text)
+    QString notes;         ///< Its notes (plain text)
+    QString label;         ///< The name of its label; empty: none
+    QString status;        ///< The name of its status; empty: none
+    QStringList keywords;  ///< The names of its keywords
 };
 
 /// @brief A text or a part the draft makes, with its metadata
@@ -110,12 +111,12 @@ struct ScrivenerText {
     /// Its place in ScrivenerDraft::document, its title and its words; a part's own text is a
     /// text of the part after it, with the part's title and no metadata
     ImportPiece piece;
-    QString synopsis;
-    QString notes;
-    QString label;
+    QString synopsis;    ///< Its synopsis (plain text)
+    QString notes;       ///< Its notes (plain text)
+    QString label;       ///< The name of its label; empty: none
     QString status;      ///< Of Scrivener; of a text of scenes without one, the one of its
                          ///< scenes that is the least done
-    QStringList keywords;
+    QStringList keywords;  ///< The names of its keywords
     std::vector<ScrivenerScene> scenes;  ///< Its documents but the first, when it has more
     std::vector<ScrivenerSnapshot> snapshots;  ///< Of a text of one document
 };
@@ -130,7 +131,7 @@ struct ScrivenerDraftOptions {
     };
 
     bool compiledOnly = true;       ///< Only the documents Included in Compile
-    Scenes scenes = Scenes::Breaks;
+    Scenes scenes = Scenes::Breaks;  ///< What divides the scenes of a text
 };
 
 /// @brief The texts and parts of the draft, as one document

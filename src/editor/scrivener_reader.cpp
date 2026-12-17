@@ -8,6 +8,8 @@
 
 #include "kalahari/editor/scrivener_import.h"
 
+#include "kalahari/editor/book_import.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -18,12 +20,14 @@
 #include <QXmlStreamReader>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <iterator>
 #include <limits>
-#include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -49,19 +53,23 @@ struct Node {
     std::vector<Node> children;
     QString text;  ///< Its own characters
 
-    const Node* child(QLatin1String local) const {
-        const auto it = std::find_if(children.begin(), children.end(),
-                                     [local](const Node& node) { return node.name == local; });
+    /// Its first child @p local, or nullptr
+    [[nodiscard]] const Node* child(QLatin1String local) const {
+        const auto it =
+            std::ranges::find_if(children, [local](const Node& node) { return node.name == local; });
         return it == children.end() ? nullptr : &*it;
     }
 
     /// The text of its child @p local, trimmed; empty: none
-    QString value(QLatin1String local) const {
+    [[nodiscard]] QString value(QLatin1String local) const {
         const Node* found = child(local);
-        return found ? found->text.trimmed() : QString();
+        return found != nullptr ? found->text.trimmed() : QString();
     }
 
-    QString attr(QLatin1String local) const { return attributes.value(local).toString(); }
+    /// Its attribute @p local; empty: none
+    [[nodiscard]] QString attr(QLatin1String local) const {
+        return attributes.value(local).toString();
+    }
 };
 
 /// The tree of an XML document; false when it is not well-formed
@@ -74,7 +82,7 @@ bool readXml(const QByteArray& data, Node* root) {
         if (reader.isStartElement()) {
             Node* parent = open.empty() ? nullptr : open.back();
             Node* node = root;
-            if (parent) {
+            if (parent != nullptr) {
                 parent->children.emplace_back();
                 node = &parent->children.back();
             } else if (started) {
@@ -113,8 +121,10 @@ QString plainTextOf(const ImportDocument& document) {
 /// The parts of the time of a snapshot in index.xml ("2025-10-27 02:20:40 -0700"): the date,
 /// the time, the sign of the offset from UTC, its hours and minutes
 QRegularExpressionMatch snapshotTimeParts(const QString& text) {
-    static const QRegularExpression pattern(QStringLiteral(
-        "^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})(?: ?([+-])(\\d{2}):?(\\d{2}))?$"));
+    static const QRegularExpression pattern(
+        QStringLiteral("^(?<date>\\d{4}-\\d{2}-\\d{2})[ T](?<hours>\\d{2}):(?<minutes>\\d{2}):"
+                       "(?<seconds>\\d{2})(?: ?(?<sign>[+-])(?<offsetHours>\\d{2}):?"
+                       "(?<offsetMinutes>\\d{2}))?$"));
     return pattern.match(text.trimmed());
 }
 
@@ -122,18 +132,19 @@ QRegularExpressionMatch snapshotTimeParts(const QString& text) {
 QDateTime snapshotTime(const QString& text) {
     const QRegularExpressionMatch match = snapshotTimeParts(text);
     if (!match.hasMatch()) {
-        return QDateTime();
+        return {};
     }
-    const QDate date = QDate::fromString(match.captured(1), Qt::ISODate);
-    const QTime time(match.captured(2).toInt(), match.captured(3).toInt(), match.captured(4).toInt());
-    if (match.captured(5).isEmpty()) {
-        return QDateTime(date, time);
+    const QDate date = QDate::fromString(match.captured(u"date"), Qt::ISODate);
+    const QTime time(match.captured(u"hours").toInt(), match.captured(u"minutes").toInt(),
+                     match.captured(u"seconds").toInt());
+    const QString sign = match.captured(u"sign");
+    if (sign.isEmpty()) {
+        return {date, time};
     }
-    const int sign = match.captured(5) == QLatin1String("-") ? -1 : 1;
-    const int offset =
-        sign * (match.captured(6).toInt() * MINUTES_PER_HOUR + match.captured(7).toInt()) *
-        SECONDS_PER_MINUTE;
-    return QDateTime(date, time, QTimeZone(offset));
+    const int minutes = (match.captured(u"offsetHours").toInt() * MINUTES_PER_HOUR) +
+                        match.captured(u"offsetMinutes").toInt();
+    const int offset = (sign == QLatin1String("-") ? -minutes : minutes) * SECONDS_PER_MINUTE;
+    return {date, time, QTimeZone(offset)};
 }
 
 /// The name of the file of a snapshot of its time in index.xml:
@@ -141,12 +152,13 @@ QDateTime snapshotTime(const QString& text) {
 QString snapshotFileName(const QString& text) {
     const QRegularExpressionMatch match = snapshotTimeParts(text);
     if (!match.hasMatch()) {
-        return QString();
+        return {};
     }
     QString name = QStringLiteral("%1-%2-%3-%4")
-                       .arg(match.captured(1), match.captured(2), match.captured(3), match.captured(4));
-    if (!match.captured(6).isEmpty()) {
-        name += QLatin1Char('-') + match.captured(6) + match.captured(7);
+                       .arg(match.captured(u"date"), match.captured(u"hours"),
+                            match.captured(u"minutes"), match.captured(u"seconds"));
+    if (const QString hours = match.captured(u"offsetHours"); !hours.isEmpty()) {
+        name += QLatin1Char('-') + hours + match.captured(u"offsetMinutes");
     }
     return name + QStringLiteral(".rtf");
 }
@@ -154,14 +166,15 @@ QString snapshotFileName(const QString& text) {
 /// The time of a snapshot of the name of its file, without its offset from UTC (its sign is
 /// not in the name); invalid: not a time
 QDateTime snapshotTimeOfFile(const QString& fileName) {
-    static const QRegularExpression pattern(
-        QStringLiteral("^(\\d{4}-\\d{2}-\\d{2})-(\\d{2})-(\\d{2})-(\\d{2})"));
+    static const QRegularExpression pattern(QStringLiteral(
+        "^(?<date>\\d{4}-\\d{2}-\\d{2})-(?<hours>\\d{2})-(?<minutes>\\d{2})-(?<seconds>\\d{2})"));
     const QRegularExpressionMatch match = pattern.match(fileName);
     if (!match.hasMatch()) {
-        return QDateTime();
+        return {};
     }
-    return QDateTime(QDate::fromString(match.captured(1), Qt::ISODate),
-                     QTime(match.captured(2).toInt(), match.captured(3).toInt(), match.captured(4).toInt()));
+    return {QDate::fromString(match.captured(u"date"), Qt::ISODate),
+            QTime(match.captured(u"hours").toInt(), match.captured(u"minutes").toInt(),
+                  match.captured(u"seconds").toInt())};
 }
 
 /// Whether a block has something of a text: a character, a picture, a table
@@ -169,7 +182,7 @@ bool hasContent(const ImportBlock& block) {
     if (block.kind == ImportBlock::Kind::Table) {
         return true;
     }
-    return std::any_of(block.runs.begin(), block.runs.end(), [](const ImportRun& run) {
+    return std::ranges::any_of(block.runs, [](const ImportRun& run) {
         return run.kind == ImportRun::Kind::Image ||
                (run.kind == ImportRun::Kind::Text && !run.text.trimmed().isEmpty());
     });
@@ -184,7 +197,40 @@ public:
         readNames(root);
     }
 
-    ScrivenerItem readItem(const Node& node, int depth) const {
+    /// The item of @p node of the binder, with the items in it (to MAX_BINDER_DEPTH)
+    [[nodiscard]] ScrivenerItem readItem(const Node& node) const {
+        ScrivenerItem top = itemOf(node);
+        struct Waiting {
+            const Node* node;     // with the items in it
+            ScrivenerItem* item;  // to get them
+            int depth;
+        };
+        std::vector<Waiting> waiting{{.node = &node, .item = &top, .depth = 0}};
+        while (!waiting.empty()) {
+            const Waiting now = waiting.back();
+            waiting.pop_back();
+            const Node* children = now.node->child(QLatin1String("Children"));
+            if (children == nullptr || now.depth >= MAX_BINDER_DEPTH) {
+                continue;
+            }
+            std::vector<const Node*> nodes;
+            for (const Node& child : children->children) {
+                if (child.name == QLatin1String("BinderItem")) {
+                    nodes.push_back(&child);
+                    now.item->children.push_back(itemOf(child));
+                }
+            }
+            // The list of the items is whole: the places of its items stay
+            for (std::size_t i = 0; i < nodes.size(); ++i) {
+                waiting.push_back(
+                    {.node = nodes[i], .item = &now.item->children[i], .depth = now.depth + 1});
+            }
+        }
+        return top;
+    }
+
+    /// The item of @p node of the binder, without the items in it
+    [[nodiscard]] ScrivenerItem itemOf(const Node& node) const {
         ScrivenerItem item;
         item.id = node.attr(QLatin1String("UUID"));
         if (item.id.isEmpty()) {
@@ -199,14 +245,6 @@ public:
         }
         readMetaData(node, item);
         readFiles(item);
-        if (const Node* children = node.child(QLatin1String("Children"));
-            children && depth < MAX_BINDER_DEPTH) {
-            for (const Node& child : children->children) {
-                if (child.name == QLatin1String("BinderItem")) {
-                    item.children.push_back(readItem(child, depth + 1));
-                }
-            }
-        }
         return item;
     }
 
@@ -320,59 +358,69 @@ private:
 
     /// Its snapshots, from the oldest: those index.xml names, each in the file of its time,
     /// else the files of RTF in the order of their names (of their times)
-    std::vector<ScrivenerSnapshot> readSnapshots(const QString& id, const RtfReadOptions& options) const {
+    [[nodiscard]] std::vector<ScrivenerSnapshot> readSnapshots(const QString& id,
+                                                               const RtfReadOptions& options) const {
         std::vector<ScrivenerSnapshot> snapshots;
         const QDir folder(QDir(m_snapshots).filePath(id + QStringLiteral(".snapshots")));
         if (!folder.exists()) {
             return snapshots;
         }
         QStringList files = folder.entryList({QStringLiteral("*.rtf")}, QDir::Files, QDir::Name);
-        Node index;
-        const QByteArray data = contentsOf(folder.filePath(QStringLiteral("index.xml")));
-        std::vector<std::pair<QString, QString>> entries;  // the title, the time
-        if (!data.isEmpty() && readXml(data, &index)) {
-            for (const Node& node : index.children) {
-                if (node.name == QLatin1String("Snapshot")) {
-                    entries.emplace_back(node.value(QLatin1String("Title")),
-                                         node.value(QLatin1String("Date")));
-                }
-            }
-        }
+        const std::vector<std::pair<QString, QString>> entries = snapshotEntries(folder);
         // Each entry in the file of its time, else in the file of its place (when they are as
         // many as the files)
-        const bool byPlace = entries.size() == static_cast<size_t>(files.size());
+        const bool byPlace = std::cmp_equal(entries.size(), files.size());
         const QStringList all = files;
-        for (size_t i = 0; i < entries.size(); ++i) {
-            QString name = snapshotFileName(entries[i].second);
+        for (std::size_t i = 0; i < entries.size(); ++i) {
+            const auto& [title, time] = entries[i];
+            const QString place = all.value(static_cast<qsizetype>(i));
+            QString name = snapshotFileName(time);
             if (!files.contains(name)) {
-                name = byPlace && files.contains(all[static_cast<qsizetype>(i)]) ? all[static_cast<qsizetype>(i)]
-                                                                                  : QString();
+                name = byPlace && files.contains(place) ? place : QString();
             }
             if (name.isEmpty()) {
                 continue;
             }
             files.removeAll(name);
-            ScrivenerSnapshot snapshot;
-            snapshot.title = entries[i].first;
-            snapshot.created = snapshotTime(entries[i].second);
-            snapshot.text = readRtf(contentsOf(folder.filePath(name)), options);
+            ScrivenerSnapshot snapshot = readSnapshot(folder, name, options);
+            snapshot.title = title;
+            snapshot.created = snapshotTime(time);
             snapshots.push_back(std::move(snapshot));
         }
         for (const QString& name : files) {
-            ScrivenerSnapshot snapshot;
-            snapshot.created = snapshotTimeOfFile(name);
-            snapshot.text = readRtf(contentsOf(folder.filePath(name)), options);
-            snapshots.push_back(std::move(snapshot));
+            snapshots.push_back(readSnapshot(folder, name, options));
         }
-        const auto timeOf = [](const ScrivenerSnapshot& snapshot) {
+        std::ranges::stable_sort(snapshots, std::less<>(), [](const ScrivenerSnapshot& snapshot) {
             return snapshot.created.isValid() ? snapshot.created.toMSecsSinceEpoch()
                                               : std::numeric_limits<qint64>::min();
-        };
-        std::stable_sort(snapshots.begin(), snapshots.end(),
-                         [&timeOf](const ScrivenerSnapshot& a, const ScrivenerSnapshot& b) {
-                             return timeOf(a) < timeOf(b);
-                         });
+        });
         return snapshots;
+    }
+
+    /// The snapshots the index.xml of @p folder names: their titles and times
+    static std::vector<std::pair<QString, QString>> snapshotEntries(const QDir& folder) {
+        std::vector<std::pair<QString, QString>> entries;
+        Node index;
+        const QByteArray data = contentsOf(folder.filePath(QStringLiteral("index.xml")));
+        if (data.isEmpty() || !readXml(data, &index)) {
+            return entries;
+        }
+        for (const Node& node : index.children) {
+            if (node.name == QLatin1String("Snapshot")) {
+                entries.emplace_back(node.value(QLatin1String("Title")),
+                                     node.value(QLatin1String("Date")));
+            }
+        }
+        return entries;
+    }
+
+    /// The snapshot in file @p name of @p folder, of the time its name says
+    static ScrivenerSnapshot readSnapshot(const QDir& folder, const QString& name,
+                                          const RtfReadOptions& options) {
+        ScrivenerSnapshot snapshot;
+        snapshot.created = snapshotTimeOfFile(name);
+        snapshot.text = readRtf(contentsOf(folder.filePath(name)), options);
+        return snapshot;
     }
 
     QString m_data;
@@ -382,11 +430,17 @@ private:
     QHash<QString, QString> m_keywords;
 };
 
-/// The documents of an item, with it
+/// The documents of @p items, with those in them
 int countItems(const std::vector<ScrivenerItem>& items) {
     int count = 0;
-    for (const ScrivenerItem& item : items) {
-        count += 1 + countItems(item.children);
+    std::vector<const std::vector<ScrivenerItem>*> lists{&items};
+    while (!lists.empty()) {
+        const std::vector<ScrivenerItem>& list = *lists.back();
+        lists.pop_back();
+        count += static_cast<int>(list.size());
+        for (const ScrivenerItem& item : list) {
+            lists.push_back(&item.children);
+        }
     }
     return count;
 }
@@ -418,23 +472,50 @@ public:
     }
 
 private:
-    bool included(const ScrivenerItem& item) const {
+    /// Whether @p item goes to the draft: not a file, and Included in Compile when the options
+    /// take only those
+    [[nodiscard]] bool included(const ScrivenerItem& item) const {
         return item.kind != ScrivenerItem::Kind::File && (item.compiled || !m_options.compiledOnly);
     }
 
     static bool isContainer(const ScrivenerItem& item) { return !item.children.empty(); }
 
-    /// The items at the top of the draft: parts and texts; an item left out gives its place to
-    /// its documents
-    void addTop(const std::vector<ScrivenerItem>& items) {
-        for (const ScrivenerItem& item : items) {
-            if (!included(item)) {
-                countLeftOut(item);
-                addTop(item.children);
-            } else if (std::any_of(item.children.begin(), item.children.end(), isContainer)) {
-                addPart(item);
+    /// The items of @p items that go to the draft, in the order of the binder; an item left out
+    /// (counted) gives its place to its documents; with @p inside, the documents in the items
+    /// that go to the draft too
+    std::vector<const ScrivenerItem*> includedOf(const std::vector<ScrivenerItem>& items,
+                                                 bool inside) {
+        std::vector<const ScrivenerItem*> found;
+        std::vector<const ScrivenerItem*> waiting;  // the next item at the back
+        const auto wait = [&waiting](const std::vector<ScrivenerItem>& those) {
+            for (const ScrivenerItem& item : std::views::reverse(those)) {
+                waiting.push_back(&item);
+            }
+        };
+        wait(items);
+        while (!waiting.empty()) {
+            const ScrivenerItem& item = *waiting.back();
+            waiting.pop_back();
+            const bool goes = included(item);
+            if (goes) {
+                found.push_back(&item);
             } else {
-                addText(item, false);
+                countLeftOut(item);
+            }
+            if (!goes || inside) {
+                wait(item.children);  // before the items after it
+            }
+        }
+        return found;
+    }
+
+    /// The items at the top of the draft: parts and texts
+    void addTop(const std::vector<ScrivenerItem>& items) {
+        for (const ScrivenerItem* item : includedOf(items, false)) {
+            if (std::ranges::any_of(item->children, isContainer)) {
+                addPart(*item);
+            } else {
+                addText(*item, false);
             }
         }
     }
@@ -459,21 +540,16 @@ private:
         addInPart(item.children);
     }
 
+    /// The texts of a part
     void addInPart(const std::vector<ScrivenerItem>& items) {
-        for (const ScrivenerItem& item : items) {
-            if (!included(item)) {
-                countLeftOut(item);
-                addInPart(item.children);
-            } else {
-                addText(item, true);
-            }
+        for (const ScrivenerItem* item : includedOf(items, false)) {
+            addText(*item, true);
         }
     }
 
     /// A text of an item: its own text, and those of the items in it (its scenes)
     void addText(const ScrivenerItem& item, bool inPart) {
-        std::vector<const ScrivenerItem*> scenes;
-        collectScenes(item.children, scenes);
+        const std::vector<const ScrivenerItem*> scenes = includedOf(item.children, true);
         if (item.kind == ScrivenerItem::Kind::Folder && scenes.empty() && !item.hasText()) {
             return;  // an empty folder
         }
@@ -511,26 +587,14 @@ private:
         }
     }
 
-    /// The documents in a text, in the order of the binder; those left out give their place
-    /// to theirs
-    void collectScenes(const std::vector<ScrivenerItem>& items, std::vector<const ScrivenerItem*>& into) {
-        for (const ScrivenerItem& item : items) {
-            if (included(item)) {
-                into.push_back(&item);
-            } else {
-                countLeftOut(item);
-            }
-            collectScenes(item.children, into);
-        }
-    }
-
     void countLeftOut(const ScrivenerItem& item) {
         if (item.kind != ScrivenerItem::Kind::File) {
             ++m_draft.excluded;
         }
     }
 
-    ScrivenerText metadataOf(const ScrivenerItem& item) const {
+    /// A text with the synopsis, notes, label, status and keywords of @p item
+    [[nodiscard]] static ScrivenerText metadataOf(const ScrivenerItem& item) {
         ScrivenerText text;
         text.synopsis = item.synopsis;
         text.notes = item.notes;
@@ -600,63 +664,109 @@ private:
     }
 
     static bool hasText(const ImportDocument& document) {
-        return std::any_of(document.blocks.begin(), document.blocks.end(),
-                           [](const ImportBlock& block) { return hasContent(block); });
+        return std::ranges::any_of(document.blocks, hasContent);
     }
 
-    const ScrivenerDraftOptions& m_options;
+    ScrivenerDraftOptions m_options;
     ScrivenerDraft m_draft;
     std::optional<ScrivenerText> m_text;  ///< The text being written
     int m_scenes = 0;                     ///< The documents in it
 };
 
-/// The indexes of a document appended to another: its notes, images, annotations and lists
-/// after theirs, its styles' keys as the other's
-struct Offsets {
-    int notes = 0;
-    int images = 0;
-    int annotations = 0;
-    int lists = 0;
-    QHash<QString, QString> styles;
-};
-
-void shiftBlocks(std::vector<ImportBlock>& blocks, const Offsets& offsets) {
-    for (ImportBlock& block : blocks) {
+/// Of the blocks of a document appended to another: their notes, images, annotations and lists
+/// after those of the other, their styles' keys as the other has them
+void shiftBlocks(std::vector<ImportBlock>& blocks, const ImportOffsets& offsets,
+                 const QHash<QString, QString>& styles) {
+    changeImportBlocks(blocks, [&offsets, &styles](ImportBlock& block) {
         if (!block.style.isEmpty()) {
-            block.style = offsets.styles.value(block.style, block.style);
+            block.style = styles.value(block.style, block.style);
         }
-        if (block.list >= 0) {
-            block.list += offsets.lists;
+        shiftImportBlock(block, offsets);
+    });
+}
+
+/// Add the styles @p added of a document appended to another to @p into, the styles of the
+/// other: one of the same key and name is the same (its paragraphs counted with it); another of
+/// the same key gets a key of its own. The keys that changed, by their old keys
+QHash<QString, QString> mergeStyles(std::vector<ImportStyle>& into,
+                                    const std::vector<ImportStyle>& added) {
+    QSet<QString> keys;
+    for (const ImportStyle& style : into) {
+        keys.insert(style.key);
+    }
+    QHash<QString, QString> renamed;
+    std::vector<ImportStyle> others;
+    for (const ImportStyle& style : added) {
+        const auto same = std::ranges::find_if(into, [&style](const ImportStyle& own) {
+            return own.key == style.key && own.name == style.name;
+        });
+        if (same != into.end()) {
+            same->paragraphs += style.paragraphs;
+            continue;
         }
-        for (ImportRun& run : block.runs) {
-            if (run.kind == ImportRun::Kind::Note && run.index >= 0) {
-                run.index += offsets.notes;
-            } else if (run.kind == ImportRun::Kind::Image && run.index >= 0) {
-                run.index += offsets.images;
-            } else if (run.kind == ImportRun::Kind::Annotation && run.index >= 0) {
-                run.index += offsets.annotations;
-            }
-            for (int& annotation : run.annotations) {
-                annotation += offsets.annotations;
-            }
+        QString key = style.key;
+        for (int n = 2; keys.contains(key); ++n) {
+            key = QStringLiteral("%1_%2").arg(style.key).arg(n);
         }
-        if (block.kind == ImportBlock::Kind::Table && block.table) {
-            // A copy of the table: the document it came from may share it
-            block.table = std::make_shared<ImportTable>(*block.table);
-            for (ImportRow& row : block.table->rows) {
-                for (ImportCell& cell : row.cells) {
-                    shiftBlocks(cell.blocks, offsets);
-                }
-            }
+        keys.insert(key);
+        renamed.insert(style.key, key);
+        others.push_back(style);
+        others.back().key = key;
+    }
+    for (ImportStyle& style : others) {
+        style.basedOn = renamed.value(style.basedOn, style.basedOn);
+        style.next = renamed.value(style.next, style.next);
+        into.push_back(std::move(style));
+    }
+    return renamed;
+}
+
+/// The title and the author of a project of the .scrivx file @p info (@p root its XML): of its
+/// properties, else the name of its folder (of the file, outside its folder)
+void readProperties(const Node& root, const QFileInfo& info, ScrivenerProject* project) {
+    const QString folderName = QFileInfo(info.absolutePath()).completeBaseName();
+    project->title = folderName;
+    if (const Node* properties = root.child(QLatin1String("ProjectProperties"));
+        properties != nullptr) {
+        if (const QString title = properties->value(QLatin1String("ProjectTitle"));
+            !title.isEmpty()) {
+            project->title = title;
+        }
+        project->author = properties->value(QLatin1String("FullName"));
+    }
+    if (!info.absolutePath().endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive) &&
+        project->title == folderName) {
+        project->title = info.completeBaseName();  // a .scrivx file outside its folder
+    }
+}
+
+/// The items of @p binder: the draft, the research (the other folders after it: Characters,
+/// Places, Notes...) and how many documents the trash has
+void readBinder(const Node& binder, const ProjectReader& reader, ScrivenerProject* project) {
+    std::vector<ScrivenerItem> others;
+    for (const Node& node : binder.children) {
+        if (node.name != QLatin1String("BinderItem")) {
+            continue;
+        }
+        ScrivenerItem item = reader.readItem(node);
+        if (item.type == QLatin1String("DraftFolder")) {
+            project->draftName = item.title;
+            project->draft = std::move(item.children);
+        } else if (item.type == QLatin1String("ResearchFolder")) {
+            std::ranges::move(item.children, std::back_inserter(project->research));
+        } else if (item.type == QLatin1String("TrashFolder")) {
+            project->trash = countItems(item.children);
+        } else {
+            others.push_back(std::move(item));
         }
     }
+    std::ranges::move(others, std::back_inserter(project->research));
 }
 
 }  // namespace
 
 bool ScrivenerItem::hasText() const {
-    return std::any_of(text.blocks.begin(), text.blocks.end(),
-                       [](const ImportBlock& block) { return hasContent(block); });
+    return std::ranges::any_of(text.blocks, hasContent);
 }
 
 QString scrivenerProjectFile(const QString& path) {
@@ -667,7 +777,7 @@ QString scrivenerProjectFile(const QString& path) {
                    : QString();
     }
     if (!info.isDir()) {
-        return QString();
+        return {};
     }
     const QDir folder(info.absoluteFilePath());
     QString own = folder.filePath(info.completeBaseName() + QStringLiteral(".scrivx"));
@@ -698,46 +808,14 @@ bool readScrivenerProject(const QString& path, ScrivenerProject* project, Import
     if (readXml(scrivx.readAll(), &root) && root.name == QLatin1String("ScrivenerProject")) {
         binder = root.child(QLatin1String("Binder"));
     }
-    if (!binder) {
+    if (binder == nullptr) {
         problem->kind = ImportProblem::Kind::Damaged;
         problem->detail = QStringLiteral("The .scrivx file is not a binder of Scrivener");
         return false;
     }
     const QFileInfo info(file);
-    project->title = QFileInfo(info.absolutePath()).completeBaseName();
-    if (const Node* properties = root.child(QLatin1String("ProjectProperties"))) {
-        if (const QString title = properties->value(QLatin1String("ProjectTitle")); !title.isEmpty()) {
-            project->title = title;
-        }
-        project->author = properties->value(QLatin1String("FullName"));
-    }
-    if (!info.absolutePath().endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive) &&
-        project->title == QFileInfo(info.absolutePath()).completeBaseName()) {
-        project->title = info.completeBaseName();  // a .scrivx file outside its folder
-    }
-    const ProjectReader reader(info.absolutePath(), root);
-    std::vector<ScrivenerItem> others;
-    for (const Node& node : binder->children) {
-        if (node.name != QLatin1String("BinderItem")) {
-            continue;
-        }
-        ScrivenerItem item = reader.readItem(node, 0);
-        if (item.type == QLatin1String("DraftFolder")) {
-            project->draftName = item.title;
-            project->draft = std::move(item.children);
-        } else if (item.type == QLatin1String("ResearchFolder")) {
-            for (ScrivenerItem& child : item.children) {
-                project->research.push_back(std::move(child));
-            }
-        } else if (item.type == QLatin1String("TrashFolder")) {
-            project->trash = countItems(item.children);
-        } else {
-            others.push_back(std::move(item));  // Characters, Places, Notes...
-        }
-    }
-    for (ScrivenerItem& item : others) {
-        project->research.push_back(std::move(item));
-    }
+    readProperties(root, info, project);
+    readBinder(*binder, ProjectReader(info.absolutePath(), root), project);
     return true;
 }
 
@@ -764,49 +842,17 @@ ScrivenerDraft scrivenerDraft(const ScrivenerProject& project, const ScrivenerDr
 }
 
 void appendImportDocument(ImportDocument& into, ImportDocument from) {
-    Offsets offsets;
-    offsets.notes = static_cast<int>(into.notes.size());
-    offsets.images = static_cast<int>(into.images.size());
-    offsets.annotations = static_cast<int>(into.annotations.size());
-    offsets.lists = static_cast<int>(into.lists.size());
-    // The styles: one of the same key and name is the same; another of the same key gets one
-    // of its own
-    QSet<QString> keys;
-    for (const ImportStyle& style : into.styles) {
-        keys.insert(style.key);
-    }
-    std::vector<ImportStyle> added;
-    for (const ImportStyle& style : from.styles) {
-        const auto same = std::find_if(into.styles.begin(), into.styles.end(), [&style](const ImportStyle& own) {
-            return own.key == style.key && own.name == style.name;
-        });
-        if (same != into.styles.end()) {
-            same->paragraphs += style.paragraphs;
-            continue;
-        }
-        QString key = style.key;
-        for (int n = 2; keys.contains(key); ++n) {
-            key = QStringLiteral("%1_%2").arg(style.key).arg(n);
-        }
-        keys.insert(key);
-        offsets.styles.insert(style.key, key);
-        added.push_back(style);
-        added.back().key = key;
-    }
-    for (ImportStyle& style : added) {
-        style.basedOn = offsets.styles.value(style.basedOn, style.basedOn);
-        style.next = offsets.styles.value(style.next, style.next);
-        into.styles.push_back(std::move(style));
-    }
-    shiftBlocks(from.blocks, offsets);
+    const ImportOffsets offsets = importOffsetsOf(into);
+    const QHash<QString, QString> styles = mergeStyles(into.styles, from.styles);
+    shiftBlocks(from.blocks, offsets, styles);
     for (ImportNote& note : from.notes) {
-        shiftBlocks(note.paragraphs, offsets);
+        shiftBlocks(note.paragraphs, offsets, styles);
     }
-    std::move(from.blocks.begin(), from.blocks.end(), std::back_inserter(into.blocks));
-    std::move(from.notes.begin(), from.notes.end(), std::back_inserter(into.notes));
-    std::move(from.images.begin(), from.images.end(), std::back_inserter(into.images));
-    std::move(from.annotations.begin(), from.annotations.end(), std::back_inserter(into.annotations));
-    std::move(from.lists.begin(), from.lists.end(), std::back_inserter(into.lists));
+    std::ranges::move(from.blocks, std::back_inserter(into.blocks));
+    std::ranges::move(from.notes, std::back_inserter(into.notes));
+    std::ranges::move(from.images, std::back_inserter(into.images));
+    std::ranges::move(from.annotations, std::back_inserter(into.annotations));
+    std::ranges::move(from.lists, std::back_inserter(into.lists));
     into.trackedChanges += from.trackedChanges;
     for (const auto& [omission, count] : from.omissions) {
         into.omissions[omission] += count;

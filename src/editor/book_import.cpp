@@ -10,12 +10,16 @@
 
 #include "kalahari/editor/detail/docx_style_ids.h"
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/editor/paragraph_styles.h>
 
 #include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
 #include <array>
+#include <functional>
+#include <memory>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -23,9 +27,6 @@ namespace {
 
 /// The longest title the start of a paragraph gives a text, in characters
 constexpr qsizetype MAX_PARAGRAPH_TITLE = 60;
-
-/// The deepest level of a heading of KML
-constexpr int KML_HEADING_LEVELS = 3;
 
 /// Whether a block is a paragraph with text (not only spaces)
 bool hasText(const ImportBlock& block) {
@@ -546,8 +547,7 @@ QString suggestedBookStyle(const ImportDocument& document, const QString& key, c
             }
         }
         if (style->headingLevel > 0) {
-            const QString heading =
-                QStringLiteral("heading_%1").arg(std::min(style->headingLevel, KML_HEADING_LEVELS));
+            const QString heading = headingStyleId(style->headingLevel);
             if (book.contains(heading)) {
                 return heading;
             }
@@ -563,6 +563,60 @@ int headingLevelOfStyleName(const QString& name) {
         QRegularExpression::CaseInsensitiveOption);
     const QRegularExpressionMatch match = heading.match(name.trimmed());
     return match.hasMatch() ? match.captured(1).toInt() : 0;
+}
+
+ImportOffsets importOffsetsOf(const ImportDocument& document) {
+    return {.notes = static_cast<int>(document.notes.size()),
+            .images = static_cast<int>(document.images.size()),
+            .annotations = static_cast<int>(document.annotations.size()),
+            .lists = static_cast<int>(document.lists.size())};
+}
+
+void shiftImportBlock(ImportBlock& block, const ImportOffsets& offsets) {
+    if (block.list >= 0) {
+        block.list += offsets.lists;
+    }
+    for (ImportRun& run : block.runs) {
+        if (run.index >= 0) {
+            switch (run.kind) {
+                case ImportRun::Kind::Note:
+                    run.index += offsets.notes;
+                    break;
+                case ImportRun::Kind::Image:
+                    run.index += offsets.images;
+                    break;
+                case ImportRun::Kind::Annotation:
+                    run.index += offsets.annotations;
+                    break;
+                default:
+                    break;
+            }
+        }
+        for (int& annotation : run.annotations) {
+            annotation += offsets.annotations;
+        }
+    }
+}
+
+void changeImportBlocks(std::vector<ImportBlock>& blocks,
+                        const std::function<void(ImportBlock&)>& change) {
+    std::vector<std::vector<ImportBlock>*> lists{&blocks};
+    while (!lists.empty()) {
+        std::vector<ImportBlock>& list = *lists.back();
+        lists.pop_back();
+        for (ImportBlock& block : list) {
+            change(block);
+            if (!block.table) {
+                continue;
+            }
+            block.table = std::make_shared<ImportTable>(*block.table);
+            for (ImportRow& row : block.table->rows) {
+                for (ImportCell& cell : row.cells) {
+                    lists.push_back(&cell.blocks);
+                }
+            }
+        }
+    }
 }
 
 }  // namespace kalahari::editor

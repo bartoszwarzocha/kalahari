@@ -22,6 +22,7 @@
 #include <QTimeZone>
 
 #include <algorithm>
+#include <optional>
 
 using namespace kalahari;
 using namespace kalahari::gui;
@@ -247,10 +248,10 @@ TEST_CASE("Import into a book: the statuses, the notes and the versions of the t
     Novel novel;
     core::ProjectManager& book = novel.book();
 
-    ImportedText part = text(novel.kind("part"), QStringLiteral("Część pierwsza"));
+    ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
     part.notes = QStringLiteral("Synopsis:\nWyjazd.");
-    ImportedText chapter =
-        text(novel.kind("chapter"), QStringLiteral("Rozdział 2"), QStringLiteral("<kml><p>Nowy.</p></kml>"));
+    ImportedText chapter = text(Novel::kind("chapter"), QStringLiteral("Rozdział 2"),
+                                QStringLiteral("<kml><p>Nowy.</p></kml>"));
     chapter.status = QStringLiteral("revision");
     chapter.notes = QStringLiteral("Notatka.");
     chapter.versions = {{QStringLiteral("<kml><p>Stary.</p></kml>"), QStringLiteral("Pierwsza wersja"),
@@ -260,7 +261,7 @@ TEST_CASE("Import into a book: the statuses, the notes and the versions of the t
     part.texts = {chapter};
 
     ImportPlace place;
-    place.at = {core::BookPlace::Main, QString(), 1};
+    place.at = {.place = core::BookPlace::Main, .groupId = QString(), .index = 1};
     ImportedElements added;
     REQUIRE(addImportedTexts(book, {part}, place, &added));
     const core::ProjectBook* after = book.book();

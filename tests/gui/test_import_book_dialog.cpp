@@ -25,8 +25,8 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
-#include "kalahari_tests/test_support/window_parts.h"
 #include "kalahari_tests/test_support/scrivener_project.h"
+#include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -64,6 +64,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -1514,9 +1515,9 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
 
 TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small screen",
           "[gui][dialogs][import][scrivener]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
     const QString project = QDir(test::makeScrivenerProject(files.path()))
                                 .filePath(QStringLiteral("Karawana.scrivx"));
     const ImportBookDialog::Book book = Novel::dialogBook();
@@ -1544,7 +1545,7 @@ TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small
               ImportBookDialog::Target::OtherFiles}) {
             dialog.setTarget(target);
             INFO("Target " << static_cast<int>(target));
-            CHECK(keyProblems(dialog).toStdString() == std::string());
+            CHECK(keyProblems(dialog).toStdString().empty());
             for (int tab = 0; tab < dialog.tabs()->count(); ++tab) {
                 dialog.tabs()->setCurrentIndex(tab);
                 INFO("Tab " << tab);
@@ -1569,7 +1570,7 @@ TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small
     }
 
     SECTION("In Polish") {
-        Polish polish;
+        const Polish polish;
         REQUIRE(polish.loaded());
         const auto [tabs, extras] = check();
         CHECK(tabs ==
@@ -1578,8 +1579,8 @@ TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small
     }
 
     SECTION("In a font of 13 pixels, in Polish") {
-        AppFontOfPixels font(13);
-        Polish polish;
+        const AppFontOfPixels font(13);
+        const Polish polish;
         REQUIRE(polish.loaded());
         check();
     }
@@ -1587,9 +1588,9 @@ TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small
 
 TEST_CASE("Import Scrivener: the texts of a project, its notes, snapshots and research, Undo",
           "[gui][dialogs][import][scrivener]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     Novel novel;
-    Files files;
+    const Files files;
     const QString project = QDir(test::makeScrivenerProject(files.path()))
                                 .filePath(QStringLiteral("Karawana.scrivx"));
     core::ProjectManager& book = novel.book();
@@ -1669,8 +1670,8 @@ TEST_CASE("Import Scrivener: the texts of a project, its notes, snapshots and re
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>("import.scrivener.research", false);
     settings.set<std::string>("import.scrivener.scenes", "titles");
-    ImportBookDialog next(Novel::dialogBook(), core::ProjectManager::installedBookTypes(),
-                          ImportFormat::Scrivener, {project}, {});
+    const ImportBookDialog next(Novel::dialogBook(), core::ProjectManager::installedBookTypes(),
+                                ImportFormat::Scrivener, {project}, {});
     CHECK_FALSE(next.researchBox()->isChecked());
     CHECK(next.scenesBox()->currentData().toInt() ==
           static_cast<int>(editor::ScrivenerDraftOptions::Scenes::Titles));

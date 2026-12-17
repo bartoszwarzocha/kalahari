@@ -12,6 +12,7 @@
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
+#include <kalahari/editor/paragraph_styles.h>
 
 #include <QLatin1String>
 #include <QString>
@@ -82,17 +83,6 @@ QString lookAttributes(const ImportCharFormat& format) {
         look += attribute(QStringLiteral("spacing"), kmlNumber(spacing));
     }
     return look;
-}
-
-/// @brief Whether a paragraph's style is one of the headings of KML, which its element shows
-///        (heading_1 is <h1>)
-bool isKmlHeadingStyle(const QString& style) {
-    const QLatin1String prefix("heading_");
-    if (style.size() != prefix.size() + 1 || !style.startsWith(prefix)) {
-        return false;
-    }
-    const QChar level = style.back();
-    return level.isDigit() && level.digitValue() <= KML_HEADING_LEVELS;
 }
 
 /// @brief The alignment of a paragraph, when the file's differs from that of its style
@@ -185,7 +175,7 @@ std::pair<QString, QString> formatElements(const ImportCharFormat& format) {
 QString paragraphAttributes(const ImportBlock& block, bool item,
                             const ImportKmlOptions& options) {
     QString kml;
-    if (block.style != QLatin1String("normal") && (item || !isKmlHeadingStyle(block.style))) {
+    if (block.style != QLatin1String("normal") && (item || headingLevelOf(block.style) == 0)) {
         kml += attribute(QStringLiteral("style"), block.style);
     }
     if (options.formatting == ImportFormatting::StylesOnly) {

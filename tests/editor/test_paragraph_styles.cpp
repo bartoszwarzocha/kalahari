@@ -455,6 +455,11 @@ TEST_CASE("Paragraph styles: the id of a new style of the writer's", "[editor][s
           QStringLiteral("wiadomosc_tekstowa"));
     CHECK(paragraphStyleIdFor(QStringLiteral("  Łódź – Żółw!  "), {}) == QStringLiteral("lodz_zolw"));
     CHECK(paragraphStyleIdFor(QStringLiteral("Straße 2"), {}) == QStringLiteral("strasse_2"));
+    CHECK(paragraphStyleIdFor(QStringLiteral("Øresund, Đorđe, Æsir, Œuvre"), {}) ==
+          QStringLiteral("oresund_dorde_aesir_oeuvre"));
+    // A style of an import: its prefix before the id
+    CHECK(paragraphStyleIdFor(QStringLiteral("Motto"), {QStringLiteral("imported_motto")},
+                              QStringLiteral("imported_")) == QStringLiteral("imported_motto_2"));
     CHECK(paragraphStyleIdFor(QStringLiteral("…"), {}) == QStringLiteral("style"));
     CHECK(paragraphStyleIdFor(QStringLiteral("Quote"), {QStringLiteral("quote")}) ==
           QStringLiteral("quote_2"));
