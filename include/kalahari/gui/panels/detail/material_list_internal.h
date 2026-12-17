@@ -19,15 +19,20 @@ struct MaterialRow;
 
 namespace kalahari::gui::material_list {
 
-/// Size of a thumbnail in the table
+/// The width of a thumbnail in the table
 constexpr int THUMBNAIL_WIDTH = 48;
+/// The height of a thumbnail in the table
 constexpr int THUMBNAIL_HEIGHT = 36;
 
-/// Size of a tile and of its picture, its margins and the room between the tiles
+/// The width of a tile
 constexpr int TILE_WIDTH = 150;
+/// The height of a tile
 constexpr int TILE_HEIGHT = 150;
+/// The height of the picture of a tile
 constexpr int TILE_PICTURE_HEIGHT = 96;
+/// The margins of a tile
 constexpr int TILE_MARGIN = 6;
+/// The room between the tiles
 constexpr int TILE_SPACING = 8;
 
 /// The side of the portrait of a card beside its name in the table

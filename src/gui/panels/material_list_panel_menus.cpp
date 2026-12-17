@@ -38,8 +38,6 @@
 namespace kalahari::gui {
 
 void MaterialListPanel::fillMenu(QMenu& menu) {
-    auto& art = core::ArtProvider::getInstance();
-    auto& pm = m_book;
     const QModelIndex current = view()->currentIndex();
     // The row of a volume of a series: collapse it, expand it
     if (const std::optional<int> volume = view() == m_table ? volumeHeadingAt(current)
@@ -48,85 +46,90 @@ void MaterialListPanel::fillMenu(QMenu& menu) {
         menu.addSeparator();
     }
     const MaterialRow* row = m_model->materialAt(m_filter->mapToSource(current).row());
-    const bool changing = !pm.isReadOnly();
     if (row != nullptr && row->card) {
         fillCardMenu(menu, *row);
     } else if (row != nullptr) {
-        const QString id = row->id;
-        const bool quote = material_list::editsText(*row);
-        //: Edits a material: its card in the middle of the window, or the editor of a working
-        //: note. In Polish: &Edytuj
-        QAction* edit = menu.addAction(art.getIcon(QStringLiteral("edit.rename"),
-                                                   core::IconContext::Menu),
-                                       ShortcutRules::menuText(MaterialList::tr("&Edit"),
-                                                QKeyCombination(Qt::NoModifier, Qt::Key_Return)));
-        QFont bold = edit->font();
-        bold.setBold(true);
-        edit->setFont(bold);
-        connect(edit, &QAction::triggered, this,
-                [this, id, quote]() { emit requestEdit(id, quote); });
-        if (!row->text) {
-            //: Opens a material as the settings say (a double-click): its preview, the system
-            //: program, the browser. In Polish: &Otwórz
-            QAction* open = menu.addAction(
-                art.getIcon(QStringLiteral("common.openExternal"), core::IconContext::Menu),
-                MaterialList::tr("&Open"));
-            connect(open, &QAction::triggered, this, [this, id]() { emit requestOpen(id); });
-            if (!row->texts.value(QString::fromLatin1(MaterialList::FILE)).isEmpty()) {
-                //: In Polish: Pokaż w &folderze
-                QAction* folder = menu.addAction(
-                    art.getIcon(QStringLiteral("common.folder"), core::IconContext::Menu),
-                    MaterialList::tr("Show in &Folder"));
-                connect(folder, &QAction::triggered, this,
-                        [this, id]() { emit requestShowInFolder(id); });
-            }
-        }
-        // A material of the cover is chosen for it, rejected, or a draft again
-        if (MaterialList::isCover(m_list) || !row->group.isEmpty()) {
-            addCoverActions(menu, *row);
-        }
-        addClippingItems(menu, *row);
-        menu.addSeparator();
-        QAction* copy = menu.addAction(
-            art.getIcon(QStringLiteral("edit.copy"), core::IconContext::Menu),
-            //: In Polish: &Kopiuj
-            ShortcutRules::menuText(MaterialList::tr("&Copy"),
-                     QKeyCombination(Qt::ControlModifier, Qt::Key_C)));
-        connect(copy, &QAction::triggered, this, &MaterialListPanel::copyCurrent);
-        if (!row->text) {
-            //: In Polish: &Powiąż...
-            QAction* link = menu.addAction(
-                art.getIcon(QStringLiteral("common.link"), core::IconContext::Menu),
-                MaterialList::tr("&Link..."));
-            link->setEnabled(changing);
-            connect(link, &QAction::triggered, this, [this, id]() { emit requestLink(id); });
-        }
-        //: In Polish: Zmień &nazwę...
-        QAction* rename = menu.addAction(ShortcutRules::menuText(MaterialList::tr("Rena&me..."),
-                                                  QKeyCombination(Qt::NoModifier, Qt::Key_F2)));
-        rename->setEnabled(changing);
-        connect(rename, &QAction::triggered, this, [this, id]() { emit requestRename(id); });
-        menu.addSeparator();
-        //: In Polish: &Usuń...
-        QAction* remove = menu.addAction(
-            art.getIcon(QStringLiteral("edit.delete"), core::IconContext::Menu),
-            ShortcutRules::menuText(MaterialList::tr("&Delete..."),
-                     QKeyCombination(Qt::NoModifier, Qt::Key_Delete)));
-        remove->setEnabled(changing);
-        connect(remove, &QAction::triggered, this, [this, id]() { emit requestDelete(id); });
-        //: In Polish: Właś&ciwości
-        QAction* properties = menu.addAction(
-            ShortcutRules::menuText(MaterialList::tr("P&roperties"),
-                     QKeyCombination(Qt::AltModifier, Qt::Key_Return)));
-        connect(properties, &QAction::triggered, this,
-                [this, id]() { emit requestProperties(id); });
-        menu.addSeparator();
+        fillMaterialMenu(menu, *row);
     }
     QAction* add = menu.addAction(m_addButton->icon(),
                                   ShortcutRules::menuText(m_addButton->text(),
                                            QKeyCombination(Qt::NoModifier, Qt::Key_Insert)));
     add->setEnabled(m_addButton->isEnabled());
     connect(add, &QAction::triggered, this, [this]() { emit requestAdd(m_list); });
+}
+
+void MaterialListPanel::fillMaterialMenu(QMenu& menu, const MaterialRow& row) {
+    auto& art = core::ArtProvider::getInstance();
+    const bool changing = !m_book.isReadOnly();
+    const QString id = row.id;
+    const bool quote = material_list::editsText(row);
+    //: Edits a material: its card in the middle of the window, or the editor of a working
+    //: note. In Polish: &Edytuj
+    QAction* edit = menu.addAction(art.getIcon(QStringLiteral("edit.rename"),
+                                               core::IconContext::Menu),
+                                   ShortcutRules::menuText(MaterialList::tr("&Edit"),
+                                            QKeyCombination(Qt::NoModifier, Qt::Key_Return)));
+    QFont bold = edit->font();
+    bold.setBold(true);
+    edit->setFont(bold);
+    connect(edit, &QAction::triggered, this,
+            [this, id, quote]() { emit requestEdit(id, quote); });
+    if (!row.text) {
+        //: Opens a material as the settings say (a double-click): its preview, the system
+        //: program, the browser. In Polish: &Otwórz
+        QAction* open = menu.addAction(
+            art.getIcon(QStringLiteral("common.openExternal"), core::IconContext::Menu),
+            MaterialList::tr("&Open"));
+        connect(open, &QAction::triggered, this, [this, id]() { emit requestOpen(id); });
+        if (!row.texts.value(QString::fromLatin1(MaterialList::FILE)).isEmpty()) {
+            //: In Polish: Pokaż w &folderze
+            QAction* folder = menu.addAction(
+                art.getIcon(QStringLiteral("common.folder"), core::IconContext::Menu),
+                MaterialList::tr("Show in &Folder"));
+            connect(folder, &QAction::triggered, this,
+                    [this, id]() { emit requestShowInFolder(id); });
+        }
+    }
+    // A material of the cover is chosen for it, rejected, or a draft again
+    if (MaterialList::isCover(m_list) || !row.group.isEmpty()) {
+        addCoverActions(menu, row);
+    }
+    addClippingItems(menu, row);
+    menu.addSeparator();
+    QAction* copy = menu.addAction(
+        art.getIcon(QStringLiteral("edit.copy"), core::IconContext::Menu),
+        //: In Polish: &Kopiuj
+        ShortcutRules::menuText(MaterialList::tr("&Copy"),
+                 QKeyCombination(Qt::ControlModifier, Qt::Key_C)));
+    connect(copy, &QAction::triggered, this, &MaterialListPanel::copyCurrent);
+    if (!row.text) {
+        //: In Polish: &Powiąż...
+        QAction* link = menu.addAction(
+            art.getIcon(QStringLiteral("common.link"), core::IconContext::Menu),
+            MaterialList::tr("&Link..."));
+        link->setEnabled(changing);
+        connect(link, &QAction::triggered, this, [this, id]() { emit requestLink(id); });
+    }
+    //: In Polish: Zmień &nazwę...
+    QAction* rename = menu.addAction(ShortcutRules::menuText(MaterialList::tr("Rena&me..."),
+                                              QKeyCombination(Qt::NoModifier, Qt::Key_F2)));
+    rename->setEnabled(changing);
+    connect(rename, &QAction::triggered, this, [this, id]() { emit requestRename(id); });
+    menu.addSeparator();
+    //: In Polish: &Usuń...
+    QAction* remove = menu.addAction(
+        art.getIcon(QStringLiteral("edit.delete"), core::IconContext::Menu),
+        ShortcutRules::menuText(MaterialList::tr("&Delete..."),
+                 QKeyCombination(Qt::NoModifier, Qt::Key_Delete)));
+    remove->setEnabled(changing);
+    connect(remove, &QAction::triggered, this, [this, id]() { emit requestDelete(id); });
+    //: In Polish: Właś&ciwości
+    QAction* properties = menu.addAction(
+        ShortcutRules::menuText(MaterialList::tr("P&roperties"),
+                 QKeyCombination(Qt::AltModifier, Qt::Key_Return)));
+    connect(properties, &QAction::triggered, this,
+            [this, id]() { emit requestProperties(id); });
+    menu.addSeparator();
 }
 
 void MaterialListPanel::fillCardMenu(QMenu& menu, const MaterialRow& row) {

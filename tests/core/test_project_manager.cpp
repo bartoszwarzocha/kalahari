@@ -551,7 +551,7 @@ TEST_CASE("ProjectManager creates a book of a type", "[project_manager]") {
 }
 
 TEST_CASE("ProjectManager gives the titles of elements by their ids", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Titles", .author = "Anna Nowak",
                               .language = "en", .typeId = "kalahari.novel"}));

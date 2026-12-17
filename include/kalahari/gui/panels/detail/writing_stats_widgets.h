@@ -40,9 +40,10 @@ class QResizeEvent;
 
 namespace kalahari::gui {
 
-/// @brief The days of a week and the hours of a day, as the map of the times of writing has
-/// them (core::WritingHourMap)
+/// @brief The days of a week, as the map of the times of writing has them
+/// (core::WritingHourMap)
 constexpr int WEEK_DAYS = 7;
+/// @brief The hours of a day, as the map of the times of writing has them
 constexpr int DAY_HOURS = 24;
 /// @brief The lines of the map of the times of writing, and the hours under it: every 6 hours
 constexpr int MAP_LINE_HOURS = 6;
@@ -64,8 +65,16 @@ constexpr int MAP_LINE_HOURS = 6;
 
 /// @brief What a graph of the panel shows
 struct GraphData {
-    enum class Kind { None, Day, Columns, Book, Hours, Trophy };
-    Kind kind = Kind::None;
+    /// @brief What the plot draws
+    enum class Kind {
+        None,     ///< The grid alone
+        Day,      ///< The pieces of a day
+        Columns,  ///< A column for each day
+        Book,     ///< The words of the book, day after day
+        Hours,    ///< The map of the times of writing
+        Trophy    ///< The cup of the awards, not a graph
+    };
+    Kind kind = Kind::None;  ///< What the plot draws
     /// Day: the pieces of the day; Columns: the days (NaN: still to come); Book: the words at
     /// the end of each day, up to today
     QList<double> values;
@@ -80,10 +89,10 @@ struct GraphData {
     int deadline = -1;   ///< Book: the day of the deadline in the graph
     int forecast = -1;   ///< Book: the day the forecast reaches the length (may be later)
     decltype(core::WritingHourMap::words) heat{};  ///< Hours: Monday first
-    QString topLeft;
-    QString topRight;
-    QString bottomLeft;
-    QString bottomRight;
+    QString topLeft;      ///< Over the plot, on the left: what the graph shows
+    QString topRight;     ///< Over the plot, on the right: the top of the scale or the units
+    QString bottomLeft;   ///< Under the plot, on the left: its first day or its hours
+    QString bottomRight;  ///< Under the plot, on the right: its last day
     QStringList rowLabels;  ///< Hours: the days, left of the map
 };
 
@@ -93,8 +102,10 @@ struct GraphData {
 /// @brief A large graph of a view: its captions, its plot and the texts under it
 class StatsGraph : public QWidget {
 public:
+    /// @brief An empty graph in @p parent
     explicit StatsGraph(QWidget* parent);
 
+    /// @brief Show @p graph in @p colors
     void setGraph(const GraphData& graph, const StatsColors& colors);
 
     [[nodiscard]] QSize sizeHint() const override;
@@ -125,15 +136,18 @@ private:
 class StatsKpiGrid : public QWidget {
 public:
     struct Number {
+        /// @brief A number of @p numberValue under @p numberCaption, followed by @p numberUnit
         Number(QString numberCaption, QString numberValue, QString numberUnit = {});
 
-        QString caption;
-        QString value;
+        QString caption;  ///< Over the value
+        QString value;    ///< The number, as it is shown
         QString unit;  ///< After the value, smaller; may be empty
     };
 
+    /// @brief A grid without numbers in @p parent
     explicit StatsKpiGrid(QWidget* parent);
 
+    /// @brief Show @p numbers, their values in @p big
     void setNumbers(const QList<Number>& numbers, const QFont& big);
 
     [[nodiscard]] bool hasHeightForWidth() const override;
@@ -157,8 +171,10 @@ private:
 /// @brief A thin bar of a share: of the weekly goal, of the length of the book
 class StatsProgress : public QWidget {
 public:
+    /// @brief An empty bar in @p parent
     explicit StatsProgress(QWidget* parent);
 
+    /// @brief Fill @p share (0 to 1) of the bar, in @p colors
     void setShare(double share, const StatsColors& colors);
 
     [[nodiscard]] QSize sizeHint() const override;
@@ -177,17 +193,21 @@ private:
 class StatsDetails : public QWidget {
 public:
     struct Detail {
+        /// @brief A detail @p detailName of @p detailValue in @p valueColor, with
+        /// @p detailToolTip on its name
         Detail(QString detailName, QString detailValue, const QColor& valueColor = {},
                QString detailToolTip = {});
 
-        QString name;
-        QString value;
+        QString name;   ///< What the value is
+        QString value;  ///< The value, as it is shown
         QColor color;     ///< Of the value; invalid: the color of the text
         QString toolTip;  ///< What the name means, when it needs saying
     };
 
+    /// @brief A list without details in @p parent
     explicit StatsDetails(QWidget* parent);
 
+    /// @brief Show @p details
     void setDetails(const QList<Detail>& details);
 
     [[nodiscard]] bool hasHeightForWidth() const override;
@@ -220,6 +240,7 @@ public:
     /// @brief The size of the ring
     static constexpr int CIRCLE = 88;
 
+    /// @brief A button without a badge in @p parent
     explicit BigBadgeButton(QWidget* parent);
 
     /// @brief What it shows: a badge won (@p won) of @p kind and @p level, or none yet

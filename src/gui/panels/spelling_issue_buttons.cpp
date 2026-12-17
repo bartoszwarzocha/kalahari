@@ -9,6 +9,7 @@
 #include "kalahari/gui/panels/detail/spelling_issue_buttons.h"
 
 #include "kalahari/gui/panels/spelling_issue_card.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 
 #include <QFont>
 #include <QFontMetrics>
@@ -48,7 +49,7 @@ constexpr int PADDING_Y = 3;              ///< Above and below the word
 /// @brief The keys that move the selection: the cards' buttons leave them to the panel (a
 ///        button would move the keys to the next button)
 bool isNavigationKey(const QKeyEvent* event) {
-    if ((event->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
+    if (utils::modifiersWithoutKeypad(*event) != Qt::NoModifier) {
         return false;
     }
     switch (event->key()) {

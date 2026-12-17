@@ -35,8 +35,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
-#include <QModelIndex>
 #include <QMenu>
+#include <QModelIndex>
 #include <QPalette>
 #include <QSet>
 #include <QSortFilterProxyModel>

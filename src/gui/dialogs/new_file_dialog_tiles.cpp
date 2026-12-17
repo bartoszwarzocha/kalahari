@@ -345,10 +345,10 @@ QWidget* NewFileDialog::createChooser(QWidget* parent)
         const int count = static_cast<int>(m_chooser->buttons().size());
         m_chooser->button((m_shownChoice + by + count) % count)->setChecked(true);
     };
-    connect(new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Tab), this), &QShortcut::activated,
-            this, [step]() { step(1); });
-    connect(new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), this),
-            &QShortcut::activated, this, [step]() { step(-1); });
+    auto* next = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Tab), this);
+    connect(next, &QShortcut::activated, this, [step]() { step(1); });
+    auto* previous = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), this);
+    connect(previous, &QShortcut::activated, this, [step]() { step(-1); });
     return bar;
 }
 

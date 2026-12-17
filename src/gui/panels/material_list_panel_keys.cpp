@@ -46,9 +46,9 @@ enum class ListKey { None, Edit, Properties, Add, Rename, Delete, Copy };
 
 /// A key of a list without the keypad: its key, its modifiers and what it does
 struct ListKeyBinding {
-    Qt::Key key;
-    Qt::KeyboardModifiers modifiers;
-    ListKey listKey;
+    Qt::Key key = Qt::Key_unknown;
+    Qt::KeyboardModifiers modifiers = Qt::NoModifier;
+    ListKey listKey = ListKey::None;
 };
 
 /// The keys a list takes: Enter edits, Alt+Enter shows the properties, Insert or

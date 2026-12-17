@@ -373,6 +373,9 @@ private:
     void addCoverActions(QMenu& menu, const MaterialRow& row);
     /// @brief The menu of card @p row: Edit, Relation..., Rename..., Delete..., Properties
     void fillCardMenu(QMenu& menu, const MaterialRow& row);
+    /// @brief The menu of material @p row that is no card: Edit, Open, Show in Folder, those
+    /// of the cover and of a clipping, Copy, Link..., Rename..., Delete..., Properties
+    void fillMaterialMenu(QMenu& menu, const MaterialRow& row);
     /// @brief Edit the current cell of the table of a list of cards, which F2 edits; false
     /// when it is no such cell
     bool editCell(QAbstractItemView* view);

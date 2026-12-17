@@ -246,7 +246,7 @@ std::vector<MenuItem> itemsOf(const MenuNode& menu) {
         }
         const MenuNode& child = node->children[next++];
         if (child.command != nullptr) {
-            items.push_back({child.command, titles});
+            items.push_back({.command = child.command, .submenus = titles});
         } else {
             titles.append(MenuBuilder::menuTitle(child.name));
             way.emplace_back(&child, 0);

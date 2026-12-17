@@ -45,8 +45,8 @@ struct SpellingPanelIssue {
 
 /// @brief The text before and after an issue that its card shows with it
 struct IssueContext {
-    QString before;
-    QString after;
+    QString before;  ///< The text before the issue
+    QString after;   ///< The text after the issue
 };
 
 /// @brief A few words around an issue, for a card's one line: up to three words before it and
@@ -59,9 +59,9 @@ IssueContext sentenceContext(const QString& paragraph, int start, int length);
 
 /// @brief The line of a folded card: the words before an issue, its text and the words after it
 struct IssueLine {
-    QString before;
-    QString text;
-    QString after;
+    QString before;  ///< The words before the issue
+    QString text;    ///< The issue's text
+    QString after;   ///< The words after the issue
 
     bool operator==(const IssueLine& other) const = default;
 };

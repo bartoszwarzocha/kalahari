@@ -34,6 +34,7 @@ class LinkedMaterialsBox : public QGroupBox {
     Q_OBJECT
 
 public:
+    /// @brief An empty box of the materials of @p book
     explicit LinkedMaterialsBox(core::ProjectManager& book, QWidget* parent = nullptr);
     /// @note What the list does while the box is destroyed does not reach the box
     ~LinkedMaterialsBox() override;
@@ -49,9 +50,13 @@ public:
     /// @brief The element or section it shows the materials of
     [[nodiscard]] QString link() const { return m_link; }
 
+    /// @brief The list of the linked materials
     [[nodiscard]] QListWidget* list() const { return m_list; }
+    /// @brief "+": link materials of the Workshop
     [[nodiscard]] QToolButton* addButton() const { return m_addButton; }
+    /// @brief "-": take the link out of the chosen material
     [[nodiscard]] QToolButton* removeButton() const { return m_removeButton; }
+    /// @brief The text instead of the list when nothing is linked
     [[nodiscard]] QLabel* emptyLabel() const { return m_emptyLabel; }
     /// @brief The menu of a row, filled when it opens
     [[nodiscard]] QMenu* rowMenu() const { return m_menu; }

@@ -29,6 +29,7 @@ namespace kalahari::gui::spelling_card {
 ///        button
 class SuggestionButton : public QAbstractButton {
 public:
+    /// @brief A button without a suggestion in @p parent
     explicit SuggestionButton(QWidget* parent);
 
     /// @brief The number on the button (0: none)
@@ -99,6 +100,7 @@ private:
 ///        the panel
 class ActionButton : public QPushButton {
 public:
+    /// @brief A button without a text in @p parent
     explicit ActionButton(QWidget* parent);
 
 protected:

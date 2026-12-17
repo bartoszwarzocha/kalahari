@@ -11,6 +11,7 @@
 #include "kalahari/gui/material_list.h"
 #include "kalahari/gui/panels/detail/material_list_internal.h"
 #include "kalahari/gui/panels/material_list_panel.h"
+#include "kalahari/gui/utils/text_flags.h"
 
 #include <QApplication>
 #include <QColor>
@@ -60,7 +61,7 @@ void paintEmptyText(QAbstractItemView& view, const QString& text) {
     painter.setPen(view.palette().color(QPalette::PlaceholderText));
     painter.drawText(view.viewport()->rect().adjusted(EMPTY_TEXT_MARGIN, EMPTY_TEXT_MARGIN,
                                                       -EMPTY_TEXT_MARGIN, -EMPTY_TEXT_MARGIN),
-                     Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, text);
+                     utils::textFlags(Qt::AlignHCenter | Qt::AlignTop, {Qt::TextWordWrap}), text);
 }
 
 /// The style of the view @p option paints in
@@ -156,7 +157,7 @@ void material_list::TileDelegate::paint(QPainter* painter, const QStyleOptionVie
     initStyleOption(&item, index);
     // The style marks only where the text of an item chosen would be: here the whole tile,
     // as its texts are in the colors of the choice
-    item.state &= ~QStyle::State_Selected;
+    item.state.setFlag(QStyle::State_Selected, false);
     styleOf(option)->drawPrimitive(QStyle::PE_PanelItemViewItem, &item, painter, option.widget);
     if ((option.state & QStyle::State_Selected) != 0) {
         painter->fillRect(option.rect, option.palette.brush(groupOf(option), QPalette::Highlight));

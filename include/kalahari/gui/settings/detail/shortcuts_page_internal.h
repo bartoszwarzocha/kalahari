@@ -27,7 +27,13 @@
 namespace kalahari::gui::shortcuts_page {
 
 /// @brief What an item of the list is
-enum class ItemKind { Menu, Command, FixedGroup, FixedRow, NoMatch };
+enum class ItemKind {
+    Menu,        ///< A group of the commands of a menu
+    Command,     ///< A command and its keys
+    FixedGroup,  ///< A group of the keys no command can have
+    FixedRow,    ///< A row of such a group
+    NoMatch      ///< What the list says when the search leaves nothing in it
+};
 
 constexpr int KIND_ROLE = Qt::UserRole;       ///< ItemKind
 constexpr int INDEX_ROLE = Qt::UserRole + 1;  ///< The command in m_entries, or the group
