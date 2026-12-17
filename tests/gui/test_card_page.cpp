@@ -37,7 +37,7 @@
 #include "kalahari/gui/panels/cursor_card_box.h"
 #include "kalahari/gui/paragraph_marks_coordinator.h"
 #include "kalahari/gui/settings/settings_pages.h"
-#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/widgets/card_chapters_box.h"
 #include "kalahari/gui/widgets/card_name_box.h"

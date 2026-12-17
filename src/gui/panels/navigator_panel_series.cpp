@@ -267,19 +267,21 @@ QList<QAction*> NavigatorPanel::addVolumeActions(QMenu& menu, const QTreeWidgetI
 
     // New Volume... is in the menu of the project, which has the volumes
     QList<QAction*> actions;
-    QAction* earlier = menu.addAction(
-        artProvider.getIcon("navigation.up", core::IconContext::Menu),
-        //: The command of a volume in the Navigator: it comes before the volume before it.
-        //: In Polish: Tom wcześ&niej
-        menuText(tr("Volume Ear&lier"), QKeyCombination(Qt::AltModifier, Qt::Key_Up)));
+    QAction* earlier = menu.addAction(artProvider.getIcon("navigation.up", core::IconContext::Menu),
+                                      //: The command of a volume in the Navigator: it comes before
+                                      //: the volume before it. In Polish: Tom wcześ&niej
+                                      ShortcutRules::menuText(tr("Volume Ear&lier"),
+                                                              QKeyCombination(Qt::AltModifier,
+                                                                              Qt::Key_Up)));
     earlier->setEnabled(index > 0);
     connect(earlier, &QAction::triggered, this,
             [this, bookId]() { emit requestMoveVolume(bookId, -1); });
-    QAction* later = menu.addAction(
-        artProvider.getIcon("navigation.down", core::IconContext::Menu),
-        //: The command of a volume in the Navigator: it comes after the volume after it. In
-        //: Polish: Tom &później
-        menuText(tr("Volume La&ter"), QKeyCombination(Qt::AltModifier, Qt::Key_Down)));
+    QAction* later = menu.addAction(artProvider.getIcon("navigation.down", core::IconContext::Menu),
+                                    //: The command of a volume in the Navigator: it comes after the
+                                    //: volume after it. In Polish: Tom &później
+                                    ShortcutRules::menuText(tr("Volume La&ter"),
+                                                            QKeyCombination(Qt::AltModifier,
+                                                                            Qt::Key_Down)));
     later->setEnabled(index >= 0 && index < count - 1);
     connect(later, &QAction::triggered, this,
             [this, bookId]() { emit requestMoveVolume(bookId, 1); });
@@ -292,7 +294,7 @@ QAction* NavigatorPanel::addDeleteVolumeAction(QMenu& menu, const QTreeWidgetIte
     QAction* action = menu.addAction(
         core::ArtProvider::getInstance().getIcon("edit.delete", core::IconContext::Menu),
         //: The command of a volume in the Navigator. In Polish: &Usuń tom...
-        menuText(tr("&Delete Volume..."), QKeyCombination(Qt::Key_Delete)));
+        ShortcutRules::menuText(tr("&Delete Volume..."), QKeyCombination(Qt::Key_Delete)));
     connect(action, &QAction::triggered, this,
             [this, bookId]() { emit requestDeleteVolume(bookId); });
     return action;
@@ -355,7 +357,7 @@ void NavigatorPanel::addProjectActions(QMenu& menu) {
         artProvider.getIcon("view.properties", core::IconContext::Menu),
         //: The command of the node of a series in the Navigator: its name and its volumes in
         //: the Properties panel. In Polish: &Właściwości serii...
-        menuText(tr("Series P&roperties..."),
+        ShortcutRules::menuText(tr("Series P&roperties..."),
                  QKeyCombination(Qt::AltModifier, Qt::Key_Return)));
     connect(properties, &QAction::triggered, this, [this]() {
         emit requestSeriesProperties();

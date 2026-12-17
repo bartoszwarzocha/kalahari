@@ -22,7 +22,7 @@
 #include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/panels/card_page.h"
 #include "kalahari/gui/panels/card_panel.h"
-#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/widgets/card_chapters_box.h"
 
 #include <catch2/catch_test_macros.hpp>

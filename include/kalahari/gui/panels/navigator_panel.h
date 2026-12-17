@@ -886,10 +886,6 @@ private:
     /// @return Whether the keys are those of a volume there
     bool runVolumeKey(QKeyCombination keys, const QTreeWidgetItem* item, bool run);
 
-    /// @brief @p text of a command of a context menu with its keys @p keys in the column of
-    /// the keys, unless the program shows no keys in menus
-    [[nodiscard]] static QString menuText(const QString& text, QKeyCombination keys);
-
     /// @brief The key of @p item among the open nodes (expandedItemIds()) when it is a volume
     /// of a series or a node of it without an id (a section): "book:<book id>:<type>"; empty
     /// for the other nodes

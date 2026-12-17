@@ -43,11 +43,6 @@ constexpr int MINIMUM_ROWS = 2;
 /// Rows a list shows at most; the rest scroll
 constexpr int MAXIMUM_ROWS = 8;
 
-/// The margins of a group of a card: at its sides and bottom, and under its title
-constexpr int GROUP_MARGIN = 11;
-constexpr int GROUP_TOP_MARGIN = 6;
-/// The space between the parts of a group
-constexpr int GROUP_SPACING = 6;
 /// The space between the buttons of a list
 constexpr int BUTTON_SPACING = 2;
 
@@ -124,6 +119,26 @@ bool isListKey(const QKeyEvent* key, int which) {
 
 bool isOpenKey(const QKeyEvent* key) {
     return isListKey(key, Qt::Key_Return) || isListKey(key, Qt::Key_Enter);
+}
+
+ListKeyAction listKeyActionOf(QEvent* event) {
+    if (!isKeyEvent(event)) {
+        return ListKeyAction::None;
+    }
+    auto* key = static_cast<QKeyEvent*>(event);
+    const bool pressed = event->type() == QEvent::KeyPress;
+    if (pressed && isOpenKey(key)) {
+        return ListKeyAction::Open;
+    }
+    const bool insert = isListKey(key, Qt::Key_Insert);
+    if (!insert && !isListKey(key, Qt::Key_Delete)) {
+        return ListKeyAction::None;
+    }
+    if (!pressed) {
+        key->accept();
+        return ListKeyAction::Taken;
+    }
+    return insert ? ListKeyAction::Add : ListKeyAction::Remove;
 }
 
 QTableWidget* cardTable(QWidget* parent, const char* name, const QString& accessibleName,

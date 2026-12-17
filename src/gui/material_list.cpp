@@ -83,14 +83,6 @@ QString baseKindOf(const core::KindRef& kind) {
                : QString();
 }
 
-/// The kind of list @p list, of the packages installed with the program
-core::KindRef kindOfList(const QString& list) {
-    const std::optional<core::KindReference> reference = core::KindReference::parse(list);
-    return reference ? core::ProjectManager::installedBookTypes().findKind(
-                           reference->packageId, reference->kindId)
-                     : core::KindRef{};
-}
-
 /// Whether the Materials list elements of @p kind: a kind of the resources of the Workshop, but
 /// not @p publishing, the kind of the texts for publishers (on the card For Publishers)
 bool inMaterials(const core::KindRef& kind, const core::KindRef& publishing) {
@@ -597,12 +589,19 @@ void MaterialList::setHidden(const QString& list, bool hidden) {
     core::SettingsManager::getInstance().set<json>(HIDDEN_SETTING, value);
 }
 
+core::KindRef MaterialList::kindOf(const QString& list) {
+    const std::optional<core::KindReference> reference = core::KindReference::parse(list);
+    return reference ? core::ProjectManager::installedBookTypes().findKind(
+                           reference->packageId, reference->kindId)
+                     : core::KindRef{};
+}
+
 bool MaterialList::isCover(const QString& list) {
-    return CoverNames::isCoverKind(kindOfList(list));
+    return CoverNames::isCoverKind(MaterialList::kindOf(list));
 }
 
 bool MaterialList::isClippings(const QString& list) {
-    return baseKindOf(kindOfList(list)) == QLatin1String(core::Clippings::KIND);
+    return baseKindOf(MaterialList::kindOf(list)) == QLatin1String(core::Clippings::KIND);
 }
 
 bool MaterialList::hasGroups(const QString& list) {
@@ -625,7 +624,7 @@ QStringList MaterialList::addKindsOf(const core::ProjectManager& book, const QSt
     }
     QStringList describable;
     for (const QString& each : allKinds(book)) {
-        const QString kindId = baseKindOf(kindOfList(each));
+        const QString kindId = baseKindOf(MaterialList::kindOf(each));
         if (core::SourceDescription::canDescribe(kindId)) {
             // A publication first: what a source is most often
             if (kindId == QLatin1String(core::MaterialKinds::PUBLICATION)) {
@@ -649,7 +648,7 @@ QString MaterialList::nameOf(const QString& list) {
         //: Navigator. In Polish: Źródła
         return tr("Sources");
     }
-    const core::KindRef kind = kindOfList(list);
+    const core::KindRef kind = MaterialList::kindOf(list);
     return kind ? kind.kind->plural.text(programLanguage()) : list;
 }
 
@@ -660,11 +659,11 @@ QString MaterialList::iconIdOf(const QString& list) {
     if (list == QLatin1String(SOURCES)) {
         return QStringLiteral("common.filePresent");
     }
-    return NavigatorPanel::iconIdOf(kindOfList(list));
+    return NavigatorPanel::iconIdOf(MaterialList::kindOf(list));
 }
 
 bool MaterialList::hasTiles(const QString& list) {
-    const QString kindId = baseKindOf(kindOfList(list));
+    const QString kindId = baseKindOf(MaterialList::kindOf(list));
     return CardList::isCardList(list) || kindId == QLatin1String(core::MaterialKinds::PICTURE) ||
            kindId == QLatin1String(core::MaterialKinds::COVER) ||
            kindId == QLatin1String(core::MaterialKinds::DOCUMENT) ||
@@ -694,7 +693,7 @@ QList<MaterialColumn> MaterialList::columnsOf(const core::ProjectManager& book,
     const QString address = tr("Address");
 
     QList<MaterialColumn> columns;
-    const core::KindRef kind = kindOfList(list);
+    const core::KindRef kind = MaterialList::kindOf(list);
     const QString kindId = baseKindOf(kind);
     if (list.isEmpty()) {
         //: The kind of a material in All Materials. In Polish: Typ
@@ -828,7 +827,7 @@ QString MaterialList::firstSortOf(const QString& list) {
     if (list == QLatin1String(SOURCES)) {
         return QString::fromLatin1(SOURCE_AUTHORS);
     }
-    const QString kindId = baseKindOf(kindOfList(list));
+    const QString kindId = baseKindOf(MaterialList::kindOf(list));
     if (kindId == QLatin1String(core::MaterialKinds::COVER)) {
         return QString::fromLatin1(COVER_TEXT);
     }

@@ -21,6 +21,7 @@
 #include "kalahari/gui/panels/card_page.h"
 #include "kalahari/gui/panels/cursor_card_box.h"
 #include "kalahari/gui/panels/detail/properties_panel_internal.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/panels/series_page.h"
 #include "kalahari/gui/widgets/relations_box.h"

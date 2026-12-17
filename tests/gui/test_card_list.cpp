@@ -9,6 +9,7 @@
 /// them
 
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include "kalahari/core/book_dictionary.h"
@@ -27,14 +28,19 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QColor>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
+#include <QModelIndex>
+#include <QPalette>
 #include <QPixmap>
 #include <QPlainTextEdit>
+#include <QSet>
 #include <QSortFilterProxyModel>
 #include <QTableView>
 #include <QToolButton>
@@ -423,6 +429,19 @@ TEST_CASE("Card list: the menu of a card, Relation..., the tiles and the gear",
     CHECK(panel.tiles()->itemDelegate()->sizeHint(option, tile).height() >
           panel.tiles()->itemDelegate()->sizeHint(option, tile).width() / 2);
     CHECK(MaterialList::tilesShown(panel.list()));
+    // The tile paints the stripe of the color of the card, and the color of the choice while
+    // it is chosen
+    panel.show();
+    QCoreApplication::processEvents();
+    REQUIRE(panel.selectMaterial(cast.anna));
+    const QModelIndex chosen = panel.tiles()->currentIndex();
+    REQUIRE(chosen.isValid());
+    const QSet<QRgb> painted = test::colorsOfItem(*panel.tiles(), chosen);
+    CHECK(painted.contains(QColor(pm.findElement(cast.anna)->card.color).rgb()));
+    const QPalette& colors = panel.tiles()->palette();
+    CHECK((painted.contains(colors.color(QPalette::Active, QPalette::Highlight).rgb()) ||
+           painted.contains(colors.color(QPalette::Inactive, QPalette::Highlight).rgb())));
+    panel.hide();
     panel.showTiles(false);
 }
 

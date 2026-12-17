@@ -299,6 +299,27 @@ private:
     };
 
     void createLayout();
+    /// @brief The kind and the commands of the material chosen, the gear at the right
+    [[nodiscard]] QWidget* createTools(QWidget* parent);
+    /// @brief The search and the filters, in as many lines as the width needs
+    [[nodiscard]] QWidget* createFilters(QWidget* parent);
+    /// @brief The table, the tiles and the plan of the cover, one at a time
+    [[nodiscard]] QStackedWidget* createViews(QWidget* parent);
+    /// @brief How many materials are shown, and how they are sorted
+    [[nodiscard]] QWidget* createFooter(QWidget* parent);
+    /// @brief The page of a kind hidden in the Navigator
+    [[nodiscard]] QWidget* createHiddenPage();
+    /// @brief What the table and the tiles do with the keys, the mouse and their rows
+    void connectViews();
+    /// @brief The plan chooses in the list, opens and has the menu of a row; the parts of the
+    /// cover are the book's
+    void connectPlan();
+    /// @brief The search and the filters filter the list as they change
+    void connectFilters();
+    /// @brief Clear Filters: the search, the filters and the fields under the columns
+    void clearFilters();
+    /// @brief A column shown again that the header squeezed gets its first width
+    void widenColumn(int column);
     /// @brief The texts of the commands and what they do; their icons are refreshIcons()'s
     void createCommands();
     /// @brief The rows of the list from the open book, the columns, the targets of "Linked
@@ -319,6 +340,14 @@ private:
     void onCurrentChanged(QAbstractItemView* view, const QModelIndex& current);
     /// @brief A key of the list: true when it did something with it
     bool handleKey(QAbstractItemView* view, QKeyEvent* key);
+    /// @brief Esc and Down in the search: Esc clears it, then gives the keys to the list, as
+    /// Down does
+    /// @return Whether the search took the key
+    bool handleSearchKey(const QKeyEvent* key);
+    /// @brief Left, Right, Space and Enter on the row of a volume of a series in the table:
+    /// they collapse and expand its groups (the key press; the shortcut is only taken)
+    /// @return Whether the key is one of a volume there
+    bool handleVolumeKey(QKeyEvent* key);
     /// @brief Rename... of material @p id from the keys of @p view: a list of cards edits the
     /// cell of a field, a name is renamed; nothing in a book open read-only
     void renameFromKeys(QAbstractItemView* view, const QString& id);
@@ -370,6 +399,10 @@ private:
     /// @brief Hide the rows of the volumes collapsed, show the others (the rows of the
     /// filter change with the search, the filters and the sorting)
     void applyCollapsed();
+
+    /// @brief The keys stay on a row that shows: on the row of its volume, when the volume of
+    /// the current row collapsed
+    void keepKeysShown();
     /// @brief The volume (MaterialRow::volumeOrder) of the row at @p index of the table when
     /// it names a volume of a series; nothing for another row
     [[nodiscard]] std::optional<int> volumeHeadingAt(const QModelIndex& index) const;

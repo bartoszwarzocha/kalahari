@@ -3,8 +3,7 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file material_page.h
-/// @brief The card of a material, short in the Properties panel and full on a tab of its own,
-/// and the materials of an element of the book
+/// @brief The card of a material, short in the Properties panel and full on a tab of its own
 
 #ifndef KALAHARI_GUI_PANELS_MATERIAL_PAGE_H
 #define KALAHARI_GUI_PANELS_MATERIAL_PAGE_H
@@ -14,19 +13,19 @@
 
 #include <QGroupBox>
 #include <QImage>
+#include <QPixmap>
 #include <QScrollArea>
 #include <QSet>
 #include <QString>
 #include <QWidget>
 
 #include <functional>
+#include <string>
 
 class QComboBox;
 class QFormLayout;
 class QLabel;
 class QLineEdit;
-class QListWidget;
-class QMenu;
 class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
@@ -34,7 +33,7 @@ class QSpinBox;
 class QTableWidget;
 class QToolButton;
 class QTreeWidget;
-class QTreeWidgetItem;
+class QVBoxLayout;
 
 namespace kalahari::core {
 class ProjectManager;
@@ -48,6 +47,7 @@ class BookmarksBox;
 class QuoteSourceBox;
 class SourceDescriptionBox;
 class SourceQuotesBox;
+struct MaterialFile;
 
 /// @brief The card of a material: short in the Properties panel, what the writer checks and
 /// changes while writing; full on a tab beside the chapters (MaterialCardPanel), the place to
@@ -258,13 +258,59 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief The group of where the material comes from: its picture, the ways of opening it,
+    /// its title, file and address
+    void createInfoGroup();
+
+    /// @brief The buttons that open the material in its ways, in @p layout of the info group
+    void createOpenButtons(QVBoxLayout* layout);
+
+    /// @brief The rows of the title, the file and the address, in @p layout of the info group
+    void createSourceRows(QVBoxLayout* layout);
+
+    /// @brief The group of the description, with the counter and the note About the Author of
+    /// a text of the cover
+    void createDescriptionGroup();
+
+    /// @brief The characters, words and target of a text of the cover, in @p layout
+    void createCounter(QVBoxLayout* layout);
+
+    /// @brief The own target of a text of the cover and how the cover prints an opinion, in
+    /// @p layout of the counter; full card only
+    void createTargetRow(QVBoxLayout* layout);
+
+    /// @brief The button that takes the note About the Author of the book, in @p layout
+    void createBioRow(QVBoxLayout* layout);
+
+    /// @brief The group of the links
+    QGroupBox* createLinksGroup();
+
+    /// @brief Put the groups on the card: two columns under the info group on the full card,
+    /// one column on the short one; the group of the links @p links under them all
+    void layOutGroups(QGroupBox* links);
+
+    /// @brief The card follows the icons, the links changed elsewhere and the settings
+    void connectChanges();
+
+    /// @brief Show what setting @p key changed: the unit and targets of the texts of the
+    /// cover, the style of the bibliography, the paragraphs of the links
+    void applySetting(const std::string& key);
+
     /// @brief The picture at the width of the panel, or the icon of the file's kind
     /// @return Why the picture cannot be read; empty when it was read or is no picture. The
     /// program does not show a picture it cannot read.
     QString updateThumbnail();
 
+    /// @brief The picture of the material fitted to the width of the card, read once for each
+    /// file, turn and change of it; null when it cannot be read (m_thumbnailError says why)
+    QPixmap fittedThumbnail();
+
     /// @brief The links of the material in the list
     void fillLinks(const core::ProjectElement& element);
+
+    /// @brief Enter, Insert and Delete of the list of the links: @p event, a key of the list
+    /// @return Whether the list took the key
+    bool handleLinksKey(QEvent* event);
 
     /// @brief Save the title from its field
     void saveTitle();
@@ -282,15 +328,44 @@ private:
     /// under it, the buttons and the rows of the file and the address
     void showSource(const core::ProjectElement& element);
 
+    /// @brief The sentence under the picture or the icon of @p element, with file @p file, and
+    /// the line under it
+    /// @return The sentence; empty when there is none
+    QString showSourceLines(const core::ProjectElement& element, const MaterialFile& file);
+
+    /// @brief The buttons that open @p element, with file @p file, in its ways; @p problem: the
+    /// sentence under its picture
+    void showOpenButtons(const core::ProjectElement& element, const MaterialFile& file,
+                         const QString& problem);
+
+    /// @brief The rows of the file and the address of @p element
+    void showSourceRows(const core::ProjectElement& element);
+
+    /// @brief The title, the name and the placeholder of the description: the text of a text
+    /// of the cover, the words of quote @p element, else its description
+    void showDescriptionTitle(const core::ProjectElement& element);
+
     /// @brief Copy the address of the material to the clipboard
     void copyAddress();
 
     /// @brief The group of the data of a material of the cover, with its fields
-    QGroupBox* createCoverGroup();
+    void createCoverGroup();
 
     /// @brief The text, the data of the cover and their rows of @p element, a material of the
     /// cover or not
     void showCover(const core::ProjectElement& element);
+
+    /// @brief The parts the part @p part of the material can change to, in their box
+    void fillParts(const QString& part);
+
+    /// @brief The fields of the data of the cover, as saved; read-only in a book open so
+    void showCoverFields();
+
+    /// @brief The rows of the data of the cover of part @p part
+    void showCoverRows(const QString& part);
+
+    /// @brief The own target of a text of part @p part in its box; full card only
+    void showTarget(const QString& part);
 
     /// @brief The characters, words and target of the text being typed
     void updateCounter();
@@ -436,73 +511,6 @@ private:
     core::ProjectManager& m_book;  ///< The book of its window
 };
 
-/// @brief The materials linked with an element of the book or a section, in its page of the
-/// Properties panel: each with its picture, its title and its first field
-///
-/// A click chooses a material, a double-click or Enter opens it, "+" or Insert opens Link with
-/// the materials of the Workshop, and "-" or Delete takes the link out of the material; the
-/// menu of a row has it all too (menuOpening()). The link is saved once, with the material.
-class LinkedMaterialsBox : public QGroupBox {
-    Q_OBJECT
-
-public:
-    explicit LinkedMaterialsBox(core::ProjectManager& book, QWidget* parent = nullptr);
-    /// @note What the list does while the box is destroyed does not reach the box
-    ~LinkedMaterialsBox() override;
-
-    /// @brief Show the materials linked with @p link, an element or a section
-    /// (core::BookProject::sectionLink()); @p emptyText says that it has none
-    void showLinked(const QString& link, const QString& emptyText);
-
-    /// @brief Show again the materials linked with the same element or section
-    void refresh();
-
-    /// @brief The element or section it shows the materials of
-    [[nodiscard]] QString link() const { return m_link; }
-
-    [[nodiscard]] QListWidget* list() const { return m_list; }
-    [[nodiscard]] QToolButton* addButton() const { return m_addButton; }
-    [[nodiscard]] QToolButton* removeButton() const { return m_removeButton; }
-    [[nodiscard]] QLabel* emptyLabel() const { return m_emptyLabel; }
-    /// @brief The menu of a row, filled when it opens
-    [[nodiscard]] QMenu* rowMenu() const { return m_menu; }
-
-public slots:
-    /// @brief Open Link with the materials of the Workshop and link what is checked there
-    void editMaterials();
-
-    /// @brief Take the link out of the current material
-    void removeMaterial();
-
-signals:
-    /// @brief Open material @p elementId
-    void requestOpenMaterial(const QString& elementId);
-
-    /// @brief The menu of the row of material @p materialId (empty: of no row) was filled and
-    /// opens: what has it adds its actions to @p menu
-    void menuOpening(QMenu* menu, const QString& materialId);
-
-protected:
-    bool eventFilter(QObject* watched, QEvent* event) override;
-
-private:
-    /// @brief The buttons follow the rows and a book open read-only
-    void updateButtons();
-
-    /// @brief Fill the menu of the current row as it opens
-    void fillMenu();
-
-    QString m_link;
-    QString m_emptyText;
-    QListWidget* m_list = nullptr;
-    QLabel* m_emptyLabel = nullptr;
-    QToolButton* m_addButton = nullptr;
-    QToolButton* m_removeButton = nullptr;
-    QMenu* m_menu = nullptr;
-    int m_settingsListener = 0;  ///< core::SettingsManager::subscribe() id
-    core::ProjectManager& m_book;  ///< The book of its window
-};
-
-} // namespace kalahari::gui
+}  // namespace kalahari::gui
 
 #endif  // KALAHARI_GUI_PANELS_MATERIAL_PAGE_H

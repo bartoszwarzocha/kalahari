@@ -615,7 +615,12 @@ set(KALAHARI_SOURCES
     gui/footnotes_panel_coordinator.cpp  # The Footnotes panel and the texts
     gui/panels/figures_panel.cpp     # FiguresPanel - the images and tables of a text or the book
     gui/figures_panel_coordinator.cpp  # The panel Images and Tables and the texts
-    gui/panels/material_page.cpp  # MaterialPage, LinkedMaterialsBox - the card of a material in Properties
+    gui/panels/material_page.cpp  # MaterialPage, MaterialCardPanel - the card of a material
+    gui/panels/material_page_cover.cpp  # The data of a material of the cover on its card
+    gui/panels/material_page_cover_text.cpp  # The text of a material of the cover on its card
+    gui/panels/material_page_links.cpp  # The links of a material on its card
+    gui/panels/material_page_source.cpp  # Where a material comes from, on its card
+    gui/panels/linked_materials_box.cpp  # LinkedMaterialsBox - the materials of an element
     gui/widgets/own_fields_box.cpp  # OwnFieldsBox - the writer's own fields of a material or a card
     gui/widgets/relations_box.cpp  # RelationsBox - the relations of a card with the other cards
     gui/widgets/card_chapters_box.cpp  # CardChaptersBox - the chapters a card is in
@@ -637,8 +642,19 @@ set(KALAHARI_SOURCES
     gui/panels/image_preview_panel.cpp  # ImagePreviewPanel - the preview of a material's picture on a tab
     gui/panels/spread_card.cpp  # SpreadCard - the card of a spread: its two pages and its settings
     gui/panels/spread_card_views.cpp  # SpreadPagesView, SpreadStrip - the pages of a spread drawn
+    gui/panels/material_list_filter.cpp  # MaterialListFilter - the rows a list of materials lets through, sorted
+    gui/panels/material_list_model.cpp  # MaterialListModel - the rows of a list of materials
     gui/panels/material_list_panel.cpp  # MaterialListPanel - the list of a kind of materials on a tab
     gui/panels/material_list_panel_clippings.cpp  # MaterialListPanel - the commands of the clippings
+    gui/panels/material_list_panel_columns.cpp  # MaterialListPanel - the columns of the table
+    gui/panels/material_list_panel_commands.cpp  # MaterialListPanel - the commands over the list
+    gui/panels/material_list_panel_cover.cpp  # MaterialListPanel - the list of the cover
+    gui/panels/material_list_panel_filters.cpp  # MaterialListPanel - the search and the filters
+    gui/panels/material_list_panel_keys.cpp  # MaterialListPanel - the keys of the list
+    gui/panels/material_list_panel_layout.cpp  # MaterialListPanel - its widgets
+    gui/panels/material_list_panel_menus.cpp  # MaterialListPanel - the menu of a row
+    gui/panels/material_list_panel_volumes.cpp  # MaterialListPanel - the volumes of a series
+    gui/panels/material_list_views.cpp  # The table, its header and the tiles of a list of materials
     gui/panels/clipping_origin_box.cpp  # ClippingOriginBox - where a clipping comes from, in the Properties
     gui/panels/book_dictionary_panel.cpp  # BookDictionaryPanel - the book dictionary on a tab
     gui/panels/plot_board_panel.cpp  # PlotBoardPanel - the tab of the plot board and the outline
@@ -943,7 +959,8 @@ set(KALAHARI_SOURCES
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/footnotes_panel_coordinator.h  # FootnotesPanelCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/figures_panel.h  # FiguresPanel with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/figures_panel_coordinator.h  # FiguresPanelCoordinator with Q_OBJECT
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/material_page.h  # MaterialPage, LinkedMaterialsBox with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/material_page.h  # MaterialPage, MaterialCardPanel with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/linked_materials_box.h  # LinkedMaterialsBox with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/own_fields_box.h  # OwnFieldsBox with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/relations_box.h  # RelationsBox with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/card_chapters_box.h  # CardChaptersBox with Q_OBJECT

@@ -18,7 +18,7 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/clipping_origin_box.h"
 #include "kalahari/gui/panels/detail/properties_panel_internal.h"
-#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/plot_fields_box.h"
 
 #include <QComboBox>

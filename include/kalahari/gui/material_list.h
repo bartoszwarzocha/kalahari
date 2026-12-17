@@ -18,6 +18,7 @@
 
 namespace kalahari::core {
 class ProjectManager;
+struct KindRef;
 struct ProjectElement;
 }  // namespace kalahari::core
 
@@ -182,6 +183,10 @@ public:
     /// @brief The kinds Add of @p list offers: those of the Materials for ALL, those that can be
     /// a source for SOURCES (a publication first), else the kind of the list
     static QStringList addKindsOf(const core::ProjectManager& book, const QString& list);
+
+    /// @brief The kind of @p list (a kind with its package, KindRef::reference()) among the
+    /// book types installed with the program; none for ALL, SOURCES and a kind no package has
+    static core::KindRef kindOf(const QString& list);
 
     /// @brief Name of @p list: the plural of its kind, "Quotes"; "All Materials" for ALL,
     /// "Sources" for SOURCES

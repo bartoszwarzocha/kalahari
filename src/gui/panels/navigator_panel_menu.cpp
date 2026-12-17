@@ -243,17 +243,10 @@ void NavigatorPanel::showContextMenu(const QPoint& pos) {
 QAction* NavigatorPanel::addRenameAction(QMenu& menu, const std::function<void()>& rename) {
     QAction* renameAction = menu.addAction(
         core::ArtProvider::getInstance().getIcon("edit.rename", core::IconContext::Menu),
-        menuText(tr("Rena&me..."), QKeyCombination(Qt::Key_F2)));
+        ShortcutRules::menuText(tr("Rena&me..."), QKeyCombination(Qt::Key_F2)));
     connect(renameAction, &QAction::triggered, this, rename);
     renameAction->setEnabled(m_book.isProjectOpen());
     return renameAction;
-}
-
-QString NavigatorPanel::menuText(const QString& text, QKeyCombination keys) {
-    if (QCoreApplication::testAttribute(Qt::AA_DontShowShortcutsInContextMenus)) {
-        return text;
-    }
-    return text + QLatin1Char('\t') + ShortcutRules::keysText(keys);
 }
 
 bool NavigatorPanel::NodeMenu::fill() {
@@ -310,8 +303,9 @@ QAction* NavigatorPanel::NodeMenu::addAction(const char* iconId, const QString& 
 // =============================================================================
 
 void NavigatorPanel::NodeMenu::addOpen() {
-    const QAction* open =
-        addAction("file.open", menuText(NavigatorPanel::tr("&Open"), QKeyCombination(Qt::Key_Enter)));
+    const QAction* open = addAction("file.open",
+                                    ShortcutRules::menuText(NavigatorPanel::tr("&Open"),
+                                                            QKeyCombination(Qt::Key_Enter)));
     connect(open, &QAction::triggered, &m_panel,
             [panel = &m_panel, id = m_id, title = m_item->data(0, TITLE_ROLE).toString()]() {
                 emit panel->elementSelected(id, title);
@@ -325,7 +319,7 @@ void NavigatorPanel::NodeMenu::addAdds(bool named) {
     QAction* add = addAction("book.addElement",
                              //: The command of a node of the Navigator: the Add Element window
                              //: with the kinds of the node. In Polish: Dod&aj...
-                             menuText(NavigatorPanel::tr("&Add..."), addKeys()));
+                             ShortcutRules::menuText(NavigatorPanel::tr("&Add..."), addKeys()));
     makeBold(add);
     add->setEnabled(m_panel.addTargetOf(m_item).has_value());
     connect(add, &QAction::triggered, &m_panel,
@@ -358,14 +352,16 @@ void NavigatorPanel::NodeMenu::addAdds(bool named) {
 }
 
 void NavigatorPanel::NodeMenu::addRenameDelete() {
-    QAction* rename = addAction(
-        "edit.rename", menuText(NavigatorPanel::tr("Rena&me..."), QKeyCombination(Qt::Key_F2)));
+    QAction* rename = addAction("edit.rename",
+                                ShortcutRules::menuText(NavigatorPanel::tr("Rena&me..."),
+                                                        QKeyCombination(Qt::Key_F2)));
     connect(rename, &QAction::triggered, &m_panel,
             [panel = &m_panel, id = m_id, title = m_item->data(0, TITLE_ROLE).toString()]() {
                 emit panel->requestRename(id, title);
             });
-    QAction* remove = addAction(
-        "edit.delete", menuText(NavigatorPanel::tr("&Delete..."), QKeyCombination(Qt::Key_Delete)));
+    QAction* remove = addAction("edit.delete",
+                                ShortcutRules::menuText(NavigatorPanel::tr("&Delete..."),
+                                                        QKeyCombination(Qt::Key_Delete)));
     connect(remove, &QAction::triggered, &m_panel,
             [panel = &m_panel, id = m_id]() { emit panel->requestDelete(id); });
     m_changing << rename << remove;
@@ -490,7 +486,8 @@ void NavigatorPanel::NodeMenu::addStatus() {
 void NavigatorPanel::NodeMenu::addProperties() {
     // The icon of the Properties panel, which Properties... brings to the front
     const QAction* properties = addAction(
-        "view.properties", menuText(NavigatorPanel::tr("P&roperties..."), propertiesKeys()));
+        "view.properties",
+        ShortcutRules::menuText(NavigatorPanel::tr("P&roperties..."), propertiesKeys()));
     connect(properties, &QAction::triggered, &m_panel, [panel = &m_panel, id = m_id]() {
         emit panel->requestProperties(id);
         emit panel->requestPropertiesPanel();
@@ -503,11 +500,11 @@ void NavigatorPanel::NodeMenu::addVersionHistory() {
     if (textId.isEmpty()) {
         return;
     }
-    const QAction* history =
-        addAction("file.versionHistory",
-                  //: The command of a text in the Navigator, as File > Version History... In
-                  //: Polish: &Historia wersji...
-                  menuText(NavigatorPanel::tr("Version &History..."), versionHistoryKeys()));
+    const QAction* history = addAction(
+        "file.versionHistory",
+        //: The command of a text in the Navigator, as File > Version History... In
+        //: Polish: &Historia wersji...
+        ShortcutRules::menuText(NavigatorPanel::tr("Version &History..."), versionHistoryKeys()));
     connect(history, &QAction::triggered, &m_panel,
             [panel = &m_panel, textId]() { emit panel->requestVersionHistory(textId); });
     m_menu.addSeparator();
@@ -547,8 +544,8 @@ void NavigatorPanel::NodeMenu::addExpandCollapse() {
 void NavigatorPanel::NodeMenu::addOpenList(const QString& list) {
     //: Shows the list of the materials of a kind on a tab in the middle of the window.
     //: In Polish: &Otwórz listę
-    QAction* open = addAction(
-        "file.open", menuText(NavigatorPanel::tr("&Open List"), QKeyCombination(Qt::Key_Enter)));
+    QAction* open = addAction("file.open", ShortcutRules::menuText(NavigatorPanel::tr("&Open List"),
+                                                                   QKeyCombination(Qt::Key_Enter)));
     makeBold(open);
     connect(open, &QAction::triggered, &m_panel,
             [panel = &m_panel, list]() { emit panel->requestOpenMaterialList(list, true); });
@@ -629,7 +626,8 @@ void NavigatorPanel::NodeMenu::fillGroup() {
     addPlotBoard(m_id);
     // The statistics of the group, in the Properties panel brought to the front
     const QAction* properties = addAction(
-        "view.properties", menuText(NavigatorPanel::tr("P&roperties..."), propertiesKeys()));
+        "view.properties",
+        ShortcutRules::menuText(NavigatorPanel::tr("P&roperties..."), propertiesKeys()));
     connect(properties, &QAction::triggered, &m_panel, [panel = &m_panel, id = m_id]() {
         emit panel->requestPartProperties(id);
         emit panel->requestPropertiesPanel();
@@ -659,8 +657,9 @@ void NavigatorPanel::NodeMenu::fillMaterial() {
     const core::KindRef kind =
         element != nullptr ? core::ProjectManager::kindOf(*element) : core::KindRef{};
     if (element != nullptr && kind && kind.kind->isMaterial()) {
-        const QAction* open = addAction(
-            "file.open", menuText(NavigatorPanel::tr("&Open"), QKeyCombination(Qt::Key_Enter)));
+        const QAction* open = addAction("file.open",
+                                        ShortcutRules::menuText(NavigatorPanel::tr("&Open"),
+                                                                QKeyCombination(Qt::Key_Enter)));
         connect(open, &QAction::triggered, &m_panel,
                 [panel = &m_panel, id = m_id]() { emit panel->requestOpenMaterial(id); });
         //: Opens the card of a material in the middle of the window. In Polish: Otwórz

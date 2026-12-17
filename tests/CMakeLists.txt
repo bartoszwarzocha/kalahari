@@ -837,6 +837,11 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/source_lookup.cpp                    # A description from a catalog on the web
     ${CMAKE_SOURCE_DIR}/src/gui/link_names.cpp                       # The links of a material in lists
     ${CMAKE_SOURCE_DIR}/src/gui/panels/material_page.cpp             # The card of a material in Properties
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_page_cover.cpp       # The data of a material of the cover on its card
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_page_cover_text.cpp  # The text of a material of the cover on its card
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_page_links.cpp       # The links of a material on its card
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_page_source.cpp      # Where a material comes from, on its card
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/linked_materials_box.cpp      # LinkedMaterialsBox - the materials of an element
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/own_fields_box.cpp           # The writer's own fields of an element
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/relations_box.cpp            # The relations of a card
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/card_chapters_box.cpp        # The chapters a card is in
@@ -862,8 +867,19 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/material_list_clippings.cpp          # The columns of the clippings
     ${CMAKE_SOURCE_DIR}/src/gui/clipping_texts.cpp                   # What the program says of a clipping
     ${CMAKE_SOURCE_DIR}/src/gui/card_list.cpp                        # The lists of the cards
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_filter.cpp  # MaterialListFilter - the rows a list of materials lets through, sorted
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_model.cpp  # MaterialListModel - the rows of a list of materials
     ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel.cpp       # The list of a kind of materials
     ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_clippings.cpp  # The commands of the clippings
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_columns.cpp  # The columns of the table
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_commands.cpp  # The commands over the list
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_cover.cpp  # The list of the cover
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_filters.cpp  # The search and the filters
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_keys.cpp  # The keys of the list
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_layout.cpp  # The widgets of the list
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_menus.cpp  # The menu of a row
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_panel_volumes.cpp  # The volumes of a series
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_views.cpp  # The table, its header and the tiles of a list of materials
     ${CMAKE_SOURCE_DIR}/src/gui/panels/clipping_origin_box.cpp       # Where a clipping comes from
     ${CMAKE_SOURCE_DIR}/src/gui/plot_board.cpp                       # What the plot board shows
     ${CMAKE_SOURCE_DIR}/src/gui/plot_board_titles.cpp                # The numbers in the titles
@@ -1120,7 +1136,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/dialogs/portrait_palettes_dialog.h  # With Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/dialogs/paragraph_card_dialog.h  # ParagraphCardDialog with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/dialogs/card_fields_dialog.h  # CardFieldsDialog, CardFieldDialog, CardChoicesDialog with Q_OBJECT
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/material_page.h  # MaterialPage, LinkedMaterialsBox with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/material_page.h  # MaterialPage, MaterialCardPanel with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panels/linked_materials_box.h  # LinkedMaterialsBox with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/own_fields_box.h  # OwnFieldsBox with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/relations_box.h  # RelationsBox with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/card_chapters_box.h  # CardChaptersBox with Q_OBJECT

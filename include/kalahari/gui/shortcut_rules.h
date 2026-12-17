@@ -116,6 +116,10 @@ public:
     /// The Windows key and the Super key, which Qt writes as Meta, go by their own names.
     [[nodiscard]] static QString keysText(QKeyCombination keys);
 
+    /// @brief @p text of a command of a menu with its keys @p keys in the column of the keys,
+    /// unless the program shows no keys in context menus (Qt::AA_DontShowShortcutsInContextMenus)
+    [[nodiscard]] static QString menuText(const QString& text, QKeyCombination keys);
+
     /// @brief The keys of a key press as the shortcuts are written
     ///
     /// The keypad makes no difference; Shift+Tab is Tab with Shift. A key of the row of

@@ -18,6 +18,7 @@
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/material_file.h"
 #include "kalahari/gui/panels/image_preview_panel.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/panels/properties_panel.h"

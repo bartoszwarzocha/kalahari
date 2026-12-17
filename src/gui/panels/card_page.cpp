@@ -28,7 +28,7 @@
 #include "kalahari/gui/material_file.h"
 #include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/card_parts.h"
-#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/card_chapters_box.h"

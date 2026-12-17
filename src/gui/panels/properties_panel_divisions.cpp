@@ -16,7 +16,7 @@
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/detail/properties_panel_internal.h"
-#include "kalahari/gui/panels/material_page.h"
+#include "kalahari/gui/panels/linked_materials_box.h"
 
 #include <QFormLayout>
 #include <QGroupBox>

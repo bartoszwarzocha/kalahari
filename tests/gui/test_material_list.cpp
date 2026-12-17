@@ -19,6 +19,7 @@
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -26,6 +27,7 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
 #include <QHeaderView>
@@ -33,7 +35,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QModelIndex>
 #include <QMenu>
+#include <QPalette>
+#include <QSet>
 #include <QSortFilterProxyModel>
 #include <QTableView>
 #include <QToolButton>
@@ -102,6 +107,18 @@ QStringList columnTexts(const MaterialListPanel& panel, const char* columnId) {
         texts << rows->index(row, column).data().toString();
     }
     return texts;
+}
+
+/// The colors @p view paints in its viewport now
+QSet<QRgb> paintedColors(QAbstractItemView& view) {
+    const QImage painted = view.viewport()->grab().toImage();
+    QSet<QRgb> colors;
+    for (int y = 0; y < painted.height(); ++y) {
+        for (int x = 0; x < painted.width(); ++x) {
+            colors.insert(painted.pixel(x, y));
+        }
+    }
+    return colors;
 }
 
 /// Key @p key with @p modifiers sent to @p widget, as it gets it when it has the keys
@@ -484,14 +501,43 @@ TEST_CASE("Materials list: the pictures as a table with thumbnails or as tiles",
                     .data(MaterialListPanel::TILE_ROLE)
                     .value<QPixmap>()
                     .isNull());
+    // A tile paints the picture, on the color of the choice while it is chosen
+    panel.resize(700, 400);
+    panel.show();
+    QCoreApplication::processEvents();
+    const QModelIndex tile = rows->index(0, panel.tiles()->modelColumn());
+    const QPalette& colors = panel.tiles()->palette();
+    const auto chosenColor = [&colors](const QSet<QRgb>& painted) {
+        return painted.contains(colors.color(QPalette::Active, QPalette::Highlight).rgb()) ||
+               painted.contains(colors.color(QPalette::Inactive, QPalette::Highlight).rgb());
+    };
+    const QSet<QRgb> chosen = test::colorsOfItem(*panel.tiles(), tile);
+    CHECK(chosen.contains(QColor(Qt::darkGreen).rgb()));
+    CHECK(chosenColor(chosen));
+    panel.tiles()->clearSelection();
+    const QSet<QRgb> plain = test::colorsOfItem(*panel.tiles(), tile);
+    CHECK(plain.contains(QColor(Qt::darkGreen).rgb()));
+    CHECK_FALSE(chosenColor(plain));
+    // No picture matches the search: the tiles say so
+    auto* search = panel.findChild<QLineEdit*>(QStringLiteral("materialListSearch"));
+    REQUIRE(search != nullptr);
+    search->setText(QStringLiteral("no such picture"));
+    REQUIRE(rows->rowCount() == 0);
+    CHECK(paintedColors(*panel.tiles()).size() > 1);
+    search->clear();
+    panel.hide();
+
     MaterialListPanel again(kalahari::test::book(), listOf(core::MaterialKinds::PICTURE));
     CHECK(again.view() == again.tiles());
     again.showTiles(false);
     CHECK(again.view() == again.table());
     CHECK_FALSE(MaterialList::tilesShown(listOf(core::MaterialKinds::PICTURE)));
 
-    // A list without tiles has no such buttons
+    // A list without tiles has no such buttons; without materials it says how to add one
     MaterialListPanel quotes(kalahari::test::book(), listOf(core::MaterialKinds::QUOTE));
+    quotes.resize(700, 400);
+    CHECK(quotes.rows()->rowCount() == 0);
+    CHECK(paintedColors(*quotes.table()).size() > 1);
     auto* quoteTiles = quotes.findChild<QToolButton*>(QStringLiteral("materialListTiles"));
     REQUIRE(quoteTiles != nullptr);
     CHECK(quoteTiles->isHidden());

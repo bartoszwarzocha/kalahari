@@ -4,7 +4,7 @@
 
 /// @file item_view_input.h
 /// @brief The mouse on the rows of a list, as the writer uses it: a double click on a row, the
-///        menu of a row, the colors painted on a row
+///        menu of a row, the colors painted on a row or an item
 
 #ifndef KALAHARI_TESTS_GUI_ITEM_VIEW_INPUT_H
 #define KALAHARI_TESTS_GUI_ITEM_VIEW_INPUT_H
@@ -18,6 +18,7 @@
 #include <QContextMenuEvent>
 #include <QEvent>
 #include <QImage>
+#include <QModelIndex>
 #include <QMouseEvent>
 #include <QPoint>
 #include <QPointF>
@@ -63,11 +64,13 @@ inline void menuFromKeys(QWidget& widget) {
     QApplication::sendEvent(&widget, &event);
 }
 
-/// @brief The colors painted in row @p row of @p view, as its viewport shows it now
-inline QSet<QRgb> colorsOfRow(QAbstractItemView& view, int row) {
+/// @brief The colors painted in item @p index of @p view, as its viewport shows it now
+inline QSet<QRgb> colorsOfItem(QAbstractItemView& view, const QModelIndex& index) {
     const QImage painted = view.viewport()->grab().toImage();
     REQUIRE_FALSE(painted.isNull());
-    const QRect rect = rowRect(view, row).intersected(painted.rect());
+    const QRect item = view.visualRect(index);
+    REQUIRE(item.isValid());
+    const QRect rect = item.intersected(painted.rect());
     QSet<QRgb> colors;
     for (int y = rect.top(); y <= rect.bottom(); ++y) {
         for (int x = rect.left(); x <= rect.right(); ++x) {
@@ -75,6 +78,11 @@ inline QSet<QRgb> colorsOfRow(QAbstractItemView& view, int row) {
         }
     }
     return colors;
+}
+
+/// @brief The colors painted in row @p row of @p view, as its viewport shows it now
+inline QSet<QRgb> colorsOfRow(QAbstractItemView& view, int row) {
+    return colorsOfItem(view, view.model()->index(row, 0));
 }
 
 }  // namespace kalahari::test

@@ -10,6 +10,7 @@
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/dialog_checks.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/gui/publishing_test_utils.h"
 #include "kalahari_tests/polish.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -37,6 +38,8 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QLabel>
+#include <QPalette>
+#include <QSet>
 #include <QSortFilterProxyModel>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -45,6 +48,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 
 namespace core = kalahari::core;
 namespace editor = kalahari::editor;
@@ -436,6 +440,19 @@ TEST_CASE("Series: a volume of the list of the cover collapses and expands, with
     CHECK_FALSE(panel->isVolumeCollapsed(2));
     // The row of a volume is no material: nothing to open, no material chosen
     CHECK(panel->currentMaterial().isEmpty());
+    // Chosen, it paints the color of the choice; the name of a group the color of the buttons
+    window.tabs->resize(window.window.size());
+    QCoreApplication::processEvents();
+    const auto hasColor = [table](const QSet<QRgb>& painted, QPalette::ColorRole role) {
+        return std::ranges::any_of(
+            std::array{QPalette::Active, QPalette::Inactive, QPalette::Disabled},
+            [&painted, table, role](QPalette::ColorGroup group) {
+                return painted.contains(table->palette().color(group, role).rgb());
+            });
+    };
+    CHECK(hasColor(test::colorsOfItem(*table, table->currentIndex()), QPalette::Highlight));
+    CHECK(hasColor(test::colorsOfItem(*table, rowOf(QStringLiteral("Taglines · 1"))),
+                   QPalette::Button));
 
     // Collapsed with the keys in it, the keys go to the row of the volume
     table->setCurrentIndex(rows->index(rows->rowCount() - 1, 0));

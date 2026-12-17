@@ -9,6 +9,7 @@
 
 #include "kalahari/editor/text_keys.h"
 
+#include <QCoreApplication>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QStringList>
@@ -176,6 +177,13 @@ QString ShortcutRules::keysText(QKeyCombination keys) {
     }
 #endif
     return QKeySequence(keys).toString(QKeySequence::NativeText);
+}
+
+QString ShortcutRules::menuText(const QString& text, QKeyCombination keys) {
+    if (QCoreApplication::testAttribute(Qt::AA_DontShowShortcutsInContextMenus)) {
+        return text;
+    }
+    return text + u'\t' + keysText(keys);
 }
 
 QKeyCombination ShortcutRules::keysOf(const QKeyEvent* event) {

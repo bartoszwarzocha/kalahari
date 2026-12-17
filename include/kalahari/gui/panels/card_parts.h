@@ -35,6 +35,13 @@ struct ProjectElement;
 
 namespace kalahari::gui::card {
 
+/// @brief The margin of a group of a card at its sides and bottom
+inline constexpr int GROUP_MARGIN = 11;
+/// @brief The margin of a group of a card under its title
+inline constexpr int GROUP_TOP_MARGIN = 6;
+/// @brief The space between the parts of a group of a card
+inline constexpr int GROUP_SPACING = 6;
+
 /// @brief Give @p button icon @p iconId, also after a change of the theme or of the icons
 void keepIcon(QAbstractButton* button, const QString& iconId, core::IconContext context);
 
@@ -70,6 +77,20 @@ void cutOffChildren(QWidget* widget);
 /// @brief Whether @p key is Enter without modifiers, which opens the current row of a list also
 /// on macOS, where a list edits it
 [[nodiscard]] bool isOpenKey(const QKeyEvent* key);
+
+/// @brief What a key does in a list of a card
+enum class ListKeyAction {
+    None,    ///< Nothing: the key is the list's own or the window's
+    Taken,   ///< The list takes the key: the same key of the window's commands waits
+    Open,    ///< Enter: open the current row
+    Add,     ///< Insert: add a row
+    Remove,  ///< Delete: take the current row out
+};
+
+/// @brief What key event @p event does in a list of a card: Enter opens the current row,
+/// Insert adds one, Delete takes it out. Insert or Delete coming to the window's commands
+/// first (QEvent::ShortcutOverride) is accepted, so that they wait while the list has the keys.
+[[nodiscard]] ListKeyAction listKeyActionOf(QEvent* event);
 
 /// @brief A table of a card: one row selected; an @p editable one edits its cells with F2, a
 /// double-click or by typing
