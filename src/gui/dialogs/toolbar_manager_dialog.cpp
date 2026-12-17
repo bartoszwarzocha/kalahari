@@ -345,7 +345,7 @@ void ToolbarManagerDialog::saveToolbarConfigs() {
 
     // Handle user toolbar renames
     for (auto it = m_toolbarNames.constBegin(); it != m_toolbarNames.constEnd(); ++it) {
-        if (m_toolbarManager->isUserToolbar(it.key())) {
+        if (ToolbarManager::isUserToolbar(it.key())) {
             QString currentName = m_toolbarManager->getToolbarName(it.key());
             if (currentName != it.value()) {
                 m_toolbarManager->renameUserToolbar(it.key(), it.value());
@@ -389,7 +389,7 @@ void ToolbarManagerDialog::populateToolbarList() {
 
     // Add user toolbars (those starting with user_ prefix)
     for (auto it = m_toolbarNames.constBegin(); it != m_toolbarNames.constEnd(); ++it) {
-        if (isUserToolbar(it.key())) {
+        if (ToolbarManager::isUserToolbar(it.key())) {
             QListWidgetItem* item = new QListWidgetItem(QString::fromUtf8("\u2605 ") + it.value());
             item->setData(Qt::UserRole, it.key());
             m_toolbarList->addItem(item);
@@ -487,16 +487,16 @@ void ToolbarManagerDialog::populateCurrentToolbar(const QString& toolbarId) {
     for (const QString& cmdId : commands) {
         QListWidgetItem* item = new QListWidgetItem();
 
-        if (cmdId == ToolbarConstants::SEPARATOR_MARKER) {
+        if (cmdId == QLatin1String(ToolbarManager::SEPARATOR_ID)) {
             item->setText(tr("--- Separator ---"));
-            item->setData(Qt::UserRole, ToolbarConstants::SEPARATOR_MARKER);
+            item->setData(Qt::UserRole, QString::fromLatin1(ToolbarManager::SEPARATOR_ID));
             item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
-        } else if (cmdId == "_WIDGET_FONT_COMBO_") {
+        } else if (cmdId == QLatin1String(ToolbarManager::WIDGET_FONT_COMBO_ID)) {
             item->setText(tr("Font Family (dropdown)"));
             item->setData(Qt::UserRole, cmdId);
             // Special widgets - use ArtProvider directly (no Command exists)
             item->setIcon(art.getIcon("format.font", kalahari::core::IconContext::Menu));
-        } else if (cmdId == "_WIDGET_FONT_SIZE_") {
+        } else if (cmdId == QLatin1String(ToolbarManager::WIDGET_FONT_SIZE_ID)) {
             item->setText(tr("Font Size (spinner)"));
             item->setData(Qt::UserRole, cmdId);
             // Special widgets - use ArtProvider directly (no Command exists)
@@ -699,7 +699,8 @@ void ToolbarManagerDialog::onAddSeparator() {
         insertPos++; // Insert after current selection
     }
 
-    m_pendingChanges[m_selectedToolbarId].insert(insertPos, ToolbarConstants::SEPARATOR_MARKER);
+    m_pendingChanges[m_selectedToolbarId].insert(insertPos,
+                                                QString::fromLatin1(ToolbarManager::SEPARATOR_ID));
     populateCurrentToolbar(m_selectedToolbarId);
     setModified(true);
 
@@ -757,7 +758,7 @@ void ToolbarManagerDialog::onNewToolbar() {
 }
 
 void ToolbarManagerDialog::onDeleteToolbar() {
-    if (m_selectedToolbarId.isEmpty() || !isUserToolbar(m_selectedToolbarId)) {
+    if (m_selectedToolbarId.isEmpty() || !ToolbarManager::isUserToolbar(m_selectedToolbarId)) {
         return;
     }
 
@@ -793,7 +794,7 @@ void ToolbarManagerDialog::onDeleteToolbar() {
 }
 
 void ToolbarManagerDialog::onRenameToolbar() {
-    if (m_selectedToolbarId.isEmpty() || !isUserToolbar(m_selectedToolbarId)) {
+    if (m_selectedToolbarId.isEmpty() || !ToolbarManager::isUserToolbar(m_selectedToolbarId)) {
         return;
     }
 
@@ -872,11 +873,11 @@ void ToolbarManagerDialog::onCurrentToolbarSelectionChanged() {
 // ============================================================================
 
 void ToolbarManagerDialog::updateButtonStates() {
-    bool hasToolbar = !m_selectedToolbarId.isEmpty();
-    bool isUser = hasToolbar && isUserToolbar(m_selectedToolbarId);
-    bool hasSelection = m_currentToolbar->currentRow() >= 0;
-    int currentRow = m_currentToolbar->currentRow();
-    int itemCount = m_currentToolbar->count();
+    const bool hasToolbar = !m_selectedToolbarId.isEmpty();
+    const bool isUser = hasToolbar && ToolbarManager::isUserToolbar(m_selectedToolbarId);
+    const bool hasSelection = m_currentToolbar->currentRow() >= 0;
+    const int currentRow = m_currentToolbar->currentRow();
+    const int itemCount = m_currentToolbar->count();
 
     // Toolbar management buttons
     m_deleteToolbarBtn->setEnabled(isUser);
@@ -911,10 +912,6 @@ bool ToolbarManagerDialog::isBuiltInToolbar(const QString& toolbarId) const {
 
 bool ToolbarManagerDialog::isPluginToolbar(const QString& toolbarId) const {
     return toolbarId.startsWith(ToolbarConstants::PLUGIN_TOOLBAR_PREFIX);
-}
-
-bool ToolbarManagerDialog::isUserToolbar(const QString& toolbarId) const {
-    return toolbarId.startsWith(ToolbarConstants::USER_TOOLBAR_PREFIX);
 }
 
 void ToolbarManagerDialog::setModified(bool modified) {

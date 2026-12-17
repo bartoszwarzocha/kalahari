@@ -6,17 +6,20 @@
 /// @brief The Views toolbar: the view modes, the switches, the paper, the text frame border,
 ///        the formatting marks, the margin numbering and the zoom of the View menu
 
+#include "kalahari/core/art_provider.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/toolbar_manager_dialog.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/gui/utils/access_keys.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -36,7 +39,12 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPainter>
+#include <QPoint>
 #include <QPushButton>
+#include <QSize>
+#include <QStatusBar>
+#include <QString>
+#include <QStringList>
 #include <QSvgRenderer>
 #include <QTimer>
 #include <QToolBar>
@@ -115,7 +123,7 @@ TEST_CASE("Views toolbar: the view modes, switches, paper, text frame border, fo
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
 
     QToolBar* toolbar = manager.getToolbar("views");
     REQUIRE(toolbar != nullptr);
@@ -576,7 +584,7 @@ TEST_CASE("Views toolbar: shown in the second row of a layout saved before it ex
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     REQUIRE(window.restoreState(savedLayout));
 
     window.resize(1600, 900);
@@ -651,7 +659,7 @@ TEST_CASE("Versions and Backups toolbar: in the first row after Quick Actions",
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
     window.resize(1600, 900);
     window.show();
     QApplication::processEvents();
@@ -697,7 +705,7 @@ TEST_CASE("Versions and Backups toolbar: its buttons on Quick Actions, as the se
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
     auto* viewMenu = new QMenu(&window);
     manager.createViewMenuActions(viewMenu);
     window.show();
@@ -759,7 +767,7 @@ TEST_CASE("Versions and Backups toolbar: after Quick Actions in a layout saved b
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     REQUIRE(window.restoreState(savedLayout));
     manager.restoreState();
     window.resize(1600, 900);
@@ -789,7 +797,7 @@ TEST_CASE("Versions and Backups toolbar: after Quick Actions in a layout saved b
     QMainWindow next;
     next.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager nextManager(kalahari::test::commands(), &next);
-    nextManager.createToolbars(kalahari::test::commands());
+    nextManager.createToolbars();
     REQUIRE(next.restoreState(moved));
     nextManager.restoreState();
     next.resize(1600, 900);
@@ -814,7 +822,7 @@ TEST_CASE("Panels toolbar: by the right edge, shown, in a layout saved while it 
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     REQUIRE(window.restoreState(savedLayout));
     manager.restoreState();
     window.resize(1600, 900);
@@ -838,7 +846,7 @@ TEST_CASE("Panels toolbar: by the right edge, shown, in a layout saved while it 
     QMainWindow next;
     next.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager nextManager(kalahari::test::commands(), &next);
-    nextManager.createToolbars(kalahari::test::commands());
+    nextManager.createToolbars();
     REQUIRE(next.restoreState(moved));
     nextManager.restoreState();
     next.resize(1600, 900);
@@ -873,7 +881,7 @@ TEST_CASE("Toolbar manager: the View menu items follow the toolbars and outlive 
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     QToolBar* toolbar = manager.getToolbar("views");
     REQUIRE(toolbar != nullptr);
 
@@ -909,7 +917,7 @@ TEST_CASE("Panels toolbar: a button for each panel, the Annotations panel too, b
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
     QToolBar* toolbar = manager.getToolbar("view");
     REQUIRE(toolbar != nullptr);
 
@@ -957,7 +965,7 @@ TEST_CASE("Panels toolbar: the Log button only with its setting", "[gui][toolbar
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
     QToolBar* toolbar = manager.getToolbar("view");
     REQUIRE(toolbar != nullptr);
     QAction* log = registry.getAction(std::string("view.log"));
@@ -985,7 +993,7 @@ TEST_CASE("Toolbar manager: a renamed toolbar stays selected", "[gui][toolbar]")
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     const QString id = manager.createUserToolbar(QStringLiteral("Mine"));
 
     dialogs::ToolbarManagerDialog dialog(&manager, &window);
@@ -1032,7 +1040,7 @@ TEST_CASE("Toolbar manager: Apply and OK save a changed toolbar, Reset to Defaul
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     const QString id = manager.createUserToolbar(QStringLiteral("Mine"));
 
     dialogs::ToolbarManagerDialog dialog(&manager, &window);
@@ -1103,6 +1111,163 @@ TEST_CASE("Toolbar manager: Apply and OK save a changed toolbar, Reset to Defaul
     manager.deleteUserToolbar(id);
 }
 
+TEST_CASE("Toolbar manager: the toolbars' own menu locks them, customizes them and resets them",
+          "[gui][toolbar]") {
+    registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
+    registerAllIcons();
+
+    QMainWindow window;
+    ToolbarManager manager(kalahari::test::commands(), &window);
+    manager.createToolbars();
+    const QStringList defaultEdit = manager.getToolbarCommands(QStringLiteral("edit"));
+    manager.setToolbarCommands(QStringLiteral("edit"), {QStringLiteral("edit.undo")});
+    const QString mine = manager.createUserToolbar(QStringLiteral("Mine"));
+    window.show();
+    QApplication::processEvents();
+
+    QMenu menu;
+    manager.fillContextMenu(&menu);
+    const auto item = [&menu](const QString& text) {
+        for (QAction* action : menu.actions()) {
+            if (withoutAccessKey(action->text()) == text) {
+                return action;
+            }
+        }
+        return static_cast<QAction*>(nullptr);
+    };
+    // Answers the window that the item opens with its button that does its job
+    const auto answerWithAccept = []() {
+        QTimer::singleShot(0, []() {
+            auto* shown = qobject_cast<dialogs::KalahariDialog*>(QApplication::activeModalWidget());
+            REQUIRE(shown != nullptr);
+            shown->acceptButton()->click();
+        });
+    };
+
+    SECTION("Lock Toolbar Positions keeps every toolbar in its place, as the settings keep it") {
+        const kalahari::test::KeptSetting<bool> locked("toolbars.locked", false);
+        const auto& settings = kalahari::core::SettingsManager::getInstance();
+        QAction* lock = item(QStringLiteral("Lock Toolbar Positions"));
+        REQUIRE(lock != nullptr);
+        lock->setChecked(true);
+        CHECK_FALSE(manager.getToolbar("edit")->isMovable());
+        CHECK(settings.get<bool>("toolbars.locked", false));
+        lock->setChecked(false);
+        CHECK(manager.getToolbar("edit")->isMovable());
+        CHECK_FALSE(settings.get<bool>("toolbars.locked", true));
+    }
+
+    SECTION("Customize opens the window of the toolbars, whose OK says the toolbars are saved") {
+        QAction* customize = item(QStringLiteral("Customize..."));
+        REQUIRE(customize != nullptr);
+        answerWithAccept();
+        customize->trigger();
+        CHECK(window.statusBar()->currentMessage() ==
+              QStringLiteral("Toolbar configuration saved"));
+    }
+
+    SECTION("Reset to Default, as the writer confirms, brings back the built-in toolbars only") {
+        QAction* reset = item(QStringLiteral("Reset to Default"));
+        REQUIRE(reset != nullptr);
+        answerWithAccept();
+        reset->trigger();
+        CHECK(manager.getToolbarCommands(QStringLiteral("edit")) == defaultEdit);
+        CHECK_FALSE(manager.getToolbarIds().contains(mine));
+        CHECK(manager.getToolbar(mine.toStdString()) == nullptr);
+    }
+
+    manager.deleteUserToolbar(mine);
+    manager.setToolbarCommands(QStringLiteral("edit"), defaultEdit);
+}
+
+TEST_CASE("Toolbar manager: a built-in or unknown toolbar is neither renamed nor deleted, and two "
+          "toolbars of one name have ids of their own",
+          "[gui][toolbar]") {
+    registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
+    registerAllIcons();
+
+    QMainWindow window;
+    ToolbarManager manager(kalahari::test::commands(), &window);
+    manager.createToolbars();
+
+    CHECK_FALSE(manager.renameUserToolbar(QStringLiteral("edit"), QStringLiteral("Mine")));
+    CHECK_FALSE(manager.deleteUserToolbar(QStringLiteral("edit")));
+    CHECK_FALSE(manager.renameUserToolbar(QStringLiteral("user_none"), QStringLiteral("Mine")));
+    CHECK_FALSE(manager.deleteUserToolbar(QStringLiteral("user_none")));
+    CHECK(manager.getToolbarName(QStringLiteral("edit")) == QStringLiteral("Edit Toolbar"));
+    CHECK(manager.getToolbarName(QStringLiteral("none")) == QStringLiteral("none"));
+
+    // A toolbar that the manager does not have gets no commands
+    manager.setToolbarCommands(QStringLiteral("none"), {QStringLiteral("edit.undo")});
+    CHECK_FALSE(manager.getToolbarIds().contains(QStringLiteral("none")));
+
+    const QString first = manager.createUserToolbar(QStringLiteral("Notes"));
+    const QString second = manager.createUserToolbar(QStringLiteral("Notes"));
+    CHECK(first == QStringLiteral("user_notes"));
+    CHECK(second == QStringLiteral("user_notes_1"));
+    CHECK(manager.getToolbarName(second) == QStringLiteral("Notes"));
+    CHECK(manager.deleteUserToolbar(first));
+    CHECK(manager.deleteUserToolbar(second));
+}
+
+TEST_CASE("Toolbar manager: the next window has the writer's toolbars, a right click gives their "
+          "menu, and the icons take the size of the settings",
+          "[gui][toolbar]") {
+    registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
+    registerAllIcons();
+    const QString edit = QStringLiteral("edit");
+    QString mine;
+    {
+        QMainWindow window;
+        ToolbarManager manager(kalahari::test::commands(), &window);
+        manager.createToolbars();
+        mine = manager.createUserToolbar(QStringLiteral("Mine"), {QStringLiteral("edit.undo")});
+        // A command that the program no longer has, as in a toolbar saved by an older version
+        manager.setToolbarCommands(
+            edit, {QStringLiteral("edit.undo"), QStringLiteral("no.such.command")});
+    }
+
+    QMainWindow window;
+    ToolbarManager manager(kalahari::test::commands(), &window);
+    manager.createToolbars();
+    const auto toolbarOf = [&manager](const QString& id) {
+        return manager.getToolbar(id.toStdString());
+    };
+    REQUIRE(toolbarOf(mine) != nullptr);
+    CHECK(toolbarOf(mine)->windowTitle() == QStringLiteral("Mine"));
+    CHECK(toolbarOf(mine)->actions().size() == 1);
+    // The unknown command keeps its place in the toolbar, without a button
+    CHECK(manager.getToolbarCommands(edit).size() == 2);
+    CHECK(toolbarOf(edit)->actions().size() == 1);
+
+    window.show();
+    QApplication::processEvents();
+    QStringList items;
+    QTimer::singleShot(0, [&items]() {
+        auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        REQUIRE(menu != nullptr);
+        for (const QAction* action : menu->actions()) {
+            items << withoutAccessKey(action->text());
+        }
+        menu->close();
+    });
+    emit toolbarOf(edit)->customContextMenuRequested(QPoint(1, 1));
+    CHECK(items.contains(QStringLiteral("Lock Toolbar Positions")));
+    CHECK(items.contains(QStringLiteral("Mine")));
+
+    auto& art = kalahari::core::ArtProvider::getInstance();
+    const int size = art.getIconSize(kalahari::core::IconContext::Toolbar);
+    const int larger = size + 8;
+    art.setIconSize(kalahari::core::IconContext::Toolbar, larger);
+    manager.updateIconSizes();
+    for (const QString& id : manager.getToolbarIds()) {
+        INFO(id.toStdString());
+        CHECK(toolbarOf(id)->iconSize() == QSize(larger, larger));
+    }
+    art.setIconSize(kalahari::core::IconContext::Toolbar, size);
+    CHECK(manager.deleteUserToolbar(mine));
+}
+
 TEST_CASE("Statistics toolbar: the statistics of writing in one place, shown at the start",
           "[gui][toolbar][statistics]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
@@ -1111,7 +1276,7 @@ TEST_CASE("Statistics toolbar: the statistics of writing in one place, shown at 
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
 
     QToolBar* toolbar = manager.getToolbar("stats");
     REQUIRE(toolbar != nullptr);
@@ -1151,7 +1316,7 @@ TEST_CASE("Statistics toolbar: before Help in a layout saved before it",
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     REQUIRE(window.restoreState(savedLayout));
     manager.restoreState();
     window.resize(1600, 900);

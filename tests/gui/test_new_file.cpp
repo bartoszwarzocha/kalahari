@@ -368,7 +368,7 @@ TEST_CASE("New File: the files first, then the books on the File and Quick Actio
     gui::CommandRegistry& registry = test::commands();
     QMainWindow window;
     gui::ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(registry);
+    manager.createToolbars();
 
     const QStringList file = manager.getToolbarCommands(QStringLiteral("file"));
     CHECK(joined(file) ==

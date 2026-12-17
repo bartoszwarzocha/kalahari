@@ -118,10 +118,14 @@ void MainWindow::createDocuments() {
     // Create DocumentCoordinator after NavigatorCoordinator (needs it for dirty chapter tracking)
     // OpenSpec #00038 Phase 7 - Document operations extracted from MainWindow
     m_documentCoordinator = new DocumentCoordinator(
-        *m_book, *m_commands, this, m_dockCoordinator->centralTabs(),
-        m_dockCoordinator->navigatorPanel(), m_dockCoordinator->propertiesPanel(),
-        m_dockCoordinator->dashboardPanel(), m_navigatorCoordinator,
-        m_dockCoordinator->standaloneInfoBar(), statusBar(), [this]() { updateWindowTitle(); },
+        *m_book, *m_commands,
+        {.mainWindow = this,
+         .centralTabs = m_dockCoordinator->centralTabs(),
+         .navigatorPanel = m_dockCoordinator->navigatorPanel(),
+         .navigatorCoordinator = m_navigatorCoordinator,
+         .standaloneInfoBar = m_dockCoordinator->standaloneInfoBar(),
+         .statusBar = statusBar()},
+        [this]() { updateWindowTitle(); },
         [this]() {
             // An annotation or a note being written is kept before the documents are saved
             // or closed

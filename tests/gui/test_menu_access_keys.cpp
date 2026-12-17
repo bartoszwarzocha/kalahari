@@ -286,7 +286,7 @@ public:
         }
 
         m_toolbars = std::make_unique<ToolbarManager>(kalahari::test::commands(), &m_window);
-        m_toolbars->createToolbars(registry);
+        m_toolbars->createToolbars();
         m_toolbars->createViewMenuActions(m_builder.getMenu("VIEW"));
         m_userToolbar = m_toolbars->createUserToolbar(QStringLiteral("Tom & Jerry"));
 
@@ -1151,7 +1151,7 @@ struct WindowPanels {
                                     &window);
         docks->createDocks();
         toolbars = std::make_unique<ToolbarManager>(kalahari::test::commands(), &window);
-        toolbars->createToolbars(kalahari::test::commands());
+        toolbars->createToolbars();
         userToolbar = toolbars->createUserToolbar(QStringLiteral("Tom & Jerry"));
         window.resize(1200, 800);
         window.show();
@@ -1446,7 +1446,7 @@ TEST_CASE("Menu access keys: the names of the user's toolbars share the free key
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     QMainWindow window;
     ToolbarManager toolbars(kalahari::test::commands(), &window);
-    toolbars.createToolbars(kalahari::test::commands());
+    toolbars.createToolbars();
 
     // "Big X-ray" comes first and wants X, the only free key of "Boxes": it takes another one
     toolbars.createUserToolbar(QStringLiteral("Big X-ray"));

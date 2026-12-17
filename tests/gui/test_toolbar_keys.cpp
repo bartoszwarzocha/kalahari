@@ -441,7 +441,7 @@ TEST_CASE("Toolbar fields: the font and the size typed go on the text at Enter, 
     registerAllIcons();
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
-    manager.createToolbars(kalahari::test::commands());
+    manager.createToolbars();
     auto* font = window.findChild<QFontComboBox*>(QStringLiteral("formatFontCombo"));
     auto* size = window.findChild<QSpinBox*>(QStringLiteral("formatFontSize"));
     REQUIRE(font != nullptr);
@@ -499,5 +499,52 @@ TEST_CASE("Toolbar fields: the font and the size typed go on the text at Enter, 
         CHECK(text->currentFontFamily() == chosen);
         text->undo();
         CHECK(text->currentFontFamily() == family);
+    }
+}
+
+TEST_CASE("Toolbar fields: the font and the size go on the text also on a Format toolbar made "
+          "anew",
+          "[gui][toolbar]") {
+    // Regression: customizing the Format toolbar made its font field and size field anew, and
+    // only the first ones gave the text their font and size
+    registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
+    registerAllIcons();
+    QMainWindow window;
+    ToolbarManager manager(kalahari::test::commands(), &window);
+    manager.createToolbars();
+
+    EditorPanel panel(kalahari::test::book(), kalahari::test::commands());
+    editor::BookEditor* text = panel.getBookEditor();
+    REQUIRE(text->fromKml(test::kmlOf({QStringLiteral("Hello world")})));
+    // Inside a word: the font and the size go on it
+    text->setCursorPosition({.paragraph = 0, .offset = 2});
+    manager.connectFontWidgets([&panel]() { return &panel; });
+
+    const QStringList commands = manager.getToolbarCommands(QStringLiteral("format"));
+    manager.setToolbarCommands(QStringLiteral("format"), commands);
+    manager.syncFontWidgetsToEditor(&panel);
+    QToolBar* format = manager.getToolbar("format");
+    REQUIRE(format != nullptr);
+    auto* font = format->findChild<QFontComboBox*>(QStringLiteral("formatFontCombo"));
+    auto* size = format->findChild<QSpinBox*>(QStringLiteral("formatFontSize"));
+    REQUIRE(font != nullptr);
+    REQUIRE(size != nullptr);
+
+    SECTION("the size") {
+        const int typed = text->currentFontSize() == 20 ? 30 : 20;
+        size->setValue(typed);
+        CHECK(text->currentFontSize() == typed);
+    }
+
+    SECTION("the font") {
+        const QString family = text->currentFontFamily();
+        int other = 0;
+        while (other < font->count() &&
+               font->itemText(other).compare(family, Qt::CaseInsensitive) == 0) {
+            ++other;
+        }
+        REQUIRE(other < font->count());
+        Q_EMIT font->activated(other);
+        CHECK(text->currentFontFamily() == font->itemText(other));
     }
 }

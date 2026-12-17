@@ -616,7 +616,7 @@ TEST_CASE("Own windows: a window that got the heading is higher by it", "[gui][d
     test::OpenNovel book(QStringLiteral("Rain"));
     QMainWindow window;
     gui::ToolbarManager toolbars(kalahari::test::commands(), &window);
-    toolbars.createToolbars(test::commands());
+    toolbars.createToolbars();
 
     // The default size the window had before its heading, higher by the heading and the line
     // under it at that width; a smaller screen gets a lower window.

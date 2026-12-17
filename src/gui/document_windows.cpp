@@ -254,6 +254,11 @@ QString DocumentWindows::tabText(const QWidget* page) {
     return tabs ? tabs->tabText(tabs->indexOf(const_cast<QWidget*>(page))) : QString();
 }
 
+QString DocumentWindows::tabName(const QWidget* page) {
+    const QString text = tabText(page);
+    return text.startsWith(u'*') ? text.mid(1) : text;
+}
+
 void DocumentWindows::setTabText(QWidget* page, const QString& text) {
     if (QTabWidget* tabs = tabsOf(page)) {
         tabs->setTabText(tabs->indexOf(page), text);

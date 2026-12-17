@@ -192,6 +192,8 @@ set(TEST_SOURCES
     gui/test_language_names.cpp                  # Names of languages in the program's language
     gui/test_dialogs.cpp                         # The program's own dialogs
     gui/test_archive_dialogs.cpp                 # Export and Import Project Archive windows
+    gui/test_book_archives.cpp                   # The archive of the open book, the book of an archive
+    gui/test_standalone_files.cpp                # The files outside the book: errors, Recent Books, Add to Book
     gui/test_export_book_dialog.cpp              # File > Export > DOCX and Markdown: the window and the book
     gui/test_book_import_texts.cpp               # The texts of an imported file added to the book, Undo import
     gui/test_import_book_dialog.cpp              # File > Import > DOCX, Markdown and plain text: the window
@@ -683,6 +685,16 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/panel_tab_bar.cpp   # The tabs of a group of panels
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/central_tabs.cpp    # The tabs in the middle of the window
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator.cpp    # Save All and the document commands
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_new.cpp  # New files and books
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_books.cpp  # Opening and closing books
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_open_errors.cpp  # Why a book does not open
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_saving.cpp  # Save, Save As, Save All
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_standalone_files.cpp  # The files outside the book
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_standalone_saving.cpp  # Saving them
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_info_bar.cpp  # The info bar and its notices
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_add_to_book.cpp  # Add to Book
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_archives.cpp  # Project archives
+    ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_lifecycle.cpp  # A book opened and closed
     ${CMAKE_SOURCE_DIR}/src/gui/document_windows.cpp        # The texts in the tabs and in windows of their own
     ${CMAKE_SOURCE_DIR}/src/gui/main_window.cpp             # The book windows of the program, with their parts below
     ${CMAKE_SOURCE_DIR}/src/gui/main_window_windows.cpp
@@ -739,6 +751,12 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/schedule_view_paint.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/utils/reading_time.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager.cpp         # Toolbars of the main window
+    ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_defaults.cpp  # The built-in toolbars
+    ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_layout.cpp  # Their places, the default layout
+    ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_menus.cpp  # View > Toolbars, the context menu
+    ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_customization.cpp  # The writer's toolbars
+    ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_configurations.cpp  # Saved and loaded
+    ${CMAKE_SOURCE_DIR}/src/gui/toolbar_manager_font_widgets.cpp  # The font fields
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/toolbar_manager_dialog.cpp  # Toolbar Manager dialog for ToolbarManager
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/kalahari_dialog.cpp          # Base of the program's own dialogs
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/about_dialog.cpp             # About on the common base

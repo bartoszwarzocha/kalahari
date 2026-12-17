@@ -747,7 +747,7 @@ TEST_CASE("Autocorrect: Tools > Auto-correct as You Type turns all the replaceme
         {
             QMainWindow window;
             ToolbarManager manager(kalahari::test::commands(), &window);
-            manager.createToolbars(registry);
+            manager.createToolbars();
             const QToolBar* tools = manager.getToolbar("tools");
             REQUIRE(tools != nullptr);
             const QList<QAction*> buttons = tools->actions();

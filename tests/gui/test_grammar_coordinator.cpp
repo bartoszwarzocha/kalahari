@@ -471,7 +471,7 @@ TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on 
             registerAllIcons();
             QMainWindow window;
             ToolbarManager manager(kalahari::test::commands(), &window);
-            manager.createToolbars(registry);
+            manager.createToolbars();
             const QToolBar* tools = manager.getToolbar("tools");
             REQUIRE(tools != nullptr);
             const QList<QAction*> toolButtons = tools->actions();

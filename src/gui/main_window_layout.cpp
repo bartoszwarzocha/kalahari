@@ -81,8 +81,7 @@ void MainWindow::createToolbars() {
 
     // Task #00019: Create ToolbarManager and build 5 toolbars
     m_toolbarManager = std::make_unique<ToolbarManager>(*m_commands, this);
-    CommandRegistry& registry = commands();
-    m_toolbarManager->createToolbars(registry);
+    m_toolbarManager->createToolbars();
 
     // OpenSpec #00026: Connect ArtProvider::resourcesChanged() to update toolbar icon sizes
     connect(&core::ArtProvider::getInstance(), &core::ArtProvider::resourcesChanged,

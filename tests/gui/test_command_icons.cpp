@@ -100,7 +100,7 @@ TEST_CASE("Menus: every submenu has an icon, in the icon colors after they chang
     auto* recentBooks = new RecentBooksMenu(kalahari::test::commands(), fileMenu);
     recentBooks->insertInto(fileMenu);
     ToolbarManager toolbars(kalahari::test::commands(), &window);
-    toolbars.createToolbars(registry);
+    toolbars.createToolbars();
     toolbars.createViewMenuActions(builder.getMenu("VIEW"));
 
     QList<QPair<QString, const QAction*>> submenus;

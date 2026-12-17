@@ -310,11 +310,7 @@ QString FootnotesPanelCoordinator::titleOf(const EditorPanel* panel) const
             elementId.isEmpty() ? nullptr : m_book.findElement(elementId)) {
         return element->title;
     }
-    QString title = panel != nullptr ? DocumentWindows::tabText(panel) : QString();
-    if (title.startsWith(QLatin1Char('*'))) {
-        title.remove(0, 1);  // without the mark of changes
-    }
-    return title;
+    return panel != nullptr ? DocumentWindows::tabName(panel) : QString();
 }
 
 // =============================================================================

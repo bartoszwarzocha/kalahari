@@ -19,6 +19,7 @@
 #include <QMenu>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QStringList>
 #include <QToolBar>
 
@@ -30,6 +31,10 @@
 // Forward declarations for Qt widgets
 class QFontComboBox;
 class QSpinBox;
+
+namespace kalahari::editor {
+class BookEditor;
+}  // namespace kalahari::editor
 
 namespace kalahari::gui {
 
@@ -67,6 +72,9 @@ public:
         Qt::ToolBarArea defaultArea;     ///< Default dock area (Qt::TopToolBarArea)
         bool defaultVisible;             ///< Default visibility (true)
         std::vector<std::string> commandIds; ///< Command IDs to show in toolbar
+
+        /// @brief Its name in the menus, translated, with its access key ("&Edit Toolbar")
+        [[nodiscard]] QString menuText() const;
     };
 
     /// @brief Constructor
@@ -105,29 +113,15 @@ public:
     ///   Assistant, Annotations, Log (shown only with LOG_BUTTON_KEY)
     /// - Tools: Spellcheck, Grammar, Auto-correct, WordCount
     ///
-    /// @param registry CommandRegistry to retrieve commands from
     /// @note Must be called after CommandRegistry::registerCommand()
     /// @note Toolbars are movable, floatable, and dockable by default
-    void createToolbars(CommandRegistry& registry);
+    void createToolbars();
 
     /// @brief Get toolbar by ID
     ///
     /// @param id Toolbar ID ("file", "edit", "book", "views", "view", "tools", ...)
     /// @return QToolBar pointer or nullptr if not found
     QToolBar* getToolbar(const std::string& id);
-
-    /// @brief Show or hide toolbar
-    ///
-    /// @param id Toolbar ID
-    /// @param visible true to show, false to hide
-    /// @note Updates corresponding View menu action if it exists
-    void showToolbar(const std::string& id, bool visible);
-
-    /// @brief Check if toolbar is visible
-    ///
-    /// @param id Toolbar ID
-    /// @return true if toolbar is visible, false otherwise
-    bool isToolbarVisible(const std::string& id);
 
     /// @brief Save toolbar state to QSettings
     ///
@@ -153,10 +147,6 @@ public:
     /// @param viewMenu View menu to add actions to
     /// @note Creates separator before "Toolbars" section
     void createViewMenuActions(QMenu* viewMenu);
-
-    // OpenSpec #00026: refreshIcons() method REMOVED
-    // Icon refresh is now automatic via ArtProvider::createAction()
-    // which connects each action to ArtProvider::resourcesChanged() signal.
 
     /// @brief Update toolbar icon sizes from ArtProvider
     ///
@@ -191,8 +181,8 @@ public:
 
     /// @brief Check if toolbar is user-defined
     /// @param toolbarId Toolbar ID
-    /// @return true if user-created toolbar
-    [[nodiscard]] bool isUserToolbar(const QString& toolbarId) const;
+    /// @return true if user-created toolbar (its id starts with USER_TOOLBAR_PREFIX)
+    [[nodiscard]] static bool isUserToolbar(const QString& toolbarId);
 
     /// @brief Create new user-defined toolbar
     /// @param name Display name for toolbar
@@ -211,19 +201,12 @@ public:
     /// @return true if renamed
     bool renameUserToolbar(const QString& toolbarId, const QString& newName);
 
-    /// @brief Rebuild toolbar from current configuration
-    /// @param toolbarId Toolbar ID to rebuild
-    void rebuildToolbar(const QString& toolbarId);
-
     /// @brief Give the buttons of command @p cmdId, on every toolbar, an arrow with a menu
     ///        (QToolButton::MenuButtonPopup): the button gives the command, its arrow opens
     ///        @p menu. The command itself has no menu, so it stays an item of the menu bar.
     ///        The toolbars made later, or made anew, get the arrow too.
     /// @param menu The window's (nullptr: no arrow any more)
     void setButtonMenu(const QString& cmdId, QMenu* menu);
-
-    /// @brief The menu setButtonMenu() gave the buttons of command @p cmdId; none: no arrow
-    [[nodiscard]] QMenu* buttonMenu(const QString& cmdId) const;
 
     /// @brief Reset all toolbars to default configuration
     void resetToDefaults();
@@ -242,29 +225,10 @@ public:
     /// with the panels' reset.
     void applyDefaultLayout();
 
-    /// @brief Load toolbar configurations from SettingsManager
-    void loadConfigurations();
-
-    // ========================================================================
-    // Context Menu & Locking API (OpenSpec #00031 - Phase E)
-    // ========================================================================
-
-    /// @brief Show context menu at position
-    /// @param globalPos Global screen position to show menu at
-    void showContextMenu(const QPoint& globalPos);
-
     /// @brief Fill the toolbars' context menu: the toolbars to show or hide, locking their
     /// positions, customizing them and their default configuration
     /// @param menu The menu to add the items to
     void fillContextMenu(QMenu* menu);
-
-    /// @brief Set toolbar positions locked/unlocked
-    /// @param locked true to lock (prevent moving), false to unlock
-    void setToolbarsLocked(bool locked);
-
-    /// @brief Check if toolbars are locked
-    /// @return true if toolbars are locked (cannot be moved)
-    [[nodiscard]] bool isToolbarsLocked() const;
 
     /// @brief Save toolbar configurations to SettingsManager
     void saveConfigurations();
@@ -296,6 +260,8 @@ public:
     static constexpr const char* SEPARATOR_ID = "_SEPARATOR_";
     static constexpr const char* WIDGET_FONT_COMBO_ID = "_WIDGET_FONT_COMBO_";
     static constexpr const char* WIDGET_FONT_SIZE_ID = "_WIDGET_FONT_SIZE_";
+    /// The start of the id of a toolbar that the writer made
+    static constexpr const char* USER_TOOLBAR_PREFIX = "user_";
 
     /// The setting that shows the Log button on the Panels toolbar; without it the Panels
     /// toolbar leaves the button out, while its list of commands keeps it
@@ -312,44 +278,56 @@ public:
     /// Id of the toolbar Versions and Backups
     static constexpr const char* VERSIONS_TOOLBAR_ID = "versions";
 
-private:
-    /// @brief Initialize toolbar configurations
+    // ========================================================================
+    // Font Toolbar Integration (OpenSpec #00042 Phase 7.2)
+    // ========================================================================
+
+    /// @brief Give the font field and the size field of the Format toolbar the editor they
+    ///        change: the font and the size chosen there go on its selection, or on the text
+    ///        at its caret; the fields made later, on a toolbar made anew, too
+    /// @param getEditor Callback function returning current EditorPanel*
+    void connectFontWidgets(std::function<EditorPanel*()> getEditor);
+
+    /// @brief Sync font widgets to match editor's current appearance
+    /// @param editor EditorPanel to read font settings from (nullptr to reset)
     ///
-    /// Defines 6 toolbar configurations with command lists.
+    /// Updates font combo and size spinner to reflect the editor's current font.
+    /// Call this when the active tab changes.
+    void syncFontWidgetsToEditor(EditorPanel* editor);
+
+private:
+    /// @brief Initialize toolbar configurations: the built-in toolbars
     void initializeConfigs();
 
-    /// @brief Create single toolbar from configuration
+    /// @brief Create a toolbar of the window, with the items of its commands: movable unless
+    /// the toolbars are locked, floatable, the toolbar icon size, icons only, and the toolbars'
+    /// context menu
+    /// @param toolbarId Its id, also its name for QMainWindow::saveState()
+    /// @param title Its name in the window
+    /// @param area Where in the window it goes
+    /// @return The toolbar, kept under @p toolbarId
+    QToolBar* addToolbar(const QString& toolbarId, const QString& title, Qt::ToolBarArea area);
+
+    /// @brief Show or hide toolbar
     ///
-    /// @param config Toolbar configuration
-    /// @param registry CommandRegistry to retrieve commands
-    /// @return Created QToolBar
-    QToolBar* createToolbar(const ToolbarConfig& config, CommandRegistry& registry);
+    /// @param id Toolbar ID
+    /// @param visible true to show, false to hide
+    /// @note Updates corresponding View menu action if it exists
+    void showToolbar(const std::string& id, bool visible);
 
-    /// @brief What every toolbar has, built-in or the user's: movable unless the toolbars are
-    /// locked, floatable, the toolbar icon size, icons only, and the toolbars' context menu
-    void setUpToolbar(QToolBar* toolbar);
-
-    /// @brief Give the toolbars that the writer customized the commands added to the built-in
-    /// toolbars after version @p saved of the changes, once, where the default toolbars have
-    /// them
-    /// @return Whether a toolbar got a command
-    bool addNewCommands(int saved);
-
-    /// @brief Give the toolbars that the writer customized the new order of the commands moved
-    /// on the built-in toolbars after version @p saved of the changes, once, in the places the
-    /// commands have on them
-    /// @return Whether a toolbar changed
-    bool moveCommands(int saved);
+    /// @brief Rebuild toolbar from current configuration
+    /// @param toolbarId Toolbar ID to rebuild
+    void rebuildToolbar(const QString& toolbarId);
 
     /// @brief Add toolbar item (action, separator, or widget) to toolbar
     ///
-    /// Shared helper method used by both createToolbar() and rebuildToolbar()
-    /// to avoid code duplication.
-    ///
     /// @param toolbar Target toolbar to add item to
     /// @param cmdId Command ID or special widget ID (SEPARATOR_ID, WIDGET_FONT_COMBO_ID, etc.)
-    /// @param registry CommandRegistry to retrieve command info
-    void addToolbarItem(QToolBar* toolbar, const QString& cmdId, CommandRegistry& registry);
+    void addToolbarItem(QToolBar* toolbar, const QString& cmdId);
+
+    /// @brief The button of @p action on @p toolbar gets the arrow of the menu of @p cmdId
+    ///        (setButtonMenu())
+    void applyButtonMenu(QToolBar* toolbar, QAction* action, const QString& cmdId) const;
 
     /// @brief Whether toolbar @p toolbarId shows command @p cmdId of its list: all do, but the
     /// Log button of the Panels toolbar without LOG_BUTTON_KEY, and the buttons of the toolbar
@@ -371,6 +349,29 @@ private:
     ///        one stays hidden
     void applyVersionButtons(bool changed);
 
+    /// @brief Set toolbar positions locked/unlocked
+    /// @param locked true to lock (prevent moving), false to unlock
+    void setToolbarsLocked(bool locked);
+
+    /// @brief Load toolbar configurations from SettingsManager
+    void loadConfigurations();
+
+    /// @brief Give the toolbars that the writer customized the commands added to the built-in
+    /// toolbars after version @p saved of the changes, once, where the default toolbars have
+    /// them
+    /// @return Whether a toolbar got a command
+    bool addNewCommands(int saved);
+
+    /// @brief Give the toolbars that the writer customized the new order of the commands moved
+    /// on the built-in toolbars after version @p saved of the changes, once, in the places the
+    /// commands have on them
+    /// @return Whether a toolbar changed
+    bool moveCommands(int saved);
+
+    /// @brief Whether toolbar @p id is shown in the default layout: a built-in one as its
+    /// configuration says, a user toolbar always
+    [[nodiscard]] bool shownByDefault(const std::string& id) const;
+
     /// @brief Versions and Backups right after Quick Actions, in its row: in a layout saved
     /// before it existed, where Qt leaves it at the end of the last row
     void placeVersionsToolbar();
@@ -383,11 +384,44 @@ private:
     /// hidden at the top by default, once (the writer's own place for it is kept after)
     void placePanelsToolbar();
 
-    /// @brief Slot called when View menu toolbar action is toggled
-    ///
-    /// @param checked New checked state
-    /// @note This is connected to View menu actions
-    void onViewActionToggled(bool checked);
+    /// @brief View > Toolbars, a new submenu right after View > Panels of @p viewMenu; the
+    /// submenu and its items are forgotten when it goes
+    QMenu* insertToolbarsMenu(QMenu* viewMenu);
+
+    /// @brief The items of the user toolbars in View > Toolbars, with access keys that are not
+    /// in @p usedKeys, as many of them as can have one
+    void addUserToolbarItems(QSet<QChar> usedKeys);
+
+    /// @brief A checkable item of View > Toolbars that shows or hides @p toolbar and follows
+    /// it as it is shown or hidden; kept under the toolbar's @p id, not yet in the menu
+    /// @param text Its text, with its access key
+    QAction* newToggleAction(QToolBar* toolbar, const std::string& id, const QString& text);
+
+    /// @brief Add View menu action for a user toolbar
+    /// @param toolbarId Toolbar ID
+    /// @param name Display name for toolbar
+    void addViewMenuAction(const QString& toolbarId, const QString& name);
+
+    /// @brief Remove View menu action for a user toolbar
+    /// @param toolbarId Toolbar ID
+    void removeViewMenuAction(const QString& toolbarId);
+
+    /// @brief Show context menu at position
+    /// @param globalPos Global screen position to show menu at
+    void showContextMenu(const QPoint& globalPos);
+
+    /// @brief The font field of the Format toolbar, on @p toolbar: a family chosen in the
+    /// list, with the arrows, or typed and taken with Enter goes on the text
+    QFontComboBox* createFontCombo(QToolBar* toolbar);
+
+    /// @brief The size field of the Format toolbar, on @p toolbar: the size chosen goes on the
+    /// text; one typed at Enter, not at each digit (7 of 72)
+    QSpinBox* createFontSizeSpinner(QToolBar* toolbar);
+
+    /// @brief The text that the font fields change now: that of the editor of
+    /// connectFontWidgets(); none without one, or while syncFontWidgetsToEditor() shows its
+    /// font in them
+    [[nodiscard]] editor::BookEditor* fontTarget() const;
 
     QMainWindow* m_mainWindow;  ///< Parent main window
     std::unordered_map<std::string, QToolBar*> m_toolbars;       ///< Toolbars by ID
@@ -399,52 +433,18 @@ private:
     QMetaObject::Connection m_toolbarsMenuGone;  ///< Forgets the menu and its items as it goes
 
     // OpenSpec #00031: Customization support
-    QMap<QString, QStringList> m_toolbarCommands;    ///< Toolbar configurations (toolbar ID -> command list)
-    QMap<QString, QString> m_userToolbarNames;       ///< User toolbar names (toolbar ID -> display name)
+    QMap<QString, QStringList> m_toolbarCommands;  ///< Toolbar ID -> its commands
+    QMap<QString, QString> m_userToolbarNames;     ///< User toolbar ID -> its name
     QMap<QString, QStringList> m_defaultConfigs;     ///< Default configurations for reset
 
     // OpenSpec #00031 - Phase E: Toolbar locking
     bool m_toolbarsLocked = false;                   ///< Whether toolbar positions are locked
 
-    /// @brief Add View menu action for a user toolbar
-    /// @param toolbarId Toolbar ID
-    /// @param name Display name for toolbar
-    void addViewMenuAction(const QString& toolbarId, const QString& name);
-
-    /// @brief Remove View menu action for a user toolbar
-    /// @param toolbarId Toolbar ID
-    void removeViewMenuAction(const QString& toolbarId);
-
-    /// @brief The button of @p action on @p toolbar gets the arrow of the menu of @p cmdId
-    ///        (setButtonMenu())
-    void applyButtonMenu(QToolBar* toolbar, QAction* action, const QString& cmdId) const;
-
     QMap<QString, QPointer<QMenu>> m_buttonMenus;  ///< Of setButtonMenu(), by command
 
-    // Format toolbar widgets (for future editor integration)
+    // Format toolbar widgets: the last ones made
     QFontComboBox* m_fontComboBox = nullptr;         ///< Font family dropdown
     QSpinBox* m_fontSizeSpinner = nullptr;           ///< Font size spinner
-
-public:
-    // ========================================================================
-    // Font Toolbar Integration (OpenSpec #00042 Phase 7.2)
-    // ========================================================================
-
-    /// @brief Connect font widgets to active editor
-    /// @param getEditor Callback function returning current EditorPanel*
-    ///
-    /// Connects QFontComboBox and QSpinBox signals to update the active editor's
-    /// appearance when font family or size changes.
-    void connectFontWidgets(std::function<EditorPanel*()> getEditor);
-
-    /// @brief Sync font widgets to match editor's current appearance
-    /// @param editor EditorPanel to read font settings from (nullptr to reset)
-    ///
-    /// Updates font combo and size spinner to reflect the editor's current font.
-    /// Call this when the active tab changes.
-    void syncFontWidgetsToEditor(EditorPanel* editor);
-
-private:
     std::function<EditorPanel*()> m_getEditorCallback;  ///< Callback to get current editor
     bool m_fontWidgetsSyncing = false;                   ///< Prevent recursive updates
     int m_settingsListener = 0;  ///< Rebuilds the Panels toolbar when LOG_BUTTON_KEY changes,

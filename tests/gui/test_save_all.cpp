@@ -166,6 +166,69 @@ TEST_CASE("Opening another book asks only about the changes of the open book",
     CHECK(readText(notes) == "Notes");
 }
 
+TEST_CASE("Opening another book over a changed one: Cancel keeps the open book with its changes; "
+          "Open Book chooses the book in a window",
+          "[gui][save]") {
+    const RecentBooks recent;
+    auto& pm = test::book();
+    const QTemporaryDir otherFolder;
+    REQUIRE(otherFolder.isValid());
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    REQUIRE(pm.createProject({.parentDir = otherFolder.path(),
+                              .title = QStringLiteral("Other Book"),
+                              .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
+                              .createSubfolder = false,
+                              .typeId = QStringLiteral("kalahari.novel")}));
+    const QString otherBook = pm.getManifestPath();
+    pm.closeProject(false);
+
+    const OpenNovel novel(QStringLiteral("Open Book"));
+    Window window;
+    window.writeChapter(novel.chapterId, QStringLiteral("Changed"));
+    const QString openBook = pm.getManifestPath();
+    const QString chapterFile = pm.filePathOf(*pm.findElement(novel.chapterId));
+
+    // The question about the changes, cancelled: nothing changes
+    QStringList said;
+    CHECK(answering([&] { window.documents.onOpenRecentFile(otherBook); },
+                    MessageDialog::Answer::Cancel, said) == 1);
+    REQUIRE(said.size() == 1);
+    CHECK(said.first().contains(QStringLiteral("before opening the selected book?")));
+    CHECK(QFileInfo(pm.getManifestPath()) == QFileInfo(openBook));
+    CHECK(window.navigator.isChapterDirty(novel.chapterId));
+
+    // File > Open Book: the book chosen in the window opens, after the changes are saved
+    const test::OwnFileDialogs own;
+    said.clear();
+    answering([&] { window.documents.onOpenDocument(); }, MessageDialog::Answer::Accept, said,
+              otherBook);
+    REQUIRE_FALSE(said.isEmpty());
+    CHECK(said.first() == QStringLiteral("Open Book"));
+    CHECK(QFileInfo(pm.getManifestPath()) == QFileInfo(otherBook));
+    CHECK(readText(chapterFile).contains("Changed"));
+}
+
+TEST_CASE("Save: with a book open Save saves the book; without a book and a text it says why",
+          "[gui][save]") {
+    SECTION("No book, no text: Save and Save Book say why there is nothing to save") {
+        Window window;
+        window.documents.onSaveDocument();
+        CHECK_FALSE(window.statusBar.currentMessage().isEmpty());
+        window.documents.onSaveBook();
+        CHECK(window.statusBar.currentMessage() == QStringLiteral("No project open"));
+    }
+
+    SECTION("A book is saved by Save, with the changes of its chapter") {
+        const OpenNovel novel(QStringLiteral("Saved Book"));
+        Window window;
+        window.writeChapter(novel.chapterId, QStringLiteral("Written"));
+        window.documents.onSaveDocument();
+        CHECK_FALSE(window.navigator.isChapterDirty(novel.chapterId));
+        CHECK(QString::fromUtf8(novel.chapterFile()).contains(QStringLiteral("Written")));
+    }
+}
+
 TEST_CASE("Opening a book of a newer version of Kalahari says so, and the open book stays open",
           "[gui][save]") {
     const RecentBooks recent;
@@ -220,6 +283,59 @@ TEST_CASE("Opening a book of a newer version of Kalahari says so, and the open b
         CHECK(said.first().startsWith(newerTitle));
         CHECK(said.first().contains(newerText));
         CHECK(QFileInfo(pm.getManifestPath()) == QFileInfo(open));
+    }
+}
+
+TEST_CASE("Opening a file that is not a book, or a book whose database cannot be opened, says "
+          "why",
+          "[gui][save]") {
+    const RecentBooks recent;
+    auto& pm = test::book();
+    if (pm.isProjectOpen()) {
+        pm.closeProject(false);
+    }
+    Window window;
+    QStringList said;
+
+    SECTION("File > Open Book with a file of another kind") {
+        const QTemporaryDir files;
+        REQUIRE(files.isValid());
+        const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
+        writeText(notes, "Not a book");
+        const test::OwnFileDialogs own;
+        answering([&] { window.documents.onOpenDocument(); }, MessageDialog::Answer::Accept, said,
+                  notes);
+        INFO(said.join(QLatin1Char('\n')).toStdString());
+        REQUIRE(said.size() == 2);
+        CHECK(said.at(1).startsWith(QStringLiteral("Not a Book ")));
+        CHECK(said.at(1).contains(
+            QStringLiteral("\"notes.txt\" is not a Kalahari book. A book file has the extension "
+                           ".klh.")));
+    }
+
+    SECTION("A book whose database is not a file") {
+        const QTemporaryDir files;
+        REQUIRE(files.isValid());
+        core::ProjectManager::loadBookTypes(
+            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        REQUIRE(pm.createProject({.parentDir = files.path(), .title = QStringLiteral("No Database"),
+                                  .author = QStringLiteral("Author"),
+                                  .language = QStringLiteral("en"), .createSubfolder = false,
+                                  .typeId = QStringLiteral("kalahari.novel")}));
+        const QString manifest = pm.getManifestPath();
+        REQUIRE(pm.closeProject(false));
+        const QDir folder = QFileInfo(manifest).absoluteDir();
+        for (const QString& name : folder.entryList({QStringLiteral("project.db*")})) {
+            REQUIRE(QFile::remove(folder.filePath(name)));
+        }
+        REQUIRE(folder.mkdir(QStringLiteral("project.db")));
+
+        CHECK(accepting([&] { window.documents.onOpenRecentFile(manifest); }, &said) == 1);
+        INFO(said.join(QLatin1Char('\n')).toStdString());
+        REQUIRE(said.size() == 1);
+        CHECK(said.first().startsWith(QStringLiteral("Book Cannot Be Opened ")));
+        CHECK(said.first().contains(QStringLiteral("The database of the book cannot be opened")));
+        CHECK_FALSE(pm.isProjectOpen());
     }
 }
 

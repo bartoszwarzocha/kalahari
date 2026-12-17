@@ -571,11 +571,7 @@ QString AnnotationsCoordinator::titleOf(const EditorPanel* panel) const {
     }
 
     // A document outside the book: its tab's text, without the mark of changes
-    QString title = DocumentWindows::tabText(panel);
-    if (title.startsWith(QLatin1Char('*'))) {
-        title.remove(0, 1);
-    }
-    return title;
+    return DocumentWindows::tabName(panel);
 }
 
 EditorPanel* AnnotationsCoordinator::openPanel(const QString& elementId) const {

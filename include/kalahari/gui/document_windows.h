@@ -144,6 +144,10 @@ public:
     /// @brief The text of the tab of @p page (empty: in no tabs)
     static QString tabText(const QWidget* page);
 
+    /// @brief The text of the tab of @p page without the "*" that marks unsaved changes: the
+    /// name of what it shows (empty: in no tabs)
+    static QString tabName(const QWidget* page);
+
     /// @brief Set the text of the tab of @p page
     static void setTabText(QWidget* page, const QString& text);
 

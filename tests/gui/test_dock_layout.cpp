@@ -733,7 +733,7 @@ TEST_CASE("Panels: every panel and the text fit a small screen side by side", "[
     }
     panels.window.setMenuBar(menus);
     ToolbarManager toolbars(kalahari::test::commands(), &panels.window);
-    toolbars.createToolbars(kalahari::test::commands());
+    toolbars.createToolbars();
     panels.window.statusBar()->showMessage(QStringLiteral("Words: 0"));
 
     panels.docks->logDock()->show();
@@ -927,7 +927,7 @@ TEST_CASE("Reset Layout: the toolbars dock at the top again, in their rows, show
     Panels panels;
     panels.window.setCentralWidget(new QLabel(QStringLiteral("text")));
     ToolbarManager toolbars(kalahari::test::commands(), &panels.window);
-    toolbars.createToolbars(kalahari::test::commands());
+    toolbars.createToolbars();
     const QString mine =
         toolbars.createUserToolbar(QStringLiteral("Mine"), {QStringLiteral("file.save")});
     QApplication::processEvents();

@@ -655,11 +655,8 @@ dialogs::ExportBookDialog::Book BookExportCoordinator::dialogBook(
             book.frontTitle = element->title;
         } else {
             const QString path = front->property("standaloneFilePath").toString();
-            QString title = path.isEmpty() ? DocumentWindows::tabText(front)
-                                           : QFileInfo(path).completeBaseName();
-            while (title.startsWith(QLatin1Char('*'))) {
-                title.remove(0, 1);
-            }
+            const QString title = path.isEmpty() ? DocumentWindows::tabName(front)
+                                                 : QFileInfo(path).completeBaseName();
             book.frontTitle = title.trimmed();
         }
     }

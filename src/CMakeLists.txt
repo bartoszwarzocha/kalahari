@@ -395,6 +395,16 @@ set(KALAHARI_SOURCES
     gui/navigator_coordinator_quotes.cpp  # NavigatorCoordinator - the quotes of the sources
     gui/navigator_coordinator_incoming.cpp  # NavigatorCoordinator - the materials dropped or pasted on the Navigator
     gui/document_coordinator.cpp  # DocumentCoordinator - Document operations extracted from MainWindow (OpenSpec #00038 Phase 7)
+    gui/document_coordinator_new.cpp  # New files and books
+    gui/document_coordinator_books.cpp  # Opening and closing books
+    gui/document_coordinator_open_errors.cpp  # Why a book does not open
+    gui/document_coordinator_saving.cpp  # Save, Save As, Save All
+    gui/document_coordinator_standalone_files.cpp  # The files outside the book
+    gui/document_coordinator_standalone_saving.cpp  # Saving them
+    gui/document_coordinator_info_bar.cpp  # The info bar and its notices
+    gui/document_coordinator_add_to_book.cpp  # Add to Book
+    gui/document_coordinator_archives.cpp  # Project archives
+    gui/document_coordinator_lifecycle.cpp  # A book opened and closed
     gui/document_windows.cpp  # The texts of the book window in its tabs and in windows of their own
     gui/annotations_coordinator.cpp  # AnnotationsCoordinator - annotation commands and the Annotations panel
     gui/paragraph_marks_coordinator.cpp  # ParagraphMarksCoordinator - paperclips of linked paragraphs
@@ -548,7 +558,13 @@ set(KALAHARI_SOURCES
     gui/widgets/folder_field.cpp  # FolderField - the path of a folder, Browse... and Restore Default
     gui/widgets/name_forms_table.cpp  # NameFormsTable - the forms of a name by case and number
     gui/widgets/card_name_box.cpp  # CardNameBox - the declension of the name of a card
-    gui/toolbar_manager.cpp
+    gui/toolbar_manager.cpp  # ToolbarManager - the toolbars of the window and their items
+    gui/toolbar_manager_defaults.cpp  # The built-in toolbars
+    gui/toolbar_manager_layout.cpp  # Their places and whether they are shown, the default layout
+    gui/toolbar_manager_menus.cpp  # View > Toolbars, the context menu, the Toolbar Manager
+    gui/toolbar_manager_customization.cpp  # The writer's commands and toolbars
+    gui/toolbar_manager_configurations.cpp  # The customized toolbars saved and loaded
+    gui/toolbar_manager_font_widgets.cpp  # The font fields of the Format toolbar
     gui/widgets/status_bar_statistics.cpp  # Counts of the document in front in the status bar
     gui/widgets/stats_painter.cpp  # Colors and drawing of the statistics graphs
     gui/widgets/badge_painter.cpp  # The look of the badges and their texts

@@ -35,12 +35,6 @@ namespace dialogs {
 
 /// @brief Constants for toolbar management
 namespace ToolbarConstants {
-    /// @brief Separator marker in command lists
-    static const QString SEPARATOR_MARKER = "_SEPARATOR_";
-
-    /// @brief Prefix for user-created toolbars
-    static const QString USER_TOOLBAR_PREFIX = "user_";
-
     /// @brief Prefix for plugin-created toolbars
     static const QString PLUGIN_TOOLBAR_PREFIX = "plugin_";
 } // namespace ToolbarConstants
@@ -225,11 +219,6 @@ private:
     /// @param toolbarId Toolbar ID to check
     /// @return true if plugin toolbar, false otherwise
     [[nodiscard]] bool isPluginToolbar(const QString& toolbarId) const;
-
-    /// @brief Check if toolbar is a user-defined toolbar
-    /// @param toolbarId Toolbar ID to check
-    /// @return true if user toolbar, false otherwise
-    [[nodiscard]] bool isUserToolbar(const QString& toolbarId) const;
 
     /// @brief Mark dialog as modified
     void setModified(bool modified);

@@ -24,9 +24,16 @@ namespace kalahari::gui {
 class CommandRegistry;
 }  // namespace kalahari::gui
 
+namespace kalahari::gui::dialogs {
+enum class NewBookOpening;
+}  // namespace kalahari::gui::dialogs
+
 namespace kalahari::core {
 
 class ProjectManager;
+struct KindWords;
+struct NewProject;
+struct ProjectElement;
 enum class OpenFailure;
 } // namespace kalahari::core
 
@@ -43,8 +50,6 @@ class QWidget;
 namespace kalahari::gui {
 
 class NavigatorPanel;
-class PropertiesPanel;
-class DashboardPanel;
 class NavigatorCoordinator;
 class StandaloneInfoBar;
 class EditorPanel;
@@ -62,14 +67,20 @@ class EditorPanel;
 /// Example usage:
 /// @code
 /// auto coordinator = new DocumentCoordinator(
-///     mainWindow, centralTabs, navigatorPanel, propertiesPanel,
-///     dashboardPanel, navigatorCoordinator, standaloneInfoBar,
-///     statusBar,
+///     book, commands,
+///     {mainWindow, centralTabs, navigatorPanel, navigatorCoordinator, standaloneInfoBar,
+///      statusBar},
 ///     [this]() { updateWindowTitle(); },
 ///     [this]() { return hasUnsavedChanges(); },
 ///     this
 /// );
 /// @endcode
+///
+/// Its source files: construction (document_coordinator.cpp), new files and books (_new),
+/// opening and closing books (_books) and why a book does not open (_open_errors), saving
+/// (_saving), the files outside the book (_standalone_files) and saving them
+/// (_standalone_saving), the info bar and its notices (_info_bar), adding files to the book
+/// (_add_to_book), the archives (_archives) and the book opened and closed (_lifecycle).
 class DocumentCoordinator : public QObject {
     Q_OBJECT
 
@@ -84,26 +95,27 @@ public:
     /// prompt path in this coordinator consults one coherent source of truth.
     using HasUnsavedChangesGetter = std::function<bool()>;
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        QMainWindow* mainWindow;                     ///< Parent of its dialogs
+        QTabWidget* centralTabs;                     ///< The tabs of the texts
+        NavigatorPanel* navigatorPanel;              ///< The structure of the book
+        NavigatorCoordinator* navigatorCoordinator;  ///< Opens the elements, keeps their changes
+        StandaloneInfoBar* standaloneInfoBar;        ///< The info bar under the tabs
+        QStatusBar* statusBar;                       ///< For the messages of the commands
+    };
+
     /// @brief Constructor
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param mainWindow Parent QMainWindow for dialogs
-    /// @param centralTabs Central tab widget for editor tabs
-    /// @param navigatorPanel Navigator panel for document structure
-    /// @param propertiesPanel Properties panel (unused, kept for future)
-    /// @param dashboardPanel Dashboard panel for refresh after project changes
-    /// @param navigatorCoordinator NavigatorCoordinator for dirty chapter tracking
-    /// @param standaloneInfoBar Info bar for standalone files
-    /// @param statusBar Status bar for feedback messages
+    /// @param window The parts of its window
     /// @param updateTitle Callback to update window title
     /// @param hasUnsavedChanges Callback that tells whether anything has unsaved changes
     /// @param parent Parent QObject
-    explicit DocumentCoordinator(
-        core::ProjectManager& book, CommandRegistry& commands, QMainWindow* mainWindow,
-        QTabWidget* centralTabs, NavigatorPanel* navigatorPanel, PropertiesPanel* propertiesPanel,
-        DashboardPanel* dashboardPanel, NavigatorCoordinator* navigatorCoordinator,
-        StandaloneInfoBar* standaloneInfoBar, QStatusBar* statusBar, WindowTitleUpdater updateTitle,
-        HasUnsavedChangesGetter hasUnsavedChanges, QObject* parent = nullptr);
+    explicit DocumentCoordinator(core::ProjectManager& book, CommandRegistry& commands,
+                                 const WindowParts& window, WindowTitleUpdater updateTitle,
+                                 HasUnsavedChangesGetter hasUnsavedChanges,
+                                 QObject* parent = nullptr);
 
     /// @brief Destructor
     ~DocumentCoordinator() override = default;
@@ -381,6 +393,12 @@ private:
     /// the writer say where it goes (placeForBook())
     void openBook(const QString& manifest);
 
+    /// @brief Whether the book of @p manifest opens in this window, with another book open in
+    /// it: a book that cannot be opened is reported, one for a new window opens there, and the
+    /// open book closes, its changes handled, when the writer agrees
+    /// @return false: nothing more is to be done here
+    bool opensHere(const QString& manifest);
+
     /// @brief Where a book goes while another one is open in the window
     enum class Place {
         NewWindow,        ///< A new window: the open book stays
@@ -429,6 +447,13 @@ private:
     /// @return false when some changes could not be saved
     bool saveBook();
 
+    /// @brief The tabs of the chapters of the open book whose texts differ from their saved
+    /// texts, in the book window and in windows of their own
+    [[nodiscard]] QList<EditorPanel*> unsavedChapters() const;
+
+    /// @brief The other tabs with unsaved changes: of the files outside the book
+    [[nodiscard]] QList<EditorPanel*> unsavedFiles() const;
+
     /// @brief Tell the writer why the book of @p path cannot be opened, in plain words, with
     /// the path and @p problems under Show Details. A book that another program has open
     /// can be tried again, and a book of an older version converted (offerConversion()).
@@ -469,11 +494,19 @@ private:
     /// new files that have no file yet
     void relistStandaloneFiles();
 
+    /// @brief A new tab, in front, for a file outside the book, before its text comes
+    /// @param file The file; empty for a new file that has no file yet
+    /// @param path Its path; empty for a new file
+    /// @param iconId The icon of the tab
+    /// @param title The text of the tab
+    EditorPanel* addFileTab(const core::StandaloneFile& file, const QString& path,
+                            const QString& iconId, const QString& title);
+
     /// @brief Write a standalone file tab's content in the file's own format
     ///
     /// A plain text file keeps the text only: a content with formatting or annotations is
     /// written only after the writer agrees (agreeToSaveAsText()), and then the tab shows
-    /// the text of the file (showTextOfFile()).
+    /// the text of the file.
     /// @param path The tab's file (Save) or a new file the tab moves to (Save As)
     /// @return true when the file was written
     bool writeStandaloneFile(EditorPanel* editor, const QString& path);
@@ -482,18 +515,16 @@ private:
     /// there: the writer is asked
     bool agreeToSaveAsText(const core::StandaloneFile::TextLoss& lost, const QString& path);
 
-    /// @brief Show in the tab of @p editor the text of the plain text file @p path it was
-    /// saved in, without the formatting and the annotations the file does not keep
-    ///
-    /// One edit, which brings them back when undone. The cursor stays at its place in the
-    /// text, also when a line break became the end of a paragraph, and the view at the text
-    /// it showed.
-    void showTextOfFile(EditorPanel* editor, const QString& path);
-
     /// @brief Save a standalone file tab under a name the user chooses (chapter or text file);
     /// a new file starts in the folder of Open File
     /// @return true when the file was written
     bool saveStandaloneFileAs(EditorPanel* editor);
+
+    /// @brief The element @p elementId, just added to the book with @p title, shown in the
+    /// Navigator and, in place of @p fileTab (none: no tab), in the editor; the status bar says
+    /// that it was added, as an element of @p kind
+    void showAddedElement(const QString& elementId, const QString& title,
+                          const core::KindWords& kind, EditorPanel* fileTab);
 
     /// @brief Add the text of the new file of @p editor, which has no file yet, to the open
     /// book, asking nothing: an element of the main text kind of the book, at the place of its
@@ -505,6 +536,27 @@ private:
     /// before its name, while its text differs from the saved text
     void trackStandaloneChanges(EditorPanel* editor);
 
+    /// @brief Asks in @p window, with a book open, whether the new book @p title takes its
+    /// place or is created without opening; Cancel returns to @p window
+    dialogs::NewBookOpening askAboutNewBook(QWidget* window, const QString& title);
+
+    /// @brief Create the book of @p request without opening it: the open book stays, the new
+    /// one is on the Dashboard and in Recent Books
+    /// @param problems What kept it from being created
+    /// @return false when it could not be created
+    bool createBookWithoutOpening(const core::NewProject& request, QStringList* problems);
+
+    /// @brief Create the book of @p request in place of the open one and open its first text
+    /// @param problems What kept it from being created
+    /// @return false when it could not be created
+    bool createAndOpenBook(const core::NewProject& request, QStringList* problems);
+
+    /// @brief Tell the writer why the book of @p request, made from the template
+    /// @p templateId, could not be created: a type that is not installed is named, the rest is
+    /// in the details
+    void showNewBookFailure(const core::NewProject& request, const QString& templateId,
+                            const QStringList& problems);
+
     /// @brief An empty file outside a book in a new tab named @p title, listed at once in the
     /// Navigator under "Files Outside the Book"; its first save asks where to save it, as a
     /// Kalahari document or a text file
@@ -514,11 +566,26 @@ private:
     /// elements, in their places and with their unsaved changes: one file is edited in one tab
     void adoptBookFiles();
 
+    /// @brief The text element of the open book whose file the tab of @p file has open, when
+    /// its tab can take the file's place: not with changes in a book open read-only
+    [[nodiscard]] const core::ProjectElement* elementToOpen(const EditorPanel* file) const;
+
+    /// @brief The tab of @p element opens with the changes of the tab of @p file and takes its
+    /// place, and the tab of the file closes
+    /// @return The tab of the element; nullptr when it could not be opened (the file stays)
+    EditorPanel* openAsElement(EditorPanel* file, const core::ProjectElement& element);
+
+    /// @brief The style resolver and the statistics collector on the database of the open
+    /// book, a writing session started
+    void connectBookDatabase();
+
+    /// @brief The statistics of the session written and the style resolver and the statistics
+    /// collector off the database of the book, before it closes; again after it is harmless
+    void disconnectBookDatabase();
+
     QMainWindow* m_mainWindow;
     QTabWidget* m_centralTabs;
     NavigatorPanel* m_navigatorPanel;
-    PropertiesPanel* m_propertiesPanel;
-    DashboardPanel* m_dashboardPanel;
     NavigatorCoordinator* m_navigatorCoordinator;
     StandaloneInfoBar* m_standaloneInfoBar;
     bool m_infoBarAllowed{true};    ///< The info bar may show (not in Distraction-Free)
@@ -530,9 +597,7 @@ private:
         EditorPanel* editor = nullptr;  ///< The tab of the text; null: none, or under any tab
         bool anyTab = false;            ///< Under any tab, whatever is in front
         QString message;
-        QString actionText;
-        QString actionToolTip;
-        std::function<void()> action;
+        NoticeAction first;               ///< Its button; without its text none
         NoticeAction second;              ///< Its second button; without its text none
         QMetaObject::Connection changed;  ///< The first change of the text ends it
         QMetaObject::Connection closed;   ///< So does closing its tab
