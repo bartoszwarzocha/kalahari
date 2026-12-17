@@ -173,6 +173,11 @@ public:
         /// material its source, of the cover its part, of a text for publishers its part and
         /// template – without the tiles, the description, the status and the place
         bool byName = false;
+        /// @brief Index in @c kinds of the first of @p wanted of which an element can be
+        /// made, among the kinds of @p places (empty: of all the parts), the one of the main
+        /// part first; else of the first kind there that can be made; -1: none
+        [[nodiscard]] int startIndexOf(const QList<core::KindRef>& wanted,
+                                       const QList<core::BookPlace>& places = {}) const;
     };
 
     /// @brief The kinds and the parts of the book open in @p pm; at the start the main text
@@ -411,8 +416,69 @@ protected:
     void done(int result) override;
 
 private:
+    // The spacing of the window's parts
+    static constexpr int ROW_SPACING = 6;      ///< Between the rows and the buttons of a group
+    static constexpr int FIELD_SPACING = 8;    ///< Between a field or an icon and its neighbour
+    static constexpr int CHOICE_SPACING = 16;  ///< Between the options of a row
+
+    // The window (new_file_dialog.cpp)
+
+    /// @brief The description at the left, and at the right the choices in their order: the
+    /// kind, the title, the place; of a kind chosen by its name only what the kind needs
+    QWidget* createContent();
+
+    /// @brief The title of the new element, with its label, and its status
+    QLayout* createTitleRow(QWidget* parent);
+
+    /// @brief Name the buttons of the choice at the top and of the source of a material, each
+    /// with an underlined letter that the window's other words do not underline
+    void nameButtons();
+
+    /// @brief What the window does when the writer chooses: a tile, the title, the place, the
+    /// source of a material
+    void connectChoices();
+
+    /// @brief The tile chosen at the start, the size of the window, and the field that gets the
+    /// keys: the title, of a material its path or its address
+    void showStart();
+
+    // What the window offers (new_file_dialog_book.cpp)
+
+    /// @brief forAdding() with a choice (@p chooser): all the kinds of the book, those of the
+    /// place of @p target where the window starts
+    static Book forChoice(const core::ProjectManager& pm, const AddTarget& target,
+                          AddChooser chooser);
     /// @brief forAdding() without a choice: the kinds of the place of @p target only
     static Book forPlace(const core::ProjectManager& pm, const AddTarget& target);
+
+    // The tiles and the choice at the top of Add Element (new_file_dialog_tiles.cpp)
+
+    /// @brief The tiles of the kinds
+    QWidget* createKindsGroup(QWidget* parent);
+
+    /// @brief The groups of the parts of the book with their tiles
+    void fillKinds();
+
+    /// @brief Give the tiles the size of the longest name at the font of the list, and draw
+    /// their icons in the colors of the current icons
+    void sizeTiles();
+
+    /// @brief The icon of the tile of @p entry; nullptr: of an empty text file
+    static QString iconIdOf(const NewFileKind* entry);
+
+    /// @brief The kind of the chosen tile; nullptr when none is chosen and for an empty text
+    /// file
+    [[nodiscard]] const NewFileKind* chosen() const;
+
+    /// @brief The tile of an empty text file is chosen
+    [[nodiscard]] bool emptyFileChosen() const;
+
+    /// @brief The name of an empty text file: its tile, and the name above its description
+    static QString emptyFileName();
+
+    /// @brief Choose the tile of kind @p index of Book::kinds; without it the window shows no
+    /// kind
+    void chooseTile(int index);
 
     /// @brief The buttons at the top of Add Element that choose what the tiles are, each
     /// named with an underlined letter that the window's other words do not underline
@@ -427,17 +493,124 @@ private:
     /// the keys, so that typing replaces it
     void showChoice(int choice);
 
+    /// @brief The tiles shown are the kinds of the Workshop
+    [[nodiscard]] bool workshopShown() const;
+
+    // The chosen tile (new_file_dialog_kind.cpp)
+
     /// @brief The description of the chosen kind, at the left
     QWidget* createDescriptionPanel(QWidget* parent);
 
-    /// @brief The tiles of the kinds
-    QWidget* createKindsGroup(QWidget* parent);
+    /// @brief A new kind: its description, the title of its element unless the writer has
+    /// changed it, and the places in its part of the book
+    void onKindChanged();
 
-    /// @brief The title of the new element, with its label, and its status
-    QLayout* createTitleRow(QWidget* parent);
+    /// @brief The choices the chosen kind @p entry has: the status of a text element of the
+    /// book, the source of a material, the part of a material of the cover or of a text for
+    /// publishers; only a new group what happens to the elements that close the main section
+    void showChoicesOf(const NewFileKind* entry);
+
+    /// @brief The description of @p entry, the chosen kind: its icon, its name, where its
+    /// elements can be, how many, the file of a new one and the type; nullptr: none
+    void describe(const NewFileKind* entry);
+
+    /// @brief The description, the title and the place of an empty text file, outside the book
+    /// or with it
+    void showEmptyFile();
+
+    /// @brief Draw the icon of the chosen kind in the colors of the current icons
+    void updateKindIcon();
+
+    /// @brief The title a new element of @p entry starts with: of a material from its source,
+    /// of a text for publishers from its part, else the title of its kind
+    [[nodiscard]] QString startTitleOf(const NewFileKind& entry) const;
+
+    /// @brief @p text with the words of the chosen kind ({kind}) and of the main text kind of
+    /// the book ({main})
+    [[nodiscard]] QString named(const QString& text) const;
+
+    /// @brief Whether a new element of @p entry gets a status: a text element of the book in
+    /// Add Element
+    bool hasStatus(const NewFileKind* entry) const;
+
+    /// @brief The heading of Add Element for the chosen tile: what the writer chooses
+    void updateHeading();
+
+    /// @brief The dialog can be accepted only with a kind, a title and a place, and of a
+    /// material with its source
+    void updateCreateButton();
+
+    // The source of a new material (new_file_dialog_source.cpp)
 
     /// @brief The source of a new material: its buttons, and the path, the address or a note
     QGroupBox* createSourceGroup(QWidget* parent);
+
+    /// @brief The buttons of the sources, named with their underlined letters once the
+    /// window's other words are there
+    QLayout* createSourceButtons();
+
+    /// @brief The page of a file from the disk: its path, typed, pasted, dropped on it or
+    /// chosen, and what the window tells of the file
+    QWidget* createFilePage();
+
+    /// @brief The page of a web address: the address, what it is, and what the program takes
+    /// from the network
+    QWidget* createAddressPage();
+
+    /// @brief The page of a material without a file and an address: a note
+    QWidget* createNonePage();
+
+    /// @brief The box that downloads the title of a page, or the copy of a picture
+    /// (@p picture)
+    static QString downloadText(bool picture);
+
+    /// @brief Whether a new element of @p entry is a material
+    static bool isMaterial(const NewFileKind* entry);
+
+    /// @brief The source a new material of the chosen tile starts with: of its kind, of the part
+    /// of a material of the cover; none for a kind without a source of its own
+    [[nodiscard]] std::optional<MaterialOrigin> originOfChosen() const;
+
+    /// @brief A new kind or part of the cover: the source it starts with (originOfChosen(),
+    /// else the one chosen last), unless the program gave the source or the writer chose one
+    void resetSource();
+
+    /// @brief A file dropped on the path of a material is its file; whether @p event, a drag
+    /// or a drop, brought one
+    bool takeDroppedFile(QEvent* event);
+
+    /// @brief Ask for the file of a new material in the system's window of files; its title
+    /// follows the file unless the writer has changed it
+    void chooseMaterialFile();
+
+    /// @brief The page of the chosen source, what the window tells of it, and the title it
+    /// gives unless the writer has changed it
+    void showSource();
+
+    /// @brief What the window tells of the file of a new material
+    void showFileNote();
+
+    /// @brief What the window tells of the address of a new material, and what the program
+    /// takes from the network for it
+    void showAddressNotes();
+
+    /// @brief The title the source of a new material gives: the name of its file, the end of
+    /// its address; empty without either
+    [[nodiscard]] QString sourceTitle() const;
+
+    /// @brief The file the path of a new material names, absolute; empty when it names none
+    [[nodiscard]] QString typedFile() const;
+
+    /// @brief Whether a new material has what its source needs: a file or a picture, a web
+    /// address; a material without either needs nothing
+    [[nodiscard]] bool hasSource() const;
+
+    /// @brief The source of a material of a kind without a source of its own is the one such
+    /// a material starts with next time (SOURCE_SETTING), unless the program gave it
+    void rememberSource();
+
+    // A material of the cover and a text for publishers (new_file_dialog_cover.cpp)
+
     /// @brief The parts of a new material of the cover: a button for each, which the arrows
     /// go through
     QGroupBox* createCoverGroup(QWidget* parent);
@@ -452,105 +625,46 @@ private:
     [[nodiscard]] bool publishingGoesToCover() const;
     /// @brief The kind of the materials of the cover the window offers; nullptr: none
     [[nodiscard]] const NewFileKind* coverEntry() const;
-    /// @brief The title a new element of @p entry starts with: of a material from its source,
-    /// of a text for publishers from its part, else the title of its kind
-    [[nodiscard]] QString startTitleOf(const NewFileKind& entry) const;
-    /// @brief The source a new material of the chosen tile starts with: of its kind, of the part
-    /// of a material of the cover; none for a kind without a source of its own
-    [[nodiscard]] std::optional<MaterialOrigin> originOfChosen() const;
     /// @brief A new part of a material of the cover: its source unless the program gave it or
     /// the writer chose it, its title unless the writer changed it, and where it goes
     void onCoverPartChanged();
     /// @brief Where a new element of @p entry goes, in place of the list of places: of a
     /// material of the cover also its place on the cover
     [[nodiscard]] QString placeNoteOf(const NewFileKind& entry) const;
+    /// @brief The part of a material of the cover, and the part and the template of a text for
+    /// publishers, are the ones the window starts with next time
+    void rememberParts();
+
+    // The place (new_file_dialog_place.cpp)
 
     /// @brief The place of the new element
     QWidget* createPlaceGroup(QWidget* parent);
 
-    /// @brief The groups of the parts of the book with their tiles
-    void fillKinds();
-
-    /// @brief Give the tiles the size of the longest name at the font of the list, and draw
-    /// their icons in the colors of the current icons
-    void sizeTiles();
-
-    /// @brief The kind of the chosen tile; nullptr when none is chosen and for an empty text
-    /// file
-    [[nodiscard]] const NewFileKind* chosen() const;
-
-    /// @brief The tile of an empty text file is chosen
-    [[nodiscard]] bool emptyFileChosen() const;
-
-    /// @brief The tiles shown are the kinds of the Workshop
-    [[nodiscard]] bool workshopShown() const;
-
-    /// @brief The name of an empty text file: its tile, and the name above its description
-    static QString emptyFileName();
-
     /// @brief The places of @p entry in the part of the book of its tile, with the new
-    /// element at the place it gets when the writer does not choose it; for a group, the book
-    /// as it will be, with the elements it can take inside it
+    /// element at the place it gets when the writer does not choose it
     void showPlaces(const NewFileKind& entry);
 
     /// @brief The book as it will be with a new group of @p entry, which takes inside it the
     /// elements that close the main section unless the writer leaves them there
     void showGroup(const NewFileKind& entry);
 
+    /// @brief A tile that is no group: no elements to take inside it, no note about them, and
+    /// the list of places one to choose from
+    void clearGroup();
+
+    /// @brief The elements that close the main section at the end of the groups before a new
+    /// group of @p entry in @p elements, its part of the book, and whether the group can have
+    /// them inside it
+    void findClosing(const NewFileKind& entry, const QList<core::ProjectElement>& elements);
+
+    /// @brief What the window notes about the elements that close the main section: that they
+    /// stay the last ones in the new group (@p taken), or that the main texts added to it go
+    /// after them; @p inPart: where they are now, "in the main section"
+    void showClosingNotice(bool taken, const QString& inPart);
+
     /// @brief What the window notes about the elements a new group takes inside it, with the
     /// icon @p iconId; an empty @p text hides the note
     void showNotice(const QString& iconId, const QString& text);
-
-    /// @brief @p text with the words of the chosen kind ({kind}) and of the main text kind of
-    /// the book ({main})
-    [[nodiscard]] QString named(const QString& text) const;
-
-    /// @brief The heading of Add Element for the chosen tile: what the writer chooses
-    void updateHeading();
-
-    /// @brief Ask for the file of a new material in the system's window of files; its title
-    /// follows the file unless the writer has changed it
-    void chooseMaterialFile();
-
-    /// @brief The page of the chosen source, what the window tells of it, and the title it
-    /// gives unless the writer has changed it
-    void showSource();
-
-    /// @brief The title the source of a new material gives: the name of its file, the end of
-    /// its address; empty without either
-    [[nodiscard]] QString sourceTitle() const;
-
-    /// @brief The file the path of a new material names, absolute; empty when it names none
-    [[nodiscard]] QString typedFile() const;
-
-    /// @brief Whether a new element of @p entry is a material
-    static bool isMaterial(const NewFileKind* entry);
-
-    /// @brief Whether a new element of @p entry gets a status: a text element of the book in
-    /// Add Element
-    bool hasStatus(const NewFileKind* entry) const;
-
-    /// @brief Describe @p kind, a kind of @p section, in an entry: where its elements can be,
-    /// how many, the file of a new one, the type, and why none can be made now
-    /// @param offered The kinds of which a new element can be made there
-    /// @param groups The group kinds of the book, for the words of where the kind can be
-    static NewFileKind entryOf(const core::ProjectManager& pm, const core::KindRef& kind,
-                               core::BookPlace section, const QList<core::KindRef>& offered,
-                               const QList<core::KindRef>& groups);
-
-    /// @brief The description, the title and the place of an empty text file, outside the book
-    /// or with it
-    void showEmptyFile();
-
-    /// @brief A new kind: its description, the title of its element unless the writer has
-    /// changed it, and the places in its part of the book
-    void onKindChanged();
-
-    /// @brief Draw the icon of the chosen kind in the colors of the current icons
-    void updateKindIcon();
-
-    /// @brief The dialog can be accepted only with a kind, a title and a place
-    void updateCreateButton();
 
     Book m_book;
     const core::BookTypeRegistry* m_registry = nullptr;

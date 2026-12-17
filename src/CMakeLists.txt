@@ -291,6 +291,13 @@ set(KALAHARI_SOURCES
     gui/dialogs/color_palettes.cpp  # The palettes of the color window
     gui/dialogs/add_to_book_dialog.cpp  # AddToBookDialog - a file as a new element of the book
     gui/dialogs/new_file_dialog.cpp  # NewFileDialog - New File: a new element of the open book
+    gui/dialogs/new_file_dialog_book.cpp  # New File: the kinds it offers, the kind chosen at the start
+    gui/dialogs/new_file_dialog_cover.cpp  # New File: a material of the cover, a text for publishers
+    gui/dialogs/new_file_dialog_kind.cpp  # New File: the chosen tile, its description and heading
+    gui/dialogs/new_file_dialog_place.cpp  # New File: the place of the new element, a new group
+    gui/dialogs/new_file_dialog_source.cpp  # New File: the source of a new material
+    gui/dialogs/new_file_dialog_tiles.cpp  # New File: the tiles and the choice at the top of Add Element
+    gui/dialogs/new_file_entry.cpp  # New File: a kind as the window describes it
     gui/dialogs/new_file_kind_list.cpp  # New File: the list of the kinds, with the parts of the book
     gui/dialogs/new_volume_dialog.cpp  # NewVolumeDialog - Book > New Volume...: a new book of a series
     gui/dialogs/take_out_volume_dialog.cpp  # TakeOutVolumeDialog - a volume as a book of its own

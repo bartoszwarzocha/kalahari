@@ -132,6 +132,7 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include <array>
 #include <optional>
 
 namespace kalahari::core {
@@ -143,6 +144,10 @@ enum class BookPlace {
     Back,     ///< Back part of the book (afterword, acknowledgments...)
     Workshop  ///< Workshop: files that go with the book but not into it (notes, mind maps...)
 };
+
+/// @brief The front, main and back section of a book, in reading order
+inline constexpr std::array<BookPlace, 3> BOOK_SECTIONS{BookPlace::Front, BookPlace::Main,
+                                                        BookPlace::Back};
 
 /// @brief Name of @p place in packages: "front", "main", "back" or "workshop"
 QString bookPlaceName(BookPlace place);

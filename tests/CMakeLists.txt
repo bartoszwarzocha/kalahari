@@ -787,6 +787,13 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/element_place_picker.cpp     # The place of an element in the book
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/add_to_book_dialog.cpp       # A file as a new element of the book
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog.cpp          # A new element of the open book
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog_book.cpp     # New File: the kinds it offers
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog_cover.cpp    # New File: cover, publishers
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog_kind.cpp     # New File: the chosen tile
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog_place.cpp    # New File: the place
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog_source.cpp   # New File: a material's source
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_dialog_tiles.cpp    # New File: the tiles
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_entry.cpp           # New File: a kind described
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_file_kind_list.cpp       # New File: the list of the kinds
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/new_volume_dialog.cpp        # A new volume of a series
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/take_out_volume_dialog.cpp   # A volume taken out
