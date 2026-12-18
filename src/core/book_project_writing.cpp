@@ -27,7 +27,6 @@
 #include <QSaveFile>
 
 #include <cmath>
-#include <optional>
 
 namespace kalahari::core {
 

@@ -20,7 +20,6 @@
 #include <QRegularExpression>
 
 #include <algorithm>
-#include <cstddef>
 #include <initializer_list>
 #include <iterator>
 #include <optional>
