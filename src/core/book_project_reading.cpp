@@ -13,6 +13,7 @@
 #include <kalahari/core/cover_material.h>
 #include <kalahari/core/detail/book_project_internal.h>
 #include <kalahari/core/detail/book_project_reading_internal.h>
+#include <kalahari/core/json_fields.h>
 #include <kalahari/core/package_json.h>
 #include <kalahari/core/publishing_texts.h>
 
@@ -63,8 +64,7 @@ Fields::Fields(QJsonObject object, QString field, QStringList& problems)
     : m_rest(std::move(object)), m_field(std::move(field)), m_problems(&problems) {}
 
 QString Fields::path(const char* key) const {
-    return m_field.isEmpty() ? QString::fromLatin1(key)
-                             : m_field + QLatin1Char('.') + QLatin1String(key);
+    return json_fields::pathOf(m_field, key);
 }
 
 void Fields::problem(const char* key, const QString& message) {

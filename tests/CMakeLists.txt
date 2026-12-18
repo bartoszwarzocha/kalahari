@@ -340,6 +340,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/book_type_package.cpp
     ${CMAKE_SOURCE_DIR}/src/core/package_json.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_package.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/style_package.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_field_set.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_names.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_name_index.cpp
@@ -356,6 +357,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/cover_material.cpp
     ${CMAKE_SOURCE_DIR}/src/core/spread.cpp
     ${CMAKE_SOURCE_DIR}/src/core/publishing_texts.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/publishing_texts_templates.cpp
     ${CMAKE_SOURCE_DIR}/src/core/volume_materials.cpp
     ${CMAKE_SOURCE_DIR}/src/core/volume_copies.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_data.cpp

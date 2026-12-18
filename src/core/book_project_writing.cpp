@@ -13,6 +13,7 @@
 #include <kalahari/core/clipping.h>
 #include <kalahari/core/cover_material.h>
 #include <kalahari/core/detail/book_project_internal.h>
+#include <kalahari/core/json_fields.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/page_start.h>
 #include <kalahari/core/publishing_texts.h>
@@ -26,13 +27,13 @@
 #include <QSaveFile>
 
 #include <cmath>
-#include <functional>
 #include <optional>
 
 namespace kalahari::core {
 
 namespace {
 
+using json_fields::setOrRemove;
 using klh::BOOK_PARTS;
 using klh::BookPart;
 using klh::SCENE_FIELDS;
@@ -40,46 +41,6 @@ using klh::SceneField;
 
 /// The places of a highlight are kept to a hundredth of a point
 constexpr double POINT_HUNDREDTHS = 100.0;
-
-/// Set @p key to @p value, or take it out when @p value is empty: a text, a list or an object
-template <typename Value>
-void setOrRemove(QJsonObject& json, const char* key, const Value& value) {
-    if (value.isEmpty()) {
-        json.remove(QLatin1String(key));
-    } else {
-        json.insert(QLatin1String(key), value);
-    }
-}
-
-/// Set @p key to @p number, or take it out when it is not above 0
-void setOrRemove(QJsonObject& json, const char* key, int number) {
-    if (number > 0) {
-        json.insert(QLatin1String(key), number);
-    } else {
-        json.remove(QLatin1String(key));
-    }
-}
-
-/// Set @p key to what @p toJson makes of @p data, or take it out when @p data is empty
-template <typename Data, typename ToJson>
-void setOrRemove(QJsonObject& json, const char* key, const Data& data, ToJson toJson) {
-    if (data.isEmpty()) {
-        json.remove(QLatin1String(key));
-    } else {
-        json.insert(QLatin1String(key), std::invoke(toJson, data));
-    }
-}
-
-/// Set @p key to what @p toJson makes of @p data, or take it out without @p data
-template <typename Data, typename ToJson>
-void setOrRemove(QJsonObject& json, const char* key, const std::optional<Data>& data,
-                 ToJson toJson) {
-    if (data) {
-        json.insert(QLatin1String(key), std::invoke(toJson, *data));
-    } else {
-        json.remove(QLatin1String(key));
-    }
-}
 
 QString dateTimeText(const QDateTime& time) {
     return time.isValid() ? time.toUTC().toString(Qt::ISODate) : QString();

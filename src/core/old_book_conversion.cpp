@@ -12,6 +12,7 @@
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/element_tree.h>
+#include <kalahari/core/json_fields.h>
 
 #include <QDateTime>
 #include <QDir>
@@ -178,9 +179,8 @@ private:
     ProjectBook& book() { return m_project.books.first(); }
 
     void problem(const QString& field, const char* key, const QString& message) {
-        const QString path = field.isEmpty() ? QString::fromLatin1(key)
-                                             : field + QLatin1Char('.') + QLatin1String(key);
-        m_result.problems.append(QStringLiteral("%1: %2").arg(path, message));
+        m_result.problems.append(
+            QStringLiteral("%1: %2").arg(json_fields::pathOf(field, key), message));
     }
 
     /// The text of @p key, taken out of @p fields; @p fallback when there is none

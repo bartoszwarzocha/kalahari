@@ -7,6 +7,7 @@
 
 #include <kalahari/core/cover_material.h>
 
+#include <kalahari/core/json_fields.h>
 #include <kalahari/core/package_json.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/text_statistics.h>
@@ -22,13 +23,9 @@ namespace kalahari::core {
 
 namespace {
 
+using json_fields::pathOf;
+using json_fields::setOrRemove;
 using package_json::addProblem;
-
-/// The path of @p key of the object @p field, for the problems
-QString pathOf(const QString& field, const char* key) {
-    return field.isEmpty() ? QString::fromLatin1(key)
-                           : QStringLiteral("%1.%2").arg(field, QLatin1String(key));
-}
 
 /// Whether @p text is a color "#RRGGBB"
 bool isColorText(const QString& text) {
@@ -73,15 +70,6 @@ bool takeBool(QJsonObject& rest, const char* key, bool fallback, const QString& 
         return fallback;
     }
     return value.toBool();
-}
-
-/// @p text under @p key of @p json, or no @p key when it is empty
-void setOrRemove(QJsonObject& json, const char* key, const QString& text) {
-    if (text.isEmpty()) {
-        json.remove(QLatin1String(key));
-    } else {
-        json.insert(QLatin1String(key), text);
-    }
 }
 
 }  // namespace

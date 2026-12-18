@@ -11,14 +11,12 @@
 #include "kalahari/core/package_json.h"
 #include "kalahari/core/page_start.h"
 #include "kalahari/core/publishing_texts.h"
+#include "kalahari/core/style_package.h"
 #include <kalahari/core/kind_words.h>
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonParseError>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -39,6 +37,7 @@ using package_json::isLanguageCode;
 using package_json::isWholeNumber;
 using package_json::matches;
 using package_json::readIdList;
+using package_json::readJsonObject;
 using package_json::readText;
 
 const char* const PLACE_NAMES[] = {"front", "main", "back", "workshop"};
@@ -58,34 +57,6 @@ bool isKindName(const QString& text) {
 
 bool isVersion(const QString& text) {
     return matches(text, "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$");
-}
-
-/// "#RRGGBB" or "#AARRGGBB", as StyleResolver reads them
-bool isColor(const QString& text) {
-    return matches(text, "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$");
-}
-
-std::optional<QJsonObject> readJsonObject(const QString& path, const QString& field,
-                                          QStringList& problems) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        addProblem(problems, field, QStringLiteral("cannot be read"));
-        return std::nullopt;
-    }
-    QJsonParseError error{};
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
-    if (error.error != QJsonParseError::NoError) {
-        addProblem(problems, field,
-                   QStringLiteral("not valid JSON: %1 at character %2")
-                       .arg(error.errorString())
-                       .arg(error.offset));
-        return std::nullopt;
-    }
-    if (!document.isObject()) {
-        addProblem(problems, field, QStringLiteral("must be a JSON object"));
-        return std::nullopt;
-    }
-    return document.object();
 }
 
 /// Optional icon id
@@ -420,210 +391,6 @@ std::optional<ElementKind> readKind(const QString& id, const QJsonValue& value,
     }
 
     return kind;
-}
-
-// -----------------------------------------------------------------------------
-// Styles
-// -----------------------------------------------------------------------------
-
-/// Value types of style properties
-enum class PropertyType { Text, Size, Number, Distance, Factor, Flag, Color, Alignment };
-
-struct PropertySpec {
-    const char* name;
-    PropertyType type;
-};
-
-/// Properties that StyleResolver applies to paragraphs (sizes and distances in points)
-constexpr PropertySpec PARAGRAPH_PROPERTIES[] = {
-    {"fontFamily", PropertyType::Text},        {"fontSize", PropertyType::Size},
-    {"bold", PropertyType::Flag},              {"italic", PropertyType::Flag},
-    {"underline", PropertyType::Flag},         {"textColor", PropertyType::Color},
-    {"alignment", PropertyType::Alignment},    {"firstLineIndent", PropertyType::Number},
-    {"leftMargin", PropertyType::Distance},    {"rightMargin", PropertyType::Distance},
-    {"spaceBefore", PropertyType::Distance},   {"spaceAfter", PropertyType::Distance},
-    {"lineHeight", PropertyType::Factor},
-    // The heading stays on the page of the paragraph after it; spelling and grammar are not
-    // checked in a paragraph of the style (true without it)
-    {"keepWithNext", PropertyType::Flag},      {"spellCheck", PropertyType::Flag},
-};
-
-/// Properties that StyleResolver applies to characters
-constexpr PropertySpec CHARACTER_PROPERTIES[] = {
-    {"fontFamily", PropertyType::Text},   {"fontSize", PropertyType::Size},
-    {"bold", PropertyType::Flag},         {"italic", PropertyType::Flag},
-    {"underline", PropertyType::Flag},    {"strikethrough", PropertyType::Flag},
-    {"textColor", PropertyType::Color},   {"backgroundColor", PropertyType::Color},
-};
-
-/// What is wrong with @p value as a property of @p type; empty when it is right
-QString propertyError(PropertyType type, const QJsonValue& value) {
-    switch (type) {
-        case PropertyType::Text:
-            return value.isString() && !value.toString().isEmpty()
-                       ? QString()
-                       : QStringLiteral("must be a text that is not empty");
-        case PropertyType::Size:
-            return isWholeNumber(value) && value.toDouble() >= 1
-                       ? QString()
-                       : QStringLiteral("must be a whole number of points, at least 1");
-        case PropertyType::Number:
-            return value.isDouble() ? QString() : QStringLiteral("must be a number of points");
-        case PropertyType::Distance:
-            return value.isDouble() && value.toDouble() >= 0
-                       ? QString()
-                       : QStringLiteral("must be a number of points, at least 0");
-        case PropertyType::Factor:
-            return value.isDouble() && value.toDouble() > 0
-                       ? QString()
-                       : QStringLiteral("must be a number greater than 0");
-        case PropertyType::Flag:
-            return value.isBool() ? QString() : QStringLiteral("must be true or false");
-        case PropertyType::Color:
-            return value.isString() && isColor(value.toString())
-                       ? QString()
-                       : QStringLiteral("must be a color \"#RRGGBB\" or \"#AARRGGBB\"");
-        case PropertyType::Alignment: {
-            const QString alignment = value.toString();
-            const bool known = alignment == QLatin1String("left") ||
-                               alignment == QLatin1String("center") ||
-                               alignment == QLatin1String("right") ||
-                               alignment == QLatin1String("justify");
-            return value.isString() && known
-                       ? QString()
-                       : QStringLiteral("must be \"left\", \"center\", \"right\" or \"justify\"");
-        }
-    }
-    return {};
-}
-
-template <std::size_t N>
-QVariantMap readProperties(const QJsonValue& value, const QString& field,
-                           const PropertySpec (&specs)[N], QStringList& problems) {
-    if (value.isUndefined()) {
-        return {};
-    }
-    if (!value.isObject()) {
-        addProblem(problems, field, QStringLiteral("must be an object of style properties"));
-        return {};
-    }
-    const QJsonObject object = value.toObject();
-    for (auto it = object.constBegin(); it != object.constEnd(); ++it) {
-        const QString key = it.key();
-        const auto* spec = std::find_if(std::begin(specs), std::end(specs),
-                                        [&key](const PropertySpec& property) {
-                                            return key == QLatin1String(property.name);
-                                        });
-        if (spec == std::end(specs)) {
-            addProblem(problems, field, QStringLiteral("unknown property '%1'").arg(key));
-            continue;
-        }
-        const QString error = propertyError(spec->type, it.value());
-        if (!error.isEmpty()) {
-            addProblem(problems, field + QLatin1Char('.') + key, error);
-        }
-    }
-    return object.toVariantMap();
-}
-
-/// Field of a style: "paragraph_styles.heading_1", or with its position while the id is wrong
-QString styleField(const char* list, const QString& id, qsizetype index) {
-    return isIdentifier(id) ? QStringLiteral("%1.%2").arg(QLatin1String(list), id)
-                            : QStringLiteral("%1[%2]").arg(QLatin1String(list)).arg(index);
-}
-
-void readStyles(const QString& directory, const QString& file, BookTypePackage& package,
-                QStringList& problems) {
-    const auto object = readJsonObject(QDir(directory).filePath(file), file, problems);
-    if (!object) {
-        return;
-    }
-    checkKeys(*object, file, {"paragraph_styles", "character_styles"}, problems);
-
-    const QJsonValue paragraphs = object->value(QStringLiteral("paragraph_styles"));
-    if (!paragraphs.isUndefined() && !paragraphs.isArray()) {
-        addProblem(problems, QStringLiteral("paragraph_styles"),
-                   QStringLiteral("must be a list of styles"));
-    }
-    const QJsonArray paragraphList = paragraphs.toArray();
-    for (qsizetype i = 0; i < paragraphList.size(); ++i) {
-        const QJsonObject entry = paragraphList.at(i).toObject();
-        PackageParagraphStyle style;
-        style.id = entry.value(QStringLiteral("id")).toString();
-        const QString field = styleField("paragraph_styles", style.id, i);
-        if (!paragraphList.at(i).isObject()) {
-            addProblem(problems, field, QStringLiteral("must be an object"));
-            continue;
-        }
-        checkKeys(entry, field, {"id", "name", "base_style", "next_style", "properties"},
-                  problems);
-        if (!isIdentifier(style.id)) {
-            addProblem(problems, field,
-                       QStringLiteral("needs an id of lowercase letters, digits and _"));
-        } else if (std::any_of(package.paragraphStyles.cbegin(), package.paragraphStyles.cend(),
-                               [&style](const PackageParagraphStyle& other) {
-                                   return other.id == style.id;
-                               })) {
-            addProblem(problems, field, QStringLiteral("is defined twice"));
-        }
-        style.name = readText(entry.value(QStringLiteral("name")), field + QStringLiteral(".name"),
-                              true, problems);
-        for (const auto& [key, member] :
-             {std::pair{"base_style", &PackageParagraphStyle::baseStyle},
-              std::pair{"next_style", &PackageParagraphStyle::nextStyle}}) {
-            const QJsonValue reference = entry.value(QLatin1String(key));
-            if (reference.isUndefined()) {
-                continue;
-            }
-            if (!reference.isString() || !isIdentifier(reference.toString())) {
-                addProblem(problems, field + QLatin1Char('.') + QLatin1String(key),
-                           QStringLiteral("must be the id of a paragraph style"));
-            } else {
-                style.*member = reference.toString();
-            }
-        }
-        if (!style.baseStyle.isEmpty() && style.baseStyle == style.id) {
-            addProblem(problems, field + QStringLiteral(".base_style"),
-                       QStringLiteral("a style cannot inherit from itself"));
-        }
-        style.properties = readProperties(entry.value(QStringLiteral("properties")),
-                                          field + QStringLiteral(".properties"),
-                                          PARAGRAPH_PROPERTIES, problems);
-        package.paragraphStyles.append(style);
-    }
-
-    const QJsonValue characters = object->value(QStringLiteral("character_styles"));
-    if (!characters.isUndefined() && !characters.isArray()) {
-        addProblem(problems, QStringLiteral("character_styles"),
-                   QStringLiteral("must be a list of styles"));
-    }
-    const QJsonArray characterList = characters.toArray();
-    for (qsizetype i = 0; i < characterList.size(); ++i) {
-        const QJsonObject entry = characterList.at(i).toObject();
-        PackageCharacterStyle style;
-        style.id = entry.value(QStringLiteral("id")).toString();
-        const QString field = styleField("character_styles", style.id, i);
-        if (!characterList.at(i).isObject()) {
-            addProblem(problems, field, QStringLiteral("must be an object"));
-            continue;
-        }
-        checkKeys(entry, field, {"id", "name", "properties"}, problems);
-        if (!isIdentifier(style.id)) {
-            addProblem(problems, field,
-                       QStringLiteral("needs an id of lowercase letters, digits and _"));
-        } else if (std::any_of(package.characterStyles.cbegin(), package.characterStyles.cend(),
-                               [&style](const PackageCharacterStyle& other) {
-                                   return other.id == style.id;
-                               })) {
-            addProblem(problems, field, QStringLiteral("is defined twice"));
-        }
-        style.name = readText(entry.value(QStringLiteral("name")), field + QStringLiteral(".name"),
-                              true, problems);
-        style.properties = readProperties(entry.value(QStringLiteral("properties")),
-                                          field + QStringLiteral(".properties"),
-                                          CHARACTER_PROPERTIES, problems);
-        package.characterStyles.append(style);
-    }
 }
 
 QString toRoman(int number) {
@@ -995,7 +762,7 @@ std::optional<BookTypePackage> BookTypePackage::read(const QString& directory,
                                                   QStringLiteral(".json"),
                                                   QStringLiteral("styles"), problems)) {
         package.stylesFile = styles.toString();
-        readStyles(package.directory, package.stylesFile, package, problems);
+        style_package::readStyles(package, problems);
     }
 
     package.publishingTemplates = PublishingTemplate::listFromPackageJson(

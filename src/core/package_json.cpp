@@ -3,23 +3,52 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file package_json.cpp
-/// @brief Reading the JSON of a package of book types: the parts that booktype.json shares
+/// @brief Reading the JSON of a package of book types: the parts that booktype.json and the files
+///        it names share
 
 #include "kalahari/core/package_json.h"
 
 #include "kalahari/core/book_type_package.h"
 
+#include <QFile>
+#include <QIODevice>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonParseError>
 #include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
+#include <optional>
 
 namespace kalahari::core::package_json {
 
 void addProblem(QStringList& problems, const QString& field, const QString& message) {
     problems << field + QStringLiteral(": ") + message;
+}
+
+std::optional<QJsonObject> readJsonObject(const QString& path, const QString& field,
+                                          QStringList& problems) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        addProblem(problems, field, QStringLiteral("cannot be read"));
+        return std::nullopt;
+    }
+    QJsonParseError error{};
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+    if (error.error != QJsonParseError::NoError) {
+        addProblem(problems, field,
+                   QStringLiteral("not valid JSON: %1 at character %2")
+                       .arg(error.errorString())
+                       .arg(error.offset));
+        return std::nullopt;
+    }
+    if (!document.isObject()) {
+        addProblem(problems, field, QStringLiteral("must be a JSON object"));
+        return std::nullopt;
+    }
+    return document.object();
 }
 
 bool matches(const QString& text, const char* pattern) {

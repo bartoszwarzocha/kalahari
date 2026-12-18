@@ -508,13 +508,18 @@ TEST_CASE("Texts for publishers: problems of the templates of a package",
             jsonOf(R"({ "id": "t", "part": "synopsis", "name": { "en": "M" },
                         "target": { "characters": 1, "words": 1 },
                         "points": [ { "id": "a", "name": { "en": "A" } } ] })"),
-            QStringLiteral("t2")}),
+            QStringLiteral("t2"),
+            jsonOf(R"({ "id": "u", "part": "synopsis", "name": { "en": "N" },
+                        "target": { "characters": 1, "words": 1 },
+                        "points": [ { "id": "A", "name": { "en": "A" } } ] })")}),
         QStringLiteral("test.type"), problems);
     CHECK(templates.size() == 1);
     CHECK(problems ==
           QStringList{QStringLiteral("publishingTemplates[1].id: 't' is already the id of "
                                      "another template"),
-                      QStringLiteral("publishingTemplates[2]: must be an object")});
+                      QStringLiteral("publishingTemplates[2]: must be an object"),
+                      QStringLiteral("publishingTemplates[3].points[0].id: must be lowercase "
+                                     "letters, digits and _, e.g. \"hero\"")});
     problems.clear();
     CHECK(PublishingTemplate::listFromPackageJson(QJsonValue(QJsonValue::Undefined),
                                                   QStringLiteral("test.type"), problems)

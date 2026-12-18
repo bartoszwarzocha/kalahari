@@ -129,6 +129,7 @@ set(KALAHARI_CORE_SOURCES
     core/book_type_package.cpp  # Book type packages: kinds, structure and styles as data
     core/package_json.cpp       # The parts of booktype.json that its readers share
     core/card_package.cpp       # The fields of the kinds of cards and the relations of a package
+    core/style_package.cpp      # The styles of a package: its styles file and their properties
     core/card_field_set.cpp     # The fields of the cards as a book has them
     core/card_names.cpp         # The names of the cards in the book's dictionary
     core/card_name_index.cpp    # Which card a name at a place of a text is
@@ -144,6 +145,7 @@ set(KALAHARI_CORE_SOURCES
     core/cover_material.cpp     # The materials of the cover: parts, places, states and lengths
     core/spread.cpp             # A spread: one picture over a left and a right page
     core/publishing_texts.cpp   # The texts for publishers: data, templates, lengths, the set
+    core/publishing_texts_templates.cpp # Their templates: of the packages and the writer's own
     core/volume_materials.cpp   # The cover and the texts for publishers of each volume
     core/card_data.cpp          # The cards of the Workshop: the values of their fields, colors
     core/source_description.cpp # The bibliographic description of a source, its bookmarks

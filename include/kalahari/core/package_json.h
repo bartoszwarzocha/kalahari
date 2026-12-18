@@ -4,7 +4,7 @@
 
 /// @file package_json.h
 /// @brief Reading the JSON of a package of book types: what each part of booktype.json shares –
-/// the problems found, the keys, the ids and the texts by language
+/// the files, the problems found, the keys, the ids and the texts by language
 
 #ifndef KALAHARI_CORE_PACKAGE_JSON_H
 #define KALAHARI_CORE_PACKAGE_JSON_H
@@ -17,11 +17,17 @@
 #include <QStringList>
 
 #include <initializer_list>
+#include <optional>
 
 namespace kalahari::core::package_json {
 
 /// @brief Add the problem @p message of field @p field ("kinds.chapter.name") to @p problems
 void addProblem(QStringList& problems, const QString& field, const QString& message);
+
+/// @brief The object of the JSON file @p path, or nullopt with a problem of field @p field
+///        (the name of the file) when it cannot be read, is not JSON or not an object
+[[nodiscard]] std::optional<QJsonObject> readJsonObject(const QString& path, const QString& field,
+                                                        QStringList& problems);
 
 /// @brief Whether @p text matches the regular expression @p pattern
 [[nodiscard]] bool matches(const QString& text, const char* pattern);
