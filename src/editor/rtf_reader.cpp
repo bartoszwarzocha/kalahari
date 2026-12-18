@@ -27,7 +27,6 @@
 #include <QSet>
 #include <QString>
 
-#include <map>
 #include <utility>
 #include <vector>
 
