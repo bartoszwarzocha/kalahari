@@ -289,7 +289,7 @@ TEST_CASE("Import Scrivener: a document appended to another", "[import][scrivene
     CHECK(into.images.size() == 3);
     CHECK(into.annotations.size() == 3);
     CHECK(into.lists.size() == 3);
-    CHECK(into.omissions.at(ImportOmission::Shape) == 3);
+    CHECK(into.omissions.value(ImportOmission::Shape) == 3);
 }
 
 TEST_CASE("Import Scrivener: the scenes divided by their titles or not at all", "[import][scrivener]") {

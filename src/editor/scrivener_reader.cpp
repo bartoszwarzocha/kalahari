@@ -188,6 +188,110 @@ bool hasContent(const ImportBlock& block) {
     });
 }
 
+/// The comment or the footnote of element @p comment of content.comments: its paragraphs
+LinkedNote linkedNoteOf(const Node& comment) {
+    LinkedNote note;
+    note.footnote = comment.attr(QLatin1String("Footnote"))
+                        .compare(QLatin1String("Yes"), Qt::CaseInsensitive) == 0;
+    const ImportDocument text = readRtf(comment.text.trimmed().toUtf8());
+    for (const ImportBlock& block : text.blocks) {
+        if (block.kind == ImportBlock::Kind::Paragraph) {
+            note.paragraphs.push_back(block);
+        }
+    }
+    return note;
+}
+
+/// The comments and the footnotes the text links to (scrivcmt://<ID>), of file @p path
+QHash<QString, LinkedNote> readComments(const QString& path) {
+    QHash<QString, LinkedNote> linked;
+    const QByteArray data = contentsOf(path);
+    Node root;
+    if (data.isEmpty() || !readXml(data, &root)) {
+        return linked;
+    }
+    std::vector<const Node*> waiting{&root};  // the next element at the back
+    while (!waiting.empty()) {
+        const Node* node = waiting.back();
+        waiting.pop_back();
+        if (const QString id = node->attr(QLatin1String("ID"));
+            node->name == QLatin1String("Comment") && !id.isEmpty()) {
+            linked.insert(id, linkedNoteOf(*node));
+            continue;
+        }
+        for (const Node& child : node->children | std::views::reverse) {
+            waiting.push_back(&child);
+        }
+    }
+    return linked;
+}
+
+/// The snapshots the index.xml of @p folder names: their titles and times
+std::vector<std::pair<QString, QString>> snapshotEntries(const QDir& folder) {
+    std::vector<std::pair<QString, QString>> entries;
+    Node index;
+    const QByteArray data = contentsOf(folder.filePath(QStringLiteral("index.xml")));
+    if (data.isEmpty() || !readXml(data, &index)) {
+        return entries;
+    }
+    for (const Node& node : index.children) {
+        if (node.name == QLatin1String("Snapshot")) {
+            entries.emplace_back(node.value(QLatin1String("Title")),
+                                 node.value(QLatin1String("Date")));
+        }
+    }
+    return entries;
+}
+
+/// The snapshot in file @p name of @p folder, of the time its name says
+ScrivenerSnapshot readSnapshot(const QDir& folder, const QString& name,
+                               const RtfReadOptions& options) {
+    ScrivenerSnapshot snapshot;
+    snapshot.created = snapshotTimeOfFile(name);
+    snapshot.text = readRtf(contentsOf(folder.filePath(name)), options);
+    return snapshot;
+}
+
+/// The snapshots of a document in @p folder (Snapshots/<UUID>.snapshots), from the oldest:
+/// those index.xml names, each in the file of its time, else the files of RTF in the order of
+/// their names (of their times)
+std::vector<ScrivenerSnapshot> readSnapshots(const QDir& folder, const RtfReadOptions& options) {
+    std::vector<ScrivenerSnapshot> snapshots;
+    if (!folder.exists()) {
+        return snapshots;
+    }
+    QStringList files = folder.entryList({QStringLiteral("*.rtf")}, QDir::Files, QDir::Name);
+    const std::vector<std::pair<QString, QString>> entries = snapshotEntries(folder);
+    // Each entry in the file of its time, else in the file of its place (when they are as
+    // many as the files)
+    const bool byPlace = std::cmp_equal(entries.size(), files.size());
+    const QStringList all = files;
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const auto& [title, time] = entries[i];
+        const QString place = all.value(static_cast<qsizetype>(i));
+        QString name = snapshotFileName(time);
+        if (!files.contains(name)) {
+            name = byPlace && files.contains(place) ? place : QString();
+        }
+        if (name.isEmpty()) {
+            continue;
+        }
+        files.removeAll(name);
+        ScrivenerSnapshot snapshot = readSnapshot(folder, name, options);
+        snapshot.title = title;
+        snapshot.created = snapshotTime(time);
+        snapshots.push_back(std::move(snapshot));
+    }
+    for (const QString& name : files) {
+        snapshots.push_back(readSnapshot(folder, name, options));
+    }
+    std::ranges::stable_sort(snapshots, std::less<>(), [](const ScrivenerSnapshot& snapshot) {
+        return snapshot.created.isValid() ? snapshot.created.toMSecsSinceEpoch()
+                                          : std::numeric_limits<qint64>::min();
+    });
+    return snapshots;
+}
+
 /// The reader of a project's binder and of the files of its documents
 class ProjectReader {
 public:
@@ -322,105 +426,8 @@ private:
                 }
             }
         }
-        item.snapshots = readSnapshots(item.id, options);
-    }
-
-    /// The comments and the footnotes the text links to (scrivcmt://<ID>)
-    static QHash<QString, LinkedNote> readComments(const QString& path) {
-        QHash<QString, LinkedNote> linked;
-        const QByteArray data = contentsOf(path);
-        Node root;
-        if (data.isEmpty() || !readXml(data, &root)) {
-            return linked;
-        }
-        const std::function<void(const Node&)> collect = [&](const Node& node) {
-            const QString id = node.attr(QLatin1String("ID"));
-            if (node.name == QLatin1String("Comment") && !id.isEmpty()) {
-                LinkedNote note;
-                note.footnote = node.attr(QLatin1String("Footnote"))
-                                    .compare(QLatin1String("Yes"), Qt::CaseInsensitive) == 0;
-                const ImportDocument text = readRtf(node.text.trimmed().toUtf8());
-                for (const ImportBlock& block : text.blocks) {
-                    if (block.kind == ImportBlock::Kind::Paragraph) {
-                        note.paragraphs.push_back(block);
-                    }
-                }
-                linked.insert(id, note);
-                return;
-            }
-            for (const Node& child : node.children) {
-                collect(child);
-            }
-        };
-        collect(root);
-        return linked;
-    }
-
-    /// Its snapshots, from the oldest: those index.xml names, each in the file of its time,
-    /// else the files of RTF in the order of their names (of their times)
-    [[nodiscard]] std::vector<ScrivenerSnapshot> readSnapshots(const QString& id,
-                                                               const RtfReadOptions& options) const {
-        std::vector<ScrivenerSnapshot> snapshots;
-        const QDir folder(QDir(m_snapshots).filePath(id + QStringLiteral(".snapshots")));
-        if (!folder.exists()) {
-            return snapshots;
-        }
-        QStringList files = folder.entryList({QStringLiteral("*.rtf")}, QDir::Files, QDir::Name);
-        const std::vector<std::pair<QString, QString>> entries = snapshotEntries(folder);
-        // Each entry in the file of its time, else in the file of its place (when they are as
-        // many as the files)
-        const bool byPlace = std::cmp_equal(entries.size(), files.size());
-        const QStringList all = files;
-        for (std::size_t i = 0; i < entries.size(); ++i) {
-            const auto& [title, time] = entries[i];
-            const QString place = all.value(static_cast<qsizetype>(i));
-            QString name = snapshotFileName(time);
-            if (!files.contains(name)) {
-                name = byPlace && files.contains(place) ? place : QString();
-            }
-            if (name.isEmpty()) {
-                continue;
-            }
-            files.removeAll(name);
-            ScrivenerSnapshot snapshot = readSnapshot(folder, name, options);
-            snapshot.title = title;
-            snapshot.created = snapshotTime(time);
-            snapshots.push_back(std::move(snapshot));
-        }
-        for (const QString& name : files) {
-            snapshots.push_back(readSnapshot(folder, name, options));
-        }
-        std::ranges::stable_sort(snapshots, std::less<>(), [](const ScrivenerSnapshot& snapshot) {
-            return snapshot.created.isValid() ? snapshot.created.toMSecsSinceEpoch()
-                                              : std::numeric_limits<qint64>::min();
-        });
-        return snapshots;
-    }
-
-    /// The snapshots the index.xml of @p folder names: their titles and times
-    static std::vector<std::pair<QString, QString>> snapshotEntries(const QDir& folder) {
-        std::vector<std::pair<QString, QString>> entries;
-        Node index;
-        const QByteArray data = contentsOf(folder.filePath(QStringLiteral("index.xml")));
-        if (data.isEmpty() || !readXml(data, &index)) {
-            return entries;
-        }
-        for (const Node& node : index.children) {
-            if (node.name == QLatin1String("Snapshot")) {
-                entries.emplace_back(node.value(QLatin1String("Title")),
-                                     node.value(QLatin1String("Date")));
-            }
-        }
-        return entries;
-    }
-
-    /// The snapshot in file @p name of @p folder, of the time its name says
-    static ScrivenerSnapshot readSnapshot(const QDir& folder, const QString& name,
-                                          const RtfReadOptions& options) {
-        ScrivenerSnapshot snapshot;
-        snapshot.created = snapshotTimeOfFile(name);
-        snapshot.text = readRtf(contentsOf(folder.filePath(name)), options);
-        return snapshot;
+        item.snapshots =
+            readSnapshots(QDir(m_snapshots).filePath(item.id + QStringLiteral(".snapshots")), options);
     }
 
     QString m_data;
@@ -560,8 +567,12 @@ private:
         text.piece.title = item.title;
         int progress = progressOf(item.status);
         for (const ScrivenerItem* scene : scenes) {
-            text.scenes.push_back({scene->title, scene->synopsis, scene->notes, scene->label,
-                                   scene->status, scene->keywords});
+            text.scenes.push_back({.title = scene->title,
+                                   .synopsis = scene->synopsis,
+                                   .notes = scene->notes,
+                                   .label = scene->label,
+                                   .status = scene->status,
+                                   .keywords = scene->keywords});
             const int sceneProgress = progressOf(scene->status);
             if (item.status.isEmpty() && sceneProgress >= 0 && (progress < 0 || sceneProgress < progress)) {
                 progress = sceneProgress;
@@ -854,7 +865,7 @@ void appendImportDocument(ImportDocument& into, ImportDocument from) {
     std::ranges::move(from.annotations, std::back_inserter(into.annotations));
     std::ranges::move(from.lists, std::back_inserter(into.lists));
     into.trackedChanges += from.trackedChanges;
-    for (const auto& [omission, count] : from.omissions) {
+    for (const auto& [omission, count] : from.omissions.asKeyValueRange()) {
         into.omissions[omission] += count;
     }
 }

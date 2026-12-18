@@ -3,10 +3,15 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file tab_focus.h
-/// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked
+/// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked;
+///        Ctrl+Tab goes through pages as through tabs
 
 #ifndef KALAHARI_GUI_UTILS_TAB_FOCUS_H
 #define KALAHARI_GUI_UTILS_TAB_FOCUS_H
+
+#include <Qt>
+
+#include <functional>
 
 class QTabWidget;
 class QWidget;
@@ -50,6 +55,18 @@ void removeTabKeepingFocus(QTabWidget& tabs, int index);
 /// brought to the front gets the keys; so does the page of the tab already in front.
 /// @param tabs The tabs
 void focusPageOnTabClick(QTabWidget& tabs);
+
+/// @brief Ctrl+Tab and Ctrl+Shift+Tab in @p owner go to the next page and to the previous one,
+///        as between tabs
+///
+/// For pages that are not the tabs of the window: a list of pages, buttons of choices, the
+/// tabs of a panel. Ctrl+Backtab, as some systems send Ctrl+Shift+Tab, goes back too.
+/// @param owner The widget the keys belong to
+/// @param step Called with 1 for the next page, with -1 for the previous one
+/// @param context Where the keys work: in the window of @p owner (Qt::WindowShortcut), or
+///        in @p owner and the widgets in it (Qt::WidgetWithChildrenShortcut)
+void stepPagesOnCtrlTab(QWidget& owner, const std::function<void(int)>& step,
+                        Qt::ShortcutContext context = Qt::WindowShortcut);
 
 } // namespace kalahari::gui::utils
 

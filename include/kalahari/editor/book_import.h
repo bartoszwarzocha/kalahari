@@ -28,6 +28,7 @@
 #include <QByteArray>
 #include <QDateTime>
 #include <QHash>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
@@ -36,6 +37,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -245,7 +247,7 @@ struct ImportDocument {
     std::vector<ImportImage> images;
     std::vector<ImportAnnotation> annotations;
     int trackedChanges = 0;  ///< The tracked changes of the file
-    std::map<ImportOmission, int> omissions;  ///< What was left out, how many times
+    QMap<ImportOmission, int> omissions;  ///< What was left out, how many times
 
     /// @brief Its style with @p key, or nullptr
     const ImportStyle* style(const QString& key) const;
@@ -253,6 +255,10 @@ struct ImportDocument {
     /// @brief The level of the heading of a paragraph: its own, else of its style; 0: none
     int headingLevelOf(const ImportBlock& block) const;
 };
+
+// A list of documents (the snapshots of a text, the binder of Scrivener) grows by moving them:
+// with a member that may throw when it is moved, such as std::map of MSVC, it copies them all
+static_assert(std::is_nothrow_move_constructible_v<ImportDocument>);
 
 /// @brief The document with its tracked changes accepted (the inserted text stays, the deleted
 ///        goes) or rejected (the reverse); its paragraphs of no other text in a deleted

@@ -109,8 +109,9 @@ void addDetails(ImportedText& text, const ImportFile& file, const ImportRow& row
         editor::ImportPiece piece;
         piece.from = snapshot.from;
         piece.to = snapshot.to;
-        text.versions.push_back(
-            {editor::importKml(*file.document, piece, options), snapshot.title, snapshot.created});
+        text.versions.push_back({.kml = editor::importKml(*file.document, piece, options),
+                                 .name = snapshot.title,
+                                 .created = snapshot.created});
     }
 }
 

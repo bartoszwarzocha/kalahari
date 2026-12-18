@@ -237,11 +237,11 @@ TEST_CASE("Import RTF: a document of Word", "[import][rtf]") {
     CHECK(read.images[0].look.unit == ImageWidthUnit::Centimeters);
     CHECK_THAT(read.images[0].look.width, WithinAbs(2.0, 0.001));
     CHECK(read.blocks[7].runs.empty());
-    CHECK(read.omissions.at(ImportOmission::Image) == 1);
+    CHECK(read.omissions.value(ImportOmission::Image) == 1);
 
     // Word's table of contents and the headers are left out; an endnote
-    CHECK(read.omissions.at(ImportOmission::TableOfContents) == 1);
-    CHECK(read.omissions.at(ImportOmission::HeaderFooter) == 1);
+    CHECK(read.omissions.value(ImportOmission::TableOfContents) == 1);
+    CHECK(read.omissions.value(ImportOmission::HeaderFooter) == 1);
     CHECK(textOf(read.blocks[8]) == QStringLiteral("Koniec."));
     CHECK(read.notes[1].endnote);
     CHECK(noteText(read.notes[1]) == QStringLiteral("Przypis końcowy."));
@@ -433,7 +433,7 @@ Drugi akapit, \f1\i kursywa\f0\i0  i {\cf2 kolor}.\
     CHECK_THAT(read.images[0].look.width, WithinAbs(2.0, 0.001));
     CHECK(read.images[1].missing);
     CHECK(read.images[1].address == QStringLiteral("brak.png"));
-    CHECK(read.omissions.at(ImportOmission::Image) == 1);
+    CHECK(read.omissions.value(ImportOmission::Image) == 1);
     CHECK(last.runs[0].kind == ImportRun::Kind::Image);
     CHECK(last.runs[1].kind == ImportRun::Kind::Image);
     CHECK_FALSE(textOf(last).contains(QChar(0x00AC)));

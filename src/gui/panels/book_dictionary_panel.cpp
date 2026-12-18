@@ -17,6 +17,7 @@
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/utils/language_names.h"
+#include "kalahari/gui/utils/tab_focus.h"
 
 #include <QCollator>
 #include <QEvent>
@@ -27,7 +28,6 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QPushButton>
-#include <QShortcut>
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QToolButton>
@@ -347,20 +347,12 @@ void BookDictionaryPanel::createLayout() {
 
 void BookDictionaryPanel::createKeys() {
     // Ctrl+Tab and Ctrl+Shift+Tab go through the tabs of the dictionary, not of the window
-    const auto step = [this](int by) {
-        m_tabs->setCurrentIndex((m_tabs->currentIndex() + by + PART_COUNT) % PART_COUNT);
-    };
-    const auto shortcut = [this](QKeyCombination keys) {
-        auto* made = new QShortcut(QKeySequence(keys), this);
-        made->setContext(Qt::WidgetWithChildrenShortcut);
-        return made;
-    };
-    connect(shortcut(QKeyCombination(Qt::ControlModifier, Qt::Key_Tab)), &QShortcut::activated,
-            this, [step]() { step(1); });
-    connect(shortcut(QKeyCombination(Qt::ControlModifier | Qt::ShiftModifier, Qt::Key_Tab)),
-            &QShortcut::activated, this, [step]() { step(-1); });
-    connect(shortcut(QKeyCombination(Qt::ControlModifier, Qt::Key_Backtab)),
-            &QShortcut::activated, this, [step]() { step(-1); });
+    utils::stepPagesOnCtrlTab(
+        *this,
+        [this](int by) {
+            m_tabs->setCurrentIndex((m_tabs->currentIndex() + by + PART_COUNT) % PART_COUNT);
+        },
+        Qt::WidgetWithChildrenShortcut);
 }
 
 void BookDictionaryPanel::refreshIcons() {

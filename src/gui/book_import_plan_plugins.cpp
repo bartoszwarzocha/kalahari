@@ -77,7 +77,7 @@ void appendLower(editor::ImportDocument& document, editor::ImportDocument text,
     for (const editor::ImportStyle& style : text.styles) {
         paragraphs[lowerStyle(style.key)] += style.paragraphs;
     }
-    for (const auto& [omission, count] : text.omissions) {
+    for (const auto& [omission, count] : text.omissions.asKeyValueRange()) {
         document.omissions[omission] += count;
     }
 }

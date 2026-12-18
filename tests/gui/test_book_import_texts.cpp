@@ -254,10 +254,13 @@ TEST_CASE("Import into a book: the statuses, the notes and the versions of the t
                                 QStringLiteral("<kml><p>Nowy.</p></kml>"));
     chapter.status = QStringLiteral("revision");
     chapter.notes = QStringLiteral("Notatka.");
-    chapter.versions = {{QStringLiteral("<kml><p>Stary.</p></kml>"), QStringLiteral("Pierwsza wersja"),
-                         QDateTime(QDate(2025, 10, 27), QTime(9, 20, 40), QTimeZone::utc())},
-                        {QStringLiteral("<kml><p>Nowszy.</p></kml>"), QStringLiteral("Po redakcji"),
-                         QDateTime(QDate(2025, 10, 28), QTime(17, 0), QTimeZone::utc())}};
+    chapter.versions = {
+        {.kml = QStringLiteral("<kml><p>Stary.</p></kml>"),
+         .name = QStringLiteral("Pierwsza wersja"),
+         .created = QDateTime(QDate(2025, 10, 27), QTime(9, 20, 40), QTimeZone::utc())},
+        {.kml = QStringLiteral("<kml><p>Nowszy.</p></kml>"),
+         .name = QStringLiteral("Po redakcji"),
+         .created = QDateTime(QDate(2025, 10, 28), QTime(17, 0), QTimeZone::utc())}};
     part.texts = {chapter};
 
     ImportPlace place;

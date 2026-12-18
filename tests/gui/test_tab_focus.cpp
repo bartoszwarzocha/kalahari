@@ -3,7 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file test_tab_focus.cpp
-/// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked
+/// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked;
+///        Ctrl+Tab goes through pages as through tabs
 
 #include "kalahari/gui/utils/tab_focus.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
@@ -11,9 +12,13 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
+#include <QKeyCombination>
+#include <QKeySequence>
 #include <QLineEdit>
+#include <QList>
 #include <QMouseEvent>
 #include <QPointF>
+#include <QShortcut>
 #include <QString>
 #include <QTabBar>
 #include <QTabWidget>
@@ -27,6 +32,7 @@
 using kalahari::gui::utils::focusPageInFront;
 using kalahari::gui::utils::focusPageOnTabClick;
 using kalahari::gui::utils::removeTabKeepingFocus;
+using kalahari::gui::utils::stepPagesOnCtrlTab;
 using kalahari::gui::utils::takesTabFocus;
 namespace test = kalahari::test;
 
@@ -258,4 +264,31 @@ TEST_CASE("A click on a tab gives the keys to its page", "[gui][tabs]") {
         clickTab(*w.tabs, 2);
         CHECK(test::waitUntil([&w] { return getsKeys(w.pages[2].first); }));
     }
+}
+
+TEST_CASE("Ctrl+Tab and Ctrl+Shift+Tab go through pages as through tabs", "[gui][tabs]") {
+    QWidget owner;
+    QList<int> steps;
+    stepPagesOnCtrlTab(owner, [&steps](int by) { steps << by; }, Qt::WidgetWithChildrenShortcut);
+
+    const QList<QShortcut*> shortcuts = owner.findChildren<QShortcut*>();
+    REQUIRE(shortcuts.size() == 3);
+    for (const QShortcut* shortcut : shortcuts) {
+        CHECK(shortcut->context() == Qt::WidgetWithChildrenShortcut);
+    }
+    const auto press = [&shortcuts](QKeyCombination keys) {
+        for (QShortcut* shortcut : shortcuts) {
+            if (shortcut->key() == QKeySequence(keys)) {
+                emit shortcut->activated();
+            }
+        }
+    };
+    press(QKeyCombination(Qt::ControlModifier, Qt::Key_Tab));
+    press(QKeyCombination(Qt::ControlModifier | Qt::ShiftModifier, Qt::Key_Tab));
+    press(QKeyCombination(Qt::ControlModifier, Qt::Key_Backtab));  // Ctrl+Shift+Tab of some systems
+    CHECK(steps == QList<int>{1, -1, -1});
+
+    QWidget window;
+    stepPagesOnCtrlTab(window, [](int) {});
+    CHECK(window.findChild<QShortcut*>()->context() == Qt::WindowShortcut);
 }

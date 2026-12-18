@@ -70,7 +70,7 @@ struct ImportedText {
 struct ImportedMaterial {
     QString kind;         ///< The id of its kind: "work_note" (a text), "picture",
                           ///< "document", "web_page", "other_file"
-    QString title;
+    QString title;        ///< Its title in the Workshop
     QString kml;          ///< Of a work note: its text
     QString file;         ///< Of the other kinds: the file whose copy it gets; empty: none
     QString description;  ///< Of the other kinds: its description; empty: none

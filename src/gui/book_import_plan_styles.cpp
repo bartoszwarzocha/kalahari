@@ -69,7 +69,10 @@ std::vector<ImportFileStyle> importFileStyles(const std::vector<ImportFile>& fil
             if (const auto same = named(styles, name); same != styles.end()) {
                 same->paragraphs += style.paragraphs;
             } else {
-                styles.push_back({style.key, name, style.paragraphs, &style});
+                styles.push_back({.key = style.key,
+                                  .name = name,
+                                  .paragraphs = style.paragraphs,
+                                  .style = &style});
             }
         }
     }

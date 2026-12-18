@@ -18,12 +18,12 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QLocale>
+#include <QMap>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QUrl>
 
 #include <cstddef>
-#include <map>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -196,17 +196,17 @@ QString omissionLine(editor::ImportOmission omission, int count) {
 
 /// The lines of what the documents of @p files had that the import left out
 QStringList omissionLines(const std::vector<ImportFile>& files) {
-    std::map<editor::ImportOmission, int> omissions;
+    QMap<editor::ImportOmission, int> omissions;
     for (const ImportFile& file : files) {
         if (!file.isRead()) {
             continue;
         }
-        for (const auto& [omission, count] : file.document->omissions) {
+        for (const auto& [omission, count] : file.document->omissions.asKeyValueRange()) {
             omissions[omission] += count;
         }
     }
     QStringList lines;
-    for (const auto& [omission, count] : omissions) {
+    for (const auto& [omission, count] : omissions.asKeyValueRange()) {
         lines << omissionLine(omission, count);
     }
     return lines;

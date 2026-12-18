@@ -3,14 +3,22 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file tab_focus.cpp
-/// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked
+/// @brief The keys go to the page in front of the tabs, also when a tab closes or is clicked;
+///        Ctrl+Tab goes through pages as through tabs
 
 #include "kalahari/gui/utils/tab_focus.h"
 
+#include <QKeyCombination>
+#include <QKeySequence>
+#include <QShortcut>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QWidget>
+
+#include <array>
+#include <functional>
+#include <utility>
 
 namespace kalahari::gui::utils {
 
@@ -81,6 +89,20 @@ void focusPageOnTabClick(QTabWidget& tabs) {
         // The tab bar tells of the press before its tab comes to the front
         QTimer::singleShot(0, target, [target]() { focusPageInFront(*target); });
     });
+}
+
+void stepPagesOnCtrlTab(QWidget& owner, const std::function<void(int)>& step,
+                        Qt::ShortcutContext context) {
+    const std::array<std::pair<QKeyCombination, int>, 3> keys{{
+        {QKeyCombination(Qt::ControlModifier, Qt::Key_Tab), 1},
+        {QKeyCombination(Qt::ControlModifier | Qt::ShiftModifier, Qt::Key_Tab), -1},
+        {QKeyCombination(Qt::ControlModifier, Qt::Key_Backtab), -1},
+    }};
+    for (const auto& [combination, by] : keys) {
+        auto* shortcut = new QShortcut(QKeySequence(combination), &owner);
+        shortcut->setContext(context);
+        QObject::connect(shortcut, &QShortcut::activated, &owner, [step, by]() { step(by); });
+    }
 }
 
 } // namespace kalahari::gui::utils

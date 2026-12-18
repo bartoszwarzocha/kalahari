@@ -135,6 +135,7 @@ private:
 /// @brief The big numbers of a view, in as many columns as fit
 class StatsKpiGrid : public QWidget {
 public:
+    /// @brief A big number: its value, what it is and its unit
     struct Number {
         /// @brief A number of @p numberValue under @p numberCaption, followed by @p numberUnit
         Number(QString numberCaption, QString numberValue, QString numberUnit = {});
@@ -192,6 +193,7 @@ private:
 /// name when the panel is too narrow for both
 class StatsDetails : public QWidget {
 public:
+    /// @brief A detail: its name and its value
     struct Detail {
         /// @brief A detail @p detailName of @p detailValue in @p valueColor, with
         /// @p detailToolTip on its name

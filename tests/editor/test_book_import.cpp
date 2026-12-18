@@ -898,8 +898,8 @@ TEST_CASE("Import: a Word document", "[import][docx]") {
     CHECK(read.author == QStringLiteral("Anna Nowak"));
     CHECK(read.language == QStringLiteral("pl"));
     CHECK_FALSE(read.fromKalahari);
-    CHECK(read.omissions.at(ImportOmission::TableOfContents) == 1);
-    CHECK(read.omissions.at(ImportOmission::HeaderFooter) == 1);
+    CHECK(read.omissions.value(ImportOmission::TableOfContents) == 1);
+    CHECK(read.omissions.value(ImportOmission::HeaderFooter) == 1);
     CHECK(read.trackedChanges == 2);
 
     SECTION("The paragraphs, styles and lists") {
@@ -1071,7 +1071,7 @@ TEST_CASE("Import: the pictures a Word document links to", "[import][docx]") {
     ImportDocument read;
     ImportProblem problem;
     REQUIRE(readDocx(path, &read, &problem));
-    CHECK(read.omissions.count(ImportOmission::Image) == 0);
+    CHECK_FALSE(read.omissions.contains(ImportOmission::Image));
     REQUIRE(read.images.size() == 3);
     CHECK(read.images[0].web);
     CHECK(read.images[0].address == QStringLiteral("https://example.com/obrazy/wydma.png"));
@@ -1273,11 +1273,11 @@ TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document
     const std::vector<ImportBlock>& blocks = read.blocks;
     REQUIRE(blocks.size() == 15);
     CHECK(read.trackedChanges == 4);
-    CHECK(read.omissions.at(ImportOmission::Equation) == 1);
-    CHECK(read.omissions.at(ImportOmission::Chart) == 1);
-    CHECK(read.omissions.at(ImportOmission::Shape) == 1);
-    CHECK(read.omissions.at(ImportOmission::TextBox) == 2);
-    CHECK(read.omissions.at(ImportOmission::Image) == 2);  // of EMF, of no image
+    CHECK(read.omissions.value(ImportOmission::Equation) == 1);
+    CHECK(read.omissions.value(ImportOmission::Chart) == 1);
+    CHECK(read.omissions.value(ImportOmission::Shape) == 1);
+    CHECK(read.omissions.value(ImportOmission::TextBox) == 2);
+    CHECK(read.omissions.value(ImportOmission::Image) == 2);  // of EMF, of no image
 
     SECTION("The fields") {
         const std::vector<ImportRun>& runs = blocks[0].runs;

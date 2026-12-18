@@ -20,6 +20,7 @@
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/access_keys.h"
+#include "kalahari/gui/utils/tab_focus.h"
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
@@ -691,16 +692,10 @@ void ImagePropertiesDialog::addPageKeys()
             m_pageList->setFocus(Qt::ShortcutFocusReason);
         });
     }
-    const auto step = [this](int by) {
+    utils::stepPagesOnCtrlTab(*this, [this](int by) {
         const int count = m_pageList->count();
         m_pageList->setCurrentRow((m_pageList->currentRow() + by + count) % count);
-    };
-    auto* next = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Tab), this);
-    connect(next, &QShortcut::activated, this, [step]() { step(1); });
-    auto* previous = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), this);
-    connect(previous, &QShortcut::activated, this, [step]() { step(-1); });
-    auto* backtab = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Backtab), this);
-    connect(backtab, &QShortcut::activated, this, [step]() { step(-1); });
+    });
 }
 
 editor::ImagePropertiesData ImagePropertiesDialog::data() const
