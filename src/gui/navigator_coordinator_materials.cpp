@@ -32,6 +32,7 @@
 #include <QList>
 #include <QStatusBar>
 #include <QString>
+#include <QTabWidget>
 #include <QUrl>
 #include <QWidget>
 

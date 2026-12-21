@@ -177,13 +177,17 @@ protected:
 private:
     /// @brief A tab placed at a width
     struct Placed {
-        QRect rect;
-        int row = 0;
+        QRect rect;     ///< Its place on the bar
+        int row = 0;    ///< Its row, 0 the first
         QString shown;  ///< The name as it fits
     };
 
     /// @brief Place the tabs at @p width
     [[nodiscard]] QList<Placed> arrange(int width) const;
+
+    /// @brief The name of tab @p index as it fits at @p rect: shortened with an ellipsis, or
+    ///        none next to an icon without room for its least
+    [[nodiscard]] QString fittedName(int index, const QRect& rect) const;
 
     /// @brief Width of tab @p index with all its name and room around it
     [[nodiscard]] int naturalWidth(int index) const;

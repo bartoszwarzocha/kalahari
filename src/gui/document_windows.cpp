@@ -8,47 +8,33 @@
 
 #include "kalahari/gui/document_windows.h"
 
-#include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
-#include "kalahari/editor/book_editor.h"
-#include "kalahari/editor/view_modes.h"
-#include "kalahari/gui/command.h"
-#include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/detached_window.h"
 #include "kalahari/gui/panels/editor_panel.h"
-#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/tab_focus.h"
 #include "kalahari/gui/widgets/central_tabs.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
-#include "kalahari/gui/widgets/status_bar_statistics.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QChildEvent>
-#include <QCloseEvent>
 #include <QContextMenuEvent>
 #include <QCursor>
 #include <QDrag>
-#include <QDragEnterEvent>
+#include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QGuiApplication>
-#include <QLabel>
 #include <QMenu>
-#include <QMenuBar>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QScreen>
-#include <QStatusBar>
 #include <QTabBar>
 #include <QTabWidget>
-#include <QToolBar>
-#include <QToolButton>
-#include <QWidgetAction>
 
 #include <algorithm>
-#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -76,17 +62,6 @@ int tabAt(const QTabWidget& tabs, const QPoint& pos) {
     return bar->tabAt(pos);
 }
 
-/// The window title of the book window without the name of the program: "Rain"
-QString withoutProgramName(QString title) {
-    for (const QString& suffix : {QStringLiteral(" - Kalahari"), QStringLiteral("Kalahari")}) {
-        if (title.endsWith(suffix)) {
-            title.chop(suffix.size());
-            break;
-        }
-    }
-    return title.trimmed();
-}
-
 /// Bring @p window to the front, with the keys in the page in front of @p tabs
 void bringToFront(QWidget* window, QTabWidget& tabs) {
     if (window->isMinimized()) {
@@ -97,15 +72,6 @@ void bringToFront(QWidget* window, QTabWidget& tabs) {
     window->activateWindow();
     utils::focusPageInFront(tabs);
 }
-
-/// The commands of the Window menu
-constexpr const char* MOVE_TAB_COMMAND = "window.moveTabToNewWindow";
-constexpr const char* RETURN_TAB_COMMAND = "window.returnTab";
-constexpr const char* NEXT_WINDOW_COMMAND = "window.next";
-constexpr const char* TAB_LIST_COMMAND = "window.tabList";
-constexpr const char* PREVIOUS_WINDOW_COMMAND = "window.previous";
-constexpr const char* SETTINGS_COMMAND = "window.settings";
-constexpr const char* NEW_WINDOW_COMMAND = "window.new";
 
 /// The texts of every book window of the program, in the order the windows were made
 QList<DocumentWindows*>& everyBookWindow() {
@@ -338,12 +304,7 @@ void DocumentWindows::updateFront() {
     }
     m_frontPage = page;
     m_frontSaid = true;
-    // The Window menu follows the page in front
-    if (m_commands != nullptr && m_commands->getCommand(MOVE_TAB_COMMAND) != nullptr) {
-        m_commands->updateActionState(MOVE_TAB_COMMAND);
-        m_commands->updateActionState(RETURN_TAB_COMMAND);
-        m_commands->updateActionState(TAB_LIST_COMMAND);
-    }
+    updateWindowCommands();
     emit frontChanged(page);
 }
 
@@ -678,428 +639,6 @@ void DocumentWindows::showTabMenu(QTabWidget& tabs, int index, const QPoint& glo
             emit in->tabCloseRequested(in->indexOf(page));
         }
     }
-}
-
-// ----------------------------------------------------------------------------
-// The Window menu
-// ----------------------------------------------------------------------------
-
-int DocumentWindows::registerCommands(CommandRegistry& registry,
-                                      const std::function<DocumentWindows*()>& windows,
-                                      const std::function<void()>& newWindow) {
-    int count = 0;
-    const auto add = [&](const char* id, const char* menuText, int order, bool separatorAfter,
-                         KeyboardShortcut shortcut, std::function<void()> execute,
-                         std::function<bool()> enabled) {
-        const QString text = tr(menuText);
-        Command cmd;
-        cmd.id = id;
-        cmd.menuText = text.toStdString();
-        cmd.label = withoutAccessKey(text).toStdString();
-        cmd.tooltip = cmd.label;
-        cmd.category = "WINDOW";
-        cmd.menuPath = std::string("WINDOW/") + id;
-        cmd.menuOrder = order;
-        cmd.addSeparatorAfter = separatorAfter;
-        cmd.showInMenu = true;
-        cmd.shortcut = shortcut;
-        cmd.execute = std::move(execute);
-        cmd.isEnabled = std::move(enabled);
-        registry.registerCommand(cmd);
-        ++count;
-    };
-
-    if (newWindow) {
-        add(NEW_WINDOW_COMMAND,
-            //: Window menu: a new book window, with the Dashboard. In Polish: N&owe okno
-            QT_TR_NOOP("Ne&w Window"), 5, false, KeyboardShortcut(), newWindow, nullptr);
-    }
-    add(MOVE_TAB_COMMAND,
-        //: Window menu: the text in front goes to a window of its own. In Polish: &Przenieś
-        //: kartę do nowego okna
-        QT_TR_NOOP("&Move Tab to New Window"), 10, false, KeyboardShortcut(),
-        [windows]() {
-            if (DocumentWindows* w = windows()) w->detach(w->frontPage());
-        },
-        [windows]() {
-            DocumentWindows* w = windows();
-            QWidget* page = w ? w->frontPage() : nullptr;
-            return canDetach(page) && !(w->isDetached(page) && w->frontTabs()->count() == 1);
-        });
-    add(RETURN_TAB_COMMAND,
-        //: Window menu: the text in front, in a window of its own, goes back to the book
-        //: window. In Polish: Przy&wróć kartę do okna książki
-        QT_TR_NOOP("&Return Tab to Book Window"), 20, true, KeyboardShortcut(),
-        [windows]() {
-            if (DocumentWindows* w = windows()) w->returnToBook(w->frontPage());
-        },
-        [windows]() {
-            DocumentWindows* w = windows();
-            return w != nullptr && w->isDetached(w->frontPage());
-        });
-    add(NEXT_WINDOW_COMMAND,
-        //: Window menu: the next window of the program comes to the front. In Polish:
-        //: &Następne okno
-        QT_TR_NOOP("&Next Window"), 30, false, KeyboardShortcut(Qt::Key_F6, Qt::ControlModifier),
-        [windows]() {
-            if (DocumentWindows* w = windows()) w->activateNextWindow(+1);
-        },
-        nullptr);
-    add(PREVIOUS_WINDOW_COMMAND,
-        //: Window menu: the previous window of the program comes to the front. In Polish:
-        //: Popr&zednie okno
-        QT_TR_NOOP("&Previous Window"), 40, true,
-        KeyboardShortcut(Qt::Key_F6, Qt::ControlModifier | Qt::ShiftModifier),
-        [windows]() {
-            if (DocumentWindows* w = windows()) w->activateNextWindow(-1);
-        },
-        nullptr);
-    add(TAB_LIST_COMMAND,
-        //: Window menu: the list of all the tabs of the window in front, to choose one (as
-        //: the button with an arrow down after the tabs). In Polish: &Lista kart
-        QT_TR_NOOP("&Tab List"), 50, true, KeyboardShortcut(),
-        [windows]() {
-            DocumentWindows* w = windows();
-            QTabWidget* tabs = w != nullptr ? w->frontTabs() : nullptr;
-            if (auto* central = qobject_cast<CentralTabs*>(tabs)) {
-                central->showTabList();
-            } else if (tabs != nullptr) {
-                const QWidget* bar = tabs->tabBar();
-                CentralTabs::showTabList(*tabs, bar->mapToGlobal(bar->rect().bottomRight()));
-            }
-        },
-        [windows]() {
-            const DocumentWindows* w = windows();
-            const QTabWidget* tabs = w != nullptr ? w->frontTabs() : nullptr;
-            return tabs != nullptr && tabs->count() > 0;
-        });
-    add(SETTINGS_COMMAND,
-        //: Window menu: Settings > General at the options of the windows. In Polish:
-        //: &Ustawienia okien...
-        QT_TR_NOOP("Window &Settings..."), 100, false, KeyboardShortcut(),
-        [windows]() {
-            if (DocumentWindows* w = windows()) emit w->settingsRequested();
-        },
-        nullptr);
-
-    // Why the commands of the tab in front are greyed out (test of 22.11: no explanation)
-    if (Command* move = registry.getCommand(MOVE_TAB_COMMAND)) {
-        move->disabledReason = [windows]() {
-            DocumentWindows* w = windows();
-            QWidget* page = w != nullptr ? w->frontPage() : nullptr;
-            if (page == nullptr) {
-                //: Why Window > Move Tab to New Window is greyed out. In Polish: Żadna karta
-                //: nie jest otwarta
-                return tr("No tab is open");
-            }
-            if (!canDetach(page)) {
-                //: Why Window > Move Tab to New Window is greyed out over the Dashboard. In
-                //: Polish: Do osobnego okna można przenieść tylko kartę tekstu
-                return tr("Only the tab of a text moves to a window of its own");
-            }
-            //: Why Window > Move Tab to New Window is greyed out. In Polish: Karta jest
-            //: jedyna w swoim oknie
-            return w->isDetached(page) ? tr("The tab is alone in a window of its own")
-                                       : QString();
-        };
-    }
-    if (Command* back = registry.getCommand(RETURN_TAB_COMMAND)) {
-        back->disabledReason = [windows]() {
-            //: Why Window > Return Tab to Book Window is greyed out. In Polish: Karta na
-            //: wierzchu jest w oknie książki
-            return windows() != nullptr ? tr("The tab in front is in the book window")
-                                        : QString();
-        };
-    }
-    if (Command* list = registry.getCommand(TAB_LIST_COMMAND)) {
-        //: Why Window > Tab List is greyed out. In Polish: Żadna karta nie jest otwarta
-        list->disabledReason = []() { return tr("No tab is open"); };
-    }
-    return count;
-}
-
-void DocumentWindows::listWindowsIn(QMenu* windowMenu) {
-    if (windowMenu == nullptr) {
-        return;
-    }
-    connect(windowMenu, &QMenu::aboutToShow, this, [this, windowMenu]() {
-        qDeleteAll(m_windowActions);
-        m_windowActions.clear();
-
-        // Before Window Settings...: each book window of the program, then its windows of
-        // their own
-        QAction* settings =
-            m_commands != nullptr ? m_commands->getAction(QString::fromLatin1(SETTINGS_COMMAND))
-                                  : nullptr;
-        QAction* before = windowMenu->actions().contains(settings) ? settings : nullptr;
-        QWidget* active = QApplication::activeWindow();
-        const QList<QWidget*> list = programWindows();
-        for (qsizetype i = 0; i < list.size(); ++i) {
-            QWidget* window = list.at(i);
-            QString title = withoutProgramName(window->windowTitle());
-            title.replace(QLatin1Char('&'), QStringLiteral("&&"));
-            if (title.isEmpty()) {
-                title = QStringLiteral("Kalahari");
-            }
-            // An open window in the Window menu: its number, its access key, and its title
-            const QString text = i < 9 ? QStringLiteral("&%1 %2").arg(i + 1).arg(title)
-                                       : QStringLiteral("%1 %2").arg(i + 1).arg(title);
-            auto* action = new QAction(text, windowMenu);
-            action->setCheckable(true);
-            action->setChecked(window == active);
-            // Gone with the window
-            connect(action, &QAction::triggered, window,
-                    [window]() { DocumentWindows::showWindow(window); });
-            windowMenu->insertAction(before, action);
-            m_windowActions.append(action);
-        }
-        QAction* separator = new QAction(windowMenu);
-        separator->setSeparator(true);
-        windowMenu->insertAction(before, separator);
-        m_windowActions.append(separator);
-    });
-}
-
-// ============================================================================
-// DetachedWindow
-// ============================================================================
-
-DetachedWindow::DetachedWindow(DocumentWindows& owner, QMainWindow& bookWindow)
-    : QMainWindow(&bookWindow, Qt::Window),
-      m_owner(owner),
-      m_bookWindow(bookWindow),
-      m_tabs(new QTabWidget(this)),
-      m_pageLabel(new QLabel(this)),
-      m_zoomLabel(new QLabel(this)) {
-    setAttribute(Qt::WA_DeleteOnClose);
-    setAttribute(Qt::WA_QuitOnClose, false);  // the program ends with the book window
-    setObjectName(QStringLiteral("detachedWindow"));
-
-    // Tabs as those of the book window
-    m_tabs->setObjectName(QStringLiteral("detachedTabs"));
-    m_tabs->setTabsClosable(true);
-    m_tabs->setMovable(true);
-    m_tabs->setDocumentMode(true);
-    setCentralWidget(m_tabs);
-    utils::focusPageOnTabClick(*m_tabs);
-
-    // Its settings: the gear at the end of the bar of the tabs
-    auto* gear = new QToolButton(m_tabs);
-    gear->setObjectName(QStringLiteral("windowSettingsButton"));
-    gear->setAutoRaise(true);
-    //: The gear at the end of the tabs of a window of its own: Settings > General, the
-    //: options of the windows. In Polish: Ustawienia okien
-    gear->setToolTip(tr("Window Settings"));
-    gear->setAccessibleName(gear->toolTip());
-    gear->setIcon(core::ArtProvider::getInstance().getIcon(QStringLiteral("dock.settings")));
-    connect(&core::ArtProvider::getInstance(), &core::ArtProvider::resourcesChanged, gear,
-            [gear]() {
-                gear->setIcon(
-                    core::ArtProvider::getInstance().getIcon(QStringLiteral("dock.settings")));
-            });
-    connect(gear, &QToolButton::clicked, &m_owner, &DocumentWindows::settingsRequested);
-    m_tabs->setCornerWidget(gear, Qt::TopRightCorner);
-
-    // Its tabs close as those of the book window: the book window asks about the changes
-    connect(m_tabs, &QTabWidget::tabCloseRequested, this, [this](int index) {
-        if (QWidget* page = m_tabs->widget(index)) {
-            emit m_owner.closeRequested(page);
-        }
-    });
-    // The last tab gone: the window closes
-    connect(m_tabs, &QTabWidget::currentChanged, this, [this](int index) {
-        if (index < 0 && !m_closing && !m_closingTexts) {
-            close();
-            return;
-        }
-        followFront();
-    });
-
-    // The page, the zoom and the counts of the text in front, as in the book window
-    m_pageLabel->setMinimumWidth(110);
-    m_pageLabel->hide();
-    m_zoomLabel->setMinimumWidth(60);
-    m_zoomLabel->hide();
-    statusBar()->addPermanentWidget(m_pageLabel);
-    statusBar()->addPermanentWidget(m_zoomLabel);
-    m_statistics = new StatusBarStatistics(statusBar(), this);
-
-    // The commands of the book window, so their keys work here too
-    if (CommandRegistry* registry = owner.commands()) {
-        for (const Command& command : registry->getAllCommands()) {
-            if (command.canExecute()) {
-                if (QAction* action = registry->getAction(command.id)) {
-                    addAction(action);
-                }
-            }
-        }
-    }
-
-    connect(&m_bookWindow, &QWidget::windowTitleChanged, this, &DetachedWindow::followFront);
-    applyLook();
-    m_settingsListener = core::SettingsManager::getInstance().subscribe(
-        [this](const std::string& key) {
-            // Unsubscribed by the destructor; the settings may change on another thread
-            if (key == DocumentWindows::LOOK_KEY) {
-                QMetaObject::invokeMethod(this, "applyLook", Qt::QueuedConnection);
-            }
-        });
-}
-
-DetachedWindow::~DetachedWindow() {
-    m_closing = true;  // no longer one of the windows of the book, nor its tabs in front
-    // Its tabs and its editors are destroyed after it is no longer a DetachedWindow
-    m_tabs->disconnect(this);
-    for (const QMetaObject::Connection& connection : std::as_const(m_followConnections)) {
-        disconnect(connection);
-    }
-    if (m_settingsListener >= 0) {
-        core::SettingsManager::getInstance().unsubscribe(m_settingsListener);
-    }
-}
-
-QMenu* DetachedWindow::createPopupMenu() {
-    return nullptr;  // its toolbars are those of the book window, shown there
-}
-
-void DetachedWindow::applyLook() {
-    const bool full = DocumentWindows::look() == DocumentWindows::Look::Full;
-
-    // The menus of the book window
-    QMenuBar* bar = menuBar();
-    bar->clear();
-    if (full) {
-        for (QAction* menu : m_bookWindow.menuBar()->actions()) {
-            bar->addAction(menu);
-        }
-    }
-    bar->setVisible(full);
-
-    // Its toolbars that are shown, or the Format toolbar, row after row, with the same
-    // commands (not the boxes of the font and its size)
-    for (QToolBar* toolbar : std::as_const(m_toolbars)) {
-        removeToolBar(toolbar);
-        toolbar->deleteLater();
-    }
-    m_toolbars.clear();
-    QList<QToolBar*> sources;
-    const QList<QToolBar*> bookToolbars =
-        m_bookWindow.findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly);
-    for (QToolBar* source : bookToolbars) {
-        if (full ? !source->isHidden() : source->objectName() == QLatin1String("format")) {
-            sources.append(source);
-        }
-    }
-    std::sort(sources.begin(), sources.end(), [](const QToolBar* a, const QToolBar* b) {
-        return a->y() != b->y() ? a->y() < b->y() : a->x() < b->x();
-    });
-    const QToolBar* previous = nullptr;
-    for (QToolBar* source : std::as_const(sources)) {
-        if (previous != nullptr && previous->y() != source->y()) {
-            addToolBarBreak();
-        }
-        auto* copy = addToolBar(source->windowTitle());
-        copy->setObjectName(source->objectName());
-        copy->setMovable(false);
-        copy->setIconSize(source->iconSize());
-        copy->setToolButtonStyle(source->toolButtonStyle());
-        for (QAction* action : source->actions()) {
-            if (action->isSeparator()) {
-                copy->addSeparator();
-            } else if (qobject_cast<QWidgetAction*>(action) == nullptr) {
-                copy->addAction(action);
-            }
-        }
-        copy->show();  // at once, also in a window shown already
-        m_toolbars.append(copy);
-        previous = source;
-    }
-}
-
-void DetachedWindow::followFront() {
-    QWidget* page = m_tabs->currentWidget();
-
-    // "Chapter 3 - Rain - Kalahari": the text in front and the book window
-    QString text = DocumentWindows::tabText(page);
-    if (text.startsWith(QLatin1Char('*'))) {
-        text.remove(0, 1);
-    }
-    const QString book = m_bookWindow.windowTitle();
-    setWindowTitle(text.isEmpty()   ? book
-                   : book.isEmpty() ? text
-                                    : text + QStringLiteral(" - ") + book);
-
-    // The status bar follows its editor
-    auto* editor = qobject_cast<EditorPanel*>(page);
-    editor::BookEditor* bookEditor = editor ? editor->getBookEditor() : nullptr;
-    if (m_followed != page) {
-        // Its connections go, also when the editor followed is gone
-        for (const QMetaObject::Connection& connection : std::as_const(m_followConnections)) {
-            disconnect(connection);
-        }
-        m_followConnections.clear();
-        m_followed = page;
-        if (bookEditor != nullptr) {
-            m_followConnections = {
-                connect(bookEditor, &editor::BookEditor::currentPageChanged, this,
-                        [this](int) { updatePageStatus(); }),
-                connect(bookEditor, &editor::BookEditor::totalPagesChanged, this,
-                        [this](int) { updatePageStatus(); }),
-                connect(bookEditor, &editor::BookEditor::zoomChanged, this,
-                        [this](double) { updatePageStatus(); }),
-                connect(bookEditor, &editor::BookEditor::viewModeChanged, this,
-                        [this](editor::ViewMode) { updatePageStatus(); })};
-        }
-        m_statistics->setEditor(bookEditor);
-    }
-    updatePageStatus();
-}
-
-void DetachedWindow::updatePageStatus() {
-    auto* editor = qobject_cast<EditorPanel*>(m_tabs->currentWidget());
-    editor::BookEditor* bookEditor = editor ? editor->getBookEditor() : nullptr;
-    if (bookEditor == nullptr) {
-        m_pageLabel->hide();
-        m_zoomLabel->hide();
-        return;
-    }
-    // As the status bar of the book window
-    const QString page = editor->pageStatus();
-    m_pageLabel->setVisible(!page.isEmpty());
-    if (!page.isEmpty()) {
-        m_pageLabel->setText(page);
-    }
-    m_zoomLabel->setText(tr("%1%").arg(qRound(bookEditor->zoomFactor() * 100.0)));
-    m_zoomLabel->show();
-}
-
-void DetachedWindow::closeEvent(QCloseEvent* event) {
-    if (m_tabs->count() > 0 && DocumentWindows::closing() == DocumentWindows::Closing::Close) {
-        // Each text closes as its tab would; a question about its changes can keep it, and
-        // the window with it
-        m_closingTexts = true;
-        for (int i = m_tabs->count() - 1; i >= 0; --i) {
-            if (QWidget* page = m_tabs->widget(i)) {
-                emit m_owner.closeRequested(page);
-            }
-        }
-        m_closingTexts = false;
-        if (m_tabs->count() > 0) {
-            event->ignore();
-            return;
-        }
-    }
-
-    m_closing = true;
-    // The texts go back to the book window, the one in front last
-    QWidget* front = m_tabs->currentWidget();
-    while (m_tabs->count() > 0) {
-        m_owner.moveTo(m_tabs->widget(0), m_owner.bookTabs());
-    }
-    if (front != nullptr) {
-        m_owner.showPage(front);
-    }
-    event->accept();
 }
 
 } // namespace kalahari::gui

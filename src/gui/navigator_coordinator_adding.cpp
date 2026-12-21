@@ -36,6 +36,7 @@
 #include <QImage>
 #include <QStatusBar>
 #include <QString>
+#include <QTabWidget>
 #include <QWidget>
 
 #include <functional>

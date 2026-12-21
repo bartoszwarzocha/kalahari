@@ -21,7 +21,6 @@
 
 #include <QAction>
 #include <QByteArray>
-#include <QLabel>
 #include <QList>
 #include <QMainWindow>
 #include <QMap>
@@ -70,6 +69,7 @@ class PropertiesPanel;
 class LogPanel;
 class MenuBuilder;      // Task #00025
 class BusyIndicator;    // Reusable spinner overlay
+class StatusBarPage;        // The page and the zoom of the document in front in the status bar
 class StatusBarStatistics;  // Counts of the document in front in the status bar
 class DiagnosticController;  // OpenSpec #00038 - Diagnostic/dev mode controller
 class DockCoordinator;  // OpenSpec #00038 Phase 4 - Dock/panel management
@@ -775,8 +775,7 @@ private:
 
     // Status bar: the counts, the page and the zoom of the document in front
     StatusBarStatistics* m_statusBarStatistics{nullptr};  ///< Words, characters, reading time
-    QLabel* m_pageLabel{nullptr};                     ///< Page of the cursor (Page Layout view)
-    QLabel* m_zoomLabel{nullptr};                     ///< Zoom of the editor in front
+    StatusBarPage* m_pageStatus{nullptr};             ///< The page and the zoom
     QToolButton* m_readOnlyStatus{nullptr};           ///< "Read-only" with a lock, while the
                                                       ///< open book is read-only
 

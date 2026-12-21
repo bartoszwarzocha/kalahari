@@ -713,6 +713,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dock_coordinator.cpp        # The panels of the main window and their layout
     ${CMAKE_SOURCE_DIR}/src/gui/panel_tabs.cpp              # The program's own tabs of the docked panels
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/panel_tab_bar.cpp   # The tabs of a group of panels
+    ${CMAKE_SOURCE_DIR}/src/gui/widgets/panel_tab_bar_input.cpp   # Their mouse and keys
+    ${CMAKE_SOURCE_DIR}/src/gui/widgets/panel_tab_bar_layout.cpp  # Their sizes and rows
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/central_tabs.cpp    # The tabs in the middle of the window
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator.cpp    # Save All and the document commands
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_new.cpp  # New files and books
@@ -726,6 +728,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_archives.cpp  # Project archives
     ${CMAKE_SOURCE_DIR}/src/gui/document_coordinator_lifecycle.cpp  # A book opened and closed
     ${CMAKE_SOURCE_DIR}/src/gui/document_windows.cpp        # The texts in the tabs and in windows of their own
+    ${CMAKE_SOURCE_DIR}/src/gui/document_windows_menu.cpp   # The Window menu
+    ${CMAKE_SOURCE_DIR}/src/gui/detached_window.cpp         # A window of its own of tabs of the book window
     ${CMAKE_SOURCE_DIR}/src/gui/main_window.cpp             # The book windows of the program, with their parts below
     ${CMAKE_SOURCE_DIR}/src/gui/main_window_windows.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/main_window_layout.cpp
@@ -772,6 +776,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/fitting_scroll_area.cpp
     ${CMAKE_SOURCE_DIR}/src/core/log_panel_sink.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/status_bar_statistics.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/widgets/status_bar_page.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/stats_painter.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/badge_painter.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/status_bar_writing.cpp
@@ -894,6 +899,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/card_cell_delegate.cpp       # The cells of a list of cards that F2 edits
     ${CMAKE_SOURCE_DIR}/src/gui/panels/card_page.cpp                 # The card of a character, a location, an item
     ${CMAKE_SOURCE_DIR}/src/gui/panels/card_page_portraits.cpp       # The portraits of a card
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/card_page_portrait_drawing.cpp  # How it is drawn
     ${CMAKE_SOURCE_DIR}/src/gui/panels/cursor_card_box.cpp           # The card at the cursor in Properties
     ${CMAKE_SOURCE_DIR}/src/gui/panels/paragraph_cards_box.cpp  # ParagraphCardsBox - the cards of the paragraph at the cursor
     ${CMAKE_SOURCE_DIR}/src/gui/panels/card_panel.cpp                # The full card on a tab
@@ -911,6 +917,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/panels/spread_card_views.cpp         # Its pages drawn
     ${CMAKE_SOURCE_DIR}/src/gui/material_list.cpp                    # The lists of the materials
     ${CMAKE_SOURCE_DIR}/src/gui/material_list_clippings.cpp          # The columns of the clippings
+    ${CMAKE_SOURCE_DIR}/src/gui/material_list_rows.cpp               # What a material shows in them
     ${CMAKE_SOURCE_DIR}/src/gui/clipping_texts.cpp                   # What the program says of a clipping
     ${CMAKE_SOURCE_DIR}/src/gui/card_list.cpp                        # The lists of the cards
     ${CMAKE_SOURCE_DIR}/src/gui/panels/material_list_filter.cpp  # MaterialListFilter - the rows a list of materials lets through, sorted
@@ -1116,7 +1123,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/panel_tab_bar.h  # PanelTabBar with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/central_tabs.h  # CentralTabs with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/document_coordinator.h  # DocumentCoordinator, Q_OBJECT
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/document_windows.h  # DocumentWindows, DetachedWindow, Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/document_windows.h  # DocumentWindows, Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/detached_window.h  # DetachedWindow, Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/main_window.h  # MainWindow with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/settings_coordinator.h  # SettingsCoordinator with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/diagnostic_controller.h  # DiagnosticController with Q_OBJECT
@@ -1137,6 +1145,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/collapsible_section.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/core/log_panel_sink.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/status_bar_statistics.h
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/status_bar_page.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/status_bar_writing.h  # StatusBarWriting with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/writing_stats_bar.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/schedule_view.h

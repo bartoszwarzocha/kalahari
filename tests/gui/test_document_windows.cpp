@@ -12,6 +12,7 @@
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/gui/command_registry.h>
+#include <kalahari/gui/detached_window.h>
 #include <kalahari/gui/document_windows.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/widgets/central_tabs.h>

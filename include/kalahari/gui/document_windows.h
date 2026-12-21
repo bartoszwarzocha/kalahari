@@ -10,23 +10,20 @@
 #define KALAHARI_GUI_DOCUMENT_WINDOWS_H
 
 #include <QList>
-#include <QMainWindow>
 #include <QObject>
 #include <QPoint>
 #include <QString>
+#include <QWidget>
 
 #include <functional>
 #include <optional>
 
 class QAction;
-class QCloseEvent;
 class QEvent;
 class QIcon;
-class QLabel;
 class QMenu;
 class QTabBar;
 class QTabWidget;
-class QToolBar;
 
 namespace kalahari::core {
 class ProjectManager;
@@ -36,7 +33,6 @@ namespace kalahari::gui {
 
 class CommandRegistry;
 class DetachedWindow;
-class StatusBarStatistics;
 
 /// @brief The texts of the book window: its tabs and the windows their tabs are moved to
 ///
@@ -253,6 +249,9 @@ private:
     /// @brief The windows of the book: the book window, then its windows of their own
     [[nodiscard]] QList<QWidget*> bookWindows() const;
 
+    /// @brief The commands of the Window menu that work on the page in front follow it
+    void updateWindowCommands() const;
+
     QTabWidget* m_bookTabs;
     QTabWidget* m_frontTabs;               ///< Its window may be gone: see frontTabs()
     CommandRegistry* m_commands = nullptr;  ///< Of the book window (setCommands())
@@ -267,60 +266,6 @@ private:
     bool m_dropped = false;                  ///< The tab being dragged was dropped on a bar of tabs
 
     QList<QAction*> m_windowActions;  ///< The windows listed in the Window menu
-};
-
-/// @brief A window of its own of tabs of the book window
-///
-/// Its title is that of the text in front and of the book window. With Look::Full it has the
-/// menus of the book window and its toolbars that are shown, with Look::Writing the Format
-/// toolbar; the commands are those of the book window, so their keys work here too. The
-/// status bar shows the page, the zoom and the counts of the text in front. The gear at the
-/// end of the bar of the tabs opens Settings > General at its options. It closes when its last
-/// tab goes.
-class DetachedWindow : public QMainWindow {
-    Q_OBJECT
-
-public:
-    /// @brief A window of the book window @p bookWindow, whose texts @p owner keeps
-    DetachedWindow(DocumentWindows& owner, QMainWindow& bookWindow);
-    ~DetachedWindow() override;
-
-    /// @brief Its tabs
-    [[nodiscard]] QTabWidget& tabs() const { return *m_tabs; }
-
-    /// @brief The title, the status bar and the counts follow the text in front
-    void followFront();
-
-    /// @brief Whether it is open: not closing
-    [[nodiscard]] bool isOpen() const { return !m_closing; }
-
-    /// @brief None: its toolbars are those of the book window, whose menu shows them
-    QMenu* createPopupMenu() override;
-
-public slots:
-    /// @brief Show the menus and the toolbars of the look in the settings
-    void applyLook();
-
-protected:
-    /// @brief The texts go back to the book window, or close (DocumentWindows::closing())
-    void closeEvent(QCloseEvent* event) override;
-
-private:
-    /// @brief The page and the zoom of the text in front in the status bar
-    void updatePageStatus();
-
-    DocumentWindows& m_owner;
-    QMainWindow& m_bookWindow;
-    QTabWidget* m_tabs;
-    QList<QToolBar*> m_toolbars;  ///< Mirrors of the toolbars of the book window
-    QLabel* m_pageLabel;
-    QLabel* m_zoomLabel;
-    StatusBarStatistics* m_statistics = nullptr;
-    const QWidget* m_followed = nullptr;  ///< The page whose editor the status bar follows
-    QList<QMetaObject::Connection> m_followConnections;  ///< To its editor
-    int m_settingsListener = -1;
-    bool m_closing = false;        ///< It is closing: its texts went back or closed
-    bool m_closingTexts = false;   ///< Its texts are being closed by its closing
 };
 
 } // namespace kalahari::gui

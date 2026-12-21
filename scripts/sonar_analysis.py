@@ -18,9 +18,15 @@ Steps:
   4. run sonar-scanner in the repository root (what is analysed is defined in
      sonar-project.properties).
 
-clang-tidy runs with every check but one (DEFAULT_CHECKS) by default. Which of
-them count is decided by the quality profile of the project in SonarQube: the
-plugin imports only the issues of rules that are active in that profile.
+clang-tidy runs with every check except the ones in DISABLED_CHECKS by default.
+Which of them count is decided by the quality profile of the project in SonarQube:
+the plugin imports only the issues of rules that are active in that profile.
+
+Each run records the version of clang-tidy and its checks in
+<build dir>/sonar/clang-tidy-version.json and warns, at the start and at the end,
+when the version differs from the one of the previous run, naming the new checks:
+a new clang-tidy can bring many findings at once, also of checks that sonar-cxx
+does not know (they go to DISABLED_CHECKS).
 
 A file whose source, compile command and headers did not change since an earlier
 run takes its result from <build dir>/sonar/clang-tidy-cache (the headers come from
@@ -44,7 +50,7 @@ Usage:
 
 Options:
     --build-dir DIR     build directory with compile_commands.json
-    --checks GLOBS      clang-tidy checks (default: every check but one, see DEFAULT_CHECKS)
+    --checks GLOBS      clang-tidy checks (default: every check but DISABLED_CHECKS)
     --no-cache          analyse every file again (by default unchanged files reuse their result)
     --jobs N            parallel clang-tidy processes (default: number of CPUs)
     --clang-tidy PATH   clang-tidy executable (default: from PATH or LLVM's folder)
@@ -85,11 +91,20 @@ SOURCE_DIRS = ("src", "tests")
 # Headers whose diagnostics are reported (dependencies and generated code are not)
 HEADER_DIRS = ("include", "src", "tests")
 CLANG_TIDY_TIMEOUT_S = 1800
-# Every check except llvm-prefer-static-over-anonymous-namespace: it contradicts
-# misc-use-anonymous-namespace, and the project uses anonymous namespaces (decision of
-# 2026-11-14). sonar-cxx does not know that check (its findings land in the one rule
-# "Unknown Clang-Tidy rule"), so it cannot be turned off in the SonarQube profile.
-DEFAULT_CHECKS = "*,-llvm-prefer-static-over-anonymous-namespace"
+# Checks that sonar-cxx does not know: their findings land in the one rule "Unknown
+# Clang-Tidy rule" (clangtidy:unknown), so they cannot be turned off in the SonarQube
+# profile, only here:
+# - llvm-prefer-static-over-anonymous-namespace contradicts misc-use-anonymous-namespace,
+#   and the project uses anonymous namespaces (decision of 2026-11-14);
+# - the other ones came with clang-tidy 22 (decision of 2026-12-21).
+DISABLED_CHECKS = (
+    "llvm-prefer-static-over-anonymous-namespace",
+    "bugprone-derived-method-shadowing-base-method",
+    "cppcoreguidelines-pro-bounds-avoid-unchecked-container-access",
+    "llvm-use-ranges",
+    "misc-override-with-different-visibility",
+)
+DEFAULT_CHECKS = ",".join(["*", *(f"-{check}" for check in DISABLED_CHECKS)])
 
 # "file:line:column: level: message [check]" - the file may start with a drive letter
 DIAGNOSTIC_LINE = re.compile(
@@ -304,6 +319,41 @@ def clang_tidy_configs() -> List[str]:
     return configs
 
 
+def clang_tidy_checks(clang_tidy: str) -> List[str]:
+    """Every check that this clang-tidy has."""
+    listing = subprocess.run([clang_tidy, "--list-checks", "--checks=*"], capture_output=True,
+                             text=True, check=False).stdout
+    return sorted(line.strip() for line in listing.splitlines() if line.startswith(" "))
+
+
+def record_clang_tidy(clang_tidy: str, version: str, record: Path) -> Optional[str]:
+    """Records the version of clang-tidy and its checks; when the version differs from the
+    one of the previous run, prints a warning that names the new checks and returns it."""
+    checks = clang_tidy_checks(clang_tidy)
+    try:
+        previous = json.loads(record.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        previous = None
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps({"version": version, "checks": checks}, indent=2) + "\n",
+                      encoding="utf-8")
+    if not isinstance(previous, dict) or previous.get("version") in (None, version):
+        return None
+    added = sorted(set(checks) - set(previous.get("checks", [])))
+    warning = "\n".join([
+        "[WARNING] " + "=" * 70,
+        f"[WARNING] clang-tidy changed since the previous run: {previous['version']} -> "
+        f"{version}",
+        f"[WARNING] {len(added)} new checks"
+        + (":" if added else "") + "".join(f"\n[WARNING]   {check}" for check in added),
+        "[WARNING] They may bring many findings; the ones that SonarQube reports as",
+        "[WARNING] \"Unknown Clang-Tidy rule\" (clangtidy:unknown) go to DISABLED_CHECKS.",
+        "[WARNING] " + "=" * 70,
+    ])
+    print(warning)
+    return warning
+
+
 class ResultCache:
     """clang-tidy results of files whose source, headers and command did not change.
 
@@ -414,7 +464,8 @@ def diagnostic_blocks(output: str) -> List[Tuple[tuple, str, Optional[str]]]:
     return blocks
 
 
-def clang_tidy_step(args, build_dir: Path, report: Path) -> None:
+def clang_tidy_step(args, build_dir: Path, report: Path) -> Optional[str]:
+    """Writes the clang-tidy report; returns the warning about a changed clang-tidy, if any."""
     database = build_dir / "compile_commands.json"
     if not database.exists():
         fail(f"{database} not found - build the project first "
@@ -425,11 +476,15 @@ def clang_tidy_step(args, build_dir: Path, report: Path) -> None:
     clang_tidy = find_clang_tidy(args.clang_tidy)
     version = subprocess.run([clang_tidy, "--version"], capture_output=True, text=True,
                              check=False).stdout.strip().splitlines()
+    # "LLVM version 22.1.8" - the second line of the output
+    version_name = version[1].strip() if len(version) > 1 else clang_tidy
     environment = msvc_environment()
     database_dir, entries = unique_database(database, report.parent)
     jobs = args.jobs or os.cpu_count() or 4
-    print(f"[INFO] clang-tidy: {clang_tidy} ({' '.join(version[1:2]).strip()})")
+    print(f"[INFO] clang-tidy: {clang_tidy} ({version_name})")
     print(f"[INFO] {len(units)} translation units, checks: {args.checks}, jobs: {jobs}")
+    version_warning = record_clang_tidy(clang_tidy, version_name,
+                                        report.parent / "clang-tidy-version.json")
 
     cache = None if args.no_cache else ResultCache(
         report.parent / "clang-tidy-cache",
@@ -494,7 +549,7 @@ def clang_tidy_step(args, build_dir: Path, report: Path) -> None:
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(unique.values()) + "\n", encoding="utf-8")
     summary = {
-        "clang_tidy": version[1].strip() if len(version) > 1 else clang_tidy,
+        "clang_tidy": version_name,
         "checks_option": args.checks,
         "translation_units": len(units),
         "findings": len(unique),
@@ -507,6 +562,7 @@ def clang_tidy_step(args, build_dir: Path, report: Path) -> None:
     if failed_units:
         print(f"[WARNING] {len(failed_units)} files ended with an error "
               "(see units_with_errors in clang-tidy-summary.json)")
+    return version_warning
 
 
 def ci_coverage_report(target_dir: Path) -> Optional[Path]:
@@ -612,10 +668,12 @@ def main() -> None:
         # from the main analysis
         fail("--changed-since and --only are for the analysis of a branch: add --project KEY")
     report = build_dir / "sonar" / "clang-tidy.txt"
-    if not args.skip_clang_tidy:
-        clang_tidy_step(args, build_dir, report)
+    version_warning = None if args.skip_clang_tidy else clang_tidy_step(args, build_dir, report)
     if not args.skip_scan:
         scan_step(args, build_dir, report)
+    if version_warning:
+        # Once more at the end, where it is seen after hundreds of lines of progress
+        print(version_warning)
 
 
 if __name__ == "__main__":

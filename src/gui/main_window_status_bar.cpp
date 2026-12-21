@@ -11,12 +11,11 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
-#include "kalahari/editor/book_editor.h"
 #include "kalahari/gui/command.h"
-#include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/preview_panel.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/utils/setting_toggle.h"
+#include "kalahari/gui/widgets/status_bar_page.h"
 #include "kalahari/gui/widgets/status_bar_statistics.h"
 
 #include <QStatusBar>
@@ -37,10 +36,6 @@ constexpr const char* STATUS_BAR_SETTING = "window.showStatusBar";
 
 /// How long the status bar says that the window is ready, as it opens
 constexpr int READY_MESSAGE_MS = 3000;
-
-/// The width of the page of the cursor and of the zoom, in pixels
-constexpr int PAGE_LABEL_WIDTH = 110;
-constexpr int ZOOM_LABEL_WIDTH = 60;
 
 } // namespace
 
@@ -92,20 +87,8 @@ void MainWindow::createStatusBar() {
     m_readOnlyStatus->hide();
     statusBar()->addPermanentWidget(m_readOnlyStatus);
 
-    // Page of the cursor (Page Layout view) and zoom of the editor in front
-    m_pageLabel = new QLabel(this);
-    m_pageLabel->setFrameStyle(QFrame::NoFrame);
-    m_pageLabel->setMinimumWidth(PAGE_LABEL_WIDTH);
-    m_pageLabel->hide();
-
-    m_zoomLabel = new QLabel(this);
-    m_zoomLabel->setFrameStyle(QFrame::NoFrame);
-    m_zoomLabel->setMinimumWidth(ZOOM_LABEL_WIDTH);
-    m_zoomLabel->hide();
-
-    // Add widgets to status bar (permanent = right side)
-    statusBar()->addPermanentWidget(m_pageLabel);
-    statusBar()->addPermanentWidget(m_zoomLabel);
+    // Page of the cursor (Page Layout view) and zoom of the document in front
+    m_pageStatus = new StatusBarPage(statusBar(), this);
 
     // Words, characters and reading time of the document in front, right of the zoom
     m_statusBarStatistics = new StatusBarStatistics(statusBar(), this);
@@ -127,35 +110,16 @@ void MainWindow::updateReadOnlyStatus() {
 }
 
 void MainWindow::updatePageStatus() {
-    if (m_pageLabel == nullptr || m_zoomLabel == nullptr) {
+    if (m_pageStatus == nullptr) {
         return;
     }
-
     // The page (of a PDF file) and the zoom of the preview of a material
     if (const PreviewPanel* preview = currentPreview()) {
-        const QString page = preview->pageStatus();
-        m_pageLabel->setText(page);
-        m_pageLabel->setVisible(!page.isEmpty());
-        m_zoomLabel->setText(tr("%1%").arg(qRound(preview->zoom() * 100.0)));
-        m_zoomLabel->show();
+        m_pageStatus->show(preview->pageStatus(), preview->zoom());
         return;
     }
-
     // "Page X of Y" in the Page Layout view; the zoom of any editor
-    EditorPanel* editor = getCurrentEditor();
-    const editor::BookEditor* bookEditor = editor != nullptr ? editor->getBookEditor() : nullptr;
-    if (bookEditor == nullptr) {
-        m_pageLabel->hide();
-        m_zoomLabel->hide();
-        return;
-    }
-    const QString page = editor->pageStatus();
-    m_pageLabel->setVisible(!page.isEmpty());
-    if (!page.isEmpty()) {
-        m_pageLabel->setText(page);
-    }
-    m_zoomLabel->setText(tr("%1%").arg(qRound(bookEditor->zoomFactor() * 100.0)));
-    m_zoomLabel->show();
+    m_pageStatus->showEditor(getCurrentEditor());
 }
 
 } // namespace kalahari::gui

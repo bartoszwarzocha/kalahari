@@ -32,6 +32,7 @@
 
 #include <QStatusBar>
 #include <QString>
+#include <QTabWidget>
 #include <QWidget>
 
 #include <chrono>

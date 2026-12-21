@@ -13,24 +13,16 @@
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/card_data.h"
 #include "kalahari/core/kind_words.h"
-#include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
-#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
-#include "kalahari/editor/text_images.h"
-#include "kalahari/gui/avatar.h"
-#include "kalahari/gui/avatar_art.h"
 #include "kalahari/gui/dialogs/card_fields_dialog.h"
 #include "kalahari/gui/dialogs/color_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/kind_names.h"
-#include "kalahari/gui/material_file.h"
-#include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/card_parts.h"
 #include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/navigator_panel.h"
-#include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/card_chapters_box.h"
 #include "kalahari/gui/widgets/card_name_box.h"
 #include "kalahari/gui/widgets/own_fields_box.h"
@@ -38,30 +30,19 @@
 #include "kalahari/gui/widgets/relations_box.h"
 
 #include <QAction>
-#include <QApplication>
 #include <QComboBox>
 #include <QCompleter>
-#include <QDateTime>
-#include <QDragEnterEvent>
-#include <QDropEvent>
 #include <QEvent>
-#include <QFileDialog>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include <QImage>
-#include <QJsonDocument>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
-#include <QMimeData>
 #include <QMouseEvent>
-#include <QPainter>
-#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
@@ -74,7 +55,6 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
-#include <algorithm>
 #include <optional>
 #include <string>
 
@@ -103,15 +83,6 @@ constexpr int DESCRIPTION_MINIMUM_HEIGHT = 320;
 constexpr int TEXT_LINES = 3;
 /// How much larger than the text the name of the full card is
 constexpr qreal NAME_SCALE = 1.5;
-/// Part of the side of a portrait that the height of the initials takes
-constexpr qreal INITIALS_SCALE = 0.36;
-/// Part of the side of a portrait that the icon of the kind takes
-constexpr qreal ICON_SCALE = 0.56;
-/// The picture of a portrait is read at most this many times as large as the portrait
-constexpr int PICTURE_SCALE = 4;
-/// Of the height a picture has over its width, the part above the portrait: a face is near
-/// the top of a picture of a person
-constexpr int ABOVE_FACE = 4;
 /// Side of the swatch of the color of the card
 constexpr int SWATCH_SIDE = 16;
 
@@ -127,99 +98,6 @@ void cutOffChildren(QWidget* widget) {
     for (QObject* child : widget->findChildren<QObject*>()) {
         child->disconnect(widget);
     }
-}
-
-/// The kind of the pictures of the materials, which a portrait from a file becomes
-core::KindRef pictureKind(const core::ProjectManager& book) {
-    const core::BookProject* project = book.project();
-    if (project == nullptr) {
-        return {};
-    }
-    for (const core::KindRef& kind :
-         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
-        if (kind.kind->isMaterial() &&
-            kind.kind->id == QLatin1String(core::MaterialKinds::PICTURE) &&
-            core::ProjectManager::canAdd(kind)) {
-            return kind;
-        }
-    }
-    return {};
-}
-
-/// The initials of @p title on @p color, @p pixels on a side; in the text or the base color
-/// of the theme, whichever stands out more
-/// The color that stands out more on @p background: the text or the base color of the theme
-QColor inkOn(const QColor& background) {
-    const QPalette palette = QApplication::palette();
-    const QColor light = palette.color(QPalette::Base);
-    const QColor dark = palette.color(QPalette::Text);
-    return core::contrastRatio(light, background) >= core::contrastRatio(dark, background)
-               ? light
-               : dark;
-}
-
-/// The color of a portrait without a picture: that of the card, else a grey of the theme
-QColor backgroundOf(const QColor& color) {
-    return color.isValid() ? color : QApplication::palette().color(QPalette::Mid);
-}
-
-QPixmap initialsPortrait(const QString& title, const QColor& color, int pixels) {
-    const QColor background = backgroundOf(color);
-    QPixmap pixmap(pixels, pixels);
-    pixmap.fill(background);
-    const QString initials = CardPage::initialsOf(title);
-    if (initials.isEmpty()) {
-        return pixmap;
-    }
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::TextAntialiasing);
-    QFont font = QApplication::font();
-    font.setBold(true);
-    font.setPixelSize(std::max(1, qRound(pixels * INITIALS_SCALE)));
-    painter.setFont(font);
-    painter.setPen(inkOn(background));
-    painter.drawText(QRect(0, 0, pixels, pixels), Qt::AlignCenter, initials);
-    return pixmap;
-}
-
-/// The icon @p iconId of the kind of a card on @p color, @p pixels on a side, in one color: the
-/// text or the base color of the theme, whichever stands out more
-QPixmap iconPortrait(const QString& iconId, const QColor& color, int pixels) {
-    const QColor background = backgroundOf(color);
-    QPixmap pixmap(pixels, pixels);
-    pixmap.fill(background);
-    const int side = std::max(1, qRound(pixels * ICON_SCALE));
-    const QPixmap icon = core::ArtProvider::getInstance()
-                             .getIcon(iconId, core::IconContext::Toolbar)
-                             .pixmap(QSize(side, side));
-    if (icon.isNull()) {
-        return pixmap;
-    }
-    // The shape of the icon, in the ink
-    QImage glyph = icon.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    glyph.setDevicePixelRatio(1.0);
-    QPainter tint(&glyph);
-    tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-    tint.fillRect(glyph.rect(), inkOn(background));
-    tint.end();
-    QPainter painter(&pixmap);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    const QRect target((pixels - side) / 2, (pixels - side) / 2, side, side);
-    painter.drawImage(target, glyph);
-    return pixmap;
-}
-
-/// @p square in a circle, the corners clear
-QPixmap circleOf(const QPixmap& square) {
-    QPixmap round(square.size());
-    round.fill(Qt::transparent);
-    QPainter painter(&round);
-    painter.setRenderHint(QPainter::Antialiasing);
-    QPainterPath circle;
-    circle.addEllipse(QRectF(QPointF(0, 0), QSizeF(square.size())));
-    painter.setClipPath(circle);
-    painter.drawPixmap(0, 0, square);
-    return round;
 }
 
 /// Give @p combo the values of @p field to choose from, after an empty one, with @p value
@@ -239,11 +117,6 @@ void fillChoices(QComboBox* combo, const core::CardField* field, const QString& 
         index = combo->count() - 1;
     }
     combo->setCurrentIndex(index);
-}
-
-/// A title for a menu: each '&' doubled, so that it is not taken for an access key
-QString menuText(QString text) {
-    return text.replace(QLatin1Char('&'), QStringLiteral("&&"));
 }
 
 /// Show @p value in @p editor, the control of @p field, unless it has the keys
@@ -287,58 +160,6 @@ bool opensMenu(const QEvent* event) {
     return (event->type() == QEvent::KeyPress &&
             card::isOpenKey(static_cast<const QKeyEvent*>(event))) ||
            event->type() == QEvent::ContextMenu;
-}
-
-/// Portrait @p index of @p element, or its main one for an index it does not have; nullptr:
-/// none
-const core::CardPortrait* portraitAt(const core::ProjectElement& element, qsizetype index) {
-    const QList<core::CardPortrait>& portraits = element.card.portraits;
-    return index >= 0 && index < portraits.size() ? &portraits.at(index)
-                                                  : element.card.mainPortrait();
-}
-
-/// Picture @p imageId of book @p book as a square of @p pixels across its middle, near the top,
-/// where a face usually is; null without a picture
-QPixmap pictureSquare(const core::ProjectManager& book, const QString& imageId, int pixels) {
-    const core::ProjectElement* image = imageId.isEmpty() ? nullptr : book.findElement(imageId);
-    if (image == nullptr || image->file.isEmpty()) {
-        return {};
-    }
-    const QImage picture = readPicture(book.filePathOf(*image), image->rotation,
-                                       QSize(pixels, pixels) * PICTURE_SCALE);
-    if (picture.isNull()) {
-        return {};
-    }
-    const int square = std::min(picture.width(), picture.height());
-    const int left = (picture.width() - square) / 2;
-    const int top = (picture.height() - square) / ABOVE_FACE;
-    return QPixmap::fromImage(picture.copy(left, top, square, square)
-                                  .scaled(pixels, pixels, Qt::IgnoreAspectRatio,
-                                          Qt::SmoothTransformation));
-}
-
-/// What portrait @p shown of @p element in book @p book looks like at @p size, to draw it again
-/// only after a change: the name, the color and the gender of the card, the parts of a portrait
-/// of parts, the picture and when its file changed
-QString portraitKey(const core::ProjectManager& book, const core::ProjectElement& element,
-                    const core::CardPortrait* shown, const QString& size) {
-    QString key = element.title + QLatin1Char('|') + element.card.color + QLatin1Char('|') +
-                  size + QLatin1Char('|') + element.card.value(QStringLiteral("gender"));
-    if (shown == nullptr) {
-        return key;
-    }
-    if (shown->isComposed()) {
-        key += QLatin1Char('|') + shown->style + QLatin1Char('|') +
-               QString::fromUtf8(QJsonDocument(shown->avatar).toJson(QJsonDocument::Compact));
-    }
-    if (const core::ProjectElement* image =
-            shown->image.isEmpty() ? nullptr : book.findElement(shown->image)) {
-        const QString path = book.filePathOf(*image);
-        key += QLatin1Char('|') + path + QLatin1Char('|') + QString::number(image->rotation) +
-               QLatin1Char('|') +
-               QString::number(QFileInfo(path).lastModified().toMSecsSinceEpoch());
-    }
-    return key;
 }
 
 }  // namespace
@@ -1050,27 +871,6 @@ void CardPage::fillFields(const core::ProjectElement& element) {
     }
 }
 
-void CardPage::showPortrait(const core::ProjectElement& element) {
-    const qreal ratio = devicePixelRatioF();
-    const int side = m_full ? FULL_PORTRAIT : SHORT_PORTRAIT;
-    const QList<core::CardPortrait>& portraits = element.card.portraits;
-    if (m_shownPortrait < 0 || m_shownPortrait >= portraits.size()) {
-        m_shownPortrait = 0;
-    }
-    showPortraitArrows(element);
-    // Drawn again only after a change of what it shows, of its size or of the colors
-    const QString key = portraitKey(
-        m_book, element, portraits.isEmpty() ? nullptr : &portraits.at(m_shownPortrait),
-        QString::number(side) + QLatin1Char('|') + QString::number(ratio) + QLatin1Char('|') +
-            palette().color(QPalette::Base).name());
-    if (key == m_portraitKey) {
-        return;
-    }
-    m_portraitKey = key;
-    m_portrait->setIcon(QIcon(portraitOf(m_book, element, side, ratio, m_shownPortrait)));
-    m_portrait->setIconSize(QSize(side, side));
-}
-
 void CardPage::showColor(const core::ProjectElement& element) {
     if (m_colorButton == nullptr) {
         return;
@@ -1080,324 +880,6 @@ void CardPage::showColor(const core::ProjectElement& element) {
                                                        palette().color(QPalette::Mid))));
     m_colorButton->setIconSize(QSize(SWATCH_SIDE, SWATCH_SIDE));
     m_colorButton->setAccessibleDescription(element.card.color);
-}
-
-QPixmap CardPage::portraitOf(const core::ProjectManager& book, const core::ProjectElement& element,
-                             int side, qreal pixelRatio, qsizetype index) {
-    const int pixels = std::max(1, qRound(side * pixelRatio));
-    QPixmap portrait;
-    const core::CardPortrait* shown = portraitAt(element, index);
-    if (shown != nullptr && shown->isComposed()) {
-        portrait = QPixmap::fromImage(Avatar::imageOf(
-            *shown, AvatarFrame::Bust, backgroundOf(QColor(element.card.color)),
-            element.card.value(QStringLiteral("gender")), QSize(pixels, pixels)));
-    } else if (shown != nullptr) {
-        portrait = pictureSquare(book, shown->image, pixels);
-    }
-    if (portrait.isNull()) {
-        const core::KindRef kind = core::ProjectManager::kindOf(element);
-        portrait = kindIconWithoutPicture() && kind
-                       ? iconPortrait(kind.kind->icon, QColor(element.card.color), pixels)
-                       : initialsPortrait(element.title, QColor(element.card.color), pixels);
-    }
-    if (roundPortraits()) {
-        portrait = circleOf(portrait);
-    }
-    portrait.setDevicePixelRatio(pixelRatio);
-    return portrait;
-}
-
-QString CardPage::initialsOf(const QString& title) {
-    QString initials;
-    const QStringList words = title.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    for (const QString& word : words) {
-        const auto* const letter = std::find_if(word.cbegin(), word.cend(),
-                                         [](QChar each) { return each.isLetterOrNumber(); });
-        if (letter == word.cend()) {
-            continue;
-        }
-        initials += letter->toUpper();
-        if (initials.size() == 2) {
-            break;
-        }
-    }
-    return initials;
-}
-
-void CardPage::fillPortraitMenu() {
-    // The submenu of the pictures goes with the menu's actions
-    const QList<QMenu*> submenus =
-        m_portraitMenu->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly);
-    m_portraitMenu->clear();
-    qDeleteAll(submenus);
-    const core::ProjectElement* element = m_book.findElement(m_elementId);
-    if (element == nullptr) {
-        return;
-    }
-    const bool readOnly = m_book.isReadOnly();
-    const QList<core::CardPortrait>& portraits = element->card.portraits;
-    const QString current =
-        m_shownPortrait < portraits.size() ? portraits.at(m_shownPortrait).image : QString();
-    auto& art = core::ArtProvider::getInstance();
-    addComposeAction(*element);
-
-    //: The submenu of the portrait of a card with the pictures of the materials of the book.
-    //: In Polish: Obraz z &materiałów
-    QMenu* pictures = m_portraitMenu->addMenu(
-        art.getIcon(QStringLiteral("common.image"), core::IconContext::Menu),
-        tr("Picture from the &Materials"));
-    pictures->setObjectName(QStringLiteral("cardPortraitPictures"));
-    fillPictures(pictures, current);
-    pictures->setEnabled(!readOnly && !pictures->isEmpty());
-
-    //: In Polish: Obraz z &pliku...
-    QAction* file =
-        m_portraitMenu->addAction(art.getIcon(QStringLiteral("file.open"), core::IconContext::Menu),
-                                  tr("Picture from a &File..."));
-    file->setObjectName(QStringLiteral("cardPortraitFile"));
-    file->setEnabled(!readOnly && static_cast<bool>(pictureKind(m_book)));
-    connect(file, &QAction::triggered, this, &CardPage::choosePortraitFile);
-    addPortraitsMenu(*element);
-    m_portraitMenu->addSeparator();
-    //: Takes the portrait off the card; its picture stays in the materials. In Polish:
-    //: &Usuń portret
-    QAction* remove = m_portraitMenu->addAction(
-        art.getIcon(QStringLiteral("common.remove"), core::IconContext::Menu),
-        tr("&Remove Portrait"));
-    remove->setObjectName(QStringLiteral("cardPortraitRemove"));
-    remove->setEnabled(!readOnly && !portraits.isEmpty());
-    connect(remove, &QAction::triggered, this, &CardPage::removePortrait);
-}
-
-void CardPage::fillPictures(QMenu* pictures, const QString& current) {
-    QList<const core::ProjectElement*> linked;
-    QList<const core::ProjectElement*> others;
-    for (const core::ProjectElement* picture : m_book.pictureMaterials()) {
-        (picture->linkTo(m_elementId) != nullptr ? linked : others) << picture;
-    }
-    const auto addPicture = [this, pictures, &current](const core::ProjectElement* picture) {
-        QAction* action = pictures->addAction(
-            menuText(picture->title.isEmpty() ? picture->file : picture->title));
-        action->setCheckable(true);
-        action->setChecked(picture->id == current);
-        connect(action, &QAction::triggered, this,
-                [this, imageId = picture->id]() { setPortrait(imageId); });
-    };
-    std::for_each(linked.cbegin(), linked.cend(), addPicture);
-    if (!linked.isEmpty() && !others.isEmpty()) {
-        pictures->addSeparator();
-    }
-    std::for_each(others.cbegin(), others.cend(), addPicture);
-}
-
-void CardPage::choosePortraitFile() {
-    if (m_book.isReadOnly()) {
-        return;
-    }
-    using Operation = ProgramFolders::Operation;
-    const QString path = QFileDialog::getOpenFileName(
-        this,
-        //: The system window choosing the picture of the portrait of a card. In Polish:
-        //: Wybierz obraz portretu
-        tr("Choose the Picture of the Portrait"),
-        ProgramFolders::windowFolder(Operation::AddMaterial),
-        //: The pictures of the window choosing a portrait. In Polish: Obrazy
-        editor::imageFileFilter(tr("Images")) + QStringLiteral(";;") +
-            //: In Polish: Wszystkie pliki (*)
-            tr("All Files (*)"));
-    if (path.isEmpty()) {
-        return;
-    }
-    ProgramFolders::remember(Operation::AddMaterial, QFileInfo(path).absolutePath());
-    addPortraitFile(path);
-}
-
-void CardPage::setPortrait(const QString& imageId) {
-    if (!linkWithCard(imageId)) {
-        return;
-    }
-    const core::ProjectElement* element = m_book.findElement(m_elementId);
-    if (element == nullptr) {
-        return;
-    }
-    // First of the portraits, with its label when the card had it already
-    core::CardData card = element->card;
-    core::CardPortrait portrait;
-    portrait.image = imageId;
-    const auto found = std::find_if(
-        card.portraits.begin(), card.portraits.end(),
-        [&imageId](const core::CardPortrait& each) { return each.image == imageId; });
-    if (found != card.portraits.end()) {
-        portrait = *found;
-        card.portraits.erase(found);
-    }
-    card.portraits.prepend(portrait);
-    saveCard(card);
-}
-
-bool CardPage::linkWithCard(const QString& imageId) {
-    const core::ProjectElement* image = m_book.findElement(imageId);
-    if (m_book.findElement(m_elementId) == nullptr || image == nullptr || m_book.isReadOnly() ||
-        !core::ProjectManager::isMaterial(*image)) {
-        return false;
-    }
-    if (image->linkTo(m_elementId) != nullptr) {
-        return true;
-    }
-    QStringList targets;
-    for (const core::ElementLink& link : image->links) {
-        targets << link.to;
-    }
-    targets << m_elementId;
-    if (!m_book.setLinks(imageId, targets)) {
-        //: In Polish: Nie zmieniono portretu
-        dialogs::MessageDialog::warning(this, tr("Portrait Not Changed"),
-                                        tr("Failed to save changes."));
-        return false;
-    }
-    return true;
-}
-
-void CardPage::addPortraitFile(const QString& path) {
-    if (m_elementId.isEmpty() || m_book.isReadOnly() || !pictureKind(m_book)) {
-        return;
-    }
-    if (!MaterialFile::of(path).readable) {
-        //: In Polish: Nie dodano portretu
-        dialogs::MessageDialog::warning(
-            this, tr("Portrait Not Added"),
-            //: %1: the name of the file. In Polish: Plik „%1” nie jest obrazem, który Kalahari
-            //: potrafi pokazać.
-            tr("The file \"%1\" is not a picture Kalahari can show.")
-                .arg(QFileInfo(path).fileName()));
-        return;
-    }
-    core::NewMaterial material;
-    material.title = QFileInfo(path).completeBaseName();
-    material.filePath = path;
-    addPortrait(material);
-}
-
-void CardPage::addPortrait(core::NewMaterial material) {
-    const core::KindRef kind = pictureKind(m_book);
-    if (m_elementId.isEmpty() || m_book.isReadOnly() || !kind) {
-        return;
-    }
-    material.links = {m_elementId};
-    const QString materialId = m_book.addMaterial(material, kind);
-    if (materialId.isEmpty()) {
-        dialogs::MessageDialog::warning(
-            this, tr("Portrait Not Added"),
-            //: In Polish: Nie udało się skopiować obrazu do materiałów książki.
-            tr("The picture could not be copied into the materials of the book."));
-        return;
-    }
-    emit materialAdded(materialId);
-    setPortrait(materialId);
-}
-
-QString CardPage::addPicture(const QImage& image, const QString& title) {
-    const core::KindRef kind = pictureKind(m_book);
-    if (m_elementId.isEmpty() || m_book.isReadOnly() || !kind || image.isNull()) {
-        return {};
-    }
-    core::NewMaterial material;
-    material.title = title;
-    material.fileName = IncomingMaterials::pictureFileName(QDateTime::currentDateTime());
-    material.data = IncomingMaterials::pngOf(image);
-    material.links = {m_elementId};
-    QString materialId = m_book.addMaterial(material, kind);
-    if (materialId.isEmpty()) {
-        //: In Polish: Nie zapisano obrazu
-        dialogs::MessageDialog::warning(
-            this, tr("Picture Not Saved"),
-            tr("The picture could not be copied into the materials of the book."));
-        return {};
-    }
-    emit materialAdded(materialId);
-    return materialId;
-}
-
-void CardPage::addPortraitAction(QMenu* menu, const QString& materialId) {
-    const core::ProjectElement* element = m_book.findElement(m_elementId);
-    const QList<const core::ProjectElement*> pictures = m_book.pictureMaterials();
-    const bool picture = std::any_of(
-        pictures.cbegin(), pictures.cend(),
-        [&materialId](const core::ProjectElement* each) { return each->id == materialId; });
-    if (element == nullptr || !picture) {
-        return;
-    }
-    menu->addSeparator();
-    //: In the menu of a picture linked with a card. In Polish: Ustaw jako &portret
-    QAction* portrait = menu->addAction(tr("Set as &Portrait"));
-    portrait->setObjectName(QStringLiteral("cardSetPortrait"));
-    portrait->setEnabled(!m_book.isReadOnly() && element->card.portraitImage() != materialId);
-    connect(portrait, &QAction::triggered, this,
-            [this, materialId]() { setPortrait(materialId); });
-}
-
-bool CardPage::dropMaterials(const IncomingMaterials& incoming, const QPoint& at) {
-    if (m_book.findElement(m_elementId) == nullptr || m_book.isReadOnly() ||
-        !incoming.hasMaterials()) {
-        return false;
-    }
-    // One picture on the portrait: the portrait
-    if (m_portrait->rect().contains(m_portrait->mapFrom(this, at)) && dropPortrait(incoming)) {
-        return true;
-    }
-    emit requestAddMaterials(incoming, m_elementId);
-    return true;
-}
-
-bool CardPage::dropPortrait(const IncomingMaterials& incoming) {
-    const qsizetype count = incoming.files.size() + incoming.addresses.size() +
-                            (incoming.picture.isNull() ? 0 : 1);
-    if (count != 1) {
-        return false;
-    }
-    if (incoming.files.size() == 1 && core::MaterialKinds::ofFile(incoming.files.first()) ==
-                                          QLatin1String(core::MaterialKinds::PICTURE)) {
-        addPortraitFile(incoming.files.first());
-        return true;
-    }
-    if (incoming.picture.isNull()) {
-        return false;
-    }
-    const QDateTime now = QDateTime::currentDateTime();
-    core::NewMaterial material;
-    material.title = IncomingMaterials::pictureTitle(now);
-    material.fileName = IncomingMaterials::pictureFileName(now);
-    material.data = IncomingMaterials::pngOf(incoming.picture);
-    addPortrait(material);
-    return true;
-}
-
-void CardPage::dragEnterEvent(QDragEnterEvent* event) {
-    if (m_book.findElement(m_elementId) != nullptr && !m_book.isReadOnly() &&
-        IncomingMaterials::of(event->mimeData()).hasMaterials()) {
-        event->acceptProposedAction();
-        return;
-    }
-    QWidget::dragEnterEvent(event);
-}
-
-void CardPage::dropEvent(QDropEvent* event) {
-    if (dropMaterials(IncomingMaterials::of(event->mimeData()), event->position().toPoint())) {
-        event->acceptProposedAction();
-        return;
-    }
-    QWidget::dropEvent(event);
-}
-
-void CardPage::removePortrait() {
-    const core::ProjectElement* element = m_book.findElement(m_elementId);
-    if (element == nullptr || m_book.isReadOnly() || element->card.portraits.isEmpty()) {
-        return;
-    }
-    core::CardData card = element->card;
-    card.portraits.removeAt(std::clamp<qsizetype>(m_shownPortrait, 0, card.portraits.size() - 1));
-    m_shownPortrait = std::max<qsizetype>(0, m_shownPortrait - 1);
-    saveCard(card);
 }
 
 void CardPage::chooseColor() {

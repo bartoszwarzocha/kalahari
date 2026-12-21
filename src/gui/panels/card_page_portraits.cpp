@@ -3,27 +3,41 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file card_page_portraits.cpp
-/// @brief The portraits of a card: put together in the window Portrait, the main one, the
-/// arrows to the others, saved as a picture
+/// @brief The portraits of a card and their menu: a picture from the materials or from a file,
+/// one put together in the window Portrait, the main one, the arrows to the others, saved as
+/// a picture, taken off; a picture dropped on the portrait
 
 #include "kalahari/gui/panels/card_page.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/card_data.h"
+#include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/text_images.h"
 #include "kalahari/gui/avatar.h"
 #include "kalahari/gui/avatar_art.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/portrait_dialog.h"
+#include "kalahari/gui/material_file.h"
+#include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/card_parts.h"
+#include "kalahari/gui/utils/program_folders.h"
 
 #include <QAction>
+#include <QDateTime>
 #include <QDialog>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
 #include <QMenu>
+#include <QMimeData>
 #include <QToolButton>
 
 #include <algorithm>
@@ -98,6 +112,28 @@ QString appended(QString text, const QString& description) {
         text.chop(1);
     }
     return text.isEmpty() ? description : text + QLatin1Char('\n') + description;
+}
+
+/// The kind of the pictures of the materials, which a portrait from a file becomes
+core::KindRef pictureKind(const core::ProjectManager& book) {
+    const core::BookProject* project = book.project();
+    if (project == nullptr) {
+        return {};
+    }
+    for (const core::KindRef& kind :
+         project->kindsIn(core::ProjectManager::installedBookTypes(), core::BookPlace::Workshop)) {
+        if (kind.kind->isMaterial() &&
+            kind.kind->id == QLatin1String(core::MaterialKinds::PICTURE) &&
+            core::ProjectManager::canAdd(kind)) {
+            return kind;
+        }
+    }
+    return {};
+}
+
+/// A title for a menu: each '&' doubled, so that it is not taken for an access key
+QString menuText(QString text) {
+    return text.replace(QLatin1Char('&'), QStringLiteral("&&"));
 }
 
 }  // namespace
@@ -293,6 +329,284 @@ void CardPage::savePortraitPicture() {
         portrait, AvatarFrame::Bust, QColor(element->card.color),
         element->card.value(QLatin1String(GENDER)));
     static_cast<void>(addPicture(picture, pictureTitle(element->title, portrait.label)));
+}
+
+void CardPage::fillPortraitMenu() {
+    // The submenu of the pictures goes with the menu's actions
+    const QList<QMenu*> submenus =
+        m_portraitMenu->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly);
+    m_portraitMenu->clear();
+    qDeleteAll(submenus);
+    const core::ProjectElement* element = m_book.findElement(m_elementId);
+    if (element == nullptr) {
+        return;
+    }
+    const bool readOnly = m_book.isReadOnly();
+    const QList<core::CardPortrait>& portraits = element->card.portraits;
+    const QString current =
+        m_shownPortrait < portraits.size() ? portraits.at(m_shownPortrait).image : QString();
+    auto& art = core::ArtProvider::getInstance();
+    addComposeAction(*element);
+
+    //: The submenu of the portrait of a card with the pictures of the materials of the book.
+    //: In Polish: Obraz z &materiałów
+    QMenu* pictures = m_portraitMenu->addMenu(
+        art.getIcon(QStringLiteral("common.image"), core::IconContext::Menu),
+        tr("Picture from the &Materials"));
+    pictures->setObjectName(QStringLiteral("cardPortraitPictures"));
+    fillPictures(pictures, current);
+    pictures->setEnabled(!readOnly && !pictures->isEmpty());
+
+    //: In Polish: Obraz z &pliku...
+    QAction* file =
+        m_portraitMenu->addAction(art.getIcon(QStringLiteral("file.open"), core::IconContext::Menu),
+                                  tr("Picture from a &File..."));
+    file->setObjectName(QStringLiteral("cardPortraitFile"));
+    file->setEnabled(!readOnly && static_cast<bool>(pictureKind(m_book)));
+    connect(file, &QAction::triggered, this, &CardPage::choosePortraitFile);
+    addPortraitsMenu(*element);
+    m_portraitMenu->addSeparator();
+    //: Takes the portrait off the card; its picture stays in the materials. In Polish:
+    //: &Usuń portret
+    QAction* remove = m_portraitMenu->addAction(
+        art.getIcon(QStringLiteral("common.remove"), core::IconContext::Menu),
+        tr("&Remove Portrait"));
+    remove->setObjectName(QStringLiteral("cardPortraitRemove"));
+    remove->setEnabled(!readOnly && !portraits.isEmpty());
+    connect(remove, &QAction::triggered, this, &CardPage::removePortrait);
+}
+
+void CardPage::fillPictures(QMenu* pictures, const QString& current) {
+    QList<const core::ProjectElement*> linked;
+    QList<const core::ProjectElement*> others;
+    for (const core::ProjectElement* picture : m_book.pictureMaterials()) {
+        (picture->linkTo(m_elementId) != nullptr ? linked : others) << picture;
+    }
+    const auto addPicture = [this, pictures, &current](const core::ProjectElement* picture) {
+        QAction* action = pictures->addAction(
+            menuText(picture->title.isEmpty() ? picture->file : picture->title));
+        action->setCheckable(true);
+        action->setChecked(picture->id == current);
+        connect(action, &QAction::triggered, this,
+                [this, imageId = picture->id]() { setPortrait(imageId); });
+    };
+    std::ranges::for_each(linked, addPicture);
+    if (!linked.isEmpty() && !others.isEmpty()) {
+        pictures->addSeparator();
+    }
+    std::ranges::for_each(others, addPicture);
+}
+
+void CardPage::choosePortraitFile() {
+    if (m_book.isReadOnly()) {
+        return;
+    }
+    using Operation = ProgramFolders::Operation;
+    const QString path = QFileDialog::getOpenFileName(
+        this,
+        //: The system window choosing the picture of the portrait of a card. In Polish:
+        //: Wybierz obraz portretu
+        tr("Choose the Picture of the Portrait"),
+        ProgramFolders::windowFolder(Operation::AddMaterial),
+        //: The pictures of the window choosing a portrait. In Polish: Obrazy
+        editor::imageFileFilter(tr("Images")) + QStringLiteral(";;") +
+            //: In Polish: Wszystkie pliki (*)
+            tr("All Files (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    ProgramFolders::remember(Operation::AddMaterial, QFileInfo(path).absolutePath());
+    addPortraitFile(path);
+}
+
+void CardPage::setPortrait(const QString& imageId) {
+    if (!linkWithCard(imageId)) {
+        return;
+    }
+    const core::ProjectElement* element = m_book.findElement(m_elementId);
+    if (element == nullptr) {
+        return;
+    }
+    // First of the portraits, with its label when the card had it already
+    core::CardData card = element->card;
+    core::CardPortrait portrait;
+    portrait.image = imageId;
+    const auto found =
+        std::ranges::find_if(card.portraits, [&imageId](const core::CardPortrait& each) {
+            return each.image == imageId;
+        });
+    if (found != card.portraits.end()) {
+        portrait = *found;
+        card.portraits.erase(found);
+    }
+    card.portraits.prepend(portrait);
+    saveCard(card);
+}
+
+bool CardPage::linkWithCard(const QString& imageId) {
+    const core::ProjectElement* image = m_book.findElement(imageId);
+    if (m_book.findElement(m_elementId) == nullptr || image == nullptr || m_book.isReadOnly() ||
+        !core::ProjectManager::isMaterial(*image)) {
+        return false;
+    }
+    if (image->linkTo(m_elementId) != nullptr) {
+        return true;
+    }
+    QStringList targets;
+    for (const core::ElementLink& link : image->links) {
+        targets << link.to;
+    }
+    targets << m_elementId;
+    if (!m_book.setLinks(imageId, targets)) {
+        //: In Polish: Nie zmieniono portretu
+        dialogs::MessageDialog::warning(this, tr("Portrait Not Changed"),
+                                        tr("Failed to save changes."));
+        return false;
+    }
+    return true;
+}
+
+void CardPage::addPortraitFile(const QString& path) {
+    if (m_elementId.isEmpty() || m_book.isReadOnly() || !pictureKind(m_book)) {
+        return;
+    }
+    if (!MaterialFile::of(path).readable) {
+        //: In Polish: Nie dodano portretu
+        dialogs::MessageDialog::warning(
+            this, tr("Portrait Not Added"),
+            //: %1: the name of the file. In Polish: Plik „%1” nie jest obrazem, który Kalahari
+            //: potrafi pokazać.
+            tr("The file \"%1\" is not a picture Kalahari can show.")
+                .arg(QFileInfo(path).fileName()));
+        return;
+    }
+    core::NewMaterial material;
+    material.title = QFileInfo(path).completeBaseName();
+    material.filePath = path;
+    addPortrait(material);
+}
+
+void CardPage::addPortrait(core::NewMaterial material) {
+    const core::KindRef kind = pictureKind(m_book);
+    if (m_elementId.isEmpty() || m_book.isReadOnly() || !kind) {
+        return;
+    }
+    material.links = {m_elementId};
+    const QString materialId = m_book.addMaterial(material, kind);
+    if (materialId.isEmpty()) {
+        dialogs::MessageDialog::warning(
+            this, tr("Portrait Not Added"),
+            //: In Polish: Nie udało się skopiować obrazu do materiałów książki.
+            tr("The picture could not be copied into the materials of the book."));
+        return;
+    }
+    emit materialAdded(materialId);
+    setPortrait(materialId);
+}
+
+QString CardPage::addPicture(const QImage& image, const QString& title) {
+    const core::KindRef kind = pictureKind(m_book);
+    if (m_elementId.isEmpty() || m_book.isReadOnly() || !kind || image.isNull()) {
+        return {};
+    }
+    core::NewMaterial material;
+    material.title = title;
+    material.fileName = IncomingMaterials::pictureFileName(QDateTime::currentDateTime());
+    material.data = IncomingMaterials::pngOf(image);
+    material.links = {m_elementId};
+    QString materialId = m_book.addMaterial(material, kind);
+    if (materialId.isEmpty()) {
+        //: In Polish: Nie zapisano obrazu
+        dialogs::MessageDialog::warning(
+            this, tr("Picture Not Saved"),
+            tr("The picture could not be copied into the materials of the book."));
+        return {};
+    }
+    emit materialAdded(materialId);
+    return materialId;
+}
+
+void CardPage::addPortraitAction(QMenu* menu, const QString& materialId) {
+    const core::ProjectElement* element = m_book.findElement(m_elementId);
+    const QList<const core::ProjectElement*> pictures = m_book.pictureMaterials();
+    const bool picture =
+        std::ranges::any_of(pictures, [&materialId](const core::ProjectElement* each) {
+            return each->id == materialId;
+        });
+    if (element == nullptr || !picture) {
+        return;
+    }
+    menu->addSeparator();
+    //: In the menu of a picture linked with a card. In Polish: Ustaw jako &portret
+    QAction* portrait = menu->addAction(tr("Set as &Portrait"));
+    portrait->setObjectName(QStringLiteral("cardSetPortrait"));
+    portrait->setEnabled(!m_book.isReadOnly() && element->card.portraitImage() != materialId);
+    connect(portrait, &QAction::triggered, this,
+            [this, materialId]() { setPortrait(materialId); });
+}
+
+bool CardPage::dropMaterials(const IncomingMaterials& incoming, const QPoint& at) {
+    if (m_book.findElement(m_elementId) == nullptr || m_book.isReadOnly() ||
+        !incoming.hasMaterials()) {
+        return false;
+    }
+    // One picture on the portrait: the portrait
+    if (m_portrait->rect().contains(m_portrait->mapFrom(this, at)) && dropPortrait(incoming)) {
+        return true;
+    }
+    emit requestAddMaterials(incoming, m_elementId);
+    return true;
+}
+
+bool CardPage::dropPortrait(const IncomingMaterials& incoming) {
+    const qsizetype count = incoming.files.size() + incoming.addresses.size() +
+                            (incoming.picture.isNull() ? 0 : 1);
+    if (count != 1) {
+        return false;
+    }
+    if (incoming.files.size() == 1 && core::MaterialKinds::ofFile(incoming.files.first()) ==
+                                          QLatin1String(core::MaterialKinds::PICTURE)) {
+        addPortraitFile(incoming.files.first());
+        return true;
+    }
+    if (incoming.picture.isNull()) {
+        return false;
+    }
+    const QDateTime now = QDateTime::currentDateTime();
+    core::NewMaterial material;
+    material.title = IncomingMaterials::pictureTitle(now);
+    material.fileName = IncomingMaterials::pictureFileName(now);
+    material.data = IncomingMaterials::pngOf(incoming.picture);
+    addPortrait(material);
+    return true;
+}
+
+void CardPage::dragEnterEvent(QDragEnterEvent* event) {
+    if (m_book.findElement(m_elementId) != nullptr && !m_book.isReadOnly() &&
+        IncomingMaterials::of(event->mimeData()).hasMaterials()) {
+        event->acceptProposedAction();
+        return;
+    }
+    QWidget::dragEnterEvent(event);
+}
+
+void CardPage::dropEvent(QDropEvent* event) {
+    if (dropMaterials(IncomingMaterials::of(event->mimeData()), event->position().toPoint())) {
+        event->acceptProposedAction();
+        return;
+    }
+    QWidget::dropEvent(event);
+}
+
+void CardPage::removePortrait() {
+    const core::ProjectElement* element = m_book.findElement(m_elementId);
+    if (element == nullptr || m_book.isReadOnly() || element->card.portraits.isEmpty()) {
+        return;
+    }
+    core::CardData card = element->card;
+    card.portraits.removeAt(std::clamp<qsizetype>(m_shownPortrait, 0, card.portraits.size() - 1));
+    m_shownPortrait = std::max<qsizetype>(0, m_shownPortrait - 1);
+    saveCard(card);
 }
 
 }  // namespace kalahari::gui

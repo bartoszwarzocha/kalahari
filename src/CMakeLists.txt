@@ -382,6 +382,7 @@ set(KALAHARI_SOURCES
     gui/link_names.cpp  # The titles, icons and places of the links of a material
     gui/material_list.cpp  # MaterialList - the lists of the materials: their kinds, columns and rows
     gui/material_list_clippings.cpp  # MaterialList - the columns of the clippings
+    gui/material_list_rows.cpp  # MaterialList - what a material shows in the columns
     gui/clipping_texts.cpp  # What the program says of a clipping
     gui/card_list.cpp  # CardList - the lists of the cards: their columns and rows
     gui/version_texts.cpp  # What the program says of a version of a text
@@ -433,6 +434,8 @@ set(KALAHARI_SOURCES
     gui/document_coordinator_archives.cpp  # Project archives
     gui/document_coordinator_lifecycle.cpp  # A book opened and closed
     gui/document_windows.cpp  # The texts of the book window in its tabs and in windows of their own
+    gui/document_windows_menu.cpp  # The Window menu
+    gui/detached_window.cpp  # A window of its own of tabs of the book window
     gui/annotations_coordinator.cpp  # AnnotationsCoordinator - annotation commands and the Annotations panel
     gui/annotations_coordinator_frame.cpp  # The frame an annotation's text is written in
     gui/paragraph_marks_coordinator.cpp  # ParagraphMarksCoordinator - paperclips of linked paragraphs
@@ -588,6 +591,8 @@ set(KALAHARI_SOURCES
     gui/widgets/shortcut_recorder.cpp  # A field that records key presses
     gui/widgets/tool_button_columns.cpp  # Panel buttons that wrap into columns
     gui/widgets/panel_tab_bar.cpp  # The tabs of a group of panels: icons, names, rows
+    gui/widgets/panel_tab_bar_input.cpp  # Their mouse and keys, dragging a tab
+    gui/widgets/panel_tab_bar_layout.cpp  # Their sizes and places in rows
     gui/widgets/central_tabs.cpp  # The tabs in the middle of the window: one row or more
     gui/widgets/fitting_scroll_area.cpp  # Content that scrolls only on a small screen
     gui/widgets/standalone_info_bar.cpp  # StandaloneInfoBar widget (OpenSpec #00033 Phase F)
@@ -606,6 +611,7 @@ set(KALAHARI_SOURCES
     gui/toolbar_manager_configurations.cpp  # The customized toolbars saved and loaded
     gui/toolbar_manager_font_widgets.cpp  # The font fields of the Format toolbar
     gui/widgets/status_bar_statistics.cpp  # Counts of the document in front in the status bar
+    gui/widgets/status_bar_page.cpp  # The page and the zoom of the document in front in the status bar
     gui/widgets/stats_painter.cpp  # Colors and drawing of the statistics graphs
     gui/widgets/badge_painter.cpp  # The look of the badges and their texts
     gui/widgets/status_bar_writing.cpp  # The time of writing and the days in a row in the status bar
@@ -668,6 +674,7 @@ set(KALAHARI_SOURCES
     gui/widgets/palette_edit.cpp  # PaletteEdit - a palette of colors to change in the Settings
     gui/panels/card_page.cpp      # CardPage - the card of a character, a location or an item
     gui/panels/card_page_portraits.cpp      # The portraits of a card
+    gui/panels/card_page_portrait_drawing.cpp  # How the portrait of a card is drawn
     gui/panels/cursor_card_box.cpp  # CursorCardBox - the card at the cursor in the Properties panel
     gui/panels/paragraph_cards_box.cpp  # ParagraphCardsBox - the cards of the paragraph at the cursor
     gui/panels/card_panel.cpp     # CardPanel - the full card on a tab beside the chapters
@@ -841,7 +848,8 @@ set(KALAHARI_SOURCES
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/recent_books_menu.h
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/program_instance.h  # ProgramInstance with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/dock_coordinator.h  # DockCoordinator with Q_OBJECT (OpenSpec #00038 Phase 4)
-    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/document_windows.h  # DocumentWindows and DetachedWindow with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/document_windows.h  # DocumentWindows with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/detached_window.h  # DetachedWindow with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/dialogs/element_choice_dialog.h  # ElementChoiceDialog with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/panel_tabs.h  # PanelTabs with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/panel_tab_bar.h  # PanelTabBar with Q_OBJECT
@@ -987,6 +995,7 @@ set(KALAHARI_SOURCES
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widget_keys.h  # WidgetKeys with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/utils/distraction_free_layout.h  # DistractionFreeLayout with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/status_bar_statistics.h  # StatusBarStatistics with Q_OBJECT
+    ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/status_bar_page.h  # StatusBarPage with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/status_bar_writing.h  # StatusBarWriting with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/writing_stats_bar.h  # WritingStatsBar with Q_OBJECT
     ${CMAKE_SOURCE_DIR}/include/kalahari/gui/widgets/schedule_view.h  # ScheduleView with Q_OBJECT
