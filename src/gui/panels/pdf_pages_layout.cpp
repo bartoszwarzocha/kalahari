@@ -8,6 +8,8 @@
 
 #include "kalahari/gui/panels/pdf_pages_view.h"
 
+#include "kalahari/editor/render_context.h"
+
 #include <QScrollBar>
 
 #include <algorithm>
@@ -28,9 +30,6 @@ constexpr int GAP = 12;
 
 /// Two zooms closer than this are the same
 constexpr double SAME_ZOOM = 0.001;
-
-/// Points in an inch, the unit of a PDF page
-constexpr double POINTS_PER_INCH = 72.0;
 
 }  // namespace
 
@@ -238,7 +237,7 @@ int PdfPagesView::rowOf(int page) const {
 }
 
 double PdfPagesView::pixelsAtFullSize() const {
-    return logicalDpiX() / POINTS_PER_INCH;
+    return logicalDpiX() / editor::POINTS_PER_INCH;
 }
 
 double PdfPagesView::fittedZoom(const QList<QList<int>>& shownRows) const {

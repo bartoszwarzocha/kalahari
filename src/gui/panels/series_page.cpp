@@ -11,6 +11,7 @@
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/shortcut_rules.h"
@@ -45,14 +46,6 @@ constexpr int BUTTON_SPACING = 6;
 
 /// The columns of the table of the volumes
 enum Column { NUMBER_COLUMN = 0, TITLE_COLUMN = 1, WORDS_COLUMN = 2, TEXTS_COLUMN = 3 };
-
-/// The words of a hint under a field or a table: wrapped, in the color of a placeholder
-QLabel* hintLabel(const QString& text, QWidget* parent) {
-    auto* hint = new QLabel(text, parent);
-    hint->setWordWrap(true);
-    hint->setForegroundRole(QPalette::PlaceholderText);
-    return hint;
-}
 
 /// What the keys @p keys do in the table of the volumes
 enum class VolumeKey { None, Earlier, Later, Open };
@@ -100,9 +93,9 @@ QWidget* SeriesPage::createSeriesGroup(QWidget* parent) {
     form->addRow(tr("Name of the series:"), m_nameEdit);
     //: Under the name of a series. In Polish: Nazwa serii jest nazwą korzenia w Nawigatorze i
     //: podtytułem okna.
-    form->addRow(hintLabel(tr("The name of the series is the name of the root of the Navigator "
-                              "and the subtitle of the window."),
-                           group));
+    form->addRow(dialogs::newRemark(
+        group, tr("The name of the series is the name of the root of the Navigator "
+                  "and the subtitle of the window.")));
     connect(m_nameEdit, &QLineEdit::editingFinished, this, &SeriesPage::saveName);
     return group;
 }
@@ -151,7 +144,7 @@ QWidget* SeriesPage::createVolumesGroup(QWidget* parent) {
         flow->addWidget(button);
     }
     layout->addWidget(buttons);
-    m_summary = hintLabel(QString(), group);
+    m_summary = dialogs::newRemark(group, QString());
     m_summary->setObjectName(QStringLiteral("seriesSummary"));
     layout->addWidget(m_summary);
 

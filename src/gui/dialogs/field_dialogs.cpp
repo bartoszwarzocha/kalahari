@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/field_dialogs.h"
 
 #include "kalahari/editor/text_fields.h"
+#include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/own_fields.h"
 #include "kalahari/gui/settings_dialog.h"
@@ -119,15 +120,6 @@ private:
 
     int m_lines;
 };
-
-/// A sentence under the fields, in the color of hints
-QLabel* hintLabel(const QString& text, QWidget* parent)
-{
-    auto* hint = new QLabel(text, parent);
-    hint->setWordWrap(true);
-    hint->setForegroundRole(QPalette::PlaceholderText);
-    return hint;
-}
 
 /// The hint of Insert > Field...: as high as the longest of its texts at the width it gets, so
 /// that the window keeps its height and nothing in it scrolls whichever field is chosen (a
@@ -282,11 +274,11 @@ DateTimeDialog::DateTimeDialog(Data shown, QWidget* parent)
     if (!m_data.dateKeys.isEmpty() && !m_data.timeKeys.isEmpty()) {
         //: %1 and %2 are the keys: Alt+Shift+D and Alt+Shift+T. In Polish: %1 i %2 wstawiają
         //: od razu datę i godzinę tekstem – datę w ostatnio wybranym formacie.
-        contentLayout()->addWidget(hintLabel(
+        contentLayout()->addWidget(newRemark(
+            this,
             tr("%1 and %2 insert the date and the time at once as text, the date in the format "
                "chosen last.")
-                .arg(m_data.dateKeys, m_data.timeKeys),
-            this));
+                .arg(m_data.dateKeys, m_data.timeKeys)));
     }
 
     connect(m_formats, &QListWidget::itemActivated, this, [this]() { accept(); });
@@ -411,7 +403,7 @@ QWidget* FieldDialog::ownFieldsTab(int lines)
     m_ownList->header()->setSectionResizeMode(OWN_PLACE_COLUMN, QHeaderView::ResizeToContents);
     pageLayout->addWidget(m_ownList, 1);
 
-    m_ownNote = hintLabel(QString(), page);
+    m_ownNote = newRemark(page, QString());
     pageLayout->addWidget(m_ownNote);
 
     auto* buttons = new QHBoxLayout();
@@ -846,7 +838,7 @@ OwnFieldDialog::OwnFieldDialog(const OwnField& field, bool inSeries, NameCheck c
         connect(m_ownValue, &QCheckBox::toggled, this, &OwnFieldDialog::updateValues);
     }
 
-    m_problem = hintLabel(QString(), this);
+    m_problem = newRemark(this, QString());
     m_problem->hide();
     contentLayout()->addWidget(m_problem);
     connect(m_name, &QLineEdit::textEdited, m_problem, &QLabel::hide);
@@ -949,11 +941,10 @@ DeleteOwnFieldDialog::DeleteOwnFieldDialog(const OwnField& field, int uses, int 
     contentLayout()->addWidget(m_keep);
     //: %1: the keys of Undo (Ctrl+Z). In Polish: %1 w otwartym tekście i „Cofnij” w komunikacie
     //: na dole okna przywracają pole wszędzie.
-    contentLayout()->addWidget(hintLabel(
-        tr("%1 in an open text and Undo in the message at the bottom of the window bring the "
-           "field back everywhere.")
-            .arg(undoKeys.isEmpty() ? tr("Undo") : undoKeys),
-        this));
+    contentLayout()->addWidget(newRemark(
+        this, tr("%1 in an open text and Undo in the message at the bottom of the window bring the "
+                 "field back everywhere.")
+                  .arg(undoKeys.isEmpty() ? tr("Undo") : undoKeys)));
 
     //: In Polish: &Kopiuj
     QPushButton* copy = addSideButton(tr("&Copy"));

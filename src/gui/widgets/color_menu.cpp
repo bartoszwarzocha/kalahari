@@ -56,19 +56,21 @@ QColor firstPaletteColor(int row, int family)
                : QColor();
 }
 
-/// @brief The icon of Automatic: a swatch of the color of the text
-QIcon swatchIcon(const QColor& color, const QColor& border)
+}  // namespace
+
+QIcon swatchIcon(const QColor& color, const QColor& border, int side)
 {
-    QPixmap pixmap(ColorSwatches::SWATCH_SIZE, ColorSwatches::SWATCH_SIZE);
+    QPixmap pixmap(side, side);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
-    painter.fillRect(pixmap.rect().adjusted(1, 1, -1, -1), color);
+    if (color.isValid())
+    {
+        painter.fillRect(pixmap.rect().adjusted(1, 1, -1, -1), color);
+    }
     painter.setPen(border);
     painter.drawRect(pixmap.rect().adjusted(1, 1, -2, -2));
     return QIcon(pixmap);
 }
-
-}  // namespace
 
 // =============================================================================
 // ColorSwatches

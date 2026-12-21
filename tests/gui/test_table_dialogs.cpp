@@ -472,6 +472,14 @@ TEST_CASE("Table to Text window: the cells separated by the character, or each a
                                              QStringLiteral("Both; all; ")});
     CHECK(test::textsOf(dialog).contains(QStringLiteral("(“Both; all”)")));
 
+    // A comma is in no cell: a space follows it; another character: nothing to say
+    buttonOf<QRadioButton>(dialog, QStringLiteral("Co&mmas"))->setChecked(true);
+    CHECK(test::textsOf(dialog).contains(QStringLiteral("A space follows each semicolon and comma.")));
+    buttonOf<QRadioButton>(dialog, QStringLiteral("&Other character:"))->setChecked(true);
+    CHECK(dialog.paragraphs() == QStringList{QStringLiteral("Anna|Narrator Second"),
+                                             QStringLiteral("Both; all|")});
+    CHECK_FALSE(test::textsOf(dialog).contains(QStringLiteral("A space follows each semicolon and comma.")));
+
     buttonOf<QRadioButton>(dialog, QStringLiteral("&Paragraphs"))->setChecked(true);
     CHECK(dialog.separator().isNull());
     CHECK(dialog.paragraphs() == QStringList{QStringLiteral("Anna"), QStringLiteral("Narrator"),

@@ -54,6 +54,10 @@ class StylePreview : public QFrame {
     Q_OBJECT
 
 public:
+    /// @brief The height of the preview under the formatting of the short window; a preview is
+    ///        at least half as high
+    static constexpr int SHORT_HEIGHT = 96;
+
     explicit StylePreview(QWidget* parent = nullptr);
 
     /// @brief Show the paragraphs, each in the look of a style (StyleDraft::look())

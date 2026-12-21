@@ -100,20 +100,6 @@ Qt::CheckState stateOf(std::optional<bool> checked)
     return *checked ? Qt::Checked : Qt::Unchecked;
 }
 
-/// @brief A swatch for a color button
-QIcon swatchIcon(const QColor& color, const QColor& border, int side)
-{
-    QPixmap pixmap(side, side);
-    pixmap.fill(Qt::transparent);
-    QPainter painter(&pixmap);
-    if (color.isValid()) {
-        painter.fillRect(pixmap.rect().adjusted(1, 1, -1, -1), color);
-    }
-    painter.setPen(border);
-    painter.drawRect(pixmap.rect().adjusted(1, 1, -2, -2));
-    return QIcon(pixmap);
-}
-
 /// @brief Calls a function with each new state of a checkbox (Qt 6.7 renamed the signal)
 template <typename Function>
 void onCheckStateChanged(QCheckBox* box, QObject* context, Function function)

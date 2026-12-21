@@ -42,15 +42,6 @@ namespace {
 /// The characters of the list of the places that the window shows at least
 constexpr int PLACE_LENGTH = 24;
 
-/// A value of the rows of the book: plain text that can be selected
-QLabel* newValue(QWidget* parent) {
-    auto* value = new QLabel(parent);
-    value->setTextFormat(Qt::PlainText);
-    value->setWordWrap(true);
-    value->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    return value;
-}
-
 /// A checked row of the list of the same cards: the title of the card of @p book in @p pair,
 /// and its kind as @p series names it
 void addCardRow(QTreeWidget* list, const core::ProjectManager& series,

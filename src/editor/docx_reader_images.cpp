@@ -8,6 +8,7 @@
 
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/detail/docx_reader_internal.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_images.h>
 
 #include <QByteArray>
@@ -39,7 +40,6 @@ constexpr int ROTATION_UNITS_PER_DEGREE = 60000;
 constexpr int DEGREES_PER_TURN = 360;
 constexpr int DEGREES_PER_QUARTER_TURN = 90;
 constexpr double CENTIMETRES_PER_INCH = 2.54;
-constexpr double POINTS_PER_INCH = 72.0;
 
 /// The width of a drawing's image of its wp:extent
 void readExtent(const Node& frame, ImageProperties& look) {

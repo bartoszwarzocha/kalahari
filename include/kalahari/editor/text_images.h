@@ -136,6 +136,19 @@ inline constexpr double MAX_IMAGE_CENTIMETERS = 100.0;
 /// @brief The pixels of an image's file in an inch of the text: its own size
 inline constexpr double IMAGE_PIXELS_PER_INCH = 96.0;
 
+/// @brief The points (1/72 inch) of a pixel of an image's file at its own size
+inline constexpr double IMAGE_POINTS_PER_PIXEL = 72.0 / IMAGE_PIXELS_PER_INCH;
+
+/// @brief How far an image's shadow falls to the right and down, in points
+inline constexpr double IMAGE_SHADOW_POINTS = 3.0;
+
+/// @brief How opaque an image's shadow is, in the color of its border
+inline constexpr float IMAGE_SHADOW_OPACITY = 0.35F;
+
+/// @brief A double border line of an image: two lines and the gap between them, each of the
+///        border's width
+inline constexpr double DOUBLE_BORDER_LINES = 3.0;
+
 /// @brief The corrections of an image's colors: from MIN_IMAGE_CORRECTION to
 ///        MAX_IMAGE_CORRECTION percent (0: none)
 inline constexpr int MIN_IMAGE_CORRECTION = -50;
@@ -262,6 +275,14 @@ struct ImageProperties {
 
     /// @brief Whether the image has a border or a shadow around its picture
     [[nodiscard]] bool hasFrame() const { return borderLine != ImageBorderLine::None || shadow; }
+
+    /// @brief The width of the border line, in points: a double one is two lines and the gap
+    ///        between them; none without a line
+    [[nodiscard]] double borderLineWidth() const;
+
+    /// @brief The frame on each side of the picture, in points: the border line and the room
+    ///        inside it; none without a frame (the shadow is beyond it)
+    [[nodiscard]] double frameSide() const;
 
     bool operator==(const ImageProperties&) const = default;
 };

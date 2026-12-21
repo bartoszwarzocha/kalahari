@@ -706,6 +706,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/go_to_coordinator.cpp       # Edit > Go To...
     ${CMAKE_SOURCE_DIR}/src/gui/style_coordinator.cpp       # New, changed and deleted styles of the book
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog.cpp    # New Style and Modify Style
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog_common_parts.cpp  # The window of a style: the parts both variants have
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog_preview.cpp  # The window of a style: StylePreview
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/manage_styles_dialog.cpp  # Manage Styles
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/style_tag_delegate.cpp  # Names of styles with their tags
     ${CMAKE_SOURCE_DIR}/src/gui/auto_correct_coordinator.cpp  # Auto-correct turned on and off as a whole
@@ -839,7 +841,9 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/move_element_dialog.cpp      # A new place in the book for an element
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/delete_dialogs.cpp           # What goes from the book, and its files
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/dialog_parts.cpp             # Parts of the own dialogs
-    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/archive_dialogs.cpp          # Export and import of an archive
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/archive_dialogs.cpp          # What both archive windows share
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/archive_dialogs_export.cpp  # Export Project Archive
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/archive_dialogs_import.cpp  # Import Project Archive
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/book_output_dialog.cpp       # The tabs of the export and the print
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_book_dialog.cpp        # File > Print
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/print_book_dialog_sections.cpp  # Its sections
@@ -871,7 +875,9 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/field_dialogs.cpp  # The windows of the fields
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/edit_dialogs.cpp   # Paste Special... and Go To...
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/table_dialogs.cpp  # The windows of the Table menu
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/table_dialogs_convert.cpp  # Text to Table... and Table to Text...
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/image_properties_dialog.cpp  # Image > Image Properties...
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/image_properties_dialog_previews.cpp  # Image Properties: the pictures of the image and of the wrapping
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/character_grid.cpp           # Characters in cells, in the font of the text
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/quick_character_palette.cpp  # Insert > Quick Character
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/character_dialogs.cpp        # The keys of a character, a replacement
@@ -881,6 +887,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/portrait_palettes_dialog.cpp # The palettes of portraits
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/paragraph_card_dialog.cpp    # A paragraph linked with a card
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/card_fields_dialog.cpp       # The fields of the cards of each kind
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/card_fields_dialog_changes.cpp  # Card Fields: the changes of the fields
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/card_field_dialogs.cpp       # A field of the writer, the values of its list
     ${CMAKE_SOURCE_DIR}/src/gui/material_file.cpp                    # The file of a material and its picture
     ${CMAKE_SOURCE_DIR}/src/gui/material_source.cpp                  # Where a material comes from

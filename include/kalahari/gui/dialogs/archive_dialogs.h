@@ -162,6 +162,12 @@ protected:
     /// @brief Show @p path in @p field, with its whole path in the tooltip
     static void showPath(QLineEdit* field, const QString& path);
 
+    /// @brief The row under the last row of @p grid; a grid without widgets has none
+    [[nodiscard]] static int nextRow(const QGridLayout* grid);
+
+    /// @brief A value of a row: plain text, wrapped, which can be selected
+    [[nodiscard]] static QLabel* newValue(QWidget* parent, const QString& text = QString());
+
     /// @brief Set the hint under the fields, shown until the work starts
     void setHint(const QString& text);
 
@@ -299,7 +305,7 @@ public:
     /// @param folder Folder of the archive at the start
     /// @param exporter Writes the archive
     /// @param parent Parent widget
-    ExportArchiveDialog(const Book& book, const QString& folder, Exporter exporter,
+    ExportArchiveDialog(Book book, const QString& folder, Exporter exporter,
                         QWidget* parent = nullptr);
 
     /// @brief The folder of the archive

@@ -31,6 +31,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QFont>
+#include <QImage>
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QMenu>
@@ -53,6 +55,7 @@ using gui::dialogs::FontDialog;
 using gui::dialogs::ManageStylesDialog;
 using gui::dialogs::ParagraphDialog;
 using gui::dialogs::StyleDialog;
+using gui::dialogs::StylePreview;
 using Variant = gui::dialogs::StyleDialog::Variant;
 
 namespace {
@@ -415,6 +418,52 @@ TEST_CASE("Style window: fits a small screen in both variants", "[gui][styles][d
         CHECK(size.width() <= MAX_WIDTH);
         CHECK(size.height() <= MAX_HEIGHT);
     }
+}
+
+TEST_CASE("Style window: the preview draws the style between the paragraphs around it",
+          "[gui][styles][dialogs]") {
+    StylePreview preview;
+    preview.resize(300, StylePreview::SHORT_HEIGHT * 2);
+    const QVariantMap plain{{QStringLiteral("fontSize"), 12.0}};
+    const QVariantMap look{{QStringLiteral("fontFamily"), QStringLiteral("Serif")},
+                           {QStringLiteral("fontSize"), 18.0},
+                           {QStringLiteral("bold"), true},
+                           {QStringLiteral("italic"), true},
+                           {QStringLiteral("underline"), true},
+                           {QStringLiteral("alignment"), QStringLiteral("center")},
+                           {QStringLiteral("firstLineIndent"), -20.0},
+                           {QStringLiteral("leftMargin"), 10.0},
+                           {QStringLiteral("rightMargin"), 5.0},
+                           {QStringLiteral("lineHeight"), 1.5},
+                           {QStringLiteral("spaceBefore"), 6.0},
+                           {QStringLiteral("spaceAfter"), 12.0}};
+    preview.showStyle(plain, look, plain);
+    CHECK(preview.styleLook() == look);
+
+    // The letters of the style, larger in a wide preview than in a narrow one
+    const QFont font = preview.styleFont();
+    CHECK(font.families().value(0) == QStringLiteral("Serif"));
+    CHECK(font.bold());
+    CHECK(font.italic());
+    CHECK(font.underline());
+    preview.resize(200, preview.height());
+    const qreal narrow = preview.styleFont().pointSizeF();
+    preview.resize(600, preview.height());
+    CHECK(preview.styleFont().pointSizeF() > narrow);
+    CHECK(preview.minimumSizeHint() == QSize(100, StylePreview::SHORT_HEIGHT / 2));
+    CHECK(preview.sizeHint().width() >= 100);
+
+    // The paragraphs drawn on the background, which shows in the padding left of them
+    const QImage image = preview.grab().toImage();
+    const QColor background = image.pixelColor(4, image.height() / 2);
+    CHECK(background == preview.palette().color(QPalette::Base));
+    bool drawn = false;
+    for (int y = 0; y < image.height() && !drawn; ++y) {
+        for (int x = 0; x < image.width() && !drawn; ++x) {
+            drawn = image.pixelColor(x, y) != background;
+        }
+    }
+    CHECK(drawn);
 }
 
 // =============================================================================

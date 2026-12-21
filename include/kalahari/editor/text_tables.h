@@ -158,7 +158,7 @@ struct TableBorders {
     int lines = BORDER_GRID;                     ///< TableBorderLine flags
     BorderStyle style = BorderStyle::Solid;
     double width = DEFAULT_BORDER_WIDTH;         ///< Points
-    QColor color;                                ///< Not valid: automatic (the settings')
+    QColor color{};                              ///< Not valid: automatic (the settings')
 
     /// @brief Whether the borders draw @p line
     [[nodiscard]] constexpr bool has(TableBorderLine line) const noexcept {

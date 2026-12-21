@@ -114,6 +114,26 @@ bool ImageProperties::hasPlainPicture() const
            filter == ImageFilter::None && brightness == 0 && contrast == 0 && transparency == 0;
 }
 
+double ImageProperties::borderLineWidth() const
+{
+    switch (borderLine) {
+        case ImageBorderLine::None:
+            return 0.0;
+        case ImageBorderLine::Double:
+            return borderWidth * DOUBLE_BORDER_LINES;
+        case ImageBorderLine::Solid:
+        case ImageBorderLine::Dashed:
+        case ImageBorderLine::Dotted:
+            break;
+    }
+    return borderWidth;
+}
+
+double ImageProperties::frameSide() const
+{
+    return hasFrame() ? borderLineWidth() + borderPadding : 0.0;
+}
+
 bool isImageFormat(const QTextFormat& format)
 {
     return format.objectType() == IMAGE_OBJECT;

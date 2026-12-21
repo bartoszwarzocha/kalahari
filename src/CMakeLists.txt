@@ -319,7 +319,9 @@ set(KALAHARI_SOURCES
     gui/dialogs/move_element_dialog.cpp  # MoveElementDialog - a new place in the book for an element
     gui/dialogs/delete_dialogs.cpp  # DeleteFromBookDialog, DeleteFilesDialog - what goes, and its files
     gui/dialogs/dialog_parts.cpp  # Parts of the own dialogs: a list as high as its rows, a note, Copy
-    gui/dialogs/archive_dialogs.cpp  # ExportArchiveDialog, ImportArchiveDialog - one window each
+    gui/dialogs/archive_dialogs.cpp  # ArchiveDialog - what both archive windows share
+    gui/dialogs/archive_dialogs_export.cpp  # Export Project Archive
+    gui/dialogs/archive_dialogs_import.cpp  # Import Project Archive
     gui/dialogs/book_output_dialog.cpp  # BookOutputDialog - the tabs of the texts and the layout of the export and the print
     gui/dialogs/print_book_dialog.cpp  # PrintBookDialog - File > Print
     gui/dialogs/print_book_dialog_sections.cpp  # PrintBookDialog - its sections, the page of the book
@@ -364,7 +366,9 @@ set(KALAHARI_SOURCES
     gui/dialogs/field_dialogs.cpp          # Insert > Date && Time... and Insert > Field...
     gui/dialogs/edit_dialogs.cpp           # Edit > Paste Special... and Edit > Go To...
     gui/dialogs/table_dialogs.cpp          # The windows of the Table menu
+    gui/dialogs/table_dialogs_convert.cpp  # Text to Table... and Table to Text...
     gui/dialogs/image_properties_dialog.cpp  # Image > Image Properties...
+    gui/dialogs/image_properties_dialog_previews.cpp  # Image Properties: the pictures of the image and of the wrapping
     gui/widgets/character_grid.cpp  # CharacterGrid - characters in cells, in the font of the text
     gui/widgets/quick_character_palette.cpp  # QuickCharacterPalette - Insert > Quick Character
     gui/dialogs/character_dialogs.cpp  # The keys of a character, a replacement of auto-correct
@@ -374,6 +378,7 @@ set(KALAHARI_SOURCES
     gui/dialogs/portrait_palettes_dialog.cpp  # PortraitPalettesDialog - the palettes of the portraits
     gui/dialogs/paragraph_card_dialog.cpp  # ParagraphCardDialog - a paragraph linked with a card
     gui/dialogs/card_fields_dialog.cpp  # CardFieldsDialog - the fields of the cards of each kind
+    gui/dialogs/card_fields_dialog_changes.cpp  # Card Fields: the changes of the fields
     gui/dialogs/card_field_dialogs.cpp  # CardFieldDialog, CardChoicesDialog - a field of the writer, its list
     gui/material_file.cpp  # MaterialFile - the file of a material: its name, format, size and picture
     gui/material_source.cpp  # MaterialSource - a file, a web page, a picture on the web or none
@@ -491,6 +496,8 @@ set(KALAHARI_SOURCES
     gui/list_sets_menu.cpp  # ListSetsMenu - Format > Pick List Set, the arrows of Numbering and Bullets
     gui/go_to_coordinator.cpp  # GoToCoordinator - Edit > Go To..., the window of the places of the text
     gui/dialogs/style_dialog.cpp  # StyleDialog - New Style and Modify Style, in two variants
+    gui/dialogs/style_dialog_common_parts.cpp  # The window of a style: the parts both variants have
+    gui/dialogs/style_dialog_preview.cpp  # The window of a style: StylePreview
     gui/dialogs/manage_styles_dialog.cpp  # ManageStylesDialog - Format > Text Style > Manage Styles
     gui/widgets/style_tag_delegate.cpp  # The names of styles in a list, with "own" or "changed"
     gui/auto_correct_coordinator.cpp  # AutoCorrectCoordinator - auto-correct turned on and off as a whole

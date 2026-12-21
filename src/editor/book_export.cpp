@@ -54,12 +54,6 @@ using exporting::POINTS_PER_MILLIMETRE;
 
 constexpr double POINTS_PER_CENTIMETRE = 72.0 / 2.54;
 
-/// The room of an image's shadow, its opacity and the lines of a double border, as the editor
-/// draws them (KalahariTextDocumentLayout::drawImageFrame())
-constexpr double SHADOW_POINTS = 3.0;
-constexpr double SHADOW_OPACITY = 0.35;
-constexpr double DOUBLE_BORDER_LINES = 3.0;
-
 /// The pixels a picture is drawn in: a drawing at 300 an inch, a photo at most so (no more
 /// than its file has), a framed one at least at 144 so its frame is smooth, and at most so many
 /// pixels on its longer side
@@ -362,18 +356,14 @@ ExportPicture exportPicture(const ImageStore& store, const ImageProperties& prop
 
     // The size of the picture and of its frame, in points, as the editor gives them
     // (KalahariTextDocumentLayout::imageSize())
-    const double line = image.borderLine == ImageBorderLine::None ? 0.0
-                        : image.borderLine == ImageBorderLine::Double
-                            ? image.borderWidth * DOUBLE_BORDER_LINES
-                            : image.borderWidth;
-    const double side = image.hasFrame() ? line + image.borderPadding : 0.0;
-    const double shadow = image.shadow ? SHADOW_POINTS : 0.0;
+    const double side = image.frameSide();
+    const double shadow = image.shadow ? IMAGE_SHADOW_POINTS : 0.0;
     const double frameWidth = 2.0 * side + shadow;
     const double frameHeight = 2.0 * side + shadow;
     double width = 0.0;
     switch (image.unit) {
         case ImageWidthUnit::Natural:
-            width = natural->width() * 72.0 / IMAGE_PIXELS_PER_INCH;
+            width = natural->width() * IMAGE_POINTS_PER_PIXEL;
             break;
         case ImageWidthUnit::Percent:
             width = lineWidth * image.width / 100.0;
@@ -455,7 +445,7 @@ ExportPicture exportPicture(const ImageStore& store, const ImageProperties& prop
         const QColor color = image.borderColor.isValid() ? image.borderColor : QColor(Qt::black);
         if (image.shadow) {
             QColor shade = color;
-            shade.setAlphaF(shade.alphaF() * SHADOW_OPACITY);
+            shade.setAlphaF(shade.alphaF() * IMAGE_SHADOW_OPACITY);
             painter.fillRect(outer.translated(shadowPixels, shadowPixels), shade);
             painter.fillRect(outer, Qt::white);  // the paper under the picture
         }

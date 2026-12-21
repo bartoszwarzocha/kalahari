@@ -75,15 +75,6 @@ constexpr float MISSING_IMAGE_FILL_OPACITY = 0.04F;
 /// The picture of a broken image on the frame of a missing one, in lines of its label
 constexpr qreal BROKEN_IMAGE_LINES = 1.6;
 
-/// How far an image's shadow falls to the right and down (points)
-constexpr qreal IMAGE_SHADOW_POINTS = 3.0;
-
-/// How opaque an image's shadow is, in the color of its border
-constexpr float IMAGE_SHADOW_OPACITY = 0.35F;
-
-/// A double border line: two lines and the gap between them, each of the border's width
-constexpr qreal DOUBLE_BORDER_LINES = 3.0;
-
 /// The picture of a broken image on the frame of a missing one (24 units square), in the
 /// color of the text
 constexpr const char* BROKEN_IMAGE_SVG =
@@ -117,19 +108,6 @@ void drawCenteredLine(QPainter* painter, const QString& text, const QFont& font,
 /// @p rect less @p inset on each side
 QRectF insetRect(const QRectF& rect, qreal inset) {
     return rect.adjusted(inset, inset, -inset, -inset);
-}
-
-/// The width of an image's border line, in points: a double one is two lines and the gap
-/// between them
-qreal borderLineWidth(const ImageProperties& image) {
-    switch (image.borderLine) {
-        case ImageBorderLine::None: return 0.0;
-        case ImageBorderLine::Double: return image.borderWidth * DOUBLE_BORDER_LINES;
-        case ImageBorderLine::Solid:
-        case ImageBorderLine::Dashed:
-        case ImageBorderLine::Dotted: break;
-    }
-    return image.borderWidth;
 }
 
 }  // anonymous namespace
@@ -376,7 +354,7 @@ QMarginsF KalahariTextDocumentLayout::imageFrameMargins(const ImageProperties& i
         return {};
     }
     const qreal pixels = packagePixels();
-    const qreal side = std::round((borderLineWidth(image) + image.borderPadding) * pixels);
+    const qreal side = std::round(image.frameSide() * pixels);
     const qreal shadow = image.shadow ? std::round(IMAGE_SHADOW_POINTS * pixels) : 0.0;
     return {side, side, side + shadow, side + shadow};
 }

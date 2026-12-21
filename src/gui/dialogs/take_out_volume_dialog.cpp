@@ -31,24 +31,6 @@
 
 namespace kalahari::gui::dialogs {
 
-namespace {
-
-/// A value of the rows of the new book: plain text that can be selected
-QLabel* newValue(const QString& text, QWidget* parent) {
-    auto* value = new QLabel(text, parent);
-    value->setTextFormat(Qt::PlainText);
-    value->setWordWrap(true);
-    value->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    return value;
-}
-
-/// The row under the last row of @p grid; a grid without widgets has none
-int nextRow(const QGridLayout* grid) {
-    return grid->count() == 0 ? 0 : grid->rowCount();
-}
-
-}  // namespace
-
 TakeOutVolumeDialog::TakeOutVolumeDialog(Volume volume, const QString& folder, Taker taker,
                                          QWidget* parent)
     : ArchiveDialog(parent), m_volume(std::move(volume)), m_taker(std::move(taker)) {
@@ -79,16 +61,15 @@ TakeOutVolumeDialog::TakeOutVolumeDialog(Volume volume, const QString& folder, T
     addRow(book, tr("Volume:"),
            //: In Polish: Teksty tomu z ich wersjami i obrazami, jego okładka, teksty dla
            //: wydawnictwa i cele.
-           newValue(tr("The texts of the volume with their versions and images, its cover, its "
-                       "texts for publishers and its goals."),
-                    this));
+           newValue(this, tr("The texts of the volume with their versions and images, its "
+                             "cover, its texts for publishers and its goals.")));
     //: A row of the new book. In Polish: Warsztat:
     addRow(book, tr("Workshop:"),
            //: In Polish: Warsztat serii bez okładek i tekstów dla wydawnictwa innych tomów i bez
            //: powiązań z ich tekstami.
-           newValue(tr("The Workshop of the series, without the covers and the texts for "
-                       "publishers of the other volumes and without the links to their texts."),
-                    this));
+           newValue(this, tr("The Workshop of the series, without the covers and the texts "
+                             "for publishers of the other volumes and without the links to "
+                             "their texts.")));
     const FieldNote record = addNote(book);
     //: Under the rows of the new book. In Polish: Historia pisania zostaje w serii, a nowa
     //: książka zaczyna własną.

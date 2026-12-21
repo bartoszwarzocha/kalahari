@@ -11,6 +11,7 @@
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_link.h"
 #include "kalahari/editor/text_lists.h"
+#include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
@@ -75,15 +76,6 @@ QLabel* fieldLabel(const QString& text, QWidget* field, QWidget* parent)
     auto* label = new QLabel(text, parent);
     label->setBuddy(field);
     return label;
-}
-
-/// A sentence under the fields, in the color of hints
-QLabel* hintLabel(const QString& text, QWidget* parent)
-{
-    auto* hint = new QLabel(text, parent);
-    hint->setWordWrap(true);
-    hint->setForegroundRole(QPalette::PlaceholderText);
-    return hint;
 }
 
 /// The number formats of captions, in the order of the list
@@ -215,7 +207,7 @@ InsertCaptionDialog::InsertCaptionDialog(Data shown, QWidget* parent)
     // How the book numbers the label
     //: In Polish: Nu&meracja…
     m_numbering = new QPushButton(tr("Nu&mbering..."), this);
-    m_numberingHint = hintLabel(QString(), this);
+    m_numberingHint = newRemark(this, QString());
     auto* numberingRow = new QHBoxLayout();
     numberingRow->addWidget(m_numbering);
     numberingRow->addWidget(m_numberingHint, 1);
@@ -234,7 +226,7 @@ InsertCaptionDialog::InsertCaptionDialog(Data shown, QWidget* parent)
                     "\"Map 2\" next to \"Figure 1\", \"Figure 2\"). The caption is a paragraph "
                     "in the style Caption.");
     }
-    contentLayout()->addWidget(hintLabel(labels, this));
+    contentLayout()->addWidget(newRemark(this, labels));
     contentLayout()->addStretch(1);
 
     // An image with a caption can lose it; a new one goes in without one
@@ -433,7 +425,7 @@ CaptionNumberingDialog::CaptionNumberingDialog(const QString& label,
     separatorRow->addStretch(1);
     contentLayout()->addLayout(separatorRow);
 
-    m_example = hintLabel(QString(), this);
+    m_example = newRemark(this, QString());
     contentLayout()->addWidget(m_example);
     contentLayout()->addStretch(1);
 

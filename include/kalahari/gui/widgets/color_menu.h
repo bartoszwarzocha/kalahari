@@ -10,6 +10,7 @@
 #define KALAHARI_GUI_WIDGETS_COLOR_MENU_H
 
 #include <QColor>
+#include <QIcon>
 #include <QList>
 #include <QMenu>
 #include <QString>
@@ -112,6 +113,11 @@ private:
     QColor m_marked;
     int m_current = -1;
 };
+
+/// @brief The icon of a color on a button or in a menu: a square of @p side pixels in
+///        @p color, framed in @p border; an invalid color: the frame alone
+[[nodiscard]] QIcon swatchIcon(const QColor& color, const QColor& border,
+                               int side = ColorSwatches::SWATCH_SIZE);
 
 /// @brief A submenu of colors: of the text (Format > Font Color) or of its highlight
 ///        (Format > Highlight Color)
