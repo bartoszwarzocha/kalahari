@@ -8,9 +8,7 @@
 
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 
-#include "kalahari/core/archive_problem.h"
 #include "kalahari/core/art_provider.h"
-#include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/package_card.h"
@@ -39,7 +37,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <memory>
 #include <utility>
 
 namespace kalahari::gui::dialogs {
