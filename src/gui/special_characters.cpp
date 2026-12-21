@@ -640,7 +640,7 @@ SpecialCharacters::SpecialCharacters() {
             return;
         }
         for (const Mark& mark : MARKS) {
-            if (decomposed.at(1).unicode() == mark.code) {
+            if (char32_t{decomposed.at(1).unicode()} == mark.code) {
                 const QString letter = decomposed.left(1);
                 add({code, translated(mark.name).arg(letter),
                      QString::fromUtf8(mark.name).arg(letter), letterWords, {}, {}});

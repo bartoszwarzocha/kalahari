@@ -25,8 +25,8 @@ the plugin imports only the issues of rules that are active in that profile.
 Each run records the version of clang-tidy and its checks in
 <build dir>/sonar/clang-tidy-version.json and warns, at the start and at the end,
 when the version differs from the one of the previous run, naming the new checks:
-a new clang-tidy can bring many findings at once, also of checks that sonar-cxx
-does not know (they go to DISABLED_CHECKS).
+a new clang-tidy can bring many findings at once, also under names of checks that
+sonar-cxx does not know (they go to DISABLED_CHECKS).
 
 A file whose source, compile command and headers did not change since an earlier
 run takes its result from <build dir>/sonar/clang-tidy-cache (the headers come from
@@ -92,18 +92,31 @@ SOURCE_DIRS = ("src", "tests")
 # Headers whose diagnostics are reported (dependencies and generated code are not)
 HEADER_DIRS = ("include", "src", "tests")
 CLANG_TIDY_TIMEOUT_S = 1800
-# Checks that sonar-cxx does not know: their findings land in the one rule "Unknown
-# Clang-Tidy rule" (clangtidy:unknown), so they cannot be turned off in the SonarQube
-# profile, only here:
-# - llvm-prefer-static-over-anonymous-namespace contradicts misc-use-anonymous-namespace,
-#   and the project uses anonymous namespaces (decision of 2026-11-14);
-# - the other ones came with clang-tidy 22 (decision of 2026-12-21).
+# Checks that do not run. sonar-cxx files a finding under every name that clang-tidy gives
+# it; a name it does not know goes to the one rule "Unknown Clang-Tidy rule"
+# (clangtidy:unknown), which cannot be told apart or turned off in the SonarQube profile.
+# So no check that finds something in the code runs under such a name (decisions of
+# 2026-11-14 and 2026-12-21):
+# - new names that clang-tidy 22 gave to checks sonar-cxx knows under their old names;
+#   their findings stay under cert-err58-cpp, cert-flp30-c, cert-msc51-cpp and
+#   google-readability-casting (fuchsia-multiple-inheritance is off in the profile);
+# - checks that sonar-cxx does not know at all; llvm-prefer-static-over-anonymous-namespace
+#   also contradicts misc-use-anonymous-namespace, and the project uses anonymous namespaces.
 DISABLED_CHECKS = (
+    "bugprone-throwing-static-initialization",
+    "bugprone-float-loop-counter",
+    "bugprone-random-generator-seed",
+    "modernize-avoid-c-style-cast",
+    "misc-multiple-inheritance",
     "llvm-prefer-static-over-anonymous-namespace",
     "bugprone-derived-method-shadowing-base-method",
     "cppcoreguidelines-pro-bounds-avoid-unchecked-container-access",
+    "cppcoreguidelines-use-enum-class",
     "llvm-use-ranges",
     "misc-override-with-different-visibility",
+    "modernize-use-scoped-lock",
+    "readability-ambiguous-smartptr-reset-call",
+    "readability-use-concise-preprocessor-directives",
 )
 DEFAULT_CHECKS = ",".join(["*", *(f"-{check}" for check in DISABLED_CHECKS)])
 
