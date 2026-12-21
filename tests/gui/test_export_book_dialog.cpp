@@ -1219,6 +1219,48 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
         CHECK(book.items[0].title == QStringLiteral("The Storm"));
     }
 
+    SECTION("A file outside the book in front: its own title, language and folder of images") {
+        const QTemporaryDir files;
+        REQUIRE(files.isValid());
+        const QString notes = QDir(files.path()).filePath(QStringLiteral("Night notes.txt"));
+        QFile file(notes);
+        REQUIRE(file.open(QIODevice::WriteOnly));
+        REQUIRE(file.write("Notes") > 0);
+        file.close();
+        const gui::EditorPanel* tab = window.writeFile(notes, QStringLiteral("Notes of the night"));
+        ExportBookDialog::Choice choice = wholeBook();
+        choice.content = ExportBookDialog::Content::Front;
+        const editor::BookExport book = coordinator.bookExport(choice);
+        REQUIRE(book.items.size() == 1);
+        CHECK(book.items[0].kind == editor::ExportItemKind::Text);
+        CHECK(book.items[0].elementId.isEmpty());
+        CHECK(book.items[0].title == QStringLiteral("Night notes"));
+        CHECK(book.items[0].titleStyle == QStringLiteral("chapter_title"));
+        CHECK(book.items[0].kml.contains(QStringLiteral("Notes of the night")));
+        CHECK(book.title == QStringLiteral("Night notes"));
+        CHECK(book.language == tab->textLanguage());
+        CHECK(book.imagesFolder == QFileInfo(notes).absolutePath());
+    }
+
+    SECTION("The table of contents among the texts: the place of the list of the texts") {
+        core::ProjectElement toc;
+        toc.id = QStringLiteral("toc");
+        toc.kind = {.packageId = QStringLiteral("kalahari.base"), .kindId = QStringLiteral("toc")};
+        toc.title = QStringLiteral("Contents");
+        pm.project()->elementsIn(core::BookPlace::Front).append(toc);
+        REQUIRE(core::ProjectManager::isContents(toc));
+        const editor::BookExport book = coordinator.bookExport(wholeBook());
+        const auto item = std::ranges::find_if(
+            book.items, [](const editor::ExportItem& entry) {
+                return entry.elementId == QStringLiteral("toc");
+            });
+        REQUIRE(item != book.items.end());
+        CHECK(item->kind == editor::ExportItemKind::Contents);
+        CHECK(item->title == QStringLiteral("Contents"));
+        // An element of another kind is not one
+        CHECK_FALSE(core::ProjectManager::isContents(*pm.findElement(dedication)));
+    }
+
     SECTION("The rows of the window: the sections, the part and the texts") {
         const ExportBookDialog::Book rows = coordinator.dialogBook();
         CHECK(rows.title == QStringLiteral("Wind"));

@@ -176,6 +176,13 @@ private:
                    const dialogs::ArchiveDialog::Progress& progress,
                    editor::ExportResult* result, editor::ExportProblem* problem);
 
+    /// @brief Book @p volumeId of the open series; the current book for an empty id or none
+    ///        such (nullptr: no project)
+    [[nodiscard]] const core::ProjectBook* volumeOf(const QString& volumeId) const;
+
+    /// @brief The spread in front of the window (nullptr: none)
+    [[nodiscard]] const core::ProjectElement* frontSpread() const;
+
     /// @brief The open texts of the book, by their elements, as their editors have them
     [[nodiscard]] QHash<QString, const editor::BookEditor*> openEditors() const;
 
@@ -186,6 +193,12 @@ private:
 
     /// @brief A spread of the book with its look, its caption numbered in the book around it
     [[nodiscard]] editor::ExportItem spreadItem(const core::ProjectElement& element) const;
+
+    /// @brief What @p element is in the book: a text (textItem()), a spread (spreadItem()) or
+    ///        the place of the table of contents (none: a part, or what no book shows)
+    [[nodiscard]] std::optional<editor::ExportItem> itemOf(
+        const core::ProjectElement& element,
+        const QHash<QString, const editor::BookEditor*>& open) const;
 
     /// @brief Add the text in front to @p book: of the book, or a file outside it with its
     ///        own title, language and images; or the spread in front

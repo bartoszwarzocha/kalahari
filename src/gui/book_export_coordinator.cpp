@@ -4,39 +4,30 @@
 
 /// @file book_export_coordinator.cpp
 /// @brief File > Export > DOCX, PDF, Markdown and EPUB, and File > Print: the windows of the
-///        export and of the print, and the book as the program has it (the open texts with
-///        their unsaved changes) for the file or the printer
+///        export and of the print, the files and the printers (the book as the program has it
+///        for the file or the printer: book_export_coordinator_book.cpp)
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
-#include "kalahari/core/page_start.h"
 #include "kalahari/core/plugin_host.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/publishing_texts.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/volume_materials.h"
-#include "kalahari/editor/annotation.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_pages.h"
 #include "kalahari/editor/book_print.h"
-#include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/editor/editor_appearance.h"
-#include "kalahari/editor/paragraph_styles.h"
-#include "kalahari/editor/spread_look.h"
 #include "kalahari/gui/book_export_coordinator.h"
-#include "kalahari/gui/book_styles.h"
-#include "kalahari/gui/caption_coordinator.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/detail/book_export_coordinator_internal.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/book_output_dialog.h"
 #include "kalahari/gui/dialogs/export_book_dialog.h"
 #include "kalahari/gui/document_windows.h"
-#include "kalahari/gui/footnote_coordinator.h"
-#include "kalahari/gui/own_fields.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/plugin_coordinator.h"
@@ -49,17 +40,13 @@
 #include <QPageLayout>
 #include <QPrinter>
 #include <QPrinterInfo>
-#include <QSet>
 #include <QTabWidget>
 #include <QTextBlock>
 #include <QTextDocument>
-#include <QUuid>
 
-#include <algorithm>
 #include <array>
 #include <exception>
 #include <functional>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -69,39 +56,14 @@ namespace kalahari::gui {
 
 namespace {
 
+using book_export::CoverOfBook;
+using book_export::coverOfBook;
+
 constexpr const char* DOCX_COMMAND = "file.export.docx";
 constexpr const char* PDF_COMMAND = "file.export.pdf";
 constexpr const char* MARKDOWN_COMMAND = "file.export.markdown";
 constexpr const char* EPUB_COMMAND = "file.export.epub";
 constexpr const char* PRINT_COMMAND = "file.print";
-
-/// The style of the title of a part (a group of the book), when the book has it
-const QString PART_TITLE_STYLE = QStringLiteral("part_title");
-
-/// The styles of the title of the book and of the names of the parts of the set for a
-/// publisher: the headings of the first and of the second level
-constexpr const char* SET_TITLE_STYLE = "heading_1";
-constexpr const char* SET_PART_STYLE = "heading_2";
-/// The style of the title of a text, when the book has it
-const QString CHAPTER_TITLE_STYLE = QStringLiteral("chapter_title");
-
-/// The kinds whose texts get no title: the pages that have none in a printed book
-bool isUntitledKind(const QString& kindId) {
-    static const QSet<QString> kinds = {QStringLiteral("title_page"), QStringLiteral("copyright"),
-                                        QStringLiteral("dedication"), QStringLiteral("motto")};
-    return kinds.contains(kindId);
-}
-
-/// The kind of the table of contents of a book
-bool isContentsKind(const QString& kindId) {
-    return kindId == QLatin1String("toc");
-}
-
-/// The materials of the cover an e-book takes: the design of its front and its description
-struct CoverOfBook {
-    const core::ProjectElement* design = nullptr;       ///< None: no design is chosen
-    const core::ProjectElement* description = nullptr;  ///< None: no description is chosen
-};
 
 /// The place of chosen material @p element of the cover of @p project as the design of the
 /// front of an e-book: the design of the front before that of the whole cover, of its volume
@@ -130,32 +92,6 @@ int descriptionRank(const core::BookProject& project, const core::ProjectElement
     }
     return (core::VolumeMaterials::volumeOf(project, element).isEmpty() ? 2 : 0) +
            (data.place == QLatin1String(CoverMaterial::BACK) ? 0 : 1);
-}
-
-/// The chosen materials of the cover of @p volume in the Workshop (and in its libraries): the
-/// design of the front (else of the whole cover) with its picture, the description of the back
-/// (else of a flap); of the volume of a series first, else of the whole series
-CoverOfBook coverOfBook(const core::ProjectManager& projects, const core::ProjectBook& volume) {
-    CoverOfBook cover;
-    const core::BookProject* project = projects.project();
-    if (project == nullptr) {
-        return cover;
-    }
-    int design = -1;
-    int description = -1;
-    for (const core::ProjectElement* element :
-         core::VolumeMaterials::chosenForCover(*project, volume)) {
-        if (const int rank = designRank(*project, *element);
-            rank >= 0 && (design < 0 || rank < design)) {
-            cover.design = element;
-            design = rank;
-        } else if (const int place = descriptionRank(*project, *element);
-                   place >= 0 && (description < 0 || place < description)) {
-            cover.description = element;
-            description = place;
-        }
-    }
-    return cover;
 }
 
 /// The pages of the print with the export they show, which they need while they live
@@ -215,16 +151,6 @@ void addSetOf(const core::ProjectManager& projects, const core::ProjectBook& vol
     }
 }
 
-/// The book @p volumeId of the open series; the current book for an empty id or none such,
-/// nullptr without a project
-const core::ProjectBook* volumeOf(const core::ProjectManager& projects, const QString& volumeId) {
-    if (!projects.isProjectOpen()) {
-        return nullptr;
-    }
-    const core::BookProject* project = projects.project();
-    const qsizetype index = volumeId.isEmpty() ? -1 : project->bookIndex(volumeId);
-    return index >= 0 ? &project->books.at(index) : projects.book();
-}
 
 using ExportRow = dialogs::ExportBookDialog::Row;
 
@@ -262,8 +188,7 @@ void addRowsOf(const QList<core::ProjectElement>& elements, int level, QList<Exp
         const core::ElementForm form = core::ProjectManager::formOf(element);
         const bool text = form == core::ElementForm::Text && !element.file.isEmpty();
         const bool group = form == core::ElementForm::Group;
-        const bool contents =
-            form == core::ElementForm::Window && isContentsKind(element.kind.kindId);
+        const bool contents = core::ProjectManager::isContents(element);
         const bool spread = core::ProjectManager::isSpread(element);
         if (text || group || contents || spread) {
             rows.append(ExportRow{
@@ -277,40 +202,6 @@ void addRowsOf(const QList<core::ProjectElement>& elements, int level, QList<Exp
     }
 }
 
-/// The spread in front of the window, from the tab @p front shows; nullptr: none
-const core::ProjectElement* frontSpread(const core::ProjectManager& projects, const QWidget* front) {
-    if (front == nullptr) {
-        return nullptr;
-    }
-    const QString elementId = front->property("elementId").toString();
-    const core::ProjectElement* element =
-        elementId.isEmpty() ? nullptr : projects.findElement(elementId);
-    return element != nullptr && core::ProjectManager::isSpread(*element) ? element : nullptr;
-}
-
-/// Give the spreads of @p book their pictures: the files of the materials they show, outside
-/// the folder of images (editor::BookExport::pictures), turned as the Workshop shows them
-void addSpreadPictures(const core::ProjectManager& projects, editor::BookExport& book) {
-    for (editor::ExportItem& item : book.items) {
-        if (item.kind != editor::ExportItemKind::Spread) {
-            continue;
-        }
-        const core::ProjectElement* element = projects.findElement(item.elementId);
-        const QString materialId =
-            element != nullptr ? core::ProjectManager::spreadOf(*element).picture : QString();
-        const core::ProjectElement* material =
-            materialId.isEmpty() ? nullptr : projects.findElement(materialId);
-        const QString file = material != nullptr ? projects.filePathOf(*material) : QString();
-        if (file.isEmpty()) {
-            continue;
-        }
-        // A source of its own, which no image of the texts has
-        item.spread.picture =
-            QStringLiteral("spread-%1/%2").arg(item.elementId, QFileInfo(file).fileName());
-        item.spread.rotation = material->rotation;
-        book.pictures.insert(item.spread.picture, file);
-    }
-}
 
 /// Without the sections and the groups that have no texts
 void dropEmptyGroups(QList<ExportRow>& rows) {
@@ -382,27 +273,6 @@ dialogs::ExportBookDialog::Book bookOfVolume(const core::ProjectManager& project
     return book;
 }
 
-/// Plain text @p text in KML: each line a paragraph
-QString kmlOfText(const QString& text) {
-    return QStringLiteral("<kml>") + editor::ClipboardHandler::textToKml(text) +
-           QStringLiteral("</kml>");
-}
-
-/// The lasting identifier of the e-book of @p book of the open project: the same for the book
-/// in each export, another for each book (a UUID made of the project's and the book's ids)
-QString bookIdentifier(const core::ProjectManager& projects, const core::ProjectBook* book) {
-    const core::BookProject* project = projects.project();
-    if (project == nullptr || book == nullptr) {
-        return QString();
-    }
-    const QUuid projectId(project->id);
-    // A project of an id that is not a UUID: its id in the namespace of the URLs
-    static const QUuid urlNamespace(QStringLiteral("{6ba7b811-9dad-11d1-80b4-00c04fd430c8}"));
-    const QUuid space =
-        projectId.isNull() ? QUuid::createUuidV5(urlNamespace, project->id) : projectId;
-    return QUuid::createUuidV5(space, book->id).toString(QUuid::WithoutBraces);
-}
-
 /// The name of a print of @p content of @p book in the queue of the printer
 QString printTitleOf(const dialogs::PrintBookDialog::Book& book,
                      dialogs::BookOutputDialog::Content content) {
@@ -450,6 +320,33 @@ bool printBookPages(const dialogs::PrintBookDialog::Book& book,
 }
 
 }  // namespace
+
+namespace book_export {
+
+CoverOfBook coverOfBook(const core::ProjectManager& projects, const core::ProjectBook& volume) {
+    CoverOfBook cover;
+    const core::BookProject* project = projects.project();
+    if (project == nullptr) {
+        return cover;
+    }
+    int design = -1;
+    int description = -1;
+    for (const core::ProjectElement* element :
+         core::VolumeMaterials::chosenForCover(*project, volume)) {
+        if (const int rank = designRank(*project, *element);
+            rank >= 0 && (design < 0 || rank < design)) {
+            cover.design = element;
+            design = rank;
+        } else if (const int place = descriptionRank(*project, *element);
+                   place >= 0 && (description < 0 || place < description)) {
+            cover.description = element;
+            description = place;
+        }
+    }
+    return cover;
+}
+
+}  // namespace book_export
 
 BookExportCoordinator::BookExportCoordinator(core::ProjectManager& book, CommandRegistry& commands,
                                              QTabWidget* centralTabs, CurrentEditor currentEditor,
@@ -631,19 +528,38 @@ void BookExportCoordinator::printContent(
     dialog.exec();
 }
 
+const core::ProjectBook* BookExportCoordinator::volumeOf(const QString& volumeId) const {
+    if (!m_book.isProjectOpen()) {
+        return nullptr;
+    }
+    const core::BookProject* project = m_book.project();
+    const qsizetype index = volumeId.isEmpty() ? -1 : project->bookIndex(volumeId);
+    return index >= 0 ? &project->books.at(index) : m_book.book();
+}
+
+const core::ProjectElement* BookExportCoordinator::frontSpread() const {
+    const QWidget* front =
+        m_centralTabs != nullptr ? DocumentWindows::of(*m_centralTabs).frontPage() : nullptr;
+    if (front == nullptr) {
+        return nullptr;
+    }
+    const QString elementId = front->property("elementId").toString();
+    const core::ProjectElement* element =
+        elementId.isEmpty() ? nullptr : m_book.findElement(elementId);
+    return element != nullptr && core::ProjectManager::isSpread(*element) ? element : nullptr;
+}
+
 dialogs::ExportBookDialog::Book BookExportCoordinator::dialogBook(
     const QString& volumeId) const {
     const core::ProjectManager& projects = m_book;
-    const core::ProjectBook* projectBook = volumeOf(projects, volumeId);
+    const core::ProjectBook* projectBook = volumeOf(volumeId);
     dialogs::ExportBookDialog::Book book =
         projectBook != nullptr ? bookOfVolume(projects, *projectBook)
                                : dialogs::ExportBookDialog::Book();
 
     // The text in front: of the book, or a file outside it; or a spread
     const EditorPanel* front = m_currentEditor ? m_currentEditor() : nullptr;
-    if (const core::ProjectElement* spread = frontSpread(
-            projects, m_centralTabs != nullptr ? DocumentWindows::of(*m_centralTabs).frontPage()
-                                               : nullptr)) {
+    if (const core::ProjectElement* spread = frontSpread()) {
         book.frontId = spread->id;
         book.frontTitle = spread->title;
     } else if (front != nullptr && front->getBookEditor() != nullptr) {
@@ -661,261 +577,6 @@ dialogs::ExportBookDialog::Book BookExportCoordinator::dialogBook(
         }
     }
     return book;
-}
-
-editor::BookExport BookExportCoordinator::bookExport(
-    const dialogs::ExportBookDialog::Choice& choice) const {
-    using Content = dialogs::ExportBookDialog::Content;
-    const core::ProjectManager& projects = m_book;
-    const core::ProjectBook* projectBook = volumeOf(projects, choice.volume);
-
-    editor::BookExport book =
-        bookExport(static_cast<const dialogs::BookOutputDialog::Layout&>(choice));
-    book.annotationsAsComments = choice.comments;
-    book.pdf = choice.pdf;
-    book.copyImages = choice.copyImages;
-    // An EPUB: its look, its font, its cover and its data. Its font is the editor's: the window
-    // has no choice of it for an EPUB
-    if (choice.format == editor::ExportFormat::Epub) {
-        const auto& settings = core::SettingsManager::getInstance();
-        book.fontFamily = QString::fromStdString(settings.get<std::string>("editor.fontFamily"));
-    }
-    // A file that shows a page at a time gets each spread as a text: its whole picture with
-    // its caption
-    if (choice.format != editor::ExportFormat::Pdf) {
-        editor::spreadsAsTexts(book);
-    }
-    book.epub.bookStyles = choice.bookStyles;
-    book.epub.embedFont = choice.embedFont;
-    book.epub.coverImage = choice.coverImage;
-    book.epub.isbn = choice.isbn;
-    book.epub.publisher = choice.publisher;
-    if (projectBook != nullptr) {
-        if (const CoverOfBook cover = coverOfBook(projects, *projectBook);
-            cover.description != nullptr) {
-            book.epub.description = cover.description->description;
-        }
-        // The book's own identifier for the whole book; a part of it is another e-book
-        if (choice.content == Content::Book) {
-            book.epub.identifier = bookIdentifier(projects, projectBook);
-        }
-    }
-    return book;
-}
-
-editor::BookExport BookExportCoordinator::bookExport(
-    const dialogs::BookOutputDialog::Layout& layout) const {
-    using Content = dialogs::BookOutputDialog::Content;
-    const core::ProjectManager& projects = m_book;
-    const auto& settings = core::SettingsManager::getInstance();
-    const core::ProjectBook* projectBook = volumeOf(projects, layout.volume);
-
-    editor::BookExport book;
-    if (projectBook != nullptr) {
-        book.title = projectBook->title;
-        book.author = projectBook->author;
-        book.language = projectBook->language;
-        book.imagesFolder = projects.imagesBaseFolder();
-        book.customFields = own_fields::values(projects, *projectBook);
-    }
-    book.styles = bookParagraphStyles(m_book);
-    // The pages of a PDF and of the print have the colors of the light paper (Settings >
-    // Editor > Colors)
-    book.colors = EditorPanel::themeColors();
-    book.fontFamily = layout.fontFamily.isEmpty()
-                          ? QString::fromStdString(settings.get<std::string>("editor.fontFamily"))
-                          : layout.fontFamily;
-    book.sceneBreak = editor::sceneBreakLookFromName(
-        QString::fromStdString(settings.get<std::string>("editor.sceneBreak.style")));
-    book.page = pageOfSettings();
-    book.page.pageNumbers = layout.pageNumbers;
-    book.textsOnNewPage = layout.newPage;
-    book.titleHeadings = layout.titles;
-    book.runningHead = layout.runningHead;
-    //: The word before the text of a to-do in a comment of Word. In Polish: Do zrobienia
-    book.annotationLabels.insert(editor::AnnotationKind::Todo, tr("To do"));
-    //: The word before the text of a note in a comment of Word. In Polish: Notatka
-    book.annotationLabels.insert(editor::AnnotationKind::Note, tr("Note"));
-
-    const QHash<QString, const editor::BookEditor*> open = openEditors();
-    if (layout.content == Content::Front) {
-        addFrontText(open, book);
-        addSpreadPictures(projects, book);
-        return book;
-    }
-    if (projectBook == nullptr) {
-        return book;
-    }
-    if (layout.content == Content::Set) {
-        addSetItems(*projectBook, book);
-        return book;
-    }
-
-    // The book, or its texts chosen in the window, in reading order with their groups
-    const QSet<QString> chosen(layout.chosen.cbegin(), layout.chosen.cend());
-    const QSet<QString>* wanted = layout.content == Content::Book ? nullptr : &chosen;
-    addItems(projectBook->frontElements, wanted, open, book.items);
-    addItems(projectBook->mainElements, wanted, open, book.items);
-    addItems(projectBook->backElements, wanted, open, book.items);
-    addSpreadPictures(projects, book);
-
-    // The endnotes of a book that has them at its end
-    book.endnotesAtBookEnd = std::any_of(book.items.cbegin(), book.items.cend(),
-                                         [](const editor::ExportItem& item) {
-                                             return item.kind == editor::ExportItemKind::Text &&
-                                                    !item.footnotes.endnotesHere;
-                                         });
-    return book;
-}
-
-void BookExportCoordinator::addSetItems(const core::ProjectBook& volume,
-                                        editor::BookExport& book) const {
-    // The title of the book with its author, then each part under its name
-    editor::ExportItem title;
-    title.kind = editor::ExportItemKind::Text;
-    title.title = PublishingSetContents::titleOf(m_book, &volume);
-    title.titleStyle = QString::fromLatin1(SET_TITLE_STYLE);
-    title.kml = kmlOfText(PublishingSetContents::aboutOf(m_book, &volume));
-    book.items.push_back(title);
-    for (const core::PublishingSetText& part : PublishingSetContents::textsOf(m_book, &volume)) {
-        editor::ExportItem item;
-        item.kind = editor::ExportItemKind::Text;
-        item.title = part.heading;
-        item.titleStyle = QString::fromLatin1(SET_PART_STYLE);
-        item.kml = kmlOfText(part.text);
-        book.items.push_back(item);
-    }
-}
-
-editor::ExportItem BookExportCoordinator::textItem(
-    const core::ProjectElement& element,
-    const QHash<QString, const editor::BookEditor*>& open) const {
-    editor::ExportItem item;
-    item.kind = editor::ExportItemKind::Text;
-    item.elementId = element.id;
-    item.title = isUntitledKind(element.kind.kindId) ? QString() : element.title;
-    item.titleStyle = CHAPTER_TITLE_STYLE;
-    const editor::BookEditor* editor = open.value(element.id, nullptr);
-    item.kml = editor != nullptr ? editor->toKml() : m_book.chapterText(element.id);
-    if (m_captions != nullptr) {
-        item.captions = m_captions->contextFor(element.id);
-    }
-    if (m_footnotes != nullptr) {
-        item.footnotes = m_footnotes->contextFor(element.id);
-    }
-    item.start = core::ProjectManager::pageStartOf(element);
-    return item;
-}
-
-editor::ExportItem BookExportCoordinator::spreadItem(const core::ProjectElement& element) const {
-    // Its look; its picture comes with the pictures of the book (addSpreadPictures())
-    const core::SpreadData data = core::ProjectManager::spreadOf(element);
-    editor::ExportItem item;
-    item.kind = editor::ExportItemKind::Spread;
-    item.elementId = element.id;
-    item.title = element.title;
-    item.titleStyle = CHAPTER_TITLE_STYLE;
-    item.start = core::PageStart::Left;
-    item.inContents = data.inContents;
-    item.spreadCaption = data.caption;
-    item.spreadLabel = data.captionLabel;
-    item.spreadText = data.captionText;
-    if (m_captions != nullptr) {
-        item.captions = m_captions->contextFor(element.id);
-    }
-    editor::SpreadLook& look = item.spread;
-    look.toEdges = data.toEdges();
-    look.fills = data.fills();
-    look.cropX = data.cropX;
-    look.cropY = data.cropY;
-    look.zoom = data.zoom;
-    look.gutter = data.gutter;
-    look.pageNumbers = data.pageNumbers;
-    if (data.caption) {
-        look.caption = editor::spreadCaptionText(data.captionLabel, data.captionText, item.captions);
-    }
-    return item;
-}
-
-void BookExportCoordinator::addFrontText(const QHash<QString, const editor::BookEditor*>& open,
-                                         editor::BookExport& book) const {
-    // A spread in front
-    if (const core::ProjectElement* spread = frontSpread(
-            m_book, m_centralTabs != nullptr ? DocumentWindows::of(*m_centralTabs).frontPage()
-                                             : nullptr)) {
-        book.items.push_back(spreadItem(*spread));
-        return;
-    }
-    const EditorPanel* front = m_currentEditor ? m_currentEditor() : nullptr;
-    if (front == nullptr || front->getBookEditor() == nullptr) {
-        return;
-    }
-    const QString elementId = front->property("elementId").toString();
-    const core::ProjectElement* element =
-        elementId.isEmpty() ? nullptr : m_book.findElement(elementId);
-    if (element != nullptr) {
-        book.items.push_back(textItem(*element, open));
-        return;
-    }
-    // A file outside the book: its images are next to it, its numbers its own
-    const QString path = front->property("standaloneFilePath").toString();
-    editor::ExportItem item;
-    item.kind = editor::ExportItemKind::Text;
-    item.title = dialogBook().frontTitle;
-    item.titleStyle = CHAPTER_TITLE_STYLE;
-    item.kml = front->getBookEditor()->toKml();
-    if (m_captions != nullptr) {
-        item.captions = m_captions->contextFor(QString());
-    }
-    if (m_footnotes != nullptr) {
-        item.footnotes = m_footnotes->contextFor(QString());
-    }
-    book.imagesFolder = path.isEmpty() ? QString() : QFileInfo(path).absolutePath();
-    book.title = item.title;
-    book.language = front->textLanguage();
-    book.items.push_back(std::move(item));
-}
-
-void BookExportCoordinator::addItems(const QList<core::ProjectElement>& elements,
-                                     const QSet<QString>* chosen,
-                                     const QHash<QString, const editor::BookEditor*>& open,
-                                     std::vector<editor::ExportItem>& items) const {
-    const auto wanted = [chosen](const core::ProjectElement& element) {
-        return chosen == nullptr || chosen->contains(element.id);
-    };
-    for (const core::ProjectElement& element : elements) {
-        const core::ElementForm form = core::ProjectManager::formOf(element);
-        if (form == core::ElementForm::Group) {
-            // A part goes with its title when any of its texts goes
-            std::vector<editor::ExportItem> inside;
-            addItems(element.elements, chosen, open, inside);
-            if (!inside.empty()) {
-                editor::ExportItem group;
-                group.kind = editor::ExportItemKind::Group;
-                group.elementId = element.id;
-                group.title = element.title;
-                group.titleStyle = PART_TITLE_STYLE;
-                group.start = core::ProjectManager::pageStartOf(element);
-                items.push_back(std::move(group));
-                std::move(inside.begin(), inside.end(), std::back_inserter(items));
-            }
-        } else if (form == core::ElementForm::Text && !element.file.isEmpty()) {
-            if (wanted(element)) {
-                items.push_back(textItem(element, open));
-            }
-        } else if (core::ProjectManager::isSpread(element)) {
-            if (wanted(element)) {
-                items.push_back(spreadItem(element));
-            }
-        } else if (form == core::ElementForm::Window && isContentsKind(element.kind.kindId) &&
-                   wanted(element)) {
-            editor::ExportItem contents;
-            contents.kind = editor::ExportItemKind::Contents;
-            contents.elementId = element.id;
-            contents.title = element.title;
-            items.push_back(std::move(contents));
-        }
-    }
 }
 
 bool BookExportCoordinator::exportWithPlugin(core::IExporter& exporter, const QString& formatId,
@@ -985,9 +646,7 @@ dialogs::PrintBookDialog::LaidOut BookExportCoordinator::printedPages(
     laidOut.pages = std::shared_ptr<const editor::BookPages>(printed, printed->pages.get());
 
     // The first page of a spread in front
-    if (const core::ProjectElement* spread = frontSpread(
-            m_book, m_centralTabs != nullptr ? DocumentWindows::of(*m_centralTabs).frontPage()
-                                             : nullptr)) {
+    if (const core::ProjectElement* spread = frontSpread()) {
         laidOut.current = laidOut.pages->pageAt(spread->id, 0);
         return laidOut;
     }

@@ -181,7 +181,8 @@ std::vector<FootnoteEntry> FootnotesPanelCoordinator::entries() const
     if (editor == nullptr) {
         return {};
     }
-    return entriesOf(*editor, panel->property("elementId").toString(), titleOf(panel), 0);
+    return entriesOf(*editor, panel->property("elementId").toString(),
+                     DocumentWindows::pageTitle(m_book, panel), 0);
 }
 
 std::vector<FootnoteEntry> FootnotesPanelCoordinator::entriesOf(const editor::BookEditor& editor,
@@ -301,16 +302,6 @@ editor::BookEditor* FootnotesPanelCoordinator::editorFor(const FootnoteEntry& en
     m_texts.open(entry.elementId);
     EditorPanel* panel = openPanel(entry.elementId);
     return panel != nullptr ? panel->getBookEditor() : nullptr;
-}
-
-QString FootnotesPanelCoordinator::titleOf(const EditorPanel* panel) const
-{
-    const QString elementId = panel != nullptr ? panel->property("elementId").toString() : QString();
-    if (const core::ProjectElement* element =
-            elementId.isEmpty() ? nullptr : m_book.findElement(elementId)) {
-        return element->title;
-    }
-    return panel != nullptr ? DocumentWindows::tabName(panel) : QString();
 }
 
 // =============================================================================

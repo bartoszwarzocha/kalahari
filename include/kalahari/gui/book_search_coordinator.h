@@ -294,8 +294,9 @@ private:
 
     /// @brief Undo or Redo of a step: its open texts undo or redo their own step, the others
     ///        get their text back; the step back is kept
+    /// @param step A copy: the steps kept are forgotten first (forgetUndo())
     /// @param forward Redo; false: undo
-    void take(const Step& step, bool forward);
+    void take(Step step, bool forward);
 
     /// @brief The text of @p elementId, not open, is @p kml: kept by the book without saving
     ///        it, or forgotten when it is the text of its file (unsavedTextChanged())
@@ -356,8 +357,29 @@ private:
     ///        more)
     void forgetUndo();
 
+    /// @brief How many matches Replace All in Book changes, in how many texts
+    struct Replaceable {
+        int matches = 0;  ///< The matches it changes
+        int texts = 0;    ///< The texts they are in
+    };
+
+    /// @brief What Replace All in Book changes: the matches of the texts found that are not
+    ///        read-only (@p open: the open texts)
+    [[nodiscard]] Replaceable replaceable(const QHash<QString, editor::BookEditor*>& open) const;
+
     /// @brief Ask whether to replace
     [[nodiscard]] bool confirm(int matches, int texts) const;
+
+    /// @brief Replace the matches of the texts found with @p replacement: of the open texts
+    ///        (@p open) in their editors, of the others as the book keeps them
+    /// @param step Gets the texts changed
+    /// @return The matches replaced
+    int replaceInTexts(const QHash<QString, editor::BookEditor*>& open,
+                       const QString& replacement, Step& step);
+
+    /// @brief Say that @p changed matches were replaced: a bar with Undo and Save All under
+    ///        the text in front, else the status bar
+    void showReplaced(int changed);
 
     /// @brief Short message in the status bar
     void say(const QString& message) const;

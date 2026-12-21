@@ -434,6 +434,7 @@ set(KALAHARI_SOURCES
     gui/document_coordinator_lifecycle.cpp  # A book opened and closed
     gui/document_windows.cpp  # The texts of the book window in its tabs and in windows of their own
     gui/annotations_coordinator.cpp  # AnnotationsCoordinator - annotation commands and the Annotations panel
+    gui/annotations_coordinator_frame.cpp  # The frame an annotation's text is written in
     gui/paragraph_marks_coordinator.cpp  # ParagraphMarksCoordinator - paperclips of linked paragraphs
     gui/paragraph_marks_clippings.cpp  # ParagraphMarksCoordinator - scissors of the clippings
     gui/writing_stats_coordinator.cpp  # WritingStatsCoordinator - the statistics bar and goals
@@ -462,6 +463,7 @@ set(KALAHARI_SOURCES
     gui/book_page_numbers.cpp  # BookPageNumbers - the first pages of the texts in the whole book
     gui/caption_coordinator.cpp  # CaptionCoordinator - the numbered captions of the book
     gui/book_export_coordinator.cpp  # BookExportCoordinator - the export of the book to DOCX and Markdown
+    gui/book_export_coordinator_book.cpp  # The book for the file or the printer, with the open texts
     gui/printer_driver.cpp  # The settings of the driver of a printer (Windows)
     gui/plugin_coordinator.cpp  # The commands and panels of the plugins in a book window
     gui/book_import_texts.cpp  # The texts of an imported file added to the book, and Undo import
@@ -475,6 +477,7 @@ set(KALAHARI_SOURCES
     gui/footnote_coordinator.cpp  # FootnoteCoordinator - Insert > Footnote, Endnote and the frame of a note
     gui/image_filter_coordinator.cpp  # ImageFilterCoordinator - one filter for every image of the book
     gui/book_search_coordinator.cpp  # BookSearchCoordinator - Find in Book and Replace All in Book
+    gui/book_search_coordinator_replace.cpp  # Replace All in Book and its Undo
     gui/chapter_break_coordinator.cpp  # ChapterBreakCoordinator - Book > Chapter Break with Undo
     gui/clippings_coordinator.cpp  # ClippingsCoordinator - Cut to Clippings and Insert > Clipping
     gui/clippings_coordinator_steps.cpp  # ClippingsCoordinator - the undo of the texts, the tabs
@@ -495,6 +498,7 @@ set(KALAHARI_SOURCES
     gui/book_dictionary_coordinator.cpp  # BookDictionaryCoordinator - the book dictionary on its tab and its windows
     gui/card_names_coordinator.cpp  # CardNamesCoordinator - the names of the cards in the book's dictionary
     gui/repetitions_coordinator.cpp  # RepetitionsCoordinator - the Repetitions panel, the marks in the text, Next Repetition
+    gui/repetitions_coordinator_counting.cpp  # Counting the repetitions of the text in front or of the book
     gui/grammar_components.cpp  # GrammarComponents - Java and LanguageTool on this computer
     gui/language_tool_server.cpp  # LanguageToolServer - the LanguageTool server the program starts
     gui/grammar_setup.cpp  # GrammarSetup - Java and LanguageTool downloaded and prepared

@@ -129,8 +129,6 @@ private:
     /// @brief The figures of the saved text of @p elementId, read again when the text or the
     ///        numbers of the texts before it changed
     const SavedFigures& savedFiguresOf(const QString& elementId) const;
-    /// @brief The title of the text of a tab
-    [[nodiscard]] QString titleOf(const EditorPanel* panel) const;
     /// @brief Connect to the editor in front (its figures changing)
     void attachFront();
 

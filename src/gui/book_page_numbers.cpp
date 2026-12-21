@@ -39,9 +39,6 @@ namespace kalahari::gui {
 
 namespace {
 
-/// @brief The kind of the table of contents of a book
-constexpr const char* CONTENTS_KIND = "toc";
-
 /// @brief The settings that lay the text out otherwise: the pages are counted again
 constexpr std::array<std::string_view, 12> LAYOUT_KEYS = {
     "editor.fontFamily",       "editor.fontSize",         "editor.lineHeight",
@@ -294,8 +291,7 @@ void BookPageNumbers::addUnits(const QList<core::ProjectElement>& elements, int 
             units.push_back(Unit{.kind=UnitKind::Text, .elementId=element.id, .title=element.title,
                                  .start=core::ProjectManager::pageStartOf(element),
                                  .volume=volume});
-        } else if (form == core::ElementForm::Window &&
-                   element.kind.kindId == QLatin1String(CONTENTS_KIND)) {
+        } else if (core::ProjectManager::isContents(element)) {
             units.push_back(Unit{.kind=UnitKind::Contents, .elementId=element.id, .title=element.title,
                                  .start=core::ProjectManager::pageStartOf(element),
                                  .volume=volume});

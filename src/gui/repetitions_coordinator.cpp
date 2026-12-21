@@ -4,14 +4,13 @@
 
 /// @file repetitions_coordinator.cpp
 /// @brief The repetitions of words: the panel Repetitions, the marks in the text and Next
-///        Repetition
+///        Repetition (counting them: repetitions_coordinator_counting.cpp)
 
 #include "kalahari/gui/repetitions_coordinator.h"
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/chapter_document.h"
-#include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
@@ -226,8 +225,7 @@ bool RepetitionsCoordinator::goToNextRepetition() {
     if (text < 0 || m_stale || m_changedTexts.contains(text)) {
         // The book counted without this text, before it changed or with other settings: this
         // text alone
-        local = analyze({Text{elementIdOf(panel), titleOf(panel), paragraphsOf(*editor), editor}},
-                        editor->spellCheckService());
+        local = analyze({textOfPanel(*panel)}, editor->spellCheckService());
         analysis = &local;
         text = 0;
     }
@@ -340,29 +338,13 @@ editor::BookEditor* RepetitionsCoordinator::currentEditor() const {
 }
 
 EditorPanel* RepetitionsCoordinator::openPanel(const QString& elementId) const {
-    for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
-        auto* panel = qobject_cast<EditorPanel*>(page);
-        if (panel != nullptr && !elementId.isEmpty() && elementIdOf(panel) == elementId) {
-            return panel;
-        }
-    }
-    return nullptr;
+    return elementId.isEmpty()
+               ? nullptr
+               : DocumentWindows::of(*m_centralTabs).pageOf<EditorPanel>(elementId);
 }
 
 QString RepetitionsCoordinator::elementIdOf(const EditorPanel* panel) {
     return panel != nullptr ? panel->property("elementId").toString() : QString();
-}
-
-QString RepetitionsCoordinator::titleOf(const EditorPanel* panel) const {
-    const QString elementId = elementIdOf(panel);
-    if (!elementId.isEmpty()) {
-        if (const core::ProjectElement* element =
-                m_book.findElement(elementId)) {
-            return element->title;
-        }
-    }
-    // A document outside the book: its tab's text, without the mark of changes
-    return DocumentWindows::tabName(panel);
 }
 
 int RepetitionsCoordinator::textOf(const editor::BookEditor* editor) const {
@@ -412,7 +394,7 @@ QList<RepetitionsCoordinator::Text> RepetitionsCoordinator::bookTexts() const {
         if (core::ProjectManager::formOf(*element) != core::ElementForm::Text) {
             continue;
         }
-        Text text{element->id, element->title, {}, nullptr};
+        Text text{.elementId = element->id, .title = element->title, .paragraphs = {}};
         if (EditorPanel* panel = openPanel(element->id)) {
             text.editor = panel->getBookEditor();
             text.paragraphs = paragraphsOf(*text.editor);
@@ -429,6 +411,14 @@ QList<RepetitionsCoordinator::Text> RepetitionsCoordinator::bookTexts() const {
         texts.append(text);
     }
     return texts;
+}
+
+RepetitionsCoordinator::Text RepetitionsCoordinator::textOfPanel(EditorPanel& panel) const {
+    editor::BookEditor* editor = panel.getBookEditor();
+    return {.elementId = elementIdOf(&panel),
+            .title = DocumentWindows::pageTitle(m_book, &panel),
+            .paragraphs = paragraphsOf(*editor),
+            .editor = editor};
 }
 
 void RepetitionsCoordinator::follow(editor::BookEditor* editor) {
@@ -448,155 +438,6 @@ void RepetitionsCoordinator::follow(editor::BookEditor* editor) {
             }
         }
     });
-}
-
-// =============================================================================
-// Counting
-// =============================================================================
-
-editor::RepetitionAnalysis RepetitionsCoordinator::analyze(const QList<Text>& texts,
-                                                           editor::SpellCheckService* service) {
-    QList<QStringList> paragraphs;
-    paragraphs.reserve(texts.size());
-    for (const Text& text : texts) {
-        paragraphs.append(text.paragraphs);
-    }
-    // The language of the dictionary: its very common words
-    const QString dictionary = service != nullptr ? service->currentDictionary() : QString();
-    const QString language =
-        !dictionary.isEmpty() ? dictionary : SpellingCoordinator::wantedLanguage(m_book);
-    return editor::analyzeRepetitions(
-        paragraphs, options(language),
-        [this, service](const QString& word) { return baseFormOf(word, service); });
-}
-
-QString RepetitionsCoordinator::baseFormOf(const QString& word,
-                                           editor::SpellCheckService* service) {
-    if (service == nullptr) {
-        return {};
-    }
-    // Asked once for each word of the dictionary
-    const QString dictionary = service->currentDictionary();
-    if (dictionary != m_baseFormsDictionary) {
-        m_baseForms.clear();
-        m_baseFormsDictionary = dictionary;
-    }
-    const auto known = m_baseForms.constFind(word);
-    if (known != m_baseForms.constEnd()) {
-        return known.value();
-    }
-    const QStringList stems = service->stems(word);
-    const QString base = stems.isEmpty() ? QString() : editor::chooseBaseForm(word, stems, dictionary);
-    m_baseForms.insert(word, base);
-    return base;
-}
-
-void RepetitionsCoordinator::countChapter() {
-    m_countTimer->stop();
-    m_changedTexts.clear();
-    EditorPanel* panel = currentEditorPanel();
-    if (panel == nullptr) {
-        m_texts.clear();
-        m_analysis = {};
-        m_stale = false;
-        //: The panel Repetitions without a text in front. In Polish: Na wierzchu nie ma tekstu.
-        //: Otwórz rozdział, żeby zobaczyć słowa, które wracają zbyt blisko.
-        m_panel->setMessage(tr("No text is in front. Open a chapter to see the words that come "
-                               "back too close."));
-        updateMarks();
-        return;
-    }
-    editor::BookEditor* editor = panel->getBookEditor();
-    follow(editor);
-    m_texts = {Text{elementIdOf(panel), titleOf(panel), paragraphsOf(*editor), editor}};
-    m_analysis = analyze(m_texts, editor->spellCheckService());
-    // Counted for the marks while the panel is closed: the whole book when it shows, if chosen
-    m_stale = m_panel->scope() == RepetitionsPanel::Scope::Book;
-    showResults();
-}
-
-void RepetitionsCoordinator::countBook() {
-    m_countTimer->stop();
-    m_changedTexts.clear();
-    m_texts = bookTexts();
-    m_stale = false;
-    if (m_texts.isEmpty()) {
-        m_analysis = {};
-        //: The panel Repetitions, the whole book, without texts. In Polish: Książka nie ma
-        //: jeszcze tekstu.
-        m_panel->setMessage(m_book.project() != nullptr
-                                ? tr("The book has no text yet.")
-                                : tr("No book is open."));
-        updateMarks();
-        return;
-    }
-    for (const Text& text : m_texts) {
-        follow(text.editor);
-    }
-    m_analysis = analyze(m_texts, m_spelling != nullptr ? m_spelling->service() : nullptr);
-    core::Logger::getInstance().debug("Repetitions: {} texts, {} words, {} close together",
-                                      m_texts.size(), m_analysis.totalWords,
-                                      m_analysis.clusters.size());
-    showResults();
-}
-
-bool RepetitionsCoordinator::counts() const {
-    return m_shown || core::SettingsManager::getInstance().get<bool>(HIGHLIGHT_KEY);
-}
-
-bool RepetitionsCoordinator::countsBook() const {
-    return m_shown && m_panel->scope() == RepetitionsPanel::Scope::Book;
-}
-
-void RepetitionsCoordinator::onTextChanged(editor::BookEditor* editor) {
-    const int text = textOf(editor);
-    if (text < 0) {
-        return;
-    }
-    // The marks of the paragraph written in move with its words: they go until it is counted
-    // again; all of them when paragraphs came or went
-    std::vector<editor::RepetitionMark> kept;
-    if (static_cast<qsizetype>(editor->paragraphCount()) == m_texts.at(text).paragraphs.size()) {
-        const int written = editor->cursorPosition().paragraph;
-        for (const editor::RepetitionMark& mark : editor->repetitionMarks()) {
-            if (mark.paragraph != written) {
-                kept.push_back(mark);
-            }
-        }
-    }
-    if (kept.size() != editor->repetitionMarks().size()) {
-        editor->setRepetitionMarks(kept, core::SettingsManager::getInstance().get<std::string>(
-                                             STYLE_KEY) == "wave"
-                                             ? editor::RepetitionMarkStyle::Wave
-                                             : editor::RepetitionMarkStyle::Background);
-    }
-
-    if (!countsBook()) {
-        // Counted again when the writing stops, while the panel shows or the words are marked
-        if (counts()) {
-            m_countTimer->start();
-        } else {
-            m_stale = true;
-        }
-        return;
-    }
-    // The whole book: counted again when the writer asks
-    if (!m_changedTexts.contains(text)) {
-        m_changedTexts.insert(text);
-        showResults();
-    }
-}
-
-void RepetitionsCoordinator::onCurrentTabChanged() {
-    if (countsBook()) {
-        updateMarks();
-        return;
-    }
-    if (counts()) {
-        refresh();
-    } else {
-        m_stale = true;
-    }
 }
 
 // =============================================================================
@@ -671,11 +512,14 @@ void RepetitionsCoordinator::showResults() {
     updateMarks();
 }
 
+editor::RepetitionMarkStyle RepetitionsCoordinator::markStyle() {
+    return core::SettingsManager::getInstance().get<std::string>(STYLE_KEY) == "wave"
+               ? editor::RepetitionMarkStyle::Wave
+               : editor::RepetitionMarkStyle::Background;
+}
+
 void RepetitionsCoordinator::updateMarks() {
-    const editor::RepetitionMarkStyle style =
-        core::SettingsManager::getInstance().get<std::string>(STYLE_KEY) == "wave"
-            ? editor::RepetitionMarkStyle::Wave
-            : editor::RepetitionMarkStyle::Background;
+    const editor::RepetitionMarkStyle style = markStyle();
     for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
         auto* panel = qobject_cast<EditorPanel*>(page);
         if (panel == nullptr) {

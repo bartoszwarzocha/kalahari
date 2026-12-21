@@ -220,10 +220,14 @@ private:
     bool followFileType(EditorPanel* panel);
 
     QString elementIdOf(const EditorPanel* panel) const;
-    QString titleOf(const EditorPanel* panel) const;
 
     /// @brief The panel of a chapter's open tab (empty id: the document in front)
     [[nodiscard]] EditorPanel* openPanel(const QString& elementId) const;
+
+    /// @brief Where annotation @p annotationId is in the document of @p editor (none: not
+    ///        there, or no document)
+    [[nodiscard]] static std::optional<editor::AnnotationPlace> placeOf(
+        const editor::BookEditor& editor, const QString& annotationId);
 
     /// @brief The editor of a chapter's open tab (empty id: the document in front)
     [[nodiscard]] editor::BookEditor* openEditor(const QString& elementId) const;
@@ -266,6 +270,12 @@ private:
     // The frame
     void onMarkClicked(const QString& annotationId);
     void openFrame(const Writing& writing, const QString& text);
+    /// @brief Add the new annotation of @p writing with @p text on its fragment (or its
+    ///        place); its id (empty: its text went meanwhile)
+    [[nodiscard]] static QString addWritten(const Writing& writing, const QString& text);
+    /// @brief Give the edited annotation of @p writing the text @p text; its id (empty: it
+    ///        was taken off the text meanwhile)
+    [[nodiscard]] static QString changeWritten(const Writing& writing, const QString& text);
     void closeFrame();
     void colorFrame();
 

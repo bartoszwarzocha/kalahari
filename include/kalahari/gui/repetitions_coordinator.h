@@ -39,6 +39,7 @@ class BookEditor;
 struct CursorPosition;
 class SpellCheckService;
 struct RepetitionMark;
+enum class RepetitionMarkStyle;
 }  // namespace kalahari::editor
 
 namespace kalahari::gui {
@@ -145,11 +146,12 @@ private:
     [[nodiscard]] editor::BookEditor* currentEditor() const;
     [[nodiscard]] EditorPanel* openPanel(const QString& elementId) const;
     [[nodiscard]] static QString elementIdOf(const EditorPanel* panel);
-    [[nodiscard]] QString titleOf(const EditorPanel* panel) const;
     /// @brief The index of the text of an editor among those counted (-1: none)
     [[nodiscard]] int textOf(const editor::BookEditor* editor) const;
     /// @brief The paragraphs of an editor's text
     [[nodiscard]] static QStringList paragraphsOf(const editor::BookEditor& editor);
+    /// @brief The text of the editor of @p panel as it is now
+    [[nodiscard]] Text textOfPanel(EditorPanel& panel) const;
     /// @brief The texts of the book in reading order: from their editors, else their files
     [[nodiscard]] QList<Text> bookTexts() const;
     /// @brief Follow the changes of an editor's text (once)
@@ -171,6 +173,9 @@ private:
 
     // The panel and the texts
     void showResults();
+    /// @brief The look of the marks chosen in the settings: a wave under the words, or their
+    ///        background
+    [[nodiscard]] static editor::RepetitionMarkStyle markStyle();
     void updateMarks();
     [[nodiscard]] std::vector<editor::RepetitionMark> marksOf(int text) const;
     /// @brief The words framed in the text: of the card or of the word chosen in the panel,

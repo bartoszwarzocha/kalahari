@@ -181,7 +181,8 @@ std::vector<FigureEntry> FiguresPanelCoordinator::entries() const
     if (editor == nullptr) {
         return {};
     }
-    return entriesOf(*editor, panel->property("elementId").toString(), titleOf(panel), 0);
+    return entriesOf(*editor, panel->property("elementId").toString(),
+                     DocumentWindows::pageTitle(m_book, panel), 0);
 }
 
 std::vector<FigureEntry> FiguresPanelCoordinator::entriesOf(const editor::BookEditor& editor,
@@ -304,20 +305,6 @@ editor::BookEditor* FiguresPanelCoordinator::editorFor(const FigureEntry& entry)
     m_texts.open(entry.elementId);
     EditorPanel* panel = openPanel(entry.elementId);
     return panel != nullptr ? panel->getBookEditor() : nullptr;
-}
-
-QString FiguresPanelCoordinator::titleOf(const EditorPanel* panel) const
-{
-    const QString elementId = panel != nullptr ? panel->property("elementId").toString() : QString();
-    if (const core::ProjectElement* element =
-            elementId.isEmpty() ? nullptr : m_book.findElement(elementId)) {
-        return element->title;
-    }
-    QString title = panel != nullptr ? DocumentWindows::tabText(panel) : QString();
-    if (title.startsWith(QLatin1Char('*'))) {
-        title.remove(0, 1);  // without the mark of changes
-    }
-    return title;
 }
 
 // =============================================================================

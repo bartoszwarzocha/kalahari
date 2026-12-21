@@ -23,6 +23,7 @@
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/gui/book_search_coordinator.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/edit_coordinator.h"
 #include "kalahari/gui/panels/search_panel.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
@@ -836,6 +837,41 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     // Nothing to replace
     search.find(QStringLiteral("hail"));
     CHECK(search.coordinator.replaceAllInBook() == 0);
+}
+
+TEST_CASE("Find in Book: Replace All in Book asks in the program's own window first",
+          "[gui][search][book]") {
+    const SearchedBook book;
+    Window window;
+    Search search(window);
+    search.coordinator.setConfirmer(nullptr);  // the window itself
+    search.find(QStringLiteral("storm"));
+    REQUIRE(search.foundTexts().size() == 4);
+    auto* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
+    REQUIRE(replacement != nullptr);
+    using gui::dialogs::MessageDialog;
+
+    // What changes to what, in how many texts, and the keys of Undo; Cancel: nothing changes
+    replacement->setText(QStringLiteral("gale"));
+    QStringList said;
+    int replaced = -1;
+    CHECK(test::answering([&]() { replaced = search.coordinator.replaceAllInBook(); },
+                          MessageDialog::Answer::Cancel, said) == 1);
+    CHECK(replaced == 0);
+    REQUIRE(said.size() == 1);
+    CHECK(said.first().contains(QStringLiteral("Replace All in Book")));
+    CHECK(said.first().contains(QStringLiteral("6 matches of \"storm\" will change to \"gale\".")));
+    CHECK(said.first().contains(QStringLiteral("Texts with matches: 4.")));
+    CHECK(book.book.pm.chapterText(book.calm) == SearchedBook::CALM_TEXT);
+
+    // Without a replacement the matches go
+    replacement->clear();
+    said.clear();
+    CHECK(test::answering([&]() { replaced = search.coordinator.replaceAllInBook(); },
+                          MessageDialog::Answer::Cancel, said) == 1);
+    REQUIRE(said.size() == 1);
+    CHECK(said.first().contains(QStringLiteral("6 matches of \"storm\" will be deleted.")));
+    CHECK_FALSE(search.coordinator.canUndo());
 }
 
 TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book in every text; "

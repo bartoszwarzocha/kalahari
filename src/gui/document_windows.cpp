@@ -9,7 +9,9 @@
 #include "kalahari/gui/document_windows.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
+#include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/view_modes.h"
@@ -257,6 +259,15 @@ QString DocumentWindows::tabText(const QWidget* page) {
 QString DocumentWindows::tabName(const QWidget* page) {
     const QString text = tabText(page);
     return text.startsWith(u'*') ? text.mid(1) : text;
+}
+
+QString DocumentWindows::pageTitle(const core::ProjectManager& book, const QWidget* page) {
+    const QString elementId = page != nullptr ? page->property("elementId").toString() : QString();
+    if (const core::ProjectElement* element =
+            elementId.isEmpty() ? nullptr : book.findElement(elementId)) {
+        return element->title;
+    }
+    return tabName(page);
 }
 
 void DocumentWindows::setTabText(QWidget* page, const QString& text) {

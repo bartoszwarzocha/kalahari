@@ -430,6 +430,10 @@ public:
     /// element for a chapter file, a group for no file and a window element for other files
     [[nodiscard]] static ElementForm formOf(const ProjectElement& element);
 
+    /// @brief Whether @p element is the table of contents of its book: a window element of
+    /// the kind "toc"
+    [[nodiscard]] static bool isContents(const ProjectElement& element);
+
     /// @brief Status of @p element, "draft" when it has none
     static QString statusOf(const ProjectElement& element);
 

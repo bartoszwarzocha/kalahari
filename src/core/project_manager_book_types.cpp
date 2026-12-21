@@ -20,6 +20,8 @@
 #include <kalahari/core/volume_materials.h>
 #include <kalahari/core/window_editor_provider.h>
 
+#include <QLatin1String>
+
 #include <algorithm>
 #include <memory>
 #include <optional>
@@ -29,6 +31,9 @@ namespace kalahari::core {
 using projects::textStatuses;
 
 namespace {
+
+/// The kind of the table of contents of a book
+constexpr const char* CONTENTS_KIND = "toc";
 
 /// Elements of @p kind in @p project
 qsizetype countOf(const BookTypeRegistry& registry, const BookProject& project,
@@ -95,6 +100,11 @@ KindRef ProjectManager::kindOf(const ProjectElement& element) {
 
 ElementForm ProjectManager::formOf(const ProjectElement& element) {
     return BookProject::formOf(installedBookTypes(), element);
+}
+
+bool ProjectManager::isContents(const ProjectElement& element) {
+    return element.kind.kindId == QLatin1String(CONTENTS_KIND) &&
+           formOf(element) == ElementForm::Window;
 }
 
 QString ProjectManager::statusOf(const ProjectElement& element) {

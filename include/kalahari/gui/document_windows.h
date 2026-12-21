@@ -28,6 +28,10 @@ class QTabBar;
 class QTabWidget;
 class QToolBar;
 
+namespace kalahari::core {
+class ProjectManager;
+}  // namespace kalahari::core
+
 namespace kalahari::gui {
 
 class CommandRegistry;
@@ -147,6 +151,10 @@ public:
     /// @brief The text of the tab of @p page without the "*" that marks unsaved changes: the
     /// name of what it shows (empty: in no tabs)
     static QString tabName(const QWidget* page);
+
+    /// @brief The title of what @p page shows: of its element of @p book (its "elementId"
+    /// property), else the name in its tab, as of a file outside the book (empty: in no tabs)
+    static QString pageTitle(const core::ProjectManager& book, const QWidget* page);
 
     /// @brief Set the text of the tab of @p page
     static void setTabText(QWidget* page, const QString& text);
