@@ -48,6 +48,9 @@ struct NodeMetrics {
     static constexpr int WIDE_LINES = 6;        ///< The most lines of a text across a node
     static constexpr double GAP_ACROSS = 70.0;  ///< A new branch stands this far right
     static constexpr double GAP_ALONG = 18.0;   ///< A new node this far below the one above
+    /// The middle of the header, from the corner of the node: a new node under the mouse
+    /// stands this far up and left of it
+    static constexpr QPointF HEADER_CENTRE{WIDTH / 2, HEADER / 2};
 };
 
 /// @brief A row of a node as it is drawn

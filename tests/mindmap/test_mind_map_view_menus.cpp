@@ -22,11 +22,14 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QContextMenuEvent>
+#include <QCursor>
+#include <QDragEnterEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QList>
 #include <QListWidget>
 #include <QMenu>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QObject>
 #include <QPoint>
@@ -873,4 +876,124 @@ TEST_CASE("Mind map view: a frame dragged by its title, a link dropped where it 
     press(&view, Qt::Key_Escape);
     mouse(&view, QEvent::MouseButtonRelease, empty, Qt::LeftButton);
     CHECK(document.map().size() == nodes);
+}
+
+TEST_CASE("Mind map view: the arrow of a header, a socket under the mouse, the other buttons and "
+          "a drag without a book",
+          "[mindmap][view][gui]") {
+    OpenMap open;
+    MindMapDocument& document = open.document;
+    const QString root = document.map().root();
+    const QString compass = open.add(root, QStringLiteral("Kompas"));
+    const QString well = open.add(compass, QStringLiteral("Studnia"));
+    const QString frame = document.addFrame({well}, QStringLiteral("Oaza"));
+    REQUIRE_FALSE(frame.isEmpty());
+    ShownMap shown(open);
+    MindMapView& view = shown.view;
+    view.arrange(mindmap::MindMapLayout::Right);
+    view.finishAnimations();
+    view.resetZoom();
+    view.finishAnimations();
+    const mindmap::NodeBox* box = view.scene()->box(compass);
+    REQUIRE(box != nullptr);
+    const QPointF arrow = view.toView(box->fold.center());
+    const QPointF empty(
+        (view.toView(view.scene()->bounds().bottomRight()) + QPointF(40, 40)).toPoint());
+
+    // A click on the arrow of the header folds the node and selects it; a double click there
+    // does not edit its name
+    click(&view, arrow);
+    CHECK(document.selected() == compass);
+    CHECK(open.node(compass).folded);
+    doubleClick(&view, arrow);
+    CHECK_FALSE(view.isEditing());
+    click(&view, arrow);
+    CHECK_FALSE(open.node(compass).folded);
+
+    // A press of the mouse ends the change of a name, and keeps it
+    document.select(compass);
+    press(&view, Qt::Key_F2);
+    REQUIRE(view.isEditing());
+    shown.field()->setText(QStringLiteral("Kompas Selima"));
+    click(&view, empty);
+    CHECK_FALSE(view.isEditing());
+    CHECK(open.node(compass).text == QStringLiteral("Kompas Selima"));
+
+    // The right button pressed and double clicked selects nothing and opens nothing
+    document.select(well);
+    mouse(&view, QEvent::MouseButtonPress, shown.middleOf(compass), Qt::RightButton);
+    mouse(&view, QEvent::MouseButtonRelease, shown.middleOf(compass), Qt::RightButton);
+    QMouseEvent right(QEvent::MouseButtonDblClick, shown.middleOf(compass),
+                      view.mapToGlobal(shown.middleOf(compass)), Qt::RightButton,
+                      Qt::RightButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &right);
+    CHECK(document.selection() == QStringList{well});
+    CHECK_FALSE(view.isEditing());
+
+    // A socket under the mouse: the cross, and the arrow again away from it; a double click on
+    // the socket changes nothing
+    const auto output = std::ranges::find_if(box->sockets, [](const mindmap::SocketBox& socket) {
+        return socket.row.isEmpty() && socket.right;
+    });
+    REQUIRE(output != box->sockets.cend());
+    const QPointF socket = view.toView(output->centre);
+    QMouseEvent over(QEvent::MouseMove, socket, view.mapToGlobal(socket), Qt::NoButton,
+                     Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &over);
+    CHECK(view.cursor().shape() == Qt::CrossCursor);
+    QMouseEvent away(QEvent::MouseMove, empty, view.mapToGlobal(empty), Qt::NoButton,
+                     Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &away);
+    CHECK(view.cursor().shape() == Qt::ArrowCursor);
+    const qsizetype nodes = document.map().size();
+    doubleClick(&view, socket);
+    CHECK(document.map().size() == nodes);
+    CHECK(shown.picker() == nullptr);
+
+    // A press moved less than the start of a drag is a click: the node stays where it is
+    const QPointF place = open.node(well).place.value();
+    mouse(&view, QEvent::MouseButtonPress, shown.headerOf(well), Qt::LeftButton);
+    const QPointF little = shown.headerOf(well) + QPointF(1, 0);
+    QMouseEvent nudge(QEvent::MouseMove, little, view.mapToGlobal(little), Qt::NoButton,
+                      Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &nudge);
+    mouse(&view, QEvent::MouseButtonRelease, little, Qt::LeftButton);
+    CHECK(open.node(well).place.value() == place);
+    CHECK(document.selected() == well);
+
+    // With Ctrl, a band over nothing, with nothing selected: still nothing
+    document.clearSelection();
+    drag(&view, empty, empty + QPointF(20, 20), Qt::LeftButton, Qt::ControlModifier);
+    CHECK(document.selection().isEmpty());
+
+    // Ctrl+C and Ctrl+V: a copy of the node selected, inside it
+    document.select(well);
+    press(&view, Qt::Key_C, Qt::ControlModifier);
+    press(&view, Qt::Key_V, Qt::ControlModifier);
+    CHECK(document.map().size() == nodes + 1);
+
+    // The menu: by the mouse on a frame, it selects the frame; by the keys with nothing
+    // selected, the menu of the map; none while a name changes
+    QStringList texts;
+    openMenuAt(view, shown.frameTitleOf(frame).toPoint(), QContextMenuEvent::Mouse, texts);
+    CHECK(view.selectedFrame() == frame);
+    view.selectFrame(QString());
+    document.clearSelection();
+    openMenuAt(view, QPoint(), QContextMenuEvent::Keyboard, texts);
+    CHECK(texts.contains(QStringLiteral("Arrange")));
+    document.select(compass);
+    press(&view, Qt::Key_F2);
+    REQUIRE(view.isEditing());
+    texts.clear();
+    openMenuAt(view, shown.middleOf(compass).toPoint(), QContextMenuEvent::Mouse, texts);
+    CHECK(texts.isEmpty());
+    press(shown.field(), Qt::Key_Escape);
+
+    // A map without a book takes nothing dragged to it
+    QMimeData data;
+    data.setText(QStringLiteral("Kompas"));
+    QDragEnterEvent entering(empty.toPoint(), Qt::CopyAction, &data, Qt::LeftButton,
+                             Qt::NoModifier);
+    QApplication::sendEvent(&view, &entering);
+    CHECK_FALSE(entering.isAccepted());
 }

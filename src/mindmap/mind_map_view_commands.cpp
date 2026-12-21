@@ -88,9 +88,8 @@ QPointF MindMapView::freePlace(const QPointF& wanted, double height, bool up) co
 }
 
 QPointF MindMapView::newPlace() const {
-    return freePlace(toMap(QRectF(rect()).center()) -
-                         QPointF(NodeMetrics::WIDTH / 2, NodeMetrics::HEADER / 2),
-                     NEW_HEIGHT, false);
+    return freePlace(toMap(QRectF(rect()).center()) - NodeMetrics::HEADER_CENTRE, NEW_HEIGHT,
+                     false);
 }
 
 QPointF MindMapView::placeRightOf(const QString& id) const {

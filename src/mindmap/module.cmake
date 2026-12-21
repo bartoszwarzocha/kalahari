@@ -23,7 +23,9 @@ set(KALAHARI_MINDMAP_GUI_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view.cpp        # The map: coordinates, zoom, the text
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_places.cpp  # The map: the places of its nodes, arranging
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_paint.cpp  # The map: its painting
-    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_input.cpp  # The map: the keys, the mouse, the menu
+    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_keys.cpp  # The map: the keys
+    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_mouse.cpp  # The map: the mouse, the menu, the drops
+    ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_hints.cpp  # The map: the line under it
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_commands.cpp  # The map: its commands
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_view_relations.cpp  # The map: links, relations of the cards
     ${CMAKE_CURRENT_LIST_DIR}/mind_map_list.cpp        # The map as a list with indents

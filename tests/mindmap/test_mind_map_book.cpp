@@ -38,6 +38,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFile>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -49,6 +50,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QObject>
+#include <QPixmap>
 #include <QPointF>
 #include <QString>
 #include <QStringList>
@@ -666,6 +668,10 @@ TEST_CASE("Mind map view: the relations of two cards joined on the map, changed 
     drag(&view, shown.at(places), shown.at(shown.socketOf(selim, SocketKind::Family, CHARACTER)));
     CHECK(shown.last() == QStringLiteral("These sockets do not join: places and family. Sockets "
                                          "of the same color join."));
+    drag(&view, shown.at(shown.socketOf(amara, SocketKind::Items, ITEM)),
+         shown.at(shown.socketOf(selim, SocketKind::Relations, CHARACTER)));
+    CHECK(shown.last() == QStringLiteral("These sockets do not join: items and relations. "
+                                         "Sockets of the same color join."));
     const mindmap::NodeBox* selimBox = view.scene()->box(selim);
     REQUIRE(selimBox != nullptr);
     drag(&view, shown.at(places), view.toView(selimBox->title.center()));
@@ -785,6 +791,14 @@ TEST_CASE("Mind map view: what the book offers to Add Node, and the cards from t
                                Qt::NoModifier);
     QApplication::sendEvent(&view, &enterOther);
     CHECK_FALSE(enterOther.isAccepted());
+    // A drag that leaves the map: the place where the card would land is no longer shown
+    const QImage before = view.grab().toImage();
+    QDragEnterEvent enterLeaving(place.toPoint(), Qt::CopyAction, &again, Qt::LeftButton,
+                                 Qt::NoModifier);
+    QApplication::sendEvent(&view, &enterLeaving);
+    REQUIRE(enterLeaving.isAccepted());
+    CHECK(view.grab().toImage() != before);
     QDragLeaveEvent leave;
     QApplication::sendEvent(&view, &leave);
+    CHECK(view.grab().toImage() == before);
 }

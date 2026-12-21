@@ -311,7 +311,9 @@ private:
     void addMenuOfMap(QMenu& menu);
     void tellUndone(bool redo);
 
-    // The keys and the mouse (mind_map_view_input.cpp)
+    // The keys (mind_map_view_keys.cpp)
+    /// Whether the map takes @p key before the commands of the window: Delete, Ctrl+Z...
+    [[nodiscard]] static bool ownKey(const QKeyEvent& key);
     /// Act on key @p code pressed with Ctrl (and @p modifiers)
     void handleControlKey(int code, Qt::KeyboardModifiers modifiers);
     /// Act on key @p code pressed with Shift
@@ -324,16 +326,32 @@ private:
     /// Select the node next to the selected one in direction @p dx, @p dy; with none selected,
     /// the main topic or the first node
     void selectToward(int dx, int dy);
+
+    // The mouse (mind_map_view_mouse.cpp)
     /// Press the mouse at @p point on node @p id (@p adding: with Ctrl or Shift)
     void pressNode(const QString& id, const QPointF& point, bool adding);
+    /// End the drag at @p mapPoint (@p globalPoint on the screen, @p modifiers held): the nodes
+    /// moved, the link joined or the nodes in the band selected
     void finishDrag(const QPointF& mapPoint, const QPoint& globalPoint,
                     Qt::KeyboardModifiers modifiers);
     /// Select the nodes in the band from the press to @p mapPoint, added to the selection with
     /// Ctrl or Shift in @p modifiers
     void selectInBand(const QPointF& mapPoint, Qt::KeyboardModifiers modifiers);
+    /// Drop the link dragged at @p mapPoint (@p globalPoint on the screen): joined to a socket,
+    /// a new node joined on an empty place, or the bar under the map tells why not
     void finishLink(const QPointF& mapPoint, const QPoint& globalPoint);
+    /// The socket at @p mapPoint the link dragged joins, or the nearest of the node there
     [[nodiscard]] std::optional<SocketBox> targetOf(const QPointF& mapPoint) const;
-    [[nodiscard]] static bool ownKey(const QKeyEvent& key);
+    /// Double click at @p point on node @p id: its name edited in its header, Node Properties
+    /// below it
+    void doubleClickNode(const QString& id, const QPointF& point);
+    /// Double click on link @p index of the scene: the label of a connection edited, the
+    /// relation of two cards changed
+    void doubleClickLink(qsizetype index);
+
+    // The line under the map (mind_map_view_hints.cpp)
+    /// The name of the sockets of @p kind, in a message
+    [[nodiscard]] static QString socketName(SocketKind kind);
     /// The hint of the line under the map for link @p line
     [[nodiscard]] static QString linkHint(const LinkLine& line);
     /// The hint of the line under the map for node @p box of id @p id, selected alone
