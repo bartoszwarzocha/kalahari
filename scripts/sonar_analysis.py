@@ -71,6 +71,7 @@ Options:
 
 import argparse
 import concurrent.futures
+import functools
 import hashlib
 import json
 import os
@@ -81,7 +82,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROJECT_KEY = "kalahari"
@@ -464,6 +465,92 @@ def diagnostic_blocks(output: str) -> List[Tuple[tuple, str, Optional[str]]]:
     return blocks
 
 
+def clang_tidy_version(clang_tidy: str) -> Tuple[List[str], str]:
+    """The output of `clang-tidy --version` and the name of the version in it."""
+    version = subprocess.run([clang_tidy, "--version"], capture_output=True, text=True,
+                             check=False).stdout.strip().splitlines()
+    # "LLVM version 22.1.8" - the second line of the output
+    return version, version[1].strip() if len(version) > 1 else clang_tidy
+
+
+def units_to_analyse(units: List[Path], entries: Dict[str, dict],
+                     dependencies: Dict[str, List[str]],
+                     changed_since: Optional[str]) -> List[Path]:
+    """Every translation unit, or with --changed-since the units that the changes touch."""
+    if not changed_since:
+        return units
+    if not dependencies:
+        fail("--changed-since needs Ninja's dependency log of a finished build")
+    touched = units_touched(units, entries, dependencies, changed_files(changed_since))
+    print(f"[INFO] {len(touched)} translation units touched by the changes since {changed_since}")
+    if not touched:
+        print("[INFO] no C++ file to analyse")
+    return touched
+
+
+def cache_keys(cache: ResultCache, units: List[Path], entries: Dict[str, dict],
+               dependencies: Dict[str, List[str]]) -> Dict[Path, Optional[str]]:
+    """The cache key of each unit, from its compile command and the headers it includes."""
+    keys: Dict[Path, Optional[str]] = {}
+    for unit in units:
+        entry = entries[normalized(unit)]
+        output = entry.get("output")
+        object_file = normalized(Path(entry["directory"]) / output) if output else None
+        keys[unit] = cache.key(unit, entry, dependencies.get(object_file) if object_file else None)
+    return keys
+
+
+def unit_results(analyse: Callable[[Path], Tuple[Path, int, str, str]], units: List[Path],
+                 jobs: int, cache: Optional[ResultCache], keys: Dict[Path, Optional[str]]):
+    """(unit, return code, stdout, stderr) of each unit: stored by an earlier run, or new."""
+    cached: Dict[Path, Tuple[int, str, str]] = {}
+    if cache:
+        cached = {unit: hit for unit in units if (hit := cache.load(keys[unit]))}
+        print(f"[INFO] {len(cached)} files unchanged since an earlier run, "
+              f"{len(units) - len(cached)} to analyse")
+    for unit, result in cached.items():
+        yield (unit, *result)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [pool.submit(analyse, unit) for unit in units if unit not in cached]
+        for future in concurrent.futures.as_completed(futures):
+            unit, *result = future.result()
+            if cache:
+                cache.store(keys[unit], *result)
+            yield (unit, *result)
+
+
+class Findings:
+    """The findings of clang-tidy in every unit, each one once, counted per check."""
+
+    def __init__(self):
+        self.unique: Dict[tuple, str] = {}
+        self.checks = Counter()
+        self.failed_units: List[str] = []
+
+    def add(self, unit: Path, returncode: int, stdout: str, stderr: str) -> None:
+        for key, text, check in diagnostic_blocks(stdout):
+            if key not in self.unique:
+                self.unique[key] = text
+                self.checks[check or "(no check name)"] += 1
+        if returncode != 0:
+            first_error = next((line for line in (stderr + "\n" + stdout).splitlines()
+                                if "error" in line.lower()), stderr.strip()[:200])
+            self.failed_units.append(f"{unit.relative_to(REPO_ROOT).as_posix()}: {first_error}")
+
+    def write(self, report: Path, summary: dict) -> None:
+        """Writes the report and its summary: what was analysed and what was found."""
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("\n".join(self.unique.values()) + "\n", encoding="utf-8")
+        summary.update(findings=len(self.unique), units_with_errors=self.failed_units,
+                       findings_per_check=dict(self.checks.most_common()))
+        report.with_name("clang-tidy-summary.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"[OK] {len(self.unique)} findings from {len(self.checks)} checks -> {report}")
+        if self.failed_units:
+            print(f"[WARNING] {len(self.failed_units)} files ended with an error "
+                  "(see units_with_errors in clang-tidy-summary.json)")
+
+
 def clang_tidy_step(args, build_dir: Path, report: Path) -> Optional[str]:
     """Writes the clang-tidy report; returns the warning about a changed clang-tidy, if any."""
     database = build_dir / "compile_commands.json"
@@ -474,10 +561,7 @@ def clang_tidy_step(args, build_dir: Path, report: Path) -> Optional[str]:
     if not units:
         fail("no project translation units in the compilation database")
     clang_tidy = find_clang_tidy(args.clang_tidy)
-    version = subprocess.run([clang_tidy, "--version"], capture_output=True, text=True,
-                             check=False).stdout.strip().splitlines()
-    # "LLVM version 22.1.8" - the second line of the output
-    version_name = version[1].strip() if len(version) > 1 else clang_tidy
+    version, version_name = clang_tidy_version(clang_tidy)
     environment = msvc_environment()
     database_dir, entries = unique_database(database, report.parent)
     jobs = args.jobs or os.cpu_count() or 4
@@ -490,78 +574,23 @@ def clang_tidy_step(args, build_dir: Path, report: Path) -> Optional[str]:
         report.parent / "clang-tidy-cache",
         [" ".join(version), args.checks, header_filter(), *clang_tidy_extra_args(),
          *clang_tidy_configs()])
-    dependencies = ninja_dependencies(build_dir, environment)         if cache or args.changed_since else {}
+    dependencies = ninja_dependencies(build_dir, environment) if cache or args.changed_since else {}
     if cache and not dependencies:
         print("[WARNING] no Ninja dependency log - every file is analysed again")
-    if args.changed_since:
-        if not dependencies:
-            fail("--changed-since needs Ninja's dependency log of a finished build")
-        units = units_touched(units, entries, dependencies, changed_files(args.changed_since))
-        print(f"[INFO] {len(units)} translation units touched by the changes since "
-              f"{args.changed_since}")
-        if not units:
-            print("[INFO] no C++ file to analyse")
-    cached: Dict[Path, Tuple[int, str, str]] = {}
-    keys: Dict[Path, Optional[str]] = {}
-    for unit in units:
-        if cache:
-            entry = entries[normalized(unit)]
-            output = entry.get("output")
-            headers = dependencies.get(normalized(Path(entry["directory"]) / output)) if output else None
-            keys[unit] = cache.key(unit, entry, headers)
-            hit = cache.load(keys[unit])
-            if hit:
-                cached[unit] = hit
-    to_run = [unit for unit in units if unit not in cached]
-    if cache:
-        print(f"[INFO] {len(cached)} files unchanged since an earlier run, {len(to_run)} to analyse")
-
-    unique: Dict[tuple, str] = {}
-    checks = Counter()
-    failed_units: List[str] = []
+    units = units_to_analyse(units, entries, dependencies, args.changed_since)
+    keys = cache_keys(cache, units, entries, dependencies) if cache else {}
+    analyse = functools.partial(run_clang_tidy, clang_tidy, database_dir, checks=args.checks,
+                                environment=environment)
+    findings = Findings()
     started = time.monotonic()
-
-    def results():
-        for unit, (returncode, stdout, stderr) in cached.items():
-            yield unit, returncode, stdout, stderr
-        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-            futures = [pool.submit(run_clang_tidy, clang_tidy, database_dir, unit, args.checks,
-                                   environment) for unit in to_run]
-            for future in concurrent.futures.as_completed(futures):
-                unit, returncode, stdout, stderr = future.result()
-                if cache:
-                    cache.store(keys[unit], returncode, stdout, stderr)
-                yield unit, returncode, stdout, stderr
-
-    for done, (unit, returncode, stdout, stderr) in enumerate(results(), start=1):
-        for key, text, check in diagnostic_blocks(stdout):
-            if key not in unique:
-                unique[key] = text
-                checks[check or "(no check name)"] += 1
-        if returncode != 0:
-            first_error = next((line for line in (stderr + "\n" + stdout).splitlines()
-                                if "error" in line.lower()), stderr.strip()[:200])
-            failed_units.append(f"{unit.relative_to(REPO_ROOT).as_posix()}: {first_error}")
+    for done, result in enumerate(unit_results(analyse, units, jobs, cache, keys), start=1):
+        findings.add(*result)
         if done % 25 == 0 or done == len(units):
             minutes = (time.monotonic() - started) / 60
-            print(f"[INFO] {done}/{len(units)} files, {len(unique)} findings, {minutes:.1f} min")
-
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text("\n".join(unique.values()) + "\n", encoding="utf-8")
-    summary = {
-        "clang_tidy": version_name,
-        "checks_option": args.checks,
-        "translation_units": len(units),
-        "findings": len(unique),
-        "units_with_errors": failed_units,
-        "findings_per_check": dict(checks.most_common()),
-    }
-    report.with_name("clang-tidy-summary.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[OK] {len(unique)} findings from {len(checks)} checks -> {report}")
-    if failed_units:
-        print(f"[WARNING] {len(failed_units)} files ended with an error "
-              "(see units_with_errors in clang-tidy-summary.json)")
+            print(f"[INFO] {done}/{len(units)} files, {len(findings.unique)} findings, "
+                  f"{minutes:.1f} min")
+    findings.write(report, {"clang_tidy": version_name, "checks_option": args.checks,
+                            "translation_units": len(units)})
     return version_warning
 
 

@@ -12,6 +12,7 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/command.h"
+#include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/preview_panel.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/utils/setting_toggle.h"
