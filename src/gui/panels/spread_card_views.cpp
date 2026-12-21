@@ -222,7 +222,7 @@ int SpreadPagesView::heightForWidth(int width) const {
         return width / 2;
     }
     const double ratio = m_page.size.height() / (2 * m_page.size.width());
-    return static_cast<int>(std::ceil((width - 2 * VIEW_MARGIN) * ratio)) + (2 * VIEW_MARGIN) +
+    return static_cast<int>(std::ceil((width - (2 * VIEW_MARGIN)) * ratio)) + (2 * VIEW_MARGIN) +
            labelsHeight();
 }
 
@@ -530,7 +530,7 @@ QSize SpreadStrip::sizeHint() const {
         }
     }
     const QSize mini = miniSize();
-    return {std::max(1, pairs) * (2 * mini.width() + PAIR_GAP),
+    return {std::max(1, pairs) * ((2 * mini.width()) + PAIR_GAP),
             mini.height() + (2 * fontMetrics().height()) + (2 * MINI_MARK_WIDTH)};
 }
 

@@ -83,7 +83,7 @@ ImageCrop cropOf(const Node& crop) {
 void readTransform(const Node& transform, ImageProperties& look) {
     const int rotation = static_cast<int>(numberOf(transform.attr("rot"_L1)).value_or(0.0));
     const int degrees =
-        ((rotation / ROTATION_UNITS_PER_DEGREE) % DEGREES_PER_TURN + DEGREES_PER_TURN) %
+        (((rotation / ROTATION_UNITS_PER_DEGREE) % DEGREES_PER_TURN) + DEGREES_PER_TURN) %
         DEGREES_PER_TURN;
     if (degrees % DEGREES_PER_QUARTER_TURN == 0) {
         look.rotation = degrees / DEGREES_PER_QUARTER_TURN;

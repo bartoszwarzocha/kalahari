@@ -27,12 +27,12 @@
 
 namespace kalahari::gui {
 
+namespace {
+
 /// @brief The context of the translations of what an import adds to a book
 struct BookImportPlan {
     Q_DECLARE_TR_FUNCTIONS(BookImportPlan)
 };
-
-namespace {
 
 // =============================================================================
 

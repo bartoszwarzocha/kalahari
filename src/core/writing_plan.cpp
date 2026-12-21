@@ -303,7 +303,8 @@ QList<std::pair<QDate, QDate>> spreadOverWritingDays(const WritingRules& rules,
     for (const qint64 weight : weights) {
         const qint64 after = before + weight;
         const qint64 first = std::min(count - 1, before * count / total);
-        const qint64 end = std::clamp(((after * count + total - 1) / total) - 1, first, count - 1);
+        const qint64 end =
+            std::clamp((((after * count) + total - 1) / total) - 1, first, count - 1);
         bars.append({days.at(first), days.at(end)});
         before = after;
     }

@@ -166,7 +166,7 @@ QByteArray bigEndian(T value) {
 
 /// A table of a font file with the zeros that end it on a multiple of 4 bytes
 QByteArray paddedTable(const QByteArray& data) {
-    return data + QByteArray((4 - data.size() % 4) % 4, '\0');
+    return data + QByteArray((4 - (data.size() % 4)) % 4, '\0');
 }
 
 /// The checksum of a table of a font file: its 32-bit words added

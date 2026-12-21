@@ -192,9 +192,13 @@ void addRowsOf(const QList<core::ProjectElement>& elements, int level, QList<Exp
         const bool spread = core::ProjectManager::isSpread(element);
         if (text || group || contents || spread) {
             rows.append(ExportRow{
-                element.id, element.title, text || spread ? element.status : QString(),
-                NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), element),
-                at.level, !group});
+                .id = element.id,
+                .title = element.title,
+                .status = text || spread ? element.status : QString(),
+                .iconId =
+                    NavigatorPanel::iconIdOf(core::ProjectManager::installedBookTypes(), element),
+                .level = at.level,
+                .leaf = !group});
         }
         if (group) {
             pending.push_back({&element.elements, 0, at.level + 1});

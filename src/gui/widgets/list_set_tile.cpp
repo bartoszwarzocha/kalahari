@@ -150,7 +150,7 @@ void ListSetTile::paintEvent(QPaintEvent* /*event*/)
     const QFontMetrics metrics(font);
     const int margin = height() / 10;
     const int step = metrics.horizontalAdvance(QStringLiteral("MM"));
-    const int lineHeight = (height() - 2 * margin - metrics.height()) / TILE_LEVELS;
+    const int lineHeight = (height() - (2 * margin) - metrics.height()) / TILE_LEVELS;
     for (int level = 0; level < TILE_LEVELS; ++level) {
         const int centre = margin + (lineHeight * level) + (lineHeight / 2);
         const QString mark = editor::listMarkerText(
