@@ -23,6 +23,7 @@
 #include <vector>
 
 class QDockWidget;
+class QLocale;
 class QStatusBar;
 class QTabWidget;
 class QTimer;
@@ -45,6 +46,8 @@ enum class RepetitionMarkStyle;
 namespace kalahari::gui {
 
 class EditorPanel;
+struct FrequentWord;
+struct RepetitionCard;
 class RepetitionsPanel;
 class SpellingCoordinator;
 
@@ -172,6 +175,14 @@ private:
     void onCurrentTabChanged();
 
     // The panel and the texts
+    /// @brief The card of a cluster in the panel: the word, the detail (the text, when the
+    ///        whole book is counted; the forms; how many times) and the words around
+    [[nodiscard]] RepetitionCard cardOf(const editor::RepetitionCluster& cluster, bool book,
+                                        const QLocale& locale) const;
+    /// @brief A word of the list of the frequent words: how many times, how often per
+    ///        thousand words, and its forms when it has others
+    [[nodiscard]] FrequentWord frequentWordOf(const editor::WordCount& count,
+                                              const QLocale& locale) const;
     void showResults();
     /// @brief The look of the marks chosen in the settings: a wave under the words, or their
     ///        background
@@ -196,6 +207,11 @@ private:
     void onCardActivated(int index);
     void onSkipWord(int index);
     void onWordActivated(int index);
+    /// @brief A word counted selected, its chapter opened and in front; false when the words
+    ///        are not where they were counted, or the chapter does not open
+    bool goToWord(const editor::TextWord& word);
+    /// @brief The first use of a word in a later text than @p text, else the first of all
+    void goToLaterUse(const QList<int>& words, int text);
     void onDockVisibilityChanged(bool visible);
     void showMessage(const QString& message);
 

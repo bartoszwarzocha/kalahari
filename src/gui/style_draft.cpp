@@ -29,6 +29,11 @@ namespace {
 /// Numbers the same to a hundredth: of a point, of a line
 constexpr double SAME_NUMBER = 0.005;
 
+/// The line spacings the summary names: single, one and a half, double
+constexpr double SINGLE_SPACING = 1.0;
+constexpr double ONE_AND_HALF_SPACING = 1.5;
+constexpr double DOUBLE_SPACING = 2.0;
+
 /// Whether a value is a number (a style's JSON gives whole numbers and decimals)
 bool isNumber(const QVariant& value) {
     switch (value.typeId()) {
@@ -269,28 +274,7 @@ QString StyleDraft::nameOf(const QString& id) const {
 }
 
 QString StyleDraft::summary() const {
-    const QString separator = tr("; ");
-    QStringList changed;  // what the book changed in a style of the type
-    if (isFixed() && canReset()) {
-        const QVariantMap now = look();
-        const QVariantMap type = typeLook();
-        for (const QString& name : propertyNames()) {
-            if (!same(now.value(name), type.value(name))) {
-                changed.append(phrase(name, now.value(name)));
-            }
-        }
-        if (m_next != m_typeNext) {
-            changed.append(m_next.isEmpty()
-                               //: What a style changed in this book has: Enter goes on in it
-                               ? tr("the next paragraph in the same style")
-                               : tr("the next paragraph in the style \"%1\"").arg(nameOf(m_next)));
-        }
-    }
-    //: After the summary of a style of the book's type. In Polish: " W tej książce zmienione: %1."
-    const QString changes = changed.isEmpty() ? QString()
-                                              : tr(" Changed in this book: %1.")
-                                                    .arg(changed.join(separator));
-
+    const QString changes = bookChanges();
     if (m_kind == Kind::Normal) {
         //: The style Normal: its font and size, alignment, first line and line spacing.
         //: In Polish: Styl podstawowy: %1 %2 pt, %3, %4, %5.
@@ -303,30 +287,54 @@ QString StyleDraft::summary() const {
                         phrase(QStringLiteral("lineHeight"), value(QStringLiteral("lineHeight")))) +
                changes;
     }
+    return ownSummary() + changes;
+}
 
+QString StyleDraft::bookChanges() const {
+    if (!isFixed() || !canReset()) {
+        return {};
+    }
+    QStringList changed;  // what the book changed in a style of the type
+    const QVariantMap now = look();
+    const QVariantMap type = typeLook();
+    for (const QString& name : propertyNames()) {
+        if (!same(now.value(name), type.value(name))) {
+            changed.append(phrase(name, now.value(name)));
+        }
+    }
+    if (m_next != m_typeNext) {
+        changed.append(m_next.isEmpty()
+                           //: What a style changed in this book has: Enter goes on in it
+                           ? tr("the next paragraph in the same style")
+                           : tr("the next paragraph in the style \"%1\"").arg(nameOf(m_next)));
+    }
+    if (changed.isEmpty()) {
+        return {};
+    }
+    //: After the summary of a style of the book's type. In Polish: " W tej książce zmienione: %1."
+    return tr(" Changed in this book: %1.").arg(changed.join(tr("; ")));
+}
+
+QString StyleDraft::ownSummary() const {
     QStringList own;
     for (const QString& name : propertyNames()) {
         if (m_own.contains(name)) {
             own.append(phrase(name, m_own.value(name)));
         }
     }
-    QString text;
     if (m_base.isEmpty()) {
-        text = own.isEmpty()
+        return own.isEmpty()
                    //: In Polish: Bez stylu bazowego i bez własnych ustawień.
                    ? tr("Without a base style and without settings of its own.")
                    //: In Polish: Bez stylu bazowego: %1.
-                   : tr("Without a base style: %1.").arg(own.join(separator));
-    } else {
-        text = own.isEmpty()
-                   //: A style without settings of its own. In Polish: Na razie wszystko jak w
-                   //: stylu „%1”.
-                   ? tr("Everything as in the style \"%1\" for now.").arg(nameOf(m_base))
-                   //: In Polish: Jak styl „%1”, a do tego: %2.
-                   : tr("Like the style \"%1\", and also: %2.")
-                         .arg(nameOf(m_base), own.join(separator));
+                   : tr("Without a base style: %1.").arg(own.join(tr("; ")));
     }
-    return text + changes;
+    return own.isEmpty()
+               //: A style without settings of its own. In Polish: Na razie wszystko jak w
+               //: stylu „%1”.
+               ? tr("Everything as in the style \"%1\" for now.").arg(nameOf(m_base))
+               //: In Polish: Jak styl „%1”, a do tego: %2.
+               : tr("Like the style \"%1\", and also: %2.").arg(nameOf(m_base), own.join(tr("; ")));
 }
 
 QString StyleDraft::problem() const {
@@ -376,15 +384,27 @@ bool StyleDraft::same(const QVariant& a, const QVariant& b) {
 }
 
 QString StyleDraft::phrase(const QString& name, const QVariant& value) {
+    if (std::optional<QString> text = fontPhrase(name, value)) {
+        return *text;
+    }
+    if (std::optional<QString> text = paragraphPhrase(name, value.toDouble())) {
+        return *text;
+    }
+    if (name == QLatin1String("alignment")) {
+        return alignmentPhrase(value.toString());
+    }
+    return flowPhrase(name, value.toBool());
+}
+
+std::optional<QString> StyleDraft::fontPhrase(const QString& name, const QVariant& value) {
     const bool on = value.toBool();
-    const double number = value.toDouble();
     if (name == QLatin1String("fontFamily")) {
         //: In Polish: czcionka %1
         return tr("font %1").arg(value.toString());
     }
     if (name == QLatin1String("fontSize")) {
         //: In Polish: rozmiar %1 pt
-        return tr("size %1 pt").arg(numberText(number));
+        return tr("size %1 pt").arg(numberText(value.toDouble()));
     }
     if (name == QLatin1String("bold")) {
         //: In Polish: pogrubienie / bez pogrubienia
@@ -398,33 +418,29 @@ QString StyleDraft::phrase(const QString& name, const QVariant& value) {
         //: In Polish: podkreślenie / bez podkreślenia
         return on ? tr("underlined") : tr("not underlined");
     }
-    if (name == QLatin1String("alignment")) {
-        switch (editor::styleAlignmentOf(value.toString())) {
-            case Qt::AlignLeft:
-                //: A paragraph aligned left. In Polish: do lewej
-                return tr("aligned left");
-            case Qt::AlignHCenter:
-                //: In Polish: wyśrodkowany
-                return tr("centered");
-            case Qt::AlignRight:
-                //: In Polish: do prawej
-                return tr("aligned right");
-            default:
-                //: In Polish: wyjustowany
-                return tr("justified");
-        }
+    return std::nullopt;
+}
+
+QString StyleDraft::alignmentPhrase(const QString& alignment) {
+    switch (editor::styleAlignmentOf(alignment)) {
+        case Qt::AlignLeft:
+            //: A paragraph aligned left. In Polish: do lewej
+            return tr("aligned left");
+        case Qt::AlignHCenter:
+            //: In Polish: wyśrodkowany
+            return tr("centered");
+        case Qt::AlignRight:
+            //: In Polish: do prawej
+            return tr("aligned right");
+        default:
+            //: In Polish: wyjustowany
+            return tr("justified");
     }
+}
+
+std::optional<QString> StyleDraft::paragraphPhrase(const QString& name, double number) {
     if (name == QLatin1String("firstLineIndent")) {
-        if (number > SAME_NUMBER) {
-            //: In Polish: pierwszy wiersz %1
-            return tr("first line %1").arg(lengthText(number, LengthUnit::Points));
-        }
-        if (number < -SAME_NUMBER) {
-            //: A hanging indent. In Polish: wysunięcie %1
-            return tr("hanging %1").arg(lengthText(-number, LengthUnit::Points));
-        }
-        //: In Polish: bez wcięcia pierwszego wiersza
-        return tr("no first line indent");
+        return firstLinePhrase(number);
     }
     if (name == QLatin1String("leftMargin")) {
         //: In Polish: wcięcie lewe %1
@@ -443,21 +459,42 @@ QString StyleDraft::phrase(const QString& name, const QVariant& value) {
         return tr("space after %1 pt").arg(numberText(number));
     }
     if (name == QLatin1String("lineHeight")) {
-        if (std::abs(number - 1.0) < SAME_NUMBER) {
-            //: In Polish: interlinia pojedyncza
-            return tr("single line spacing");
-        }
-        if (std::abs(number - 1.5) < SAME_NUMBER) {
-            //: In Polish: interlinia 1,5 wiersza
-            return tr("line spacing 1.5 lines");
-        }
-        if (std::abs(number - 2.0) < SAME_NUMBER) {
-            //: In Polish: interlinia podwójna
-            return tr("double line spacing");
-        }
-        //: In Polish: interlinia wielokrotna %1
-        return tr("line spacing multiple %1").arg(numberText(number));
+        return lineHeightPhrase(number);
     }
+    return std::nullopt;
+}
+
+QString StyleDraft::firstLinePhrase(double number) {
+    if (number > SAME_NUMBER) {
+        //: In Polish: pierwszy wiersz %1
+        return tr("first line %1").arg(lengthText(number, LengthUnit::Points));
+    }
+    if (number < -SAME_NUMBER) {
+        //: A hanging indent. In Polish: wysunięcie %1
+        return tr("hanging %1").arg(lengthText(-number, LengthUnit::Points));
+    }
+    //: In Polish: bez wcięcia pierwszego wiersza
+    return tr("no first line indent");
+}
+
+QString StyleDraft::lineHeightPhrase(double number) {
+    if (std::abs(number - SINGLE_SPACING) < SAME_NUMBER) {
+        //: In Polish: interlinia pojedyncza
+        return tr("single line spacing");
+    }
+    if (std::abs(number - ONE_AND_HALF_SPACING) < SAME_NUMBER) {
+        //: In Polish: interlinia 1,5 wiersza
+        return tr("line spacing 1.5 lines");
+    }
+    if (std::abs(number - DOUBLE_SPACING) < SAME_NUMBER) {
+        //: In Polish: interlinia podwójna
+        return tr("double line spacing");
+    }
+    //: In Polish: interlinia wielokrotna %1
+    return tr("line spacing multiple %1").arg(numberText(number));
+}
+
+QString StyleDraft::flowPhrase(const QString& name, bool on) {
     if (name == QLatin1String("widowControl")) {
         //: In Polish: kontrola bękartów i wdów / bez kontroli bękartów i wdów
         return on ? tr("widow and orphan control") : tr("no widow and orphan control");

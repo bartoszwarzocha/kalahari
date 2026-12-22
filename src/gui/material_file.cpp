@@ -121,30 +121,42 @@ QString MaterialFile::problem() const {
         .arg(format);
 }
 
-QImage readPicture(const QString& path, int rotation, const QSize& bounds, QString* error) {
-    // A PDF file: its first page
-    if (PdfFiles::isPdf(path)) {
-        const bool sideways = rotation == 90 || rotation == 270;
-        QImage page = PdfFiles::firstPage(path, sideways ? bounds.transposed() : bounds, error);
-        if (!page.isNull() && rotation != 0) {
-            page = page.transformed(QTransform().rotate(rotation), Qt::SmoothTransformation);
-        }
-        return page;
+namespace {
+
+/// The turns of a picture that lay it on its side, in degrees
+constexpr int QUARTER_TURN = 90;
+constexpr int THREE_QUARTERS_TURN = 270;
+
+/// Whether a turn of a picture lays it on its side
+bool turnsSideways(int rotation) {
+    return rotation == QUARTER_TURN || rotation == THREE_QUARTERS_TURN;
+}
+
+/// The first page of a PDF file, turned by @p rotation, within @p bounds as it is shown
+QImage pdfPicture(const QString& path, int rotation, const QSize& bounds, QString* error) {
+    QImage page =
+        PdfFiles::firstPage(path, turnsSideways(rotation) ? bounds.transposed() : bounds, error);
+    if (!page.isNull() && rotation != 0) {
+        page = page.transformed(QTransform().rotate(rotation), Qt::SmoothTransformation);
     }
-    QImageReader reader(path);
-    reader.setAutoTransform(true);
+    return page;
+}
+
+/// The size a picture is shown at within @p bounds, turned by its own metadata and by
+/// @p rotation; invalid when it fits whole. A large picture is read smaller at once, where its
+/// plugin can do it; one that its metadata turns is read whole and made smaller after
+QSize readSmaller(QImageReader& reader, int rotation, const QSize& bounds) {
     // The size of the picture as it is shown, turned by its own metadata and by @p rotation
     QSize shown = reader.size();
-    const bool sideways = (reader.transformation() & QImageIOHandler::TransformationRotate90) != 0;
+    const bool sideways =
+        reader.transformation().testFlag(QImageIOHandler::TransformationRotate90);
     if (sideways) {
         shown.transpose();
     }
-    const bool turned = rotation == 90 || rotation == 270;
+    const bool turned = turnsSideways(rotation);
     if (turned) {
         shown.transpose();
     }
-    // A large picture is read smaller at once, where its plugin can do it; one that its
-    // metadata turns is read whole and made smaller after
     QSize wanted;
     if (bounds.isValid() && shown.isValid() &&
         (shown.width() > bounds.width() || shown.height() > bounds.height())) {
@@ -153,6 +165,19 @@ QImage readPicture(const QString& path, int rotation, const QSize& bounds, QStri
             reader.setScaledSize(turned ? wanted.transposed() : wanted);
         }
     }
+    return wanted;
+}
+
+} // namespace
+
+QImage readPicture(const QString& path, int rotation, const QSize& bounds, QString* error) {
+    // A PDF file: its first page
+    if (PdfFiles::isPdf(path)) {
+        return pdfPicture(path, rotation, bounds, error);
+    }
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize wanted = readSmaller(reader, rotation, bounds);
     QImage image = reader.read();
     if (image.isNull()) {
         if (error != nullptr) {

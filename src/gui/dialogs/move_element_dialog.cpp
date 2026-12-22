@@ -294,29 +294,47 @@ QList<PlaceOption> MoveElementDialog::edgeOptions() const
     // epilogue at the end or last in its last group
     const bool start = kind.kind->position == core::KindPosition::Start;
     for (const PickerSection& section : std::as_const(m_shown)) {
-        const core::ElementPlace edge{section.place, QString(),
-                                      start ? 0 : section.elements.size()};
-        if (m_picker->canBeAt(edge)) {
-            options.append({SectionWords::capitalized(start ? section.words.atStart
-                                                            : section.words.atEnd),
-                            edge});
-        }
-        const core::ProjectElement* group = nullptr;
-        for (const core::ProjectElement& element : section.elements) {
-            if (m_picker->canBeAt({section.place, element.id, 0}) && (!start || !group)) {
-                group = &element;
-            }
-        }
-        if (group) {
-            //: In Polish: Jako pierwszy element {group:genitive} „%1”
-            const QString first = tr("First in the {group} \"%1\"");
-            //: In Polish: Jako ostatni element {group:genitive} „%1”
-            const QString last = tr("Last in the {group} \"%1\"");
-            options.append({named(start ? first : last, group).arg(group->title),
-                            {section.place, group->id, start ? 0 : group->elements.size()}});
-        }
+        options.append(edgeOptionsIn(section, start));
     }
     return options;
+}
+
+QList<PlaceOption> MoveElementDialog::edgeOptionsIn(const PickerSection& section, bool start) const
+{
+    QList<PlaceOption> options;
+    const core::ElementPlace edge{.place = section.place,
+                                  .groupId = QString(),
+                                  .index = start ? 0 : section.elements.size()};
+    if (m_picker->canBeAt(edge)) {
+        options.append({.text = SectionWords::capitalized(start ? section.words.atStart
+                                                                : section.words.atEnd),
+                        .place = edge});
+    }
+    if (const core::ProjectElement* const group = edgeGroupIn(section, start); group != nullptr) {
+        //: In Polish: Jako pierwszy element {group:genitive} „%1”
+        const QString first = tr("First in the {group} \"%1\"");
+        //: In Polish: Jako ostatni element {group:genitive} „%1”
+        const QString last = tr("Last in the {group} \"%1\"");
+        options.append({.text = named(start ? first : last, group).arg(group->title),
+                        .place = {.place = section.place,
+                                  .groupId = group->id,
+                                  .index = start ? 0 : group->elements.size()}});
+    }
+    return options;
+}
+
+const core::ProjectElement* MoveElementDialog::edgeGroupIn(const PickerSection& section,
+                                                           bool start) const
+{
+    // The first group the element can be in for the start, the last one for the end
+    const core::ProjectElement* group = nullptr;
+    for (const core::ProjectElement& element : section.elements) {
+        if (m_picker->canBeAt({.place = section.place, .groupId = element.id, .index = 0}) &&
+            (!start || group == nullptr)) {
+            group = &element;
+        }
+    }
+    return group;
 }
 
 QString MoveElementDialog::named(const QString& text, const core::ProjectElement* group) const

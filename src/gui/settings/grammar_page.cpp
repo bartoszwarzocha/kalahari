@@ -61,6 +61,7 @@ using json = nlohmann::json;
 constexpr int ICON_SIZE = 16;
 constexpr int MAX_PORT = 65535;
 constexpr int RULE_ROWS = 6;  ///< The rows the list of the rules shows
+constexpr int PERCENT = 100;  ///< The bar of the preparation: how much of it, in percent
 
 /// @brief Where the writer gets Java and LanguageTool to install them alone
 constexpr const char* TEMURIN_PAGE = "https://adoptium.net/temurin/releases/";
@@ -599,118 +600,33 @@ void EditorGrammarPage::createAdvanced() {
 // What the page shows
 // =============================================================================
 
+/// @brief What the card says
+struct EditorGrammarPage::CardContent {
+    QString icon{};      ///< ArtProvider id
+    QString title{};
+    QString text{};
+    QString note{};      ///< Under the text; empty: none
+    bool busy = false;   ///< The bar only says that the preparation goes on
+};
+
 void EditorGrammarPage::updateCard() {
     const bool remote = remoteChosen();
     const bool external = m_external->isChecked();
     const GrammarSetup* setup = m_grammar != nullptr ? m_grammar->setup() : nullptr;
     const bool preparing = setup != nullptr && setup->isRunning();
+    m_card = preparing && !remote ? Card::Preparing : readinessCard(remote, external);
 
-    if (preparing && !remote) {
-        m_card = Card::Preparing;
-    } else {
-        switch (GrammarCoordinator::readinessOf(remote, external, m_java->text(),
-                                                m_folder->text())) {
-        case GrammarCoordinator::Readiness::NotPrepared:
-            m_card = Card::NotPrepared;
-            break;
-        case GrammarCoordinator::Readiness::Missing:
-            m_card = Card::Missing;
-            break;
-        case GrammarCoordinator::Readiness::Ready:
-            m_card = Card::Ready;
-            break;
-        case GrammarCoordinator::Readiness::Remote:
-            m_card = Card::Remote;
-            break;
-        }
-    }
-
-    QString icon;
-    QString title;
-    QString text;
-    QString note;
-    bool busy = false;
-    switch (m_card) {
-    case Card::NotPrepared:
-        icon = QStringLiteral("help.about");
-        title = tr("Grammar checking is not prepared yet");
-        text = tr("It needs two free components: LanguageTool and Java. The program downloads "
-                  "and prepares them itself - just click the button. About %1 to download.")
-                   .arg(GrammarComponents::downloadSizeText());
-        // A file of LanguageTool downloaded but not unpacked yet is not downloaded again
-        if (GrammarComponents::javaDownloaded() &&
-            (GrammarComponents::languageToolDownloaded() ||
-             !GrammarComponents::languageToolArchive().isEmpty())) {
-            note = tr("Java and LanguageTool are downloaded already - nothing is left to "
-                      "download.");
-        } else if (GrammarComponents::javaDownloaded()) {
-            note = tr("Java is downloaded already - LanguageTool is left to download (%1).")
-                       .arg(GrammarComponents::sizeText(
-                           GrammarComponents::LANGUAGE_TOOL_DOWNLOAD_BYTES));
-        }
-        break;
-    case Card::Missing:
-        icon = QStringLiteral("common.warning");
-        title = tr("LanguageTool or Java was not found");
-        text = tr("The files of LanguageTool or Java chosen for grammar checking were removed or "
-                  "moved. Prepare grammar checking again, or choose them in the advanced "
-                  "settings.");
-        break;
-    case Card::Preparing:
-        icon = QStringLiteral("common.arrowForward");
-        title = tr("Grammar checking is being prepared");
-        switch (setup->step()) {
-        case GrammarSetup::Step::Java:
-            text = tr("Downloading Java - %1%").arg(setup->percent());
-            break;
-        case GrammarSetup::Step::LanguageTool:
-            text = tr("Downloading LanguageTool - %1%").arg(setup->percent());
-            break;
-        case GrammarSetup::Step::Unpack:
-            text = tr("Unpacking and checking the files");
-            busy = true;
-            break;
-        case GrammarSetup::Step::FirstRun:
-            text = tr("First start and a trial check");
-            busy = true;
-            break;
-        }
-        break;
-    case Card::Ready:
-        icon = QStringLiteral("common.checkCircle");
-        title = tr("Grammar checking is ready");
-        if (external) {
-            text = tr("It connects to the LanguageTool server started outside the program, on "
-                      "this computer - the text of the book does not leave the computer.");
-        } else {
-            text = tr("It works on this computer - the text of the book does not leave the "
-                      "computer.");
-            note = tr("%1 - %2", "LanguageTool 6.6 - Java 21 (Eclipse Temurin)")
-                       .arg(languageToolText(languageToolInfo(m_folder->text().trimmed())),
-                            javaText(javaInfo(m_java->text().trimmed())));
-        }
-        break;
-    case Card::Remote: {
-        icon = QStringLiteral("common.warning");
-        title = tr("The grammar is checked on a server in the internet");
-        const QString server = serverOf(m_server);
-        const QString host = QUrl::fromUserInput(server).host();
-        text = tr("The paragraphs checked are sent to the server %1.")
-                   .arg(host.isEmpty() ? server : host);
-        break;
-    }
-    }
-
-    setIcon(m_cardIcon, icon);
-    m_cardTitle->setText(title);
-    m_cardText->setText(text);
-    m_cardNote->setText(note);
-    m_cardNote->setVisible(!note.isEmpty());
+    const CardContent content = cardContent(setup, external);
+    setIcon(m_cardIcon, content.icon);
+    m_cardTitle->setText(content.title);
+    m_cardText->setText(content.text);
+    m_cardNote->setText(content.note);
+    m_cardNote->setVisible(!content.note.isEmpty());
     m_cardProgress->setVisible(m_card == Card::Preparing);
-    if (busy) {
+    if (content.busy) {
         m_cardProgress->setRange(0, 0);
     } else {
-        m_cardProgress->setRange(0, 100);
+        m_cardProgress->setRange(0, PERCENT);
         m_cardProgress->setValue(setup != nullptr ? setup->percent() : 0);
     }
     m_prepare->setVisible(m_grammar != nullptr &&
@@ -722,6 +638,109 @@ void EditorGrammarPage::updateCard() {
     m_advancedRow->setVisible(!remote);
     m_advanced->setVisible(!remote && m_advancedToggle->isChecked());
     m_remove->setEnabled(!preparing);
+}
+
+EditorGrammarPage::Card EditorGrammarPage::readinessCard(bool remote, bool external) const {
+    switch (GrammarCoordinator::readinessOf(remote, external, m_java->text(), m_folder->text())) {
+    case GrammarCoordinator::Readiness::NotPrepared:
+        return Card::NotPrepared;
+    case GrammarCoordinator::Readiness::Missing:
+        return Card::Missing;
+    case GrammarCoordinator::Readiness::Ready:
+        return Card::Ready;
+    case GrammarCoordinator::Readiness::Remote:
+        return Card::Remote;
+    }
+    return Card::NotPrepared;
+}
+
+EditorGrammarPage::CardContent EditorGrammarPage::cardContent(const GrammarSetup* setup,
+                                                             bool external) {
+    switch (m_card) {
+    case Card::NotPrepared:
+        return notPreparedContent();
+    case Card::Missing:
+        return {.icon = QStringLiteral("common.warning"),
+                .title = tr("LanguageTool or Java was not found"),
+                .text = tr("The files of LanguageTool or Java chosen for grammar checking were "
+                           "removed or moved. Prepare grammar checking again, or choose them in "
+                           "the advanced settings.")};
+    case Card::Preparing:
+        return preparingContent(*setup);
+    case Card::Ready:
+        return readyContent(external);
+    case Card::Remote:
+        return remoteContent();
+    }
+    return {};
+}
+
+EditorGrammarPage::CardContent EditorGrammarPage::notPreparedContent() {
+    CardContent content{
+        .icon = QStringLiteral("help.about"),
+        .title = tr("Grammar checking is not prepared yet"),
+        .text = tr("It needs two free components: LanguageTool and Java. The program downloads "
+                   "and prepares them itself - just click the button. About %1 to download.")
+                    .arg(GrammarComponents::downloadSizeText())};
+    // A file of LanguageTool downloaded but not unpacked yet is not downloaded again
+    if (GrammarComponents::javaDownloaded() &&
+        (GrammarComponents::languageToolDownloaded() ||
+         !GrammarComponents::languageToolArchive().isEmpty())) {
+        content.note = tr("Java and LanguageTool are downloaded already - nothing is left to "
+                          "download.");
+    } else if (GrammarComponents::javaDownloaded()) {
+        content.note = tr("Java is downloaded already - LanguageTool is left to download (%1).")
+                           .arg(GrammarComponents::sizeText(
+                               GrammarComponents::LANGUAGE_TOOL_DOWNLOAD_BYTES));
+    }
+    return content;
+}
+
+EditorGrammarPage::CardContent EditorGrammarPage::preparingContent(const GrammarSetup& setup) {
+    CardContent content{.icon = QStringLiteral("common.arrowForward"),
+                        .title = tr("Grammar checking is being prepared")};
+    switch (setup.step()) {
+    case GrammarSetup::Step::Java:
+        content.text = tr("Downloading Java - %1%").arg(setup.percent());
+        break;
+    case GrammarSetup::Step::LanguageTool:
+        content.text = tr("Downloading LanguageTool - %1%").arg(setup.percent());
+        break;
+    case GrammarSetup::Step::Unpack:
+        content.text = tr("Unpacking and checking the files");
+        content.busy = true;
+        break;
+    case GrammarSetup::Step::FirstRun:
+        content.text = tr("First start and a trial check");
+        content.busy = true;
+        break;
+    }
+    return content;
+}
+
+EditorGrammarPage::CardContent EditorGrammarPage::readyContent(bool external) {
+    CardContent content{.icon = QStringLiteral("common.checkCircle"),
+                        .title = tr("Grammar checking is ready")};
+    if (external) {
+        content.text = tr("It connects to the LanguageTool server started outside the program, "
+                          "on this computer - the text of the book does not leave the computer.");
+    } else {
+        content.text = tr("It works on this computer - the text of the book does not leave the "
+                          "computer.");
+        content.note = tr("%1 - %2", "LanguageTool 6.6 - Java 21 (Eclipse Temurin)")
+                           .arg(languageToolText(languageToolInfo(m_folder->text().trimmed())),
+                                javaText(javaInfo(m_java->text().trimmed())));
+    }
+    return content;
+}
+
+EditorGrammarPage::CardContent EditorGrammarPage::remoteContent() const {
+    const QString server = serverOf(m_server);
+    const QString host = QUrl::fromUserInput(server).host();
+    return {.icon = QStringLiteral("common.warning"),
+            .title = tr("The grammar is checked on a server in the internet"),
+            .text = tr("The paragraphs checked are sent to the server %1.")
+                        .arg(host.isEmpty() ? server : host)};
 }
 
 void EditorGrammarPage::updateJavaStatus() {

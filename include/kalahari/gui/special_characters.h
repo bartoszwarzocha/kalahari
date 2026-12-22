@@ -13,6 +13,7 @@
 #include <QHash>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -83,8 +84,24 @@ public:
     static std::optional<char32_t> codeOf(const QString& text);
 
 private:
+    /// @brief Add a group @p id, named @p name, after the others: the characters added go to it
+    void addGroup(const char* id, const QString& name);
+
     /// @brief Add a character to the last group
     void add(SpecialCharacter character);
+
+    /// @brief Add @p characters to the last group, in their order
+    void addAll(const QList<SpecialCharacter>& characters);
+
+    /// @brief Add the letters of the Greek alphabet, each followed by its capital
+    void addGreekLetters();
+
+    /// @brief Add the superscript digits, then the subscript ones
+    void addIndices();
+
+    /// @brief Add the characters found by every one of @p words to @p found, those not in it
+    ///        yet: first those where each starts a word, then those where one is inside a word
+    void findByWords(const QStringList& words, QList<char32_t>& found) const;
 
     QList<SpecialCharacterGroup> m_groups;
     QHash<char32_t, SpecialCharacter> m_characters;

@@ -10,6 +10,7 @@
 
 #include "kalahari/editor/find_replace_bar.h"
 #include "kalahari/editor/search_engine.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
 
@@ -30,6 +31,7 @@
 #include <QVBoxLayout>
 
 #include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -356,22 +358,8 @@ QString SearchPanel::status() const {
 
 void SearchPanel::setTexts(const QList<SearchPanelText>& texts) {
     // What is chosen and what is folded, by the keys of the texts
-    QString chosenKey;
-    int chosenHit = -1;
-    if (const QTreeWidgetItem* item = m_tree->currentItem()) {
-        const QTreeWidgetItem* top = item->parent() != nullptr ? item->parent() : item;
-        const int text = top->data(0, INDEX_ROLE).toInt();
-        if (text >= 0 && text < m_texts.size()) {
-            chosenKey = m_texts.at(text).key;
-            chosenHit = item->parent() != nullptr ? item->data(0, INDEX_ROLE).toInt() : -1;
-        }
-    }
-    QSet<QString> folded;
-    for (int i = 0; i < m_tree->topLevelItemCount() && i < m_texts.size(); ++i) {
-        if (!m_tree->topLevelItem(i)->isExpanded()) {
-            folded.insert(m_texts.at(i).key);
-        }
-    }
+    const auto [chosenKey, chosenHit] = chosenPlace();
+    const QSet<QString> folded = foldedKeys();
 
     m_quiet = true;
     m_tree->setUpdatesEnabled(false);
@@ -381,29 +369,8 @@ void SearchPanel::setTexts(const QList<SearchPanelText>& texts) {
     QList<QTreeWidgetItem*> tops;
     tops.reserve(texts.size());
     for (int t = 0; t < texts.size(); ++t) {
-        const SearchPanelText& text = texts.at(t);
-        auto* top = new QTreeWidgetItem();
-        //: A text of the book in the Search panel with the number of its matches. In Polish
-        //: the same: %1 (%2)
-        top->setText(0, tr("%1 (%2)").arg(text.title).arg(text.count));
-        top->setData(0, INDEX_ROLE, t);
-        QFont font = top->font(0);
-        font.setBold(true);
-        top->setFont(0, font);
-        for (int h = 0; h < text.hits.size(); ++h) {
-            const SearchPanelHit& hit = text.hits.at(h);
-            auto* item = new QTreeWidgetItem(top);
-            //: A match in the text of a note in the Search panel, before the text around it.
-            //: In Polish the same: %1: (przypis dolny 2: )
-            const QString note = hit.note.isEmpty() ? QString() : tr("%1: ").arg(hit.note);
-            item->setText(0, note + hit.context);
-            item->setData(0, INDEX_ROLE, h);
-            item->setData(0, NOTE_ROLE, note);
-            item->setData(0, CONTEXT_ROLE, hit.context);
-            item->setData(0, START_ROLE, hit.start);
-            item->setData(0, LENGTH_ROLE, hit.length);
-        }
-        if (text.key == chosenKey && !chosenKey.isEmpty()) {
+        QTreeWidgetItem* top = textItem(texts.at(t), t);
+        if (texts.at(t).key == chosenKey && !chosenKey.isEmpty()) {
             chosen = chosenHit >= 0 && chosenHit < top->childCount() ? top->child(chosenHit) : top;
         }
         tops.append(top);
@@ -417,6 +384,54 @@ void SearchPanel::setTexts(const QList<SearchPanelText>& texts) {
     }
     m_tree->setUpdatesEnabled(true);
     m_quiet = false;
+}
+
+std::pair<QString, int> SearchPanel::chosenPlace() const {
+    const QTreeWidgetItem* item = m_tree->currentItem();
+    if (item == nullptr) {
+        return {QString(), -1};
+    }
+    const QTreeWidgetItem* top = item->parent() != nullptr ? item->parent() : item;
+    const int text = top->data(0, INDEX_ROLE).toInt();
+    if (text < 0 || text >= m_texts.size()) {
+        return {QString(), -1};
+    }
+    return {m_texts.at(text).key, item != top ? item->data(0, INDEX_ROLE).toInt() : -1};
+}
+
+QSet<QString> SearchPanel::foldedKeys() const {
+    QSet<QString> folded;
+    for (int i = 0; i < m_tree->topLevelItemCount() && i < m_texts.size(); ++i) {
+        if (!m_tree->topLevelItem(i)->isExpanded()) {
+            folded.insert(m_texts.at(i).key);
+        }
+    }
+    return folded;
+}
+
+QTreeWidgetItem* SearchPanel::textItem(const SearchPanelText& text, int index) {
+    auto* top = new QTreeWidgetItem();
+    //: A text of the book in the Search panel with the number of its matches. In Polish
+    //: the same: %1 (%2)
+    top->setText(0, tr("%1 (%2)").arg(text.title).arg(text.count));
+    top->setData(0, INDEX_ROLE, index);
+    QFont font = top->font(0);
+    font.setBold(true);
+    top->setFont(0, font);
+    for (int h = 0; h < text.hits.size(); ++h) {
+        const SearchPanelHit& hit = text.hits.at(h);
+        auto* item = new QTreeWidgetItem(top);
+        //: A match in the text of a note in the Search panel, before the text around it.
+        //: In Polish the same: %1: (przypis dolny 2: )
+        const QString note = hit.note.isEmpty() ? QString() : tr("%1: ").arg(hit.note);
+        item->setText(0, note + hit.context);
+        item->setData(0, INDEX_ROLE, h);
+        item->setData(0, NOTE_ROLE, note);
+        item->setData(0, CONTEXT_ROLE, hit.context);
+        item->setData(0, START_ROLE, hit.start);
+        item->setData(0, LENGTH_ROLE, hit.length);
+    }
+    return top;
 }
 
 std::optional<SearchPanel::HitIndex> SearchPanel::currentHit() const {
@@ -479,34 +494,55 @@ bool SearchPanel::eventFilter(QObject* watched, QEvent* event) {
 
     // The options' keys, before the access keys of the menus with the same letters (Pomo&c
     // and &Widok in Polish), as on the find bar
-    const qsizetype option = editor::FindReplaceBar::optionKeys().indexOf(key->keyCombination());
-    if (option >= 0) {
-        if (press && !key->isAutoRepeat()) {
-            const QList<QToolButton*> buttons = {m_caseButton, m_wordButton, m_regexButton,
-                                                 m_formsButton};
-            buttons.at(option)->toggle();
-        }
+    if (optionKeyPressed(*key, press)) {
         key->accept();
         return true;
     }
-
-    const Qt::KeyboardModifiers modifiers = key->modifiers() & ~Qt::KeypadModifier;
-    const bool enter = key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter;
-    const bool escape = key->key() == Qt::Key_Escape;
-    if (modifiers != Qt::NoModifier || (!enter && !escape && key->key() != Qt::Key_Down)) {
+    if (!isPanelKey(watched, *key)) {
         return QWidget::eventFilter(watched, event);
     }
-    if (key->key() == Qt::Key_Down && watched != m_searchField) {
-        return QWidget::eventFilter(watched, event);
-    }
-    if (!press) {
+    if (press) {
+        panelKeyPressed(watched, *key);
+    } else {
         // The panel's keys, before the window's shortcuts
         key->accept();
-        return true;
     }
-    if (escape) {
+    return true;
+}
+
+bool SearchPanel::optionKeyPressed(const QKeyEvent& key, bool press) {
+    const qsizetype option = editor::FindReplaceBar::optionKeys().indexOf(key.keyCombination());
+    if (option < 0) {
+        return false;
+    }
+    if (press && !key.isAutoRepeat()) {
+        const QList<QToolButton*> buttons = {m_caseButton, m_wordButton, m_regexButton,
+                                             m_formsButton};
+        buttons.at(option)->toggle();
+    }
+    return true;
+}
+
+bool SearchPanel::isPanelKey(const QObject* watched, const QKeyEvent& key) const {
+    if (utils::modifiersWithoutKeypad(key) != Qt::NoModifier) {
+        return false;
+    }
+    switch (key.key()) {
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Escape:
+        return true;
+    case Qt::Key_Down:
+        return watched == m_searchField;
+    default:
+        return false;
+    }
+}
+
+void SearchPanel::panelKeyPressed(QObject* watched, const QKeyEvent& key) {
+    if (key.key() == Qt::Key_Escape) {
         emit editorFocusRequested();
-    } else if (key->key() == Qt::Key_Down) {
+    } else if (key.key() == Qt::Key_Down) {
         // From the field to the first match
         if (QTreeWidgetItem* top = m_tree->topLevelItem(0)) {
             m_tree->setFocus(Qt::TabFocusReason);
@@ -515,20 +551,23 @@ bool SearchPanel::eventFilter(QObject* watched, QEvent* event) {
     } else if (watched == m_searchField) {
         searchNow();
     } else if (watched == m_replaceField || watched == m_replaceButton) {
-        if (m_replaceButton->isEnabled() && !key->isAutoRepeat()) {
+        if (m_replaceButton->isEnabled() && !key.isAutoRepeat()) {
             m_replaceButton->click();
         }
     } else if (watched == m_tree) {
-        QTreeWidgetItem* item = m_tree->currentItem();
-        if (const std::optional<HitIndex> hit = hitOf(item)) {
-            emit hitActivated(hit->text, hit->hit, true);
-        } else if (item != nullptr) {
-            item->setExpanded(!item->isExpanded());
-        }
+        activateCurrentItem();
     } else if (auto* button = qobject_cast<QToolButton*>(watched); button != nullptr) {
         button->toggle();  // Enter as Space on an option
     }
-    return true;
+}
+
+void SearchPanel::activateCurrentItem() {
+    QTreeWidgetItem* item = m_tree->currentItem();
+    if (const std::optional<HitIndex> hit = hitOf(item)) {
+        emit hitActivated(hit->text, hit->hit, true);
+    } else if (item != nullptr) {
+        item->setExpanded(!item->isExpanded());
+    }
 }
 
 }  // namespace kalahari::gui

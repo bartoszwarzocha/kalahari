@@ -204,64 +204,70 @@ bool SpellingCoordinator::goToNextIssue() {
     const bool spelling = spellService != nullptr && spellService->isActive();
     const bool grammar = grammarService != nullptr && grammarService->isEnabled() &&
                          grammarService->isConfigured();
-    // The handler of the next issue (the Spelling and Grammar panel) shows it, as the
-    // setting says, instead of its context menu
-    const auto toHandler = [this]() {
-        return m_nextIssueHandler &&
-               core::SettingsManager::getInstance().get<std::string>(NEXT_ISSUE_KEY, "panel") ==
-                   "panel";
-    };
     if (!spelling && !grammar) {
         showMessage(tr("The spelling is not checked"), NEXT_MESSAGE_MS);
-        if (toHandler()) {
-            m_nextIssueHandler(bookEditor, false);
-        }
+        showInHandler(bookEditor, false);
         return false;
     }
     using IssueSearch = editor::BookEditor::IssueSearch;
-    const auto showResult = [this, bookEditor, spelling, grammar, toHandler](IssueSearch result,
-                                                                               bool waited) {
-        if (waited && m_statusBar != nullptr) {
-            m_statusBar->clearMessage();  // the grammar was being checked
-        }
+    const auto showResult = [this, bookEditor, spelling, grammar](IssueSearch result) {
         // Not when another document came to the front while the grammar was checked
-        if (result == IssueSearch::Cancelled || bookEditor == nullptr ||
-            bookEditor != currentEditor()) {
-            return;
+        if (result != IssueSearch::Cancelled && bookEditor != nullptr &&
+            bookEditor == currentEditor()) {
+            showSearchResult(bookEditor, result == IssueSearch::Found, spelling, grammar);
         }
-        if (result != IssueSearch::Found) {
-            QString none = tr("No misspelled words");
-            if (grammar) {
-                none = spelling ? tr("No misspelled words or grammar issues")
-                                : tr("No grammar issues");
-            }
-            showMessage(none, NEXT_MESSAGE_MS);
-            if (toHandler()) {
-                m_nextIssueHandler(bookEditor, false);
-            }
-            return;
-        }
-        if (toHandler()) {
-            m_nextIssueHandler(bookEditor, true);
-            return;
-        }
-        // What to put in its place, under the word, as the menu key shows it
-        bookEditor->setFocus();
-        bookEditor->showContextMenuAtCursor();
     };
 
     const IssueSearch result = bookEditor->goToNextIssue();
     if (result != IssueSearch::Searching) {
-        showResult(result, false);
+        showResult(result);
         return result == IssueSearch::Found;
     }
     // The grammar of the paragraphs further on is checked first
     showMessage(tr("Checking the grammar further on..."), 0);
     connect(
         bookEditor, &editor::BookEditor::issueSearchFinished, this,
-        [showResult](IssueSearch finished) { showResult(finished, true); },
+        [this, showResult](IssueSearch finished) {
+            if (m_statusBar != nullptr) {
+                m_statusBar->clearMessage();  // the grammar was being checked
+            }
+            showResult(finished);
+        },
         Qt::SingleShotConnection);
     return true;
+}
+
+bool SpellingCoordinator::showInHandler(editor::BookEditor* bookEditor, bool found) const {
+    // The handler of the next issue (the Spelling and Grammar panel) shows it, as the
+    // setting says, instead of its context menu
+    if (!m_nextIssueHandler ||
+        core::SettingsManager::getInstance().get<std::string>(NEXT_ISSUE_KEY, "panel") != "panel") {
+        return false;
+    }
+    m_nextIssueHandler(bookEditor, found);
+    return true;
+}
+
+void SpellingCoordinator::showSearchResult(editor::BookEditor* bookEditor, bool found,
+                                           bool spelling, bool grammar) {
+    if (!found) {
+        showMessage(noIssuesText(spelling, grammar), NEXT_MESSAGE_MS);
+        showInHandler(bookEditor, false);
+        return;
+    }
+    if (showInHandler(bookEditor, true)) {
+        return;
+    }
+    // What to put in its place, under the word, as the menu key shows it
+    bookEditor->setFocus();
+    bookEditor->showContextMenuAtCursor();
+}
+
+QString SpellingCoordinator::noIssuesText(bool spelling, bool grammar) {
+    if (!grammar) {
+        return tr("No misspelled words");
+    }
+    return spelling ? tr("No misspelled words or grammar issues") : tr("No grammar issues");
 }
 
 void SpellingCoordinator::setNextIssueHandler(NextIssueHandler handler) {
@@ -348,21 +354,10 @@ void SpellingCoordinator::updateEditors() {
     if (m_centralTabs != nullptr) {
         for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
             auto* panel = qobject_cast<EditorPanel*>(page);
-            if (panel == nullptr || panel->getBookEditor() == nullptr) {
-                continue;
+            if (panel != nullptr && panel->getBookEditor() != nullptr) {
+                const bool chapter = updateEditor(*panel, rulesMarked);
+                otherDocuments = otherDocuments || !chapter;
             }
-            const bool chapter = isChapter(*panel);
-            otherDocuments = otherDocuments || !chapter;
-            editor::BookEditor* bookEditor = panel->getBookEditor();
-            bookEditor->setSpellCheckService(chapter || m_otherLanguage.isEmpty() ? m_service
-                                                                                  : m_otherService);
-            // The book's dictionary for its chapters only, changed from them while the book is
-            // not open read-only
-            const bool withBook = chapter && m_book.isProjectOpen();
-            bookEditor->setBookDictionary(withBook ? &m_book.bookDictionary() : nullptr,
-                                          withBook && !m_book.isReadOnly());
-            bookEditor->setBookRulesMarked(rulesMarked);
-            connectEditor(bookEditor);
         }
     }
 
@@ -376,6 +371,21 @@ void SpellingCoordinator::updateEditors() {
                       m_otherMissingLanguage);
     }
     emit problemChanged();  // the documents may have other dictionaries now
+}
+
+bool SpellingCoordinator::updateEditor(EditorPanel& panel, bool rulesMarked) {
+    const bool chapter = isChapter(panel);
+    editor::BookEditor* bookEditor = panel.getBookEditor();
+    bookEditor->setSpellCheckService(chapter || m_otherLanguage.isEmpty() ? m_service
+                                                                          : m_otherService);
+    // The book's dictionary for its chapters only, changed from them while the book is
+    // not open read-only
+    const bool withBook = chapter && m_book.isProjectOpen();
+    bookEditor->setBookDictionary(withBook ? &m_book.bookDictionary() : nullptr,
+                                  withBook && !m_book.isReadOnly());
+    bookEditor->setBookRulesMarked(rulesMarked);
+    connectEditor(bookEditor);
+    return chapter;
 }
 
 void SpellingCoordinator::connectEditor(editor::BookEditor* bookEditor) const {

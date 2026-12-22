@@ -265,6 +265,10 @@ private:
     ///        option found
     bool searchKeyPressed(int key);
 
+    /// @brief The field or the group @p name on the built page of @p item, brought into view
+    ///        once the dialog shows; nullptr when the page or the widget is not there
+    [[nodiscard]] QWidget* widgetInView(QTreeWidgetItem* item, const QString& name) const;
+
     bool eventFilter(QObject* watched, QEvent* event) override;
 
     QTreeWidget* m_navTree = nullptr;

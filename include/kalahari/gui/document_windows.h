@@ -19,9 +19,13 @@
 #include <optional>
 
 class QAction;
+class QContextMenuEvent;
+class QDragMoveEvent;
+class QDropEvent;
 class QEvent;
 class QIcon;
 class QMenu;
+class QMouseEvent;
 class QTabBar;
 class QTabWidget;
 
@@ -217,6 +221,8 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    struct WatchedBar;
+
     explicit DocumentWindows(QTabWidget& bookTabs);
 
     /// @brief Whether the tabs of the book window are whole: their window, destroyed, destroys
@@ -239,6 +245,28 @@ private:
 
     /// @brief The keys went to @p now: its tabs are the ones in front
     void onFocusChanged(QWidget* now);
+
+    /// @brief The bar of tabs of the book @p watched is, or its tabs in more rows; none for
+    ///        another object, a bar or tabs being destroyed, rows going away
+    [[nodiscard]] std::optional<WatchedBar> watchedBar(QObject* watched) const;
+
+    /// @brief An event of @p watched: whether it was handled (eventFilter())
+    bool barEvent(const WatchedBar& watched, QEvent* event);
+
+    /// @brief A tab of @p watched pressed with the left button: dragging it off may begin
+    void pressTab(const WatchedBar& watched, const QMouseEvent& mouse);
+
+    /// @brief The tab pressed dragged off @p watched, far enough to leave it: whether it did
+    bool dragTabOff(const WatchedBar& watched, const QMouseEvent& mouse);
+
+    /// @brief A tab being dragged over a bar: whether it is taken
+    bool acceptTab(QDragMoveEvent& drag) const;
+
+    /// @brief The tab being dragged dropped on @p watched: whether it moved among its tabs
+    bool dropTab(const WatchedBar& watched, QDropEvent& drop);
+
+    /// @brief The menu of the tab of @p watched at the mouse or in front: whether it showed
+    bool tabMenuEvent(const WatchedBar& watched, const QContextMenuEvent& menu);
 
     /// @brief Drag the tab at @p index off the bar of @p tabs
     void dragTab(QTabWidget& tabs, int index);

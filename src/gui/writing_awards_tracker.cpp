@@ -126,47 +126,65 @@ void WritingAwardsTracker::keepDayGoals(const core::AwardsInput& input)
     }
 }
 
+int WritingAwardsTracker::wordsOf(const core::WritingDeadline& deadline, int bookWords) const
+{
+    if (deadline.elementId.isEmpty()) {
+        return bookWords;
+    }
+    return m_source.words ? m_source.words(deadline.elementId) : 0;
+}
+
+void WritingAwardsTracker::saveBookBadges()
+{
+    if (m_model->database() != nullptr) {
+        m_model->database()->setSetting(QString::fromLatin1(core::BookBadges::SETTING_KEY),
+                                        m_bookBadges.toJson());
+    }
+}
+
 void WritingAwardsTracker::keepBookFacts()
 {
     if (!m_model->hasBook()) {
         return;
     }
-    const core::BookGoals& goals = m_model->goals();
-    const int words = m_model->bookWords();
-    const QDate today = m_model->today();
-    if (goals.targetWords > 0 && words >= goals.targetWords && !m_bookId.isEmpty() &&
-        !m_finishedBooks.contains(m_bookId)) {
-        if (m_model->journal().addFinishedBook(m_bookId, today)) {
-            m_finishedBooks.append(m_bookId);
-            core::Logger::getInstance().info("WritingAwardsTracker: The book reached its length");
-        }
-    }
+    keepBookFinished();
     // A deadline is kept when its part has its words by its day; not in a book open read-only,
     // which keeps nothing
-    if (m_model->isBookReadOnly()) {
+    if (!m_model->isBookReadOnly() && keepDeadlines()) {
+        saveBookBadges();
+    }
+}
+
+void WritingAwardsTracker::keepBookFinished()
+{
+    const int target = m_model->goals().targetWords;
+    const bool finished = target > 0 && m_model->bookWords() >= target;
+    if (!finished || m_bookId.isEmpty() || m_finishedBooks.contains(m_bookId)) {
         return;
     }
+    if (m_model->journal().addFinishedBook(m_bookId, m_model->today())) {
+        m_finishedBooks.append(m_bookId);
+        core::Logger::getInstance().info("WritingAwardsTracker: The book reached its length");
+    }
+}
+
+bool WritingAwardsTracker::keepDeadlines()
+{
+    const QDate today = m_model->today();
+    const int words = m_model->bookWords();
     bool kept = false;
-    for (const core::WritingDeadline& deadline : goals.deadlines) {
+    for (const core::WritingDeadline& deadline : m_model->goals().deadlines) {
         if (deadline.targetWords <= 0 || !deadline.date.isValid() || today > deadline.date) {
             continue;
         }
         const QString key = deadlineKey(deadline);
-        if (m_bookBadges.keptDeadlines.contains(key)) {
-            continue;
-        }
-        const int done = deadline.elementId.isEmpty()
-                             ? words
-                             : (m_source.words ? m_source.words(deadline.elementId) : 0);
-        if (done >= deadline.targetWords) {
+        if (!m_bookBadges.keptDeadlines.contains(key) &&
+            wordsOf(deadline, words) >= deadline.targetWords) {
             m_bookBadges.keptDeadlines.append(key);
             kept = true;
         }
     }
-    if (kept && m_model->database() != nullptr) {
-        m_model->database()->setSetting(QString::fromLatin1(core::BookBadges::SETTING_KEY),
-                                        m_bookBadges.toJson());
-    }
+    return kept;
 }
 
 void WritingAwardsTracker::evaluate()
@@ -185,87 +203,123 @@ void WritingAwardsTracker::evaluate()
     keepBookFacts();
     data = input();
     m_progress = core::badgeProgress(data);
-    const QDate today = data.today;
-
-    QList<core::EarnedBadge> won;
     if (settings.get<bool>(BADGES_SETTING, true)) {
-        for (const core::BadgeProgress& progress : std::as_const(m_progress)) {
-            const core::BadgeGroup group = core::badgeGroupOf(progress.kind);
-            // The month's share of days with the goal is given when the month is over
-            // The badges of a book open read-only would go with the copy of its database
-            if (progress.kind == core::BadgeKind::MonthGoalDays ||
-                (group == core::BadgeGroup::Book &&
-                 (!data.hasBook || m_model->isBookReadOnly()))) {
-                continue;
-            }
-            const QString scope = group == core::BadgeGroup::Month  ? core::monthScope(today)
-                                  : group == core::BadgeGroup::Book ? m_bookId
-                                                                    : QString();
-            for (int level = 0; level < progress.level(); ++level) {
-                if (!earned(progress.kind, level)) {
-                    won.append({progress.kind, level, today, scope});
-                }
-            }
-        }
-        // The month before, once it is over: its badges, on its last day
-        const QDate thisMonth(today.year(), today.month(), 1);
-        const QDate previous = thisMonth.addMonths(-1);
-        const QString previousScope = core::monthScope(previous);
-        for (const core::BadgeProgress& progress : core::monthBadgeProgress(data, previous, thisMonth)) {
-            for (int level = 0; level < progress.level(); ++level) {
-                const bool kept = std::any_of(
-                    m_journalBadges.cbegin(), m_journalBadges.cend(),
-                    [&](const core::EarnedBadge& badge) {
-                        return badge.kind == progress.kind && badge.level == level &&
-                               badge.scope == previousScope;
-                    });
-                if (!kept) {
-                    won.append({progress.kind, level, thisMonth.addDays(-1), previousScope});
-                }
-            }
-        }
+        QList<core::EarnedBadge> won = wonNow(data);
+        won.append(wonLastMonth(data));
+        keepWon(won);
     }
-    if (!won.isEmpty()) {
-        QList<core::EarnedBadge> ofJournal;
-        bool ofBook = false;
-        for (const core::EarnedBadge& badge : std::as_const(won)) {
-            if (core::badgeGroupOf(badge.kind) == core::BadgeGroup::Book) {
-                core::EarnedBadge kept = badge;
-                kept.scope.clear();
-                m_bookBadges.earned.append(kept);
-                ofBook = true;
-            } else {
-                ofJournal.append(badge);
-            }
-        }
-        if (!ofJournal.isEmpty() && m_model->journal().addBadges(ofJournal)) {
-            m_journalBadges.append(ofJournal);
-        }
-        if (ofBook && m_model->database() != nullptr) {
-            m_model->database()->setSetting(QString::fromLatin1(core::BookBadges::SETTING_KEY),
-                                            m_bookBadges.toJson());
-        }
-        core::Logger::getInstance().info("WritingAwardsTracker: {} new badge(s)", won.size());
-        emit badgesWon(won);
-    }
-
-    // The challenges done
     if (settings.get<bool>(CHALLENGES_SETTING, false)) {
-        for (core::WritingChallenge& challenge : m_challenges) {
-            if (challenge.done.isValid()) {
-                continue;
-            }
-            const core::ChallengeProgress progress = challengeProgress(challenge);
-            if (progress.done && m_model->journal().setChallengeDone(challenge.id, today)) {
-                challenge.done = today;
-                emit challengeDone(challenge, progress.value);
-            }
-        }
+        keepChallengesDone(data.today);
     }
-
     checkGoals();
     m_counted = true;
     emit changed();
+}
+
+bool WritingAwardsTracker::wonNowCounts(core::BadgeKind kind, const core::AwardsInput& data) const
+{
+    // The month's share of days with the goal is given when the month is over
+    if (kind == core::BadgeKind::MonthGoalDays) {
+        return false;
+    }
+    // The badges of a book open read-only would go with the copy of its database
+    return core::badgeGroupOf(kind) != core::BadgeGroup::Book ||
+           (data.hasBook && !m_model->isBookReadOnly());
+}
+
+QString WritingAwardsTracker::scopeOf(core::BadgeGroup group, const QDate& today) const
+{
+    if (group == core::BadgeGroup::Month) {
+        return core::monthScope(today);
+    }
+    if (group == core::BadgeGroup::Book) {
+        return m_bookId;
+    }
+    return {};
+}
+
+QList<core::EarnedBadge> WritingAwardsTracker::wonNow(const core::AwardsInput& data) const
+{
+    QList<core::EarnedBadge> won;
+    for (const core::BadgeProgress& progress : std::as_const(m_progress)) {
+        if (!wonNowCounts(progress.kind, data)) {
+            continue;
+        }
+        const QString scope = scopeOf(core::badgeGroupOf(progress.kind), data.today);
+        for (int level = 0; level < progress.level(); ++level) {
+            if (!earned(progress.kind, level)) {
+                won.append(
+                    {.kind = progress.kind, .level = level, .date = data.today, .scope = scope});
+            }
+        }
+    }
+    return won;
+}
+
+QList<core::EarnedBadge> WritingAwardsTracker::wonLastMonth(const core::AwardsInput& data) const
+{
+    // The month before, once it is over: its badges, on its last day
+    const QDate asOf(data.today.year(), data.today.month(), 1);
+    const QDate month = asOf.addMonths(-1);
+    const QString scope = core::monthScope(month);
+    QList<core::EarnedBadge> won;
+    for (const core::BadgeProgress& progress : core::monthBadgeProgress(data, month, asOf)) {
+        for (int level = 0; level < progress.level(); ++level) {
+            const bool kept =
+                std::ranges::any_of(m_journalBadges, [&](const core::EarnedBadge& badge) {
+                    return badge.kind == progress.kind && badge.level == level &&
+                           badge.scope == scope;
+                });
+            if (!kept) {
+                won.append({.kind = progress.kind,
+                            .level = level,
+                            .date = asOf.addDays(-1),
+                            .scope = scope});
+            }
+        }
+    }
+    return won;
+}
+
+void WritingAwardsTracker::keepWon(const QList<core::EarnedBadge>& won)
+{
+    if (won.isEmpty()) {
+        return;
+    }
+    QList<core::EarnedBadge> ofJournal;
+    bool ofBook = false;
+    for (const core::EarnedBadge& badge : won) {
+        if (core::badgeGroupOf(badge.kind) == core::BadgeGroup::Book) {
+            core::EarnedBadge kept = badge;
+            kept.scope.clear();
+            m_bookBadges.earned.append(kept);
+            ofBook = true;
+        } else {
+            ofJournal.append(badge);
+        }
+    }
+    if (!ofJournal.isEmpty() && m_model->journal().addBadges(ofJournal)) {
+        m_journalBadges.append(ofJournal);
+    }
+    if (ofBook) {
+        saveBookBadges();
+    }
+    core::Logger::getInstance().info("WritingAwardsTracker: {} new badge(s)", won.size());
+    emit badgesWon(won);
+}
+
+void WritingAwardsTracker::keepChallengesDone(const QDate& today)
+{
+    for (core::WritingChallenge& challenge : m_challenges) {
+        if (challenge.done.isValid()) {
+            continue;
+        }
+        const core::ChallengeProgress progress = challengeProgress(challenge);
+        if (progress.done && m_model->journal().setChallengeDone(challenge.id, today)) {
+            challenge.done = today;
+            emit challengeDone(challenge, progress.value);
+        }
+    }
 }
 
 void WritingAwardsTracker::countIfNeeded()
@@ -278,8 +332,6 @@ void WritingAwardsTracker::countIfNeeded()
 void WritingAwardsTracker::checkGoals()
 {
     const QDate today = m_model->today();
-    const core::WritingStatistics statistics = m_model->goalStatistics();
-    const core::WritingRules& rules = m_model->rules();
     const bool firstCheck = !m_goalsDay.isValid();
     if (m_goalsDay != today) {
         m_goalsDay = today;
@@ -287,8 +339,18 @@ void WritingAwardsTracker::checkGoals()
         m_weeklyReached = false;
         m_deadlinesSaid.clear();
     }
-
     // The goals reached just now; at the start of the program only what changes from now
+    checkGoalsReached(today, firstCheck);
+    // The deadlines coming, once a day
+    if (m_model->hasBook()) {
+        sayDeadlinesComing(today);
+    }
+}
+
+void WritingAwardsTracker::checkGoalsReached(const QDate& today, bool firstCheck)
+{
+    const core::WritingStatistics statistics = m_model->goalStatistics();
+    const core::WritingRules& rules = m_model->rules();
     const int words = statistics.day(today).counted(rules.counting);
     const int goal = m_model->dailyGoalToday();
     const bool daily = goal > 0 && words >= goal;
@@ -304,17 +366,19 @@ void WritingAwardsTracker::checkGoals()
         emit weeklyGoalReached(weekWords, weekGoal);
     }
     m_weeklyReached = weekly;
+}
 
-    // The deadlines coming, once a day
-    if (!m_model->hasBook()) {
-        return;
-    }
+void WritingAwardsTracker::sayDeadlinesComing(const QDate& today)
+{
     const int ahead = std::max(0, core::SettingsManager::getInstance().get<int>(
                                       "stats.notify.deadlineDays", 3));
     const core::BookGoals& goals = m_model->goals();
     QList<core::WritingDeadline> deadlines = goals.deadlines;
     if (goals.deadline.isValid()) {
-        deadlines.prepend({QString(), goals.deadline, QString(), goals.targetWords});
+        deadlines.prepend({.name = QString(),
+                           .date = goals.deadline,
+                           .elementId = QString(),
+                           .targetWords = goals.targetWords});
     }
     for (const core::WritingDeadline& deadline : std::as_const(deadlines)) {
         if (!deadline.date.isValid()) {
@@ -326,10 +390,8 @@ void WritingAwardsTracker::checkGoals()
             continue;
         }
         m_deadlinesSaid.insert(key);
-        const int done = deadline.elementId.isEmpty()
-                             ? m_model->bookWords()
-                             : (m_source.words ? m_source.words(deadline.elementId) : 0);
-        emit deadlineComing(deadline.name, deadline.date, int(days), done, deadline.targetWords);
+        emit deadlineComing(deadline.name, deadline.date, static_cast<int>(days),
+                            wordsOf(deadline, m_model->bookWords()), deadline.targetWords);
     }
 }
 

@@ -57,17 +57,9 @@ std::function<void()> tabGuideCallback(const CommandCallbacks& callbacks,
     return [onTabGuide = callbacks.onTabGuide, command]() { onTabGuide(command); };
 }
 
-}  // namespace
-
-int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callbacks) {
-    auto& logger = core::Logger::getInstance();
-    logger.debug("Registering commands with CommandRegistry");
-
-    int count = 0;
-
-    // =========================================================================
-    // MACROS
-    // =========================================================================
+// =========================================================================
+// MACROS
+// =========================================================================
 
     // Standard menu command (no toolbar, no shortcut).
     // No execute callback: the feature is not implemented yet, so its action is disabled.
@@ -162,55 +154,63 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
             count++; \
         } while(0)
 
-    // =========================================================================
-    // SHORTCUTS
-    // =========================================================================
+// =========================================================================
+// SHORTCUTS
+// =========================================================================
 
-    // One set of shortcuts, the same on Windows and Linux, each written out: Qt's standard
-    // keys (QKeySequence::StandardKey) differ between the systems and the Linux desktops
-    // (Close is Ctrl+F4 on Windows and Ctrl+W on Linux; Find & Replace is Ctrl+H, Ctrl+R or
-    // none). No shortcut uses Ctrl+Alt on Windows and Linux: Windows takes it for AltGr,
-    // which types letters (ą, ć, ę...).
-    // macOS shows Ctrl as Cmd (Qt::MetaModifier is its Control key), and some commands
-    // have the keys of macOS there: programs quit with Cmd+Q (Alt+F4 does nothing), Cmd+H
-    // hides the program, F11 shows the desktop, Option+Up and Option+Down move the cursor by
-    // paragraphs in the text (editor/text_keys.h), and Option with a digit types a character,
-    // so the paragraph styles have Option+Cmd with it (and the pastes Option+Shift+Cmd with a
-    // letter). Option with the hyphen types the dashes itself, so their commands have no keys.
+/// The keys that are not the same on every system
+///
+/// One set of shortcuts, the same on Windows and Linux, each written out: Qt's standard
+/// keys (QKeySequence::StandardKey) differ between the systems and the Linux desktops
+/// (Close is Ctrl+F4 on Windows and Ctrl+W on Linux; Find & Replace is Ctrl+H, Ctrl+R or
+/// none). No shortcut uses Ctrl+Alt on Windows and Linux: Windows takes it for AltGr,
+/// which types letters (ą, ć, ę...).
+/// macOS shows Ctrl as Cmd (Qt::MetaModifier is its Control key), and some commands
+/// have the keys of macOS there: programs quit with Cmd+Q (Alt+F4 does nothing), Cmd+H
+/// hides the program, F11 shows the desktop, Option+Up and Option+Down move the cursor by
+/// paragraphs in the text (editor/text_keys.h), and Option with a digit types a character,
+/// so the paragraph styles have Option+Cmd with it (and the pastes Option+Shift+Cmd with a
+/// letter). Option with the hyphen types the dashes itself, so their commands have no keys.
+struct SystemKeys {
 #ifdef Q_OS_MACOS
-    const KeyboardShortcut exitShortcut(Qt::Key_Q, Qt::ControlModifier);
-    const KeyboardShortcut replaceShortcut(Qt::Key_F, Qt::ControlModifier | Qt::AltModifier);
-    const KeyboardShortcut fullScreenShortcut(Qt::Key_F, Qt::ControlModifier | Qt::MetaModifier);
-    const KeyboardShortcut nextTodoShortcut(Qt::Key_Down, Qt::ControlModifier | Qt::AltModifier);
-    const KeyboardShortcut previousTodoShortcut(Qt::Key_Up, Qt::ControlModifier | Qt::AltModifier);
-    const Qt::KeyboardModifiers styleModifiers = Qt::ControlModifier | Qt::AltModifier;
-    const Qt::KeyboardModifiers pasteModifiers =
+    KeyboardShortcut exitShortcut{Qt::Key_Q, Qt::ControlModifier};
+    KeyboardShortcut replaceShortcut{Qt::Key_F, Qt::ControlModifier | Qt::AltModifier};
+    KeyboardShortcut fullScreenShortcut{Qt::Key_F, Qt::ControlModifier | Qt::MetaModifier};
+    KeyboardShortcut nextTodoShortcut{Qt::Key_Down, Qt::ControlModifier | Qt::AltModifier};
+    KeyboardShortcut previousTodoShortcut{Qt::Key_Up, Qt::ControlModifier | Qt::AltModifier};
+    Qt::KeyboardModifiers styleModifiers = Qt::ControlModifier | Qt::AltModifier;
+    Qt::KeyboardModifiers pasteModifiers =
         Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier;
-    const KeyboardShortcut clearFormattingShortcut(Qt::Key_Backslash, Qt::ControlModifier);
-    const KeyboardShortcut enDashShortcut;
-    const KeyboardShortcut emDashShortcut;
+    KeyboardShortcut clearFormattingShortcut{Qt::Key_Backslash, Qt::ControlModifier};
+    KeyboardShortcut enDashShortcut{};
+    KeyboardShortcut emDashShortcut{};
     // Option+Return is a new paragraph in the text: Option+Cmd+I, the inspector of macOS
-    const KeyboardShortcut imagePropertiesShortcut(Qt::Key_I,
-                                                   Qt::ControlModifier | Qt::AltModifier);
+    KeyboardShortcut imagePropertiesShortcut{Qt::Key_I, Qt::ControlModifier | Qt::AltModifier};
 #else
-    const KeyboardShortcut exitShortcut(Qt::Key_F4, Qt::AltModifier);
-    const KeyboardShortcut replaceShortcut(Qt::Key_H, Qt::ControlModifier);
-    const KeyboardShortcut fullScreenShortcut(Qt::Key_F11, Qt::NoModifier);
-    const KeyboardShortcut nextTodoShortcut(Qt::Key_Down, Qt::AltModifier);
-    const KeyboardShortcut previousTodoShortcut(Qt::Key_Up, Qt::AltModifier);
-    const Qt::KeyboardModifiers styleModifiers = Qt::AltModifier;
-    const Qt::KeyboardModifiers pasteModifiers = Qt::AltModifier | Qt::ShiftModifier;
-    const KeyboardShortcut clearFormattingShortcut(Qt::Key_Space, Qt::ControlModifier);
+    KeyboardShortcut exitShortcut{Qt::Key_F4, Qt::AltModifier};
+    KeyboardShortcut replaceShortcut{Qt::Key_H, Qt::ControlModifier};
+    KeyboardShortcut fullScreenShortcut{Qt::Key_F11, Qt::NoModifier};
+    KeyboardShortcut nextTodoShortcut{Qt::Key_Down, Qt::AltModifier};
+    KeyboardShortcut previousTodoShortcut{Qt::Key_Up, Qt::AltModifier};
+    Qt::KeyboardModifiers styleModifiers = Qt::AltModifier;
+    Qt::KeyboardModifiers pasteModifiers = Qt::AltModifier | Qt::ShiftModifier;
+    KeyboardShortcut clearFormattingShortcut{Qt::Key_Space, Qt::ControlModifier};
     // Word has Ctrl with the minus of the keypad, here Zoom Out
-    const KeyboardShortcut enDashShortcut(Qt::Key_Minus, Qt::AltModifier);
-    const KeyboardShortcut emDashShortcut(Qt::Key_Underscore, Qt::AltModifier);
+    KeyboardShortcut enDashShortcut{Qt::Key_Minus, Qt::AltModifier};
+    KeyboardShortcut emDashShortcut{Qt::Key_Underscore, Qt::AltModifier};
     // Alt+Enter: Properties in the system's file managers
-    const KeyboardShortcut imagePropertiesShortcut(Qt::Key_Return, Qt::AltModifier);
+    KeyboardShortcut imagePropertiesShortcut{Qt::Key_Return, Qt::AltModifier};
 #endif
+};
 
-    // =========================================================================
-    // FILE MENU
-    // =========================================================================
+// =========================================================================
+// FILE MENU
+// =========================================================================
+
+/// The commands of the File menu; the number of the commands
+int registerFileMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                     const SystemKeys& keys) {
+    int count = 0;
 
     // The files first, then the books: New File, Open File, New Book, Open Book, in this order
     // also on the File and Quick Actions toolbars and on the Dashboard
@@ -269,13 +269,13 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     // the pastes (Cmd+Option+Shift on macOS, where Option with a letter types a character)
     REG_CMD_TOOL_ICON("file.saveVersion", QT_TRANSLATE_NOOP("CommandRegistrar", "Save &Version..."),
                       "FILE/Save Version...", 72, false, 0,
-                      KeyboardShortcut(Qt::Key_S, pasteModifiers),
+                      KeyboardShortcut(Qt::Key_S, keys.pasteModifiers),
                       IconSet(),
                       nullptr);
     REG_CMD_TOOL_ICON("file.versionHistory",
                       QT_TRANSLATE_NOOP("CommandRegistrar", "Version &History..."),
                       "FILE/Version History...", 74, true, 0,
-                      KeyboardShortcut(Qt::Key_H, pasteModifiers),
+                      KeyboardShortcut(Qt::Key_H, keys.pasteModifiers),
                       IconSet(),
                       nullptr);
 
@@ -326,13 +326,20 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     // desktops anyway; the menu shows it, and it works also where the window manager leaves
     // it to the program
     REG_CMD_TOOL_ICON("file.exit", QT_TRANSLATE_NOOP("CommandRegistrar", "E&xit"), "FILE/Exit", 200, false, 0,
-                      exitShortcut,
+                      keys.exitShortcut,
                       IconSet(),
                       callbacks.onExit);
+    return count;
+}
 
-    // =========================================================================
-    // EDIT MENU
-    // =========================================================================
+// =========================================================================
+// EDIT MENU
+// =========================================================================
+
+/// The commands of the Edit menu; the number of the commands
+int registerEditMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                     const SystemKeys& keys) {
+    int count = 0;
 
     REG_CMD_TOOL_ICON("edit.undo", QT_TRANSLATE_NOOP("CommandRegistrar", "&Undo"), "EDIT/Undo", 10, false, 0,
                       KeyboardShortcut(Qt::Key_Z, Qt::ControlModifier),
@@ -371,9 +378,9 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     // Editor > General): without formatting with Ctrl+Shift+V, as in LibreOffice and the
     // browsers, the others with Alt+Shift (Option+Shift+Cmd on macOS); Ctrl+Alt is AltGr
     REG_CMD_KEY_CB("edit.pasteSourceFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste with Source Formatt&ing"), "EDIT/Paste with Source Formatting", 52, false, 0,
-                   KeyboardShortcut(Qt::Key_V, pasteModifiers), callbacks.onPasteSourceFormatting);
+                   KeyboardShortcut(Qt::Key_V, keys.pasteModifiers), callbacks.onPasteSourceFormatting);
     REG_CMD_KEY_CB("edit.pasteMergeFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste and &Merge Formatting"), "EDIT/Paste and Merge Formatting", 54, false, 0,
-                   KeyboardShortcut(Qt::Key_M, pasteModifiers), callbacks.onPasteMergeFormatting);
+                   KeyboardShortcut(Qt::Key_M, keys.pasteModifiers), callbacks.onPasteMergeFormatting);
     REG_CMD_KEY_CB("edit.pasteTextOnly", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste Text Onl&y"), "EDIT/Paste Text Only", 51, false, 0,
                    KeyboardShortcut(Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier), callbacks.onPasteTextOnly);
 
@@ -406,7 +413,7 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
                    KeyboardShortcut(Qt::Key_F3, Qt::ShiftModifier),
                    callbacks.onFindPrevious);
     REG_CMD_KEY_CB("edit.findReplace", QT_TRANSLATE_NOOP("CommandRegistrar", "Find && Rep&lace..."), "EDIT/Find & Replace...", 112, false, 1,
-                   replaceShortcut,
+                   keys.replaceShortcut,
                    callbacks.onFindReplace);
     // Find in Book: the Search panel, in all the texts of the book (BookSearchCoordinator gives
     // it its callback), with the key other editors give their search in all the files
@@ -420,9 +427,9 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     // The to-dos not done yet; AnnotationsCoordinator gives them their callbacks. In a submenu:
     // the Edit menu has no letter left for one more access key of its own
     REG_CMD_KEY("edit.nextTodo", QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&xt To Do"), "EDIT/To Dos/Next To Do", 152, false, 0,
-                nextTodoShortcut);
+                keys.nextTodoShortcut);
     REG_CMD_KEY("edit.previousTodo", QT_TRANSLATE_NOOP("CommandRegistrar", "Previ&ous To Do"), "EDIT/To Dos/Previous To Do", 154, true, 0,
-                previousTodoShortcut);
+                keys.previousTodoShortcut);
 
     // Preferences... opens the window the Edit menu has as Settings..., the name the texts that
     // point to it give it: the menu has it once, and the command stays for the keys and the
@@ -438,10 +445,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
                       KeyboardShortcut(),
                       IconSet(),
                       callbacks.onSettings);
+    return count;
+}
 
-    // =========================================================================
-    // BOOK MENU
-    // =========================================================================
+// =========================================================================
+// BOOK MENU
+// =========================================================================
+
+/// The commands of the Book menu; the number of the commands
+int registerBookMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                     const SystemKeys& keys) {
+    int count = 0;
 
     // Add... for what is in front: right after the element in the editor, else in the whole
     // book (MainWindow)
@@ -519,9 +533,9 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     // first card of its paragraph, opened. Alt+Shift with a letter, as the other commands of
     // the text (Option+Shift+Cmd on macOS): free in the program and in the systems
     REG_CMD_KEY("book.linkParagraphCard", QT_TRANSLATE_NOOP("CommandRegistrar", "Link Paragraph &with Card..."), "BOOK/Link Paragraph with Card...", 75, false, 0,
-                KeyboardShortcut(Qt::Key_K, pasteModifiers));
+                KeyboardShortcut(Qt::Key_K, keys.pasteModifiers));
     REG_CMD_KEY("book.openCardAtCursor", QT_TRANSLATE_NOOP("CommandRegistrar", "&Open Card at Cursor"), "BOOK/Open Card at Cursor", 76, true, 0,
-                KeyboardShortcut(Qt::Key_O, pasteModifiers));
+                KeyboardShortcut(Qt::Key_O, keys.pasteModifiers));
 
     // The text from the cursor to a new text right after the text in front, named after the
     // texts of the book, as New Chapter... (MainWindow); ChapterBreakCoordinator gives it its
@@ -553,10 +567,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
                       KeyboardShortcut(),
                       IconSet(),
                       callbacks.onBookProperties);
+    return count;
+}
 
-    // =========================================================================
-    // INSERT MENU
-    // =========================================================================
+// =========================================================================
+// INSERT MENU
+// =========================================================================
+
+/// The commands of the Insert menu; the number of the commands
+int registerInsertMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                       const SystemKeys& keys) {
+    int count = 0;
 
     // An image: the system window choosing a picture, copied into the book's folder of
     // images (no keys, as in Word)
@@ -582,9 +603,9 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     // on macOS Shift+Option+Cmd; Word's Ctrl+Alt+F and Ctrl+Alt+D are AltGr on Polish
     // keyboards). FootnoteCoordinator gives them their callbacks.
     REG_CMD_KEY("insert.footnote", QT_TRANSLATE_NOOP("CommandRegistrar", "F&ootnote"), "INSERT/Footnote", 40, false, 1,
-                KeyboardShortcut(Qt::Key_F, pasteModifiers));
+                KeyboardShortcut(Qt::Key_F, keys.pasteModifiers));
     REG_CMD_KEY("insert.endnote", QT_TRANSLATE_NOOP("CommandRegistrar", "&Endnote"), "INSERT/Endnote", 50, false, 1,
-                KeyboardShortcut(Qt::Key_E, pasteModifiers));
+                KeyboardShortcut(Qt::Key_E, keys.pasteModifiers));
 
     // Annotations on the text; AnnotationsCoordinator gives them their callbacks. Add
     // Annotation opens a small menu of the kinds at the cursor. Not Ctrl+M (it minimizes
@@ -624,9 +645,9 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     REG_CMD_CB("insert.optionalHyphen", QT_TRANSLATE_NOOP("CommandRegistrar", "&Optional Hyphen"), "INSERT/Formatting Character/Optional Hyphen", 84, true, 0,
                insertCharacters(QString(QChar(0x00AD))));
     REG_CMD_KEY_CB("insert.enDash", QT_TRANSLATE_NOOP("CommandRegistrar", "&En Dash"), "INSERT/Formatting Character/En Dash", 85, false, 0,
-                   enDashShortcut, insertCharacters(QString(QChar(0x2013))));
+                   keys.enDashShortcut, insertCharacters(QString(QChar(0x2013))));
     REG_CMD_KEY_CB("insert.emDash", QT_TRANSLATE_NOOP("CommandRegistrar", "E&m Dash"), "INSERT/Formatting Character/Em Dash", 86, false, 0,
-                   emDashShortcut, insertCharacters(QString(QChar(0x2014))));
+                   keys.emDashShortcut, insertCharacters(QString(QChar(0x2014))));
     // The list of quick insert at the cursor with all its items, as @ and # typed at the start of
     // a word open it. Ctrl+Shift+W: the program has no other command on it
     REG_CMD_KEY_CB("insert.quickInsert", QT_TRANSLATE_NOOP("CommandRegistrar", "Q&uick Insert..."), "INSERT/Quick Insert...", 87, false, 0,
@@ -636,7 +657,7 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     REG_CMD_KEY("insert.clipping",
                 QT_TRANSLATE_NOOP("CommandRegistrar", "Clipping from the &Workshop..."),
                 "INSERT/Clipping from the Workshop...", 88, false, 0,
-                KeyboardShortcut(Qt::Key_X, pasteModifiers));
+                KeyboardShortcut(Qt::Key_X, keys.pasteModifiers));
     // Today's date or time as text or as a field (FieldCoordinator gives the callbacks)
     REG_CMD("insert.dateTime", QT_TRANSLATE_NOOP("CommandRegistrar", "Date && &Time..."), "INSERT/Date & Time...", 90, false, 0);
     REG_CMD("insert.field", QT_TRANSLATE_NOOP("CommandRegistrar", "&Field..."), "INSERT/Field...", 100, true, 0);
@@ -655,7 +676,7 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
         cmd.phase = 0;
         cmd.showInMenu = false;
         cmd.showInToolbar = false;
-        cmd.shortcut = KeyboardShortcut(key, pasteModifiers);
+        cmd.shortcut = KeyboardShortcut(key, keys.pasteModifiers);
         registry.registerCommand(cmd);
         count++;
     }
@@ -668,10 +689,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
                callbacks.onInsertSceneBreak);
     REG_CMD_KEY_CB("insert.pageBreak", QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Break"), "INSERT/Page Break", 130, false, 0,
                    KeyboardShortcut(Qt::Key_Return, Qt::ControlModifier), callbacks.onInsertPageBreak);
+    return count;
+}
 
-    // =========================================================================
-    // FORMAT MENU
-    // =========================================================================
+// =========================================================================
+// FORMAT MENU
+// =========================================================================
+
+/// The commands of the Format menu; the number of the commands
+int registerFormatMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                       const SystemKeys& keys) {
+    int count = 0;
 
     // The windows of the selected text and paragraphs (gui/dialogs/font_dialog.h,
     // paragraph_dialog.h). Ctrl+D as in Word
@@ -702,13 +730,13 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
         };
     };
     REG_CMD_KEY_CB("format.style.heading1", QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &1"), "FORMAT/Text Style/Heading 1", 30, false, 0,
-                   KeyboardShortcut(Qt::Key_1, styleModifiers), toStyle("heading_1"));
+                   KeyboardShortcut(Qt::Key_1, keys.styleModifiers), toStyle("heading_1"));
     REG_CMD_KEY_CB("format.style.heading2", QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &2"), "FORMAT/Text Style/Heading 2", 40, false, 0,
-                   KeyboardShortcut(Qt::Key_2, styleModifiers), toStyle("heading_2"));
+                   KeyboardShortcut(Qt::Key_2, keys.styleModifiers), toStyle("heading_2"));
     REG_CMD_KEY_CB("format.style.heading3", QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &3"), "FORMAT/Text Style/Heading 3", 50, false, 0,
-                   KeyboardShortcut(Qt::Key_3, styleModifiers), toStyle("heading_3"));
+                   KeyboardShortcut(Qt::Key_3, keys.styleModifiers), toStyle("heading_3"));
     REG_CMD_KEY_CB("format.style.body", QT_TRANSLATE_NOOP("CommandRegistrar", "&Normal"), "FORMAT/Text Style/Normal", 60, false, 0,
-                   KeyboardShortcut(Qt::Key_0, styleModifiers), toStyle("normal"));
+                   KeyboardShortcut(Qt::Key_0, keys.styleModifiers), toStyle("normal"));
     REG_CMD_CB("format.style.quote", QT_TRANSLATE_NOOP("CommandRegistrar", "&Quote"), "FORMAT/Text Style/Quote", 70, false, 0,
                toStyle("quote"));
     REG_CMD_CB("format.style.dialogue", QT_TRANSLATE_NOOP("CommandRegistrar", "&Dialogue"), "FORMAT/Text Style/Dialogue", 75, false, 0,
@@ -806,13 +834,13 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     };
     REG_CMD_KEY_CB("format.tabGuide.toggle", QT_TRANSLATE_NOOP("CommandRegistrar", "Set or Remove Tab &Guide"),
                    "FORMAT/Align Text/Set or Remove Tab Guide", 172, false, 0,
-                   KeyboardShortcut(Qt::Key_G, pasteModifiers), tabGuide(TabGuideCommand::Toggle));
+                   KeyboardShortcut(Qt::Key_G, keys.pasteModifiers), tabGuide(TabGuideCommand::Toggle));
     REG_CMD_KEY_CB("format.tabGuide.moveLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Le&ft"),
                    "FORMAT/Align Text/Move Tab Guide Left", 174, false, 0,
-                   KeyboardShortcut(Qt::Key_Left, pasteModifiers), tabGuide(TabGuideCommand::MoveLeft));
+                   KeyboardShortcut(Qt::Key_Left, keys.pasteModifiers), tabGuide(TabGuideCommand::MoveLeft));
     REG_CMD_KEY_CB("format.tabGuide.moveRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Righ&t"),
                    "FORMAT/Align Text/Move Tab Guide Right", 176, false, 0,
-                   KeyboardShortcut(Qt::Key_Right, pasteModifiers), tabGuide(TabGuideCommand::MoveRight));
+                   KeyboardShortcut(Qt::Key_Right, keys.pasteModifiers), tabGuide(TabGuideCommand::MoveRight));
     REG_CMD_CB("format.tabGuide.removeAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Remove All Tab Guide&s"),
                "FORMAT/Align Text/Remove All Tab Guides", 178, false, 0,
                tabGuide(TabGuideCommand::RemoveAll));
@@ -865,11 +893,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
 
     // As in Word: Ctrl+Space, and Cmd+\ on macOS, where Cmd+Space opens Spotlight
     REG_CMD_KEY_CB("format.clearFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Clear For&matting"), "FORMAT/Clear Formatting", 240, false, 0,
-                   clearFormattingShortcut, callbacks.onClearFormatting);
+                   keys.clearFormattingShortcut, callbacks.onClearFormatting);
+    return count;
+}
 
-    // =========================================================================
-    // TABLE MENU
-    // =========================================================================
+// =========================================================================
+// TABLE MENU
+// =========================================================================
+
+/// The commands of the Table menu; the number of the commands
+int registerTableMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    int count = 0;
 
     // The table of the cursor: its rows, columns and cells, its header, the order of its
     // rows, text into a table and back, and its properties (gui/dialogs/table_dialogs.h).
@@ -931,10 +965,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     if (Command* header = registry.getCommand("table.headerRows")) {
         header->isChecked = []() { return false; };  // the text at the cursor checks it
     }
+    return count;
+}
 
-    // =========================================================================
-    // IMAGE MENU
-    // =========================================================================
+// =========================================================================
+// IMAGE MENU
+// =========================================================================
+
+/// The commands of the Image menu; the number of the commands
+int registerImageMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                      const SystemKeys& keys) {
+    int count = 0;
 
     // The selected image of the text: its window, its caption and description, its turn,
     // mirror and filter, its crop and size, its file. Ctrl+] and Ctrl+[ make it larger and
@@ -949,7 +990,7 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
         };
     };
     REG_CMD_KEY_CB("image.properties", QT_TRANSLATE_NOOP("CommandRegistrar", "Image Prop&erties..."), "IMAGE/Image Properties...", 10, false, 0,
-                   imagePropertiesShortcut, image(ImageCommand::Properties));
+                   keys.imagePropertiesShortcut, image(ImageCommand::Properties));
     REG_CMD_CB("image.addCaption", QT_TRANSLATE_NOOP("CommandRegistrar", "Insert Capt&ion..."), "IMAGE/Insert Caption...", 20, false, 0,
                image(ImageCommand::AddCaption));
     REG_CMD_CB("image.altText", QT_TRANSLATE_NOOP("CommandRegistrar", "A&lternative Text..."), "IMAGE/Alternative Text...", 30, true, 0,
@@ -1005,10 +1046,16 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
             filter->isChecked = []() { return false; };
         }
     }
+    return count;
+}
 
-    // =========================================================================
-    // TOOLS MENU
-    // =========================================================================
+// =========================================================================
+// TOOLS MENU
+// =========================================================================
+
+/// The commands of the Tools menu; the number of the commands
+int registerToolsMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    int count = 0;
 
     // Statistics submenu (analysis tools only, panels in VIEW)
     REG_CMD("tools.stats.full", QT_TRANSLATE_NOOP("CommandRegistrar", "&Full Statistics..."), "TOOLS/Statistics/Full Statistics...", 70, false, 2);
@@ -1100,10 +1147,16 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     if (Command* toolbars = registry.getCommand("tools.toolbarManager")) {
         toolbars->showInMenu = false;
     }
+    return count;
+}
 
-    // =========================================================================
-    // ASSISTANT MENU
-    // =========================================================================
+// =========================================================================
+// ASSISTANT MENU
+// =========================================================================
+
+/// The commands of the Assistant menu; the number of the commands
+int registerAssistantMenu(CommandRegistry& registry) {
+    int count = 0;
 
     REG_CMD("assistant.ask", QT_TRANSLATE_NOOP("CommandRegistrar", "&Ask Assistant..."), "ASSISTANT/Ask Assistant...", 10, true, 2);
 
@@ -1117,10 +1170,17 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     REG_CMD("assistant.action.speedDraft", QT_TRANSLATE_NOOP("CommandRegistrar", "&Speed Draft Mode"), "ASSISTANT/Assistant Actions/Speed Draft Mode", 70, false, 2);
 
     REG_CMD("assistant.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Assistant Se&ttings..."), "ASSISTANT/Assistant Settings...", 80, false, 2);
+    return count;
+}
 
-    // =========================================================================
-    // VIEW MENU
-    // =========================================================================
+// =========================================================================
+// VIEW MENU
+// =========================================================================
+
+/// The commands of the View menu; the number of the commands
+int registerViewMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                     const SystemKeys& keys) {
+    int count = 0;
 
     // Dashboard command - shows/activates Dashboard tab (OpenSpec #00036 Phase D)
     REG_CMD_CB("view.dashboard", QT_TRANSLATE_NOOP("CommandRegistrar", "&Dashboard"), "VIEW/Dashboard", 80, false, 0,
@@ -1273,14 +1333,20 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
 
     // F11 (Control+Cmd+F on macOS, see SHORTCUTS)
     REG_CMD_KEY("view.fullScreen", QT_TRANSLATE_NOOP("CommandRegistrar", "F&ull Screen"), "VIEW/Full Screen", 72, true, 0,
-                fullScreenShortcut);
+                keys.fullScreenShortcut);
 
     REG_CMD_CB("view.resetLayout", QT_TRANSLATE_NOOP("CommandRegistrar", "Reset &Layout"), "VIEW/Reset Layout", 90, false, 0,
                callbacks.onResetLayout);
+    return count;
+}
 
-    // =========================================================================
-    // HELP MENU
-    // =========================================================================
+// =========================================================================
+// HELP MENU
+// =========================================================================
+
+/// The commands of the Help menu; the number of the commands
+int registerHelpMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    int count = 0;
 
     // OpenSpec #00030: F1 for Help (standard)
     REG_CMD_KEY("help.manual", QT_TRANSLATE_NOOP("CommandRegistrar", "Kalahari &Help"), "HELP/Kalahari Help", 10, false, 2,
@@ -1307,14 +1373,36 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
 
     REG_CMD_CB("help.about", QT_TRANSLATE_NOOP("CommandRegistrar", "&About Kalahari"), "HELP/About Kalahari", 100, false, 0,
                callbacks.onAbout);
+    return count;
+}
 
-    // =========================================================================
-    // Cleanup macros
-    // =========================================================================
+// =========================================================================
+// Cleanup macros
+// =========================================================================
     #undef REG_CMD
     #undef REG_CMD_CB
     #undef REG_CMD_TOOL_ICON
     #undef REG_CMD_KEY
+    #undef REG_CMD_KEY_CB
+
+}  // namespace
+
+int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    auto& logger = core::Logger::getInstance();
+    logger.debug("Registering commands with CommandRegistry");
+
+    const SystemKeys keys{};
+    int count = registerFileMenu(registry, callbacks, keys);
+    count += registerEditMenu(registry, callbacks, keys);
+    count += registerBookMenu(registry, callbacks, keys);
+    count += registerInsertMenu(registry, callbacks, keys);
+    count += registerFormatMenu(registry, callbacks, keys);
+    count += registerTableMenu(registry, callbacks);
+    count += registerImageMenu(registry, callbacks, keys);
+    count += registerToolsMenu(registry, callbacks);
+    count += registerAssistantMenu(registry);
+    count += registerViewMenu(registry, callbacks, keys);
+    count += registerHelpMenu(registry, callbacks);
 
     logger.debug("Commands registered successfully ({} commands)", count);
     return count;

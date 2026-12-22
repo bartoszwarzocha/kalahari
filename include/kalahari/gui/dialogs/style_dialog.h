@@ -27,6 +27,8 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QGridLayout;
+class QGroupBox;
+class QKeyEvent;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -239,6 +241,40 @@ private:
     QWidget* createIndentsTab();
     QWidget* createBreaksTab();
 
+    /// @brief Build a field over its list in @p column of @p grid on @p tab, as in
+    ///        Format > Font, with the label @p text: typing in the field chooses in the list
+    /// @return The label
+    QLabel* addListField(QWidget* tab, QGridLayout* grid, const QString& text, int column,
+                         QLineEdit*& field, QListWidget*& list);
+
+    /// @brief The draft follows the fields and the lists of the tab Font
+    void connectFontFields();
+
+    /// @brief A font typed in its field: the font of the list with that name, else as typed
+    void typeFamily(const QString& typed);
+
+    /// @brief The style of the letters of the row @p row of its list: bold, italic, both
+    void chooseTypeface(int row);
+
+    /// @brief Build the indents and the spacing of the tab Indents and Spacing, on @p tab
+    QGroupBox* createIndentGroup(QWidget* tab);
+    QGroupBox* createSpacingGroup(QWidget* tab);
+
+    /// @brief The special indent of the row @p row chosen: by its field, else by 1.27 cm
+    void chooseSpecialIndent(int row);
+
+    /// @brief The line spacing of the row @p row chosen: Multiple keeps a multiple of the
+    ///        style's own, else starts at 1.15
+    void chooseLineSpacing(int row);
+
+    /// @brief The list under @p field, a field of the tab Font; none for another object
+    [[nodiscard]] QListWidget* listOfField(const QObject* field) const;
+
+    /// @brief Move in the list under @p field by @p key: Up and Down by a row, Page Up and
+    ///        Page Down by what the list shows
+    /// @return The key moved in the list
+    bool moveInList(QObject* field, const QKeyEvent& key);
+
     /// @brief Build the short window
     QWidget* createShortPage();
 
@@ -265,6 +301,19 @@ private:
     void refreshCommon(const Common& parts);
     void refreshTabs();
     void refreshShort();
+
+    /// @brief Show the draft on the tab Font, in the fields of its size, on the tab Indents
+    ///        and Spacing
+    void refreshFontTab();
+    void refreshSizeFields();
+    void refreshIndentsTab();
+
+    /// @brief Show what a bold label of the tabs means for the style
+    void showOwnHint();
+
+    /// @brief Show the line spacing of the style in the short window: single, 1.5 lines,
+    ///        double, and its multiple when it is another
+    void refreshShortLineSpacing();
 
     /// @brief Bold the label of settings while the style has one of them as its own
     void markOwn(QWidget* label, const QStringList& properties);

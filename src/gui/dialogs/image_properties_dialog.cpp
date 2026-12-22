@@ -16,6 +16,7 @@
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/color_palettes.h"
+#include "kalahari/gui/dialogs/detail/image_properties_dialog_internal.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -72,8 +73,8 @@ using editor::ImageFilter;
 using editor::ImageProperties;
 using editor::ImageWidthUnit;
 using editor::ImageWrap;
-
-constexpr double POINTS_PER_CENTIMETER = 72.0 / 2.54;
+using image_properties::NUMBER_FIELD_WIDTH;
+using image_properties::POINTS_PER_CENTIMETER;
 
 /// The longest side of the picture the window keeps for its previews
 constexpr int PREVIEW_PICTURE_PIXELS = 480;
@@ -96,9 +97,6 @@ constexpr int PAGE_LIST_WIDTH = 160;
 /// The room an item of the list of the pages has above and below its name, together
 constexpr int PAGE_ITEM_ROOM = 8;
 
-/// The width of the fields of numbers
-constexpr int NUMBER_FIELD_WIDTH = 90;
-
 /// A page of the window: the room between its picture and its fields, between the groups of
 /// its fields, and between the choices of a column
 constexpr int PAGE_SPACING = 12;
@@ -108,12 +106,26 @@ constexpr int CHOICE_SPACING = 6;
 /// The widths of a border's line (points)
 constexpr double LINE_WIDTHS[] = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
 
-/// The width units of the Size page
-enum WidthUnit { WidthOfText, WidthOfOriginal, WidthLength };
-enum HeightUnit { HeightOfOriginal, HeightLength };
-
 /// The ratios of the Crop page: free, the original, then width to height
-constexpr double ASPECTS[] = {0.0, 0.0, 1.0, 4.0 / 3.0, 3.0 / 2.0, 16.0 / 9.0};
+constexpr std::array ASPECTS{0.0, 0.0, 1.0, 4.0 / 3.0, 3.0 / 2.0, 16.0 / 9.0};
+
+/// The percents of each of two sides a share of a picture cut off takes: half of each percent
+constexpr double PERCENT_OF_EACH_SIDE = 50.0;
+
+/// The crop of a picture of @p shown pixels to @p ratio, its width to its height: its largest
+/// part of the ratio, in its middle
+ImageCrop cropOfRatio(const QSizeF& shown, double ratio)
+{
+    ImageCrop crop;
+    if (shown.height() > 0.0 && shown.width() / shown.height() > ratio) {
+        const double cut = (1.0 - shown.height() * ratio / shown.width()) * PERCENT_OF_EACH_SIDE;
+        crop.left = crop.right = cut;
+    } else if (shown.width() > 0.0) {
+        const double cut = (1.0 - shown.width() / ratio / shown.height()) * PERCENT_OF_EACH_SIDE;
+        crop.top = crop.bottom = cut;
+    }
+    return crop;
+}
 
 /// A whole percent with its sign: "+10%", "0%", "-5%"
 QString signedPercent(int value)
@@ -334,98 +346,6 @@ ImagePropertiesDialog::Page ImagePropertiesDialog::currentPage() const
 // Sizes
 // -----------------------------------------------------------------------------
 
-QSizeF ImagePropertiesDialog::originalSize() const
-{
-    if (m_data.filePixels.isEmpty()) {
-        return QSizeF();
-    }
-    return QSizeF(editor::shownPixels(m_data.filePixels, m_image)) * editor::IMAGE_POINTS_PER_PIXEL;
-}
-
-QSizeF ImagePropertiesDialog::pointSize() const
-{
-    const QSizeF original = originalSize();
-    double width = 0.0;
-    switch (m_image.unit) {
-        case ImageWidthUnit::Natural:
-            width = original.isEmpty() ? m_data.shownWidth : original.width();
-            break;
-        case ImageWidthUnit::Percent:
-            width = m_data.lineWidth * m_image.width / 100.0;
-            break;
-        case ImageWidthUnit::Centimeters:
-            width = m_image.width * POINTS_PER_CENTIMETER;
-            break;
-    }
-    double height = 0.0;
-    if (m_image.height > 0.0) {
-        height = m_image.height * POINTS_PER_CENTIMETER;
-    } else if (!original.isEmpty()) {
-        height = width * original.height() / original.width();
-    } else {
-        height = width / 4.0;  // a missing file: the frame the editor shows
-    }
-    return QSizeF(width, height);
-}
-
-void ImagePropertiesDialog::setPointWidth(double points)
-{
-    const double before = pointSize().width();
-    points = std::max(points, 1.0);
-    const QSizeF original = originalSize();
-    switch (m_widthUnit->currentIndex()) {
-        case WidthOfText:
-            m_image.unit = ImageWidthUnit::Percent;
-            m_image.width = m_data.lineWidth > 0.0 ? points / m_data.lineWidth * 100.0 : 100.0;
-            break;
-        case WidthOfOriginal:
-            if (!original.isEmpty() && std::abs(points - original.width()) < 0.5) {
-                m_image.unit = ImageWidthUnit::Natural;
-                m_image.width = 0.0;
-                break;
-            }
-            [[fallthrough]];
-        default:
-            m_image.unit = ImageWidthUnit::Centimeters;
-            m_image.width = points / POINTS_PER_CENTIMETER;
-            break;
-    }
-    // An own height in proportion: it changes with the width
-    if (m_keepProportions->isChecked() && m_image.height > 0.0 && before > 0.0) {
-        m_image.height *= points / before;
-    }
-    m_image = editor::normalizedImage(m_image);
-}
-
-void ImagePropertiesDialog::setPointHeight(double points)
-{
-    const QSizeF size = pointSize();
-    points = std::max(points, 1.0);
-    if (m_keepProportions->isChecked()) {
-        if (size.height() > 0.0) {
-            setPointWidth(size.width() * points / size.height());
-        }
-        return;
-    }
-    m_image.height = points / POINTS_PER_CENTIMETER;
-    m_image = editor::normalizedImage(m_image);
-}
-
-void ImagePropertiesDialog::turn(int quarters)
-{
-    const QSizeF before = pointSize();
-    m_image.rotation = ((m_image.rotation + quarters) % 4 + 4) % 4;
-    // An image of its own shape turns with it: its width becomes its height
-    if (m_image.height > 0.0 && quarters % 2 != 0) {
-        const bool kept = m_keepProportions->isChecked();
-        m_keepProportions->setChecked(false);
-        setPointWidth(before.height());
-        m_image.height = before.width() / POINTS_PER_CENTIMETER;
-        m_keepProportions->setChecked(kept);
-    }
-    m_image = editor::normalizedImage(m_image);
-}
-
 void ImagePropertiesDialog::setShownCrop(const ImageCrop& crop)
 {
     m_image = editor::withShownCrop(m_image, crop, m_keepScale->isChecked(),
@@ -529,231 +449,6 @@ QWidget* ImagePropertiesDialog::createImagePage()
     return page;
 }
 
-QWidget* ImagePropertiesDialog::createSizePage()
-{
-    auto* page = new QWidget(this);
-    auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 0, 0);
-
-    //: In Polish: Rozmiar
-    auto* sizeGroup = new QGroupBox(tr("Size"), page);
-    auto* grid = new QGridLayout(sizeGroup);
-    m_widthPercent = new QDoubleSpinBox(sizeGroup);
-    m_widthPercent->setRange(1.0, 1000.0);
-    m_widthPercent->setDecimals(0);
-    m_widthPercent->setSuffix(QStringLiteral(" %"));
-    m_widthPercent->setFixedWidth(NUMBER_FIELD_WIDTH);
-    m_widthLength = new LengthSpinBox(LengthUnit::Centimeters, editor::MIN_IMAGE_CENTIMETERS,
-                                      editor::MAX_IMAGE_CENTIMETERS, sizeGroup);
-    m_widthLength->setFixedWidth(NUMBER_FIELD_WIDTH);
-    m_widthUnit = new QComboBox(sizeGroup);
-    //: The units of an image's width. In Polish: % szerokości tekstu
-    m_widthUnit->addItem(tr("% of the text width"));
-    //: In Polish: % oryginału
-    m_widthUnit->addItem(tr("% of the original"));
-    //: The width of an image as a length (cm, mm, in...). In Polish: Długość
-    m_widthUnit->addItem(tr("Length"));
-    //: In Polish: Jednostka szerokości
-    m_widthUnit->setAccessibleName(tr("Unit of the width"));
-    m_heightPercent = new QDoubleSpinBox(sizeGroup);
-    m_heightPercent->setRange(1.0, 1000.0);
-    m_heightPercent->setDecimals(0);
-    m_heightPercent->setSuffix(QStringLiteral(" %"));
-    m_heightPercent->setFixedWidth(NUMBER_FIELD_WIDTH);
-    m_heightLength = new LengthSpinBox(LengthUnit::Centimeters, editor::MIN_IMAGE_CENTIMETERS,
-                                       editor::MAX_IMAGE_CENTIMETERS, sizeGroup);
-    m_heightLength->setFixedWidth(NUMBER_FIELD_WIDTH);
-    m_heightUnit = new QComboBox(sizeGroup);
-    m_heightUnit->addItem(tr("% of the original"));
-    m_heightUnit->addItem(tr("Length"));
-    //: In Polish: Jednostka wysokości
-    m_heightUnit->setAccessibleName(tr("Unit of the height"));
-
-    //: In Polish: S&zerokość
-    auto* widthLabel = new QLabel(tr("&Width"), sizeGroup);
-    //: In Polish: Wy&sokość
-    auto* heightLabel = new QLabel(tr("&Height"), sizeGroup);
-    auto* widthFields = new QHBoxLayout();
-    widthFields->addWidget(m_widthPercent);
-    widthFields->addWidget(m_widthLength);
-    widthFields->addWidget(m_widthUnit);
-    widthFields->addStretch(1);
-    auto* heightFields = new QHBoxLayout();
-    heightFields->addWidget(m_heightPercent);
-    heightFields->addWidget(m_heightLength);
-    heightFields->addWidget(m_heightUnit);
-    heightFields->addStretch(1);
-    grid->addWidget(widthLabel, 0, 0);
-    grid->addLayout(widthFields, 0, 1);
-    grid->addWidget(heightLabel, 1, 0);
-    grid->addLayout(heightFields, 1, 1);
-    //: In Polish: Zac&howaj proporcje
-    m_keepProportions = new QCheckBox(tr("&Keep proportions"), sizeGroup);
-    m_keepProportions->setChecked(m_image.height <= 0.0);
-    m_scale = new QLabel(sizeGroup);
-    auto* proportions = new QHBoxLayout();
-    proportions->addWidget(m_keepProportions);
-    proportions->addStretch(1);
-    proportions->addWidget(m_scale);
-    grid->addLayout(proportions, 2, 1);
-    //: In Polish: Rozmiar ory&ginalny
-    m_originalButton = new QPushButton(tr("Original Si&ze"), sizeGroup);
-    m_originalButton->setAutoDefault(false);
-    m_originalInfo = new QLabel(sizeGroup);
-    m_originalInfo->setForegroundRole(QPalette::PlaceholderText);
-    m_originalInfo->setWordWrap(true);
-    auto* originalRow = new QHBoxLayout();
-    originalRow->addWidget(m_originalButton);
-    originalRow->addWidget(m_originalInfo, 1);
-    grid->addLayout(originalRow, 3, 0, 1, 2);
-    grid->setColumnStretch(1, 1);
-    layout->addWidget(sizeGroup);
-
-    //: In Polish: Obrót i odbicie
-    auto* turnGroup = new QGroupBox(tr("Rotation and Flip"), sizeGroup);
-    auto* turnGrid = new QGridLayout(turnGroup);
-    m_angle = new QComboBox(turnGroup);
-    for (int quarter = 0; quarter < 4; ++quarter) {
-        //: An angle of an image's rotation: "90°". In Polish: %1°
-        m_angle->addItem(tr("%1°").arg(QLocale().toString(quarter * 90)));
-    }
-    //: In Polish: Ką&t
-    auto* angleLabel = new QLabel(tr("&Angle"), turnGroup);
-    angleLabel->setBuddy(m_angle);
-    //: In Polish: Obróć w &lewo o 90°
-    auto* left = new QPushButton(tr("Rotate &Left 90°"), turnGroup);
-    left->setAutoDefault(false);
-    //: In Polish: Obróć w pr&awo o 90°
-    auto* right = new QPushButton(tr("Rotate &Right 90°"), turnGroup);
-    right->setAutoDefault(false);
-    //: In Polish: Odbij w poziomi&e
-    m_flipHorizontal = new QCheckBox(tr("Flip Horizo&ntally"), turnGroup);
-    //: In Polish: Odbij w pio&nie
-    m_flipVertical = new QCheckBox(tr("Flip &Vertically"), turnGroup);
-    auto* angleRow = new QHBoxLayout();
-    angleRow->addWidget(m_angle);
-    angleRow->addWidget(left);
-    angleRow->addWidget(right);
-    angleRow->addStretch(1);
-    turnGrid->addWidget(angleLabel, 0, 0);
-    turnGrid->addLayout(angleRow, 0, 1);
-    auto* flips = new QHBoxLayout();
-    flips->addWidget(m_flipHorizontal);
-    flips->addWidget(m_flipVertical);
-    flips->addStretch(1);
-    turnGrid->addLayout(flips, 1, 1);
-    turnGrid->setColumnStretch(1, 1);
-    layout->addWidget(turnGroup);
-    layout->addStretch(1);
-
-    // The label of a field goes to the one shown
-    const auto buddies = [this, widthLabel, heightLabel]() {
-        widthLabel->setBuddy(m_widthUnit->currentIndex() == WidthLength
-                                 ? static_cast<QWidget*>(m_widthLength)
-                                 : m_widthPercent);
-        heightLabel->setBuddy(m_heightUnit->currentIndex() == HeightLength
-                                  ? static_cast<QWidget*>(m_heightLength)
-                                  : m_heightPercent);
-    };
-    // The unit the image has: a percent of the text, its own size, a length
-    m_widthUnit->setCurrentIndex(m_image.unit == ImageWidthUnit::Percent ? WidthOfText
-                                 : m_image.unit == ImageWidthUnit::Natural && !m_data.filePixels.isEmpty()
-                                     ? WidthOfOriginal
-                                     : WidthLength);
-    m_heightUnit->setCurrentIndex(m_image.height > 0.0 || m_data.filePixels.isEmpty() ? HeightLength
-                                                                                       : HeightOfOriginal);
-    buddies();
-    // Another unit of the width: the image keeps its width, now in that unit (a percent of
-    // the text follows the text). The height's unit only shows it otherwise.
-    connect(m_widthUnit, &QComboBox::currentIndexChanged, this, [this, buddies]() {
-        buddies();
-        if (!m_updating) {
-            setPointWidth(pointSize().width());
-        }
-        refresh();
-    });
-    connect(m_heightUnit, &QComboBox::currentIndexChanged, this, [this, buddies]() {
-        buddies();
-        refresh();
-    });
-    const auto widthEdited = [this]() {
-        if (m_updating) {
-            return;
-        }
-        const QSizeF original = originalSize();
-        switch (m_widthUnit->currentIndex()) {
-            case WidthOfText:
-                setPointWidth(m_data.lineWidth * m_widthPercent->value() / 100.0);
-                break;
-            case WidthOfOriginal:
-                setPointWidth(original.width() * m_widthPercent->value() / 100.0);
-                break;
-            default:
-                setPointWidth(m_widthLength->storedValue() * POINTS_PER_CENTIMETER);
-                break;
-        }
-        refresh();
-    };
-    const auto heightEdited = [this]() {
-        if (m_updating) {
-            return;
-        }
-        if (m_heightUnit->currentIndex() == HeightOfOriginal) {
-            setPointHeight(originalSize().height() * m_heightPercent->value() / 100.0);
-        } else {
-            setPointHeight(m_heightLength->storedValue() * POINTS_PER_CENTIMETER);
-        }
-        refresh();
-    };
-    connect(m_widthPercent, &QDoubleSpinBox::valueChanged, this, widthEdited);
-    connect(m_widthLength, &QDoubleSpinBox::valueChanged, this, widthEdited);
-    connect(m_heightPercent, &QDoubleSpinBox::valueChanged, this, heightEdited);
-    connect(m_heightLength, &QDoubleSpinBox::valueChanged, this, heightEdited);
-    connect(m_keepProportions, &QCheckBox::toggled, this, [this](bool keep) {
-        if (m_updating) {
-            return;
-        }
-        // Without proportions the height is the image's own: it stays when the width changes
-        if (!keep && m_image.height <= 0.0) {
-            m_image.height = pointSize().height() / POINTS_PER_CENTIMETER;
-            m_image = editor::normalizedImage(m_image);
-        }
-        refresh();
-    });
-    connect(m_originalButton, &QPushButton::clicked, this, [this]() {
-        m_image.unit = ImageWidthUnit::Natural;
-        m_image.width = 0.0;
-        m_image.height = 0.0;
-        m_keepProportions->setChecked(true);
-        refresh();
-    });
-    connect(m_angle, &QComboBox::activated, this, [this](int quarter) {
-        turn(quarter - m_image.rotation);
-        refresh();
-    });
-    connect(left, &QPushButton::clicked, this, [this]() {
-        turn(-1);
-        refresh();
-    });
-    connect(right, &QPushButton::clicked, this, [this]() {
-        turn(1);
-        refresh();
-    });
-    connect(m_flipHorizontal, &QCheckBox::toggled, this, [this](bool flip) {
-        if (!m_updating) {
-            m_image.flipHorizontal = flip;
-            refresh();
-        }
-    });
-    connect(m_flipVertical, &QCheckBox::toggled, this, [this](bool flip) {
-        if (!m_updating) {
-            m_image.flipVertical = flip;
-            refresh();
-        }
-    });
-    return page;
-}
-
 QWidget* ImagePropertiesDialog::createCropPage()
 {
     auto* page = new QWidget(this);
@@ -788,15 +483,7 @@ QWidget* ImagePropertiesDialog::createCropPage()
         label->setBuddy(field);
         grid->addWidget(label, side / 2, (side % 2) * 2);
         grid->addWidget(field, side / 2, (side % 2) * 2 + 1);
-        connect(field, &QDoubleSpinBox::valueChanged, this, [this]() {
-            if (m_updating) {
-                return;
-            }
-            setShownCrop(ImageCrop{m_cropSides[0]->value(), m_cropSides[2]->value(),
-                                   m_cropSides[1]->value(), m_cropSides[3]->value()});
-            m_aspect->setCurrentIndex(0);
-            refresh();
-        });
+        connect(field, &QDoubleSpinBox::valueChanged, this, &ImagePropertiesDialog::cropSideEdited);
     }
     grid->setColumnStretch(4, 1);
     column->addLayout(grid);
@@ -845,29 +532,7 @@ QWidget* ImagePropertiesDialog::createCropPage()
     column->addStretch(1);
     layout->addLayout(column, 1);
 
-    connect(m_aspect, &QComboBox::activated, this, [this](int index) {
-        if (index <= 0) {
-            return;
-        }
-        ImageCrop crop;
-        if (index > 1) {
-            // The largest part of the turned picture of the ratio, in its middle
-            ImageProperties whole = m_image;
-            whole.crop = ImageCrop{};
-            const QSize file = m_data.filePixels.isEmpty() ? m_picture.size() : m_data.filePixels;
-            const QSizeF shown(editor::shownPixels(file, whole));
-            const double ratio = ASPECTS[index];
-            if (shown.height() > 0.0 && shown.width() / shown.height() > ratio) {
-                const double cut = (1.0 - shown.height() * ratio / shown.width()) * 50.0;
-                crop.left = crop.right = cut;
-            } else if (shown.width() > 0.0) {
-                const double cut = (1.0 - shown.width() / ratio / shown.height()) * 50.0;
-                crop.top = crop.bottom = cut;
-            }
-        }
-        setShownCrop(crop);
-        refresh();
-    });
+    connect(m_aspect, &QComboBox::activated, this, &ImagePropertiesDialog::cropToAspect);
     connect(m_cropInText, &QPushButton::clicked, this, [this]() {
         // The changes made so far are kept, as with OK
         m_cropInTextAsked = true;
@@ -879,6 +544,36 @@ QWidget* ImagePropertiesDialog::createCropPage()
         refresh();
     });
     return page;
+}
+
+void ImagePropertiesDialog::cropSideEdited()
+{
+    if (m_updating) {
+        return;
+    }
+    setShownCrop(ImageCrop{.left = m_cropSides[0]->value(),
+                           .top = m_cropSides[2]->value(),
+                           .right = m_cropSides[1]->value(),
+                           .bottom = m_cropSides[3]->value()});
+    m_aspect->setCurrentIndex(0);
+    refresh();
+}
+
+void ImagePropertiesDialog::cropToAspect(int index)
+{
+    if (index <= 0) {
+        return;
+    }
+    ImageCrop crop;
+    if (index > 1) {
+        // The largest part of the turned picture of the ratio, in its middle
+        ImageProperties whole = m_image;
+        whole.crop = ImageCrop{};
+        const QSize file = m_data.filePixels.isEmpty() ? m_picture.size() : m_data.filePixels;
+        crop = cropOfRatio(QSizeF(editor::shownPixels(file, whole)), ASPECTS.at(static_cast<std::size_t>(index)));
+    }
+    setShownCrop(crop);
+    refresh();
 }
 
 QWidget* ImagePropertiesDialog::createWrapPage()
@@ -1535,68 +1230,6 @@ void ImagePropertiesDialog::refreshSpacePage()
     }
 }
 
-void ImagePropertiesDialog::refreshSizePage()
-{
-    const QSizeF size = pointSize();
-    const QSizeF original = originalSize();
-    const bool hasOriginal = !original.isEmpty();
-    const int widthUnit = m_widthUnit->currentIndex();
-    const int heightUnit = m_heightUnit->currentIndex();
-    m_widthPercent->setVisible(widthUnit != WidthLength);
-    m_widthLength->setVisible(widthUnit == WidthLength);
-    m_heightPercent->setVisible(heightUnit == HeightOfOriginal);
-    m_heightLength->setVisible(heightUnit == HeightLength);
-    // A percent of the text up to the whole of it, of the original up to the longest length
-    m_widthPercent->setMaximum(widthUnit == WidthOfText ? editor::MAX_IMAGE_PERCENT : 1000.0);
-    if (widthUnit == WidthOfText) {
-        m_widthPercent->setValue(m_data.lineWidth > 0.0 ? size.width() / m_data.lineWidth * 100.0 : 100.0);
-    } else if (widthUnit == WidthOfOriginal) {
-        m_widthPercent->setValue(hasOriginal ? size.width() / original.width() * 100.0 : 100.0);
-    }
-    m_widthLength->setStoredValue(size.width() / POINTS_PER_CENTIMETER);
-    m_heightPercent->setValue(hasOriginal ? size.height() / original.height() * 100.0 : 100.0);
-    m_heightLength->setStoredValue(size.height() / POINTS_PER_CENTIMETER);
-
-    // The units of the original need its file
-    for (QComboBox* combo : {m_widthUnit, m_heightUnit}) {
-        const int item = combo == m_widthUnit ? static_cast<int>(WidthOfOriginal)
-                                              : static_cast<int>(HeightOfOriginal);
-        combo->setItemData(item, hasOriginal ? QVariant() : QVariant(0), Qt::UserRole - 1);
-    }
-    m_originalButton->setEnabled(hasOriginal &&
-                                 (m_image.unit != ImageWidthUnit::Natural || m_image.height > 0.0));
-    if (hasOriginal) {
-        const double byWidth = size.width() / original.width() * 100.0;
-        const double byHeight = size.height() / original.height() * 100.0;
-        //: The size of an image against its file's own. In Polish: Skala: %1% oryginału
-        m_scale->setText(std::abs(byWidth - byHeight) < 0.5
-                             ? tr("Scale: %1% of the original").arg(QLocale().toString(qRound(byWidth)))
-                             //: The width and the height of a stretched image against its file's.
-                             //: In Polish: Skala: %1% × %2% oryginału
-                             : tr("Scale: %1% × %2% of the original")
-                                   .arg(QLocale().toString(qRound(byWidth)),
-                                        QLocale().toString(qRound(byHeight))));
-        const QSize pixels = editor::shownPixels(m_data.filePixels, m_image);
-        //: The file's own size of an image: its pixels and their length at 96 an inch; an
-        //: image is never wider than its line. In Polish: %1 × %2 pikseli = %3 × %4 przy
-        //: 96 dpi; w tekście nie szerzej niż wiersz
-        m_originalInfo->setText(tr("%1 × %2 pixels = %3 × %4 at 96 dpi; in the text at most "
-                                   "its width")
-                                    .arg(pixels.width())
-                                    .arg(pixels.height())
-                                    .arg(lengthText(original.width() / POINTS_PER_CENTIMETER,
-                                                    LengthUnit::Centimeters),
-                                         lengthText(original.height() / POINTS_PER_CENTIMETER,
-                                                    LengthUnit::Centimeters)));
-    } else {
-        m_scale->clear();
-        m_originalInfo->setText(tr("Image file missing"));
-    }
-    m_angle->setCurrentIndex(m_image.rotation);
-    m_flipHorizontal->setChecked(m_image.flipHorizontal);
-    m_flipVertical->setChecked(m_image.flipVertical);
-}
-
 void ImagePropertiesDialog::refreshCropPage()
 {
     const ImageCrop crop = editor::shownCrop(m_image);
@@ -1672,16 +1305,7 @@ void ImagePropertiesDialog::refreshCaptionPage()
     const bool shown = m_caption.shown;
     const bool numbered = m_caption.numbered;
     m_captionShown->setChecked(shown);
-    QStringList listed;
-    for (int i = 0; i < m_captionLabel->count(); ++i) {
-        listed << m_captionLabel->itemText(i);
-    }
-    if (listed != m_captionLabels) {
-        m_captionLabel->clear();
-        m_captionLabel->addItems(m_captionLabels);
-    }
-    m_captionLabel->setCurrentIndex(
-        std::max(0, static_cast<int>(m_captionLabels.indexOf(m_caption.label))));
+    showCaptionLabels();
     if (m_captionText->text() != m_caption.text) {
         m_captionText->setText(m_caption.text);
     }
@@ -1695,30 +1319,58 @@ void ImagePropertiesDialog::refreshCaptionPage()
     m_captionAbove->setEnabled(shown);
     m_captionUnnumbered->setEnabled(shown);
 
-    // The number the program gives: of the label chosen
-    const QString label = m_caption.label;
-    QString number = m_captionNumberOf && !label.isEmpty() ? m_captionNumberOf(label) : QString();
-    if (number.isEmpty() && label == m_data.caption.label) {
-        number = m_data.captionNumber;
-    }
+    const QString number = captionNumber();
     //: Beside the label of a caption. In Polish: numer nadaje program: %1
     m_captionNumber->setText(shown && numbered && !number.isEmpty()
                                  ? tr("the program gives the number: %1").arg(number)
                                  : QString());
 
-    // The caption as the text shows it, its number on gray
-    QString caption = m_caption.text.trimmed().toHtmlEscaped();
-    if (numbered && !label.isEmpty()) {
-        const QString field = QStringLiteral("<span style=\"background-color:%1\">&nbsp;%2&nbsp;</span>")
-                                  .arg(palette().color(QPalette::Midlight).name(),
-                                       (number.isEmpty() ? QStringLiteral("?") : number).toHtmlEscaped());
-        caption = label.toHtmlEscaped() + QStringLiteral(" ") + field +
-                  (caption.isEmpty() ? QStringLiteral(".") : QStringLiteral(". ") + caption);
-    }
+    const QString caption = captionPreview(number);
     const bool visible = shown && !caption.isEmpty();
     m_captionPreviewAbove->setText(visible && m_caption.above ? caption : QString());
     m_captionPreviewBelow->setText(visible && !m_caption.above ? caption : QString());
     m_updating = updating;
+}
+
+void ImagePropertiesDialog::showCaptionLabels()
+{
+    QStringList listed;
+    for (int i = 0; i < m_captionLabel->count(); ++i) {
+        listed << m_captionLabel->itemText(i);
+    }
+    if (listed != m_captionLabels) {
+        m_captionLabel->clear();
+        m_captionLabel->addItems(m_captionLabels);
+    }
+    m_captionLabel->setCurrentIndex(
+        std::max(0, static_cast<int>(m_captionLabels.indexOf(m_caption.label))));
+}
+
+QString ImagePropertiesDialog::captionNumber() const
+{
+    // The number the program gives: of the label chosen
+    const QString& label = m_caption.label;
+    QString number = m_captionNumberOf && !label.isEmpty() ? m_captionNumberOf(label) : QString();
+    if (number.isEmpty() && label == m_data.caption.label) {
+        number = m_data.captionNumber;
+    }
+    return number;
+}
+
+QString ImagePropertiesDialog::captionPreview(const QString& number) const
+{
+    // The caption as the text shows it, its number on gray
+    QString text = m_caption.text.trimmed().toHtmlEscaped();
+    const QString& label = m_caption.label;
+    if (!m_caption.numbered || label.isEmpty()) {
+        return text;
+    }
+    const QString field =
+        QStringLiteral("<span style=\"background-color:%1\">&nbsp;%2&nbsp;</span>")
+            .arg(palette().color(QPalette::Midlight).name(),
+                 (number.isEmpty() ? QStringLiteral("?") : number).toHtmlEscaped());
+    return label.toHtmlEscaped() + QStringLiteral(" ") + field +
+           (text.isEmpty() ? QStringLiteral(".") : QStringLiteral(". ") + text);
 }
 
 } // namespace kalahari::gui::dialogs

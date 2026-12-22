@@ -267,6 +267,13 @@ SourceDescriptionBox::SourceDescriptionBox(core::ProjectManager& book, QWidget* 
     pasteRow->addStretch(1);
     layout->addLayout(pasteRow);
 
+    connectParts();
+    listenToSettings();
+    showKind();
+    updateButtons();
+}
+
+void SourceDescriptionBox::connectParts() {
     connect(m_kindBox, &QComboBox::activated, this, [this]() {
         showKind();
         save();
@@ -291,15 +298,7 @@ SourceDescriptionBox::SourceDescriptionBox(core::ProjectManager& book, QWidget* 
                     hint == QAbstractItemDelegate::EditPreviousItem) {
                     return;
                 }
-                const int row = m_peopleTable->currentRow();
-                const QTableWidgetItem* name =
-                    row >= 0 ? m_peopleTable->item(row, NAME_COLUMN) : nullptr;
-                if (row >= 0 && (name == nullptr || name->text().trimmed().isEmpty())) {
-                    m_peopleTable->removeRow(row);
-                    fitRows(m_peopleTable);
-                    save();
-                    updateButtons();
-                }
+                dropUnnamedPerson();
             });
     // The description changed elsewhere: on the other card of the material, or pasted
     connect(&m_book, &core::ProjectManager::sourcesChanged, this, [this]() {
@@ -307,6 +306,20 @@ SourceDescriptionBox::SourceDescriptionBox(core::ProjectManager& book, QWidget* 
             showMaterial(*element);
         }
     });
+}
+
+void SourceDescriptionBox::dropUnnamedPerson() {
+    const int row = m_peopleTable->currentRow();
+    const QTableWidgetItem* name = row >= 0 ? m_peopleTable->item(row, NAME_COLUMN) : nullptr;
+    if (row >= 0 && (name == nullptr || name->text().trimmed().isEmpty())) {
+        m_peopleTable->removeRow(row);
+        fitRows(m_peopleTable);
+        save();
+        updateButtons();
+    }
+}
+
+void SourceDescriptionBox::listenToSettings() {
     // The lookup on the web shows when the Settings allow it
     m_settingsListener = core::SettingsManager::getInstance().subscribe(
         [box = QPointer<SourceDescriptionBox>(this)](const std::string& key) {
@@ -322,8 +335,6 @@ SourceDescriptionBox::SourceDescriptionBox(core::ProjectManager& book, QWidget* 
                 },
                 Qt::QueuedConnection);
         });
-    showKind();
-    updateButtons();
 }
 
 SourceDescriptionBox::~SourceDescriptionBox() {

@@ -110,8 +110,23 @@ private:
     /// @brief What the window says about the files, for the state of "Also delete the files"
     void updateFilesNote();
 
+    /// @brief What goes from the book with the element: the elements inside it; that a group
+    ///        is empty; nothing else
+    [[nodiscard]] QString contentDescription(
+        const QList<const core::ProjectElement*>& inside) const;
+
+    /// @brief The text of "Also delete the files": the file itself, the file of the element,
+    ///        or the files of the elements, to the Trash or gone for good
+    [[nodiscard]] QString deleteFilesText() const;
+
     /// @brief What the window says about the files when they stay (@p stay) or go
     [[nodiscard]] QString filesText(bool stay) const;
+
+    /// @brief What the window says about the files that go, before the names are filled in
+    [[nodiscard]] QString goneFilesText() const;
+
+    /// @brief What the window says about the files that stay, before the names are filled in
+    [[nodiscard]] QString keptFilesText() const;
 
     /// @brief @p text with the names of the kinds in it: of the element ("{kind}"), of the
     /// elements inside it ("{child}"), of the elements whose files these are ("{owner}") and

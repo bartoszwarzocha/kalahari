@@ -138,6 +138,61 @@ IconSet IconSet::fromRegistry(const QString& actionId, const QString& themeOverr
 // KeyboardShortcut Implementation
 // ============================================================================
 
+namespace {
+
+/// The printable characters of ASCII: from the space to the last one before Delete
+constexpr int FIRST_PRINTABLE = 0x20;
+constexpr int ASCII_DELETE = 0x7F;
+
+/// The key of a shortcut as its text ends: "F5", "Enter", "A"
+QString keyText(int keyCode) {
+    // Special keys (F1-F12, Qt::Key_* constants)
+    if (keyCode >= Qt::Key_F1 && keyCode <= Qt::Key_F12) {
+        return QString("F%1").arg(keyCode - Qt::Key_F1 + 1);
+    }
+    switch (keyCode) {
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        return QStringLiteral("Enter");
+    case Qt::Key_Escape:
+        return QStringLiteral("Esc");
+    case Qt::Key_Tab:
+        return QStringLiteral("Tab");
+    case Qt::Key_Backspace:
+        return QStringLiteral("Backspace");
+    case Qt::Key_Delete:
+        return QStringLiteral("Delete");
+    case Qt::Key_Insert:
+        return QStringLiteral("Insert");
+    case Qt::Key_Home:
+        return QStringLiteral("Home");
+    case Qt::Key_End:
+        return QStringLiteral("End");
+    case Qt::Key_PageUp:
+        return QStringLiteral("PageUp");
+    case Qt::Key_PageDown:
+        return QStringLiteral("PageDown");
+    case Qt::Key_Up:
+        return QStringLiteral("Up");
+    case Qt::Key_Down:
+        return QStringLiteral("Down");
+    case Qt::Key_Left:
+        return QStringLiteral("Left");
+    case Qt::Key_Right:
+        return QStringLiteral("Right");
+    default:
+        break;
+    }
+    if (keyCode >= FIRST_PRINTABLE && keyCode < ASCII_DELETE) {
+        // Printable ASCII (convert to uppercase for display)
+        return {QChar(std::toupper(keyCode))};
+    }
+    // Unknown key code - show as number
+    return QString("Key%1").arg(keyCode);
+}
+
+}  // namespace
+
 QString KeyboardShortcut::toString() const {
     if (isEmpty()) {
         return QString();
@@ -159,63 +214,7 @@ QString KeyboardShortcut::toString() const {
         result += "Meta+";
     }
 
-    // Add key
-    // Special keys (F1-F12, Qt::Key_* constants)
-    if (keyCode >= Qt::Key_F1 && keyCode <= Qt::Key_F12) {
-        result += QString("F%1").arg(keyCode - Qt::Key_F1 + 1);
-    }
-    else if (keyCode == Qt::Key_Return || keyCode == Qt::Key_Enter) {
-        result += "Enter";
-    }
-    else if (keyCode == Qt::Key_Escape) {
-        result += "Esc";
-    }
-    else if (keyCode == Qt::Key_Tab) {
-        result += "Tab";
-    }
-    else if (keyCode == Qt::Key_Backspace) {
-        result += "Backspace";
-    }
-    else if (keyCode == Qt::Key_Delete) {
-        result += "Delete";
-    }
-    else if (keyCode == Qt::Key_Insert) {
-        result += "Insert";
-    }
-    else if (keyCode == Qt::Key_Home) {
-        result += "Home";
-    }
-    else if (keyCode == Qt::Key_End) {
-        result += "End";
-    }
-    else if (keyCode == Qt::Key_PageUp) {
-        result += "PageUp";
-    }
-    else if (keyCode == Qt::Key_PageDown) {
-        result += "PageDown";
-    }
-    else if (keyCode == Qt::Key_Up) {
-        result += "Up";
-    }
-    else if (keyCode == Qt::Key_Down) {
-        result += "Down";
-    }
-    else if (keyCode == Qt::Key_Left) {
-        result += "Left";
-    }
-    else if (keyCode == Qt::Key_Right) {
-        result += "Right";
-    }
-    else if (keyCode >= 32 && keyCode < 127) {
-        // Printable ASCII (convert to uppercase for display)
-        result += QString(QChar(std::toupper(keyCode)));
-    }
-    else {
-        // Unknown key code - show as number
-        result += QString("Key%1").arg(keyCode);
-    }
-
-    return result;
+    return result + keyText(keyCode);
 }
 
 QKeyCombination KeyboardShortcut::toKeyCombination() const {

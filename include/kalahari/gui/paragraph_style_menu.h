@@ -10,6 +10,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QString>
 
 #include <array>
 #include <functional>
@@ -63,6 +64,21 @@ public:
     void rebuild();
 
 private:
+    /// @brief The editor in front; none without one
+    [[nodiscard]] editor::BookEditor* editorInFront() const;
+
+    /// @brief The items of the text's other styles out of the menu
+    void removeBookStyles();
+
+    /// @brief Where the items of the text's other styles go: after Code, before the line
+    ///        above Manage Styles...; none for the end of the menu
+    [[nodiscard]] QAction* bookStylesPlace() const;
+
+    /// @brief An item of a style of the text: it gives the paragraph the style; greyed out in
+    ///        a chapter of a book open read-only, saying why
+    QAction* newStyleAction(const QString& styleId, const QString& text, bool checked,
+                            bool readOnly);
+
     QMenu* m_menu;
     EditorInFront m_editorInFront;
     QActionGroup* m_group;          ///< The fixed commands and the other styles: one checked

@@ -230,6 +230,10 @@ private:
     /// @brief Build the tab of numbers or of bullets
     QWidget* createPage(bool numbering, Page& page);
 
+    /// @brief The column of a tab with the indents of the number (@p numbering) or the
+    ///        bullet and of the text, and the preview
+    QGridLayout* createPlaceColumn(bool numbering, QWidget* tab, Page& page);
+
     /// @brief Build the fields of the tab Numbering under its tiles
     void createNumberFields(QWidget* tab, QGridLayout* fields, Page& page);
 
@@ -261,6 +265,14 @@ private:
 
     /// @brief Show the formats in both tabs
     void refresh();
+
+    /// @brief Show the level in a tab: its row, the tile of its format, its indents, the
+    ///        preview
+    void refreshPage(Page& page, const editor::ListLevel& shown);
+
+    /// @brief The choices of the numbers of the levels above the level, the one of the level
+    ///        chosen
+    void refreshShownLevels(const editor::ListLevel& shown) const;
 
     /// @brief Change the format of the level shown and show it
     void changeLevel(const std::function<void(editor::ListLevel&)>& change);

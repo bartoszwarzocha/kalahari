@@ -30,6 +30,92 @@ int heightOf(const QLayoutItem* item, int width) {
     return item->sizeHint().expandedTo(item->minimumSize()).boundedTo(item->maximumSize()).height();
 }
 
+/// @brief An item in a line, at the width it gets there
+struct Placed {
+    QLayoutItem* item = nullptr;
+    int width = 0;
+};
+
+/// @brief The items of a line, from its start
+using Line = std::vector<Placed>;
+
+/// @brief Whether @p item takes more room sideways when there is some
+bool expandsSideways(const QLayoutItem* item) {
+    return item->expandingDirections().testFlag(Qt::Horizontal);
+}
+
+/// @brief @p items in lines @p lineWidth wide, @p spacing between them: each as wide as it
+///        likes, or as the line where that is less; one empty line without items
+std::vector<Line> breakIntoLines(const QList<QLayoutItem*>& items, int lineWidth, int spacing) {
+    std::vector<Line> lines(1);
+    int used = 0;
+    for (QLayoutItem* item : items) {
+        if (item->isEmpty()) {
+            continue;
+        }
+        const int width = std::max(std::min(item->sizeHint().width(), lineWidth),
+                                   item->minimumSize().width());
+        if (!lines.back().empty() && used + spacing + width > lineWidth) {
+            lines.emplace_back();
+            used = 0;
+        }
+        used += (lines.back().empty() ? 0 : spacing) + width;
+        lines.back().push_back({.item = item, .width = width});
+    }
+    return lines;
+}
+
+/// @brief The room @p line leaves in @p lineWidth, @p spacing between its items, given to
+///        the items that expand sideways, as far as their maximum widths allow; the rest stays
+///        empty at the end of the line
+void growLine(Line& line, int lineWidth, int spacing) {
+    int lineUsed = 0;
+    for (const Placed& placed : line) {
+        lineUsed += placed.width;
+    }
+    lineUsed += spacing * static_cast<int>(line.size() - 1);
+    int room = std::max(lineWidth - lineUsed, 0);
+    auto expanding = static_cast<int>(std::ranges::count_if(
+        line, [](const Placed& placed) { return expandsSideways(placed.item); }));
+    for (Placed& placed : line) {
+        if (expanding == 0) {
+            break;
+        }
+        if (!expandsSideways(placed.item)) {
+            continue;
+        }
+        const int share = room / expanding;
+        const int grown = std::max(
+            placed.width, std::min(placed.width + share, placed.item->maximumSize().width()));
+        room -= grown - placed.width;
+        placed.width = grown;
+        --expanding;
+    }
+}
+
+/// @brief The height of @p line: of its highest item
+int lineHeight(const Line& line) {
+    int height = 0;
+    for (const Placed& placed : line) {
+        height = std::max(height, heightOf(placed.item, placed.width));
+    }
+    return height;
+}
+
+/// @brief Place the items of @p line in @p band of @p area, @p spacing between them: each in
+///        the middle of the line's height; from the right in a right-to-left layout
+void placeLine(const Line& line, const QRect& area, const QRect& band,
+               Qt::LayoutDirection direction, int spacing) {
+    int x = band.left();
+    for (const Placed& placed : line) {
+        const int itemHeight = heightOf(placed.item, placed.width);
+        const QRect itemRect(x, band.top() + ((band.height() - itemHeight) / 2), placed.width,
+                             itemHeight);
+        placed.item->setGeometry(QStyle::visualRect(direction, area, itemRect));
+        x += placed.width + spacing;
+    }
+}
+
 } // namespace
 
 FlowLayout::FlowLayout(QWidget* parent, int spacing, int lineSpacing)
@@ -119,80 +205,25 @@ void FlowLayout::setGeometry(const QRect& rect) {
 int FlowLayout::arrange(const QRect& rect, bool place) const {
     const QRect area = rect.marginsRemoved(contentsMargins());
     const int lineWidth = std::max(area.width(), 0);
-
-    // The items in lines: each as wide as it likes, or as the line where that is less
-    struct Placed {
-        QLayoutItem* item;
-        int width;
-    };
-    std::vector<std::vector<Placed>> lines(1);
-    int used = 0;
-    for (QLayoutItem* item : m_items) {
-        if (item->isEmpty()) {
-            continue;
-        }
-        const int width = std::max(std::min(item->sizeHint().width(), lineWidth),
-                                   item->minimumSize().width());
-        std::vector<Placed>& line = lines.back();
-        if (!line.empty() && used + spacing() + width > lineWidth) {
-            lines.emplace_back();
-            used = 0;
-        }
-        used += (lines.back().empty() ? 0 : spacing()) + width;
-        lines.back().push_back({item, width});
-    }
+    std::vector<Line> lines = breakIntoLines(m_items, lineWidth, spacing());
 
     const QWidget* widget = parentWidget();
     const Qt::LayoutDirection direction =
         widget != nullptr ? widget->layoutDirection() : QGuiApplication::layoutDirection();
     int y = area.top();
     bool first = true;
-    for (std::vector<Placed>& line : lines) {
+    for (Line& line : lines) {
         if (line.empty()) {
             continue;
         }
-        // The room the line leaves goes to the items that expand sideways, as far as their
-        // maximum widths allow; the rest stays empty at the end of the line
-        int lineUsed = 0;
-        int expanding = 0;
-        for (const Placed& placed : line) {
-            lineUsed += placed.width;
-            if (placed.item->expandingDirections() & Qt::Horizontal) {
-                ++expanding;
-            }
-        }
-        lineUsed += spacing() * static_cast<int>(line.size() - 1);
-        int room = std::max(lineWidth - lineUsed, 0);
-        for (Placed& placed : line) {
-            if (expanding > 0 && (placed.item->expandingDirections() & Qt::Horizontal)) {
-                const int share = room / expanding;
-                const int grown = std::max(
-                    placed.width,
-                    std::min(placed.width + share, placed.item->maximumSize().width()));
-                room -= grown - placed.width;
-                placed.width = grown;
-                --expanding;
-            }
-        }
-
-        int height = 0;
-        for (const Placed& placed : line) {
-            height = std::max(height, heightOf(placed.item, placed.width));
-        }
+        growLine(line, lineWidth, spacing());
+        const int height = lineHeight(line);
         if (!first) {
             y += m_lineSpacing;
         }
         first = false;
         if (place) {
-            // Each item in the middle of the line's height; from the right in a right-to-left
-            // layout
-            int x = area.left();
-            for (const Placed& placed : line) {
-                const int itemHeight = heightOf(placed.item, placed.width);
-                const QRect itemRect(x, y + (height - itemHeight) / 2, placed.width, itemHeight);
-                placed.item->setGeometry(QStyle::visualRect(direction, area, itemRect));
-                x += placed.width + spacing();
-            }
+            placeLine(line, area, QRect(area.left(), y, lineWidth, height), direction, spacing());
         }
         y += height;
     }

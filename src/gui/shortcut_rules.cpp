@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -97,6 +98,15 @@ int digitRowKey(const QKeyEvent* event) {
     }
 #endif
     return 0;
+}
+
+// The row of the group whose keys a command cannot have: a row may let one command have them
+const FixedKeys* refusingRow(const FixedKeyGroup& group, QKeyCombination keys,
+                             const std::string& commandId) {
+    const auto row = std::ranges::find_if(group.rows, [&](const FixedKeys& fixed) {
+        return fixed.covers(keys) && (fixed.allowedFor.empty() || fixed.allowedFor != commandId);
+    });
+    return row != group.rows.end() ? &*row : nullptr;
 }
 
 }  // namespace
@@ -241,25 +251,44 @@ std::vector<FixedKeyGroup> ShortcutRules::fixedGroups() const {
     return groups;
 }
 
-std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
-    const bool mac = m_platform == ShortcutPlatform::MacOS;
+FixedKeys ShortcutRules::textKeysFor(bool mac, const QString& label,
+                                     std::initializer_list<TextKeyAction> actions) {
+    FixedKeys fixed{.label = label};
+    for (const TextKey& textKey : editor::textKeys(mac)) {
+        if (!textKey.extendSelection &&
+            std::ranges::find(actions, textKey.action) != actions.end()) {
+            fixed.keys.append(textKey.keys);
+            fixed.keyReasons.append(textKeyReason(textKey.keys, textKey.action, false));
+        }
+    }
+    return fixed;
+}
+
+FixedKeys ShortcutRules::selectingKeys(bool mac) {
+    // Shift with every key of the text: two of them stand for all, as all would be too many
+    // to read
+    FixedKeys selecting{.label = tr("Selecting: Shift with the keys above")};
+    for (const TextKey& textKey : editor::textKeys(mac)) {
+        if (textKey.extendSelection) {
+            selecting.keys.append(textKey.keys);
+            selecting.keyReasons.append(textKeyReason(textKey.keys, textKey.action, true));
+        }
+    }
+    const QKeyCombination byWord = keyWith((mac ? ALT : CTRL) | SHIFT, Qt::Key_Right);
+    selecting.summary = keysText(keyWith(SHIFT, Qt::Key_Left)) + QStringLiteral(", ") +
+                        keysText(byWord);
+    return selecting;
+}
+
+FixedKeyGroup ShortcutRules::textGroup(bool mac) {
     using A = TextKeyAction;
-    std::vector<FixedKeyGroup> groups;
+    const auto keysFor = [mac](const QString& label, std::initializer_list<A> actions) {
+        return textKeysFor(mac, label, actions);
+    };
 
     // The text: the table of the editor, row by row; each key says what it does
     FixedKeyGroup text;
     text.title = tr("Fixed: in the text");
-    const auto keysFor = [mac](const QString& label, std::initializer_list<A> actions) {
-        FixedKeys fixed{label, {}, NONE, {}, {}, {}};
-        for (const TextKey& textKey : editor::textKeys(mac)) {
-            if (!textKey.extendSelection &&
-                std::find(actions.begin(), actions.end(), textKey.action) != actions.end()) {
-                fixed.keys.append(textKey.keys);
-                fixed.keyReasons.append(textKeyReason(textKey.keys, textKey.action, false));
-            }
-        }
-        return fixed;
-    };
     const auto row = [&text](FixedKeys fixed) {
         if (!fixed.keys.isEmpty()) {
             text.rows.push_back(std::move(fixed));
@@ -282,19 +311,7 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     row(keysFor(tr("Scrolling without the cursor"),
                 {A::ScrollToStart, A::ScrollToEnd, A::ScrollPageUp, A::ScrollPageDown,
                  A::CenterCursor}));
-
-    // Shift with every key above: two of them stand for all, as all would be too many to read
-    FixedKeys selecting{tr("Selecting: Shift with the keys above"), {}, NONE, {}, {}, {}};
-    for (const TextKey& textKey : editor::textKeys(mac)) {
-        if (textKey.extendSelection) {
-            selecting.keys.append(textKey.keys);
-            selecting.keyReasons.append(textKeyReason(textKey.keys, textKey.action, true));
-        }
-    }
-    const QKeyCombination byWord = keyWith((mac ? ALT : CTRL) | SHIFT, Qt::Key_Right);
-    selecting.summary = keysText(keyWith(SHIFT, Qt::Key_Left)) + QStringLiteral(", ") +
-                        keysText(byWord);
-    row(std::move(selecting));
+    row(selectingKeys(mac));
 
     // Edit > Delete has Delete: in the text the key deletes the selection itself
     FixedKeys deleting = keysFor(tr("Delete the character before / after the cursor"),
@@ -327,7 +344,13 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
         menu.keyReasons.prepend(textKeyReason(menuKey, A::ContextMenu, false));
         row(std::move(menu));
     }
-    groups.push_back(std::move(text));
+    return text;
+}
+
+std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
+    const bool mac = m_platform == ShortcutPlatform::MacOS;
+    std::vector<FixedKeyGroup> groups;
+    groups.push_back(textGroup(mac));
 
     // The tabs of the books' texts: QTabWidget switches them with Ctrl+Tab (on macOS that
     // is Cmd+Tab, which the system takes)
@@ -667,150 +690,113 @@ FixedKeyGroup ShortcutRules::systemGroup() const {
 }
 
 QString ShortcutRules::textKeyReason(QKeyCombination keys, TextKeyAction action, bool selecting) {
-    QString does;
+    const auto [moving, extending] = textKeyDoes(action);
+    return tr("In the text %1 %2.")
+        .arg(keysText(keys), selecting && !extending.isEmpty() ? extending : moving);
+}
+
+std::pair<QString, QString> ShortcutRules::textKeyDoes(TextKeyAction action) {
     switch (action) {
     case TextKeyAction::None:
-        break;
+        return {};
     case TextKeyAction::CharacterLeft:
     case TextKeyAction::CharacterRight:
-        does = selecting ? tr("extends the selection by a character")
-                         : tr("moves the cursor by a character");
-        break;
+        return {tr("moves the cursor by a character"), tr("extends the selection by a character")};
     case TextKeyAction::WordLeft:
     case TextKeyAction::WordRight:
-        does = selecting ? tr("extends the selection by a word") : tr("moves the cursor by a word");
-        break;
+        return {tr("moves the cursor by a word"), tr("extends the selection by a word")};
     case TextKeyAction::WordStartBackward:
-        does = selecting ? tr("extends the selection to the start of the word")
-                         : tr("moves the cursor to the start of the word");
-        break;
+        return {tr("moves the cursor to the start of the word"),
+                tr("extends the selection to the start of the word")};
     case TextKeyAction::WordEndForward:
-        does = selecting ? tr("extends the selection to the end of the word")
-                         : tr("moves the cursor to the end of the word");
-        break;
+        return {tr("moves the cursor to the end of the word"),
+                tr("extends the selection to the end of the word")};
     case TextKeyAction::LineUp:
     case TextKeyAction::LineDown:
-        does = selecting ? tr("extends the selection by a line") : tr("moves the cursor by a line");
-        break;
+        return {tr("moves the cursor by a line"), tr("extends the selection by a line")};
     case TextKeyAction::LineStart:
-        does = selecting ? tr("extends the selection to the start of the line")
-                         : tr("moves the cursor to the start of the line");
-        break;
+        return {tr("moves the cursor to the start of the line"),
+                tr("extends the selection to the start of the line")};
     case TextKeyAction::LineEnd:
-        does = selecting ? tr("extends the selection to the end of the line")
-                         : tr("moves the cursor to the end of the line");
-        break;
+        return {tr("moves the cursor to the end of the line"),
+                tr("extends the selection to the end of the line")};
     case TextKeyAction::ParagraphStart:
     case TextKeyAction::ParagraphUp:
-        does = selecting ? tr("extends the selection to the start of the paragraph")
-                         : tr("moves the cursor to the start of the paragraph");
-        break;
+        return {tr("moves the cursor to the start of the paragraph"),
+                tr("extends the selection to the start of the paragraph")};
     case TextKeyAction::ParagraphDown:
-        does = selecting ? tr("extends the selection to the next paragraph")
-                         : tr("moves the cursor to the next paragraph");
-        break;
+        return {tr("moves the cursor to the next paragraph"),
+                tr("extends the selection to the next paragraph")};
     case TextKeyAction::ParagraphEnd:
     case TextKeyAction::ParagraphEndForward:
-        does = selecting ? tr("extends the selection to the end of the paragraph")
-                         : tr("moves the cursor to the end of the paragraph");
-        break;
+        return {tr("moves the cursor to the end of the paragraph"),
+                tr("extends the selection to the end of the paragraph")};
     case TextKeyAction::DocumentStart:
-        does = selecting ? tr("extends the selection to the start of the text")
-                         : tr("moves the cursor to the start of the text");
-        break;
+        return {tr("moves the cursor to the start of the text"),
+                tr("extends the selection to the start of the text")};
     case TextKeyAction::DocumentEnd:
-        does = selecting ? tr("extends the selection to the end of the text")
-                         : tr("moves the cursor to the end of the text");
-        break;
+        return {tr("moves the cursor to the end of the text"),
+                tr("extends the selection to the end of the text")};
     case TextKeyAction::PageUp:
     case TextKeyAction::PageDown:
-        does = selecting ? tr("extends the selection by a screen")
-                         : tr("scrolls the text by a screen");
-        break;
+        return {tr("scrolls the text by a screen"), tr("extends the selection by a screen")};
     case TextKeyAction::ScrollPageUp:
     case TextKeyAction::ScrollPageDown:
-        does = tr("scrolls the text by a screen without moving the cursor");
-        break;
+        return {tr("scrolls the text by a screen without moving the cursor"), {}};
     case TextKeyAction::ScrollToStart:
-        does = tr("scrolls the text to the start without moving the cursor");
-        break;
+        return {tr("scrolls the text to the start without moving the cursor"), {}};
     case TextKeyAction::ScrollToEnd:
-        does = tr("scrolls the text to the end without moving the cursor");
-        break;
+        return {tr("scrolls the text to the end without moving the cursor"), {}};
     case TextKeyAction::CenterCursor:
-        does = tr("scrolls the text so that the cursor is in the middle");
-        break;
+        return {tr("scrolls the text so that the cursor is in the middle"), {}};
     case TextKeyAction::DeleteBackward:
-        does = tr("deletes the character before the cursor");
-        break;
+        return {tr("deletes the character before the cursor"), {}};
     case TextKeyAction::DeleteForward:
-        does = tr("deletes the character after the cursor");
-        break;
+        return {tr("deletes the character after the cursor"), {}};
     case TextKeyAction::DeleteDiacritic:
-        does = tr("deletes the diacritic of the letter before the cursor");
-        break;
+        return {tr("deletes the diacritic of the letter before the cursor"), {}};
     case TextKeyAction::DeleteWordBackward:
-        does = tr("deletes the word before the cursor");
-        break;
+        return {tr("deletes the word before the cursor"), {}};
     case TextKeyAction::DeleteWordForward:
-        does = tr("deletes the word after the cursor");
-        break;
+        return {tr("deletes the word after the cursor"), {}};
     case TextKeyAction::DeleteToWordStart:
-        does = tr("deletes the text to the start of the word");
-        break;
+        return {tr("deletes the text to the start of the word"), {}};
     case TextKeyAction::DeleteToWordEnd:
-        does = tr("deletes the text to the end of the word");
-        break;
+        return {tr("deletes the text to the end of the word"), {}};
     case TextKeyAction::DeleteToLineStart:
-        does = tr("deletes the text to the start of the line");
-        break;
+        return {tr("deletes the text to the start of the line"), {}};
     case TextKeyAction::KillToParagraphEnd:
-        does = tr("cuts the text to the end of the paragraph");
-        break;
+        return {tr("cuts the text to the end of the paragraph"), {}};
     case TextKeyAction::NewParagraph:
-        does = tr("starts a new paragraph");
-        break;
+        return {tr("starts a new paragraph"), {}};
     case TextKeyAction::NewLine:
-        does = tr("starts a new line in the paragraph");
-        break;
+        return {tr("starts a new line in the paragraph"), {}};
     case TextKeyAction::OpenLine:
-        does = tr("starts a new paragraph after the cursor");
-        break;
+        return {tr("starts a new paragraph after the cursor"), {}};
     case TextKeyAction::Tab:
-        does = tr("types a tab character");
-        break;
+        return {tr("types a tab character"), {}};
     case TextKeyAction::Transpose:
-        does = tr("swaps the characters around the cursor");
-        break;
+        return {tr("swaps the characters around the cursor"), {}};
     case TextKeyAction::Yank:
-        does = tr("pastes the text cut last");
-        break;
+        return {tr("pastes the text cut last"), {}};
     case TextKeyAction::MoveUp:
-        does = tr("moves the rows of a table, or the selected paragraphs, one place up");
-        break;
+        return {tr("moves the rows of a table, or the selected paragraphs, one place up"), {}};
     case TextKeyAction::MoveDown:
-        does = tr("moves the rows of a table, or the selected paragraphs, one place down");
-        break;
+        return {tr("moves the rows of a table, or the selected paragraphs, one place down"), {}};
     case TextKeyAction::Undo:
-        does = tr("undoes (the second shortcut of Undo)");
-        break;
+        return {tr("undoes (the second shortcut of Undo)"), {}};
     case TextKeyAction::Redo:
-        does = tr("redoes (the second shortcut of Redo)");
-        break;
+        return {tr("redoes (the second shortcut of Redo)"), {}};
     case TextKeyAction::Cut:
-        does = tr("cuts (the second shortcut of Cut)");
-        break;
+        return {tr("cuts (the second shortcut of Cut)"), {}};
     case TextKeyAction::Copy:
-        does = tr("copies (the second shortcut of Copy)");
-        break;
+        return {tr("copies (the second shortcut of Copy)"), {}};
     case TextKeyAction::Paste:
-        does = tr("pastes (the second shortcut of Paste)");
-        break;
+        return {tr("pastes (the second shortcut of Paste)"), {}};
     case TextKeyAction::ContextMenu:
-        does = tr("opens the context menu");
-        break;
+        return {tr("opens the context menu"), {}};
     }
-    return tr("In the text %1 %2.").arg(keysText(keys), does);
+    return {};
 }
 
 QString ShortcutRules::fixedKeyReason(const QString& does) {
@@ -878,16 +864,8 @@ KeyCheck ShortcutRules::check(QKeyCombination pressed, const std::string& comman
         if (group.local) {
             continue;  // they work only in their list: a command may have them too
         }
-        for (const FixedKeys& row : group.rows) {
-            if (!row.covers(keys) || (!row.allowedFor.empty() && row.allowedFor == commandId)) {
-                continue;
-            }
-            if (group.system) {
-                return {KeyCheck::Result::Refused, row.reasonFor(keys),
-                        row.brief.isEmpty() ? tr("a key of the system") : row.brief};
-            }
-            return {KeyCheck::Result::Refused, fixedKeyReason(row.reasonFor(keys)),
-                    tr("a fixed key")};
+        if (const FixedKeys* const row = refusingRow(group, keys, commandId); row != nullptr) {
+            return refusal(group, *row, keys);
         }
     }
 
@@ -895,6 +873,18 @@ KeyCheck ShortcutRules::check(QKeyCombination pressed, const std::string& comman
         return {KeyCheck::Result::Warning, warning};
     }
     return {};
+}
+
+KeyCheck ShortcutRules::refusal(const FixedKeyGroup& group, const FixedKeys& row,
+                                QKeyCombination keys) {
+    if (group.system) {
+        return {.result = KeyCheck::Result::Refused,
+                .reason = row.reasonFor(keys),
+                .brief = row.brief.isEmpty() ? tr("a key of the system") : row.brief};
+    }
+    return {.result = KeyCheck::Result::Refused,
+            .reason = fixedKeyReason(row.reasonFor(keys)),
+            .brief = tr("a fixed key")};
 }
 
 } // namespace kalahari::gui

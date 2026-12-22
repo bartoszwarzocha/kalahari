@@ -98,6 +98,20 @@ const std::array<std::pair<editor::PdfPurpose, const char*>, 3>& purposeNames() 
     return names;
 }
 
+/// The icon of the heading for a format: the program's own, a Word document's for a plugin's
+QString headingIconOf(const QString& id) {
+    if (id == QLatin1String(ExportBookDialog::MARKDOWN_ID)) {
+        return QStringLiteral("file.export.markdown");
+    }
+    if (id == QLatin1String(ExportBookDialog::PDF_ID)) {
+        return QStringLiteral("file.export.pdf");
+    }
+    if (id == QLatin1String(ExportBookDialog::EPUB_ID)) {
+        return QStringLiteral("file.export.epub");
+    }
+    return QStringLiteral("file.export.docx");
+}
+
 } // anonymous namespace
 
 ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format,
@@ -105,7 +119,6 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     : BookOutputDialog(book, parent)
     , m_exporter(std::move(exporter))
 {
-    const auto& settings = core::SettingsManager::getInstance();
     //: The title of the window of File > Export > DOCX and Markdown. In Polish: Eksportuj
     //: książkę
     setHeading(tr("Export Book"));
@@ -138,6 +151,7 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     //: In Polish: Folder:
     addRow(file, tr("Folder:"), newPathField(&m_folderField, &browseButton));
     browseButton->setToolTip(tr("Choose the folder in the system window"));
+    connect(browseButton, &QPushButton::clicked, this, &ExportBookDialog::browse);
     m_folderNote = addNote(file);
     m_nameField = new QLineEdit(file->parentWidget());
     //: In Polish: &Nazwa:
@@ -247,7 +261,32 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     images->addWidget(m_imagesInFileNote, 1, 0);
     extras->addWidget(m_imagesGroup, 1, 0, 1, 2);
     endTab(extras);
+    createPdfTab();
+    createEpubTab();
+    addPluginTabs();
 
+    //: In Polish: Postęp i wynik pokażą się tutaj.
+    setHint(tr("The progress and the result will show here."));
+    //: The button that writes the file. In Polish: Eksportuj
+    setAcceptText(tr("Export"));
+    showLastChoices();
+    setFormat(format);
+    m_nameField->setText(suggestedName() + extension());
+    connectFields();
+
+    setFolder(folder);
+    showFormat();
+    showPurpose();
+    showCover();
+    ExportBookDialog::contentChanged();
+
+    // The name is typed over, without its extension
+    m_nameField->setFocus();
+    m_nameField->setSelection(0, static_cast<int>(baseName().size()));
+}
+
+void ExportBookDialog::createPdfTab()
+{
     // The options of a PDF: its purpose, its bookmarks, its pages in pairs, its shades of gray
     //: A tab of the window of the export: the options of a PDF. In Polish: P&DF
     QGridLayout* pdf = newTab(tr("P&DF"));
@@ -323,7 +362,10 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
                                 "Title, author and language come from the book's properties.")),
                    3, 0, 1, 2);
     endTab(pdf);
+}
 
+void ExportBookDialog::createEpubTab()
+{
     // The cover and the data of an EPUB
     //: A tab of the window of the export: the cover and the data of an EPUB. In Polish:
     //: Okła&dka i dane
@@ -420,7 +462,11 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     epub->addWidget(dataGroup, 1, 0, 1, 2);
     endTab(epub);
     showBookData();
+    connect(otherPictureButton, &QPushButton::clicked, this, &ExportBookDialog::browseCover);
+}
 
+void ExportBookDialog::addPluginTabs()
+{
     // The options of the formats of the plugins: a tab of each, shown while it is chosen
     for (const Format& each : std::as_const(m_formats)) {
         const std::shared_ptr<core::IExporter> plugin = exporterOf(each.id);
@@ -441,13 +487,12 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
             m_formatPages.insert(each.id, page);
         }
     }
+}
 
-    //: In Polish: Postęp i wynik pokażą się tutaj.
-    setHint(tr("The progress and the result will show here."));
-    //: The button that writes the file. In Polish: Eksportuj
-    setAcceptText(tr("Export"));
-
+void ExportBookDialog::showLastChoices()
+{
     // The writer's last choices
+    const auto& settings = core::SettingsManager::getInstance();
     m_commentsBox->setChecked(settings.get<bool>("export.comments"));
     m_copyImagesBox->setChecked(settings.get<bool>("export.copyImages"));
     m_pdfCommentsBox->setChecked(settings.get<bool>("export.pdf.comments"));
@@ -470,10 +515,10 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     m_coverBox->setCurrentIndex(
         std::max(0, m_coverBox->findData(static_cast<int>(noCover ? Cover::None : Cover::Design))));
     readLayout("export.content");
-    setFormat(format);
-    m_nameField->setText(suggestedName() + extension());
+}
 
-    connect(browseButton, &QPushButton::clicked, this, &ExportBookDialog::browse);
+void ExportBookDialog::connectFields()
+{
     connect(m_nameField, &QLineEdit::textEdited, this, [this]() { m_nameTyped = true; });
     connect(m_nameField, &QLineEdit::textChanged, this, &ExportBookDialog::dropFailure);
     connect(m_nameField, &QLineEdit::textChanged, this, &ExportBookDialog::updateFields);
@@ -496,21 +541,10 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
         dropFailure();
         showCover();
     });
-    connect(otherPictureButton, &QPushButton::clicked, this, &ExportBookDialog::browseCover);
     for (QLineEdit* field : {m_isbnField, m_publisherField}) {
         connect(field, &QLineEdit::textChanged, this, &ExportBookDialog::dropFailure);
         connect(field, &QLineEdit::textChanged, this, &ExportBookDialog::updateFields);
     }
-
-    setFolder(folder);
-    showFormat();
-    showPurpose();
-    showCover();
-    ExportBookDialog::contentChanged();
-
-    // The name is typed over, without its extension
-    m_nameField->setFocus();
-    m_nameField->setSelection(0, static_cast<int>(baseName().size()));
 }
 
 ExportBookDialog::~ExportBookDialog() = default;
@@ -952,10 +986,7 @@ void ExportBookDialog::showFormat()
     const bool markdown = id == QLatin1String(MARKDOWN_ID);
     const bool epub = id == QLatin1String(EPUB_ID);
     const bool paged = word || pdf;  // the pages of the settings
-    setHeadingIcon(markdown ? QStringLiteral("file.export.markdown")
-                   : pdf    ? QStringLiteral("file.export.pdf")
-                   : epub   ? QStringLiteral("file.export.epub")
-                            : QStringLiteral("file.export.docx"));
+    setHeadingIcon(headingIconOf(id));
     // The name keeps what the writer typed, with the extension of the format
     const QString name = m_nameField->text().trimmed();
     const QString base = baseName();
@@ -1010,53 +1041,8 @@ void ExportBookDialog::showFormat()
 void ExportBookDialog::contentChanged()
 {
     // The set for a publisher goes as one text with its title
-    const bool front = oneText();
-    const QString id = m_formatBox->currentData().toString();
     const QString title = contentTitle();
-    QString description;
-    if (id == QLatin1String(DOCX_ID)) {
-        description = front
-                          //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako
-                          //: dokument Worda.
-                          ? tr("Saves the text \"%1\" as a Word document.").arg(title)
-                          //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako
-                          //: dokument Worda.
-                          : tr("Saves the book \"%1\" as a Word document.").arg(title);
-    } else if (id == QLatin1String(PDF_ID)) {
-        description = front
-                          //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako
-                          //: dokument PDF.
-                          ? tr("Saves the text \"%1\" as a PDF document.").arg(title)
-                          //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako
-                          //: dokument PDF.
-                          : tr("Saves the book \"%1\" as a PDF document.").arg(title);
-    } else if (id == QLatin1String(EPUB_ID)) {
-        description = front
-                          //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako
-                          //: e-book w formacie EPUB.
-                          ? tr("Saves the text \"%1\" as an e-book in the EPUB format.").arg(title)
-                          //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako
-                          //: e-book w formacie EPUB.
-                          : tr("Saves the book \"%1\" as an e-book in the EPUB format.").arg(title);
-    } else if (id == QLatin1String(MARKDOWN_ID)) {
-        description = front
-                          //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako plik
-                          //: Markdown.
-                          ? tr("Saves the text \"%1\" as a Markdown file.").arg(title)
-                          //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako
-                          //: plik Markdown.
-                          : tr("Saves the book \"%1\" as a Markdown file.").arg(title);
-    } else {
-        const QString format = m_formatBox->currentText();
-        description = front
-                          //: The format of a plugin; %1: the title of the text, %2: the format
-                          //: with its extension. In Polish: Zapisuje tekst „%1” w formacie %2.
-                          ? tr("Saves the text \"%1\" in the format %2.").arg(title, format)
-                          //: The format of a plugin; %1: the title of the book, %2: the format
-                          //: with its extension. In Polish: Zapisuje książkę „%1” w formacie %2.
-                          : tr("Saves the book \"%1\" in the format %2.").arg(title, format);
-    }
-    setHeading(tr("Export Book"), description);
+    setHeading(tr("Export Book"), oneText() ? textDescription(title) : bookDescription(title));
     // The name follows the content until the writer types it
     if (!m_nameTyped) {
         const QString wanted = suggestedName() + extension();
@@ -1067,7 +1053,57 @@ void ExportBookDialog::contentChanged()
     ExportBookDialog::updateFields();
 }
 
-void ExportBookDialog::updateFields()
+QString ExportBookDialog::textDescription(const QString& title) const
+{
+    const QString id = m_formatBox->currentData().toString();
+    if (id == QLatin1String(DOCX_ID)) {
+        //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako dokument Worda.
+        return tr("Saves the text \"%1\" as a Word document.").arg(title);
+    }
+    if (id == QLatin1String(PDF_ID)) {
+        //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako dokument PDF.
+        return tr("Saves the text \"%1\" as a PDF document.").arg(title);
+    }
+    if (id == QLatin1String(EPUB_ID)) {
+        //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako e-book w formacie
+        //: EPUB.
+        return tr("Saves the text \"%1\" as an e-book in the EPUB format.").arg(title);
+    }
+    if (id == QLatin1String(MARKDOWN_ID)) {
+        //: %1: the title of the text. In Polish: Zapisuje tekst „%1” jako plik Markdown.
+        return tr("Saves the text \"%1\" as a Markdown file.").arg(title);
+    }
+    //: The format of a plugin; %1: the title of the text, %2: the format with its extension.
+    //: In Polish: Zapisuje tekst „%1” w formacie %2.
+    return tr("Saves the text \"%1\" in the format %2.").arg(title, m_formatBox->currentText());
+}
+
+QString ExportBookDialog::bookDescription(const QString& title) const
+{
+    const QString id = m_formatBox->currentData().toString();
+    if (id == QLatin1String(DOCX_ID)) {
+        //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako dokument Worda.
+        return tr("Saves the book \"%1\" as a Word document.").arg(title);
+    }
+    if (id == QLatin1String(PDF_ID)) {
+        //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako dokument PDF.
+        return tr("Saves the book \"%1\" as a PDF document.").arg(title);
+    }
+    if (id == QLatin1String(EPUB_ID)) {
+        //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako e-book w formacie
+        //: EPUB.
+        return tr("Saves the book \"%1\" as an e-book in the EPUB format.").arg(title);
+    }
+    if (id == QLatin1String(MARKDOWN_ID)) {
+        //: %1: the title of the book. In Polish: Zapisuje książkę „%1” jako plik Markdown.
+        return tr("Saves the book \"%1\" as a Markdown file.").arg(title);
+    }
+    //: The format of a plugin; %1: the title of the book, %2: the format with its extension.
+    //: In Polish: Zapisuje książkę „%1” w formacie %2.
+    return tr("Saves the book \"%1\" in the format %2.").arg(title, m_formatBox->currentText());
+}
+
+QString ExportBookDialog::showFolderNote()
 {
     // The folder: why the program cannot use it, or that it is made for the file
     const QString folderProblem = ProgramFolders::problemOf(m_folder);
@@ -1080,7 +1116,11 @@ void ExportBookDialog::updateFields()
     } else {
         showNote(m_folderNote, QString());
     }
+    return folderProblem;
+}
 
+bool ExportBookDialog::showNameNote(bool folderUsable)
+{
     // The name: why it cannot be the name of the file, the name the file gets, or the file it
     // replaces
     bool nameUsable = true;
@@ -1088,7 +1128,7 @@ void ExportBookDialog::updateFields()
     if (!problem.isEmpty()) {
         nameUsable = false;
         showNote(m_nameNote, problem, QStringLiteral("common.warning"));
-    } else if (!folderProblem.isEmpty()) {
+    } else if (!folderUsable) {
         showNote(m_nameNote, QString());
     } else {
         const QFileInfo target(QDir(m_folder).filePath(fileName()));
@@ -1114,6 +1154,13 @@ void ExportBookDialog::updateFields()
             showNote(m_nameNote, QString());
         }
     }
+    return nameUsable;
+}
+
+void ExportBookDialog::updateFields()
+{
+    const QString folderProblem = showFolderNote();
+    const bool nameUsable = showNameNote(folderProblem.isEmpty());
 
     // The images of a Markdown file go to a folder named after it
     //: %1: the name of the folder of the images. In Polish: Skopiuj obrazy do &folderu „%1”

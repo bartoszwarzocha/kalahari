@@ -71,14 +71,8 @@ ParagraphStyleMenu::ParagraphStyleMenu(CommandRegistry& commands, QMenu* menu,
 }
 
 void ParagraphStyleMenu::rebuild() {
-    for (QAction* action : std::as_const(m_bookStyles)) {
-        m_group->removeAction(action);
-        m_menu->removeAction(action);
-        action->deleteLater();
-    }
-    m_bookStyles.clear();
-
-    editor::BookEditor* text = m_editorInFront ? m_editorInFront() : nullptr;
+    removeBookStyles();
+    editor::BookEditor* text = editorInFront();
     if (m_menu == nullptr || text == nullptr) {
         return;
     }
@@ -95,40 +89,62 @@ void ParagraphStyleMenu::rebuild() {
         return;
     }
 
-    // After Code, before the line above Manage Styles...
-    QAction* before = nullptr;
-    const QList<QAction*> items = m_menu->actions();
-    QAction* code = m_commands.getAction(
-        QString::fromLatin1(styleCommands().back().commandId));
-    const qsizetype codePlace = items.indexOf(code);
-    if (codePlace >= 0 && codePlace + 1 < items.size()) {
-        before = items.at(codePlace + 1);
-    }
-
+    QAction* before = bookStylesPlace();
     QSet<QChar> used = accessKeysIn(m_menu);
     const QStringList texts = withFreeAccessKeys(names, used);
     const QString current = text->currentParagraphStyle();
     const bool readOnly = text->isReadOnly();
     for (qsizetype index = 0; index < styles.size(); ++index) {
         const QString styleId = styles.at(index)->id;
-        auto* action = new QAction(texts.at(index), m_menu);
-        action->setCheckable(true);
-        action->setChecked(styleId == current);
-        // A chapter of a book open read-only: greyed out, saying why
-        action->setEnabled(!readOnly);
-        if (readOnly) {
-            action->setToolTip(readOnlyReason());
-            action->setStatusTip(readOnlyReason());
-        }
-        m_group->addAction(action);
-        connect(action, &QAction::triggered, this, [this, styleId]() {
-            if (editor::BookEditor* inFront = m_editorInFront ? m_editorInFront() : nullptr) {
-                inFront->applyParagraphStyle(styleId);
-            }
-        });
+        QAction* action = newStyleAction(styleId, texts.at(index), styleId == current, readOnly);
         m_menu->insertAction(before, action);
         m_bookStyles.append(action);
     }
+}
+
+editor::BookEditor* ParagraphStyleMenu::editorInFront() const {
+    return m_editorInFront ? m_editorInFront() : nullptr;
+}
+
+void ParagraphStyleMenu::removeBookStyles() {
+    for (QAction* action : std::as_const(m_bookStyles)) {
+        m_group->removeAction(action);
+        m_menu->removeAction(action);
+        action->deleteLater();
+    }
+    m_bookStyles.clear();
+}
+
+QAction* ParagraphStyleMenu::bookStylesPlace() const {
+    // After Code, before the line above Manage Styles...
+    const QList<QAction*> items = m_menu->actions();
+    QAction* code = m_commands.getAction(
+        QString::fromLatin1(styleCommands().back().commandId));
+    const qsizetype codePlace = items.indexOf(code);
+    if (codePlace >= 0 && codePlace + 1 < items.size()) {
+        return items.at(codePlace + 1);
+    }
+    return nullptr;
+}
+
+QAction* ParagraphStyleMenu::newStyleAction(const QString& styleId, const QString& text,
+                                            bool checked, bool readOnly) {
+    auto* action = new QAction(text, m_menu);
+    action->setCheckable(true);
+    action->setChecked(checked);
+    // A chapter of a book open read-only: greyed out, saying why
+    action->setEnabled(!readOnly);
+    if (readOnly) {
+        action->setToolTip(readOnlyReason());
+        action->setStatusTip(readOnlyReason());
+    }
+    m_group->addAction(action);
+    connect(action, &QAction::triggered, this, [this, styleId]() {
+        if (editor::BookEditor* const inFront = editorInFront(); inFront != nullptr) {
+            inFront->applyParagraphStyle(styleId);
+        }
+    });
+    return action;
 }
 
 }  // namespace kalahari::gui

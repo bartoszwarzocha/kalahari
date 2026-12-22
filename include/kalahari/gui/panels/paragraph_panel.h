@@ -138,6 +138,10 @@ private:
     /// @brief Show the styles of the text, the style of its paragraphs selected
     void showStyles();
 
+    /// @brief The list of styles enabled where the paragraphs can take a style, with the reason
+    ///        in its tooltip where they cannot
+    void enableStyleList();
+
     /// @brief Give the paragraphs of the cursor or the selection the style of @p item, and the
     ///        keys back to the text
     void applyStyle(QListWidgetItem* item);

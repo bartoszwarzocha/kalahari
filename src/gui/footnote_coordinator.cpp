@@ -56,6 +56,58 @@ int countOf(const std::vector<editor::Footnote>& notes, editor::NoteKind kind) {
                                           }));
 }
 
+/// The last chapter of @p texts (without one, the last text)
+int lastChapterOf(const std::vector<FootnoteCoordinator::BookText>& texts) {
+    for (int i = static_cast<int>(texts.size()) - 1; i >= 0; --i) {
+        if (texts[static_cast<size_t>(i)].chapter) {
+            return i;
+        }
+    }
+    return static_cast<int>(texts.size()) - 1;
+}
+
+/// The endnotes of a text among those at the end of the book, numbered as in the text
+/// (@p before: the endnotes of the texts before it)
+void appendEndnotes(editor::FootnoteContext& context, const FootnoteCoordinator::BookText& text,
+                    int before, bool perChapter) {
+    int inText = 0;
+    for (const editor::Footnote& note : text.notes) {
+        if (note.kind != editor::NoteKind::Endnote) {
+            continue;
+        }
+        ++inText;
+        const int number = perChapter ? inText : before + inText;
+        context.otherEndnotes.push_back(
+            {.elementId = text.elementId,
+             .id = note.id,
+             .number = editor::noteNumberText(number, context.endnoteFormat),
+             .content = note.content});
+    }
+}
+
+/// At the end of the book: after the last paragraph of the last chapter (without one, of
+/// the last text), every text's endnotes in reading order, numbered as in their texts
+void addEndnotesAtBookEnd(editor::FootnoteContext& context,
+                          const std::vector<FootnoteCoordinator::BookText>& texts, int index,
+                          bool perChapter) {
+    const int last = lastChapterOf(texts);
+    context.endnotesHere = index == last;
+    if (index != last) {
+        return;
+    }
+    int inBook = 0;
+    for (int i = 0; std::cmp_less(i, texts.size()); ++i) {
+        const FootnoteCoordinator::BookText& text = texts[static_cast<size_t>(i)];
+        if (i != index) {  // the text shows its own
+            appendEndnotes(context, text, inBook, perChapter);
+        }
+        inBook += countOf(text.notes, editor::NoteKind::Endnote);
+        if (i < index) {
+            context.otherEndnotesBefore = context.otherEndnotes.size();
+        }
+    }
+}
+
 }  // namespace
 
 FootnoteCoordinator::FootnoteCoordinator(core::ProjectManager& book, CommandRegistry& commands,
@@ -214,42 +266,7 @@ editor::FootnoteContext FootnoteCoordinator::contextAt(const std::vector<BookTex
     if (!footnotes.endnotesAtBookEnd) {
         return context;
     }
-
-    // At the end of the book: after the last paragraph of the last chapter (without one, of
-    // the last text), every text's endnotes in reading order, numbered as in their texts
-    int last = static_cast<int>(texts.size()) - 1;
-    for (int i = last; i >= 0; --i) {
-        if (texts[static_cast<size_t>(i)].chapter) {
-            last = i;
-            break;
-        }
-    }
-    context.endnotesHere = index == last;
-    if (index != last) {
-        return context;
-    }
-    int inBook = 0;
-    for (int i = 0; i < static_cast<int>(texts.size()); ++i) {
-        const BookText& text = texts[static_cast<size_t>(i)];
-        int inText = 0;
-        for (const editor::Footnote& note : text.notes) {
-            if (note.kind != editor::NoteKind::Endnote) {
-                continue;
-            }
-            ++inText;
-            ++inBook;
-            if (i == index) {
-                continue;  // the text shows its own
-            }
-            const int number = footnotes.endnotes.perChapter ? inText : inBook;
-            context.otherEndnotes.push_back(
-                {text.elementId, note.id, editor::noteNumberText(number, context.endnoteFormat),
-                 note.content});
-        }
-        if (i < index) {
-            context.otherEndnotesBefore = context.otherEndnotes.size();
-        }
-    }
+    addEndnotesAtBookEnd(context, texts, index, footnotes.endnotes.perChapter);
     return context;
 }
 

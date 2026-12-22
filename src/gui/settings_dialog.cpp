@@ -47,6 +47,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <utility>
 #include <vector>
@@ -101,6 +102,64 @@ void markOptions(QWidget* page, QWidget* container, const std::vector<QWidget*>&
             scrollArea->ensureWidgetVisible(first);
         }
     });
+}
+
+/// @brief Give the cursor to @p field
+void focusField(QWidget* field) {
+    field->setFocus(Qt::OtherFocusReason);
+}
+
+/// @brief Give the cursor to the choice of the numbering in @p group, else to the counting of
+///        the notes' words, else to its first field
+void focusInGroup(QWidget* group) {
+    auto* mode = group->findChild<QComboBox*>(QStringLiteral("marginNumbersMode"));
+    auto* notes = group->findChild<QWidget*>(QStringLiteral("wordCountNotes"));
+    if (mode != nullptr) {
+        mode->setFocus(Qt::OtherFocusReason);
+    } else if (notes != nullptr) {
+        notes->setFocus(Qt::OtherFocusReason);
+    } else if (QWidget* first = group->nextInFocusChain();
+               first != nullptr && group->isAncestorOf(first)) {
+        first->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+/// @brief A page that opens with one of its fields or groups in view
+struct PageInView {
+    const char* page = nullptr;
+    const char* name = nullptr;         ///< The object name of the field or the group
+    void (*focus)(QWidget*) = nullptr;  ///< Gives the cursor to it or to a field in it
+};
+
+constexpr std::array PAGES_IN_VIEW{
+    // The cursor in the gray background of the fields, in the Paste Command, in the words
+    // before the numbers of the Footnotes panel, in the pictures of the panel Images and
+    // Tables, in where the picture of a new spread lies, in view
+    PageInView{.page = SettingsDialog::FIELDS_PAGE, .name = "fieldShading", .focus = &focusField},
+    PageInView{.page = SettingsDialog::PASTE_PAGE, .name = "pasteMode", .focus = &focusField},
+    PageInView{.page = SettingsDialog::FOOTNOTES_PAGE, .name = "footnotesPanelBefore",
+               .focus = &focusField},
+    PageInView{.page = SettingsDialog::FIGURES_PANEL_PAGE, .name = "figuresPanelPictures",
+               .focus = &focusField},
+    PageInView{.page = SettingsDialog::SPREADS_PAGE, .name = "spreadArea", .focus = &focusField},
+    // The group far down the page in view, the cursor in its choice (of the numbering), in
+    // the counting of the notes' words, else in its first field
+    PageInView{.page = SettingsDialog::MARGIN_NUMBERING_PAGE, .name = "marginNumbersGroup",
+               .focus = &focusInGroup},
+    PageInView{.page = SettingsDialog::WORD_COUNT_PAGE, .name = "wordCountGroup",
+               .focus = &focusInGroup},
+    PageInView{.page = SettingsDialog::NOTICE_BAR_PAGE, .name = "noticeBarGroup",
+               .focus = &focusInGroup},
+};
+
+/// @brief The field or the group that the page @p page opens with in view; none for another page
+const PageInView* pageInView(const QString& page) {
+    for (const PageInView& view : PAGES_IN_VIEW) {
+        if (page == QLatin1String(view.page)) {
+            return &view;
+        }
+    }
+    return nullptr;
 }
 
 /// @brief Every page of @p tree in a plain font again
@@ -737,8 +796,7 @@ bool SettingsDialog::openPage(const QString& page) {
         return false;
     }
     // A page the search left out of the tree: every page again
-    if (item->second->isHidden() ||
-        (item->second->parent() != nullptr && item->second->parent()->isHidden())) {
+    if (!isShownItem(item->second)) {
         findSettings(QString());
     }
     m_navTree->setCurrentItem(item->second);
@@ -748,64 +806,30 @@ bool SettingsDialog::openPage(const QString& page) {
         if (auto* shortcuts = m_pageStack->findChild<ShortcutsPage*>()) {
             shortcuts->setFocus(Qt::OtherFocusReason);
         }
-    } else if (page == QLatin1String(FIELDS_PAGE) || page == QLatin1String(PASTE_PAGE) ||
-               page == QLatin1String(FOOTNOTES_PAGE) || page == QLatin1String(FIGURES_PANEL_PAGE) ||
-               page == QLatin1String(SPREADS_PAGE)) {
-        // The cursor in the gray background of the fields, in the Paste Command, in the words
-        // before the numbers of the Footnotes panel, in the pictures of the panel Images and
-        // Tables, in where the picture of a new spread lies, in view
-        const auto built = m_builtPages.find(item->second);
-        auto* scrollArea =
-            built != m_builtPages.end() ? qobject_cast<QScrollArea*>(built->second) : nullptr;
-        QString name = QStringLiteral("pasteMode");
-        if (page == QLatin1String(FIELDS_PAGE)) {
-            name = QStringLiteral("fieldShading");
-        } else if (page == QLatin1String(FOOTNOTES_PAGE)) {
-            name = QStringLiteral("footnotesPanelBefore");
-        } else if (page == QLatin1String(FIGURES_PANEL_PAGE)) {
-            name = QStringLiteral("figuresPanelPictures");
-        } else if (page == QLatin1String(SPREADS_PAGE)) {
-            name = QStringLiteral("spreadArea");
-        }
-        auto* field = scrollArea != nullptr ? scrollArea->findChild<QWidget*>(name) : nullptr;
-        if (field != nullptr) {
-            field->setFocus(Qt::OtherFocusReason);
-            QTimer::singleShot(0, scrollArea, [scrollArea, field]() {
-                scrollArea->ensureWidgetVisible(field);
-            });
-        }
-    } else if (page == QLatin1String(MARGIN_NUMBERING_PAGE) ||
-               page == QLatin1String(WORD_COUNT_PAGE) || page == QLatin1String(NOTICE_BAR_PAGE)) {
-        // The group far down the page in view, the cursor in its choice (of the numbering),
-        // in the counting of the notes' words, else in its first field
-        const auto built = m_builtPages.find(item->second);
-        auto* scrollArea =
-            built != m_builtPages.end() ? qobject_cast<QScrollArea*>(built->second) : nullptr;
-        QString name = QStringLiteral("marginNumbersGroup");
-        if (page == QLatin1String(WORD_COUNT_PAGE)) {
-            name = QStringLiteral("wordCountGroup");
-        } else if (page == QLatin1String(NOTICE_BAR_PAGE)) {
-            name = QStringLiteral("noticeBarGroup");
-        }
-        auto* group = scrollArea != nullptr ? scrollArea->findChild<QWidget*>(name) : nullptr;
-        if (group != nullptr) {
-            auto* mode = group->findChild<QComboBox*>(QStringLiteral("marginNumbersMode"));
-            auto* notes = group->findChild<QWidget*>(QStringLiteral("wordCountNotes"));
-            if (mode != nullptr) {
-                mode->setFocus(Qt::OtherFocusReason);
-            } else if (notes != nullptr) {
-                notes->setFocus(Qt::OtherFocusReason);
-            } else if (QWidget* first = group->nextInFocusChain();
-                       first != nullptr && group->isAncestorOf(first)) {
-                first->setFocus(Qt::OtherFocusReason);
-            }
-            // Once the dialog shows: the page has its size then
-            QTimer::singleShot(0, scrollArea, [scrollArea, group]() {
-                scrollArea->ensureWidgetVisible(group);
-            });
-        }
+        return true;
+    }
+    const PageInView* const view = pageInView(page);
+    if (view == nullptr) {
+        return true;
+    }
+    if (QWidget* widget = widgetInView(item->second, QString::fromLatin1(view->name))) {
+        view->focus(widget);
     }
     return true;
+}
+
+QWidget* SettingsDialog::widgetInView(QTreeWidgetItem* item, const QString& name) const {
+    const auto built = m_builtPages.find(item);
+    auto* scrollArea =
+        built != m_builtPages.end() ? qobject_cast<QScrollArea*>(built->second) : nullptr;
+    auto* widget = scrollArea != nullptr ? scrollArea->findChild<QWidget*>(name) : nullptr;
+    if (widget != nullptr) {
+        // Once the dialog shows: the page has its size then
+        QTimer::singleShot(0, scrollArea, [scrollArea, widget]() {
+            scrollArea->ensureWidgetVisible(widget);
+        });
+    }
+    return widget;
 }
 
 void SettingsDialog::setLengthUnit(LengthUnit unit) {

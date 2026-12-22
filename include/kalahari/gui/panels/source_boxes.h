@@ -118,6 +118,16 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief Connect the parts of the box to what they do, and the box to the changes of the
+    /// description elsewhere
+    void connectParts();
+
+    /// @brief A new person left without a name goes from the table
+    void dropUnnamedPerson();
+
+    /// @brief The lookup on the web follows the Settings that allow it
+    void listenToSettings();
+
     /// @brief The kinds of source in their list, that of the description chosen
     void fillKinds();
 

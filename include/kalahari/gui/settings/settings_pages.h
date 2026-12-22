@@ -434,6 +434,9 @@ private:
     void createSources();
     void createItems();
 
+    /// @brief The note on Insert > Quick Insert..., with the keys the command has now
+    void addCommandNote(QFormLayout* form);
+
     /// @brief The fragments and characters as the list has them
     [[nodiscard]] QList<editor::QuickInsertItem> listedItems() const;
     void showItems(const QList<editor::QuickInsertItem>& items);

@@ -33,6 +33,11 @@ class QRadioButton;
 class QSpinBox;
 class QToolButton;
 class QTreeWidget;
+class QTreeWidgetItem;
+
+namespace kalahari::core {
+struct WritingRules;
+}  // namespace kalahari::core
 
 namespace kalahari::gui {
 
@@ -99,8 +104,40 @@ private:
     /// @brief The words of the book, how many are left and what the deadline needs
     void showCalculation();
 
+    /// @brief The introduction: whose the goals are and where they are kept
+    /// @param book A book is open
+    /// @param readOnly The book is open read-only
+    void showIntro(bool book, bool readOnly);
+
+    /// @brief The length and the deadline of the book; @p editable: a book open to be changed
+    void showBookGoals(bool editable);
+
+    /// @brief The daily goal from the deadline of the book (@p book: one is open), with what it
+    ///        needs under @p rules
+    void showFromDeadline(const core::WritingRules& rules, bool book);
+
+    /// @brief The daily goal from the schedule (@p book: a book is open), with what it needs
+    ///        under @p rules
+    void showFromPlan(const core::WritingRules& rules, bool book);
+
     /// @brief The list of the deadlines, with the one chosen before
     void showDeadlines();
+
+    /// @brief Add an item of the deadline @p index to the list, its part one of @p parts
+    QTreeWidgetItem* addDeadlineItem(int index, const QList<dialogs::BookPart>& parts);
+
+    /// @brief What @p deadline is about: the whole book or the title of one of @p parts
+    [[nodiscard]] static QString partOf(const core::WritingDeadline& deadline,
+                                        const QList<dialogs::BookPart>& parts);
+
+    /// @brief The words of @p deadline's part now, of its goal in percent, passed or not
+    [[nodiscard]] QString stateOf(const core::WritingDeadline& deadline) const;
+
+    /// @brief The words of the part @p elementId now; 0 without a source of them
+    [[nodiscard]] int wordsOfPart(const QString& elementId) const;
+
+    /// @brief The item of @p deadline in bold, as the next deadline
+    static void markNextDeadline(QTreeWidgetItem* item, const core::WritingDeadline& deadline);
 
     /// @brief Change and Remove only with a deadline chosen
     void updateDeadlineButtons();

@@ -53,6 +53,9 @@ namespace {
 /// @brief The fewest characters a list of choices shows
 constexpr int MIN_CHOICE_CHARACTERS = 14;
 
+/// @brief The most opaque fill under the lines of the graphs (percent)
+constexpr int MAX_FILL_OPACITY = 60;
+
 /// @brief @p list without the width of its longest choice: the page fits a narrow window
 QComboBox* narrow(QComboBox* list)
 {
@@ -175,6 +178,40 @@ protected:
 private:
     std::function<StatsColors()> m_colors;
 };
+
+/// @brief The color of @p key in @p theme; invalid when it has none
+QColor themeColorOf(const core::Theme& theme, const std::string& key)
+{
+    const auto found = theme.editor.find(key);
+    return found != theme.editor.end() ? found->second : QColor();
+}
+
+/// @brief The writer's own color of @p key in the theme @p name, else the theme's
+QColor ownOrThemeColor(const std::string& name, const core::Theme& theme, const std::string& key)
+{
+    const auto own = core::SettingsManager::getInstance().get<std::string>(
+        core::ThemeManager::editorColorSetting(name, key), std::string());
+    const QColor ownColor(QString::fromStdString(own));
+    return ownColor.isValid() ? ownColor : themeColorOf(theme, key);
+}
+
+/// @brief The colors the fields of a theme show (in the order of StatsColors::keys()), with
+///        the fill under the lines
+StatsColors colorsShown(const std::vector<ColorConfigWidget*>& widgets, int fillOpacity)
+{
+    StatsColors colors;
+    const std::vector<QColor StatsColors::*> members{
+        &StatsColors::background, &StatsColors::grid,       &StatsColors::frame,
+        &StatsColors::line,       &StatsColors::goal,       &StatsColors::done,
+        &StatsColors::muchFast,   &StatsColors::muchSlow,   &StatsColors::littleFast,
+        &StatsColors::littleSlow, &StatsColors::hoursLow,   &StatsColors::hoursHigh,
+        &StatsColors::text};
+    for (std::size_t i = 0; i < members.size() && i < widgets.size(); ++i) {
+        colors.*members[i] = widgets[i]->color();
+    }
+    colors.fillOpacity = fillOpacity;
+    return colors;
+}
 
 }  // namespace
 
@@ -569,14 +606,71 @@ void StatsColorsPage::addTheme(const QString& themeName)
         return;
     }
     const bool dark = theme.palette.window.lightness() < 128;
-    const QString title = themeName == QLatin1String("Light") ? tr("Colors of the Light Theme")
-                          : themeName == QLatin1String("Dark") ? tr("Colors of the Dark Theme")
-                                                                : tr("Colors of the Theme %1")
-                                                                      .arg(themeName);
-    QFormLayout* form = addGroup(title);
+    QFormLayout* form = addGroup(themeTitle(themeName));
     const std::string name = themeName.toStdString();
 
-    const std::vector<QString> labels{
+    const std::vector<QString> labels = colorLabels();
+    const std::vector<std::string>& keys = StatsColors::keys();
+    // The colors that follow the theme's color lie over the background of the graphs: the
+    // writer's own colors of this theme, or the theme's
+    const QColor themePrimary(
+        QString::fromStdString(core::SettingsManager::getInstance().getIconColorPrimaryForTheme(
+            name, theme.colors.primary.name().toStdString())));
+    const QColor background = ownOrThemeColor(name, theme, keys.front());
+    auto widgets = std::make_shared<std::vector<ColorConfigWidget*>>();
+    auto* restoreRow = new QHBoxLayout();
+    auto* restore = new QPushButton(tr("Restore Default Colors"));
+    std::vector<std::function<void()>> restorers;
+    for (std::size_t i = 0; i < keys.size() && i < labels.size(); ++i) {
+        const std::string& key = keys[i];
+        const QColor themeColor = StatsColors::followsTheme(key)
+                                      ? StatsColors::themeDefault(key, themePrimary, background)
+                                      : themeColorOf(theme, key);
+        ColorConfigWidget* widget = addColor(form, labels[i], name, key, themeColor);
+        widgets->push_back(widget);
+        restorers.emplace_back([widget, themeColor]() { widget->setColor(themeColor); });
+    }
+
+    // The fill under the lines
+    const int defaultFill = StatsColors::defaultFillOpacity(dark);
+    QSpinBox* fill = addFill(form, name, defaultFill);
+    restorers.emplace_back([fill, defaultFill]() { fill->setValue(defaultFill); });
+
+    // The preview of the colors shown
+    auto* preview = new StatsPreview(
+        [widgets, fill]() { return colorsShown(*widgets, fill->value()); });
+    form->addRow(tr("Preview:"), preview);
+    for (ColorConfigWidget* widget : *widgets) {
+        connect(widget, &ColorConfigWidget::colorChanged, preview,
+                qOverload<>(&QWidget::update));
+    }
+    connect(fill, qOverload<int>(&QSpinBox::valueChanged), preview,
+            qOverload<>(&QWidget::update));
+
+    restoreRow->addWidget(restore);
+    restoreRow->addStretch();
+    form->addRow(restoreRow);
+    connect(restore, &QPushButton::clicked, this, [restorers]() {
+        for (const auto& restoreOne : restorers) {
+            restoreOne();
+        }
+    });
+}
+
+QString StatsColorsPage::themeTitle(const QString& themeName)
+{
+    if (themeName == QLatin1String("Light")) {
+        return tr("Colors of the Light Theme");
+    }
+    if (themeName == QLatin1String("Dark")) {
+        return tr("Colors of the Dark Theme");
+    }
+    return tr("Colors of the Theme %1").arg(themeName);
+}
+
+std::vector<QString> StatsColorsPage::colorLabels()
+{
+    return {
         tr("Background of the graphs"),
         tr("Grid"),
         tr("Frame of the graphs"),
@@ -613,67 +707,44 @@ void StatsColorsPage::addTheme(const QString& themeName)
         //: In Polish: Harmonogram: po terminie
         tr("Schedule: late"),
     };
-    const std::vector<std::string>& keys = StatsColors::keys();
-    // The colors that follow the theme's color lie over the background of the graphs: the
-    // writer's own colors of this theme, or the theme's
-    const auto ownOrTheme = [&](const std::string& key) {
-        const std::string own = core::SettingsManager::getInstance().get<std::string>(
-            core::ThemeManager::editorColorSetting(name, key), std::string());
-        const QColor ownColor(QString::fromStdString(own));
-        if (ownColor.isValid()) {
-            return ownColor;
-        }
-        const auto found = theme.editor.find(key);
-        return found != theme.editor.end() ? found->second : QColor();
-    };
-    const QColor themePrimary(
-        QString::fromStdString(core::SettingsManager::getInstance().getIconColorPrimaryForTheme(
-            name, theme.colors.primary.name().toStdString())));
-    const QColor background = ownOrTheme(keys.front());
-    auto widgets = std::make_shared<std::vector<ColorConfigWidget*>>();
-    auto* restoreRow = new QHBoxLayout();
-    auto* restore = new QPushButton(tr("Restore Default Colors"));
-    std::vector<std::function<void()>> restorers;
-    for (std::size_t i = 0; i < keys.size() && i < labels.size(); ++i) {
-        const std::string key = keys[i];
-        const auto found = theme.editor.find(key);
-        QColor themeColor = found != theme.editor.end() ? found->second : QColor();
-        if (StatsColors::followsTheme(key)) {
-            themeColor = StatsColors::themeDefault(key, themePrimary, background);
-        }
-        auto* widget = new ColorConfigWidget(labels[i]);
-        form->addRow(widget);
-        widgets->push_back(widget);
-        Binding binding;
-        binding.key = [name, key]() { return core::ThemeManager::editorColorSetting(name, key); };
-        binding.stored = [name, key, themeColor]() {
-            const QColor stored(QString::fromStdString(
-                core::SettingsManager::getInstance().get<std::string>(
-                    core::ThemeManager::editorColorSetting(name, key), std::string())));
-            return json((stored.isValid() ? stored : themeColor).name().toStdString());
-        };
-        binding.shown = [widget]() { return json(widget->color().name().toStdString()); };
-        binding.show = [widget](const json& value) {
-            widget->setColor(QColor(QString::fromStdString(value.get<std::string>())));
-        };
-        binding.store = [name, key, themeColor](const json& value) {
-            // The theme's own color is not kept: the theme decides it again
-            auto& settings = core::SettingsManager::getInstance();
-            const std::string setting = core::ThemeManager::editorColorSetting(name, key);
-            const QColor color(QString::fromStdString(value.get<std::string>()));
-            if (color == themeColor) {
-                settings.removeKey(setting);
-            } else {
-                settings.set<std::string>(setting, color.name().toStdString());
-            }
-        };
-        bindCustom(std::move(binding));
-        restorers.emplace_back([widget, themeColor]() { widget->setColor(themeColor); });
-    }
+}
 
-    // The fill under the lines
-    const int defaultFill = StatsColors::defaultFillOpacity(dark);
-    QSpinBox* fill = numberBox(0, 60, tr(" %"));
+ColorConfigWidget* StatsColorsPage::addColor(QFormLayout* form, const QString& label,
+                                             const std::string& name, const std::string& key,
+                                             const QColor& themeColor)
+{
+    auto* widget = new ColorConfigWidget(label);
+    form->addRow(widget);
+    Binding binding;
+    binding.key = [name, key]() { return core::ThemeManager::editorColorSetting(name, key); };
+    binding.stored = [name, key, themeColor]() {
+        const QColor stored(QString::fromStdString(
+            core::SettingsManager::getInstance().get<std::string>(
+                core::ThemeManager::editorColorSetting(name, key), std::string())));
+        return json((stored.isValid() ? stored : themeColor).name().toStdString());
+    };
+    binding.shown = [widget]() { return json(widget->color().name().toStdString()); };
+    binding.show = [widget](const json& value) {
+        widget->setColor(QColor(QString::fromStdString(value.get<std::string>())));
+    };
+    binding.store = [name, key, themeColor](const json& value) {
+        // The theme's own color is not kept: the theme decides it again
+        auto& settings = core::SettingsManager::getInstance();
+        const std::string setting = core::ThemeManager::editorColorSetting(name, key);
+        const QColor color(QString::fromStdString(value.get<std::string>()));
+        if (color == themeColor) {
+            settings.removeKey(setting);
+        } else {
+            settings.set<std::string>(setting, color.name().toStdString());
+        }
+    };
+    bindCustom(std::move(binding));
+    return widget;
+}
+
+QSpinBox* StatsColorsPage::addFill(QFormLayout* form, const std::string& name, int defaultFill)
+{
+    QSpinBox* fill = numberBox(0, MAX_FILL_OPACITY, tr(" %"));
     auto* fillLabel = new QLabel(tr("&Fill under the lines:"));
     fillLabel->setBuddy(fill);
     form->addRow(fillLabel, rowOf({fill}));
@@ -694,39 +765,7 @@ void StatsColorsPage::addTheme(const QString& themeName)
         }
     };
     bindCustom(std::move(fillBinding));
-    restorers.emplace_back([fill, defaultFill]() { fill->setValue(defaultFill); });
-
-    // The preview of the colors shown
-    auto* preview = new StatsPreview([widgets, fill]() {
-        StatsColors colors;
-        const std::vector<QColor StatsColors::*> members{
-            &StatsColors::background, &StatsColors::grid,       &StatsColors::frame,
-            &StatsColors::line,       &StatsColors::goal,       &StatsColors::done,
-            &StatsColors::muchFast,   &StatsColors::muchSlow,   &StatsColors::littleFast,
-            &StatsColors::littleSlow, &StatsColors::hoursLow,   &StatsColors::hoursHigh,
-            &StatsColors::text};
-        for (std::size_t i = 0; i < members.size() && i < widgets->size(); ++i) {
-            colors.*members[i] = (*widgets)[i]->color();
-        }
-        colors.fillOpacity = fill->value();
-        return colors;
-    });
-    form->addRow(tr("Preview:"), preview);
-    for (ColorConfigWidget* widget : *widgets) {
-        connect(widget, &ColorConfigWidget::colorChanged, preview,
-                qOverload<>(&QWidget::update));
-    }
-    connect(fill, qOverload<int>(&QSpinBox::valueChanged), preview,
-            qOverload<>(&QWidget::update));
-
-    restoreRow->addWidget(restore);
-    restoreRow->addStretch();
-    form->addRow(restoreRow);
-    connect(restore, &QPushButton::clicked, this, [restorers]() {
-        for (const auto& restoreOne : restorers) {
-            restoreOne();
-        }
-    });
+    return fill;
 }
 
 }  // namespace kalahari::gui

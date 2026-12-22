@@ -20,7 +20,9 @@
 #include <QString>
 #include <QStringList>
 
+#include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 class QKeyEvent;
@@ -51,12 +53,12 @@ enum class ShortcutPlatform { Windows, Linux, MacOS };
 /// @brief Keys that do one thing outside the commands
 struct FixedKeys {
     QString label;                                  ///< What they do ("Word left / right")
-    QList<QKeyCombination> keys;                    ///< The keys
+    QList<QKeyCombination> keys = {};               ///< The keys
     Qt::KeyboardModifiers anyKeyWith = Qt::NoModifier;  ///< Also every key with these modifiers
-    QString anyKeyText;                             ///< How those keys are written ("Ctrl+Alt+…")
-    QString reason;                                 ///< Why a command cannot have them
+    QString anyKeyText = {};                        ///< How those keys are written ("Ctrl+Alt+…")
+    QString reason = {};                            ///< Why a command cannot have them
                                                     ///< (%1: the keys)
-    std::string allowedFor;                         ///< The one command that may have them
+    std::string allowedFor = {};                    ///< The one command that may have them
     QString summary = {};                           ///< The keys as the list shows them, when
                                                     ///< a list of them all would not do
     QStringList keyReasons = {};                    ///< Why, key by key, in the order of keys
@@ -138,6 +140,20 @@ private:
     [[nodiscard]] std::vector<FixedKeyGroup> textGroups() const;
     [[nodiscard]] FixedKeyGroup systemGroup() const;
 
+    /// @brief The group of the keys of the text (the table of the editor)
+    [[nodiscard]] static FixedKeyGroup textGroup(bool mac);
+
+    /// @brief The row of the keys of the text that do one of the actions without Shift
+    [[nodiscard]] static FixedKeys textKeysFor(
+        bool mac, const QString& label, std::initializer_list<editor::TextKeyAction> actions);
+
+    /// @brief The row of the keys of the text that extend the selection
+    [[nodiscard]] static FixedKeys selectingKeys(bool mac);
+
+    /// @brief Why a command cannot have the keys of the row
+    [[nodiscard]] static KeyCheck refusal(const FixedKeyGroup& group, const FixedKeys& row,
+                                          QKeyCombination keys);
+
     /// @brief Why the keys type text, or empty when they do not
     [[nodiscard]] QString typingReason(QKeyCombination keys) const;
 
@@ -147,6 +163,10 @@ private:
     /// @brief Why a key of the text is fixed: what it does there
     static QString textKeyReason(QKeyCombination keys, editor::TextKeyAction action,
                                  bool selecting);
+
+    /// @brief What a key of the text does: without Shift, then with Shift when that extends
+    ///        the selection (empty for a key that selects nothing: it does the same)
+    static std::pair<QString, QString> textKeyDoes(editor::TextKeyAction action);
 
     /// @brief What a fixed key does, and that a command cannot have it
     static QString fixedKeyReason(const QString& does);

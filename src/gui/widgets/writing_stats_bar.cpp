@@ -32,27 +32,25 @@ namespace kalahari::gui {
 
 namespace {
 
-constexpr int DAY_MINUTES = 24 * 60;
 /// The room of the column of the buttons on the right of the graph
 constexpr int BUTTONS_ROOM = 24;
-/// The margin of the texts on the graph, at each side
-constexpr int TEXTS_PADDING = 6;
 /// The gap between the texts in the line
 constexpr int LINE_GAP = 8;
-
-/// @brief The minute of the day at or before @p minute where an hour of the clock starts
-int hourBefore(int minute, int dayStart)
-{
-    const int clock = ((minute + dayStart) % 60 + 60) % 60;
-    return minute - clock;
-}
-
-/// @brief The minute of the day at or after @p minute where an hour of the clock starts
-int hourAfter(int minute, int dayStart)
-{
-    const int before = hourBefore(minute, dayStart);
-    return before == minute ? minute : before + 60;
-}
+/// The days of the mini graph of a week and of a month
+constexpr int WEEK_DAYS = 7;
+constexpr int MONTH_DAYS = 30;
+/// The width of the mini graph of a week, and of the others
+constexpr int MINI_WEEK_WIDTH = 44;
+constexpr int MINI_WIDTH = 60;
+/// The height of the mini graph
+constexpr int MINI_HEIGHT = 13;
+/// The gap between the mini graph and its text, and the room after the text
+constexpr int MINI_TEXT_GAP = 4;
+constexpr int MINI_TEXT_END = 8;
+/// The narrowest the data of the graph are
+constexpr double MIN_PLOT_WIDTH = 60;
+/// The top of the data of the graph
+constexpr double PLOT_TOP = 5;
 
 /// @brief The button of the mini graph: the graph and its text, framed under the mouse and
 /// with the focus, without a panel that would cover them
@@ -208,119 +206,95 @@ void WritingStatsBar::readNumbers()
     if (m_model == nullptr) {
         return;
     }
-    const core::WritingRules& rules = m_model->rules();
     const core::WritingStatistics statistics = m_model->goalStatistics();
-    const QDateTime now = m_model->now();
     const QDate today = m_model->today();
-    m_counting = rules.counting;
-    m_dayStart = statistics.rules().dayStartMinutes;
+    readToday(statistics, today);
+    placeHours();
+    readMiniGraph(statistics, today);
+    makeTexts();
+}
 
+void WritingStatsBar::readToday(const core::WritingStatistics& statistics, const QDate& today)
+{
+    m_counting = m_model->rules().counting;
+    m_dayStart = statistics.rules().dayStartMinutes;
     m_pieces = WritingStatsModel::dayPieces(statistics, today, m_pieceMinutes);
-    const int piece = m_pieces.isEmpty() ? m_pieceMinutes : DAY_MINUTES / int(m_pieces.size());
-    m_pieceMinutes = piece;
+    if (!m_pieces.isEmpty()) {
+        m_pieceMinutes = DAY_MINUTES / static_cast<int>(m_pieces.size());
+    }
     const core::WritingTotals totals = statistics.day(today);
     m_words = totals.counted(m_counting);
     m_activeMs = totals.activeMs;
     m_goal = m_model->dailyGoalToday();
     m_streak = statistics.streak(today);
+    const QDateTime now = m_model->now();
     m_temperature = statistics.temperature(now);
     m_nowMinute = std::clamp<qint64>(m_model->minutesIntoDay(today, now), 0, DAY_MINUTES);
+}
 
+void WritingStatsBar::placeHours()
+{
+    const int piece = m_pieceMinutes;
     // The hours of the settings, wider when the writing or now is outside them
     const auto [from, to] = WritingStatsModel::shownMinutes(m_pieces, piece, m_dayStart,
                                                             m_fromHour, m_toHour,
-                                                            int(m_nowMinute));
+                                                            static_cast<int>(m_nowMinute));
     m_dayFirstPiece = from / piece;
     m_firstPiece = m_dayFirstPiece;
     m_endPiece = std::max(m_firstPiece + 1, (to + piece - 1) / piece);
-    m_fromMinute = double(m_firstPiece) * piece;
-    m_toMinute = double(m_endPiece) * piece;
-    if (m_graphMode == GraphMode::NowInMiddle) {
-        // The same hours as wide as the day from the left, now in the middle: the hours before
-        // the start and after the end of the writing day have no pieces
-        const double half = (m_toMinute - m_fromMinute) / 2;
-        m_fromMinute = double(m_nowMinute) - half;
-        m_toMinute = double(m_nowMinute) + half;
-        m_firstPiece = std::clamp(int(std::floor(m_fromMinute / piece)), 0,
-                                  std::max(0, int(m_pieces.size()) - 1));
-        m_endPiece = std::clamp(int(std::ceil(m_toMinute / piece)), m_firstPiece + 1,
-                                std::max(m_firstPiece + 1, int(m_pieces.size())));
+    m_fromMinute = static_cast<double>(m_firstPiece) * piece;
+    m_toMinute = static_cast<double>(m_endPiece) * piece;
+    if (m_graphMode != GraphMode::NowInMiddle) {
+        return;
     }
+    // The same hours as wide as the day from the left, now in the middle: the hours before the
+    // start and after the end of the writing day have no pieces
+    const double half = (m_toMinute - m_fromMinute) / 2;
+    const int pieces = static_cast<int>(m_pieces.size());
+    m_fromMinute = static_cast<double>(m_nowMinute) - half;
+    m_toMinute = static_cast<double>(m_nowMinute) + half;
+    m_firstPiece = std::clamp(static_cast<int>(std::floor(m_fromMinute / piece)), 0,
+                              std::max(0, pieces - 1));
+    m_endPiece = std::clamp(static_cast<int>(std::ceil(m_toMinute / piece)), m_firstPiece + 1,
+                            std::max(m_firstPiece + 1, pieces));
+}
 
+void WritingStatsBar::readMiniGraph(const core::WritingStatistics& statistics, const QDate& today)
+{
     // The mini graph of the line
     m_miniValues.clear();
     m_miniSum = 0;
     if (m_miniGraph == MiniGraph::Today) {
-        const int nowPiece = int(m_nowMinute / piece);
-        for (int i = m_dayFirstPiece; i <= std::min(nowPiece, int(m_pieces.size()) - 1); ++i) {
+        const int nowPiece = static_cast<int>(m_nowMinute / m_pieceMinutes);
+        const int last = std::min(nowPiece, static_cast<int>(m_pieces.size()) - 1);
+        for (int i = m_dayFirstPiece; i <= last; ++i) {
             m_miniValues.append(std::max(0, m_pieces[i].counted(m_counting)));
         }
         m_miniSum = m_words;
-    } else {
-        const int days = m_miniGraph == MiniGraph::Week ? 7 : 30;
-        for (int i = days - 1; i >= 0; --i) {
-            const int words = statistics.day(today.addDays(-i)).counted(m_counting);
-            m_miniValues.append(std::max(0, words));
-            m_miniSum += words;
-        }
+        return;
     }
+    const int days = m_miniGraph == MiniGraph::Week ? WEEK_DAYS : MONTH_DAYS;
+    for (int i = days - 1; i >= 0; --i) {
+        const int words = statistics.day(today.addDays(-i)).counted(m_counting);
+        m_miniValues.append(std::max(0, words));
+        m_miniSum += words;
+    }
+}
 
-    // The texts
+void WritingStatsBar::makeTexts()
+{
     const bool done = m_goal > 0 && m_words >= m_goal;
     m_stateColor = done ? m_colors.done : m_colors.temperature(m_temperature);
-    const QColor wordsColor = m_temperature == core::WritingTemperature::Unknown && !done
-                                  ? m_colors.text
-                                  : m_stateColor;
-    const QString paceName =
-        done ? tr("goal reached") : stats_painter::temperatureName(m_temperature);
-
-    // The words: the numbers in their colors, the rest of the sentence as the language has it
-    Text words;
-    //: In Polish: %1 z %2 słów
-    const QString pattern = m_goal > 0 ? tr("%1 of %2 words")
-                            //: In Polish: %1 słowo
-                            : m_words == 1 ? tr("%1 word")
-                                           //: In Polish: %1 słowo / %1 słowa / %1 słów
-                                           : tr("%1 words", nullptr, m_words);
-    static const QRegularExpression PLACEHOLDER(QStringLiteral("%[12]"));
-    qsizetype at = 0;
-    for (auto match = PLACEHOLDER.globalMatch(pattern); match.hasNext();) {
-        const QRegularExpressionMatch found = match.next();
-        if (found.capturedStart() > at) {
-            words.runs.append({pattern.mid(at, found.capturedStart() - at), m_colors.text});
-        }
-        if (found.captured() == QLatin1String("%1")) {
-            words.runs.append({stats_painter::number(m_words), wordsColor, true});
-        } else {
-            words.runs.append({stats_painter::number(m_goal), m_colors.goal});
-        }
-        at = found.capturedEnd();
-    }
-    if (at < pattern.size()) {
-        words.runs.append({pattern.mid(at), m_colors.text});
-    }
-
     if (m_showWords) {
-        m_texts.append(words);
-        m_lineText = words;
-        if (!paceName.isEmpty()) {
-            Text pace;
-            pace.hasGlyph = true;
-            pace.glyph = done ? stats_painter::Glyph::Check : stats_painter::Glyph::Gauge;
-            pace.glyphColor = m_stateColor;
-            pace.runs.append({paceName, m_stateColor});
-            m_texts.append(pace);
-            m_lineText.runs.append({tr(", "), m_colors.text});
-            m_lineText.runs.append({paceName, m_stateColor});
-        }
+        addWordsTexts(done);
     }
     if (m_showTime) {
         Text time;
         time.hasGlyph = true;
         time.glyph = stats_painter::Glyph::Clock;
         time.glyphColor = m_colors.text;
-        time.runs.append(
-            {tr("%1 of writing").arg(stats_painter::hoursMinutes(m_activeMs)), m_colors.text});
+        time.runs.append({.text = tr("%1 of writing").arg(stats_painter::hoursMinutes(m_activeMs)),
+                          .color = m_colors.text});
         m_texts.append(time);
     }
     if (m_showStreak) {
@@ -328,14 +302,78 @@ void WritingStatsBar::readNumbers()
         streak.hasGlyph = true;
         streak.glyph = stats_painter::Glyph::Flame;
         streak.glyphColor = m_colors.text;
-        streak.runs.append({m_streak == 1
-                                //: In Polish: 1 dzień z rzędu
-                                ? tr("1 day in a row")
-                                //: In Polish: %Ln dni z rzędu
-                                : tr("%Ln days in a row", nullptr, m_streak),
-                            m_colors.text});
+        streak.runs.append({.text = m_streak == 1
+                                        //: In Polish: 1 dzień z rzędu
+                                        ? tr("1 day in a row")
+                                        //: In Polish: %Ln dni z rzędu
+                                        : tr("%Ln days in a row", nullptr, m_streak),
+                            .color = m_colors.text});
         m_texts.append(streak);
     }
+}
+
+void WritingStatsBar::addWordsTexts(bool done)
+{
+    const QColor wordsColor = m_temperature == core::WritingTemperature::Unknown && !done
+                                  ? m_colors.text
+                                  : m_stateColor;
+    const Text words = wordsText(wordsColor);
+    m_texts.append(words);
+    m_lineText = words;
+    const QString paceName =
+        done ? tr("goal reached") : stats_painter::temperatureName(m_temperature);
+    if (paceName.isEmpty()) {
+        return;
+    }
+    Text pace;
+    pace.hasGlyph = true;
+    pace.glyph = done ? stats_painter::Glyph::Check : stats_painter::Glyph::Gauge;
+    pace.glyphColor = m_stateColor;
+    pace.runs.append({.text = paceName, .color = m_stateColor});
+    m_texts.append(pace);
+    m_lineText.runs.append({.text = tr(", "), .color = m_colors.text});
+    m_lineText.runs.append({.text = paceName, .color = m_stateColor});
+}
+
+QString WritingStatsBar::wordsPattern() const
+{
+    if (m_goal > 0) {
+        //: In Polish: %1 z %2 słów
+        return tr("%1 of %2 words");
+    }
+    if (m_words == 1) {
+        //: In Polish: %1 słowo
+        return tr("%1 word");
+    }
+    //: In Polish: %1 słowo / %1 słowa / %1 słów
+    return tr("%1 words", nullptr, m_words);
+}
+
+WritingStatsBar::Text WritingStatsBar::wordsText(const QColor& wordsColor) const
+{
+    // The words: the numbers in their colors, the rest of the sentence as the language has it
+    const QString pattern = wordsPattern();
+    static const QRegularExpression PLACEHOLDER(QStringLiteral("%[12]"));
+    Text words;
+    qsizetype at = 0;
+    for (auto match = PLACEHOLDER.globalMatch(pattern); match.hasNext();) {
+        const QRegularExpressionMatch found = match.next();
+        if (found.capturedStart() > at) {
+            words.runs.append(
+                {.text = pattern.mid(at, found.capturedStart() - at), .color = m_colors.text});
+        }
+        if (found.captured() == QLatin1String("%1")) {
+            words.runs.append(
+                {.text = stats_painter::number(m_words), .color = wordsColor, .bold = true});
+        } else {
+            words.runs.append({.text = stats_painter::number(m_goal), .color = m_colors.goal});
+        }
+        at = found.capturedEnd();
+    }
+    if (at < pattern.size()) {
+        words.runs.append({.text = pattern.mid(at), .color = m_colors.text});
+    }
+    return words;
 }
 
 QStringList WritingStatsBar::texts() const
@@ -429,46 +467,65 @@ QString WritingStatsBar::miniGraphText() const
     return {};
 }
 
+int WritingStatsBar::miniGraphWidth() const
+{
+    return m_miniGraph == MiniGraph::Week ? MINI_WEEK_WIDTH : MINI_WIDTH;
+}
+
 void WritingStatsBar::layoutParts()
 {
-    const int w = width();
     const int top = m_folded ? (LINE_HEIGHT - BUTTON_SIZE) / 2 : 2;
+    placeButtons(top);
+    m_mini->setVisible(m_folded);
+    if (m_folded) {
+        placeMiniGraph();
+        m_plot = {};
+        m_textsRect = {};
+    } else {
+        placeGraph();
+    }
+}
+
+void WritingStatsBar::placeButtons(int top)
+{
+    const int w = width();
     // The fold button is always in the top right corner; the others beside it or under it
     m_fold->move(w - 1 - BUTTON_SIZE, top);
     const QList<QToolButton*> others{m_goals, m_panel, m_settings};
     for (int i = 0; i < others.size(); ++i) {
         if (m_folded) {
-            others[i]->move(w - 1 - BUTTON_SIZE * (4 - i), top);
+            others[i]->move(w - 1 - (BUTTON_SIZE * (4 - i)), top);
         } else {
-            others[i]->move(w - 1 - BUTTON_SIZE, top + BUTTON_SIZE * (i + 1));
+            others[i]->move(w - 1 - BUTTON_SIZE, top + (BUTTON_SIZE * (i + 1)));
         }
     }
 
     // The button of the graph mode beside the fold button, on the graph only
-    m_graphModeButton->move(w - 1 - 2 * BUTTON_SIZE, top);
+    m_graphModeButton->move(w - 1 - (2 * BUTTON_SIZE), top);
     m_graphModeButton->setVisible(!m_folded);
+}
 
-    m_mini->setVisible(m_folded);
-    if (m_folded) {
-        const QFontMetrics metrics(smallFont());
-        const int graphWidth = m_miniGraph == MiniGraph::Week ? 44 : 60;
-        m_miniRect = QRect(4, 2, graphWidth + 4 + metrics.horizontalAdvance(miniGraphText()) + 8,
-                           LINE_HEIGHT - 4);
-        m_mini->setGeometry(m_miniRect);
-        const QString name = miniGraphText();
-        m_mini->setToolTip(tr("%1. Click: today, 7 or 30 days").arg(name));
-        m_mini->setAccessibleName(name);
-        m_plot = {};
-        m_textsRect = {};
-        return;
-    }
+void WritingStatsBar::placeMiniGraph()
+{
+    const QFontMetrics metrics(smallFont());
+    const QString name = miniGraphText();
+    m_miniRect = QRect(4, 2,
+                       miniGraphWidth() + MINI_TEXT_GAP + metrics.horizontalAdvance(name) +
+                           MINI_TEXT_END,
+                       LINE_HEIGHT - 4);
+    m_mini->setGeometry(m_miniRect);
+    m_mini->setToolTip(tr("%1. Click: today, 7 or 30 days").arg(name));
+    m_mini->setAccessibleName(name);
+}
 
+void WritingStatsBar::placeGraph()
+{
     double textsWidth = 0;
     for (const Text& text : m_texts) {
         textsWidth = std::max(textsWidth, textWidth(text));
     }
-    const double box = m_texts.isEmpty() ? 0 : textsWidth + 2 * TEXTS_PADDING;
-    const double h = graphHeight();
+    const double box = m_texts.isEmpty() ? 0 : textsWidth + (2 * TEXTS_PADDING);
+    const double w = width();
     // The button of the graph mode at the top, left of the column of the buttons: over the
     // texts on the right, which begin under it, or beside the data
     const double modeRoom = BUTTON_SIZE + 2;
@@ -478,23 +535,25 @@ void WritingStatsBar::layoutParts()
         x0 = box + 4;
         x1 = w - BUTTONS_ROOM - modeRoom - 2;
     }
-    if (x1 - x0 < 60) {
-        x1 = x0 + 60;
-    }
-    m_plot = QRectF(x0, 5, x1 - x0, h - 6);
+    x1 = std::max(x1, x0 + MIN_PLOT_WIDTH);
+    m_plot = QRectF(x0, PLOT_TOP, x1 - x0, graphHeight() - PLOT_TOP - 1);
+    placeGraphTexts(box);
+}
 
+void WritingStatsBar::placeGraphTexts(double box)
+{
     // The texts under the line of the goal, so that it does not cross them
-    double textsTop = 5;
+    double textsTop = PLOT_TOP;
     if (m_goal > 0 && m_showCumulative) {
-        const double cmax = std::max({m_goal * 1.15, m_words * 1.05, 10.0});
-        textsTop = std::round(m_plot.bottom() - m_goal / cmax * m_plot.height()) + 2;
+        textsTop = std::round(wordsY(m_goal)) + 2;
     }
     if (!m_textsLeft) {
-        textsTop = std::max(textsTop, double(m_graphModeButton->geometry().bottom()) + 2);
+        textsTop =
+            std::max(textsTop, static_cast<double>(m_graphModeButton->geometry().bottom()) + 2);
     }
-    const double textsHeight = double(m_texts.size()) * rowHeight() + 3;
-    textsTop = std::max(2.0, std::min(textsTop, h - textsHeight - 2));
-    const double left = m_textsLeft ? 4 : w - BUTTONS_ROOM - 2 - box;
+    const double textsHeight = (static_cast<double>(m_texts.size()) * rowHeight()) + 3;
+    textsTop = std::max<double>(2, std::min(textsTop, graphHeight() - textsHeight - 2));
+    const double left = m_textsLeft ? 4 : width() - BUTTONS_ROOM - 2 - box;
     m_textsRect = QRectF(left, textsTop, box, textsHeight);
 }
 
@@ -579,171 +638,6 @@ double WritingStatsBar::drawText(QPainter& painter, const Text& text, double x,
     return x;
 }
 
-void WritingStatsBar::paintGraph(QPainter& painter)
-{
-    const double w = width();
-    const double h = height();
-    const QRectF& plot = m_plot;
-    const int piece = m_pieceMinutes;
-
-    // Layer 1: the grid of the hours, on the whole bar, also under the texts and the buttons
-    painter.setRenderHint(QPainter::Antialiasing, false);
-    painter.setPen(QPen(m_colors.grid, 1));
-    const double hourWidth = xOfMinute(60) - xOfMinute(0);
-    if (hourWidth > 2) {
-        int minute = hourBefore(int(std::floor(m_fromMinute)), m_dayStart);
-        while (xOfMinute(minute) > 1) {
-            minute -= 60;
-        }
-        for (; xOfMinute(minute) < w - 1; minute += 60) {
-            const double x = std::round(xOfMinute(minute)) + 0.5;
-            if (x > 1 && x < w - 1) {
-                painter.drawLine(QPointF(x, 0), QPointF(x, h));
-            }
-        }
-    }
-    for (int i = 1; i < 4; ++i) {
-        const double y = std::round(h * i / 4) + 0.5;
-        painter.drawLine(QPointF(0, y), QPointF(w, y));
-    }
-
-    const int nowPiece = std::min<int>(int(m_nowMinute / piece), int(m_pieces.size()) - 1);
-    const int lastPiece = std::min(nowPiece, m_endPiece - 1);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    // The data within the hours of the graph: now in the middle, a piece may begin before them
-    painter.save();
-    painter.setClipRect(QRectF(plot.left(), 0, plot.width(), h));
-
-    // Layer 2: the words of each piece, a thin line with a translucent fill
-    if (m_showPieces && lastPiece >= m_firstPiece) {
-        int top = 0;
-        for (int i = m_firstPiece; i <= lastPiece; ++i) {
-            top = std::max(top, m_pieces[i].counted(m_counting));
-        }
-        const double max = stats_painter::niceMax(top);
-        QPainterPath line;
-        for (int i = m_firstPiece; i <= lastPiece; ++i) {
-            const double v = std::max(0, m_pieces[i].counted(m_counting));
-            const QPointF point(xOfMinute((i + 0.5) * piece),
-                                plot.bottom() - v / max * plot.height());
-            if (i == m_firstPiece) {
-                line.moveTo(point);
-            } else {
-                line.lineTo(point);
-            }
-        }
-        QPainterPath area = line;
-        area.lineTo(line.currentPosition().x(), h);
-        area.lineTo(xOfMinute((m_firstPiece + 0.5) * piece), h);
-        area.closeSubpath();
-        painter.fillPath(area, m_colors.fill());
-        painter.setPen(QPen(m_colors.line, 1.2));
-        painter.drawPath(line);
-    }
-
-    // Layer 2: the words of today adding up toward the line of the daily goal
-    const double cmax = std::max({m_goal * 1.15, m_words * 1.05, 10.0});
-    const auto cy = [&](double v) { return plot.bottom() - v / cmax * plot.height(); };
-    if (m_showCumulative && m_goal > 0) {
-        QPen dashed(m_colors.goal, 1);
-        dashed.setDashPattern({3, 3});
-        painter.setRenderHint(QPainter::Antialiasing, false);
-        painter.setPen(dashed);
-        const double gy = std::round(cy(m_goal)) + 0.5;
-        painter.drawLine(QPointF(0, gy), QPointF(w, gy));
-        painter.setRenderHint(QPainter::Antialiasing, true);
-    }
-    double sum = 0;
-    for (int i = 0; i < m_firstPiece && i < m_pieces.size(); ++i) {
-        sum += m_pieces[i].counted(m_counting);
-    }
-    if (m_showCumulative && lastPiece >= m_firstPiece) {
-        QPainterPath cumulative(QPointF(xOfMinute(m_firstPiece * piece), cy(std::max(0.0, sum))));
-        for (int i = m_firstPiece; i <= lastPiece; ++i) {
-            sum += m_pieces[i].counted(m_counting);
-            cumulative.lineTo(xOfMinute((i + 1) * piece), cy(std::max(0.0, sum)));
-        }
-        painter.setPen(QPen(m_stateColor, 1.6));
-        painter.drawPath(cumulative);
-    }
-    painter.restore();
-
-    // Now
-    const double nx = xOfMinute(double(m_nowMinute));
-    if (nx >= plot.left() && nx <= plot.right()) {
-        QColor nowColor = m_colors.text;
-        nowColor.setAlphaF(0.45F);
-        painter.setRenderHint(QPainter::Antialiasing, false);
-        painter.setPen(QPen(nowColor, 1));
-        painter.drawLine(QPointF(std::round(nx) + 0.5, 0), QPointF(std::round(nx) + 0.5, h));
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        if (m_showCumulative) {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(m_stateColor);
-            painter.drawEllipse(QPointF(nx, cy(std::max(0.0, sum))), 2.4, 2.4);
-            painter.setBrush(Qt::NoBrush);
-        }
-    }
-
-    // Layer 1: the hours in small print at the bottom of the grid, every two hours
-    QFont hours = smallFont();
-    hours.setPointSizeF(std::max(6.5, hours.pointSizeF() * 0.92));
-    painter.setFont(hours);
-    QColor hoursColor = m_colors.text;
-    hoursColor.setAlphaF(0.8F);
-    painter.setPen(hoursColor);
-    const QFontMetricsF hourMetrics(hours);
-    const double labelWidth = hourMetrics.horizontalAdvance(QStringLiteral("00:00")) + 6;
-    int step = 120;
-    while (step < DAY_MINUTES && (xOfMinute(step) - xOfMinute(0)) < labelWidth) {
-        step += 120;
-    }
-    const int firstHour = hourAfter(int(std::ceil(m_fromMinute)), m_dayStart);
-    for (int minute = firstHour; minute <= m_toMinute; minute += 60) {
-        const int clock =
-            ((minute + m_dayStart) % DAY_MINUTES + DAY_MINUTES) % DAY_MINUTES / 60;
-        // From the left, the first hour has its label; with now in the middle the labels keep
-        // their step as they move
-        const bool first = minute == firstHour && m_graphMode == GraphMode::Day;
-        if (clock % (step / 60) != 0 && !first) {
-            continue;
-        }
-        const QString label = QStringLiteral("%1:00").arg(clock);
-        const double x = xOfMinute(minute);
-        const double labelX = std::abs(minute - m_fromMinute) < 0.5
-                                  ? x + 3
-                                  : x - hourMetrics.horizontalAdvance(label) / 2;
-        if (labelX < plot.left() || labelX + hourMetrics.horizontalAdvance(label) > plot.right() + 2) {
-            continue;
-        }
-        painter.drawText(QPointF(labelX, h - 3), label);
-    }
-
-    // Layer 4: the texts, in one place, in small print
-    if (!m_texts.isEmpty()) {
-        QColor box = m_colors.background;
-        box.setAlphaF(0.72F);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(box);
-        painter.drawRoundedRect(m_textsRect, 3, 3);
-        painter.setBrush(Qt::NoBrush);
-        const QFontMetricsF metrics(smallFont());
-        double baseline = m_textsRect.top() + 1 + metrics.ascent();
-        for (const Text& text : m_texts) {
-            const double width = textWidth(text);
-            const double x = m_textsLeft ? m_textsRect.left() + TEXTS_PADDING
-                                         : m_textsRect.right() - TEXTS_PADDING - width;
-            drawText(painter, text, x, baseline);
-            baseline += rowHeight();
-        }
-    }
-
-    // The frame
-    painter.setRenderHint(QPainter::Antialiasing, false);
-    painter.setPen(QPen(m_colors.frame, 1));
-    painter.drawRect(QRectF(0.5, 0.5, w - 1, h - 1));
-}
-
 void WritingStatsBar::paintLine(QPainter& painter)
 {
     const double w = width();
@@ -782,8 +676,8 @@ void WritingStatsBar::paintMiniGraph(QPainter& painter, const QRect& area) const
 {
     const QFontMetricsF metrics(smallFont());
     const double baseline = (area.height() - metrics.height()) / 2 + metrics.ascent();
-    const int graphWidth = m_miniGraph == MiniGraph::Week ? 44 : 60;
-    const QRectF graph(3, (area.height() - 13) / 2.0, graphWidth, 13);
+    const QRectF graph(3, static_cast<double>(area.height() - MINI_HEIGHT) / 2, miniGraphWidth(),
+                       MINI_HEIGHT);
     QList<double> values;
     double top = 1;
     for (int v : m_miniValues) {

@@ -228,49 +228,14 @@ WritingStatsCoordinator::WritingStatsCoordinator(core::ProjectManager& book,
     m_sessionStart = m_model->now();
 
     // The bar on top of the middle of the window, above the tabs of the texts
-    QWidget* middle = m_docks != nullptr ? m_docks->centralWrapper() : nullptr;
-    m_bar = new WritingStatsBar(m_model, middle);
-    // The window deletes its middle, with the bars, before this coordinator, made later
-    connect(m_bar, &QObject::destroyed, this, [this]() { m_bar = nullptr; });
-    if (auto* layout = middle != nullptr ? qobject_cast<QVBoxLayout*>(middle->layout())
-                                         : nullptr) {
-        layout->insertWidget(0, m_bar);
-    }
-    connect(m_bar, &WritingStatsBar::goalsRequested, this, [this]() {
-        m_commands.executeCommand("tools.writingGoals");
-    });
-    connect(m_bar, &WritingStatsBar::settingsRequested, this, [this]() {
-        if (m_openSettings) {
-            m_openSettings(QString::fromLatin1(SETTINGS_PAGE));
-        }
-    });
+    createBar();
     applyBarVisibility();
 
     connectMessages();
 
     // The Statistics panel: the views of the same statistics, with the titles of the book
     if (WritingStatsPanel* panel = m_docks != nullptr ? m_docks->statisticsPanel() : nullptr) {
-        panel->setModel(m_model);
-        panel->setTitleSources(
-            [this](const QString& elementId) {
-                const core::ProjectElement* element =
-                    m_book.findElement(elementId);
-                return element != nullptr ? element->title : QString();
-            },
-            [this]() {
-                const core::ProjectBook* openBook = m_book.book();
-                return openBook != nullptr ? openBook->title : QString();
-            });
-        connect(panel, &WritingStatsPanel::goalsRequested, this, [this]() {
-            m_commands.executeCommand("tools.writingGoals");
-        });
-        panel->setAwardsTracker(m_tracker);
-        connect(panel, &WritingStatsPanel::awardsRequested, this, [this]() {
-            m_commands.executeCommand("tools.challenges");
-        });
-        connect(panel, &WritingStatsPanel::addChallengeRequested, this, [this]() {
-            m_commands.executeCommand("tools.addChallenge");
-        });
+        connectPanel(panel);
     }
     // The bar's button opens the panel, brings it on top or closes it, as View > Panels does
     connect(m_bar, &WritingStatsBar::panelRequested, this, [this]() {
@@ -301,6 +266,48 @@ WritingStatsCoordinator::WritingStatsCoordinator(core::ProjectManager& book,
     if (projects.isProjectOpen()) {
         onProjectOpened();
     }
+}
+
+void WritingStatsCoordinator::createBar() {
+    QWidget* middle = m_docks != nullptr ? m_docks->centralWrapper() : nullptr;
+    m_bar = new WritingStatsBar(m_model, middle);
+    // The window deletes its middle, with the bars, before this coordinator, made later
+    connect(m_bar, &QObject::destroyed, this, [this]() { m_bar = nullptr; });
+    auto* layout = middle != nullptr ? qobject_cast<QVBoxLayout*>(middle->layout()) : nullptr;
+    if (layout != nullptr) {
+        layout->insertWidget(0, m_bar);
+    }
+    connect(m_bar, &WritingStatsBar::goalsRequested, this, [this]() {
+        m_commands.executeCommand("tools.writingGoals");
+    });
+    connect(m_bar, &WritingStatsBar::settingsRequested, this, [this]() {
+        if (m_openSettings) {
+            m_openSettings(QString::fromLatin1(SETTINGS_PAGE));
+        }
+    });
+}
+
+void WritingStatsCoordinator::connectPanel(WritingStatsPanel* panel) {
+    panel->setModel(m_model);
+    panel->setTitleSources(
+        [this](const QString& elementId) {
+            const core::ProjectElement* element = m_book.findElement(elementId);
+            return element != nullptr ? element->title : QString();
+        },
+        [this]() {
+            const core::ProjectBook* openBook = m_book.book();
+            return openBook != nullptr ? openBook->title : QString();
+        });
+    connect(panel, &WritingStatsPanel::goalsRequested, this, [this]() {
+        m_commands.executeCommand("tools.writingGoals");
+    });
+    panel->setAwardsTracker(m_tracker);
+    connect(panel, &WritingStatsPanel::awardsRequested, this, [this]() {
+        m_commands.executeCommand("tools.challenges");
+    });
+    connect(panel, &WritingStatsPanel::addChallengeRequested, this, [this]() {
+        m_commands.executeCommand("tools.addChallenge");
+    });
 }
 
 WritingStatsCoordinator::~WritingStatsCoordinator()
@@ -499,23 +506,9 @@ void WritingStatsCoordinator::connectMessages()
     };
     connect(m_tracker, &WritingAwardsTracker::dailyGoalReached, this,
             [this, on](int words, int goal) {
-                if (!on("stats.notify.dailyGoal", true)) {
-                    return;
+                if (on("stats.notify.dailyGoal", true)) {
+                    showDailyGoal(words, goal);
                 }
-                //: %1 and %2: numbers. In Polish: Cel dzienny osiągnięty: %1 z %2 słów.
-                QString text = tr("Daily goal reached: %1 of %2 words.")
-                                   .arg(stats_painter::number(words), stats_painter::number(goal));
-                const core::WritingStatistics statistics = m_model->goalStatistics();
-                const QDate today = m_model->today();
-                const QDate monday = today.addDays(1 - today.dayOfWeek());
-                const int week = statistics.period(monday, today).counted(m_model->rules().counting);
-                const int weekGoal = m_model->rules().weeklyGoalWords();
-                if (weekGoal > week) {
-                    //: In Polish: Do celu tygodniowego zostało: %1.
-                    text += QLatin1Char(' ') +
-                            tr("Left to the weekly goal: %1.").arg(stats_painter::words(weekGoal - week));
-                }
-                showMessage(text);
             });
     // The day in the Statistics panel, when the settings say so, after the notification: where
     // the Notifications panel shows it, beside the Statistics panel, this one stays in front
@@ -535,57 +528,12 @@ void WritingStatsCoordinator::connectMessages()
             });
     connect(m_tracker, &WritingAwardsTracker::deadlineComing, this,
             [this, on](const QString& name, const QDate& date, int days, int words, int target) {
-                if (!on("stats.notify.deadline", true)) {
-                    return;
+                if (on("stats.notify.deadline", true)) {
+                    showDeadline(name, date, days, words, target);
                 }
-                const QString day = QLocale().toString(date, QStringLiteral("d MMMM"));
-                //: The deadline of the whole book. In Polish: Termin książki
-                const QString what = name.isEmpty() ? tr("The deadline of the book")
-                                                    //: In Polish: Termin „%1”
-                                                    : tr("The deadline “%1”").arg(name);
-                QString text;
-                if (days == 0) {
-                    //: In Polish: %1 jest dziś (%2).
-                    text = tr("%1 is today (%2).").arg(what, day);
-                } else if (days == 1) {
-                    //: In Polish: %1 jest jutro (%2).
-                    text = tr("%1 is tomorrow (%2).").arg(what, day);
-                } else {
-                    //: In Polish: %1 jest za %n dni (%2).
-                    text = tr("%1 is in %n days (%2).", nullptr, days).arg(what, day);
-                }
-                if (target > 0) {
-                    //: In Polish: Jest %1 z %2 słów.
-                    text += QLatin1Char(' ') +
-                            tr("There are %1 of %2 words.").arg(stats_painter::number(words),
-                                                                stats_painter::number(target));
-                }
-                showMessage(text);
             });
     connect(m_tracker, &WritingAwardsTracker::badgesWon, this,
-            [this](const QList<core::EarnedBadge>& badges) {
-                if (badges.isEmpty()) {
-                    return;
-                }
-                // The highest of them is named; the others are on the tab
-                const core::EarnedBadge best = *std::max_element(
-                    badges.cbegin(), badges.cend(),
-                    [](const core::EarnedBadge& a, const core::EarnedBadge& b) {
-                        return a.level < b.level;
-                    });
-                const QString name =
-                    tr("%1 (%2)").arg(badge_painter::title(m_tracker->progressOf(best.kind),
-                                                           best.level),
-                                      badge_painter::levelName(best.level));
-                if (badges.size() == 1) {
-                    //: In Polish: Nowa odznaka: %1.
-                    showMessage(tr("New badge: %1.").arg(name));
-                } else {
-                    //: In Polish: Nowe odznaki: %n, w tym %1.
-                    showMessage(tr("New badges: %n, among them %1.", nullptr, int(badges.size()))
-                                    .arg(name));
-                }
-            });
+            &WritingStatsCoordinator::showBadges);
     connect(m_tracker, &WritingAwardsTracker::challengeDone, this,
             [this](const core::WritingChallenge& challenge, int /*value*/) {
                 //: In Polish: Wyzwanie ukończone: %1 (%2).
@@ -593,6 +541,72 @@ void WritingStatsCoordinator::connectMessages()
                                 .arg(badge_painter::challengeTitle(challenge),
                                      badge_painter::challengePeriod(challenge)));
             });
+}
+
+void WritingStatsCoordinator::showDailyGoal(int words, int goal)
+{
+    //: %1 and %2: numbers. In Polish: Cel dzienny osiągnięty: %1 z %2 słów.
+    QString text = tr("Daily goal reached: %1 of %2 words.")
+                       .arg(stats_painter::number(words), stats_painter::number(goal));
+    const core::WritingStatistics statistics = m_model->goalStatistics();
+    const QDate today = m_model->today();
+    const QDate monday = today.addDays(1 - today.dayOfWeek());
+    const int week = statistics.period(monday, today).counted(m_model->rules().counting);
+    const int weekGoal = m_model->rules().weeklyGoalWords();
+    if (weekGoal > week) {
+        //: In Polish: Do celu tygodniowego zostało: %1.
+        text += QLatin1Char(' ') +
+                tr("Left to the weekly goal: %1.").arg(stats_painter::words(weekGoal - week));
+    }
+    showMessage(text);
+}
+
+void WritingStatsCoordinator::showDeadline(const QString& name, const QDate& date, int days,
+                                           int words, int target)
+{
+    const QString day = QLocale().toString(date, QStringLiteral("d MMMM"));
+    //: The deadline of the whole book. In Polish: Termin książki
+    const QString what = name.isEmpty() ? tr("The deadline of the book")
+                                        //: In Polish: Termin „%1”
+                                        : tr("The deadline “%1”").arg(name);
+    QString text;
+    if (days == 0) {
+        //: In Polish: %1 jest dziś (%2).
+        text = tr("%1 is today (%2).").arg(what, day);
+    } else if (days == 1) {
+        //: In Polish: %1 jest jutro (%2).
+        text = tr("%1 is tomorrow (%2).").arg(what, day);
+    } else {
+        //: In Polish: %1 jest za %n dni (%2).
+        text = tr("%1 is in %n days (%2).", nullptr, days).arg(what, day);
+    }
+    if (target > 0) {
+        //: In Polish: Jest %1 z %2 słów.
+        text += QLatin1Char(' ') + tr("There are %1 of %2 words.")
+                                       .arg(stats_painter::number(words),
+                                            stats_painter::number(target));
+    }
+    showMessage(text);
+}
+
+void WritingStatsCoordinator::showBadges(const QList<core::EarnedBadge>& badges)
+{
+    if (badges.isEmpty()) {
+        return;
+    }
+    // The highest of them is named; the others are on the tab
+    const core::EarnedBadge best = *std::ranges::max_element(badges, {}, &core::EarnedBadge::level);
+    const QString name =
+        tr("%1 (%2)").arg(badge_painter::title(m_tracker->progressOf(best.kind), best.level),
+                          badge_painter::levelName(best.level));
+    if (badges.size() == 1) {
+        //: In Polish: Nowa odznaka: %1.
+        showMessage(tr("New badge: %1.").arg(name));
+    } else {
+        //: In Polish: Nowe odznaki: %n, w tym %1.
+        showMessage(tr("New badges: %n, among them %1.", nullptr, static_cast<int>(badges.size()))
+                        .arg(name));
+    }
 }
 
 void WritingStatsCoordinator::showDayInPanel()

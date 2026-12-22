@@ -33,6 +33,7 @@ struct KindWords;
 } // namespace kalahari::core
 
 namespace kalahari::editor {
+struct AutoCorrectOptions;
 class BookEditor;
 struct EditorColors;
 class ParagraphStyleSet;
@@ -297,6 +298,10 @@ private slots:
     void applyScheduledSettings();
 
 private:
+    /// @brief What autocorrect changes, as the settings have it (Settings > Editor >
+    ///        Auto-correct), with the replacement table and the exceptions
+    [[nodiscard]] static editor::AutoCorrectOptions autoCorrectSettings();
+
     /// @brief Add to an exception list of autocorrect the word whose change the writer
     ///        undid right after it (editor.autoCorrect.learnExceptions), and say so in the
     ///        status bar

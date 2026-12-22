@@ -66,11 +66,53 @@ constexpr int MAX_FREQUENT = 100;
 /// @brief How long a message of the commands stays in the status bar (ms)
 constexpr int MESSAGE_MS = 4000;
 
+/// @brief The frequency of a word in the list is per this many words
+constexpr double PER_THOUSAND = 1000.0;
+
 /// @brief Whether a setting changes what is counted or how it is shown: those of the
 ///        repetitions, and the colors of the themes
 bool isWatchedSetting(const std::string& key) {
     return key.rfind(KEY_PREFIX, 0) == 0 || key.rfind("themes.", 0) == 0 ||
            key == core::ThemeManager::OPTIMIZE_COLORS_SETTING;
+}
+
+/// @brief Whether a word begins after a place: in a later paragraph, or later in its own
+bool isAfter(const editor::TextWord& word, const editor::CursorPosition& cursor) {
+    return word.paragraph > cursor.paragraph ||
+           (word.paragraph == cursor.paragraph && word.start >= cursor.offset);
+}
+
+/// @brief The first cluster of a text whose first word is after a place (after the word
+///        selected, the one found before); else its first one; -1 when the text has none
+int clusterAfter(const editor::RepetitionAnalysis& analysis, int text,
+                 const editor::CursorPosition& cursor) {
+    int first = -1;
+    for (int i = 0; i < analysis.clusters.size(); ++i) {
+        const editor::TextWord& word = analysis.words.at(analysis.clusters.at(i).words.first());
+        if (word.text != text) {
+            continue;
+        }
+        if (first < 0) {
+            first = i;
+        }
+        if (isAfter(word, cursor)) {
+            return i;
+        }
+    }
+    return first;
+}
+
+/// @brief The first of the words of a text after a place; none when the text has none there
+const editor::TextWord* wordAfter(const editor::RepetitionAnalysis& analysis,
+                                  const QList<int>& words, int text,
+                                  const editor::CursorPosition& cursor) {
+    for (const int i : words) {
+        const editor::TextWord& word = analysis.words.at(i);
+        if (word.text == text && isAfter(word, cursor)) {
+            return &word;
+        }
+    }
+    return nullptr;
 }
 
 }  // namespace
@@ -230,28 +272,7 @@ bool RepetitionsCoordinator::goToNextRepetition() {
         text = 0;
     }
 
-    // The first cluster of the text whose first word is after the cursor (after the word
-    // selected, the one found before); else its first one
-    const editor::CursorPosition cursor = after(*editor);
-    int found = -1;
-    int first = -1;
-    for (int i = 0; i < analysis->clusters.size(); ++i) {
-        const editor::TextWord& word = analysis->words.at(analysis->clusters.at(i).words.first());
-        if (word.text != text) {
-            continue;
-        }
-        if (first < 0) {
-            first = i;
-        }
-        if (word.paragraph > cursor.paragraph ||
-            (word.paragraph == cursor.paragraph && word.start >= cursor.offset)) {
-            found = i;
-            break;
-        }
-    }
-    if (found < 0) {
-        found = first;
-    }
+    const int found = clusterAfter(*analysis, text, after(*editor));
     if (found < 0) {
         //: Next Repetition found none. In Polish: Żadne słowo nie wraca tu zbyt blisko
         showMessage(tr("No word comes back too close here"));
@@ -444,6 +465,48 @@ void RepetitionsCoordinator::follow(editor::BookEditor* editor) {
 // The panel and the texts
 // =============================================================================
 
+RepetitionCard RepetitionsCoordinator::cardOf(const editor::RepetitionCluster& cluster, bool book,
+                                              const QLocale& locale) const {
+    QList<editor::TextWord> words;
+    for (const int i : cluster.words) {
+        words.append(m_analysis.words.at(i));
+    }
+    const int text = words.first().text;
+    const editor::RepetitionContext context =
+        editor::repetitionContext(m_texts.at(text).paragraphs, words);
+    QStringList detail;
+    if (book) {
+        detail << m_texts.at(text).title;
+    }
+    if (cluster.forms.size() > 1 || cluster.forms.first() != cluster.key) {
+        detail << cluster.forms.join(QStringLiteral(", "));
+    }
+    //: How many times a word comes back, and in how many words: "3 times in 19 words". In
+    //: Polish: %n razy w %1 słowach
+    detail << tr("%n time(s) in %1 words", "", static_cast<int>(cluster.words.size()))
+                  .arg(locale.toString(cluster.span));
+    return {.word = cluster.key,
+            .detail = detail.join(QStringLiteral(" · ")),
+            .context = context.text,
+            .marks = context.marks};
+}
+
+FrequentWord RepetitionsCoordinator::frequentWordOf(const editor::WordCount& count,
+                                                    const QLocale& locale) const {
+    QStringList forms;
+    if (count.forms.size() > 1 || count.forms.first().first != count.key) {
+        for (const auto& [form, times] : count.forms) {
+            forms << form + QLatin1Char(' ') + locale.toString(times);
+        }
+    }
+    const double perThousand =
+        m_analysis.totalWords > 0 ? PER_THOUSAND * count.count / m_analysis.totalWords : 0.0;
+    return {.word = count.key,
+            .count = count.count,
+            .perThousand = perThousand,
+            .forms = forms.join(QStringLiteral(", "))};
+}
+
 void RepetitionsCoordinator::showResults() {
     const QLocale locale;
     const bool book = m_panel->scope() == RepetitionsPanel::Scope::Book;
@@ -451,41 +514,13 @@ void RepetitionsCoordinator::showResults() {
     QList<RepetitionCard> cards;
     cards.reserve(m_analysis.clusters.size());
     for (const editor::RepetitionCluster& cluster : m_analysis.clusters) {
-        QList<editor::TextWord> words;
-        for (const int i : cluster.words) {
-            words.append(m_analysis.words.at(i));
-        }
-        const int text = words.first().text;
-        const editor::RepetitionContext context =
-            editor::repetitionContext(m_texts.at(text).paragraphs, words);
-        QStringList detail;
-        if (book) {
-            detail << m_texts.at(text).title;
-        }
-        if (cluster.forms.size() > 1 || cluster.forms.first() != cluster.key) {
-            detail << cluster.forms.join(QStringLiteral(", "));
-        }
-        //: How many times a word comes back, and in how many words: "3 times in 19 words". In
-        //: Polish: %n razy w %1 słowach
-        detail << tr("%n time(s) in %1 words", "", static_cast<int>(cluster.words.size()))
-                      .arg(locale.toString(cluster.span));
-        cards.append({cluster.key, detail.join(QStringLiteral(" · ")), context.text,
-                      context.marks});
+        cards.append(cardOf(cluster, book, locale));
     }
 
     QList<FrequentWord> frequent;
     const int shown = std::min(static_cast<int>(m_analysis.counts.size()), MAX_FREQUENT);
     for (int i = 0; i < shown; ++i) {
-        const editor::WordCount& count = m_analysis.counts.at(i);
-        QStringList forms;
-        if (count.forms.size() > 1 || count.forms.first().first != count.key) {
-            for (const auto& [form, times] : count.forms) {
-                forms << form + QLatin1Char(' ') + locale.toString(times);
-            }
-        }
-        const double perThousand =
-            m_analysis.totalWords > 0 ? 1000.0 * count.count / m_analysis.totalWords : 0.0;
-        frequent.append({count.key, count.count, perThousand, forms.join(QStringLiteral(", "))});
+        frequent.append(frequentWordOf(m_analysis.counts.at(i), locale));
     }
 
     //: The panel Repetitions: what is counted, the whole book. In Polish: Cała książka
@@ -719,37 +754,37 @@ void RepetitionsCoordinator::onWordActivated(int index) {
     editor::BookEditor* editor = currentEditor();
     const int text = textOf(editor);
     if (editor != nullptr && text >= 0 && !m_changedTexts.contains(text)) {
-        const editor::CursorPosition cursor = after(*editor);
-        for (const int i : words) {
-            const editor::TextWord& word = m_analysis.words.at(i);
-            if (word.text == text &&
-                (word.paragraph > cursor.paragraph ||
-                 (word.paragraph == cursor.paragraph && word.start >= cursor.offset))) {
-                selectWord(*editor, word);
-                return;
-            }
+        const editor::TextWord* const word = wordAfter(m_analysis, words, text, after(*editor));
+        if (word != nullptr) {
+            selectWord(*editor, *word);
+            return;
         }
     }
-    // Else the first use in a later text (its chapter opened), else the first of all
-    const auto goTo = [this](const editor::TextWord& word) {
-        if (m_changedTexts.contains(word.text)) {
-            return false;  // the words are not where they were counted
-        }
-        editor::BookEditor* next = editorOf(word.text, true);
-        if (next == nullptr) {
-            return false;
-        }
-        bringToFront(next);
-        selectWord(*next, word);
-        return true;
-    };
+    goToLaterUse(words, text);
+}
+
+bool RepetitionsCoordinator::goToWord(const editor::TextWord& word) {
+    if (m_changedTexts.contains(word.text)) {
+        return false;  // the words are not where they were counted
+    }
+    editor::BookEditor* next = editorOf(word.text, true);
+    if (next == nullptr) {
+        return false;
+    }
+    bringToFront(next);
+    selectWord(*next, word);
+    return true;
+}
+
+void RepetitionsCoordinator::goToLaterUse(const QList<int>& words, int text) {
+    // The first use in a later text (its chapter opened), else the first of all
     for (const int i : words) {
-        if (m_analysis.words.at(i).text > text && goTo(m_analysis.words.at(i))) {
+        if (m_analysis.words.at(i).text > text && goToWord(m_analysis.words.at(i))) {
             return;
         }
     }
     for (const int i : words) {
-        if (goTo(m_analysis.words.at(i))) {
+        if (goToWord(m_analysis.words.at(i))) {
             return;
         }
     }

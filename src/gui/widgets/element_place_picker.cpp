@@ -315,9 +315,8 @@ core::ElementPlace ElementPlacePicker::place() const
 
 QStringList ElementPlacePicker::warnings() const
 {
-    QStringList sentences;
     if (!m_registry || !m_kind || m_place < 0) {
-        return sentences;
+        return {};
     }
     const core::ElementPlace at = m_places.at(m_place);
     const auto section = std::find_if(m_sections.cbegin(), m_sections.cend(),
@@ -325,7 +324,7 @@ QStringList ElementPlacePicker::warnings() const
                                           return candidate.place == at.place;
                                       });
     if (section == m_sections.cend()) {
-        return sentences;
+        return {};
     }
 
     // The part of the book with the element at its place
@@ -337,7 +336,7 @@ QStringList ElementPlacePicker::warnings() const
     QList<core::ProjectElement> after = section->elements;
     QList<core::ProjectElement>* list = listIn(after, at.groupId);
     if (!list) {
-        return sentences;
+        return {};
     }
     list->insert(qBound(qsizetype(0), at.index, list->size()), placed);
 
@@ -348,7 +347,14 @@ QStringList ElementPlacePicker::warnings() const
             from->insert(qBound(qsizetype(0), m_movedFrom->index, from->size()), placed);
         }
     }
+    return warningsIn(*section, before, after);
+}
 
+QStringList ElementPlacePicker::warningsIn(const PickerSection& section,
+                                           const QList<core::ProjectElement>& before,
+                                           const QList<core::ProjectElement>& after) const
+{
+    QStringList sentences;
     // The elements that opened or closed it and no longer do, and the element itself
     using core::BookProject;
     const QStringList opening = idsOf(BookProject::openingElementsOf(*m_registry, after));
@@ -361,31 +367,31 @@ QStringList ElementPlacePicker::warnings() const
         //: %1: the title of an element; %2: a part of the book with its preposition, "in the
         //: main section". In Polish: Element „%1” przestanie być pierwszy %2.
         sentences << tr("\"%1\" will no longer be the first element %2.")
-                         .arg(notFirst.first(), section->words.inPart);
+                         .arg(notFirst.first(), section.words.inPart);
     } else if (notFirst.size() > 1) {
         //: %1: titles in quotes, "A" and "B"; %2: a part of the book with its preposition. In
         //: Polish: Elementy %1 przestaną być pierwsze %2.
         sentences << tr("%1 will no longer be the first elements %2.")
-                         .arg(quoted(notFirst), section->words.inPart);
+                         .arg(quoted(notFirst), section.words.inPart);
     }
     if (notLast.size() == 1) {
         //: In Polish: Element „%1” przestanie być ostatni %2.
         sentences << tr("\"%1\" will no longer be the last element %2.")
-                         .arg(notLast.first(), section->words.inPart);
+                         .arg(notLast.first(), section.words.inPart);
     } else if (notLast.size() > 1) {
         //: In Polish: Elementy %1 przestaną być ostatnie %2.
         sentences << tr("%1 will no longer be the last elements %2.")
-                         .arg(quoted(notLast), section->words.inPart);
+                         .arg(quoted(notLast), section.words.inPart);
     }
     if (m_kind.kind->position == core::KindPosition::Start && !opening.contains(PLACED_ID)) {
         //: A prologue placed after a chapter. In Polish: Element „%1” nie będzie pierwszy %2.
         sentences << tr("\"%1\" will not be the first element %2.")
-                         .arg(m_title, section->words.inPart);
+                         .arg(m_title, section.words.inPart);
     }
     if (m_kind.kind->position == core::KindPosition::End && !closing.contains(PLACED_ID)) {
         //: An epilogue placed before a chapter. In Polish: Element „%1” nie będzie ostatni %2.
         sentences << tr("\"%1\" will not be the last element %2.")
-                         .arg(m_title, section->words.inPart);
+                         .arg(m_title, section.words.inPart);
     }
     return sentences;
 }
@@ -456,9 +462,30 @@ bool ElementPlacePicker::canBeInside(const core::ProjectElement& element) const
            m_kind.kind->allowsInside(element.kind.kindId);
 }
 
+QTreeWidgetItem* ElementPlacePicker::sectionRow(const PickerSection& section)
+{
+    if (section.name.isEmpty()) {
+        return nullptr;
+    }
+    // Its row puts the element first in it
+    auto* row = new QTreeWidgetItem(m_list);
+    row->setText(0, section.name);
+    row->setIcon(0, core::ArtProvider::getInstance().getIcon(sectionIconId(section.place),
+                                                             core::IconContext::TreeView));
+    row->setForeground(0, m_list->palette().brush(QPalette::PlaceholderText));
+    const auto first = std::find_if(m_places.cbegin(), m_places.cend(),
+                                    [&section](const core::ElementPlace& place) {
+                                        return place.place == section.place;
+                                    });
+    row->setData(0, PLACE_ROLE,
+                 first != m_places.cend() ? static_cast<qlonglong>(first - m_places.cbegin())
+                                          : qlonglong(-1));
+    row->setFlags(Qt::ItemIsEnabled);
+    return row;
+}
+
 void ElementPlacePicker::showPlace()
 {
-    auto& artProvider = core::ArtProvider::getInstance();
     m_list->clear();
     m_elementItem = nullptr;
 
@@ -467,25 +494,7 @@ void ElementPlacePicker::showPlace()
             if (!isShown(section)) {
                 continue;
             }
-            QTreeWidgetItem* row = nullptr;
-            if (!section.name.isEmpty()) {
-                // Its row puts the element first in it
-                row = new QTreeWidgetItem(m_list);
-                row->setText(0, section.name);
-                row->setIcon(0, artProvider.getIcon(sectionIconId(section.place),
-                                                    core::IconContext::TreeView));
-                row->setForeground(0, m_list->palette().brush(QPalette::PlaceholderText));
-                const auto first = std::find_if(m_places.cbegin(), m_places.cend(),
-                                                [&section](const core::ElementPlace& place) {
-                                                    return place.place == section.place;
-                                                });
-                row->setData(0, PLACE_ROLE,
-                             first != m_places.cend()
-                                 ? static_cast<qlonglong>(first - m_places.cbegin())
-                                 : qlonglong(-1));
-                row->setFlags(Qt::ItemIsEnabled);
-            }
-            addItems(row, section.place, section.elements, QString());
+            addItems(sectionRow(section), section.place, section.elements, QString());
         }
     }
     m_list->expandAll();
@@ -493,7 +502,11 @@ void ElementPlacePicker::showPlace()
         m_list->setCurrentItem(m_elementItem);
         m_list->scrollToItem(m_elementItem);
     }
+    showChosenPlace();
+}
 
+void ElementPlacePicker::showChosenPlace()
+{
     // The option of the place: one of those offered, or any other place
     const core::ElementPlace chosen = place();
     bool offered = false;

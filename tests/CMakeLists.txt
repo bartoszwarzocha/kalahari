@@ -616,6 +616,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/utils/text_flags.cpp        # The flags of a text drawn in a rectangle
     ${CMAKE_SOURCE_DIR}/src/gui/utils/chapter_cursor.cpp    # A chapter opens where its cursor was
     ${CMAKE_SOURCE_DIR}/src/gui/panels/editor_panel.cpp     # Editor panel: settings to and from its editor
+    ${CMAKE_SOURCE_DIR}/src/gui/panels/editor_panel_auto_correct.cpp  # Its autocorrect from the settings
     ${CMAKE_SOURCE_DIR}/src/gui/utils/caps_lock.cpp         # Caps Lock turned off after autocorrect
     ${CMAKE_SOURCE_DIR}/src/gui/special_characters.cpp      # Special characters: groups, names, search
     ${CMAKE_SOURCE_DIR}/src/gui/special_character_choices.cpp  # The favorite characters and those inserted last
@@ -708,6 +709,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog.cpp    # New Style and Modify Style
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog_common_parts.cpp  # The window of a style: the parts both variants have
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog_preview.cpp  # The window of a style: StylePreview
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/style_dialog_tabs.cpp  # The window of a style on tabs
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/manage_styles_dialog.cpp  # Manage Styles
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/style_tag_delegate.cpp  # Names of styles with their tags
     ${CMAKE_SOURCE_DIR}/src/gui/auto_correct_coordinator.cpp  # Auto-correct turned on and off as a whole
@@ -783,6 +785,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/badge_painter.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/status_bar_writing.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/writing_stats_bar.cpp
+    ${CMAKE_SOURCE_DIR}/src/gui/widgets/writing_stats_bar_graph.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/schedule_view.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/schedule_view_input.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/schedule_view_paint.cpp
@@ -878,6 +881,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/table_dialogs_convert.cpp  # Text to Table... and Table to Text...
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/image_properties_dialog.cpp  # Image > Image Properties...
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/image_properties_dialog_previews.cpp  # Image Properties: the pictures of the image and of the wrapping
+    ${CMAKE_SOURCE_DIR}/src/gui/dialogs/image_properties_dialog_size.cpp  # Image Properties: the page Size and Rotation
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/character_grid.cpp           # Characters in cells, in the font of the text
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/quick_character_palette.cpp  # Insert > Quick Character
     ${CMAKE_SOURCE_DIR}/src/gui/dialogs/character_dialogs.cpp        # The keys of a character, a replacement

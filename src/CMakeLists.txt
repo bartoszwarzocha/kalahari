@@ -369,6 +369,7 @@ set(KALAHARI_SOURCES
     gui/dialogs/table_dialogs_convert.cpp  # Text to Table... and Table to Text...
     gui/dialogs/image_properties_dialog.cpp  # Image > Image Properties...
     gui/dialogs/image_properties_dialog_previews.cpp  # Image Properties: the pictures of the image and of the wrapping
+    gui/dialogs/image_properties_dialog_size.cpp  # Image Properties: the page Size and Rotation
     gui/widgets/character_grid.cpp  # CharacterGrid - characters in cells, in the font of the text
     gui/widgets/quick_character_palette.cpp  # QuickCharacterPalette - Insert > Quick Character
     gui/dialogs/character_dialogs.cpp  # The keys of a character, a replacement of auto-correct
@@ -498,6 +499,7 @@ set(KALAHARI_SOURCES
     gui/dialogs/style_dialog.cpp  # StyleDialog - New Style and Modify Style, in two variants
     gui/dialogs/style_dialog_common_parts.cpp  # The window of a style: the parts both variants have
     gui/dialogs/style_dialog_preview.cpp  # The window of a style: StylePreview
+    gui/dialogs/style_dialog_tabs.cpp  # The window of a style on tabs
     gui/dialogs/manage_styles_dialog.cpp  # ManageStylesDialog - Format > Text Style > Manage Styles
     gui/widgets/style_tag_delegate.cpp  # The names of styles in a list, with "own" or "changed"
     gui/auto_correct_coordinator.cpp  # AutoCorrectCoordinator - auto-correct turned on and off as a whole
@@ -623,6 +625,7 @@ set(KALAHARI_SOURCES
     gui/widgets/badge_painter.cpp  # The look of the badges and their texts
     gui/widgets/status_bar_writing.cpp  # The time of writing and the days in a row in the status bar
     gui/widgets/writing_stats_bar.cpp  # The statistics bar above the tabs of the texts
+    gui/widgets/writing_stats_bar_graph.cpp  # Its graph: the grid, the words, now, the hours
     gui/widgets/schedule_view.cpp  # The chart of the schedule of a book
     gui/widgets/schedule_view_input.cpp  # ScheduleView - the mouse and the keys, a bar dragged
     gui/widgets/schedule_view_paint.cpp  # ScheduleView - the chart painted
@@ -638,6 +641,7 @@ set(KALAHARI_SOURCES
     gui/widgets/loading_overlay.cpp       # The card of a book being opened: darkened, a spinner
     gui/panels/dashboard_layouts.cpp  # The Dashboard on a narrow or a low panel
     gui/panels/editor_panel.cpp
+    gui/panels/editor_panel_auto_correct.cpp  # Its autocorrect: the settings, the exceptions learned
     gui/panels/log_panel.cpp
     gui/panels/notifications_panel.cpp  # The notifications of the session
     gui/panels/navigator_panel.cpp

@@ -26,6 +26,7 @@
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QAbstractButton;
@@ -446,6 +447,20 @@ private:
     ///        accept button
     void showPages();
 
+    /// @brief The choice of the page of the cursor: its number, greyed out while the pages
+    ///        have it not (All chosen then)
+    /// @return The page of the cursor among the @p count pages; -1: none
+    int showCurrentPage(int count);
+
+    /// @brief What the preview says (empty: it shows the sides) and the status under the
+    ///        tabs: why nothing prints, or what prints
+    [[nodiscard]] std::pair<QString, QString> previewTexts(const Choice& now, bool textsChosen,
+                                                           bool rangeTyped) const;
+
+    /// @brief The side the preview shows: the one shown before; the first time the sheet of
+    ///        the spread in front, else the first one
+    void showFirstSide();
+
     /// @brief The line under the pages on a sheet for side @p shown: where the halves of a
     ///        spread lie; and the button to the spreads, when the pages chosen have one
     void showSpreadNote(const editor::SheetSide& shown, editor::SheetLayout layout);
@@ -463,6 +478,28 @@ private:
     /// @brief The size of the paper as it lies, and where the printer prints on it, in points
     QSizeF paperSize() const;
     QRectF printableRect() const;
+
+    /// @brief A run of the printer among the sides of a print, for its progress
+    struct SidesRun {
+        int done = 0;           ///< The sides of the print sent before the run
+        int total = 0;          ///< All the sides of the print
+        int sheets = 0;         ///< The sheets of the run
+        int sidesPerSheet = 1;  ///< 2: the printer prints both sides of a sheet in a row
+    };
+
+    /// @brief What a print did
+    struct PrintOutcome {
+        bool printed = false;        ///< The sides were sent (by hand: the fronts, the backs)
+        bool backsDeclined = false;  ///< By hand: the writer did not print the backs
+        int frontSheets = 0;         ///< By hand: the sheets of the fronts
+        QStringList problem = {};    ///< What went wrong, when the print could not be sent
+    };
+
+    /// @brief The progress of a run of the printer: the bar, and the sheet sent
+    std::function<bool(int)> sendingProgress(const SidesRun& run);
+
+    /// @brief The print by hand: the fronts, then the backs on the stack the writer turns
+    PrintOutcome printByHand(const Choice& now, const std::vector<editor::SheetSide>& sides);
 
     /// @brief Ask the writer to turn the stack, in the window's own question
     bool askToTurn(int sheets);

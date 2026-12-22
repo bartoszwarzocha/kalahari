@@ -220,8 +220,29 @@ private:
     /// @brief The tab whose close button is at @p pos, -1 for none
     [[nodiscard]] int closeAt(const QPoint& pos) const;
 
+    /// @brief Draw flat tab @p index: its frame, the mark of the tab in front, its icon and name
+    void paintFlatTab(QPainter& painter, int index) const;
+
+    /// @brief Draw the icon and the name of flat tab @p index, together in its middle
+    void paintFlatContent(QPainter& painter, int index) const;
+
+    /// @brief Draw where a dragged tab goes
+    void paintDropLine(QPainter& painter) const;
+
     /// @brief Draw the tabs as the style draws Qt's
-    void paintStyleTabs(QPainter& painter);
+    void paintStyleTabs(QPainter& painter) const;
+
+    /// @brief Draw the line the tabs of @p row stand on, open under the tab in front
+    void paintStyleBase(QPainter& painter, int row) const;
+
+    /// @brief The style's option of tab @p index at the top of the bar, in its row and state
+    [[nodiscard]] QStyleOptionTab placedOption(int index) const;
+
+    /// @brief Where tab @p index stands in its row and next to the tab in front
+    void placeInRow(QStyleOptionTab& option, int index) const;
+
+    /// @brief Draw the close button of tab @p index (drawn at the top of the bar)
+    void paintStyleClose(QPainter& painter, int index) const;
 
     [[nodiscard]] bool showsIcons() const { return m_look != Look::Names; }
     [[nodiscard]] bool showsNames() const { return m_look != Look::Icons; }

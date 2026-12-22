@@ -22,6 +22,9 @@
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
+class QGridLayout;
+class QGroupBox;
+class QKeyEvent;
 class QLineEdit;
 class QListWidget;
 class QPaintEvent;
@@ -129,7 +132,43 @@ private:
 
     /// @brief Build the tab Font, and the tab Advanced
     QWidget* createFontTab();
+    /// @brief A field over its list, in @p column of @p grid, under @p label
+    void addFieldWithList(QGridLayout* grid, const QString& label, int column, QLineEdit*& field,
+                          QListWidget*& list);
+    /// @brief The fonts of the system in their list, the font of the selection chosen
+    void fillFamilies();
+    /// @brief The font typed: the one of the list with this name, else the name, else the font
+    ///        shown at the start
+    [[nodiscard]] std::optional<QString> typedFamily(const QString& typed) const;
+    /// @brief The styles in their list, the style of the selection chosen
+    void fillStyles();
+    /// @brief The style in @p row of the list chosen
+    void chooseStyle(int row);
+    /// @brief The sizes in their list, the size of the selection chosen
+    void fillSizes();
+    /// @brief The size typed, or the size shown at the start when it is none or out of range
+    [[nodiscard]] std::optional<qreal> typedSize(const QString& typed) const;
+    /// @brief The colors of the font and of the highlight in the tab of the font
+    void addColors(QGridLayout* grid);
+    /// @brief The effects and the preview in the tab of the font
+    void addEffects(QGridLayout* grid);
+    /// @brief The effects change the format; an index takes the other off, as a kind of
+    ///        capitals does
+    void connectEffects();
+    /// @brief @p box checked takes @p other off
+    void connectExclusive(QCheckBox* box, QCheckBox* other);
     QWidget* createAdvancedTab();
+    /// @brief The box and the field of the letter spacing, with a note
+    QGroupBox* createSpacingGroup(QWidget* tab);
+    /// @brief The range of the field of the letter spacing, condensed or expanded
+    void setSpacingRange(bool condensed);
+    /// @brief The kind of letter spacing in row @p index chosen
+    void chooseSpacing(int index);
+    /// @brief The list of the field @p field; none for another
+    [[nodiscard]] QListWidget* listOf(const QObject* field) const;
+    /// @brief Up, Down, Page Up and Page Down in a field move in its list
+    /// @return The key moved in the list
+    bool moveInList(QObject* field, const QKeyEvent& key) const;
 
     /// @brief A checkbox of an effect: half checked when the selection has it in part
     QCheckBox* createEffect(const QString& text, std::optional<bool> checked);

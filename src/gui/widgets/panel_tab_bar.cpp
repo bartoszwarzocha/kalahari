@@ -7,11 +7,13 @@
 
 #include "kalahari/gui/widgets/panel_tab_bar.h"
 
+#include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/detail/panel_tab_bar_internal.h"
 
 #include <QCoreApplication>
 #include <QHelpEvent>
 #include <QPainter>
+#include <QPalette>
 #include <QStyle>
 #include <QStyleOptionFocusRect>
 #include <QStyleOptionTabBarBase>
@@ -19,6 +21,8 @@
 #include <QToolTip>
 
 #include <algorithm>
+#include <numeric>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -40,6 +44,32 @@ constexpr int SPACING = 2;
 
 /// @brief The corners of a tab
 constexpr qreal RADIUS = 3.0;
+
+/// @brief The border of a tab on the middle of a pixel
+constexpr qreal HALF_PIXEL = 0.5;
+
+/// @brief Between the border of the tab in front and the frame of its focus
+constexpr int FOCUS_INSET = BORDER + 2;
+
+/// @brief The colour a flat tab is filled with: the tab in front, one under the mouse or
+/// dragged (@p lit), or another
+QPalette::ColorRole fillRole(bool current, bool lit) {
+    if (current) {
+        return QPalette::Light;
+    }
+    return lit ? QPalette::Midlight : QPalette::Button;
+}
+
+/// @brief Where a tab stands in its row, first and last, as the style draws it
+QStyleOptionTab::TabPosition tabPosition(bool first, bool last) {
+    if (first && last) {
+        return QStyleOptionTab::OnlyOneTab;
+    }
+    if (first) {
+        return QStyleOptionTab::Beginning;
+    }
+    return last ? QStyleOptionTab::End : QStyleOptionTab::Middle;
+}
 
 } // anonymous namespace
 
@@ -292,103 +322,91 @@ bool PanelTabBar::event(QEvent* event) {
 
 void PanelTabBar::paintEvent(QPaintEvent* /*event*/) {
     QPainter painter(this);
-    const QPalette& colors = palette();
     if (m_drawing == Drawing::Style) {
         paintStyleTabs(painter);
         return;
     }
 
     // The line between the tabs and the panel
-    painter.setPen(colors.color(QPalette::Mid));
+    painter.setPen(palette().color(QPalette::Mid));
     const int lineY = m_side == Side::Above ? height() - 1 : 0;
     painter.drawLine(0, lineY, width() - 1, lineY);
 
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const QFontMetrics metrics = fontMetrics();
     for (int i = 0; i < m_placed.size(); ++i) {
-        const QRect rect = m_placed.at(i).rect;
-        const bool current = i == m_current;
-        const bool hover = i == m_hover && !m_dragging;
-        const bool dragged = m_dragging && i == m_pressed;
-
-        QColor fill = colors.color(QPalette::Button);
-        if (current) {
-            fill = colors.color(QPalette::Light);
-        } else if (hover || dragged) {
-            fill = colors.color(QPalette::Midlight);
-        }
-        painter.setPen(colors.color(current || dragged ? QPalette::Highlight : QPalette::Mid));
-        painter.setBrush(fill);
-        painter.drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), RADIUS, RADIUS);
-
-        if (current) {
-            // The line on the side toward the panel joins the tab to it
-            const int markY = m_side == Side::Above ? rect.bottom() - BORDER - MARK + 1
-                                                    : rect.top() + BORDER;
-            painter.fillRect(QRect(rect.left() + BORDER + 1, markY,
-                                   rect.width() - 2 * BORDER - 2, MARK),
-                             colors.color(QPalette::Highlight));
-        }
-
-        // The icon and the name, together in the middle of the tab
-        const QString& shown = m_placed.at(i).shown;
-        const bool named = !shown.isEmpty();
-        int contentWidth = showsIcons() ? m_iconSize : 0;
-        if (named) {
-            contentWidth += metrics.horizontalAdvance(shown) + (showsIcons() ? ICON_GAP : 0);
-        }
-        int x = rect.left() + std::max(BORDER + NARROW_PADDING, (rect.width() - contentWidth) / 2);
-        if (showsIcons()) {
-            const QRect iconRect(x, rect.top() + (rect.height() - m_iconSize) / 2, m_iconSize,
-                                 m_iconSize);
-            m_tabs.at(i).icon.paint(&painter, iconRect, Qt::AlignCenter,
-                                    isEnabled() ? QIcon::Normal : QIcon::Disabled);
-            x += m_iconSize + ICON_GAP;
-        }
-        if (named) {
-            painter.setPen(colors.color(isEnabled() ? QPalette::Active : QPalette::Disabled,
-                                        QPalette::ButtonText));
-            const QRect nameRect(x, rect.top(), rect.right() - BORDER - NARROW_PADDING - x + 1,
-                                 rect.height());
-            painter.drawText(nameRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
-                             shown);
-        }
-
-        if (current && hasFocus()) {
-            QStyleOptionFocusRect focus;
-            focus.initFrom(this);
-            focus.rect = rect.adjusted(BORDER + 2, BORDER + 2, -BORDER - 2, -BORDER - 2);
-            focus.backgroundColor = fill;
-            style()->drawPrimitive(QStyle::PE_FrameFocusRect, &focus, &painter, this);
-        }
+        paintFlatTab(painter, i);
     }
+    paintDropLine(painter);
+}
 
-    // Where a dragged tab goes
-    if (m_dragging && m_dropLine.isValid()) {
-        painter.fillRect(m_dropLine, colors.color(QPalette::Highlight));
+void PanelTabBar::paintFlatTab(QPainter& painter, int index) const {
+    const QPalette& colors = palette();
+    const QRect rect = m_placed.at(index).rect;
+    const bool current = index == m_current;
+    const bool hover = index == m_hover && !m_dragging;
+    const bool dragged = m_dragging && index == m_pressed;
+
+    const QColor fill = colors.color(fillRole(current, hover || dragged));
+    painter.setPen(colors.color(current || dragged ? QPalette::Highlight : QPalette::Mid));
+    painter.setBrush(fill);
+    painter.drawRoundedRect(QRectF(rect).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
+                            RADIUS, RADIUS);
+    if (current) {
+        // The line on the side toward the panel joins the tab to it
+        const int markY =
+            m_side == Side::Above ? rect.bottom() - BORDER - MARK + 1 : rect.top() + BORDER;
+        painter.fillRect(
+            QRect(rect.left() + BORDER + 1, markY, rect.width() - (2 * BORDER) - 2, MARK),
+            colors.color(QPalette::Highlight));
+    }
+    paintFlatContent(painter, index);
+    if (current && hasFocus()) {
+        QStyleOptionFocusRect focus;
+        focus.initFrom(this);
+        focus.rect = rect.adjusted(FOCUS_INSET, FOCUS_INSET, -FOCUS_INSET, -FOCUS_INSET);
+        focus.backgroundColor = fill;
+        style()->drawPrimitive(QStyle::PE_FrameFocusRect, &focus, &painter, this);
     }
 }
 
-void PanelTabBar::paintStyleTabs(QPainter& painter) {
+void PanelTabBar::paintFlatContent(QPainter& painter, int index) const {
+    // The icon and the name, together in the middle of the tab
+    const QRect rect = m_placed.at(index).rect;
+    const QString& shown = m_placed.at(index).shown;
+    const bool named = !shown.isEmpty();
+    const int iconWidth = showsIcons() ? m_iconSize : 0;
+    const int gap = showsIcons() && named ? ICON_GAP : 0;
+    const int contentWidth = iconWidth + gap + (named ? fontMetrics().horizontalAdvance(shown) : 0);
+    int x = rect.left() + std::max(BORDER + NARROW_PADDING, (rect.width() - contentWidth) / 2);
+    if (showsIcons()) {
+        const QRect iconRect(x, rect.top() + ((rect.height() - m_iconSize) / 2), m_iconSize,
+                             m_iconSize);
+        m_tabs.at(index).icon.paint(&painter, iconRect, Qt::AlignCenter,
+                                    isEnabled() ? QIcon::Normal : QIcon::Disabled);
+        x += m_iconSize + ICON_GAP;
+    }
+    if (named) {
+        painter.setPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled,
+                                       QPalette::ButtonText));
+        const QRect nameRect(x, rect.top(), rect.right() - BORDER - NARROW_PADDING - x + 1,
+                             rect.height());
+        painter.drawText(nameRect, utils::textFlags(Qt::AlignLeft | Qt::AlignVCenter,
+                                                    {Qt::TextSingleLine}),
+                         shown);
+    }
+}
+
+void PanelTabBar::paintDropLine(QPainter& painter) const {
+    // Where a dragged tab goes
+    if (m_dragging && m_dropLine.isValid()) {
+        painter.fillRect(m_dropLine, palette().color(QPalette::Highlight));
+    }
+}
+
+void PanelTabBar::paintStyleTabs(QPainter& painter) const {
     // Under each row the line the tabs stand on, open under the tab in front
-    const int overlap = style()->pixelMetric(QStyle::PM_TabBarBaseOverlap, nullptr, this);
     for (int row = 0; row < rowCount(); ++row) {
-        QStyleOptionTabBarBase base;
-        base.initFrom(this);
-        base.shape = m_side == Side::Above ? QTabBar::RoundedNorth : QTabBar::RoundedSouth;
-        base.documentMode = true;
-        for (int i = 0; i < m_placed.size(); ++i) {
-            if (m_placed.at(i).row == row) {
-                base.tabBarRect |= m_placed.at(i).rect;
-                if (i == m_current) {
-                    base.selectedTabRect = m_placed.at(i).rect;
-                }
-            }
-        }
-        base.rect = m_side == Side::Above
-                        ? QRect(0, base.tabBarRect.bottom() - overlap + 1, width(), overlap)
-                        : QRect(0, base.tabBarRect.top(), width(), overlap);
-        style()->drawPrimitive(QStyle::PE_FrameTabBarBase, &base, &painter, this);
+        paintStyleBase(painter, row);
     }
 
     // The tab in front last, over its neighbours, as Qt's tab bar draws them
@@ -398,73 +416,91 @@ void PanelTabBar::paintStyleTabs(QPainter& painter) {
         order.move(m_current, count() - 1);
     }
     for (const int i : std::as_const(order)) {
-        const Placed& placed = m_placed.at(i);
         // Each tab drawn at the top of the bar, as in Qt's one row, and moved to its row; the
         // tab in front stays in its row, which the style would draw it beyond
-        const int top = placed.rect.top();
+        const QRect& rect = m_placed.at(i).rect;
         painter.save();
-        painter.translate(0, top);
-        painter.setClipRect(QRect(0, 0, width(), placed.rect.height()));
-        QStyleOptionTab option = styleOption(i);
-        option.rect = placed.rect.translated(0, -top);
-        option.text = placed.shown;
-        option.row = placed.row;
-        const bool first = i == 0 || m_placed.at(i - 1).row != placed.row;
-        const bool last = i == count() - 1 || m_placed.at(i + 1).row != placed.row;
-        if (first && last) {
-            option.position = QStyleOptionTab::OnlyOneTab;
-        } else if (first) {
-            option.position = QStyleOptionTab::Beginning;
-        } else if (last) {
-            option.position = QStyleOptionTab::End;
-        } else {
-            option.position = QStyleOptionTab::Middle;
-        }
-        if (!first && i - 1 == m_current) {
-            option.selectedPosition = QStyleOptionTab::PreviousIsSelected;
-        } else if (!last && i + 1 == m_current) {
-            option.selectedPosition = QStyleOptionTab::NextIsSelected;
-        }
-        if (i == m_current) {
-            option.state |= QStyle::State_Selected;
-            if (hasFocus()) {
-                option.state |= QStyle::State_HasFocus;
-            }
-        }
-        if (i == m_hover && !m_dragging) {
-            option.state |= QStyle::State_MouseOver;
-        }
-        if (i == m_pressed && !m_dragging) {
-            option.state |= QStyle::State_Sunken;
-        }
+        painter.translate(0, rect.top());
+        painter.setClipRect(QRect(0, 0, width(), rect.height()));
+        const QStyleOptionTab option = placedOption(i);
         style()->drawControl(QStyle::CE_TabBarTab, &option, &painter, this);
-
         if (m_closable) {
-            // The close button as Qt's tab bar draws it
-            QStyleOption button;
-            button.initFrom(this);
-            button.state &= ~(QStyle::State_HasFocus | QStyle::State_MouseOver);
-            button.state |= QStyle::State_AutoRaise;
-            button.rect = closeRect(i).translated(0, -top);
-            if (m_pressedClose == i) {
-                if (m_hoverClose == i) {
-                    button.state |= QStyle::State_Sunken;
-                }
-            } else if (m_hoverClose == i) {
-                button.state |= QStyle::State_Raised;
-            }
-            if (i == m_current) {
-                button.state |= QStyle::State_Selected;
-            }
-            style()->drawPrimitive(QStyle::PE_IndicatorTabClose, &button, &painter, this);
+            paintStyleClose(painter, i);
         }
         painter.restore();
     }
+    paintDropLine(painter);
+}
 
-    // Where a dragged tab goes
-    if (m_dragging && m_dropLine.isValid()) {
-        painter.fillRect(m_dropLine, palette().color(QPalette::Highlight));
+void PanelTabBar::paintStyleBase(QPainter& painter, int row) const {
+    QStyleOptionTabBarBase base;
+    base.initFrom(this);
+    base.shape = m_side == Side::Above ? QTabBar::RoundedNorth : QTabBar::RoundedSouth;
+    base.documentMode = true;
+    for (int i = 0; i < m_placed.size(); ++i) {
+        if (m_placed.at(i).row != row) {
+            continue;
+        }
+        base.tabBarRect |= m_placed.at(i).rect;
+        if (i == m_current) {
+            base.selectedTabRect = m_placed.at(i).rect;
+        }
     }
+    const int overlap = style()->pixelMetric(QStyle::PM_TabBarBaseOverlap, nullptr, this);
+    base.rect = m_side == Side::Above
+                    ? QRect(0, base.tabBarRect.bottom() - overlap + 1, width(), overlap)
+                    : QRect(0, base.tabBarRect.top(), width(), overlap);
+    style()->drawPrimitive(QStyle::PE_FrameTabBarBase, &base, &painter, this);
+}
+
+QStyleOptionTab PanelTabBar::placedOption(int index) const {
+    const Placed& placed = m_placed.at(index);
+    QStyleOptionTab option = styleOption(index);
+    option.rect = placed.rect.translated(0, -placed.rect.top());
+    option.text = placed.shown;
+    option.row = placed.row;
+    placeInRow(option, index);
+    if (index == m_current) {
+        option.state |= QStyle::State_Selected;
+        if (hasFocus()) {
+            option.state |= QStyle::State_HasFocus;
+        }
+    }
+    if (index == m_hover && !m_dragging) {
+        option.state |= QStyle::State_MouseOver;
+    }
+    if (index == m_pressed && !m_dragging) {
+        option.state |= QStyle::State_Sunken;
+    }
+    return option;
+}
+
+void PanelTabBar::placeInRow(QStyleOptionTab& option, int index) const {
+    const int row = m_placed.at(index).row;
+    const bool first = index == 0 || m_placed.at(index - 1).row != row;
+    const bool last = index == count() - 1 || m_placed.at(index + 1).row != row;
+    option.position = tabPosition(first, last);
+    if (!first && index - 1 == m_current) {
+        option.selectedPosition = QStyleOptionTab::PreviousIsSelected;
+    } else if (!last && index + 1 == m_current) {
+        option.selectedPosition = QStyleOptionTab::NextIsSelected;
+    }
+}
+
+void PanelTabBar::paintStyleClose(QPainter& painter, int index) const {
+    // The close button as Qt's tab bar draws it
+    QStyleOption button;
+    button.initFrom(this);
+    button.state &= ~(QStyle::State_HasFocus | QStyle::State_MouseOver);
+    button.state |= QStyle::State_AutoRaise;
+    button.rect = closeRect(index).translated(0, -m_placed.at(index).rect.top());
+    if (m_hoverClose == index) {
+        button.state |= m_pressedClose == index ? QStyle::State_Sunken : QStyle::State_Raised;
+    }
+    if (index == m_current) {
+        button.state |= QStyle::State_Selected;
+    }
+    style()->drawPrimitive(QStyle::PE_IndicatorTabClose, &button, &painter, this);
 }
 
 } // namespace kalahari::gui

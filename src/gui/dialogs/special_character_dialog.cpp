@@ -105,6 +105,37 @@ void setGroupButtonFocus(QButtonGroup* buttons)
     }
 }
 
+/// @brief Left and Right on a group button of the list press the next one, Home and End the
+///        first and the last one; false for another key or another button
+bool pressButtonNear(QButtonGroup* buttons, QAbstractButton* button, int key)
+{
+    const QList<QAbstractButton*> all = buttons->buttons();
+    qsizetype index = all.indexOf(button);
+    if (index < 0) {
+        return false;
+    }
+    switch (key) {
+        case Qt::Key_Left:
+            index = std::max<qsizetype>(0, index - 1);
+            break;
+        case Qt::Key_Right:
+            index = std::min<qsizetype>(all.size() - 1, index + 1);
+            break;
+        case Qt::Key_Home:
+            index = 0;
+            break;
+        case Qt::Key_End:
+            index = all.size() - 1;
+            break;
+        default:
+            return false;
+    }
+    QAbstractButton* next = all.at(index);
+    next->click();
+    next->setFocus(Qt::TabFocusReason);
+    return true;
+}
+
 } // namespace
 
 SpecialCharacterDialog::SpecialCharacterDialog(TargetOf targetOf, KeysOf keysOf,
@@ -656,29 +687,7 @@ void SpecialCharacterDialog::fillCharacters()
     const QString search = m_search->text().trimmed();
     const QString nothing = emptyText(characters);
     if (m_view == View::Grid) {
-        m_filling = true;
-        for (int row = 0; row < m_groups->count(); ++row) {
-            QListWidgetItem* item = m_groups->item(row);
-            if (search.isEmpty() && item->data(Qt::UserRole).toString() == m_gridGroup) {
-                m_groups->setCurrentItem(item);
-            }
-        }
-        if (!search.isEmpty()) {
-            m_groups->clearSelection();
-            m_groups->setCurrentItem(nullptr);
-        }
-        m_filling = false;
-        const auto toolTipOf = [this](char32_t code) { return this->toolTipOf(code); };
-        m_grid->setCharacters(characters, m_characters, m_fonts, toolTipOf);
-        const QList<char32_t> favorites = favoriteCharacters();
-        m_grid->setFavorites(favorites);
-        m_nothingFound->setText(nothing);
-        m_nothingFound->setVisible(!nothing.isEmpty());
-        const QList<char32_t> recent = recentCharacters();
-        m_recent->setCharacters(recent, m_characters, m_fonts, toolTipOf);
-        m_recent->setFavorites(favorites);
-        m_recent->setVisible(!recent.isEmpty());
-        m_noRecent->setVisible(recent.isEmpty());
+        fillGrid(characters, nothing);
     } else {
         for (QAbstractButton* button : m_groupButtons->buttons()) {
             button->setChecked(search.isEmpty() &&
@@ -690,6 +699,34 @@ void SpecialCharacterDialog::fillCharacters()
         m_listNothingFound->setVisible(!nothing.isEmpty());
     }
     showCurrent();
+}
+
+void SpecialCharacterDialog::fillGrid(const QList<char32_t>& characters, const QString& nothing)
+{
+    const QString search = m_search->text().trimmed();
+    m_filling = true;
+    for (int row = 0; row < m_groups->count(); ++row) {
+        QListWidgetItem* item = m_groups->item(row);
+        if (search.isEmpty() && item->data(Qt::UserRole).toString() == m_gridGroup) {
+            m_groups->setCurrentItem(item);
+        }
+    }
+    if (!search.isEmpty()) {
+        m_groups->clearSelection();
+        m_groups->setCurrentItem(nullptr);
+    }
+    m_filling = false;
+    const auto toolTipOf = [this](char32_t code) { return this->toolTipOf(code); };
+    m_grid->setCharacters(characters, m_characters, m_fonts, toolTipOf);
+    const QList<char32_t> favorites = favoriteCharacters();
+    m_grid->setFavorites(favorites);
+    m_nothingFound->setText(nothing);
+    m_nothingFound->setVisible(!nothing.isEmpty());
+    const QList<char32_t> recent = recentCharacters();
+    m_recent->setCharacters(recent, m_characters, m_fonts, toolTipOf);
+    m_recent->setFavorites(favorites);
+    m_recent->setVisible(!recent.isEmpty());
+    m_noRecent->setVisible(recent.isEmpty());
 }
 
 void SpecialCharacterDialog::fillList(const QList<char32_t>& characters)
@@ -721,15 +758,19 @@ void SpecialCharacterDialog::fillList(const QList<char32_t>& characters)
             keys.append(tr("auto-correct %1").arg(typed));
         }
         item->setText(KEYS_COLUMN, keys.join(QStringLiteral(" · ")));
-        const bool favorite = favorites.contains(code);
-        item->setText(FAVORITE_COLUMN, favorite ? FAVORITE_STAR : NO_STAR);
-        item->setToolTip(FAVORITE_COLUMN, favorite ? tr("A favorite: click to remove it")
-                                                   : tr("Click to add it to the favorites"));
+        showStar(item, favorites.contains(code));
         item->setToolTip(GLYPH_COLUMN, toolTipOf(code));
         items.append(item);
     }
     m_list->addTopLevelItems(items);
     m_filling = false;
+}
+
+void SpecialCharacterDialog::showStar(QTreeWidgetItem* item, bool favorite)
+{
+    item->setText(FAVORITE_COLUMN, favorite ? FAVORITE_STAR : NO_STAR);
+    item->setToolTip(FAVORITE_COLUMN, favorite ? tr("A favorite: click to remove it")
+                                               : tr("Click to add it to the favorites"));
 }
 
 void SpecialCharacterDialog::showCurrent()
@@ -740,14 +781,7 @@ void SpecialCharacterDialog::showCurrent()
         m_grid->selectCharacter(m_current);
         m_recent->clearSelection();
     } else {
-        QTreeWidgetItem* selected = nullptr;
-        for (int row = 0; row < m_list->topLevelItemCount(); ++row) {
-            QTreeWidgetItem* item = m_list->topLevelItem(row);
-            if (static_cast<char32_t>(item->data(0, CODE_ROLE).toUInt()) == m_current) {
-                selected = item;
-                break;
-            }
-        }
+        QTreeWidgetItem* const selected = listItemOf(m_current);
         m_list->setCurrentItem(selected);
         if (selected == nullptr) {
             m_list->clearSelection();
@@ -759,38 +793,8 @@ void SpecialCharacterDialog::showCurrent()
 
     // The details of the grid view
     const bool any = m_current != 0;
-    const SpecialCharacter character = m_characters.character(m_current);
     if (any) {
-        const bool mark = !character.mark.isEmpty();
-        QFont glyphMark = m_fonts.mark();
-        glyphMark.setPointSizeF(font().pointSizeF() * GLYPH_MARK_SCALE);
-        m_glyph->setFont(mark ? glyphMark : m_fonts.glyph());
-        m_glyph->setForegroundRole(mark || !m_fonts.has(m_current) ? QPalette::PlaceholderText
-                                                                   : QPalette::Text);
-        m_glyph->setText(shownCharacterText(character));
-        m_name->setText(character.name);
-        m_code->setText(tr("Code: %1").arg(SpecialCharacters::codeText(m_current)));
-        const QString keys = keysOf(m_current);
-        m_keys->setText(tr("Shortcut: %1").arg(keys));
-        m_keys->setVisible(!keys.isEmpty());
-        const QStringList typed = autoCorrectOf(m_current);
-        // In a font of the same widths: "->" stays two characters, where a font of the system
-        // draws it as an arrow
-        QStringList typedHtml;
-        for (const QString& each : typed) {
-            typedHtml.append(QStringLiteral("<code>%1</code>").arg(each.toHtmlEscaped()));
-        }
-        //: %1: what auto-correct replaces with the character, as "(c)" or "--"
-        m_autoCorrect->setText(
-            tr("Auto-correct: %1").toHtmlEscaped().arg(typedHtml.join(QStringLiteral(", "))));
-        m_autoCorrect->setVisible(!typed.isEmpty());
-        const bool missing = !mark && !m_fonts.has(m_current);
-        //: %1 is the name of a font
-        m_fontNote->setText(missing ? tr("The font %1 has no such character: in the text "
-                                         "another font shows it.")
-                                          .arg(m_target.fontFamily)
-                                    : QString());
-        m_fontNote->setVisible(missing);
+        showDetails(m_characters.character(m_current));
     } else {
         m_glyph->clear();
         m_name->setText(tr("No character"));
@@ -800,7 +804,56 @@ void SpecialCharacterDialog::showCurrent()
         m_fontNote->hide();
     }
     m_code->setVisible(any);
+    updateCharacterButtons(any);
+}
 
+QTreeWidgetItem* SpecialCharacterDialog::listItemOf(char32_t code) const
+{
+    for (int row = 0; row < m_list->topLevelItemCount(); ++row) {
+        QTreeWidgetItem* item = m_list->topLevelItem(row);
+        if (static_cast<char32_t>(item->data(0, CODE_ROLE).toUInt()) == code) {
+            return item;
+        }
+    }
+    return nullptr;
+}
+
+void SpecialCharacterDialog::showDetails(const SpecialCharacter& character)
+{
+    const bool mark = !character.mark.isEmpty();
+    QFont glyphMark = m_fonts.mark();
+    glyphMark.setPointSizeF(font().pointSizeF() * GLYPH_MARK_SCALE);
+    m_glyph->setFont(mark ? glyphMark : m_fonts.glyph());
+    m_glyph->setForegroundRole(mark || !m_fonts.has(m_current) ? QPalette::PlaceholderText
+                                                               : QPalette::Text);
+    m_glyph->setText(shownCharacterText(character));
+    m_name->setText(character.name);
+    m_code->setText(tr("Code: %1").arg(SpecialCharacters::codeText(m_current)));
+    const QString keys = keysOf(m_current);
+    m_keys->setText(tr("Shortcut: %1").arg(keys));
+    m_keys->setVisible(!keys.isEmpty());
+    const QStringList typed = autoCorrectOf(m_current);
+    // In a font of the same widths: "->" stays two characters, where a font of the system
+    // draws it as an arrow
+    QStringList typedHtml;
+    for (const QString& each : typed) {
+        typedHtml.append(QStringLiteral("<code>%1</code>").arg(each.toHtmlEscaped()));
+    }
+    //: %1: what auto-correct replaces with the character, as "(c)" or "--"
+    m_autoCorrect->setText(
+        tr("Auto-correct: %1").toHtmlEscaped().arg(typedHtml.join(QStringLiteral(", "))));
+    m_autoCorrect->setVisible(!typed.isEmpty());
+    const bool missing = !mark && !m_fonts.has(m_current);
+    //: %1 is the name of a font
+    m_fontNote->setText(missing ? tr("The font %1 has no such character: in the text "
+                                     "another font shows it.")
+                                      .arg(m_target.fontFamily)
+                                : QString());
+    m_fontNote->setVisible(missing);
+}
+
+void SpecialCharacterDialog::updateCharacterButtons(bool any)
+{
     const QString favoriteText = any && isFavoriteCharacter(m_current)
                                      ? tr("Remove from &Favorites")
                                      : tr("Add to &Favorites");
@@ -863,19 +916,8 @@ void SpecialCharacterDialog::showFavorites()
     if (m_view == View::Grid) {
         m_grid->setFavorites(favorites);
         m_recent->setFavorites(favorites);
-    } else {
-        for (int row = 0; row < m_list->topLevelItemCount(); ++row) {
-            QTreeWidgetItem* item = m_list->topLevelItem(row);
-            const auto code = static_cast<char32_t>(item->data(0, CODE_ROLE).toUInt());
-            if (code != m_current) {
-                continue;
-            }
-            const bool favorite = favorites.contains(code);
-            item->setText(FAVORITE_COLUMN, favorite ? FAVORITE_STAR : NO_STAR);
-            item->setToolTip(FAVORITE_COLUMN, favorite ? tr("A favorite: click to remove it")
-                                                       : tr("Click to add it to the favorites"));
-            break;
-        }
+    } else if (QTreeWidgetItem* const item = listItemOf(m_current); item != nullptr) {
+        showStar(item, favorites.contains(m_current));
     }
     showCurrent();
 }
@@ -1053,29 +1095,13 @@ bool SpecialCharacterDialog::eventFilter(QObject* watched, QEvent* event)
     }
     const auto* key = static_cast<QKeyEvent*>(event);
     // Up and Down in the search field move the selection of the characters
-    if (watched == m_search && key->modifiers() == Qt::NoModifier) {
-        if (key->key() == Qt::Key_Down || key->key() == Qt::Key_Up) {
-            moveSelection(key->key() == Qt::Key_Down ? 1 : -1);
-            return true;
-        }
+    if (watched == m_search && key->modifiers() == Qt::NoModifier &&
+        (key->key() == Qt::Key_Down || key->key() == Qt::Key_Up)) {
+        moveSelection(key->key() == Qt::Key_Down ? 1 : -1);
+        return true;
     }
-    // Left and Right on a group button of the list press the next one
-    auto* button = qobject_cast<QAbstractButton*>(watched);
-    if (button != nullptr && m_groupButtons->buttons().contains(button) &&
-        (key->key() == Qt::Key_Left || key->key() == Qt::Key_Right ||
-         key->key() == Qt::Key_Home || key->key() == Qt::Key_End)) {
-        const QList<QAbstractButton*> buttons = m_groupButtons->buttons();
-        qsizetype index = buttons.indexOf(button);
-        if (key->key() == Qt::Key_Left) {
-            index = std::max<qsizetype>(0, index - 1);
-        } else if (key->key() == Qt::Key_Right) {
-            index = std::min<qsizetype>(buttons.size() - 1, index + 1);
-        } else {
-            index = key->key() == Qt::Key_Home ? 0 : buttons.size() - 1;
-        }
-        QAbstractButton* next = buttons.at(index);
-        next->click();
-        next->setFocus(Qt::TabFocusReason);
+    if (auto* button = qobject_cast<QAbstractButton*>(watched);
+        button != nullptr && pressButtonNear(m_groupButtons, button, key->key())) {
         return true;
     }
     return KalahariDialog::eventFilter(watched, event);

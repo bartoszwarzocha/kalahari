@@ -204,6 +204,48 @@ void emptyLayout(QLayout* layout)
     }
 }
 
+/// The tiles of the numbers (@p numbering) or of the bullets, in rows of three
+void addFormatTiles(bool numbering, QWidget* tab, QGridLayout* tiles, QButtonGroup* group)
+{
+    if (numbering) {
+        for (size_t i = 0; i < NUMBER_TILES.size(); ++i) {
+            const NumberTile& numberTile = NUMBER_TILES.at(i);
+            ListLevel format;
+            format.format = numberTile.format;
+            format.suffix = QString::fromLatin1(numberTile.suffix);
+            auto* tile = new ListFormatTile(format, QString::fromLatin1(numberTile.name), tab);
+            group->addButton(tile, static_cast<int>(i));
+            tiles->addWidget(tile, static_cast<int>(i / 3), static_cast<int>(i % 3));
+        }
+        return;
+    }
+    const QList<std::pair<QChar, QString>> bullets = bulletTiles();
+    for (qsizetype i = 0; i < bullets.size(); ++i) {
+        ListLevel format;
+        format.format = ListNumberFormat::Bullet;
+        format.bullet = bullets.at(i).first;
+        auto* tile = new ListFormatTile(format, bullets.at(i).second, tab);
+        group->addButton(tile, static_cast<int>(i));
+        tiles->addWidget(tile, static_cast<int>(i / 3), static_cast<int>(i % 3));
+    }
+}
+
+/// The tile of a level's format among @p tiles (the last one that has it); none for a
+/// format of no tile
+QAbstractButton* tileOfLevel(const QButtonGroup& tiles, const ListLevel& shown)
+{
+    QAbstractButton* matching = nullptr;
+    for (QAbstractButton* button : tiles.buttons()) {
+        const ListLevel& format = static_cast<ListFormatTile*>(button)->level();
+        if (format.format == shown.format &&
+            (shown.isBullet() ? format.bullet == shown.bullet
+                              : format.suffix == shown.suffix && shown.prefix.isEmpty())) {
+            matching = button;
+        }
+    }
+    return matching;
+}
+
 }  // namespace
 
 // =============================================================================
@@ -792,26 +834,7 @@ QWidget* BulletsNumberingDialog::createPage(bool numbering, Page& page)
     tiles->setSpacing(FIELD_SPACING + 2);
     page.tiles = new QButtonGroup(tab);
     page.tiles->setExclusive(true);
-    if (numbering) {
-        for (size_t i = 0; i < NUMBER_TILES.size(); ++i) {
-            ListLevel format;
-            format.format = NUMBER_TILES[i].format;
-            format.suffix = QString::fromLatin1(NUMBER_TILES[i].suffix);
-            auto* tile = new ListFormatTile(format, QString::fromLatin1(NUMBER_TILES[i].name), tab);
-            page.tiles->addButton(tile, static_cast<int>(i));
-            tiles->addWidget(tile, static_cast<int>(i / 3), static_cast<int>(i % 3));
-        }
-    } else {
-        const QList<std::pair<QChar, QString>> bullets = bulletTiles();
-        for (qsizetype i = 0; i < bullets.size(); ++i) {
-            ListLevel format;
-            format.format = ListNumberFormat::Bullet;
-            format.bullet = bullets.at(i).first;
-            auto* tile = new ListFormatTile(format, bullets.at(i).second, tab);
-            page.tiles->addButton(tile, static_cast<int>(i));
-            tiles->addWidget(tile, static_cast<int>(i / 3), static_cast<int>(i % 3));
-        }
-    }
+    addFormatTiles(numbering, tab, tiles, page.tiles);
     auto* formatLabel = new QLabel(numbering ? tr("&Format") : tr("B&ullet"), tab);
     formatLabel->setBuddy(page.tiles->button(0));
     columns->addWidget(formatLabel, 0, 1);
@@ -849,6 +872,14 @@ QWidget* BulletsNumberingDialog::createPage(bool numbering, Page& page)
     columns->addLayout(formatColumn, 1, 1);
 
     // Where the number and the text stand, and the preview
+    columns->addLayout(createPlaceColumn(numbering, tab, page), 0, 2, 2, 1);
+    columns->setColumnStretch(2, 1);
+    columns->setRowStretch(1, 1);
+    return tab;
+}
+
+QGridLayout* BulletsNumberingDialog::createPlaceColumn(bool numbering, QWidget* tab, Page& page)
+{
     auto* placeColumn = new QGridLayout();
     placeColumn->setHorizontalSpacing(FIELD_SPACING + 2);
     placeColumn->setVerticalSpacing(FIELD_SPACING);
@@ -878,10 +909,7 @@ QWidget* BulletsNumberingDialog::createPage(bool numbering, Page& page)
     page.preview = new ListPreview(tab);
     placeColumn->addWidget(page.preview, 3, 0, 1, 2);
     placeColumn->setRowStretch(4, 1);
-    columns->addLayout(placeColumn, 0, 2, 2, 1);
-    columns->setColumnStretch(2, 1);
-    columns->setRowStretch(1, 1);
-    return tab;
+    return placeColumn;
 }
 
 void BulletsNumberingDialog::createNumberFields(QWidget* tab, QGridLayout* fields, Page& page)
@@ -1014,26 +1042,7 @@ void BulletsNumberingDialog::refresh()
         m_tabs->setCurrentIndex(shown.isBullet() ? BULLETS_TAB : NUMBERING_TAB);
     }
     for (Page* page : {&m_numbering, &m_bullets}) {
-        page->levels->setCurrentRow(m_level);
-        // The tile of the level's format; none for a format of no tile
-        const QList<QAbstractButton*> buttons = page->tiles->buttons();
-        QAbstractButton* matching = nullptr;
-        for (QAbstractButton* button : buttons) {
-            const ListLevel& format = static_cast<ListFormatTile*>(button)->level();
-            if (format.format == shown.format &&
-                (shown.isBullet() ? format.bullet == shown.bullet
-                                  : format.suffix == shown.suffix && shown.prefix.isEmpty())) {
-                matching = button;
-            }
-        }
-        page->tiles->setExclusive(false);
-        for (QAbstractButton* button : buttons) {
-            button->setChecked(button == matching);
-        }
-        page->tiles->setExclusive(true);
-        page->markerIndent->setStoredValue(shown.markerIndent);
-        page->textIndent->setStoredValue(shown.textIndent);
-        page->preview->showList(m_definition, m_level);
+        refreshPage(*page, shown);
     }
     m_numbering.start->setNumberFormat(shown.format);
     m_numbering.start->setValue(shown.start);
@@ -1047,6 +1056,32 @@ void BulletsNumberingDialog::refresh()
     if (m_numbering.suffix->text() != suffix) {
         m_numbering.suffix->setText(suffix);
     }
+    refreshShownLevels(shown);
+    // A bullet of no tile is named beside Character...
+    const bool ownBullet = shown.isBullet() && m_bullets.tiles->checkedButton() == nullptr;
+    m_bullets.character->setText(
+        ownBullet ? tr("The bullet: %1").arg(shown.bullet)
+                  : tr("any character of the Special Character window"));
+    refreshSets();
+    m_refreshing = false;
+}
+
+void BulletsNumberingDialog::refreshPage(Page& page, const ListLevel& shown)
+{
+    page.levels->setCurrentRow(m_level);
+    QAbstractButton* matching = tileOfLevel(*page.tiles, shown);
+    page.tiles->setExclusive(false);
+    for (QAbstractButton* button : page.tiles->buttons()) {
+        button->setChecked(button == matching);
+    }
+    page.tiles->setExclusive(true);
+    page.markerIndent->setStoredValue(shown.markerIndent);
+    page.textIndent->setStoredValue(shown.textIndent);
+    page.preview->showList(m_definition, m_level);
+}
+
+void BulletsNumberingDialog::refreshShownLevels(const ListLevel& shown) const
+{
     // None, then the levels right above it: "Level 2", "Levels 1–2" on the third level
     m_numbering.shownLevels->clear();
     //: The numbers of no level above go before the number. In Polish: Brak
@@ -1066,13 +1101,6 @@ void BulletsNumberingDialog::refresh()
     m_numbering.shownLevels->setCurrentIndex(
         std::clamp(shown.shownLevels, 0, m_numbering.shownLevels->count() - 1));
     m_numbering.shownLevels->setEnabled(m_level > 0);
-    // A bullet of no tile is named beside Character...
-    const bool ownBullet = shown.isBullet() && m_bullets.tiles->checkedButton() == nullptr;
-    m_bullets.character->setText(
-        ownBullet ? tr("The bullet: %1").arg(shown.bullet)
-                  : tr("any character of the Special Character window"));
-    refreshSets();
-    m_refreshing = false;
 }
 
 // =============================================================================

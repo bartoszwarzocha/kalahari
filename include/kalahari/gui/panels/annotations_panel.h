@@ -188,6 +188,15 @@ private:
     /// @brief What the panel says when it shows no card
     void updateEmptyText(bool anyShown);
 
+    /// @brief The text the panel shows when no card passes the filters
+    [[nodiscard]] QString emptyText() const;
+
+    /// @brief The empty text while no text of the book or file is in front
+    [[nodiscard]] QString noDocumentText() const;
+
+    /// @brief The empty text of a text in front without annotations: how to add one
+    [[nodiscard]] QString noAnnotationsText() const;
+
     /// @brief The button of the text in front: its kind ("Story"), "File", or what the writer
     /// opens in the book
     void updateScopeText();

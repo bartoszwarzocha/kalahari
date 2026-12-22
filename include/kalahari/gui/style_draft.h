@@ -154,6 +154,33 @@ private:
     /// @brief The name of style @p id in the book
     [[nodiscard]] QString nameOf(const QString& id) const;
 
+    /// @brief What the book changed in a style of its type, for the end of the summary; empty
+    ///        when nothing
+    [[nodiscard]] QString bookChanges() const;
+
+    /// @brief The summary of a style of the book: its base style and its own settings
+    [[nodiscard]] QString ownSummary() const;
+
+    /// @brief A property of the font in words; none for another property
+    [[nodiscard]] static std::optional<QString> fontPhrase(const QString& name,
+                                                           const QVariant& value);
+
+    /// @brief An alignment of the paragraph in words
+    [[nodiscard]] static QString alignmentPhrase(const QString& alignment);
+
+    /// @brief An indent, a space or the line spacing in words; none for another property
+    [[nodiscard]] static std::optional<QString> paragraphPhrase(const QString& name,
+                                                                double number);
+
+    /// @brief The indent of the first line in words: an indent, a hanging indent or none
+    [[nodiscard]] static QString firstLinePhrase(double number);
+
+    /// @brief The line spacing in words: single, 1.5 lines, double or a multiple
+    [[nodiscard]] static QString lineHeightPhrase(double number);
+
+    /// @brief A property of the flow of the text or of the spelling in words; empty for another
+    [[nodiscard]] static QString flowPhrase(const QString& name, bool on);
+
     editor::ParagraphStyleSet m_styles;
     Kind m_kind = Kind::New;
     QString m_id;

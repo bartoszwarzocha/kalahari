@@ -9,6 +9,7 @@
 #ifndef KALAHARI_GUI_WIDGETS_WRITING_STATS_BAR_H
 #define KALAHARI_GUI_WIDGETS_WRITING_STATS_BAR_H
 
+#include <kalahari/core/writing_statistics.h>
 #include <kalahari/gui/widgets/stats_painter.h>
 #include <kalahari/gui/writing_stats_model.h>
 
@@ -17,6 +18,7 @@
 
 #include <utility>
 
+class QFontMetricsF;
 class QToolButton;
 
 namespace kalahari::gui {
@@ -143,14 +145,67 @@ private:
         [[nodiscard]] QString plain() const;
     };
 
+    /// @brief The minutes of a day
+    static constexpr int DAY_MINUTES = 24 * 60;
+    /// @brief The margin of the texts on the graph, at each side
+    static constexpr int TEXTS_PADDING = 6;
+
     /// @brief The settings of the bar
     void readSettings();
     /// @brief The numbers of now, from the model, and the texts
     void readNumbers();
+    /// @brief The pieces, the words, the goal, the pace of work and now of @p today
+    void readToday(const core::WritingStatistics& statistics, const QDate& today);
+    /// @brief The pieces and the minutes of the day the graph shows
+    void placeHours();
+    /// @brief The values and the sum of the mini graph of the line
+    void readMiniGraph(const core::WritingStatistics& statistics, const QDate& today);
+    /// @brief The texts of the graph and of the line, and the color of the pace of work
+    void makeTexts();
+    /// @brief The words of today and the pace of work, or the goal reached (@p done)
+    void addWordsTexts(bool done);
+    /// @brief The sentence of the words of today, with %1 for them and %2 for the goal
+    [[nodiscard]] QString wordsPattern() const;
+    /// @brief The words of today with the goal, the numbers in their colors
+    [[nodiscard]] Text wordsText(const QColor& wordsColor) const;
     /// @brief The buttons and the places of the parts of the bar
     void layoutParts();
+    /// @brief The buttons in the top right corner, at @p top: in one row or in a column
+    void placeButtons(int top);
+    /// @brief The mini graph of the line in its place, with its text
+    void placeMiniGraph();
+    /// @brief The width of the mini graph of the line
+    [[nodiscard]] int miniGraphWidth() const;
+    /// @brief The data of the graph and its texts in their places
+    void placeGraph();
+    /// @brief The texts of the graph, @p box wide, under the line of the goal
+    void placeGraphTexts(double box);
     void updateIcons();
-    void paintGraph(QPainter& painter);
+    void paintGraph(QPainter& painter) const;
+    /// @brief The grid of the hours and its rows, on the whole bar
+    void paintGrid(QPainter& painter) const;
+    /// @brief The words of each piece up to @p lastPiece, a thin line with a translucent fill
+    void paintPieces(QPainter& painter, int lastPiece) const;
+    /// @brief The line of the daily goal and the words of today adding up to @p lastPiece
+    void paintCumulative(QPainter& painter, int lastPiece) const;
+    /// @brief The line of now and, with the words of today, their dot
+    void paintNow(QPainter& painter, int lastPiece) const;
+    /// @brief The hours in small print at the bottom of the grid
+    void paintHours(QPainter& painter) const;
+    /// @brief The label of the hour at @p minute, where it fits on the data
+    void paintHour(QPainter& painter, const QFontMetricsF& metrics, int minute,
+                   const QString& label) const;
+    /// @brief The texts of the graph in their box
+    void paintGraphTexts(QPainter& painter) const;
+    /// @brief The minutes between the labels of the hours: a step of two hours that fits
+    ///        labels @p labelWidth wide
+    [[nodiscard]] int hoursStep(double labelWidth) const;
+    /// @brief The words at the top of the graph of the words of today
+    [[nodiscard]] double wordsTop() const;
+    /// @brief The height on the graph of @p words of today
+    [[nodiscard]] double wordsY(double words) const;
+    /// @brief The words of the pieces before @p end
+    [[nodiscard]] double wordsBefore(int end) const;
     void paintLine(QPainter& painter);
     /// @brief The mini graph of the line and its text, in its button
     void paintMiniGraph(QPainter& painter, const QRect& area) const;

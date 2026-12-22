@@ -92,6 +92,23 @@ private:
     Handler m_handler;
 };
 
+/// @brief The top of the frame of a place: under the place; above it when there is no room
+///        below; over its line when there is room neither below nor above. A place out of
+///        view takes the frame along.
+qreal frameTop(const QRectF& place, const QRectF& area, int frameHeight) {
+    qreal y = place.bottom() + GAP;
+    if (y + frameHeight > area.bottom()) {
+        const qreal above = place.top() - GAP - frameHeight;
+        const bool placeShown = place.bottom() >= area.top() && place.top() <= area.bottom();
+        if (above >= area.top()) {
+            y = above;
+        } else if (placeShown) {
+            y = std::max(area.top(), area.bottom() - frameHeight);
+        }
+    }
+    return y;
+}
+
 }  // namespace
 
 WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit* textEdit,
@@ -211,23 +228,7 @@ void WritingFrame::place() {
 
     // The text of its card, written in place: the card is as high as the text
     if (!placement.cardText.isEmpty()) {
-        setCardText(true);
-        setCardFont(placement.cardFont, placement.cardLineHeight);
-        const int textWidth =
-            std::max(1, static_cast<int>(std::lround(placement.cardText.width())));
-        if (textWidth != width()) {
-            resize(textWidth, height());
-        }
-        m_textEdit->document()->setTextWidth(textWidth);  // as the text box will have it
-        updateTextHeight();
-        const int textHeight = cardTextHeight();
-        if (std::abs(placement.cardText.height() - textHeight) >= 1.0) {
-            emit cardHeightNeeded(textHeight);
-        }
-        m_cardOffset = cardTextOffset();
-        setGeometry(static_cast<int>(std::lround(placement.cardText.left())),
-                    static_cast<int>(std::lround(placement.cardText.top() + m_cardOffset)),
-                    textWidth, textHeight);
+        placeAsCardText(placement);
         return;
     }
     setCardText(false);
@@ -235,22 +236,7 @@ void WritingFrame::place() {
     // Over its card, as wide as it; the card makes room for the frame as high as it is, or
     // the frame lies over it within the editor
     if (!placement.card.isEmpty()) {
-        const int cardWidth = std::max(1, static_cast<int>(std::lround(placement.card.width())));
-        if (cardWidth != width()) {
-            resize(cardWidth, height());
-            updateTextHeight();
-        }
-        const int frameHeight = sizeHint().height();
-        qreal y = placement.card.top();
-        if (placement.cardMakesRoom) {
-            if (std::abs(placement.card.height() - frameHeight) >= 1.0) {
-                emit cardHeightNeeded(frameHeight);
-            }
-        } else {
-            y = std::clamp(y, area.top(), std::max(area.top(), area.bottom() - frameHeight));
-        }
-        setGeometry(static_cast<int>(std::lround(placement.card.left())),
-                    static_cast<int>(std::lround(y)), cardWidth, frameHeight);
+        placeOverCard(placement, area);
         return;
     }
 
@@ -270,19 +256,9 @@ void WritingFrame::place() {
     }
     const int frameHeight = sizeHint().height();
 
-    // Under the place; above it when there is no room below; over its line when there is
-    // room neither below nor above. A place out of view takes the frame along.
+    // Under the place, or above it, or over its line
     const QRectF place = placement.place;
-    qreal y = place.bottom() + GAP;
-    if (y + frameHeight > area.bottom()) {
-        const qreal above = place.top() - GAP - frameHeight;
-        const bool placeShown = place.bottom() >= area.top() && place.top() <= area.bottom();
-        if (above >= area.top()) {
-            y = above;
-        } else if (placeShown) {
-            y = std::max(area.top(), area.bottom() - frameHeight);
-        }
-    }
+    const qreal y = frameTop(place, area, frameHeight);
 
     // From a little left of the place, within the column and the editor
     qreal x = std::min(place.left() - LEAD, column.right() - frameWidth);
@@ -291,6 +267,44 @@ void WritingFrame::place() {
 
     setGeometry(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)), frameWidth,
                 frameHeight);
+}
+
+void WritingFrame::placeAsCardText(const Placement& placement) {
+    setCardText(true);
+    setCardFont(placement.cardFont, placement.cardLineHeight);
+    const int textWidth = std::max(1, static_cast<int>(std::lround(placement.cardText.width())));
+    if (textWidth != width()) {
+        resize(textWidth, height());
+    }
+    m_textEdit->document()->setTextWidth(textWidth);  // as the text box will have it
+    updateTextHeight();
+    const int textHeight = cardTextHeight();
+    if (std::abs(placement.cardText.height() - textHeight) >= 1.0) {
+        emit cardHeightNeeded(textHeight);
+    }
+    m_cardOffset = cardTextOffset();
+    setGeometry(static_cast<int>(std::lround(placement.cardText.left())),
+                static_cast<int>(std::lround(placement.cardText.top() + m_cardOffset)), textWidth,
+                textHeight);
+}
+
+void WritingFrame::placeOverCard(const Placement& placement, const QRectF& area) {
+    const int cardWidth = std::max(1, static_cast<int>(std::lround(placement.card.width())));
+    if (cardWidth != width()) {
+        resize(cardWidth, height());
+        updateTextHeight();
+    }
+    const int frameHeight = sizeHint().height();
+    qreal y = placement.card.top();
+    if (placement.cardMakesRoom) {
+        if (std::abs(placement.card.height() - frameHeight) >= 1.0) {
+            emit cardHeightNeeded(frameHeight);
+        }
+    } else {
+        y = std::clamp(y, area.top(), std::max(area.top(), area.bottom() - frameHeight));
+    }
+    setGeometry(static_cast<int>(std::lround(placement.card.left())),
+                static_cast<int>(std::lround(y)), cardWidth, frameHeight);
 }
 
 void WritingFrame::startTyping() {
@@ -601,31 +615,34 @@ bool WritingFrame::eventFilter(QObject* watched, QEvent* event) {
         key->accept();
         return true;
     }
-    case QEvent::KeyPress: {
-        auto* key = static_cast<QKeyEvent*>(event);
-        if (isCancelKey(key)) {
-            requestCancel();
-            return true;
-        }
-        if (isSaveKey(key)) {
-            requestSave();
-            return true;
-        }
-        if (inText) {
-            return textKeyPressed(key);
-        }
-        // Enter on a button presses it
-        auto* button = qobject_cast<QAbstractButton*>(static_cast<QWidget*>(watched));
-        if (button != nullptr && key->modifiers() == Qt::NoModifier &&
-            (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)) {
-            button->click();
-            return true;
-        }
-        return false;
-    }
+    case QEvent::KeyPress:
+        return keyPressedIn(static_cast<QWidget*>(watched), static_cast<QKeyEvent*>(event),
+                            inText);
     default:
         return false;
     }
+}
+
+bool WritingFrame::keyPressedIn(QWidget* widget, QKeyEvent* key, bool inText) {
+    if (isCancelKey(key)) {
+        requestCancel();
+        return true;
+    }
+    if (isSaveKey(key)) {
+        requestSave();
+        return true;
+    }
+    if (inText) {
+        return textKeyPressed(key);
+    }
+    // Enter on a button presses it
+    auto* button = qobject_cast<QAbstractButton*>(widget);
+    if (button != nullptr && key->modifiers() == Qt::NoModifier &&
+        (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)) {
+        button->click();
+        return true;
+    }
+    return false;
 }
 
 bool WritingFrame::focusNextPrevChild(bool next) {

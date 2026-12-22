@@ -191,6 +191,16 @@ private:
     /// @brief Close the frame, the text kept (once)
     void requestClose();
 
+    /// @brief The frame as the text of its card, in its place (Placement::cardText)
+    void placeAsCardText(const Placement& placement);
+
+    /// @brief The frame over its card, as wide as it (Placement::card), within @p area
+    void placeOverCard(const Placement& placement, const QRectF& area);
+
+    /// @brief A key pressed in the text or a button of the frame
+    /// @return true: the frame did what it does
+    bool keyPressedIn(QWidget* widget, QKeyEvent* key, bool inText);
+
     /// @brief Watch the whole program for the writer going elsewhere (while it is shown)
     void startWatching();
 

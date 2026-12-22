@@ -432,7 +432,30 @@ void DocumentWindows::activateNextWindow(int step) {
 // The bars of the tabs: dragging a tab off, dropping it, its menu
 // ----------------------------------------------------------------------------
 
+/// @brief The bar of tabs of the book an event came to, or its tabs in more rows
+struct DocumentWindows::WatchedBar {
+    QTabWidget* tabs = nullptr;
+    QTabBar* bar = nullptr;
+    PanelTabBar* rows = nullptr;  ///< The tabs in more rows it came to; nullptr: to the bar
+
+    /// @brief The widget under the mouse
+    [[nodiscard]] QWidget* shown() const {
+        return rows != nullptr ? static_cast<QWidget*>(rows) : bar;
+    }
+
+    /// @brief A place on the widget under the mouse as a place on the bar
+    [[nodiscard]] QPoint onBar(const QPoint& pos) const { return shown()->mapTo(bar, pos); }
+};
+
 bool DocumentWindows::eventFilter(QObject* watched, QEvent* event) {
+    const std::optional<WatchedBar> bar = watchedBar(watched);
+    if (bar && barEvent(*bar, event)) {
+        return true;
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+std::optional<DocumentWindows::WatchedBar> DocumentWindows::watchedBar(QObject* watched) const {
     // The bar of tabs of the book, or its tabs in more rows; none while the bar or its tabs are
     // being destroyed, nor the rows going away
     auto* rows = qobject_cast<PanelTabBar*>(watched);
@@ -441,101 +464,115 @@ bool DocumentWindows::eventFilter(QObject* watched, QEvent* event) {
     auto* tabs = bar != nullptr ? qobject_cast<QTabWidget*>(bar->parentWidget()) : nullptr;
     if (tabs == nullptr || !allTabs().contains(tabs) ||
         (rows != nullptr && rows != rowsOf(*tabs))) {
-        return QObject::eventFilter(watched, event);
+        return std::nullopt;
     }
-    // The widget under the mouse, and a place on it as a place on the bar
-    QWidget* shown = rows != nullptr ? static_cast<QWidget*>(rows) : bar;
-    const auto onBar = [shown, bar](const QPoint& pos) { return shown->mapTo(bar, pos); };
+    return WatchedBar{.tabs = tabs, .bar = bar, .rows = rows};
+}
 
+bool DocumentWindows::barEvent(const WatchedBar& watched, QEvent* event) {
     switch (event->type()) {
     case QEvent::ChildPolished: {
         // The tabs in more rows, made when the setting changes: polished before they show and
         // get the mouse
         QObject* child = static_cast<QChildEvent*>(event)->child();
-        if (rows == nullptr && qobject_cast<PanelTabBar*>(child) != nullptr) {
+        if (watched.rows == nullptr && qobject_cast<PanelTabBar*>(child) != nullptr) {
             child->installEventFilter(this);
         }
-        break;
+        return false;
     }
-    case QEvent::MouseButtonPress: {
-        auto* mouse = static_cast<QMouseEvent*>(event);
-        if (mouse->button() == Qt::LeftButton) {
-            const QPoint pos = mouse->position().toPoint();
-            const int index = tabAt(*tabs, onBar(pos));
-            // Not the close button of a tab in the rows (Qt's are buttons of their own)
-            const bool closing =
-                rows != nullptr && index >= 0 && rows->closeRect(index).contains(pos);
-            m_pressedBar = bar;
-            m_pressedPage = index >= 0 && !closing ? tabs->widget(index) : nullptr;
-            m_pressPos = pos;
-        }
-        break;
-    }
-    case QEvent::MouseMove: {
-        auto* mouse = static_cast<QMouseEvent*>(event);
-        if (m_pressedBar != bar || m_pressedPage == nullptr ||
-            !(mouse->buttons() & Qt::LeftButton)) {
-            break;
-        }
-        // Off the tabs, further than a tab is high: the tab leaves them. Its page, if it is
-        // still among them
-        const int index = tabs->indexOf(m_pressedPage);
-        if (index < 0 || !canDetach(tabs->widget(index))) {
-            break;
-        }
-        const QPoint pos = mouse->position().toPoint();
-        const int tabHeight = rows != nullptr ? rows->tabRect(index).height() : bar->height();
-        const int margin = std::max(QApplication::startDragDistance() * 2, tabHeight);
-        if (shown->rect().adjusted(-margin, -margin, margin, margin).contains(pos)) {
-            break;
-        }
-        dragTab(*tabs, index);
-        return true;
-    }
+    case QEvent::MouseButtonPress:
+        pressTab(watched, *static_cast<QMouseEvent*>(event));
+        return false;
+    case QEvent::MouseMove:
+        return dragTabOff(watched, *static_cast<QMouseEvent*>(event));
     case QEvent::MouseButtonRelease:
         m_pressedBar = nullptr;
         m_pressedPage = nullptr;
-        break;
+        return false;
     case QEvent::DragEnter:
-    case QEvent::DragMove: {
-        auto* drag = static_cast<QDragMoveEvent*>(event);
-        if (drag->mimeData()->hasFormat(QString::fromLatin1(TAB_MIME)) && m_draggedPage) {
-            drag->setDropAction(Qt::MoveAction);
-            drag->accept();
-            return true;
-        }
-        break;
-    }
-    case QEvent::Drop: {
-        auto* drop = static_cast<QDropEvent*>(event);
-        if (!drop->mimeData()->hasFormat(QString::fromLatin1(TAB_MIME)) || !m_draggedPage) {
-            break;
-        }
-        QWidget* page = m_draggedPage;
-        m_dropped = true;
-        drop->setDropAction(Qt::MoveAction);
-        drop->accept();
-        // Where it was dropped among the tabs; after the last one past them
-        moveTo(page, *tabs, tabAt(*tabs, onBar(drop->position().toPoint())));
-        bringToFront(tabs->window(), *tabs);
-        return true;
-    }
-    case QEvent::ContextMenu: {
-        auto* menu = static_cast<QContextMenuEvent*>(event);
-        // With the menu key, of the tab in front; with the mouse, of the tab under it
-        const int index = menu->reason() == QContextMenuEvent::Keyboard
-                              ? tabs->currentIndex()
-                              : tabAt(*tabs, onBar(menu->pos()));
-        if (index >= 0) {
-            showTabMenu(*tabs, index, menu->globalPos());
-            return true;
-        }
-        break;
-    }
+    case QEvent::DragMove:
+        return acceptTab(*static_cast<QDragMoveEvent*>(event));
+    case QEvent::Drop:
+        return dropTab(watched, *static_cast<QDropEvent*>(event));
+    case QEvent::ContextMenu:
+        return tabMenuEvent(watched, *static_cast<QContextMenuEvent*>(event));
     default:
-        break;
+        return false;
     }
-    return QObject::eventFilter(watched, event);
+}
+
+void DocumentWindows::pressTab(const WatchedBar& watched, const QMouseEvent& mouse) {
+    if (mouse.button() != Qt::LeftButton) {
+        return;
+    }
+    const QPoint pos = mouse.position().toPoint();
+    const int index = tabAt(*watched.tabs, watched.onBar(pos));
+    // Not the close button of a tab in the rows (Qt's are buttons of their own)
+    const bool closing =
+        watched.rows != nullptr && index >= 0 && watched.rows->closeRect(index).contains(pos);
+    m_pressedBar = watched.bar;
+    m_pressedPage = index >= 0 && !closing ? watched.tabs->widget(index) : nullptr;
+    m_pressPos = pos;
+}
+
+bool DocumentWindows::dragTabOff(const WatchedBar& watched, const QMouseEvent& mouse) {
+    if (m_pressedBar != watched.bar || m_pressedPage == nullptr ||
+        !mouse.buttons().testFlag(Qt::LeftButton)) {
+        return false;
+    }
+    // Off the tabs, further than a tab is high: the tab leaves them. Its page, if it is
+    // still among them
+    QTabWidget& tabs = *watched.tabs;
+    const int index = tabs.indexOf(m_pressedPage);
+    if (index < 0 || !canDetach(tabs.widget(index))) {
+        return false;
+    }
+    const QPoint pos = mouse.position().toPoint();
+    const int tabHeight =
+        watched.rows != nullptr ? watched.rows->tabRect(index).height() : watched.bar->height();
+    const int margin = std::max(QApplication::startDragDistance() * 2, tabHeight);
+    if (watched.shown()->rect().adjusted(-margin, -margin, margin, margin).contains(pos)) {
+        return false;
+    }
+    dragTab(tabs, index);
+    return true;
+}
+
+bool DocumentWindows::acceptTab(QDragMoveEvent& drag) const {
+    if (!drag.mimeData()->hasFormat(QString::fromLatin1(TAB_MIME)) || m_draggedPage == nullptr) {
+        return false;
+    }
+    drag.setDropAction(Qt::MoveAction);
+    drag.accept();
+    return true;
+}
+
+bool DocumentWindows::dropTab(const WatchedBar& watched, QDropEvent& drop) {
+    if (!drop.mimeData()->hasFormat(QString::fromLatin1(TAB_MIME)) || m_draggedPage == nullptr) {
+        return false;
+    }
+    QWidget* page = m_draggedPage;
+    m_dropped = true;
+    drop.setDropAction(Qt::MoveAction);
+    drop.accept();
+    // Where it was dropped among the tabs; after the last one past them
+    QTabWidget& tabs = *watched.tabs;
+    moveTo(page, tabs, tabAt(tabs, watched.onBar(drop.position().toPoint())));
+    bringToFront(tabs.window(), tabs);
+    return true;
+}
+
+bool DocumentWindows::tabMenuEvent(const WatchedBar& watched, const QContextMenuEvent& menu) {
+    // With the menu key, of the tab in front; with the mouse, of the tab under it
+    QTabWidget& tabs = *watched.tabs;
+    const int index = menu.reason() == QContextMenuEvent::Keyboard
+                          ? tabs.currentIndex()
+                          : tabAt(tabs, watched.onBar(menu.pos()));
+    if (index < 0) {
+        return false;
+    }
+    showTabMenu(tabs, index, menu.globalPos());
+    return true;
 }
 
 void DocumentWindows::dragTab(QTabWidget& tabs, int index) {

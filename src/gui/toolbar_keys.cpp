@@ -61,20 +61,12 @@ bool ToolbarKeys::isField(const QWidget* widget, const QToolBar* toolbar) {
 bool ToolbarKeys::eventFilter(QObject* watched, QEvent* event) {
     switch (event->type()) {
     case QEvent::ChildAdded:
-    case QEvent::ChildPolished: {
+    case QEvent::ChildPolished:
         // A toolbar or a field made later. ChildAdded comes before a child made with its parent
         // is made (it is not a toolbar yet), and ChildPolished does not come again for one
         // moved there
-        QObject* child = static_cast<QChildEvent*>(event)->child();
-        if (watched == m_mainWindow) {
-            if (auto* toolbar = qobject_cast<QToolBar*>(child)) {
-                watchToolbar(toolbar);
-            }
-        } else if (child->isWidgetType() && qobject_cast<QToolBar*>(watched) != nullptr) {
-            watchField(static_cast<QWidget*>(child));
-        }
+        childAdded(watched, static_cast<QChildEvent*>(event)->child());
         break;
-    }
     case QEvent::FocusIn:
         // A size field took the keys at a click: onFocusChanged() sees whether on its arrows
         if (static_cast<QFocusEvent*>(event)->reason() == Qt::MouseFocusReason
@@ -82,48 +74,63 @@ bool ToolbarKeys::eventFilter(QObject* watched, QEvent* event) {
             m_clickedField = watched;
         }
         break;
-    case QEvent::KeyPress: {
-        // Enter and Escape close a field, its value taken or left: the keys go back once the
-        // field has done with them. Only the field with the keys: the key comes to the toolbar
-        // and the window too, when the field leaves it
-        const int key = static_cast<QKeyEvent*>(event)->key();
-        if (watched != QApplication::focusWidget()
-            || (key != Qt::Key_Return && key != Qt::Key_Enter && key != Qt::Key_Escape)) {
-            break;
-        }
-        auto* combo = qobject_cast<QComboBox*>(watched);
-        if (key == Qt::Key_Escape && combo != nullptr && combo->isEditable()
-            && combo->currentIndex() >= 0) {
-            combo->setEditText(combo->itemText(combo->currentIndex()));  // what was typed goes
-        }
-        auto* spin = qobject_cast<QSpinBox*>(watched);
-        if (key == Qt::Key_Escape && spin != nullptr) {
-            spin->setValue(spin->value());  // what was typed goes, not taken when it is left
-        }
-        giveBackKeysLater();
+    case QEvent::KeyPress:
+        fieldKeyPressed(watched, static_cast<QKeyEvent*>(event)->key());
         break;
-    }
     case QEvent::Show:
-    case QEvent::Hide: {
-        // A field's list, a window of its own over everything
-        const auto* list = qobject_cast<QWidget*>(watched);
-        const auto* combo =
-            list != nullptr && list->isWindow() ? qobject_cast<QComboBox*>(list->parentWidget())
-                                                : nullptr;
-        if (combo == nullptr) {
-            break;
-        }
-        if (event->type() == QEvent::Show) {
-            m_openList = combo;
-        } else {
-            onListClosed(combo);
-        }
+    case QEvent::Hide:
+        listShown(watched, event->type() == QEvent::Show);
         break;
-    }
     default:
         break;
     }
     return QObject::eventFilter(watched, event);
+}
+
+void ToolbarKeys::childAdded(const QObject* watched, QObject* child) {
+    if (watched == m_mainWindow) {
+        if (auto* toolbar = qobject_cast<QToolBar*>(child)) {
+            watchToolbar(toolbar);
+        }
+    } else if (child->isWidgetType() && qobject_cast<const QToolBar*>(watched) != nullptr) {
+        watchField(static_cast<QWidget*>(child));
+    }
+}
+
+void ToolbarKeys::fieldKeyPressed(QObject* watched, int key) {
+    // Enter and Escape close a field, its value taken or left: the keys go back once the
+    // field has done with them. Only the field with the keys: the key comes to the toolbar
+    // and the window too, when the field leaves it
+    if (watched != QApplication::focusWidget()
+        || (key != Qt::Key_Return && key != Qt::Key_Enter && key != Qt::Key_Escape)) {
+        return;
+    }
+    auto* combo = qobject_cast<QComboBox*>(watched);
+    if (key == Qt::Key_Escape && combo != nullptr && combo->isEditable()
+        && combo->currentIndex() >= 0) {
+        combo->setEditText(combo->itemText(combo->currentIndex()));  // what was typed goes
+    }
+    auto* spin = qobject_cast<QSpinBox*>(watched);
+    if (key == Qt::Key_Escape && spin != nullptr) {
+        spin->setValue(spin->value());  // what was typed goes, not taken when it is left
+    }
+    giveBackKeysLater();
+}
+
+void ToolbarKeys::listShown(QObject* watched, bool shown) {
+    // A field's list, a window of its own over everything
+    const auto* list = qobject_cast<QWidget*>(watched);
+    const auto* combo =
+        list != nullptr && list->isWindow() ? qobject_cast<QComboBox*>(list->parentWidget())
+                                            : nullptr;
+    if (combo == nullptr) {
+        return;
+    }
+    if (shown) {
+        m_openList = combo;
+    } else {
+        onListClosed(combo);
+    }
 }
 
 void ToolbarKeys::watchToolbar(QToolBar* toolbar) {

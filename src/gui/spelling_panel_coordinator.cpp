@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/spelling_panel_coordinator.h"
 
+#include "kalahari/core/book_dictionary.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
@@ -24,6 +25,7 @@
 #include "kalahari/gui/grammar_coordinator.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/editor_panel.h"
+#include "kalahari/gui/panels/spelling_issue_card.h"
 #include "kalahari/gui/panels/spelling_issue_list.h"
 #include "kalahari/gui/panels/spelling_panel.h"
 #include "kalahari/gui/spelling_coordinator.h"
@@ -81,6 +83,115 @@ bool isWatchedSetting(const std::string& key) {
 ///        with the spelling
 std::size_t kindIndex(editor::TextIssueKind kind) {
     return kind == editor::TextIssueKind::Grammar ? 1 : 0;
+}
+
+/// @brief The paragraphs with text of a document up to a paragraph, counted as it goes on
+class ParagraphCount {
+public:
+    explicit ParagraphCount(const QTextDocument& document)
+        : m_block(document.begin()), m_number(hasText(m_block) ? 1 : 0) {}
+
+    /// @brief Go on to paragraph @p paragraph
+    /// @return The document has it
+    bool goTo(int paragraph) {
+        while (m_block.isValid() && m_block.blockNumber() < paragraph) {
+            m_block = m_block.next();
+            if (hasText(m_block)) {
+                ++m_number;
+            }
+        }
+        return m_block.isValid();
+    }
+
+    /// @brief The paragraph gone to
+    [[nodiscard]] const QTextBlock& block() const { return m_block; }
+
+    /// @brief The paragraphs with text up to it, at least 1
+    [[nodiscard]] int number() const { return std::max(1, m_number); }
+
+private:
+    static bool hasText(const QTextBlock& block) {
+        return block.isValid() && !block.text().trimmed().isEmpty();
+    }
+
+    QTextBlock m_block;
+    int m_number = 0;
+};
+
+/// @brief Whether the panel lists the kind of @p issue: the misspelled words and the rules of
+///        the book with the @p spelling, the grammar issues with the @p grammar
+bool isKindListed(const editor::TextIssue& issue, bool spelling, bool grammar) {
+    return issue.kind == editor::TextIssueKind::Grammar ? grammar : spelling;
+}
+
+/// @brief The words of the book's dictionary of @p editor, right as the writer's are; none
+///        without one
+editor::SpellCheckService::WordFilter bookWordsOf(const editor::BookEditor& editor) {
+    const core::BookDictionary* bookDictionary = editor.bookDictionary();
+    if (bookDictionary == nullptr) {
+        return {};
+    }
+    return [bookDictionary](const QString& word) { return bookDictionary->isRight(word); };
+}
+
+/// @brief What an issue is, as its key in the panel has it: its kind, its rule and its text
+QString whatOf(const editor::TextIssue& issue) {
+    const bool isSpelling = issue.kind != editor::TextIssueKind::Grammar;
+    return (isSpelling ? QStringLiteral("S:") : QStringLiteral("G:")) + issue.ruleId +
+           QLatin1Char(':') + issue.text;
+}
+
+/// @brief A word the writer made right (ignored, added to a dictionary) until the text is
+///        checked again; so is a place breaking a rule of the book that is ignored
+bool madeRight(const editor::BookEditor& editor, const editor::TextIssue& issue,
+               const editor::SpellCheckService::WordFilter& alsoRight) {
+    const editor::SpellCheckService* spell = editor.spellCheckService();
+    if (spell == nullptr) {
+        return false;
+    }
+    if (issue.kind == editor::TextIssueKind::Spelling) {
+        return spell->isCorrect(issue.text, alsoRight);
+    }
+    return issue.kind == editor::TextIssueKind::BookRule && spell->isIgnored(issue.text);
+}
+
+/// @brief Where an issue in a note's text is listed: at the note's number, with the note's
+///        paragraph around it
+/// @return The note is there
+bool placeInNote(const editor::BookEditor& editor, SpellingPanelIssue& listed) {
+    const std::optional<editor::NotePlace> note = editor.noteOf(listed.issue.noteId);
+    if (!note) {
+        return false;
+    }
+    listed.position = note->position;
+    listed.noteNumber = editor.noteNumber(listed.issue.noteId);
+    listed.endnote = note->note.kind == editor::NoteKind::Endnote;
+    int start = 0;
+    for (const QString& line : editor::noteText(note->note.content).split(QLatin1Char('\n'))) {
+        if (listed.issue.start <= start + line.size()) {
+            listed.paragraphText = line;
+            listed.contextOffset = start;
+            break;
+        }
+        start += static_cast<int>(line.size()) + 1;
+    }
+    return true;
+}
+
+/// @brief An issue as the panel lists it, in @p block, the paragraph with text @p number;
+///        none for an issue of a note no longer there
+std::optional<SpellingPanelIssue> listedIssue(const editor::BookEditor& editor,
+                                              const editor::TextIssue& issue,
+                                              const QTextBlock& block, int number) {
+    SpellingPanelIssue listed;
+    listed.issue = issue;
+    listed.position = block.position() + issue.start;
+    listed.number = number;
+    listed.paragraphText = block.text();
+    if (issue.inNote() && !placeInNote(editor, listed)) {
+        return std::nullopt;
+    }
+    return listed;
 }
 
 }  // namespace
@@ -253,101 +364,136 @@ void SpellingPanelCoordinator::onWordsChanged() {
     scheduleRefresh();
 }
 
+/// @brief What the panel lists of the text in front and how far it is checked, as a refresh
+///        finds them
+struct SpellingPanelCoordinator::Checking {
+    bool spellingOn = false;       ///< The spelling is checked (the setting)
+    bool grammarOn = false;        ///< The grammar is checked (the setting, with a checker)
+    QString spellingProblem;       ///< What is in the way of the spelling; empty: nothing
+    QString grammarProblem;        ///< What is in the way of the grammar; empty: nothing
+    bool spellingListed = false;   ///< The panel lists the spelling: on, and nothing in the way
+    bool grammarListed = false;    ///< The panel lists the grammar: on, and nothing in the way
+    bool wholeGrammar = true;      ///< The grammar of the whole text, not only near the part shown
+    bool spellingDone = false;     ///< The spelling is checked through, or not listed
+    bool grammarDone = false;      ///< The grammar is checked through, or not listed
+    editor::BookEditor::CheckProgress progress;  ///< How much of the text is checked
+};
+
 void SpellingPanelCoordinator::refresh() {
     m_refreshTimer->stop();
     m_stale = false;
-
-    // The names of what the panel lists: the kind of the text in front ("this story"), the
-    // word "file" for a file outside the book, and the main texts the writer opens in the book
-    auto& projects = m_book;
-    const bool bookOpen = projects.isProjectOpen();
-    editor::BookEditor* editor = m_editor;
-    std::optional<core::KindWords> inFront;
-    if (editor != nullptr) {
-        auto* panel = qobject_cast<EditorPanel*>(DocumentWindows::of(*m_centralTabs).frontPage());
-        const QString elementId =
-            panel != nullptr ? panel->property("elementId").toString() : QString();
-        const core::ProjectElement* element =
-            bookOpen && !elementId.isEmpty() ? projects.findElement(elementId) : nullptr;
-        inFront = element != nullptr ? wordsOf(m_book, *element) : fileWords();
-    }
-    std::optional<core::KindWords> bookTexts;
-    if (const core::KindRef mainKind = projects.mainTextKind()) {
-        bookTexts = wordsOf(mainKind);
-    }
-    m_panel->setKindNames(inFront, bookTexts, bookOpen);
-
-    if (editor == nullptr) {
-        m_panel->setContent(SpellingPanel::Content::NoText);
+    const auto showNothing = [this](SpellingPanel::Content content) {
+        m_panel->setContent(content);
         m_panel->setIssues({});
         m_panel->setStatus(QString(), false);
+    };
+    const std::optional<core::KindWords> inFront = showKindNames();
+    if (m_editor == nullptr) {
+        showNothing(SpellingPanel::Content::NoText);
         return;
     }
-
+    editor::BookEditor& editor = *m_editor;
     auto& settings = core::SettingsManager::getInstance();
-    const bool spellingOn = settings.get<bool>(SPELLING_ENABLED_KEY, true);
-    const bool grammarOn =
+    Checking checking;
+    checking.spellingOn = settings.get<bool>(SPELLING_ENABLED_KEY, true);
+    checking.grammarOn =
         m_grammar != nullptr && settings.get<bool>(GrammarCoordinator::ENABLED_KEY, false);
-    if (!spellingOn && !grammarOn) {
-        m_panel->setContent(SpellingPanel::Content::NotChecked);
-        m_panel->setIssues({});
-        m_panel->setStatus(QString(), false);
+    if (!checking.spellingOn && !checking.grammarOn) {
+        showNothing(SpellingPanel::Content::NotChecked);
         return;
     }
     m_panel->setContent(SpellingPanel::Content::Issues);
-    m_panel->setReadOnly(editor->isReadOnly());
+    m_panel->setReadOnly(editor.isReadOnly());
 
     // The writer's words changed: the text is checked again, and the waves of the words right
     // now are left out meanwhile
-    editor::SpellCheckService* spell = editor->spellCheckService();
-    if (spell != nullptr) {
+    if (editor::SpellCheckService* spell = editor.spellCheckService(); spell != nullptr) {
         connect(spell, &editor::SpellCheckService::wordsChanged, this,
                 &SpellingPanelCoordinator::onWordsChanged, Qt::UniqueConnection);
         connect(spell, &editor::SpellCheckService::dictionaryLoaded, m_panel,
                 &SpellingPanel::forgetSuggestions, Qt::UniqueConnection);
     }
+    showKindsChecked(editor, checking);
+    showIssues(editor, checking);
+    showStatus(checking, inFront.value_or(fileWords()));
+}
 
+std::optional<core::KindWords> SpellingPanelCoordinator::showKindNames() const {
+    // The names of what the panel lists: the kind of the text in front ("this story"), the
+    // word "file" for a file outside the book, and the main texts the writer opens in the book
+    const bool bookOpen = m_book.isProjectOpen();
+    std::optional<core::KindWords> inFront;
+    if (m_editor != nullptr) {
+        auto* panel = qobject_cast<EditorPanel*>(DocumentWindows::of(*m_centralTabs).frontPage());
+        const QString elementId =
+            panel != nullptr ? panel->property("elementId").toString() : QString();
+        const core::ProjectElement* element =
+            bookOpen && !elementId.isEmpty() ? m_book.findElement(elementId) : nullptr;
+        inFront = element != nullptr ? wordsOf(m_book, *element) : fileWords();
+    }
+    std::optional<core::KindWords> bookTexts;
+    if (const core::KindRef mainKind = m_book.mainTextKind()) {
+        bookTexts = wordsOf(mainKind);
+    }
+    m_panel->setKindNames(inFront, bookTexts, bookOpen);
+    return inFront;
+}
+
+void SpellingPanelCoordinator::showKindsChecked(const editor::BookEditor& editor,
+                                                Checking& checking) const {
     // A kind is listed while it is checked: on, and nothing in the way
-    const QString spellingProblem =
-        spellingOn && m_spelling != nullptr ? m_spelling->problem(editor) : QString();
-    const QString grammarProblem = grammarOn ? m_grammar->problem() : QString();
-    const editor::GrammarCheckService* grammarService = editor->grammarCheckService();
-    const bool spellingListed =
-        spellingOn && spellingProblem.isEmpty() && spell != nullptr && spell->isActive();
-    const bool grammarListed = grammarOn && grammarProblem.isEmpty() &&
-                               grammarService != nullptr && grammarService->isEnabled() &&
-                               grammarService->isConfigured();
-    m_panel->setKindChecked(editor::TextIssueKind::Spelling, spellingListed);
+    if (checking.spellingOn && m_spelling != nullptr) {
+        checking.spellingProblem = m_spelling->problem(&editor);
+    }
+    if (checking.grammarOn) {
+        checking.grammarProblem = m_grammar->problem();
+    }
+    const editor::SpellCheckService* spell = editor.spellCheckService();
+    const editor::GrammarCheckService* grammarService = editor.grammarCheckService();
+    checking.spellingListed = checking.spellingOn && checking.spellingProblem.isEmpty() &&
+                              spell != nullptr && spell->isActive();
+    checking.grammarListed = checking.grammarOn && checking.grammarProblem.isEmpty() &&
+                             grammarService != nullptr && grammarService->isEnabled() &&
+                             grammarService->isConfigured();
+    m_panel->setKindChecked(editor::TextIssueKind::Spelling, checking.spellingListed);
     m_panel->setKindChecked(editor::TextIssueKind::BookRule,
-                            spellingListed && editor->bookDictionary() != nullptr);
-    m_panel->setKindChecked(editor::TextIssueKind::Grammar, grammarListed);
+                            checking.spellingListed && editor.bookDictionary() != nullptr);
+    m_panel->setKindChecked(editor::TextIssueKind::Grammar, checking.grammarListed);
 
     // A misspelled word of a chapter goes to the book's dictionary too, as the setting says
+    const auto& settings = core::SettingsManager::getInstance();
     m_panel->setAddPlaces(
-        {.bookDictionary = editor->bookDictionary() != nullptr &&
-                           editor->isBookDictionaryEditable(),
+        {.bookDictionary = editor.bookDictionary() != nullptr && editor.isBookDictionaryEditable(),
          .bookFirst = settings.get<std::string>(ADD_TO_KEY, "book") != std::string("user")});
+}
 
+void SpellingPanelCoordinator::showIssues(editor::BookEditor& editor, Checking& checking) {
     // How far the text is checked
-    const editor::BookEditor::CheckProgress progress = editor->checkProgress();
+    checking.progress = editor.checkProgress();
+    const editor::BookEditor::CheckProgress& progress = checking.progress;
     if (progress.spellingChecked >= progress.paragraphs) {
         m_wordsChanged = false;
     }
-    m_panel->setIssues(issuesOf(*editor, spellingListed, grammarListed));
+    m_panel->setIssues(issuesOf(editor, checking.spellingListed, checking.grammarListed));
 
-    const bool wholeGrammar =
+    const auto& settings = core::SettingsManager::getInstance();
+    checking.wholeGrammar =
         settings.get<std::string>(GRAMMAR_SCOPE_KEY, "whole") != std::string("nearby");
-    const bool spellingDone =
-        !spellingListed || isDone(editor::TextIssueKind::Spelling, progress.spellingChecked,
-                                  progress.paragraphs);
-    const bool grammarDone =
-        !grammarListed || (wholeGrammar && isDone(editor::TextIssueKind::Grammar,
-                                                  progress.grammarChecked, progress.paragraphs));
-    m_panel->setComplete(spellingDone && grammarDone);
+    checking.spellingDone =
+        !checking.spellingListed ||
+        isDone(editor::TextIssueKind::Spelling, progress.spellingChecked, progress.paragraphs);
+    checking.grammarDone =
+        !checking.grammarListed ||
+        (checking.wholeGrammar &&
+         isDone(editor::TextIssueKind::Grammar, progress.grammarChecked, progress.paragraphs));
+    m_panel->setComplete(checking.spellingDone && checking.grammarDone);
+}
 
+void SpellingPanelCoordinator::showStatus(const Checking& checking,
+                                          const core::KindWords& kind) const {
     // The row under the counts: what is in the way, else how far the text is checked
     QStringList problems;
-    for (const QString& problem : {spellingProblem, grammarProblem}) {
+    for (const QString& problem : {checking.spellingProblem, checking.grammarProblem}) {
         if (!problem.isEmpty()) {
             problems.append(problem);
         }
@@ -356,41 +502,46 @@ void SpellingPanelCoordinator::refresh() {
         m_panel->setStatus(problems.join(QLatin1Char(' ')), true);
         return;
     }
-    QStringList status;
-    const core::KindWords kind = inFront.value_or(fileWords());
-    const QHash<QString, core::KindWords> nouns = {{QStringLiteral("kind"), kind}};
-    if (spellingOn && !spellingListed) {
-        status.append(tr("The dictionary is being loaded..."));
-    } else if (!spellingDone) {
-        //: %1 is the number of the paragraph, %2 of all the paragraphs with text
-        status.append(tr("Checking the spelling: paragraph %1 of %2...")
-                          .arg(std::min(progress.spellingChecked + 1, progress.paragraphs))
-                          .arg(progress.paragraphs));
-    } else if (grammarListed && wholeGrammar && !grammarDone) {
-        //: %1 is the number of the paragraph, %2 of all the paragraphs with text
-        status.append(tr("Checking the grammar: paragraph %1 of %2...")
-                          .arg(std::min(progress.grammarChecked + 1, progress.paragraphs))
-                          .arg(progress.paragraphs));
-    } else if (grammarListed && !wholeGrammar) {
-        status.append(
-            spellingListed
-                //: In Polish: Sprawdzono pisownię w {kind:m=całym|f=całej|n=całym|p=całych}
-                //: {kind:locative}, a gramatykę tylko wokół widocznego fragmentu.
-                ? core::fillWords(tr("The spelling of the whole {kind} is checked, the grammar "
-                                     "only around the part in view."),
-                                  nouns)
-                : tr("The grammar is checked only around the part in view."));
-    } else {
-        //: In Polish: Sprawdzono {kind:m=cały|f=całą|n=całe|p=całe} {kind:accusative}.
-        status.append(core::fillWords(tr("The whole {kind} is checked."), nouns));
-    }
-    if (!spellingOn) {
+    QStringList status{progressText(checking, kind)};
+    if (!checking.spellingOn) {
         status.append(tr("The spelling is not checked."));
     }
-    if (!grammarOn) {
+    if (!checking.grammarOn) {
         status.append(tr("The grammar is not checked."));
     }
     m_panel->setStatus(status.join(QLatin1Char(' ')), false);
+}
+
+QString SpellingPanelCoordinator::progressText(const Checking& checking,
+                                               const core::KindWords& kind) {
+    const editor::BookEditor::CheckProgress& progress = checking.progress;
+    if (checking.spellingOn && !checking.spellingListed) {
+        return tr("The dictionary is being loaded...");
+    }
+    if (!checking.spellingDone) {
+        //: %1 is the number of the paragraph, %2 of all the paragraphs with text
+        return tr("Checking the spelling: paragraph %1 of %2...")
+            .arg(std::min(progress.spellingChecked + 1, progress.paragraphs))
+            .arg(progress.paragraphs);
+    }
+    if (checking.grammarListed && checking.wholeGrammar && !checking.grammarDone) {
+        //: %1 is the number of the paragraph, %2 of all the paragraphs with text
+        return tr("Checking the grammar: paragraph %1 of %2...")
+            .arg(std::min(progress.grammarChecked + 1, progress.paragraphs))
+            .arg(progress.paragraphs);
+    }
+    const QHash<QString, core::KindWords> nouns = {{QStringLiteral("kind"), kind}};
+    if (checking.grammarListed && !checking.wholeGrammar) {
+        return checking.spellingListed
+                   //: In Polish: Sprawdzono pisownię w {kind:m=całym|f=całej|n=całym|p=całych}
+                   //: {kind:locative}, a gramatykę tylko wokół widocznego fragmentu.
+                   ? core::fillWords(tr("The spelling of the whole {kind} is checked, the "
+                                        "grammar only around the part in view."),
+                                     nouns)
+                   : tr("The grammar is checked only around the part in view.");
+    }
+    //: In Polish: Sprawdzono {kind:m=cały|f=całą|n=całe|p=całe} {kind:accusative}.
+    return core::fillWords(tr("The whole {kind} is checked."), nouns);
 }
 
 std::vector<SpellingPanelIssue> SpellingPanelCoordinator::issuesOf(editor::BookEditor& editor,
@@ -401,74 +552,28 @@ std::vector<SpellingPanelIssue> SpellingPanelCoordinator::issuesOf(editor::BookE
     if (document == nullptr || (!spelling && !grammar)) {
         return issues;
     }
-    const editor::SpellCheckService* spell = editor.spellCheckService();
-
     // The paragraphs with text before each issue's paragraph ("paragraph 3"), counted once as
     // the issues go through the text in its order
-    QTextBlock block = document->begin();
-    int number = block.isValid() && !block.text().trimmed().isEmpty() ? 1 : 0;
+    ParagraphCount paragraphs(*document);
 
     // An issue's key: what it is, and which of the same it is in the text, so it stays the
     // same as the text around it changes
     QHash<QString, int> occurrences;
-    const core::BookDictionary* bookDictionary = editor.bookDictionary();
-    editor::SpellCheckService::WordFilter alsoRight;
-    if (bookDictionary != nullptr) {
-        alsoRight = [bookDictionary](const QString& word) { return bookDictionary->isRight(word); };
-    }
+    const editor::SpellCheckService::WordFilter alsoRight = bookWordsOf(editor);
     for (const editor::TextIssue& issue : editor.textIssues()) {
-        const bool isSpelling = issue.kind != editor::TextIssueKind::Grammar;
-        if (isSpelling ? !spelling : !grammar) {
+        if (!isKindListed(issue, spelling, grammar) ||
+            (m_wordsChanged && madeRight(editor, issue, alsoRight))) {
             continue;
         }
-        // A word the writer made right (ignored, added to a dictionary) until the text is
-        // checked again; so is a place breaking a rule of the book that is ignored
-        if (m_wordsChanged && spell != nullptr &&
-            ((issue.kind == editor::TextIssueKind::Spelling &&
-              spell->isCorrect(issue.text, alsoRight)) ||
-             (issue.kind == editor::TextIssueKind::BookRule && spell->isIgnored(issue.text)))) {
-            continue;
-        }
-        while (block.isValid() && block.blockNumber() < issue.paragraph) {
-            block = block.next();
-            if (block.isValid() && !block.text().trimmed().isEmpty()) {
-                ++number;
-            }
-        }
-        if (!block.isValid()) {
+        if (!paragraphs.goTo(issue.paragraph)) {
             break;
         }
-
-        SpellingPanelIssue listed;
-        listed.issue = issue;
-        listed.position = block.position() + issue.start;
-        listed.number = std::max(1, number);
-        listed.paragraphText = block.text();
-
-        // In a note's text: at the note's number, with the note's paragraph around it
-        if (issue.inNote()) {
-            const std::optional<editor::NotePlace> note = editor.noteOf(issue.noteId);
-            if (!note) {
-                continue;
-            }
-            listed.position = note->position;
-            listed.noteNumber = editor.noteNumber(issue.noteId);
-            listed.endnote = note->note.kind == editor::NoteKind::Endnote;
-            int start = 0;
-            for (const QString& line :
-                 editor::noteText(note->note.content).split(QLatin1Char('\n'))) {
-                if (issue.start <= start + line.size()) {
-                    listed.paragraphText = line;
-                    listed.contextOffset = start;
-                    break;
-                }
-                start += static_cast<int>(line.size()) + 1;
-            }
+        if (std::optional<SpellingPanelIssue> listed =
+                listedIssue(editor, issue, paragraphs.block(), paragraphs.number())) {
+            const QString what = whatOf(issue);
+            listed->key = what + QLatin1Char('#') + QString::number(occurrences[what]++);
+            issues.push_back(std::move(*listed));
         }
-        const QString what = (isSpelling ? QStringLiteral("S:") : QStringLiteral("G:")) +
-                             issue.ruleId + QLatin1Char(':') + issue.text;
-        listed.key = what + QLatin1Char('#') + QString::number(occurrences[what]++);
-        issues.push_back(std::move(listed));
     }
     return issues;
 }

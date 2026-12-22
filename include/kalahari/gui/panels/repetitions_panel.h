@@ -178,6 +178,14 @@ protected:
     void changeEvent(QEvent* event) override;
 
 private:
+    /// @brief The signals of the lists: a card or a word chosen or activated, the page shown,
+    ///        the menu of a card; the keys of the lists
+    void connectLists();
+
+    /// @brief A key of a list of the panel pressed (isListKey()): Esc back to the text, Enter
+    ///        activates the card or the word, Delete skips the word of the card
+    void pressListKey(int key, bool cards);
+
     /// @brief The texts of the summary and of the empty lists, for the page and the state
     void updateParts();
 

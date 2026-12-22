@@ -63,6 +63,7 @@ constexpr double LOGO_SHARE_OF_HEIGHT = 0.4;  ///< The logo's share of the panel
 constexpr int CORNER_INSET = 2;      ///< Between a card's corner button and its border
 constexpr int REMOVE_ICON_SIZE = 12;  ///< The icon of the X that takes a book off the list
 constexpr int REMOVE_TEXT_GAP = 4;    ///< Between the X and the texts of the card
+constexpr int COLUMNS_GAP = 24;       ///< Between the columns, or between them one under the other
 
 } // namespace
 
@@ -652,50 +653,64 @@ void showCardDescription(QLabel* label, const QColor& grey)
                        .arg(author.toHtmlEscaped(), grey.name(), type.toHtmlEscaped()));
 }
 
+/// @brief The book of a recent file as its card shows it: what its .klh file says, the name of
+/// the file for a title it does not have, an unknown author and a novel (as for a file that
+/// is not a book's or cannot be read)
+RecentBook recentBookOf(const QString& filePath)
+{
+    const QFileInfo fileInfo(filePath);
+    RecentBook shown;
+    shown.title = fileInfo.completeBaseName();
+    shown.author = DashboardPanel::tr("Unknown Author");
+    shown.type = DashboardPanel::tr("Novel");
+    shown.iconId = core::ArtProvider::getInstance().getGenreIconId(QString());
+    if (!fileInfo.exists() || !filePath.endsWith(".klh", Qt::CaseInsensitive)) {
+        return shown;
+    }
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return shown;
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    file.close();
+    if (!doc.isObject()) {
+        return shown;
+    }
+    const RecentBook recent = readRecentBook(doc.object(), fileInfo.absolutePath());
+    if (!recent.title.isEmpty()) {
+        shown.title = recent.title;
+    }
+    if (!recent.author.isEmpty()) {
+        shown.author = recent.author;
+    }
+    if (!recent.type.isEmpty()) {
+        shown.type = recent.type;
+    }
+    shown.iconId = recent.iconId;
+    shown.typeMissing = recent.typeMissing;
+    shown.cardFolder = recent.cardFolder;
+    return shown;
+}
+
+/// @brief The margins of a column of the panel, around its layout
+void setColumnMargins(const QWidget* column, const QMargins& margins)
+{
+    if (auto* layout = qobject_cast<QVBoxLayout*>(column->layout()); layout != nullptr) {
+        layout->setContentsMargins(margins);
+    }
+}
+
 } // namespace
 
 QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* parent)
 {
-    QFileInfo fileInfo(filePath);
-    QString title = fileInfo.completeBaseName();
-    QString author = tr("Unknown Author");
-    QString bookType = tr("Novel");
-    QString iconActionId = core::ArtProvider::getInstance().getGenreIconId(QString());
-    bool typeMissing = false;
-    QString cardFolder;
-    QString dateStr;
-
-    // Try to read metadata from .klh file
-    if (fileInfo.exists() && filePath.endsWith(".klh", Qt::CaseInsensitive)) {
-        QFile file(filePath);
-        if (file.open(QIODevice::ReadOnly)) {
-            const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-            file.close();
-            if (doc.isObject()) {
-                const RecentBook recent = readRecentBook(doc.object(), fileInfo.absolutePath());
-                if (!recent.title.isEmpty()) {
-                    title = recent.title;
-                }
-                if (!recent.author.isEmpty()) {
-                    author = recent.author;
-                }
-                if (!recent.type.isEmpty()) {
-                    bookType = recent.type;
-                }
-                iconActionId = recent.iconId;
-                typeMissing = recent.typeMissing;
-                cardFolder = recent.cardFolder;
-            }
-        }
-
-        QDateTime lastModified = fileInfo.lastModified();
-        dateStr = lastModified.toString("yyyy-MM-dd hh:mm");
-    } else if (fileInfo.exists()) {
-        QDateTime lastModified = fileInfo.lastModified();
-        dateStr = lastModified.toString("yyyy-MM-dd hh:mm");
-    } else {
-        dateStr = tr("File not found");
-    }
+    // The data of the book, from its .klh file
+    const auto [title, author, bookType, iconActionId, typeMissing, cardFolder] =
+        recentBookOf(filePath);
+    const QFileInfo fileInfo(filePath);
+    const QString dateStr = fileInfo.exists()
+                                ? fileInfo.lastModified().toString("yyyy-MM-dd hh:mm")
+                                : tr("File not found");
 
     // Create clickable card
     ClickableCard* card = new ClickableCard(parent);
@@ -943,7 +958,25 @@ void DashboardPanel::applyThemeColors()
     if (m_filesTitle) {
         m_filesTitle->setStyleSheet(QString("color: %1;").arg(textColor));
     }
+    styleIconFrames();
+    styleFileCards(theme, textColor, mutedOnCard);
 
+    // No items labels
+    QString noItemsStyle = QString("color: %1;").arg(mutedColor);
+    QList<QLabel*> noItemsLabels = findChildren<QLabel*>("noItemsLabel");
+    for (auto* label : noItemsLabels) {
+        label->setStyleSheet(noItemsStyle);
+    }
+
+    // Checkbox text - only its color, Qt draws the indicator
+    if (m_autoLoadLabel) {
+        m_autoLoadLabel->setStyleSheet(QString("color: %1;").arg(textColor));
+    }
+    refreshIcons();
+}
+
+void DashboardPanel::styleIconFrames()
+{
     // Icon frames - NO background, icons use theme colors directly
     QString transparentFrameStyle = "background: transparent; border: none;";
 
@@ -963,7 +996,11 @@ void DashboardPanel::applyThemeColors()
     for (auto* frame : fileIconFrames) {
         frame->setStyleSheet(transparentFrameStyle);
     }
+}
 
+void DashboardPanel::styleFileCards(const core::Theme& theme, const QString& textColor,
+                                    const QString& mutedOnCard)
+{
     // Update card border colors on theme change
     // Note: We iterate over m_fileCards instead of using findChildren<ClickableCard*>()
     // because ClickableCard is defined in this .cpp file without Q_OBJECT macro,
@@ -1007,19 +1044,10 @@ void DashboardPanel::applyThemeColors()
     for (auto* label : dates) {
         label->setStyleSheet(cardDateStyle);
     }
+}
 
-    // No items labels
-    QString noItemsStyle = QString("color: %1;").arg(mutedColor);
-    QList<QLabel*> noItemsLabels = findChildren<QLabel*>("noItemsLabel");
-    for (auto* label : noItemsLabels) {
-        label->setStyleSheet(noItemsStyle);
-    }
-
-    // Checkbox text - only its color, Qt draws the indicator
-    if (m_autoLoadLabel) {
-        m_autoLoadLabel->setStyleSheet(QString("color: %1;").arg(textColor));
-    }
-
+void DashboardPanel::refreshIcons()
+{
     // Refresh icons with current theme colors using getThemedIcon API
     int iconSize = getIconSize();
 
@@ -1182,74 +1210,45 @@ void DashboardPanel::reorganizeLayout(bool singleColumn)
     m_columnsGridLayout->removeWidget(m_recentFilesColumn);
 
     if (singleColumn) {
-        // Single column: News on row 0, Files on row 1, hide divider
-        // (divider is always hidden in single column mode)
-        m_columnDivider->hide();
-
-        // Reset column stretch - single column uses full width
-        m_columnsGridLayout->setColumnStretch(0, 1);
-        m_columnsGridLayout->setColumnStretch(1, 0);
-        m_columnsGridLayout->setColumnStretch(2, 0);
-
-        // Set row stretch for equal distribution
-        m_columnsGridLayout->setRowStretch(0, 0);  // News - natural height
-        m_columnsGridLayout->setRowStretch(1, 0);  // Files - natural height
-
-        // Add vertical spacing between rows
-        m_columnsGridLayout->setVerticalSpacing(24);
-
-        // News column adjustments for single column
-        QVBoxLayout* newsLayout = qobject_cast<QVBoxLayout*>(m_newsColumn->layout());
-        if (newsLayout) {
-            newsLayout->setContentsMargins(0, 0, 0, 0);
-        }
-
-        // Files column adjustments for single column
-        QVBoxLayout* filesLayout = qobject_cast<QVBoxLayout*>(m_recentFilesColumn->layout());
-        if (filesLayout) {
-            filesLayout->setContentsMargins(0, 0, 0, 0);
-        }
-
-        // Add widgets in vertical stack
-        m_columnsGridLayout->addWidget(m_newsColumn, 0, 0);
-        m_columnsGridLayout->addWidget(m_recentFilesColumn, 1, 0);
+        showOneColumn();
     } else {
-        // Dual column: News left, Divider center, Files right
-        // Show divider ONLY if both columns are visible
-        bool showDivider = m_showNews && m_showRecentFiles;
-        m_columnDivider->setVisible(showDivider);
-
-        // Reset column stretch based on visibility
-        int newsStretch = m_showNews ? 1 : 0;
-        int filesStretch = m_showRecentFiles ? 1 : 0;
-        m_columnsGridLayout->setColumnStretch(0, newsStretch);
-        m_columnsGridLayout->setColumnStretch(1, 0);
-        m_columnsGridLayout->setColumnStretch(2, filesStretch);
-
-        // Reset row stretch
-        m_columnsGridLayout->setRowStretch(0, 0);
-        m_columnsGridLayout->setRowStretch(1, 0);
-
-        // Reset vertical spacing
-        m_columnsGridLayout->setVerticalSpacing(0);
-
-        // News column adjustments for dual column
-        QVBoxLayout* newsLayout = qobject_cast<QVBoxLayout*>(m_newsColumn->layout());
-        if (newsLayout) {
-            newsLayout->setContentsMargins(0, 0, 24, 0);
-        }
-
-        // Files column adjustments for dual column
-        QVBoxLayout* filesLayout = qobject_cast<QVBoxLayout*>(m_recentFilesColumn->layout());
-        if (filesLayout) {
-            filesLayout->setContentsMargins(24, 0, 0, 0);
-        }
-
-        // Add widgets in horizontal arrangement
-        m_columnsGridLayout->addWidget(m_newsColumn, 0, 0);
-        m_columnsGridLayout->addWidget(m_columnDivider, 0, 1);
-        m_columnsGridLayout->addWidget(m_recentFilesColumn, 0, 2);
+        showTwoColumns();
     }
+}
+
+void DashboardPanel::showOneColumn()
+{
+    // News on row 0, Files on row 1, without the divider; the column uses the full width, the
+    // rows their natural height
+    m_columnDivider->hide();
+    m_columnsGridLayout->setColumnStretch(0, 1);
+    m_columnsGridLayout->setColumnStretch(1, 0);
+    m_columnsGridLayout->setColumnStretch(2, 0);
+    m_columnsGridLayout->setRowStretch(0, 0);
+    m_columnsGridLayout->setRowStretch(1, 0);
+    m_columnsGridLayout->setVerticalSpacing(COLUMNS_GAP);
+    setColumnMargins(m_newsColumn, QMargins());
+    setColumnMargins(m_recentFilesColumn, QMargins());
+    m_columnsGridLayout->addWidget(m_newsColumn, 0, 0);
+    m_columnsGridLayout->addWidget(m_recentFilesColumn, 1, 0);
+}
+
+void DashboardPanel::showTwoColumns()
+{
+    // News left, the divider in the middle (only when both columns are visible), Files right;
+    // the visible columns share the width
+    m_columnDivider->setVisible(m_showNews && m_showRecentFiles);
+    m_columnsGridLayout->setColumnStretch(0, m_showNews ? 1 : 0);
+    m_columnsGridLayout->setColumnStretch(1, 0);
+    m_columnsGridLayout->setColumnStretch(2, m_showRecentFiles ? 1 : 0);
+    m_columnsGridLayout->setRowStretch(0, 0);
+    m_columnsGridLayout->setRowStretch(1, 0);
+    m_columnsGridLayout->setVerticalSpacing(0);
+    setColumnMargins(m_newsColumn, QMargins(0, 0, COLUMNS_GAP, 0));
+    setColumnMargins(m_recentFilesColumn, QMargins(COLUMNS_GAP, 0, 0, 0));
+    m_columnsGridLayout->addWidget(m_newsColumn, 0, 0);
+    m_columnsGridLayout->addWidget(m_columnDivider, 0, 1);
+    m_columnsGridLayout->addWidget(m_recentFilesColumn, 0, 2);
 }
 
 bool DashboardPanel::eventFilter(QObject* watched, QEvent* event)

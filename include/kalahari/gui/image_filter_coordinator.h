@@ -109,6 +109,17 @@ private:
         QList<editor::BookEditor*> editors;
     };
 
+    struct Targets;
+
+    /// @brief The texts that @p filter with @p threshold changes: of the book when @p text is
+    ///        one of it and the book can change, else @p text alone
+    [[nodiscard]] Targets targetsOf(editor::BookEditor& text, editor::ImageFilter filter,
+                                    int threshold) const;
+
+    /// @brief Change the images of @p targets to the filter named @p name, kept for Undo
+    /// @return How many images changed
+    int change(const Targets& targets, const QString& name);
+
     /// @brief The editors of the open texts, by element (a text outside the book: empty)
     [[nodiscard]] QList<std::pair<QString, editor::BookEditor*>> openEditors() const;
 

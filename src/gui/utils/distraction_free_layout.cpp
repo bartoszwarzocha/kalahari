@@ -77,36 +77,13 @@ bool DistractionFreeLayout::eventFilter(QObject* watched, QEvent* event) {
     // Every event of the program passes here while the layout is on
     switch (event->type()) {
     case QEvent::ShortcutOverride:
-        // The widget with the keys gets it, and its parents while none of them keeps the key
-        // from the shortcuts: the access key of a menu that reaches the window opens the
-        // menu, as the menu bar does while it shows (the press of the key, below)
-        if (m_menus != nullptr) {
-            const auto* key = static_cast<QKeyEvent*>(event);
-            m_accessKey = key->keyCombination();
-            m_accessKeyOpensMenu =
-                watched == m_window && m_menus->isHidden() && menuWithAccessKey(key) != nullptr;
-        }
+        noteAccessKey(watched, static_cast<QKeyEvent*>(event));
         break;
-    case QEvent::KeyPress: {
-        const auto* key = static_cast<QKeyEvent*>(event);
-        if (m_accessKeyOpensMenu) {
-            m_accessKeyOpensMenu = false;
-            QAction* menu = key->keyCombination() == m_accessKey ? menuWithAccessKey(key)
-                                                                 : nullptr;
-            if (menu != nullptr) {
-                openMenuWithKeys(menu);
-                return true;
-            }
-        }
-
-        // A key no widget used goes up to the window
-        if (watched == m_window && m_active && !m_endingMenuKeys && key->key() == Qt::Key_Escape
-            && key->modifiers() == Qt::NoModifier) {
-            setActive(false);
+    case QEvent::KeyPress:
+        if (keyPressed(watched, static_cast<QKeyEvent*>(event))) {
             return true;
         }
         break;
-    }
     case QEvent::Hide:
     case QEvent::FocusOut:
         // A menu closed, or the keys left the menus
@@ -116,16 +93,9 @@ bool DistractionFreeLayout::eventFilter(QObject* watched, QEvent* event) {
         }
         break;
     case QEvent::MouseMove:
-    case QEvent::MouseButtonPress: {
-        // The mouse over any widget of the window: the text, the menus at the top
-        const auto* widget = qobject_cast<QWidget*>(watched);
-        if (widget != nullptr && widget->window() == m_window) {
-            const auto* mouse = static_cast<QMouseEvent*>(event);
-            followMouse(widget->mapTo(m_window, mouse->position()).toPoint(),
-                        mouse->buttons() != Qt::NoButton);
-        }
+    case QEvent::MouseButtonPress:
+        mouseMoved(watched, static_cast<QMouseEvent*>(event));
         break;
-    }
     case QEvent::Resize:
         if (watched == m_window && m_menus != nullptr && !m_menus->isHidden()) {
             placeMenus();
@@ -135,6 +105,46 @@ bool DistractionFreeLayout::eventFilter(QObject* watched, QEvent* event) {
         break;
     }
     return QObject::eventFilter(watched, event);
+}
+
+void DistractionFreeLayout::noteAccessKey(const QObject* watched, const QKeyEvent* key) {
+    // The widget with the keys gets it, and its parents while none of them keeps the key
+    // from the shortcuts: the access key of a menu that reaches the window opens the
+    // menu, as the menu bar does while it shows (the press of the key, keyPressed())
+    if (m_menus == nullptr) {
+        return;
+    }
+    m_accessKey = key->keyCombination();
+    m_accessKeyOpensMenu =
+        watched == m_window && m_menus->isHidden() && menuWithAccessKey(key) != nullptr;
+}
+
+bool DistractionFreeLayout::keyPressed(const QObject* watched, const QKeyEvent* key) {
+    if (m_accessKeyOpensMenu) {
+        m_accessKeyOpensMenu = false;
+        QAction* menu = key->keyCombination() == m_accessKey ? menuWithAccessKey(key) : nullptr;
+        if (menu != nullptr) {
+            openMenuWithKeys(menu);
+            return true;
+        }
+    }
+
+    // A key no widget used goes up to the window
+    if (watched == m_window && m_active && !m_endingMenuKeys && key->key() == Qt::Key_Escape &&
+        key->modifiers() == Qt::NoModifier) {
+        setActive(false);
+        return true;
+    }
+    return false;
+}
+
+void DistractionFreeLayout::mouseMoved(QObject* watched, const QMouseEvent* mouse) {
+    // The mouse over any widget of the window: the text, the menus at the top
+    const auto* widget = qobject_cast<QWidget*>(watched);
+    if (widget != nullptr && widget->window() == m_window) {
+        followMouse(widget->mapTo(m_window, mouse->position()).toPoint(),
+                    mouse->buttons() != Qt::NoButton);
+    }
 }
 
 void DistractionFreeLayout::followMouse(const QPoint& pos, bool buttonPressed) {

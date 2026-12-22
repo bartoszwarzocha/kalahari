@@ -25,6 +25,7 @@ class QTimer;
 
 namespace kalahari::core {
 class ProjectManager;
+struct KindWords;
 }  // namespace kalahari::core
 namespace kalahari::gui {
 class CommandRegistry;
@@ -119,6 +120,26 @@ private:
     /// @brief The writer's words changed (a word ignored or added to the dictionary): the text
     ///        is checked again, and the suggestions may be others
     void onWordsChanged();
+
+    struct Checking;
+
+    /// @brief The names of what the panel lists: the kind of the text in front, a file, the
+    ///        main texts of the book
+    /// @return The kind of the text in front; none without one
+    [[nodiscard]] std::optional<core::KindWords> showKindNames() const;
+
+    /// @brief Which kinds the panel lists in @p checking, and where a misspelled word is added
+    void showKindsChecked(const editor::BookEditor& editor, Checking& checking) const;
+
+    /// @brief The issues of @p editor in the panel, and how far it is checked in @p checking
+    void showIssues(editor::BookEditor& editor, Checking& checking);
+
+    /// @brief The row under the counts: what is in the way, else how far the text of @p kind is
+    ///        checked
+    void showStatus(const Checking& checking, const core::KindWords& kind) const;
+
+    /// @brief How far the text of @p kind is checked, in words
+    static QString progressText(const Checking& checking, const core::KindWords& kind);
 
     /// @brief The issues of an editor as the panel lists them
     /// @param spelling Whether the misspelled words are listed

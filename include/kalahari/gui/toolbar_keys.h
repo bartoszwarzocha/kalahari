@@ -50,6 +50,17 @@ private:
     /// @brief A field gives the keys back when a choice is made in it
     void watchField(QWidget* field);
 
+    /// @brief @p child was added to @p watched: watched when it is a toolbar of the main window
+    ///        or a field of a toolbar
+    void childAdded(const QObject* watched, QObject* child);
+
+    /// @brief @p key pressed in the field @p watched: Enter and Escape give the keys back, once
+    ///        the field has done with them; Escape leaves what was typed
+    void fieldKeyPressed(QObject* watched, int key);
+
+    /// @brief The list of a field shown, or closed (@p shown false), when @p watched is one
+    void listShown(QObject* watched, bool shown);
+
     /// @brief Another window took the keys
     void onActiveWindowChanged();
 
