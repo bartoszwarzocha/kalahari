@@ -275,6 +275,10 @@ std::vector<KmlAttribute> cellKmlAttributes(const TableCellProperties& propertie
 /// @brief The properties of a cell from the attributes of its <td> or <th>
 TableCellProperties cellPropertiesOfKml(const QXmlStreamAttributes& attributes);
 
+/// @brief The rows or columns a cell of KML spans: its rowspan or colspan attribute
+///        (@p name), 1 to MAX_TABLE_SPAN
+int cellSpanOfKml(const QXmlStreamAttributes& attributes, const QString& name);
+
 /// @brief The cell a paragraph of KML is in: its table (the tables numbered from 0 in the
 ///        order of the KML), its row and its column
 struct TableCellPlace {

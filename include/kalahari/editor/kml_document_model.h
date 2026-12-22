@@ -31,6 +31,7 @@
 #include <optional>
 #include <vector>
 
+class QXmlStreamAttributes;
 class QXmlStreamReader;
 
 namespace kalahari::editor {
@@ -196,6 +197,8 @@ private:
         std::vector<int> takenUntil;  ///< For each column, the first row it is free in
         std::vector<double> widths;   ///< The widths of its <col> elements, in any unit
         bool knownWidths = true;      ///< Each of them with a width
+        bool headerCells = false;     ///< The row read has header cells
+        bool dataCells = false;       ///< The row read has data cells
     };
 
     /// @brief The list being read: its number, and the formats of its levels read so far
@@ -209,6 +212,19 @@ private:
 
     /// @brief Whether an element at the top level of KML is a paragraph or an object
     static bool isBlockElement(QStringView tag);
+
+    /// @brief Read the text's level: the elements of the root element
+    /// @param reader XML reader positioned at the root element's start; on return it is
+    ///               positioned at its end element
+    void parseText(QXmlStreamReader& reader);
+
+    /// @brief Read an element of the text's level: an object, a list, a table, a paragraph,
+    ///        a section (an unknown element is skipped)
+    void parseTextLevelElement(QXmlStreamReader& reader);
+
+    /// @brief Add a block of a horizontal line or a break, without content (a scene break
+    ///        with what it says of its scene)
+    void appendObjectBlock(QXmlStreamReader& reader, TextObject object);
 
     /// @brief Read a section of the text that is not a paragraph: <annotations> or
     ///        <tab-guides>
@@ -249,8 +265,29 @@ private:
     ///        paragraphs without a number for the text after them
     void parseListItem(QXmlStreamReader& reader, ListReading& list, int level);
 
+    /// @brief Parse a list, a table or a paragraph inside a list item, after the item's text
+    ///        before it
+    /// @param text The item's text before it
+    /// @param first Whether @p text is the item's own paragraph
+    void parseInListItem(QXmlStreamReader& reader, Paragraph&& text, bool first,
+                         const ListItem& place, ListReading& list);
+
+    /// @brief Parse a paragraph inside a list item into @p para, which keeps its place in
+    ///        the list
+    void parseItemParagraph(QXmlStreamReader& reader, Paragraph&& para, const QString& tag,
+                            ListReading& list);
+
     /// @brief Add a paragraph of a list's element
     void appendListParagraph(Paragraph&& para, ListReading& list);
+
+    /// @brief Remove the indentation at the end of a paragraph's text before a list or a
+    ///        paragraph inside its element: white space with a line end, which indented KML
+    ///        puts there
+    static void trimIndentation(Paragraph& para);
+
+    /// @brief Remove the indentation at the start of a paragraph's text after a list or a
+    ///        paragraph inside its element: white space with a line end
+    static void trimLeadingIndentation(Paragraph& para);
 
     /// @brief Parse a table: <table> with <col>, <tr>, and <th> and <td> cells
     /// @param reader XML reader positioned at the table's start element; on return it is
@@ -263,6 +300,11 @@ private:
 
     /// @brief Parse a row <tr> with its cells
     void parseTableRow(QXmlStreamReader& reader, TableReading& table);
+
+    /// @brief Parse a cell (<td>, <th>) of a row: its place, spans, properties and content
+    /// @param column The first column it may go in
+    /// @return The column after it
+    int parseTableCell(QXmlStreamReader& reader, TableReading& table, int row, int column);
 
     /// @brief Parse the content of a cell (<td>, <th>): its paragraphs and lists; text
     ///        outside a paragraph is a paragraph of its own, and a table inside the cell
@@ -287,6 +329,41 @@ private:
                             QTextCharFormat currentFormat,
                             const QString& endTag,
                             bool stopAtBlocks = false);
+
+    /// @brief Whether an element ends the inline content of a list item: a paragraph, a
+    ///        heading, a list or a table in it (not an object of the text's level)
+    static bool isBlockInItem(QStringView tag);
+
+    /// @brief Parse an element of inline content: a note, an element that formats its text,
+    ///        an anchor of an annotation or an object of the line
+    /// @param reader XML reader positioned at the element's start; on return it is
+    ///               positioned after its end
+    void parseInlineElement(QXmlStreamReader& reader, Paragraph& para,
+                            const QTextCharFormat& format);
+
+    /// @brief Parse a note: its number in the format of its place, its text inside it; one
+    ///        without an id, or with the id of a note read before, gets one of its own
+    void parseNote(QXmlStreamReader& reader, Paragraph& para, const QTextCharFormat& format,
+                   const QString& tag);
+
+    /// @brief Parse an anchor of an annotation: the annotation is on the text inside the
+    ///        anchor, or on its place when it holds none; the text of an anchor of an
+    ///        unknown annotation stays plain
+    void parseAnchor(QXmlStreamReader& reader, Paragraph& para, const QTextCharFormat& format);
+
+    /// @brief Parse an object of the line (an image, a line break, a field) or an unknown
+    ///        element, which is skipped
+    void parseInlineObject(QXmlStreamReader& reader, Paragraph& para,
+                           const QTextCharFormat& format, const QString& tag);
+
+    /// @brief The format of a field of the line in the format of its place: a caption's
+    ///        number (one without a label is nothing, one without an id gets one, which
+    ///        cross-references cannot name yet), a cross-reference to a caption (one without
+    ///        a target is nothing) or a field of the book, the page, the words or the date
+    ///        (one of a type the program does not know is nothing)
+    std::optional<QTextCharFormat> fieldFormatOf(const QString& tag,
+                                                 const QXmlStreamAttributes& attrs,
+                                                 QTextCharFormat format);
 
     /// @brief Anchor an annotation to the place after the paragraph's text read so far
     ///

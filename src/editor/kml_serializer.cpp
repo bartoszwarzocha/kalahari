@@ -10,6 +10,8 @@
 
 #include <kalahari/editor/kml_serializer.h>
 
+#include "kalahari/editor/detail/kml_list_elements.h"
+
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_format_registry.h>  // For KmlPropertyId enum and registry functions
@@ -38,7 +40,6 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
-#include <set>
 #include <vector>
 
 namespace kalahari::editor {
@@ -85,6 +86,87 @@ void noteAnnotation(AnnotationList* annotations, const Annotation& annotation)
     if (!known) {
         annotations->append(annotation);
     }
+}
+
+/// @brief The anchors of the annotations on places among @p list, which are remembered
+QString placeAnchors(const AnnotationList& list, AnnotationList* annotations)
+{
+    QString anchors;
+    for (const Annotation& annotation : list) {
+        if (annotation.point) {
+            anchors += anchorTag(annotation.id, true);
+            noteAnnotation(annotations, annotation);
+        }
+    }
+    return anchors;
+}
+
+/// @brief Take the annotations on places out of a fragment's format: an annotation on a
+///        place is on the character before it
+/// @return The annotations taken
+AnnotationList takePlaceAnnotations(QTextCharFormat& format)
+{
+    AnnotationList kept = annotationsOf(format);
+    AnnotationList places;
+    kept.removeIf([&places](const Annotation& a) {
+        if (a.point) {
+            places.append(a);
+        }
+        return a.point;
+    });
+    setAnnotations(format, kept);
+    return places;
+}
+
+/// @brief The element of an object of the line a format is: an image, a caption's number, a
+///        cross-reference, a field or a note; empty for text
+QString objectElementOf(const QTextCharFormat& format)
+{
+    if (const std::optional<ImageProperties> image = imageOf(format)) {
+        return imageKml(*image);
+    }
+    if (const std::optional<CaptionNumberField> number = captionNumberOf(format)) {
+        return captionNumberKml(*number);
+    }
+    if (const std::optional<CrossReference> reference = crossReferenceOf(format)) {
+        return crossReferenceKml(*reference);
+    }
+    if (const std::optional<TextField> field = textFieldOf(format)) {
+        return textFieldKml(*field);
+    }
+    if (const std::optional<Footnote> note = footnoteOf(format)) {
+        return noteKml(*note);
+    }
+    return QString();
+}
+
+/// @brief Escaped text of a run: a line break in the paragraph is the element <br/>, the
+///        object replacement character the element of the run's object (left out of text)
+QString textPartKml(const QString& part, const QString& objectElement)
+{
+    QString kml = KmlFormatRegistry::escapeXml(
+        objectElement.isEmpty() ? QString(part).remove(QChar::ObjectReplacementCharacter) : part);
+    kml.replace(QChar(QChar::LineSeparator), QStringLiteral("<br/>"));
+    if (!objectElement.isEmpty()) {
+        kml.replace(QChar(QChar::ObjectReplacementCharacter), objectElement);
+    }
+    return kml;
+}
+
+/// @brief The KML of the text of a run, with the anchors of the annotations on places inside
+///        it after their characters (which are remembered)
+QString runTextKml(const QString& text, const QString& objectElement,
+                   const std::vector<std::pair<qsizetype, AnnotationList>>& places,
+                   AnnotationList* annotations)
+{
+    QString kml;
+    qsizetype written = 0;
+    for (const auto& [offset, placeAnnotations] : places) {
+        kml += textPartKml(text.mid(written, offset - written), objectElement) +
+               placeAnchors(placeAnnotations, annotations);
+        written = offset;
+    }
+    return kml + textPartKml(text.mid(written), objectElement);
 }
 
 /// @brief An annotation of the <annotations> section
@@ -195,169 +277,153 @@ QString KmlSerializer::toKml(const QTextDocument* document, int from, int to) co
     return result;
 }
 
+namespace {
+
+/// @brief The KML of a horizontal line or a break in a range of the text: an element of its
+///        own (a scene break with what it says of its scene)
+QString objectToKml(const QTextBlock& block, TextObject object, const QString& indent,
+                    const QString& newline)
+{
+    QString kml = indent + QLatin1Char('<') + kmlElementOf(object);
+    const SceneBreakAttributes attributes =
+        sceneBreakAttributes(block.begin().fragment().charFormat());
+    for (const QString& name : sceneBreakAttributeNames()) {
+        if (const auto value = attributes.constFind(name); value != attributes.cend()) {
+            kml += QLatin1Char(' ') + name + QStringLiteral("=\"") +
+                   KmlFormatRegistry::escapeXmlAttribute(*value) + QLatin1Char('"');
+        }
+    }
+    return kml + QStringLiteral("/>") + newline;
+}
+
+/// @brief The style attribute of a paragraph or a list item; none in the normal style
+QString styleAttribute(const QString& style)
+{
+    if (style == QLatin1String(NORMAL_STYLE_ID)) {
+        return QString();
+    }
+    return QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(style) + QLatin1Char('"');
+}
+
+/// @brief The number a list item shows, for an item that keeps it; the numbers of the items
+///        of the document are counted once, the first time one is needed
+std::optional<int> shownNumberOf(const QTextBlock& block, std::vector<int>& numbers)
+{
+    if (numbers.empty()) {
+        numbers = listNumbers(*block.document());
+    }
+    const auto index = static_cast<size_t>(block.blockNumber());
+    if (index < numbers.size() && numbers[index] >= 0) {
+        return numbers[index];
+    }
+    return std::nullopt;
+}
+
+}  // anonymous namespace
+
+/// @brief The KML paragraphsToKml() writes, and what it needs to write it
+struct KmlSerializer::ParagraphsKml {
+    int from = 0;                              ///< The start of the range
+    int to = 0;                                ///< Its end
+    AnnotationList* annotations = nullptr;     ///< The annotations anchored in it
+    QString indent;                            ///< Before an element of the text's level
+    QString newline;                           ///< After it
+    KmlListElements lists;                     ///< The list elements open
+    std::vector<int> numbers;                  ///< Of the items, counted when one keeps its own
+    QString kml;                               ///< Written so far
+};
+
 QString KmlSerializer::paragraphsToKml(const QTextDocument& document, int from, int to,
                                        bool tables, bool indented,
                                        AnnotationList* annotations) const
 {
     const QString newline = indented ? QStringLiteral("\n") : QString();
     const QString indent = indented ? QStringLiteral("  ") : QString();
-
-    // The list elements open, from the top level: each with its level and format, and
-    // whether an item of it is open (a list of a deeper level goes inside the item)
-    struct OpenList {
-        int level = 0;
-        ListLevel format;
-        bool itemOpen = false;
-    };
-    std::vector<OpenList> openLists;
-    int openListId = 0;           // the list of the open elements
-    int lastListId = 0;           // the list of the top-level element closed last
-    std::set<int> writtenListIds;  // the lists written so far
-    std::vector<int> numbers;     // the numbers of the items, counted when needed
-    QString paragraphs;
-    const auto closeList = [&]() {
-        if (openLists.back().itemOpen) {
-            paragraphs += QStringLiteral("</li>");
-        }
-        paragraphs += QStringLiteral("</") + kmlListElementOf(openLists.back().format) +
-                      QLatin1Char('>');
-        openLists.pop_back();
-        if (openLists.empty()) {
-            paragraphs += newline;
-            lastListId = openListId;
-            openListId = 0;
-        }
-    };
-    const auto closeLists = [&]() {
-        while (!openLists.empty()) {
-            closeList();
-        }
-    };
+    ParagraphsKml out{.from = from,
+                      .to = to,
+                      .annotations = annotations,
+                      .indent = indent,
+                      .newline = newline,
+                      .lists = KmlListElements(indent, newline),
+                      .numbers = {},
+                      .kml = QString()};
 
     // Every block (paragraph) from the one holding the range start to the one holding its end
     const QTextBlock last = document.findBlock(to);
     for (QTextBlock block = document.findBlock(from); block.isValid(); block = block.next()) {
-        if (const QTextTable* table = tables ? tableOf(block) : nullptr) {
+        const QTextTable* table = tables ? tableOf(block) : nullptr;
+        if (table == nullptr) {
+            writeBlock(block, out);
+        } else {
             // A table as a whole; the paragraphs go on after it, unless the range ends in it
-            closeLists();
-            paragraphs += tableToKml(*table, from, to, annotations);
+            out.lists.closeAll(out.kml);
+            out.kml += tableToKml(*table, from, to, annotations);
             if (last.position() <= table->lastPosition()) {
                 break;
             }
             block = document.findBlock(table->lastPosition());  // its last paragraph
-            continue;
         }
-
-        const TextObject object = blockObject(block);
-        const std::optional<ListItem> item =
-            object == TextObject::None ? listItemOf(block.blockFormat()) : std::nullopt;
-        if (!item) {
-            closeLists();
-        }
-        if (object != TextObject::None && block.position() >= from && block.position() < to) {
-            // A horizontal line or a break: an element of its own; a scene break with what it
-            // says of its scene
-            paragraphs += indent + QLatin1Char('<') + kmlElementOf(object);
-            const SceneBreakAttributes attributes =
-                sceneBreakAttributes(block.begin().fragment().charFormat());
-            for (const QString& name : sceneBreakAttributeNames()) {
-                if (const auto value = attributes.constFind(name); value != attributes.cend()) {
-                    paragraphs += QLatin1Char(' ') + name + QStringLiteral("=\"") +
-                                  KmlFormatRegistry::escapeXmlAttribute(*value) + QLatin1Char('"');
-                }
-            }
-            paragraphs += QStringLiteral("/>") + newline;
-        } else if (object != TextObject::None) {
-            // Only the paragraph break after it: an empty paragraph
-            paragraphs += indent + QStringLiteral("<p></p>") + newline;
-        } else if (item) {
-            // An item of a list: the elements of its list down to its level are open
-            const ListLevel& format = item->levelFormat();
-            if (!openLists.empty() && openListId != item->id) {
-                closeLists();
-            }
-            while (!openLists.empty() && openLists.back().level > item->level) {
-                closeList();
-            }
-            if (!openLists.empty() && openLists.back().level == item->level) {
-                if (openLists.back().format != format) {
-                    closeList();  // a list element of another format
-                } else if (openLists.back().itemOpen) {
-                    paragraphs += QStringLiteral("</li>");
-                    openLists.back().itemOpen = false;
-                }
-            }
-            // A list written before, but not just before, starts its numbers anew on
-            // reading: its item keeps its number
-            bool keepNumber = false;
-            if (openLists.empty()) {
-                keepNumber = writtenListIds.count(item->id) > 0 && item->id != lastListId;
-            }
-            for (int level = openLists.empty() ? 0 : openLists.back().level + 1;
-                 level <= item->level; ++level) {
-                const ListLevel& levelFormat =
-                    level == item->level ? format : item->definition.levels[static_cast<size_t>(level)];
-                QString element = QLatin1Char('<') + kmlListElementOf(levelFormat) +
-                                  listLevelToKml(levelFormat, level);
-                if (level == 0) {
-                    if (item->id == lastListId) {
-                        element += QStringLiteral(" continue=\"true\"");
-                    }
-                    paragraphs += indent;
-                }
-                paragraphs += element + QLatin1Char('>');
-                openLists.push_back({level, levelFormat, false});
-            }
-            openListId = item->id;
-            writtenListIds.insert(item->id);
-
-            paragraphs += QStringLiteral("<li");
-            const QString style = paragraphStyleOf(block.blockFormat());
-            if (style != QLatin1String(NORMAL_STYLE_ID)) {
-                paragraphs += QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(style) +
-                              QLatin1Char('"');
-            }
-            paragraphs += serializeBlockAttributes(block);
-            std::optional<int> value = item->value;
-            if (!value && keepNumber && item->numbered) {
-                if (numbers.empty()) {
-                    numbers = listNumbers(document);
-                }
-                const auto index = static_cast<size_t>(block.blockNumber());
-                if (index < numbers.size() && numbers[index] >= 0) {
-                    value = numbers[index];
-                }
-            }
-            if (value) {
-                paragraphs += QStringLiteral(" value=\"") + QString::number(*value) + QLatin1Char('"');
-            }
-            if (!item->numbered) {
-                paragraphs += QStringLiteral(" numbered=\"false\"");
-            }
-            paragraphs += QLatin1Char('>') + serializeBlockContent(block, from, to, annotations);
-            openLists.back().itemOpen = true;
-        } else {
-            // A heading is an element of its level, any other style an attribute
-            const QString style = paragraphStyleOf(block.blockFormat());
-            const int level = headingLevelOf(style);
-            const QString element = level > 0 ? QStringLiteral("h%1").arg(level) : QStringLiteral("p");
-            paragraphs += indent + QLatin1Char('<') + element;
-            if (level == 0 && style != QLatin1String(NORMAL_STYLE_ID)) {
-                paragraphs += QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(style) +
-                              QLatin1Char('"');
-            }
-            paragraphs += serializeBlockAttributes(block);
-            paragraphs += QStringLiteral(">");
-            paragraphs += serializeBlockContent(block, from, to, annotations);
-            paragraphs += QStringLiteral("</") + element + QLatin1Char('>') + newline;
-        }
-
         if (block == last) {
             break;
         }
     }
-    closeLists();
-    return paragraphs;
+    out.lists.closeAll(out.kml);
+    return out.kml;
+}
+
+/// @brief Write a paragraph of a range: a horizontal line or a break, a list item or a
+///        paragraph
+void KmlSerializer::writeBlock(const QTextBlock& block, ParagraphsKml& out) const
+{
+    const TextObject object = blockObject(block);
+    const std::optional<ListItem> item =
+        object == TextObject::None ? listItemOf(block.blockFormat()) : std::nullopt;
+    if (item) {
+        writeListItem(block, *item, out);
+        return;
+    }
+    out.lists.closeAll(out.kml);
+    if (object == TextObject::None) {
+        writeParagraph(block, out);
+    } else if (block.position() >= out.from && block.position() < out.to) {
+        out.kml += objectToKml(block, object, out.indent, out.newline);
+    } else {
+        // Only the paragraph break after it: an empty paragraph
+        out.kml += out.indent + QStringLiteral("<p></p>") + out.newline;
+    }
+}
+
+/// @brief Write an item of a list: the elements of its list down to its level are open
+void KmlSerializer::writeListItem(const QTextBlock& block, const ListItem& item,
+                                  ParagraphsKml& out) const
+{
+    out.lists.closeUntil(item, out.kml);
+    QString attributes =
+        styleAttribute(paragraphStyleOf(block.blockFormat())) + serializeBlockAttributes(block);
+    std::optional<int> value = item.value;
+    if (!value && item.numbered && out.lists.startsAnew(item)) {
+        // A list written before, but not just before, starts its numbers anew on reading:
+        // its item keeps its number
+        value = shownNumberOf(block, out.numbers);
+    }
+    if (!item.numbered) {
+        attributes += QStringLiteral(" numbered=\"false\"");
+    }
+    out.lists.startItem(item, attributes, value, out.kml);
+    out.kml += serializeBlockContent(block, out.from, out.to, out.annotations);
+}
+
+/// @brief Write a paragraph: a heading is an element of its level, any other style an
+///        attribute
+void KmlSerializer::writeParagraph(const QTextBlock& block, ParagraphsKml& out) const
+{
+    const QString style = paragraphStyleOf(block.blockFormat());
+    const int level = headingLevelOf(style);
+    const QString element = level > 0 ? QStringLiteral("h%1").arg(level) : QStringLiteral("p");
+    out.kml += out.indent + QLatin1Char('<') + element +
+               (level > 0 ? QString() : styleAttribute(style)) + serializeBlockAttributes(block) +
+               QLatin1Char('>') + serializeBlockContent(block, out.from, out.to, out.annotations) +
+               QStringLiteral("</") + element + QLatin1Char('>') + out.newline;
 }
 
 QString KmlSerializer::tableToKml(const QTextTable& table, int from, int to,
@@ -390,6 +456,54 @@ QString attributesText(const std::vector<KmlAttribute>& attributes)
     return text;
 }
 
+/// @brief The col elements of the columns of a range of a table, their widths a hundred
+///        percent together; none for a table without widths of its columns
+QString columnsToKml(const TableShape& shape, const TableCellRange& cells)
+{
+    if (shape.columnWidths.empty()) {
+        return QString();
+    }
+    double sum = 0.0;
+    for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
+        sum += shape.columnWidths[static_cast<size_t>(column)];
+    }
+    QString kml;
+    for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
+        const double width = sum > 0.0
+                                 ? shape.columnWidths[static_cast<size_t>(column)] * 100.0 / sum
+                                 : 100.0 / cells.columns();
+        kml += QStringLiteral("<col width=\"%1%\"/>")
+                   .arg(QString::number(std::round(width * 100.0) / 100.0, 'g', 6));
+    }
+    return kml;
+}
+
+/// @brief Whether a cell starts at a place of a range of its table: a cell spanning more rows
+///        in its first row, or in the first row of the range; one spanning more columns in
+///        its first column, or in the first column of the range
+bool startsAt(const QTextTableCell& cell, int row, int column, const TableCellRange& cells)
+{
+    return (cell.column() == column || column == cells.firstColumn) &&
+           (cell.row() == row || row == cells.firstRow);
+}
+
+/// @brief The start tag of a cell (th or td) at a place of a range of its table: the rows and
+///        the columns of the range it spans, and its properties
+QString cellStartTag(const QTextTableCell& cell, const TableCellRange& cells, int row, int column,
+                     const QString& element)
+{
+    const int rows = std::min(cell.row() + cell.rowSpan(), cells.lastRow + 1) - row;
+    const int columns = std::min(cell.column() + cell.columnSpan(), cells.lastColumn + 1) - column;
+    QString tag = QLatin1Char('<') + element;
+    if (columns > 1) {
+        tag += QStringLiteral(" colspan=\"%1\"").arg(columns);
+    }
+    if (rows > 1) {
+        tag += QStringLiteral(" rowspan=\"%1\"").arg(rows);
+    }
+    return tag + attributesText(cellKmlAttributes(cellPropertiesOf(cell))) + QLatin1Char('>');
+}
+
 }  // anonymous namespace
 
 QString KmlSerializer::cellsToKml(const QTextTable& table, const TableCellRange& cells, int from,
@@ -402,59 +516,40 @@ QString KmlSerializer::cellsToKml(const QTextTable& table, const TableCellRange&
     QString kml = indent + QStringLiteral("<table") +
                   attributesText(tableKmlAttributes(shape.properties)) + QLatin1Char('>') +
                   newline;
-    if (!shape.columnWidths.empty()) {
-        // The widths of the columns written, a hundred percent together
-        double sum = 0.0;
-        for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
-            sum += shape.columnWidths[static_cast<size_t>(column)];
-        }
-        kml += indent + indent;
-        for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
-            const double width = sum > 0.0
-                                     ? shape.columnWidths[static_cast<size_t>(column)] * 100.0 / sum
-                                     : 100.0 / cells.columns();
-            kml += QStringLiteral("<col width=\"%1%\"/>")
-                       .arg(QString::number(std::round(width * 100.0) / 100.0, 'g', 6));
-        }
-        kml += newline;
+    if (const QString columns = columnsToKml(shape, cells); !columns.isEmpty()) {
+        kml += indent + indent + columns + newline;
     }
     for (int row = cells.firstRow; row <= cells.lastRow; ++row) {
         kml += indent + indent + QStringLiteral("<tr") +
                attributesText(rowKmlAttributes(rowPropertiesOf(table, row))) + QLatin1Char('>');
+        const QString element =
+            row < shape.headerRows ? QStringLiteral("th") : QStringLiteral("td");
         for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
-            // A cell spanning more rows starts in its first row, or in the first row written;
-            // one spanning more columns in its first column, or in the first column written
             const QTextTableCell cell = table.cellAt(row, column);
-            if ((cell.column() != column && column != cells.firstColumn) ||
-                (cell.row() != row && row != cells.firstRow)) {
-                continue;
+            if (startsAt(cell, row, column, cells)) {
+                kml += cellStartTag(cell, cells, row, column, element) +
+                       cellContentToKml(table, cell, from, to, annotations) + QStringLiteral("</") +
+                       element + QLatin1Char('>');
             }
-            const int rows = std::min(cell.row() + cell.rowSpan(), cells.lastRow + 1) - row;
-            const int columns =
-                std::min(cell.column() + cell.columnSpan(), cells.lastColumn + 1) - column;
-            const QString element = row < shape.headerRows ? QStringLiteral("th") : QStringLiteral("td");
-            kml += QLatin1Char('<') + element;
-            if (columns > 1) {
-                kml += QStringLiteral(" colspan=\"%1\"").arg(columns);
-            }
-            if (rows > 1) {
-                kml += QStringLiteral(" rowspan=\"%1\"").arg(rows);
-            }
-            kml += attributesText(cellKmlAttributes(cellPropertiesOf(cell)));
-            kml += QLatin1Char('>');
-            const int cellFrom = std::max(from, cell.firstPosition());
-            const int cellTo = std::min(to, cell.lastPosition());
-            const QString content =
-                cellFrom <= cellTo
-                    ? paragraphsToKml(*table.document(), cellFrom, cellTo, false, false, annotations)
-                    : QString();
-            kml += content.isEmpty() ? QStringLiteral("<p></p>") : content;
-            kml += QStringLiteral("</") + element + QLatin1Char('>');
         }
         kml += QStringLiteral("</tr>") + newline;
     }
     kml += indent + QStringLiteral("</table>") + newline;
     return kml;
+}
+
+/// @brief The paragraphs of a cell of a table in the range [from, to); an empty paragraph for
+///        a cell without them
+QString KmlSerializer::cellContentToKml(const QTextTable& table, const QTextTableCell& cell,
+                                        int from, int to, AnnotationList* annotations) const
+{
+    const int cellFrom = std::max(from, cell.firstPosition());
+    const int cellTo = std::min(to, cell.lastPosition());
+    const QString content =
+        cellFrom <= cellTo
+            ? paragraphsToKml(*table.document(), cellFrom, cellTo, false, false, annotations)
+            : QString();
+    return content.isEmpty() ? QStringLiteral("<p></p>") : content;
 }
 
 QString KmlSerializer::toKml(const TableCellRange& cells) const
@@ -540,12 +635,7 @@ QString KmlSerializer::serializeBlockContent(const QTextBlock& block, int from, 
 
     // The annotations on the paragraph's start, when the range holds it
     if (block.position() >= from) {
-        for (const Annotation& annotation : annotationsOf(block.charFormat())) {
-            if (annotation.point) {
-                result += anchorTag(annotation.id, true);
-                noteAnnotation(annotations, annotation);
-            }
-        }
+        result += placeAnchors(annotationsOf(block.charFormat()), annotations);
     }
 
     // Iterate through all fragments in the block, each cut to the range. Neighbouring
@@ -555,47 +645,32 @@ QString KmlSerializer::serializeBlockContent(const QTextBlock& block, int from, 
     QTextCharFormat runFormat;
     RunPlaces runPlaces;
     auto flush = [&]() {
-        result += serializeRun(runText, runFormat, runPlaces, annotations);
-        runText.clear();
-        runPlaces.clear();
+        if (!runText.isEmpty()) {
+            result += serializeRun(runText, runFormat, runPlaces, annotations);
+            runText.clear();
+            runPlaces.clear();
+        }
     };
     for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
         const QTextFragment fragment = it.fragment();
-        if (!fragment.isValid()) {
-            continue;
-        }
         const int start = std::max(fragment.position(), from);
-        const int stop = std::min(fragment.position() + fragment.length(), to);
-        if (start >= stop) {
+        const int end = fragment.position() + fragment.length();
+        const int stop = std::min(end, to);
+        if (!fragment.isValid() || start >= stop) {
             continue;
         }
-
-        // An annotation on a place is on the character before it
         QTextCharFormat format = fragment.charFormat();
-        AnnotationList fragmentAnnotations = annotationsOf(format);
-        AnnotationList places;
-        fragmentAnnotations.removeIf([&places](const Annotation& a) {
-            if (a.point) {
-                places.append(a);
-            }
-            return a.point;
-        });
-        setAnnotations(format, fragmentAnnotations);
-
-        if (!runText.isEmpty() && format != runFormat) {
+        const AnnotationList places = takePlaceAnnotations(format);
+        if (format != runFormat) {
             flush();
-        }
-        if (runText.isEmpty()) {
             runFormat = format;
         }
         runText += fragment.text().mid(start - fragment.position(), stop - start);
-        if (!places.isEmpty() && stop == fragment.position() + fragment.length()) {
+        if (!places.isEmpty() && stop == end) {
             runPlaces.emplace_back(runText.size(), places);
         }
     }
-    if (!runText.isEmpty()) {
-        flush();
-    }
+    flush();
 
     return result;
 }
@@ -670,105 +745,45 @@ QString KmlSerializer::serializeRun(const QString& text, const QTextCharFormat& 
     for (const Annotation& annotation : fragments) {
         noteAnnotation(annotations, annotation);
     }
-
-    // Escape XML special characters in text content, a line break in the paragraph is the
-    // element <br/>, an image the element <img/>; the annotations on places inside the run
-    // go after their characters
-    // An object of the line is its element: an image, a caption's number, a cross-reference,
-    // a field
-    QString objectElement;
-    if (const std::optional<ImageProperties> image = imageOf(format)) {
-        objectElement = imageKml(*image);
-    } else if (const std::optional<CaptionNumberField> number = captionNumberOf(format)) {
-        objectElement = captionNumberKml(*number);
-    } else if (const std::optional<CrossReference> reference = crossReferenceOf(format)) {
-        objectElement = crossReferenceKml(*reference);
-    } else if (const std::optional<TextField> field = textFieldOf(format)) {
-        objectElement = textFieldKml(*field);
-    } else if (const std::optional<Footnote> note = footnoteOf(format)) {
-        objectElement = noteKml(*note);
-    }
-    const auto textKml = [&objectElement](const QString& part) {
-        QString kml = KmlFormatRegistry::escapeXml(
-            objectElement.isEmpty() ? QString(part).remove(QChar::ObjectReplacementCharacter) : part);
-        kml.replace(QChar(QChar::LineSeparator), QStringLiteral("<br/>"));
-        if (!objectElement.isEmpty()) {
-            kml.replace(QChar(QChar::ObjectReplacementCharacter), objectElement);
-        }
-        return kml;
-    };
-    QString escapedText;
-    qsizetype written = 0;
-    for (const auto& [offset, placeAnnotations] : places) {
-        escapedText += textKml(text.mid(written, offset - written));
-        written = offset;
-        for (const Annotation& annotation : placeAnnotations) {
-            escapedText += anchorTag(annotation.id, true);
-            noteAnnotation(annotations, annotation);
-        }
-    }
-    escapedText += textKml(text.mid(written));
-
-    // Build inline style attributes (font, size, color, bg, caps, spacing)
-    QString inlineAttrs = buildInlineStyleAttributes(format);
-
-    // Build the result with formatting tags
     QString result;
-
     for (const Annotation& annotation : fragments) {
         result += anchorTag(annotation.id, false);
     }
-
-    // A link, inside the anchors of the annotations, around the rest of the formatting
-    const QString link = linkAddressOf(format);
-    if (!link.isEmpty()) {
-        result += QStringLiteral("<a href=\"") + KmlFormatRegistry::escapeXml(link) +
-                  QStringLiteral("\">");
-    }
-
-    // Check for metadata first (wraps around formatting)
-    bool hasMeta = hasMetadata(format);
-    if (hasMeta) {
-        result += metadataToOpenTag(format);
-    }
-
-    // Get formatting tags
-    QString openTags = KmlFormatRegistry::formatToOpenTags(format);
-    QString closeTags = KmlFormatRegistry::formatToCloseTags(format);
-
-    if (!openTags.isEmpty() && !inlineAttrs.isEmpty()) {
-        // Inject attributes into the first formatting tag: <b> → <b font="...">
-        int firstClose = openTags.indexOf(QLatin1Char('>'));
-        if (firstClose >= 0) {
-            openTags.insert(firstClose, inlineAttrs);
-        }
-        result += openTags;
-        result += escapedText;
-        result += closeTags;
-    } else if (openTags.isEmpty() && !inlineAttrs.isEmpty()) {
-        // No formatting tags but has style overrides — wrap with <span>
-        result += QStringLiteral("<span") + inlineAttrs + QStringLiteral(">");
-        result += escapedText;
-        result += QStringLiteral("</span>");
-    } else {
-        // Standard case: formatting tags without style attributes, or plain text
-        result += openTags;
-        result += escapedText;
-        result += closeTags;
-    }
-
-    // Close metadata tag if present
-    if (hasMeta) {
-        result += metadataToCloseTag(format);
-    }
-    if (!link.isEmpty()) {
-        result += QStringLiteral("</a>");
-    }
-
+    result += formattingToKml(format, runTextKml(text, objectElementOf(format), places,
+                                                 annotations));
     for (qsizetype i = 0; i < fragments.size(); ++i) {
         result += QStringLiteral("</anchor>");
     }
+    return result;
+}
 
+/// @brief The KML of a run in its formatting: a link around the metadata, the metadata
+///        around the formatting tags, the inline style attributes on the first of them (or a
+///        span)
+QString KmlSerializer::formattingToKml(const QTextCharFormat& format, const QString& content) const
+{
+    QString openTags = KmlFormatRegistry::formatToOpenTags(format);
+    QString closeTags = KmlFormatRegistry::formatToCloseTags(format);
+    if (const QString inlineAttrs = buildInlineStyleAttributes(format); !inlineAttrs.isEmpty()) {
+        if (openTags.isEmpty()) {
+            // No formatting tags but has style overrides — wrap with <span>
+            openTags = QStringLiteral("<span>");
+            closeTags = QStringLiteral("</span>");
+        }
+        // Inject attributes into the first formatting tag: <b> → <b font="...">
+        if (const qsizetype end = openTags.indexOf(QLatin1Char('>')); end >= 0) {
+            openTags.insert(end, inlineAttrs);
+        }
+    }
+    QString result = openTags + content + closeTags;
+    if (hasMetadata(format)) {
+        result = metadataToOpenTag(format) + result + metadataToCloseTag(format);
+    }
+    // A link, inside the anchors of the annotations, around the rest of the formatting
+    if (const QString link = linkAddressOf(format); !link.isEmpty()) {
+        result = QStringLiteral("<a href=\"") + KmlFormatRegistry::escapeXml(link) +
+                 QStringLiteral("\">") + result + QStringLiteral("</a>");
+    }
     return result;
 }
 

@@ -8,6 +8,7 @@ set(KALAHARI_CORE_SOURCES
     # OpenSpec #00042: Custom Text Editor
     editor/editor_types.cpp
     editor/kml_serializer.cpp  # Phase 11.2: QTextDocument to KML serializer
+    editor/kml_list_elements.cpp  # The list elements open while KML is written (the serializer, pasted HTML)
     editor/tab_guides.cpp      # The tab guides of a text: lines down its pages a Tab aligns to
     editor/kml_format_registry.cpp  # OpenSpec #00043: Shared KML format registry
     editor/annotation.cpp  # Comments, TODOs and notes anchored to the text
@@ -35,7 +36,9 @@ set(KALAHARI_CORE_SOURCES
     editor/kml_document_model_access.cpp       # KML reader: the paragraphs and tables it read
     editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
     editor/kml_document_model_paragraphs.cpp   # KML reader: a paragraph as it is read
+    editor/kml_document_model_tables.cpp       # KML reader: the tables of a chapter
     editor/clipboard_handler.cpp       # Phase 4.13-4.16: Clipboard operations
+    editor/clipboard_kml_html.cpp  # Clipboard: the HTML of KML for other programs
     editor/clipboard_html_notes.cpp  # Clipboard: marks of HTML of other programs, notes of Word and LibreOffice
     editor/clipboard_kml_text.cpp  # Clipboard: the plain text of KML, the marks of list items, fields and notes
     editor/clipboard_paste.cpp  # Clipboard: the content for a paste (KML, HTML, text) and where it comes from

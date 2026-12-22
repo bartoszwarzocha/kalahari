@@ -709,4 +709,11 @@ TableCellProperties cellPropertiesOfKml(const QXmlStreamAttributes& attributes)
     return properties;
 }
 
+int cellSpanOfKml(const QXmlStreamAttributes& attributes, const QString& name)
+{
+    bool ok = false;
+    const int span = attributes.value(name).toString().trimmed().toInt(&ok);
+    return ok ? std::clamp(span, 1, MAX_TABLE_SPAN) : 1;
+}
+
 }  // namespace kalahari::editor

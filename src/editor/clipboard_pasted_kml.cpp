@@ -7,6 +7,7 @@
 ///        a paste mode keeps them
 
 #include "kalahari/editor/detail/clipboard_internal.h"
+#include "kalahari/editor/detail/kml_list_elements.h"
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kml_serializer.h>
@@ -70,7 +71,7 @@ QString PastedKml::body() const
     const KmlSerializer serializer;
     QString kml;
     QTextBlock block = m_paragraphs.begin();
-    PastedLists lists;
+    KmlListElements lists;
     for (const Item& item : m_items) {
         if (!item.list) {
             lists.closeAll(kml);
@@ -81,7 +82,8 @@ QString PastedKml::body() const
             continue;
         }
         if (item.list) {
-            lists.startItem(*item.list, item.attributes, kml);
+            lists.closeUntil(*item.list, kml);
+            lists.startItem(*item.list, item.attributes, item.list->value, kml);
             kml += serializer.blockToKml(block);
         } else {
             kml += QLatin1Char('<') + item.element + item.attributes + QLatin1Char('>') +

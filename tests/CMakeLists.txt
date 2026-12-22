@@ -410,6 +410,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     # OpenSpec #00042: Custom Text Editor
     ${CMAKE_SOURCE_DIR}/src/editor/editor_types.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/kml_serializer.cpp  # OpenSpec #00043 Phase 11.2: KmlSerializer
+    ${CMAKE_SOURCE_DIR}/src/editor/kml_list_elements.cpp  # The list elements open while KML is written
     ${CMAKE_SOURCE_DIR}/src/editor/tab_guides.cpp      # The tab guides of a text
     ${CMAKE_SOURCE_DIR}/src/editor/kml_format_registry.cpp  # OpenSpec #00043: Shared KML format registry
     ${CMAKE_SOURCE_DIR}/src/editor/annotation.cpp  # Comments, TODOs and notes
@@ -488,6 +489,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_access.cpp  # KML reader: the paragraphs and tables it read
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_paragraphs.cpp  # KML reader: a paragraph as it is read
+    ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_tables.cpp  # KML reader: the tables of a chapter
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_geometry.cpp  # The layout: where the blocks and lines are, the QAbstractTextDocumentLayout queries
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
@@ -989,6 +991,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/widget_wheel.cpp            # The mouse wheel changes only the field with the focus
     ${CMAKE_SOURCE_DIR}/src/editor/clipboard_handler.cpp     # Phase 4.13-4.16: Clipboard
     ${CMAKE_SOURCE_DIR}/src/editor/clipboard_html_notes.cpp  # Clipboard: marks of HTML of other programs, notes of Word and LibreOffice
+    ${CMAKE_SOURCE_DIR}/src/editor/clipboard_kml_html.cpp  # Clipboard: the HTML of KML for other programs
     ${CMAKE_SOURCE_DIR}/src/editor/clipboard_kml_text.cpp  # Clipboard: the plain text of KML, the marks of list items, fields and notes
     ${CMAKE_SOURCE_DIR}/src/editor/clipboard_paste.cpp  # Clipboard: the content for a paste (KML, HTML, text) and where it comes from
     ${CMAKE_SOURCE_DIR}/src/editor/clipboard_pasted_kml.cpp  # Clipboard: KML of pasted HTML (paragraphs, lines, page breaks, tables)

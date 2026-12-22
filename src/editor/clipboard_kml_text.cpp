@@ -16,6 +16,7 @@
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_lists.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <QChar>
 #include <QLatin1Char>
@@ -35,6 +36,30 @@
 
 namespace kalahari::editor {
 
+using clipboard::isFieldElement;
+using clipboard::isNoteElement;
+
+bool clipboard::isFieldElement(const QString& tag, const QXmlStreamAttributes& attrs)
+{
+    return tag == QStringLiteral("caption-number") || tag == QStringLiteral("cross-reference") ||
+           (tag == QStringLiteral("field") && textFieldOfKml(attrs).has_value());
+}
+
+bool clipboard::isNoteElement(const QString& tag, const QXmlStreamAttributes& attrs)
+{
+    return (tag == QStringLiteral("footnote") && !isOldFootnote(attrs)) ||
+           tag == QStringLiteral("endnote");
+}
+
+QString clipboard::noteNumberShown(const ListMarks& items, size_t index, NoteKind kind, int count)
+{
+    if (index < items.notes.size() && !items.notes[index].isEmpty()) {
+        return items.notes[index];
+    }
+    return noteNumberText(count, kind == NoteKind::Endnote ? NoteNumberFormat::LowerRoman
+                                                           : NoteNumberFormat::Decimal);
+}
+
 namespace {
 
 /// @brief The characters of a horizontal line in plain text
@@ -42,20 +67,6 @@ constexpr int HORIZONTAL_LINE_LENGTH = 10;
 
 /// @brief The character of a horizontal line in plain text: ──────────
 constexpr char16_t BOX_LINE = u'─';
-
-/// @brief Whether an element of KML is a field the editor shows the text of
-bool isFieldElement(const QString& tag, const QXmlStreamAttributes& attrs)
-{
-    return tag == QStringLiteral("caption-number") || tag == QStringLiteral("cross-reference") ||
-           (tag == QStringLiteral("field") && textFieldOfKml(attrs).has_value());
-}
-
-/// @brief Whether an element of KML is a note (not an old footnote, metadata of the text)
-bool isNoteElement(const QString& tag, const QXmlStreamAttributes& attrs)
-{
-    return (tag == QStringLiteral("footnote") && !isOldFootnote(attrs)) ||
-           tag == QStringLiteral("endnote");
-}
 
 /// @brief The plain text of KML (ClipboardHandler::kmlToText())
 ///
@@ -191,8 +202,8 @@ void KmlPlainText::startCell(const QXmlStreamAttributes& attrs)
     if (m_column > 0) {
         m_text += QLatin1Char('\t');
     }
-    const int columns = clipboard::spanOf(attrs, QStringLiteral("colspan"));
-    const int until = m_row + clipboard::spanOf(attrs, QStringLiteral("rowspan"));
+    const int columns = cellSpanOfKml(attrs, QStringLiteral("colspan"));
+    const int until = m_row + cellSpanOfKml(attrs, QStringLiteral("rowspan"));
     const size_t end = static_cast<size_t>(m_column) + static_cast<size_t>(columns);
     if (m_takenUntil.size() < end) {
         m_takenUntil.resize(end, 0);
@@ -302,13 +313,9 @@ void KmlPlainText::addFieldText()
 void KmlPlainText::addNote(const Footnote& note)
 {
     QStringList& notes = notesOf(note.kind);
-    QString number = m_noteIndex < m_items.notes.size() ? m_items.notes[m_noteIndex] : QString();
+    const QString number = clipboard::noteNumberShown(m_items, m_noteIndex, note.kind,
+                                                      static_cast<int>(notes.size()) + 1);
     ++m_noteIndex;
-    if (number.isEmpty()) {
-        number = noteNumberText(static_cast<int>(notes.size()) + 1,
-                                note.kind == NoteKind::Endnote ? NoteNumberFormat::LowerRoman
-                                                               : NoteNumberFormat::Decimal);
-    }
     m_text += number;
     notes << number + QLatin1Char(' ') + notePlainText(note.content);
 }

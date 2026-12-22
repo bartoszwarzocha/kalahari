@@ -22,6 +22,7 @@
 #include <QVariant>
 #include <QXmlStreamAttributes>
 
+#include <cstddef>
 #include <map>
 #include <optional>
 #include <utility>
@@ -43,8 +44,15 @@ namespace kalahari::editor::clipboard {
 ///        "blank"; the asterisks for any other)
 QString sceneBreakText(const QString& style);
 
-/// @brief The rows or columns a cell of KML spans (its rowspan or colspan attribute)
-int spanOf(const QXmlStreamAttributes& attrs, const QString& name);
+/// @brief Whether an element of KML is a field the editor shows the text of
+bool isFieldElement(const QString& tag, const QXmlStreamAttributes& attrs);
+
+/// @brief Whether an element of KML is a note (not an old footnote, metadata of the text)
+bool isNoteElement(const QString& tag, const QXmlStreamAttributes& attrs);
+
+/// @brief The number of a note as the editor shows it: the one of @p items, or else the
+///        number @p count of the notes of its kind so far in their numbering
+QString noteNumberShown(const ListMarks& items, size_t index, NoteKind kind, int count);
 
 // =============================================================================
 // Reading HTML of other programs
@@ -160,34 +168,6 @@ struct PastedText {
 
 private:
     void keep(const std::vector<bool>& kept);
-};
-
-/// @brief The list elements open while PastedKml writes its KML, from the first level, as
-///        KmlSerializer writes them
-class PastedLists {
-public:
-    /// @brief Write the start of a list item: the end of the lists and of the item it does
-    ///        not go on in, the start of the lists of its levels, and its <li> with
-    ///        @p attributes
-    void startItem(const ListItem& item, const QString& attributes, QString& kml);
-
-    /// @brief Write the ends of all the lists open
-    void closeAll(QString& kml);
-
-private:
-    /// @brief A list element open
-    struct Open {
-        int level = 0;          ///< Its level, from 0
-        ListLevel format;       ///< The format of its level
-        bool itemOpen = false;  ///< An item of it is open
-    };
-
-    void closeLast(QString& kml);
-    void closeUntil(const ListItem& item, QString& kml);
-    void openLevels(const ListItem& item, QString& kml);
-
-    std::vector<Open> m_open;
-    int m_listId = 0;  ///< The list of the items open
 };
 
 /// @brief The KML of HTML that Qt has read into a document: its paragraphs and tables, as a

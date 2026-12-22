@@ -41,8 +41,11 @@
 class QTextDocument;
 class QTextBlock;
 class QTextTable;
+class QTextTableCell;
 
 namespace kalahari::editor {
+
+struct ListItem;
 
 /// @brief Serializer for converting QTextDocument to KML format
 ///
@@ -139,6 +142,11 @@ private:
     QString paragraphsToKml(const QTextDocument& document, int from, int to, bool tables,
                             bool indented, AnnotationList* annotations) const;
 
+    struct ParagraphsKml;  ///< The KML paragraphsToKml() writes (kml_serializer.cpp)
+    void writeBlock(const QTextBlock& block, ParagraphsKml& out) const;
+    void writeListItem(const QTextBlock& block, const ListItem& item, ParagraphsKml& out) const;
+    void writeParagraph(const QTextBlock& block, ParagraphsKml& out) const;
+
     /// @brief Serialize the rows of a table the range [from, to) touches: <table> with
     ///        the widths of its columns, and the cells of each row with their paragraphs
     ///        cut to the range (an empty cell, or one outside the range, has an empty <p>)
@@ -149,6 +157,8 @@ private:
     ///        tableToKml() does, the cells cut to the range [from, to)
     QString cellsToKml(const QTextTable& table, const TableCellRange& cells, int from, int to,
                        AnnotationList* annotations) const;
+    QString cellContentToKml(const QTextTable& table, const QTextTableCell& cell, int from,
+                             int to, AnnotationList* annotations) const;
 
     /// @brief Serialize the part of a text block's inline content inside [from, to)
     /// @param block The text block to serialize
@@ -171,6 +181,8 @@ private:
     /// @note Uses KmlFormatRegistry for format serialization
     QString serializeRun(const QString& text, const QTextCharFormat& format,
                          const RunPlaces& places, AnnotationList* annotations) const;
+    [[nodiscard]] QString formattingToKml(const QTextCharFormat& format,
+                                          const QString& content) const;
 
     /// @brief Build inline style attributes string from character format
     /// @param format The character format to extract style from
