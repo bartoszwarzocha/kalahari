@@ -222,6 +222,75 @@ TEST_CASE("Tables: text outside paragraphs in a cell, a table inside a cell", "[
           "<kml><p>A</p><table><tr><td><p>x</p><p>y</p></td></tr></table><p>Z</p></kml>");
 }
 
+TEST_CASE("Tables: groups of rows and columns, elements a table does not hold",
+          "[editor][tables][kml]") {
+    KmlDocumentModel model;
+    REQUIRE(model.loadKml(QStringLiteral(
+        "<kml><table><colgroup><col width=\"1\"/><col width=\"3\"/></colgroup><caption>x</caption>"
+        "<thead><tr><th>H1</th><th>H2</th></tr></thead>"
+        "<tbody><tr><td>a</td><note>n</note><td>b</td></tr></tbody></table>"
+        "<table><col width=\"auto\"/><tr><td>c</td></tr></table></kml>")));
+    REQUIRE(model.tableCount() == 2);
+    const TableShape first = model.table(0);
+    CHECK(first.rows == 2);
+    CHECK(first.columns == 2);
+    CHECK(first.headerRows == 1);
+    CHECK(first.columnWidths == std::vector<double>{25.0, 75.0});
+    // A column without a width: the columns are equal
+    CHECK(model.table(1).columnWidths.empty());
+    REQUIRE(model.paragraphCount() == 5);
+    CHECK(model.paragraphText(3) == QStringLiteral("b"));
+    CHECK(model.paragraphCell(3) == TableCellPlace{.table = 0, .row = 1, .column = 1});
+    CHECK(model.paragraphCell(4) == TableCellPlace{.table = 1, .row = 0, .column = 0});
+}
+
+TEST_CASE("Tables: a table in a list item, and in a list item of a cell", "[editor][tables][kml]") {
+    SECTION("in a list item: after the item's paragraph, the item's text goes on after it") {
+        KmlDocumentModel model;
+        REQUIRE(model.loadKml(QStringLiteral(
+            "<kml><ol><li>One<table><tr><td>x</td></tr></table>after</li><li>Two</li></ol></kml>")));
+        REQUIRE(model.tableCount() == 1);
+        REQUIRE(model.paragraphCount() == 4);
+        CHECK(model.paragraphText(0) == QStringLiteral("One"));
+        CHECK(model.paragraphList(0)->numbered);
+        CHECK(model.paragraphCell(1) == TableCellPlace{.table = 0, .row = 0, .column = 0});
+        CHECK_FALSE(model.paragraphList(1).has_value());
+        CHECK(model.paragraphText(2) == QStringLiteral("after"));
+        CHECK_FALSE(model.paragraphList(2)->numbered);
+        CHECK_FALSE(model.paragraphCell(2).has_value());
+        CHECK(model.paragraphList(3)->numbered);
+    }
+
+    SECTION("in a list item of a cell: its cells' paragraphs are the cell's") {
+        KmlDocumentModel model;
+        REQUIRE(model.loadKml(QStringLiteral(
+            "<kml><table><tr><td><ul><li>In<table><tbody><tr><td>deep</td><th><p>er</p></th>"
+            "</tr></tbody><x/></table></li></ul></td><td>b</td></tr></table></kml>")));
+        REQUIRE(model.tableCount() == 1);
+        CHECK(model.table(0).columns == 2);
+        REQUIRE(model.paragraphCount() == 4);
+        const TableCellPlace cell{.table = 0, .row = 0, .column = 0};
+        CHECK(model.paragraphCell(0) == cell);
+        CHECK(model.paragraphList(0).has_value());
+        CHECK(model.paragraphText(1) == QStringLiteral("deep"));
+        CHECK(model.paragraphCell(1) == cell);
+        CHECK(model.paragraphCell(2) == cell);
+        CHECK(model.paragraphCell(3) == TableCellPlace{.table = 0, .row = 0, .column = 1});
+    }
+}
+
+TEST_CASE("Tables: a table cut off at the end of the KML keeps what it has",
+          "[editor][tables][kml]") {
+    KmlDocumentModel model;
+    REQUIRE(model.loadKml(QStringLiteral("<kml><table><tr><td>a</td><td><ol><li>cut</li>")));
+    REQUIRE(model.tableCount() == 1);
+    CHECK(model.table(0).columns == 2);
+    REQUIRE(model.paragraphCount() == 2);
+    CHECK(model.paragraphText(1) == QStringLiteral("cut"));
+    CHECK(model.paragraphCell(1) == TableCellPlace{.table = 0, .row = 0, .column = 1});
+    CHECK(model.paragraphList(1).has_value());
+}
+
 TEST_CASE("Tables: KML of a part of the text with a table", "[editor][tables][kml]") {
     auto editor = editorWith(TABLE_KML);
     const QTextDocument& document = *editor->textDocument();

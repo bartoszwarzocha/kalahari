@@ -263,12 +263,11 @@ private:
 
 }  // namespace
 
-void splitTableCell(QTextCursor& cursor, QTextTable& table, int row, int column, int rows,
+void splitTableCell(QTextCursor& cursor, QTextTable& table, const QTextTableCell& cell, int rows,
                     int columns, bool distribute, const QTextBlockFormat& paragraphFormat)
 {
     rows = std::clamp(rows, 1, MAX_SPLIT_CELLS);
     columns = std::clamp(columns, 1, MAX_SPLIT_CELLS);
-    const QTextTableCell cell = table.cellAt(row, column);
     if (!cell.isValid() ||
         (rows == cell.rowSpan() && columns == cell.columnSpan() && rows * columns == 1)) {
         return;

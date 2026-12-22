@@ -10,6 +10,7 @@
 
 #include "kalahari/editor/detail/clipboard_internal.h"
 #include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>
@@ -34,6 +35,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -143,7 +145,7 @@ QString listTypeOf(ListNumberFormat format)
 ///        empty
 QString keptEmptyLine()
 {
-    return QString(QChar(QChar::Nbsp));
+    return {QChar(QChar::Nbsp)};
 }
 
 /// @brief Plain HTML of KML that other programs paste (ClipboardHandler::kmlToHtml())
@@ -171,6 +173,9 @@ public:
     QString htmlOf(const QString& kml);
 
 private:
+    /// @brief Write the HTML of @p kml, its notes by their numbers
+    void writeBody(const QString& kml);
+
     /// @brief An element of KML read and not ended yet
     struct OpenElement {
         bool written = false;    ///< The element wrote an HTML element to close
@@ -212,9 +217,9 @@ private:
     void writeSceneBreak();
     bool startTablePart(const QString& tag, const QXmlStreamAttributes& attrs);
     void startTable(const QXmlStreamAttributes& attrs);
-    void startRowOfCell(bool header);
-    void startCell(const QString& tag, const QXmlStreamAttributes& attrs);
-    void writeColumnsWidth(int columns);
+    void startRowOfCell(OpenTable& table, bool header);
+    void startCell(OpenTable& table, const QString& tag, const QXmlStreamAttributes& attrs);
+    void writeColumnsWidth(const OpenTable& table, int columns);
     void startList(const QString& tag, const QXmlStreamAttributes& attrs);
     void writeBulletType(const QString& bullet);
     int writeNumbering(const ListLevel& format);
@@ -249,6 +254,13 @@ private:
 
 QString KmlHtml::htmlOf(const QString& kml)
 {
+    writeBody(kml);
+    writeNotes();
+    return m_html;
+}
+
+void KmlHtml::writeBody(const QString& kml)
+{
     m_reader.addData(KmlFormatRegistry::withRootElement(kml));
     while (!m_reader.atEnd()) {
         switch (m_reader.readNext()) {
@@ -265,8 +277,6 @@ QString KmlHtml::htmlOf(const QString& kml)
                 break;
         }
     }
-    writeNotes();
-    return m_html;
 }
 
 void KmlHtml::startElement()
@@ -333,12 +343,13 @@ void KmlHtml::writeNote()
     const QString kind = note.kind == NoteKind::Endnote ? QStringLiteral("sdendnote")
                                                         : QStringLiteral("sdfootnote");
     const int count = static_cast<int>(notes.size()) + 1;
-    WrittenNote written{kind + QString::number(count),
-                        clipboard::noteNumberShown(m_items, m_noteIndex, note.kind, count),
-                        note.content};
+    WrittenNote written{
+        .name = kind + QString::number(count),
+        .number = clipboard::noteNumberShown(m_items, m_noteIndex, note.kind, count),
+        .content = note.content};
     ++m_noteIndex;
     const bool inLink =
-        std::any_of(m_open.begin(), m_open.end(), [](const OpenElement& e) { return e.link; });
+        std::ranges::any_of(m_open, [](const OpenElement& e) { return e.link; });
     if (!inLink) {
         m_writer.writeStartElement(QStringLiteral("a"));
         m_writer.writeAttribute(QStringLiteral("class"), kind + QStringLiteral("anc"));
@@ -449,17 +460,18 @@ bool KmlHtml::startTablePart(const QString& tag, const QXmlStreamAttributes& att
     if (!m_table) {
         return false;
     }
+    OpenTable& table = *m_table;
     if (tag == QStringLiteral("col")) {
-        m_table->widths.push_back(columnPercentOf(attrs));
+        table.widths.push_back(columnPercentOf(attrs));
         m_reader.skipCurrentElement();
     } else if (tag == QStringLiteral("tr")) {
-        ++m_table->rows;
-        m_table->column = 0;
-        m_table->rowHeight = rowPropertiesOfKml(attrs).minHeight;
+        ++table.rows;
+        table.column = 0;
+        table.rowHeight = rowPropertiesOfKml(attrs).minHeight;
         m_open.push_back(OpenElement{.row = true});
     } else if ((tag == QStringLiteral("th") || tag == QStringLiteral("td")) &&
                m_open.back().row) {
-        startCell(tag, attrs);
+        startCell(table, tag, attrs);
     } else {
         return false;
     }
@@ -493,7 +505,7 @@ void KmlHtml::startTable(const QXmlStreamAttributes& attrs)
     }
     m_writer.writeAttribute(QStringLiteral("width"),
                             properties.width
-                                ? QString::number(std::round(*properties.width * 4.0 / 3.0))
+                                ? QString::number(std::round(*properties.width / POINTS_PER_PIXEL))
                                 : QStringLiteral("100%"));
     m_table = OpenTable{};
     m_open.push_back(OpenElement{.written = true, .table = true});
@@ -501,30 +513,30 @@ void KmlHtml::startTable(const QXmlStreamAttributes& attrs)
 
 /// @brief Write the tr of the row of the cell started, when it is its first cell: the header
 ///        rows at the top are the table's thead
-void KmlHtml::startRowOfCell(bool header)
+void KmlHtml::startRowOfCell(OpenTable& table, bool header)
 {
     if (m_open.back().written) {
         return;
     }
-    if (header && m_table->rows == 1) {
+    if (header && table.rows == 1) {
         m_writer.writeStartElement(QStringLiteral("thead"));
-        m_table->head = true;
-    } else if (!header && m_table->head) {
+        table.head = true;
+    } else if (!header && table.head) {
         m_writer.writeEndElement();  // thead
-        m_table->head = false;
+        table.head = false;
     }
     m_writer.writeStartElement(QStringLiteral("tr"));
-    if (m_table->rowHeight > 0.0) {
+    if (table.rowHeight > 0.0) {
         m_writer.writeAttribute(QStringLiteral("style"),
-                                QStringLiteral("height:") + kmlLength(m_table->rowHeight));
+                                QStringLiteral("height:") + kmlLength(table.rowHeight));
     }
     m_open.back().written = true;
 }
 
 /// @brief Start a cell of a table, and its row with its first cell
-void KmlHtml::startCell(const QString& tag, const QXmlStreamAttributes& attrs)
+void KmlHtml::startCell(OpenTable& table, const QString& tag, const QXmlStreamAttributes& attrs)
 {
-    startRowOfCell(tag == QStringLiteral("th"));
+    startRowOfCell(table, tag == QStringLiteral("th"));
     m_writer.writeStartElement(tag);
     const int columns = cellSpanOfKml(attrs, QStringLiteral("colspan"));
     const int rows = cellSpanOfKml(attrs, QStringLiteral("rowspan"));
@@ -534,7 +546,7 @@ void KmlHtml::startCell(const QString& tag, const QXmlStreamAttributes& attrs)
     if (rows > 1) {
         m_writer.writeAttribute(QStringLiteral("rowspan"), QString::number(rows));
     }
-    writeColumnsWidth(columns);
+    writeColumnsWidth(table, columns);
     const TableCellProperties cellProperties = cellPropertiesOfKml(attrs);
     QString valign = QStringLiteral("top");
     if (cellProperties.alignment == CellAlignment::Middle) {
@@ -547,26 +559,26 @@ void KmlHtml::startCell(const QString& tag, const QXmlStreamAttributes& attrs)
         m_writer.writeAttribute(QStringLiteral("style"), QStringLiteral("background-color:") +
                                                              cellProperties.background.name());
     }
-    m_table->column += columns;
+    table.column += columns;
     m_open.push_back(OpenElement{.written = true, .cell = true});
 }
 
 /// @brief Write the width of the columns a cell of the first row spans, where all the
 ///        programs read the widths of the columns
-void KmlHtml::writeColumnsWidth(int columns)
+void KmlHtml::writeColumnsWidth(const OpenTable& table, int columns)
 {
-    const auto first = static_cast<size_t>(m_table->column);
+    const auto first = static_cast<size_t>(table.column);
     const size_t end = first + static_cast<size_t>(columns);
-    if (m_table->rows != 1 || end > m_table->widths.size()) {
+    if (table.rows != 1 || end > table.widths.size()) {
         return;
     }
     double width = 0.0;
     for (size_t column = first; column < end; ++column) {
-        width += m_table->widths[column];
+        width += table.widths[column];
     }
     if (width > 0.0) {
         m_writer.writeAttribute(QStringLiteral("width"),
-                                QString::number(std::round(width * 100.0) / 100.0, 'g', 6) +
+                                QString::number(std::round(width * 100.0) / 100.0) +
                                     QLatin1Char('%'));
     }
 }
@@ -641,8 +653,8 @@ void KmlHtml::startListItem(const QXmlStreamAttributes& attrs)
             alignmentCss(attrs.value(QStringLiteral("align")).toString().toLower())) {
         css << *align;
     }
-    const auto list =
-        std::find_if(m_open.rbegin(), m_open.rend(), [](const OpenElement& e) { return e.list; });
+    const auto list = std::ranges::find_if(std::views::reverse(m_open),
+                                           [](const OpenElement& e) { return e.list; });
     if (list != m_open.rend() && list->numbered && number >= 0) {
         if (number != list->nextNumber) {
             m_writer.writeAttribute(QStringLiteral("value"), QString::number(number));
@@ -736,8 +748,8 @@ void KmlHtml::endElement()
 ///        between them
 void KmlHtml::writeText()
 {
-    const bool inParagraph = std::any_of(m_open.begin(), m_open.end(),
-                                         [](const OpenElement& e) { return e.paragraph; });
+    const bool inParagraph =
+        std::ranges::any_of(m_open, [](const OpenElement& e) { return e.paragraph; });
     if (!m_reader.text().isEmpty() && (inParagraph || !m_reader.isWhitespace())) {
         m_writer.writeCharacters(m_reader.text().toString());
         wroteText();
@@ -750,8 +762,11 @@ void KmlHtml::writeNotes()
 {
     for (const std::vector<WrittenNote>* notes : {&m_footnotes, &m_endnotes}) {
         for (const WrittenNote& note : *notes) {
-            QString body =
-                ClipboardHandler::kmlToHtml(noteParagraphsKml(note.content), m_breakStyle);
+            // A note's text has no notes of its own (noteFormatOf() keeps none)
+            const QString noteKml = noteParagraphsKml(note.content);
+            KmlHtml text(ClipboardHandler::listMarksOf(noteKml), m_breakStyle, QString());
+            text.writeBody(noteKml);
+            QString body = std::move(text.m_html);
             const QString kind = note.name.left(note.name.indexOf(QLatin1String("note")) + 4);
             const QString back =
                 QStringLiteral("<a class=\"%1sym\" name=\"%2sym\" href=\"#%2anc\">%3</a>")

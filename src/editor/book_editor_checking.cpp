@@ -38,6 +38,7 @@
 #include <cstddef>
 #include <functional>
 #include <optional>
+#include <span>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -118,15 +119,13 @@ TextIssue withError(TextIssue issue, const GrammarError& error)
 /// @brief Sort the issues of a paragraph in its order; at one place the word (put in first)
 ///        before the grammar issue; those of a note's text right after its number, in the
 ///        note's order
-void sortByPlace(std::vector<TextIssue>::iterator first, std::vector<TextIssue>::iterator last)
+void sortByPlace(std::span<TextIssue> issues)
 {
     const auto place = [](const TextIssue& issue) {
         return issue.inNote() ? std::pair{(2 * issue.numberOffset) + 1, issue.start}
                               : std::pair{2 * issue.start, 0};
     };
-    std::stable_sort(first, last, [&place](const TextIssue& a, const TextIssue& b) {
-        return place(a) < place(b);
-    });
+    std::ranges::stable_sort(issues, std::less{}, place);
 }
 
 /// @brief Add the marks of the issues of a line of a note's text, its spelling and its
@@ -496,10 +495,10 @@ std::vector<TextIssue> BookEditor::textIssues() const
     }
     for (QTextBlock block = m_textBuffer->begin(); block.isValid(); block = block.next()) {
         if (const ParagraphData* paragraphData = ParagraphData::find(block)) {
-            const auto first = static_cast<std::ptrdiff_t>(issues.size());
+            const std::size_t first = issues.size();
             addOwnIssues(block, *paragraphData, issues);
             addNoteIssues(block, *paragraphData, issues);
-            sortByPlace(issues.begin() + first, issues.end());
+            sortByPlace(std::span(issues).subspan(first));
         }
     }
     return issues;

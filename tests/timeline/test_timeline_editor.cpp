@@ -9,6 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/project_manager.h>
@@ -16,8 +17,8 @@
 #include <kalahari/core/window_editor_provider.h>
 #include <kalahari/gui/icon_registrar.h>
 #include <kalahari/gui/settings/settings_page.h>
-#include <kalahari/gui/widgets/info_bar.h>
 #include <kalahari/gui/widgets/card_bar.h>
+#include <kalahari/gui/widgets/info_bar.h>
 #include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_axis_view.h>
 #include <kalahari/timeline/timeline_book_view.h>
@@ -360,8 +361,10 @@ TEST_CASE("Timeline axis: drawn with a long gap short, the lanes of characters a
         event.place = QStringLiteral("Kair");
     });
     TimelineIndex index;
-    index.characters = {{QStringLiteral("selim"), QStringLiteral("Selim"), QColor()}};
-    index.places = {{QStringLiteral("oasis"), QStringLiteral("Oaza"), QColor()}};
+    index.characters = {
+        {.id = QStringLiteral("selim"), .name = QStringLiteral("Selim"), .color = QColor()}};
+    index.places = {
+        {.id = QStringLiteral("oasis"), .name = QStringLiteral("Oaza"), .color = QColor()}};
     TimelineAxisView axis(document);
     axis.setIndex(&index);
     axis.resize(1000, 500);
@@ -592,7 +595,9 @@ TEST_CASE("Timeline list: a time it does not read stays as typed, the event wait
     const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
     TimelineIndex index;
     index.characters.append(
-        TimelineIndex::Entry{QStringLiteral("card-amara"), QStringLiteral("Amara"), QColor()});
+        TimelineIndex::Entry{.id = QStringLiteral("card-amara"),
+                             .name = QStringLiteral("Amara"),
+                             .color = QColor()});
     TimelineList list(document);
     list.setIndex(&index);
 
@@ -641,9 +646,10 @@ TEST_CASE("Timeline book view: a chapter that goes back in time shows a flashbac
     tell(oasis, QStringLiteral("c2"));
     tell(child, QStringLiteral("c3"));
     TimelineIndex index;
-    index.chapters = {{QStringLiteral("c1"), QStringLiteral("Rozdział 1"), QColor()},
-                      {QStringLiteral("c2"), QStringLiteral("Rozdział 2"), QColor()},
-                      {QStringLiteral("c3"), QStringLiteral("Rozdział 3"), QColor()}};
+    index.chapters = {
+        {.id = QStringLiteral("c1"), .name = QStringLiteral("Rozdział 1"), .color = QColor()},
+        {.id = QStringLiteral("c2"), .name = QStringLiteral("Rozdział 2"), .color = QColor()},
+        {.id = QStringLiteral("c3"), .name = QStringLiteral("Rozdział 3"), .color = QColor()}};
     TimelineBookView view(document);
     view.resize(1000, 500);
     view.setIndex(&index);
@@ -679,9 +685,10 @@ TEST_CASE("Timeline book view: the keys select the marks, add, delete, open and 
     tell(oasis, QStringLiteral("c2"));
     tell(child, QStringLiteral("c3"));
     TimelineIndex index;
-    index.chapters = {{QStringLiteral("c1"), QStringLiteral("Rozdział 1"), QColor()},
-                      {QStringLiteral("c2"), QStringLiteral("Rozdział 2"), QColor()},
-                      {QStringLiteral("c3"), QStringLiteral("Rozdział 3"), QColor()}};
+    index.chapters = {
+        {.id = QStringLiteral("c1"), .name = QStringLiteral("Rozdział 1"), .color = QColor()},
+        {.id = QStringLiteral("c2"), .name = QStringLiteral("Rozdział 2"), .color = QColor()},
+        {.id = QStringLiteral("c3"), .name = QStringLiteral("Rozdział 3"), .color = QColor()}};
     TimelineBookView view(document);
     view.resize(1000, 500);
     view.setIndex(&index);
@@ -1004,7 +1011,7 @@ TEST_CASE("Timeline editor: opens on the view of the settings, keeps the threads
     settings.set<std::string>(TimelineSettings::OPEN_ON, "last");
     TimelineEditor* editor = editorOf(tab);
     CHECK(editor->axis()->isVisible());
-    TimelineDocument& document = editor->document();
+    const TimelineDocument& document = editor->document();
 
     // Day One and Threads: the thread of a new timeline renamed, one added; the new one
     // deleted, another added

@@ -347,6 +347,45 @@ TEST_CASE("KmlDocumentModel - Annotation on a place", "[editor][KmlDocumentModel
     CHECK(model.paragraphStartAnnotations(0).isEmpty());
 }
 
+TEST_CASE("KmlDocumentModel - KML cut off at its end keeps what it has", "[editor][KmlDocumentModel]") {
+    SECTION("the formatting and the anchor still open: an anchor without text is on its place") {
+        KmlDocumentModel model;
+        REQUIRE(model.loadKml(QStringLiteral(
+            "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation></annotations>"
+            "<p>x<b>bold<anchor ref=\"a1\">")));
+        REQUIRE(model.paragraphCount() == 1);
+        CHECK(model.paragraphText(0) == QStringLiteral("xbold"));
+        const auto& formats = model.paragraphFormats(0);
+        REQUIRE_FALSE(formats.empty());
+        const FormatRun& last = formats.back();
+        CHECK(last.end == 5);
+        const AnnotationList annotations = annotationsOf(last.format);
+        REQUIRE(annotations.size() == 1);
+        CHECK(annotations[0].point);
+    }
+
+    SECTION("a list item cut off is the list's") {
+        KmlDocumentModel model;
+        REQUIRE(model.loadKml(QStringLiteral("<kml><ol><li>One</li><li>T<b>wo</b>")));
+        REQUIRE(model.paragraphCount() == 2);
+        CHECK(model.paragraphText(1) == QStringLiteral("Two"));
+        CHECK(model.paragraphList(1)->id == model.paragraphList(0)->id);
+    }
+}
+
+TEST_CASE("KmlDocumentModel - an old footnote on a range and an anchor of an unknown annotation "
+          "keep their text plain", "[editor][KmlDocumentModel]") {
+    KmlDocumentModel model;
+    REQUIRE(model.loadKml(QStringLiteral(
+        "<kml><p>A <footnote number=\"1\">noted</footnote> <anchor ref=\"none\">B</anchor>"
+        "<anchor ref=\"none\"/></p></kml>")));
+    REQUIRE(model.paragraphCount() == 1);
+    CHECK(model.paragraphText(0) == QStringLiteral("A noted B"));
+    for (const FormatRun& run : model.paragraphFormats(0)) {
+        CHECK(annotationsOf(run.format).isEmpty());
+    }
+}
+
 TEST_CASE("KmlDocumentModel - Complex Formatting", "[editor][KmlDocumentModel]") {
     SECTION("Multiple paragraphs with mixed formatting") {
         KmlDocumentModel model;

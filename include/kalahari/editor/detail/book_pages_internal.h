@@ -27,10 +27,10 @@ namespace kalahari::editor {
 /// @brief An item of the book: its document laid out as the page view lays out a text, and
 ///        its pages in the book
 struct BookPages::Item {
-    const ExportItem* source = nullptr;
-    std::unique_ptr<QTextDocument> document;
+    const ExportItem* source = nullptr;            ///< The item of the export
+    std::unique_ptr<QTextDocument> document;       ///< Its text, laid out
     KalahariTextDocumentLayout* layout = nullptr;  ///< The document's (it owns it)
-    std::unique_ptr<EditorRenderPipeline> pipeline;
+    std::unique_ptr<EditorRenderPipeline> pipeline;  ///< Draws its pages
     bool titled = false;  ///< Its title is its first paragraph
     int textStart = 0;    ///< Where its text starts after the title
     int firstPage = 0;    ///< Its first page in the book
@@ -38,7 +38,9 @@ struct BookPages::Item {
     bool goesOn = false;  ///< It starts on the last page of the item before it
     QImage picture;       ///< Of a spread: its picture as turned; null: none, or unreadable
 
+    /// @brief Whether the item is a spread (pictures over two pages)
     [[nodiscard]] bool spread() const { return source->kind == ExportItemKind::Spread; }
+    /// @brief Whether the item is the table of contents
     [[nodiscard]] bool contents() const { return source->kind == ExportItemKind::Contents; }
 
     /// @brief The page of the item a point of its document is on (document coordinates)

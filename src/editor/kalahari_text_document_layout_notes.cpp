@@ -13,7 +13,6 @@
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <kalahari/editor/text_highlight.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_tables.h>
 

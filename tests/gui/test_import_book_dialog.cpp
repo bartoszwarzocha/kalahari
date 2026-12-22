@@ -247,14 +247,15 @@ ImportBookDialog::Actions intoBook() {
                         const std::vector<gui::ImportFile>& files,
                         const std::vector<gui::ImportRow>& rows, const gui::ImportKinds& kinds,
                         const gui::dialogs::ArchiveDialog::Progress& progress,
-                        ImportBookDialog::Outcome* outcome, QString* problem,
-                        QStringList* details) {
+                        ImportBookDialog::Report* report) {
         if (choice.target == ImportBookDialog::Target::NewBook) {
             return BookImportCoordinator::importIntoNewBook(choice, files, rows, kinds, progress,
-                                                            outcome, problem, details);
+                                                            &report->outcome, &report->problem,
+                                                            &report->details);
         }
         return BookImportCoordinator::importInto(test::book(), choice, files, rows, kinds, progress,
-                                                 outcome, problem, details);
+                                                 &report->outcome, &report->problem,
+                                                 &report->details);
     };
     actions.undo = [](const ImportBookDialog::Outcome& outcome) {
         return gui::removeImported(test::book(), outcome.added);

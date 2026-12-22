@@ -470,7 +470,7 @@ public:
 
 private:
     /// Add a list item: its own paragraph, the paragraphs and lists inside it, and a
-    /// paragraph for its text after them (KmlDocumentModel::parseListItem())
+    /// paragraph for its text after them (as KmlDocumentModel reads a list item)
     void addItem(QXmlStreamReader& reader)
     {
         bool first = true;

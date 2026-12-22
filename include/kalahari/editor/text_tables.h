@@ -158,9 +158,11 @@ enum TableBorderLine : int {
     return static_cast<int>(flags);
 }
 
-/// @brief No lines, the edges of the table (Box), and all lines (Grid)
+/// @brief No lines
 inline constexpr int BORDER_NONE = 0;
+/// @brief The edges of the table (Box)
 inline constexpr int BORDER_BOX = borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT});
+/// @brief All lines (Grid)
 inline constexpr int BORDER_GRID =
     borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT, BORDER_ROWS, BORDER_COLUMNS});
 

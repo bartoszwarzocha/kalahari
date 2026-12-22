@@ -32,7 +32,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -163,9 +165,7 @@ namespace {
 /// @brief Leave out the format runs left without characters
 void dropEmptyRuns(std::vector<FormatRun>& formats)
 {
-    formats.erase(std::remove_if(formats.begin(), formats.end(),
-                                 [](const FormatRun& run) { return run.start >= run.end; }),
-                  formats.end());
+    std::erase_if(formats, [](const FormatRun& run) { return run.start >= run.end; });
 }
 
 }  // namespace
@@ -247,30 +247,55 @@ std::optional<QTextCharFormat> formatInside(const QXmlStreamReader& reader, cons
 
 bool KmlDocumentModel::parseInlineContent(QXmlStreamReader& reader,
                                           Paragraph& para,
-                                          QTextCharFormat currentFormat,
+                                          const QTextCharFormat& format,
                                           const QString& endTag,
                                           bool stopAtBlocks)
 {
+    // The elements open in it, the innermost last; the first is the content's own
+    std::vector<InlineElement> open{{.tag = endTag, .format = format}};
     while (!reader.atEnd()) {
         if (reader.isEndElement()) {
-            // The end of the content; the reader stays on the end of an element it is not in
-            if (reader.name() == endTag || reader.name() == u"paragraph") {
-                reader.readNext();
+            endInlineElement(reader, para, open.back());
+            open.pop_back();
+            if (open.empty()) {
+                return true;
             }
-            return true;
-        }
-        if (reader.isCharacters()) {
-            appendText(para, reader.text().toString(), currentFormat);
+        } else if (reader.isCharacters()) {
+            appendText(para, reader.text().toString(), open.back().format);
             reader.readNext();
         } else if (!reader.isStartElement()) {
             reader.readNext();
-        } else if (stopAtBlocks && isBlockInItem(reader.name())) {
+        } else if (stopAtBlocks && open.size() == 1 && isBlockInItem(reader.name())) {
             return false;  // a paragraph or a list inside a list item
-        } else {
-            parseInlineElement(reader, para, currentFormat);
+        } else if (std::optional<InlineElement> inner =
+                       parseInlineElement(reader, para, open.back().format)) {
+            open.push_back(std::move(*inner));
         }
     }
+    // The elements still open end with the document
+    for (const InlineElement& element : std::views::reverse(open)) {
+        endInlineElement(reader, para, element);
+    }
     return true;
+}
+
+void KmlDocumentModel::endInlineElement(QXmlStreamReader& reader, Paragraph& para,
+                                        const InlineElement& element)
+{
+    // The reader stays on the end of an element it is not in
+    if (reader.isEndElement() &&
+        (reader.name() == element.tag || reader.name() == u"paragraph")) {
+        reader.readNext();
+    }
+    if (!element.anchored) {
+        return;
+    }
+    if (para.text.size() == element.start) {
+        Annotation annotation = *element.anchored;
+        annotation.point = true;
+        anchorAfterText(para, annotation);
+    }
+    m_anchoredIds.insert(element.anchored->id);
 }
 
 bool KmlDocumentModel::isBlockInItem(QStringView tag)
@@ -278,31 +303,32 @@ bool KmlDocumentModel::isBlockInItem(QStringView tag)
     return isBlockElement(tag) && textObjectOfElement(tag.toString()) == TextObject::None;
 }
 
-void KmlDocumentModel::parseInlineElement(QXmlStreamReader& reader, Paragraph& para,
-                                          const QTextCharFormat& format)
+std::optional<KmlDocumentModel::InlineElement> KmlDocumentModel::parseInlineElement(
+    QXmlStreamReader& reader, Paragraph& para, const QTextCharFormat& format)
 {
     const QString tag = reader.name().toString();
     if (tag == QStringLiteral("footnote") || tag == QStringLiteral("endnote")) {
-        parseNote(reader, para, format, tag);
-    } else if (const std::optional<QTextCharFormat> inside = formatInside(reader, tag, format)) {
-        reader.readNext();
-        parseInlineContent(reader, para, *inside, tag);
-    } else if (tag == QStringLiteral("anchor")) {
-        parseAnchor(reader, para, format);
-    } else {
-        parseInlineObject(reader, para, format, tag);
+        return parseNote(reader, para, format, tag);
     }
+    if (const std::optional<QTextCharFormat> inside = formatInside(reader, tag, format)) {
+        reader.readNext();
+        return InlineElement{.tag = tag, .format = *inside};
+    }
+    if (tag == QStringLiteral("anchor")) {
+        return openAnchor(reader, para, format);
+    }
+    parseInlineObject(reader, para, format, tag);
+    return std::nullopt;
 }
 
-void KmlDocumentModel::parseNote(QXmlStreamReader& reader, Paragraph& para,
-                                 const QTextCharFormat& format, const QString& tag)
+std::optional<KmlDocumentModel::InlineElement> KmlDocumentModel::parseNote(
+    QXmlStreamReader& reader, Paragraph& para, const QTextCharFormat& format, const QString& tag)
 {
     if (tag == QStringLiteral("footnote") && isOldFootnote(reader.attributes())) {
         // The old footnote on a range of the text (with its number): the text stays, without
         // a mark
         reader.readNext();
-        parseInlineContent(reader, para, format, tag);
-        return;
+        return InlineElement{.tag = tag, .format = format};
     }
     Footnote note = readNoteElement(reader);
     if (note.id.isEmpty() || m_noteIds.contains(note.id)) {
@@ -313,31 +339,26 @@ void KmlDocumentModel::parseNote(QXmlStreamReader& reader, Paragraph& para,
     setFootnote(noteFormat, note);
     appendObject(para, noteFormat);
     reader.readNext();
+    return std::nullopt;
 }
 
-void KmlDocumentModel::parseAnchor(QXmlStreamReader& reader, Paragraph& para,
-                                   const QTextCharFormat& format)
+KmlDocumentModel::InlineElement KmlDocumentModel::openAnchor(QXmlStreamReader& reader,
+                                                             const Paragraph& para,
+                                                             const QTextCharFormat& format) const
 {
     const QString tag = reader.name().toString();
     const QString ref = reader.attributes().value(QStringLiteral("ref")).toString();
-    const auto record = m_annotations.constFind(ref);
-    const qsizetype start = para.text.size();
     reader.readNext();
+    const auto record = m_annotations.constFind(ref);
     if (record == m_annotations.cend()) {
         core::Logger::getInstance().warn(
             "KmlDocumentModel::loadKml: anchor of an unknown annotation '{}'", ref.toStdString());
-        parseInlineContent(reader, para, format, tag);
-        return;
+        return InlineElement{.tag = tag, .format = format};
     }
-    Annotation annotation = *record;
-    QTextCharFormat anchored = format;
-    setAnnotations(anchored, withAnnotation(annotationsOf(format), annotation));
-    parseInlineContent(reader, para, anchored, tag);
-    if (para.text.size() == start) {
-        annotation.point = true;
-        anchorAfterText(para, annotation);
-    }
-    m_anchoredIds.insert(ref);
+    QTextCharFormat inside = format;
+    setAnnotations(inside, withAnnotation(annotationsOf(format), *record));
+    return InlineElement{
+        .tag = tag, .format = inside, .anchored = *record, .start = para.text.size()};
 }
 
 void KmlDocumentModel::parseInlineObject(QXmlStreamReader& reader, Paragraph& para,

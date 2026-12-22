@@ -451,7 +451,8 @@ bool FindReplaceBar::takeOptionKey(QKeyEvent* event)
 bool FindReplaceBar::pressButtonWithEnter(QObject* watched, const QKeyEvent& event)
 {
     auto* button = qobject_cast<QAbstractButton*>(watched);
-    if (!isEnter(event) || (event.modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier ||
+    if (!isEnter(event) ||
+        (event.modifiers() != Qt::NoModifier && event.modifiers() != Qt::KeypadModifier) ||
         button == nullptr || !enterButtons().contains(button)) {
         return false;
     }

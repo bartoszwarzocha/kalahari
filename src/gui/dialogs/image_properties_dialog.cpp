@@ -119,10 +119,10 @@ ImageCrop cropOfRatio(const QSizeF& shown, double ratio)
 {
     ImageCrop crop;
     if (shown.height() > 0.0 && shown.width() / shown.height() > ratio) {
-        const double cut = (1.0 - shown.height() * ratio / shown.width()) * PERCENT_OF_EACH_SIDE;
+        const double cut = (1.0 - (shown.height() * ratio / shown.width())) * PERCENT_OF_EACH_SIDE;
         crop.left = crop.right = cut;
     } else if (shown.width() > 0.0) {
-        const double cut = (1.0 - shown.width() / ratio / shown.height()) * PERCENT_OF_EACH_SIDE;
+        const double cut = (1.0 - (shown.width() / ratio / shown.height())) * PERCENT_OF_EACH_SIDE;
         crop.top = crop.bottom = cut;
     }
     return crop;

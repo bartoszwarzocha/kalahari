@@ -551,7 +551,7 @@ bool QuickInsertController::keyInEditor(QKeyEvent* event) {
         }
         return false;
     }
-    if ((event->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
+    if (event->modifiers() != Qt::NoModifier && event->modifiers() != Qt::KeypadModifier) {
         return false;
     }
     if (event->type() == QEvent::KeyPress) {

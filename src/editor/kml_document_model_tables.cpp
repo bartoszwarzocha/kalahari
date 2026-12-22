@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -104,13 +105,55 @@ int takeColumns(std::vector<int>& takenUntil, int row, int column, int rows, int
 
 }  // anonymous namespace
 
-void KmlDocumentModel::parseTable(QXmlStreamReader& reader)
+KmlDocumentModel::BlockElement KmlDocumentModel::openTable(QXmlStreamReader& reader,
+                                                          TextReading& text)
 {
-    TableReading table;
-    table.index = static_cast<int>(m_tables.size());
-    table.shape.properties = tablePropertiesOfKml(reader.attributes());
-    parseTableRows(reader, table);
+    if (text.inCell) {
+        reader.readNext();
+        return InnerTableElement{};  // inside a cell: its cells' paragraphs are the cell's
+    }
+    text.table = TableReading();
+    text.table.index = static_cast<int>(m_tables.size());
+    text.table.shape.properties = tablePropertiesOfKml(reader.attributes());
+    reader.readNext();
+    return RowsElement{.table = true};
+}
 
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     const RowsElement& rows)
+{
+    if (!toNextElement(reader)) {
+        readEnd(reader);
+        if (rows.table) {
+            endTable(text);
+        }
+        return BlockStep::end();
+    }
+    TableReading& table = text.table;
+    const QString child = reader.name().toString();
+    if (child == QStringLiteral("tr")) {
+        return BlockStep::into(openRow(reader, table));
+    }
+    if (child == QStringLiteral("colgroup") || child == QStringLiteral("thead") ||
+        child == QStringLiteral("tbody") || child == QStringLiteral("tfoot")) {
+        reader.readNext();
+        return BlockStep::into(RowsElement{.table = false});  // its rows are the table's
+    }
+    if (child == QStringLiteral("col")) {
+        if (const std::optional<double> width =
+                columnWidthOf(reader.attributes().value(QStringLiteral("width")).toString())) {
+            table.widths.push_back(*width);
+        } else {
+            table.knownWidths = false;
+        }
+    }
+    skipElement(reader);
+    return {};
+}
+
+void KmlDocumentModel::endTable(TextReading& text)
+{
+    TableReading table = std::exchange(text.table, TableReading());
     TableShape& shape = table.shape;
     if (shape.rows == 0 || shape.columns == 0) {
         return;  // without cells: no paragraphs either
@@ -119,173 +162,159 @@ void KmlDocumentModel::parseTable(QXmlStreamReader& reader)
     for (TableSpan& span : shape.spans) {
         span.rows = std::min(span.rows, shape.rows - span.row);
     }
-    shape.spans.erase(std::remove_if(shape.spans.begin(), shape.spans.end(),
-                                     [](const TableSpan& span) {
-                                         return span.rows <= 1 && span.columns <= 1;
-                                     }),
-                      shape.spans.end());
+    std::erase_if(shape.spans,
+                  [](const TableSpan& span) { return span.rows <= 1 && span.columns <= 1; });
     shape.columnWidths = columnWidthsInPercent(table.widths, table.knownWidths, shape.columns);
     m_tables.push_back(std::move(shape));
 }
 
-void KmlDocumentModel::parseTableRows(QXmlStreamReader& reader, TableReading& table)
-{
-    reader.readNext();
-    while (!reader.atEnd()) {
-        if (reader.isEndElement()) {
-            reader.readNext();  // the element's own: its children are read whole
-            return;
-        }
-        if (!reader.isStartElement()) {
-            reader.readNext();
-            continue;
-        }
-        const QString child = reader.name().toString();
-        if (child == QStringLiteral("tr")) {
-            parseTableRow(reader, table);
-        } else if (child == QStringLiteral("col")) {
-            const auto width = columnWidthOf(reader.attributes().value(QStringLiteral("width")).toString());
-            if (width) {
-                table.widths.push_back(*width);
-            } else {
-                table.knownWidths = false;
-            }
-            reader.skipCurrentElement();
-            reader.readNext();
-        } else if (child == QStringLiteral("colgroup") || child == QStringLiteral("thead") ||
-                   child == QStringLiteral("tbody") || child == QStringLiteral("tfoot")) {
-            parseTableRows(reader, table);
-        } else {
-            reader.skipCurrentElement();
-            reader.readNext();
-        }
-    }
-}
-
-void KmlDocumentModel::parseTableRow(QXmlStreamReader& reader, TableReading& table)
+KmlDocumentModel::RowElement KmlDocumentModel::openRow(QXmlStreamReader& reader,
+                                                       TableReading& table)
 {
     const int row = table.shape.rows++;
     if (const TableRowProperties properties = rowPropertiesOfKml(reader.attributes());
         properties != TableRowProperties()) {
-        table.shape.rowFormats.push_back({row, properties});
+        table.shape.rowFormats.push_back({.row = row, .properties = properties});
     }
     table.headerCells = false;
     table.dataCells = false;
-    int column = 0;
     reader.readNext();
-    while (!reader.atEnd()) {
-        if (reader.isEndElement()) {
-            reader.readNext();  // the row's own: its cells are read whole
-            break;
-        }
-        if (!reader.isStartElement()) {
-            reader.readNext();
-        } else if (reader.name() == u"td" || reader.name() == u"th") {
-            column = parseTableCell(reader, table, row, column);
-        } else {
-            reader.skipCurrentElement();
-            reader.readNext();
-        }
-    }
+    return RowElement{.row = row, .column = 0};
+}
 
-    // The first rows of header cells only are the table's header, with a row the cells of
-    // the header span whole
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     RowElement& row)
+{
+    if (!toNextElement(reader)) {
+        readEnd(reader);
+        endRow(text.table, row.row);
+        return BlockStep::end();
+    }
+    if (reader.name() == u"td" || reader.name() == u"th") {
+        return BlockStep::into(openCell(reader, text, row));
+    }
+    skipElement(reader);
+    return {};
+}
+
+void KmlDocumentModel::endRow(TableReading& table, int row)
+{
     if (row == table.shape.headerRows && !table.dataCells && (table.headerCells || row > 0)) {
         table.shape.headerRows = row + 1;
     }
 }
 
-int KmlDocumentModel::parseTableCell(QXmlStreamReader& reader, TableReading& table, int row,
-                                     int column)
+KmlDocumentModel::CellElement KmlDocumentModel::openCell(QXmlStreamReader& reader,
+                                                         TextReading& text, RowElement& row)
 {
     // The cell goes in the first column the cells above do not span into, and spans the free
     // columns after it it asks for
-    column = firstFreeColumn(table.takenUntil, row, column);
+    TableReading& table = text.table;
+    const int column = firstFreeColumn(table.takenUntil, row.row, row.column);
     const QXmlStreamAttributes attrs = reader.attributes();
     const int rows = cellSpanOfKml(attrs, QStringLiteral("rowspan"));
-    const int columns = takeColumns(table.takenUntil, row, column, rows,
+    const int columns = takeColumns(table.takenUntil, row.row, column, rows,
                                     cellSpanOfKml(attrs, QStringLiteral("colspan")));
     if (rows > 1 || columns > 1) {
-        table.shape.spans.push_back({row, column, rows, columns});
+        table.shape.spans.push_back(
+            {.row = row.row, .column = column, .rows = rows, .columns = columns});
     }
     table.shape.columns = std::max(table.shape.columns, column + columns);
     (reader.name() == u"th" ? table.headerCells : table.dataCells) = true;
     if (const TableCellProperties properties = cellPropertiesOfKml(attrs);
         properties != TableCellProperties()) {
-        table.shape.cellFormats.push_back({row, column, properties});
+        table.shape.cellFormats.push_back(
+            {.row = row.row, .column = column, .properties = properties});
     }
+    row.column = column + columns;
 
-    // An empty cell has an empty paragraph
-    const size_t before = m_paragraphs.size();
-    const TableCellPlace place{table.index, row, column};
-    parseCellContent(reader, place);
-    if (m_paragraphs.size() == before) {
-        Paragraph empty;
-        empty.cell = place;
-        m_paragraphs.push_back(std::move(empty));
-    }
-    return column + columns;
+    text.inCell = true;
+    CellElement cell{.tag = reader.name().toString(),
+                     .place = {.table = table.index, .row = row.row, .column = column},
+                     .firstParagraph = m_paragraphs.size()};
+    reader.readNext();
+    return cell;
 }
 
-void KmlDocumentModel::parseCellContent(QXmlStreamReader& reader, const TableCellPlace& place)
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     const CellElement& cell)
 {
-    const QString tag = reader.name().toString();
-    reader.readNext();
-    for (;;) {
-        // Text outside a paragraph (between its paragraphs: the indentation of the KML)
-        Paragraph loose;
-        const bool ended = parseInlineContent(reader, loose, QTextCharFormat(), tag, true);
-        trimIndentation(loose);
-        trimLeadingIndentation(loose);
-        if (!loose.text.trimmed().isEmpty() || !loose.startAnnotations.isEmpty()) {
-            loose.cell = place;
-            m_paragraphs.push_back(std::move(loose));
-        }
-        if (ended) {
-            return;
-        }
-
-        const QString child = reader.name().toString();
-        const size_t first = m_paragraphs.size();
-        if (child == QStringLiteral("ol") || child == QStringLiteral("ul")) {
-            parseTopLevelList(reader);
-        } else if (child == QStringLiteral("table")) {
-            flattenInnerTable(reader, place);
-        } else {
-            Paragraph para;
-            parseParagraphElement(reader, para);
-            m_paragraphs.push_back(std::move(para));
-        }
-        for (size_t index = first; index < m_paragraphs.size(); ++index) {
-            m_paragraphs[index].cell = place;
-        }
+    if (!readCellText(reader, cell.tag)) {
+        return readBlockInCell(reader, text);
     }
+    endCell(text, cell);
+    return BlockStep::end();
 }
 
-void KmlDocumentModel::flattenInnerTable(QXmlStreamReader& reader, const TableCellPlace& place)
+bool KmlDocumentModel::readCellText(QXmlStreamReader& reader, const QString& tag)
 {
-    reader.readNext();
-    while (!reader.atEnd()) {
-        if (reader.isEndElement()) {
-            reader.readNext();
-            return;
-        }
-        if (!reader.isStartElement()) {
-            reader.readNext();
-            continue;
-        }
-        const QString child = reader.name().toString();
-        if (child == QStringLiteral("td") || child == QStringLiteral("th")) {
-            parseCellContent(reader, place);
-        } else if (child == QStringLiteral("tr") || child == QStringLiteral("thead") ||
-                   child == QStringLiteral("tbody") || child == QStringLiteral("tfoot") ||
-                   child == QStringLiteral("table")) {
-            flattenInnerTable(reader, place);
-        } else {
-            reader.skipCurrentElement();
-            reader.readNext();
-        }
+    Paragraph loose;
+    const bool ended = parseInlineContent(reader, loose, QTextCharFormat(), tag, true);
+    trimIndentation(loose);
+    trimLeadingIndentation(loose);
+    if (!loose.text.trimmed().isEmpty() || !loose.startAnnotations.isEmpty()) {
+        m_paragraphs.push_back(std::move(loose));
     }
+    return ended;
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readBlockInCell(QXmlStreamReader& reader,
+                                                              TextReading& text)
+{
+    const QStringView child = reader.name();
+    if (child == QStringLiteral("ol") || child == QStringLiteral("ul")) {
+        return BlockStep::into(openList(reader, text));
+    }
+    if (child == QStringLiteral("table")) {
+        return BlockStep::into(openTable(reader, text));
+    }
+    Paragraph para;
+    parseParagraphElement(reader, para);
+    m_paragraphs.push_back(std::move(para));
+    return {};
+}
+
+void KmlDocumentModel::endCell(TextReading& text, const CellElement& cell)
+{
+    if (m_paragraphs.size() == cell.firstParagraph) {
+        m_paragraphs.emplace_back();  // an empty cell has an empty paragraph
+    }
+    for (Paragraph& para : std::span(m_paragraphs).subspan(cell.firstParagraph)) {
+        para.cell = cell.place;
+    }
+    text.inCell = false;
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader,
+                                                     TextReading& /*text*/,
+                                                     const InnerTableElement& /*element*/)
+{
+    if (!toNextElement(reader)) {
+        readEnd(reader);
+        return BlockStep::end();
+    }
+    const QString child = reader.name().toString();
+    if (child == QStringLiteral("td") || child == QStringLiteral("th")) {
+        reader.readNext();
+        return BlockStep::into(InnerCellElement{.tag = child});
+    }
+    if (child == QStringLiteral("tr") || child == QStringLiteral("thead") ||
+        child == QStringLiteral("tbody") || child == QStringLiteral("tfoot") ||
+        child == QStringLiteral("table")) {
+        reader.readNext();
+        return BlockStep::into(InnerTableElement{});
+    }
+    skipElement(reader);
+    return {};
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     const InnerCellElement& cell)
+{
+    if (!readCellText(reader, cell.tag)) {
+        return readBlockInCell(reader, text);
+    }
+    return BlockStep::end();
 }
 
 }  // namespace kalahari::editor

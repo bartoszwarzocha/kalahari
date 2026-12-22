@@ -294,13 +294,13 @@ bool BookImportCoordinator::importChosen(const dialogs::ImportBookDialog::Choice
                                          const std::vector<ImportRow>& rows,
                                          const ImportKinds& kinds,
                                          const dialogs::ArchiveDialog::Progress& progress,
-                                         dialogs::ImportBookDialog::Outcome* outcome,
-                                         QString* problem, QStringList* details) {
+                                         dialogs::ImportBookDialog::Report* report) {
     if (choice.target == dialogs::ImportBookDialog::Target::NewBook) {
-        return importIntoNewBook(choice, files, rows, kinds, progress, outcome, problem, details);
+        return importIntoNewBook(choice, files, rows, kinds, progress, &report->outcome,
+                                 &report->problem, &report->details);
     }
-    const bool done =
-        importInto(m_book, choice, files, rows, kinds, progress, outcome, problem, details);
+    const bool done = importInto(m_book, choice, files, rows, kinds, progress, &report->outcome,
+                                 &report->problem, &report->details);
     if (done && m_window.refresh) {
         m_window.refresh();
     }

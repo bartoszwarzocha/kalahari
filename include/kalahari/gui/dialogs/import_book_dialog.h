@@ -134,13 +134,19 @@ class ImportBookDialog : public ArchiveDialog {
         ImportedElements added;   ///< What Undo Import takes out
     };
 
-    /// @brief Adds the texts of the checked @p rows of @p files to the book as @p choice says;
-    /// false, with what went wrong in @p problem (in the program's language) and how in
-    /// @p details, when it cannot
+    /// @brief What an import tells: what it added, and when it failed, what went wrong
+    struct Report {
+        Outcome outcome;      ///< What it added
+        QString problem;      ///< What went wrong, in the program's language
+        QStringList details;  ///< How it went wrong
+    };
+
+    /// @brief Adds the texts of the checked @p rows of @p files to the book as @p choice says,
+    /// what it added in @p report; false, with what went wrong in @p report, when it cannot
     using Importer = std::function<bool(const Choice& choice, const std::vector<ImportFile>& files,
                                         const std::vector<ImportRow>& rows,
                                         const ImportKinds& kinds, const Progress& progress,
-                                        Outcome* outcome, QString* problem, QStringList* details)>;
+                                        Report* report)>;
 
     /// @brief What the window does with the book after the import
     struct Actions {

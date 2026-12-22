@@ -32,6 +32,7 @@
 #include <cstddef>
 #include <optional>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace kalahari::editor {
@@ -89,38 +90,65 @@ bool KmlDocumentModel::loadKml(const QString& kml)
 
 void KmlDocumentModel::parseText(QXmlStreamReader& reader)
 {
-    const QString rootTag = reader.name().toString();
+    TextReading text;
+    text.open.emplace_back(RootElement{});
     reader.readNext();
-    while (!reader.atEnd()) {
-        if (reader.isEndElement() && reader.name() == rootTag) {
-            break;
-        }
-        if (reader.isStartElement()) {
-            parseTextLevelElement(reader);
-        } else {
-            reader.readNext();
+    while (!text.open.empty()) {
+        BlockStep step = std::visit(
+            [this, &reader, &text](auto& block) { return this->readIn(reader, text, block); },
+            text.open.back());
+        if (step.ended) {
+            text.open.pop_back();
+        } else if (step.inner) {
+            text.open.push_back(std::move(*step.inner));
         }
     }
 }
 
-void KmlDocumentModel::parseTextLevelElement(QXmlStreamReader& reader)
+bool KmlDocumentModel::toNextElement(QXmlStreamReader& reader)
 {
+    while (!reader.atEnd() && !reader.isStartElement() && !reader.isEndElement()) {
+        reader.readNext();
+    }
+    return reader.isStartElement();
+}
+
+void KmlDocumentModel::readEnd(QXmlStreamReader& reader)
+{
+    if (reader.isEndElement()) {
+        reader.readNext();
+    }
+}
+
+void KmlDocumentModel::skipElement(QXmlStreamReader& reader)
+{
+    reader.skipCurrentElement();
+    reader.readNext();
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     const RootElement& /*root*/)
+{
+    if (!toNextElement(reader)) {
+        return BlockStep::end();  // the root's end: the reader stays on it
+    }
     const QString tag = reader.name().toString();
     if (const TextObject object = textObjectOfElement(tag); object != TextObject::None) {
         appendObjectBlock(reader, object);
     } else if (tag == QStringLiteral("ol") || tag == QStringLiteral("ul")) {
-        parseTopLevelList(reader);  // consumes </ol>
+        return BlockStep::into(openList(reader, text));
     } else if (tag == QStringLiteral("table")) {
-        parseTable(reader);  // consumes </table>
+        return BlockStep::into(openTable(reader, text));
     } else if (isBlockElement(tag)) {
-        // Parse the paragraph straight from the document reader (consumes </p>)
         Paragraph para;
         parseParagraphElement(reader, para);
         m_paragraphs.push_back(std::move(para));
-    } else if (!parseSection(tag, reader)) {
-        // Skip unknown elements
-        reader.skipCurrentElement();
+    } else if (parseSection(tag, reader)) {
+        reader.readNext();  // past its end element, where it stops
+    } else {
+        skipElement(reader);
     }
+    return {};
 }
 
 void KmlDocumentModel::appendObjectBlock(QXmlStreamReader& reader, TextObject object)
@@ -208,9 +236,9 @@ void KmlDocumentModel::parseParagraphElement(QXmlStreamReader& reader, Paragraph
     parseInlineContent(reader, para, QTextCharFormat(), tag);
 }
 
-void KmlDocumentModel::parseTopLevelList(QXmlStreamReader& reader)
+KmlDocumentModel::ListElement KmlDocumentModel::openList(QXmlStreamReader& reader,
+                                                     TextReading& text)
 {
-    // A list goes on with the number of the one before it, or gets a new one
     ListReading list;
     const QString continues =
         reader.attributes().value(QStringLiteral("continue")).toString().trimmed().toLower();
@@ -224,57 +252,61 @@ void KmlDocumentModel::parseTopLevelList(QXmlStreamReader& reader)
                                                      ? ListKind::Bulleted
                                                      : ListKind::Numbered);
     }
-    parseList(reader, list, 0);
+    text.lists.push_back(std::move(list));
+    return openListLevel(reader, text.lists.back(), 0);
+}
 
-    // The items read before the element of a deeper level take its format
+KmlDocumentModel::ListElement KmlDocumentModel::openListLevel(QXmlStreamReader& reader,
+                                                          ListReading& list, int level)
+{
+    const int index = std::min(level, LIST_LEVELS - 1);
+    list.definition.levels.at(static_cast<size_t>(index)) =
+        listLevelFromKml(reader.name() == QStringLiteral("ol"), reader.attributes(), index);
+    list.knownLevels |= 1U << static_cast<unsigned>(index);
+    reader.readNext();
+    return ListElement{.level = index};
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     const ListElement& element)
+{
+    // Text between its elements (the indentation of the KML) and elements it does not hold
+    // are skipped
+    if (!toNextElement(reader)) {
+        readEnd(reader);
+        if (element.level == 0) {
+            endList(text);  // the list's own element
+        }
+        return BlockStep::end();
+    }
+    const QStringView child = reader.name();
+    if (child == QStringLiteral("li")) {
+        return BlockStep::into(openItem(reader, text.lists.back(), element.level));
+    }
+    if (child == QStringLiteral("ol") || child == QStringLiteral("ul")) {
+        return BlockStep::into(openListLevel(reader, text.lists.back(), element.level + 1));
+    }
+    skipElement(reader);
+    return {};
+}
+
+void KmlDocumentModel::endList(TextReading& text)
+{
+    const ListReading& list = text.lists.back();
     for (const auto& [index, known] : list.items) {
         std::optional<ListItem>& listItem = m_paragraphs[index].list;
         if (!listItem) {
             continue;
         }
-        ListItem& item = *listItem;
-        for (int level = 0; level < LIST_LEVELS; ++level) {
+        for (size_t level = 0; level < list.definition.levels.size(); ++level) {
             if ((known & (1U << level)) == 0) {
-                item.definition.levels[static_cast<size_t>(level)] =
-                    list.definition.levels[static_cast<size_t>(level)];
+                listItem->definition.levels.at(level) = list.definition.levels.at(level);
             }
         }
     }
     m_lastListId = std::max(m_lastListId, list.id);
     m_lastListDefinition = list.definition;
-}
-
-void KmlDocumentModel::parseList(QXmlStreamReader& reader, ListReading& list, int level)
-{
-    const QString tag = reader.name().toString();
-    const int index = std::min(level, LIST_LEVELS - 1);
-    list.definition.levels[static_cast<size_t>(index)] =
-        listLevelFromKml(tag == QStringLiteral("ol"), reader.attributes(), index);
-    list.knownLevels |= 1U << index;
-
-    // Its items, and the lists of a deeper level without an item of their own; text between
-    // them (the indentation of the KML) and other elements are skipped. Each of them stops
-    // after its end element, at the next token.
-    reader.readNext();
-    while (!reader.atEnd()) {
-        if (reader.isEndElement()) {
-            reader.readNext();  // the list's own: its children are read whole
-            return;
-        }
-        if (!reader.isStartElement()) {
-            reader.readNext();
-            continue;
-        }
-        const QStringView child = reader.name();
-        if (child == QStringLiteral("li")) {
-            parseListItem(reader, list, index);
-        } else if (child == QStringLiteral("ol") || child == QStringLiteral("ul")) {
-            parseList(reader, list, index + 1);
-        } else {
-            reader.skipCurrentElement();
-            reader.readNext();
-        }
-    }
+    text.lists.pop_back();
 }
 
 namespace {
@@ -310,59 +342,70 @@ ListItem withoutNumber(ListItem place, const ListDefinition& definition)
 
 }  // anonymous namespace
 
-void KmlDocumentModel::parseListItem(QXmlStreamReader& reader, ListReading& list, int level)
+KmlDocumentModel::ItemElement KmlDocumentModel::openItem(QXmlStreamReader& reader,
+                                                     const ListReading& list, int level)
 {
-    Paragraph current;
-    readParagraphAttributes(reader, current);
-    const ListItem place = listItemOfKml(reader.attributes(), list.id, level, list.definition);
-    current.list = place;
+    ItemElement item;
+    readParagraphAttributes(reader, item.paragraph);
+    item.place = listItemOfKml(reader.attributes(), list.id, level, list.definition);
+    item.paragraph.list = item.place;
     reader.readNext();
-
-    // The item's own paragraph; after a list or a paragraph inside the item, its text goes
-    // on in a paragraph of the item's level without a number
-    for (bool first = true;; first = false) {
-        const bool ended = parseInlineContent(reader, current, QTextCharFormat(),
-                                              QStringLiteral("li"), true);
-        if (!first) {
-            trimLeadingIndentation(current);
-        }
-        if (ended) {
-            if (first || !current.text.trimmed().isEmpty() || !current.startAnnotations.isEmpty()) {
-                appendListParagraph(std::move(current), list);
-            }
-            return;
-        }
-        parseInListItem(reader, std::move(current), first, place, list);
-        current = Paragraph();
-        current.list = withoutNumber(place, list.definition);
-    }
+    return item;
 }
 
-void KmlDocumentModel::parseInListItem(QXmlStreamReader& reader, Paragraph&& text, bool first,
-                                       const ListItem& place, ListReading& list)
+KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, TextReading& text,
+                                                     ItemElement& item)
 {
+    ListReading& list = text.lists.back();
+    if (item.afterBlock) {
+        item.paragraph = Paragraph();
+        item.paragraph.list = withoutNumber(item.place, list.definition);
+    }
+    const bool ended = parseInlineContent(reader, item.paragraph, QTextCharFormat(),
+                                          QStringLiteral("li"), true);
+    if (item.afterBlock) {
+        trimLeadingIndentation(item.paragraph);
+    }
+    if (!ended) {
+        return readBlockInItem(reader, text, item);
+    }
+    if (!item.afterBlock || !item.paragraph.text.trimmed().isEmpty() ||
+        !item.paragraph.startAnnotations.isEmpty()) {
+        appendListParagraph(std::move(item.paragraph), list);
+    }
+    return BlockStep::end();
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readBlockInItem(QXmlStreamReader& reader,
+                                                              TextReading& text, ItemElement& item)
+{
+    ListReading& list = text.lists.back();
+    Paragraph& before = item.paragraph;
     const QString child = reader.name().toString();
     const bool nested = child == QStringLiteral("ol") || child == QStringLiteral("ul");
-    if (!nested && child != QStringLiteral("table") && first && text.text.trimmed().isEmpty() &&
-        text.formats.empty()) {
+    const bool first = !item.afterBlock;
+    item.afterBlock = true;
+    if (!nested && child != QStringLiteral("table") && first && before.text.trimmed().isEmpty() &&
+        before.formats.empty()) {
         // A paragraph inside the item: the item's own text when it has none yet
-        text.text.clear();
-        parseItemParagraph(reader, std::move(text), child, list);
-        return;
+        before.text.clear();
+        parseItemParagraph(reader, std::move(before), child, list);
+        return {};
     }
-    trimIndentation(text);
-    if (first || !text.text.isEmpty() || !text.startAnnotations.isEmpty()) {
-        appendListParagraph(std::move(text), list);
+    trimIndentation(before);
+    if (first || !before.text.isEmpty() || !before.startAnnotations.isEmpty()) {
+        appendListParagraph(std::move(before), list);
     }
     if (nested) {
-        parseList(reader, list, std::min(place.level + 1, LIST_LEVELS - 1));
-    } else if (child == QStringLiteral("table")) {
-        parseTable(reader);  // a table goes after the item's paragraph
-    } else {
-        Paragraph para;
-        para.list = withoutNumber(place, list.definition);
-        parseItemParagraph(reader, std::move(para), child, list);
+        return BlockStep::into(openListLevel(reader, list, item.place.level + 1));
     }
+    if (child == QStringLiteral("table")) {
+        return BlockStep::into(openTable(reader, text));  // after the item's paragraph
+    }
+    Paragraph para;
+    para.list = withoutNumber(item.place, list.definition);
+    parseItemParagraph(reader, std::move(para), child, list);
+    return {};
 }
 
 void KmlDocumentModel::parseItemParagraph(QXmlStreamReader& reader, Paragraph&& para,
