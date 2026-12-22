@@ -612,7 +612,7 @@ class PackagingFilesTest(unittest.TestCase):
         sizes = re.search(r"set\(KALAHARI_ICON_SIZES ([\d ]+)\)", packaging).group(1).split()
         self.assertEqual([int(size) for size in sizes], icon_sizes())
         art = (REPO_ROOT / "src" / "core" / "art_provider.cpp").read_text(encoding="utf-8")
-        program = re.search(r"APPLICATION_ICON_SIZES\[\] = \{([\d, ]+)\}", art).group(1)
+        program = re.search(r"std::array APPLICATION_ICON_SIZES\{([\d, ]+)\}", art).group(1)
         self.assertEqual([int(size) for size in program.split(",")], icon_sizes())
         for size in icon_sizes():
             self.assertTrue((REPO_ROOT / "resources" / "images" / "app_icon" /
