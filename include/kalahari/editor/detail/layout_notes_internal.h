@@ -54,8 +54,8 @@ struct KalahariTextDocumentLayout::NoteBox {
                                        : lines[line].height;
     }
 
-    /// The end of the lines from @p first on that fit together in @p height
-    [[nodiscard]] size_t linesFitting(size_t first, qreal height) const;
+    /// The end of the lines from @p first on that fit together in @p room
+    [[nodiscard]] size_t linesFitting(size_t first, qreal room) const;
 
     /// From the top of line @p first to the bottom of line @p last - 1
     [[nodiscard]] qreal heightOf(size_t first, size_t last) const {

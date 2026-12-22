@@ -213,26 +213,26 @@ bool BookEditor::waitsForGrammar(const QTextBlock& block)
 
 bool BookEditor::selectFirstIssueIn(const QTextBlock& block, bool spelling)
 {
-    const ParagraphData* data = ParagraphData::find(block);
-    if (data == nullptr) {
+    const ParagraphData* checks = ParagraphData::find(block);
+    if (checks == nullptr) {
         return false;
     }
     FirstIssue first(m_issueSearch.from, m_issueSearch.fromNote, m_issueSearch.afterSelection,
                      m_issueSearch.visited, m_textBuffer->blockCount());
     if (spelling) {
-        first.considerOwn(data->spelling.issues);
+        first.considerOwn(checks->spelling.issues);
     }
-    if (const auto* grammarIssues = data->grammar.issuesFor(block.text())) {
+    if (const auto* grammarIssues = checks->grammar.issuesFor(block.text())) {
         first.considerOwn(*grammarIssues);
     }
-    if (!data->noteSpelling.empty() || !data->noteGrammar.empty()) {
+    if (!checks->noteSpelling.empty() || !checks->noteGrammar.empty()) {
         for (const NoteLine& line : noteLinesOf(block)) {
             if (spelling) {
-                first.considerNote(line, NoteCheck::find(data->noteSpelling, line.id, line.line,
+                first.considerNote(line, NoteCheck::find(checks->noteSpelling, line.id, line.line,
                                                          line.text));
             }
             first.considerNote(
-                line, NoteCheck::find(data->noteGrammar, line.id, line.line, line.text));
+                line, NoteCheck::find(checks->noteGrammar, line.id, line.line, line.text));
         }
     }
     const std::optional<NoteRange> range = first.range();

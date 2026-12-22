@@ -147,9 +147,9 @@ ShownParagraph shownParagraph(const NoteParagraph& paragraph, const QString& num
 
 }  // namespace
 
-size_t KalahariTextDocumentLayout::NoteBox::linesFitting(size_t first, qreal height) const {
+size_t KalahariTextDocumentLayout::NoteBox::linesFitting(size_t first, qreal room) const {
     size_t end = first;
-    while (end < lines.size() && heightOf(first, end + 1) <= height + FLOW_EPSILON) {
+    while (end < lines.size() && heightOf(first, end + 1) <= room + FLOW_EPSILON) {
         ++end;
     }
     return end;
