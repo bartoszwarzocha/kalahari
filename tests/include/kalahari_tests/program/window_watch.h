@@ -47,6 +47,7 @@ struct ShownWindow {
 /// @brief Watches the windows that the program shows while an action of a test runs: each
 ///        window, also one shown over another, a menu and a window that shows by itself
 ///        later, is given to the test once it is laid out, and then closed with Cancel (Esc)
+///        unless the test closed it
 ///
 /// The windows shown before the first action are not watched (the book window). A window
 /// still open when its action ended is closed when nothing else happens any more; one that
@@ -54,7 +55,8 @@ struct ShownWindow {
 class WindowWatch final : public QObject {
 public:
     /// @brief What the test does with a window before the watch closes it: @p way is the way
-    ///        to it. It may run() more actions in the window, which show more windows.
+    ///        to it. It may run() more actions in the window, which show more windows, and
+    ///        answer the window itself (OK).
     using Visitor = std::function<void(QWidget& window, const QStringList& way)>;
 
     explicit WindowWatch(Visitor visitor);

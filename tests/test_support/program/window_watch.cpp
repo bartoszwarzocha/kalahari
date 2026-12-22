@@ -154,7 +154,8 @@ void WindowWatch::visit(const QPointer<QWidget>& window) {
 void WindowWatch::lookAt(QWidget& window) {
     const QPointer<QWidget> still(&window);
     showToTest(window);
-    if (!still.isNull()) {
+    // A window the test answered itself (OK) keeps its answer
+    if (!still.isNull() && still->isVisible()) {
         close(*still);
     }
 }

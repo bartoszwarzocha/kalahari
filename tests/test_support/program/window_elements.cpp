@@ -8,6 +8,8 @@
 #include "kalahari_tests/program/window_elements.h"
 
 #include <QAbstractButton>
+#include <QAccessible>
+#include <QAccessibleInterface>
 #include <QAbstractScrollArea>
 #include <QComboBox>
 #include <QDir>
@@ -119,6 +121,11 @@ QString shownText(const QWidget& widget) {
         return choice->currentText();
     }
     return {};
+}
+
+QString screenReaderName(QWidget& widget) {
+    QAccessibleInterface* accessible = QAccessible::queryAccessibleInterface(&widget);
+    return accessible == nullptr ? QString() : accessible->text(QAccessible::Name).trimmed();
 }
 
 QString describe(const QWidget& widget) {

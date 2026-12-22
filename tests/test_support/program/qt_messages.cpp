@@ -7,6 +7,8 @@
 
 #include "kalahari_tests/program/qt_messages.h"
 
+#include <utility>
+
 namespace kalahari::test {
 
 namespace {
@@ -35,10 +37,15 @@ QtMessages::~QtMessages() {
     qInstallMessageHandler(m_before);
 }
 
-QStringList QtMessages::take() {
-    QStringList messages;
-    messages.swap(m_messages);
-    return messages;
+QList<Finding> QtMessages::take(const QString& step) {
+    QList<Finding> found;
+    for (const QString& message : std::exchange(m_messages, {})) {
+        found << Finding{.check = QStringLiteral("Qt warning"),
+                         .window = step,
+                         .element = message,
+                         .detail = QString()};
+    }
+    return found;
 }
 
 void QtMessages::receive(QtMsgType type, const QMessageLogContext& context, const QString& text) {

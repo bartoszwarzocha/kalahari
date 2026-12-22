@@ -29,6 +29,10 @@ namespace kalahari::test {
 ///        widget
 [[nodiscard]] QString shownText(const QWidget& widget);
 
+/// @brief The name a screen reader gives @p widget: its own name, its text, or the label
+///        beside it among its siblings (QAccessibleWidget::text); empty: it has none
+[[nodiscard]] QString screenReaderName(QWidget& widget);
+
 /// @brief @p widget for the writer: its class and its text (QLabel "Size:"), else its name,
 ///        else its tooltip, else its place among the widgets of its kind in its parent
 [[nodiscard]] QString describe(const QWidget& widget);

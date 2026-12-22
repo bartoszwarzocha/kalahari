@@ -21,6 +21,13 @@ namespace kalahari::test {
 ///        for its own turn)
 void layOutNow();
 
+/// @brief Let the program do what it does a moment after a change, as the writer waits: a
+///        panel refreshed, the pages counted again, a message of the status bar gone. The
+///        event loop runs for 2.5 s, longer than the delays of the program (the longest, of
+///        the count of the pages, 1.5 s) and the messages of the Settings window in the
+///        status bar (2 s)
+void catchUp();
+
 /// @brief Show each view of @p window in turn and call @p look in each, with the name of the
 ///        view: the window as it opened (an empty name), each tab of the tabs it shows, each
 ///        page of a list of pages (a list beside pages that the list chooses, as the tree of

@@ -25,6 +25,10 @@ set(TEST_SOURCES
     test_support/program/window_checks.cpp   # Texts and elements cut, a small screen
     test_support/program/contrast_check.cpp  # The contrast of the texts
     test_support/program/access_checks.cpp   # Access keys, names for screen readers
+    test_support/program/keyboard.cpp        # The keys the writer presses
+    test_support/program/options.cpp         # The options of a window and their values
+    test_support/program/settings_window.cpp # The Settings window and the settings kept
+    test_support/program/window_picture.cpp  # A window part by part, to tell what changed
     core/test_settings_manager.cpp
     core/test_cmd_line_parser.cpp
     core/test_svg_converter.cpp
@@ -224,6 +228,7 @@ set(TEST_SOURCES
     gui/test_notice_bar.cpp                      # The bar under the text: its colors, its button, its gear
     gui/test_own_windows.cpp                     # Only own windows, on their common base
     program/test_windows_look.cpp                # Every window in each theme and language: read whole, small screen, keys
+    program/test_settings_work.cpp               # Every option of Settings: kept, shown again, its effect, set back
     gui/test_widget_wheel.cpp                    # The mouse wheel changes only the field with the focus
     gui/test_distraction_free_layout.cpp         # The window's layout for Distraction-Free writing
     gui/test_tab_focus.cpp                       # The keys go to the page in front of the tabs

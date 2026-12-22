@@ -18,8 +18,6 @@
 #include <QAbstractItemView>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
-#include <QAccessible>
-#include <QAccessibleInterface>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -72,12 +70,6 @@ bool needsName(const QWidget& widget) {
            qobject_cast<const QPlainTextEdit*>(&widget) != nullptr;
 }
 
-/// The name a screen reader gives @p widget
-QString nameForScreenReader(QWidget& widget) {
-    QAccessibleInterface* accessible = QAccessible::queryAccessibleInterface(&widget);
-    return accessible == nullptr ? QString() : accessible->text(QAccessible::Name).trimmed();
-}
-
 }  // namespace
 
 QList<Finding> accessKeyProblems(const QWidget& window) {
@@ -90,7 +82,7 @@ QList<Finding> accessKeyProblems(const QWidget& window) {
 QList<Finding> unnamedControls(const QWidget& window) {
     QList<Finding> found;
     for (QWidget* widget : shownWidgets(window)) {
-        if (needsName(*widget) && nameForScreenReader(*widget).isEmpty()) {
+        if (needsName(*widget) && screenReaderName(*widget).isEmpty()) {
             found << Finding{.check = QStringLiteral("screen reader"),
                              .window = classOf(window),
                              .element = describe(*widget),

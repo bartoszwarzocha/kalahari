@@ -1,0 +1,32 @@
+# The known defects of the options of the Settings window (tests/program/test_settings_work.cpp),
+# found by the tests and not mended yet: the writer decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   check:   "not set" (the option does not take the value the writer gives it),
+#            "writes nothing" (Apply keeps no setting), "written, not told" (Apply keeps a
+#            setting the windows are not told of), "told, not written", "not set back" (the
+#            settings are not as before when the option is set back), "look not set back"
+#            (the book window is not as before then), "window" (an option opens a window),
+#            "set when cancelled" (an option the program asked about, the question cancelled,
+#            keeps the value), "Qt warning"
+#   window:  the Settings window; of a Qt warning the step
+#   element: the page and the option: "Editor / Colors > ColorConfigWidget "Text""; of "look
+#            not set back" the page; of a Qt warning the message
+#   detail:  what the check says is wrong
+# Each column but the description is a pattern where * stands for any text. A defect on this
+# list shows as a warning in each run that finds it; a defect that is not on it fails the
+# test, and so does a defect on it that is not found any more.
+
+# The program
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)
+
+# Lengths
+* | * | not set back | *SettingsDialog | * > LengthSpinBox * | * | A length typed back as its field shows it is not the length it was: the field shows millimetres to a tenth, the program keeps pixels or points (24 px shows as 6.3 mm, typed back it is 23.8 px; length_spin_box.cpp:33)
+* | * | look not set back | *SettingsDialog | Editor / General | middle: its pixels | The indent of the paragraphs after the length above: 23.8 px, not 24
+
+# Panels
+* | * | look not set back | *SettingsDialog | Appearance / General | * | Paragraph and Styles moved to the Properties panel and back shows its panel (SettingsCoordinator::applyToLayout(), settings_coordinator.cpp:237), also on a small screen, where the program hid the panels on the right: the text is then 230 px wide
+* | * | look not set back | *SettingsDialog | Appearance / Icons | * | Bigger icons of the buttons (Buttons: 32) widen the Navigator; set back, the Navigator stays wider (236 px, was 200) and the text narrower
+
+# Captions
+* | * | not set back | *SettingsDialog | Editor / Images > QComboBox #imageCaptionLabel | * | The label of the captions of new images chosen again as the first one is kept as the word ("Figure"), not as "the first label" (an empty value, which follows the language: Rysunek in Polish): after a change of the language new images keep the English label (images_page.cpp:229)

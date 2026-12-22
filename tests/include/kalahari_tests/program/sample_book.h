@@ -27,7 +27,7 @@ namespace kalahari::test {
 ///        clipping, a mind map, a timeline and a picture
 class SampleBook {
 public:
-    /// @brief Make the book in @p book, which has no book open, and save it
+    /// @brief Make the book in @p book, which has no book open, save it and open it again
     explicit SampleBook(core::ProjectManager& book);
     /// @brief Closes the book without asking
     ~SampleBook();

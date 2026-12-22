@@ -301,16 +301,9 @@ private:
         }
     }
 
-    /// The warnings of Qt since the last note, in @p where
-    void noteMessages(const QString& window, const QString& where) {
-        QList<Finding> found;
-        for (const QString& message : m_messages.take()) {
-            found << Finding{.check = QStringLiteral("Qt warning"),
-                             .window = window,
-                             .element = message,
-                             .detail = QString()};
-        }
-        m_findings.add(found, where);
+    /// The warnings of Qt since the last note, at step @p step, in @p where
+    void noteMessages(const QString& step, const QString& where) {
+        m_findings.add(m_messages.take(step), where);
     }
 
     Look m_look;

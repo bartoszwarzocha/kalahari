@@ -121,6 +121,13 @@ SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
                       .isEmpty());
     m_names << clipping << picture;
     REQUIRE(m_book.saveManifest());
+    // Open again, as the writer opens a saved book: each part of a window that shows the book
+    // shows it whole (the Navigator reads the book as it opens)
+    const QString file = m_book.getManifestPath();
+    REQUIRE(m_book.closeProject(false));
+    const bool opened = m_book.openProject(file, &problems);
+    INFO(problems.join(QLatin1Char('\n')).toStdString());
+    REQUIRE(opened);
 }
 
 SampleBook::~SampleBook() {

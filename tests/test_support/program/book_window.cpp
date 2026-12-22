@@ -18,10 +18,12 @@
 #include <kalahari/gui/main_window.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
+#include <kalahari/gui/writing_stats_model.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
+#include <QDateTime>
 #include <QPointer>
 #include <QStringList>
 #include <QTabWidget>
@@ -121,6 +123,11 @@ QString nameOf(Place place) {
 }
 
 BookWindow::BookWindow() : m_window(std::make_unique<gui::MainWindow>()) {
+    // The clock of the statistics of writing stands at the moment the window opens: the bar
+    // of the day shows the same in each picture of the window
+    auto* statistics = m_window->findChild<gui::WritingStatsModel*>();
+    REQUIRE(statistics != nullptr);
+    statistics->setClock([opened = QDateTime::currentDateTime()]() { return opened; });
     m_window->show();
     m_window->activateWindow();
     REQUIRE(waitUntil([this] { return QApplication::activeWindow() == m_window.get(); }));

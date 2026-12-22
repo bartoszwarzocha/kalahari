@@ -8,6 +8,10 @@
 #ifndef KALAHARI_TESTS_PROGRAM_QT_MESSAGES_H
 #define KALAHARI_TESTS_PROGRAM_QT_MESSAGES_H
 
+#include "kalahari_tests/program/findings.h"
+
+#include <QList>
+#include <QString>
 #include <QStringList>
 #include <QtGlobal>
 
@@ -28,8 +32,10 @@ public:
     QtMessages(QtMessages&&) = delete;
     QtMessages& operator=(QtMessages&&) = delete;
 
-    /// @brief The messages written since the last call, and none after it
-    [[nodiscard]] QStringList take();
+    /// @brief The messages written since the last call, and none after it, each a finding of
+    ///        the check "Qt warning" at step @p step: the step in place of the window, the
+    ///        message in place of the element
+    [[nodiscard]] QList<Finding> take(const QString& step);
 
 private:
     static void receive(QtMsgType type, const QMessageLogContext& context, const QString& text);

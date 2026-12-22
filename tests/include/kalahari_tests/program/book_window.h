@@ -56,7 +56,8 @@ inline constexpr std::array<Place, 10> PLACES = {
 [[nodiscard]] QString nameOf(Place place);
 
 /// @brief A book window of its own, shown and active, with the sample book (sample_book.h)
-///        open and its chapter with every kind of element in front, the keys in its text
+///        open and its chapter with every kind of element in front, the keys in its text;
+///        the clock of its statistics of writing stands at the moment it opened
 class BookWindow {
 public:
     BookWindow();

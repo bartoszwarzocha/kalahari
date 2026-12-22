@@ -7,6 +7,7 @@
 
 #include "kalahari_tests/program/window_views.h"
 
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/window_elements.h"
 
 #include <QAbstractButton>
@@ -40,6 +41,10 @@ constexpr int CHOICES_WITHOUT_PAGE = 2;
 /// The most rounds of laying out after a change: a layout that asks for itself again and
 /// again past them is a fault of its own, which the checks of the window then show
 constexpr int MOST_LAYOUT_ROUNDS = 50;
+
+/// How long the program does what it does a moment after a change, in milliseconds
+/// (catchUp())
+constexpr int CATCH_UP_MS = 2500;
 
 /// The requests to lay out a widget that the program handles while it lives
 class LayoutRequests final : public QObject {
@@ -278,6 +283,11 @@ void layOutNow() {
             return;
         }
     }
+}
+
+void catchUp() {
+    runEventLoop(CATCH_UP_MS);
+    layOutNow();
 }
 
 void forEachView(QWidget& window, const std::function<void(const QString& view)>& look) {

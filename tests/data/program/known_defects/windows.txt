@@ -68,7 +68,7 @@
 # Texts cut off (the fonts of the system: Linux only checked)
 Linux | *, en | *cut text | *SpecialCharacterDialog | QPushButton "Remove from Favorites" | * | Special Character: the button is narrower than its text
 Linux | *, en | *cut text | *VersionHistoryDialog | QPushButton "Insert Selected Fragment" | * | Version History: the button is narrower than its text
-Linux | * | small screen: cut text | *ExportArchiveDialog | QCheckBox * | * | Export Archive on a small screen: its rows are squeezed (the check boxes lower than their text) instead of scrolling
+Linux | * | small screen: cut text | *ExportArchiveDialog | * | * | Export Archive on a small screen: its rows are squeezed (the check boxes, and the note on the backups of a book that has them, lower than their text) instead of scrolling
 Linux | * | small screen | *MainWindow |  | * | The book window needs more height than a small screen has (1366x768 at 150%)
 
 # Elements over each other
@@ -76,4 +76,4 @@ Linux | * | small screen | *MainWindow |  | * | The book window needs more heigh
 
 # Other
 * | * | window for a moment | QCheckBox |  | * | New Style shows a check box as a window of its own for a moment (style_dialog.cpp:185)
-* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:41)
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)
