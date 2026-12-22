@@ -163,7 +163,9 @@ std::vector<ImportedText> partOf(const std::vector<ImportRow>& rows, size_t row,
     if (const auto file = static_cast<size_t>(top.file); file < files.size()) {
         addDetails(part, files[file], top, optionsOf(options, file), details);
     }
-    return {std::move(part)};
+    std::vector<ImportedText> parts;
+    parts.push_back(std::move(part));  // a list in braces would copy the part with its texts
+    return parts;
 }
 
 }  // namespace

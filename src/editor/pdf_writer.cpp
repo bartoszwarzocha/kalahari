@@ -16,6 +16,7 @@
 
 #include <QBuffer>
 #include <QByteArray>
+#include <QByteArrayView>
 #include <QPageLayout>
 #include <QPageSize>
 #include <QPainter>
@@ -56,6 +57,12 @@ constexpr int PAGES_SHARE = 45;
 /// The digits of an offset in the cross-reference table of PDF
 constexpr int XREF_OFFSET_DIGITS = 10;
 
+/// The bytes of an entry of the cross-reference table of PDF ("0000000017 00000 n \n")
+constexpr int XREF_ENTRY_SIZE = 20;
+
+/// Where the type of an entry of the cross-reference table is ('n': an object in use)
+constexpr int XREF_TYPE_AT = 17;
+
 /// @brief A text string of PDF: UTF-16BE with its byte order mark, in hex
 QByteArray pdfText(const QString& text) {
     QByteArray hex("<FEFF");
@@ -85,42 +92,203 @@ QByteArray pdfColor(const QColor& color) {
            pdfNumber(color.blueF()) + ']';
 }
 
-/// @brief The objects added to a PDF file that Qt wrote, and the file with them
-///
-/// Reads what the update needs of the file: the trailer, the catalog, the pages in order and
-/// the array of the annotations each page of Qt has. Objects replaced (the catalog, those
-/// arrays) and added follow the file with their own cross-reference section, which points
-/// to the file's (/Prev): the file's bytes stay as they are.
-class PdfUpdate {
-public:
-    explicit PdfUpdate(QByteArray& file) : m_file(file) {}
+/// @brief What an update needs of a PDF file that Qt wrote
+struct PdfFile {
+    qint64 crossReferences = 0;         ///< Where its cross-reference section starts
+    std::map<int, qint64> offsets;      ///< Where each of its objects starts
+    int size = 0;                       ///< Its objects
+    int root = 0;                       ///< Its catalog
+    int info = 0;                       ///< Its information; 0: none
+    QByteArray id;                      ///< Its identifier ("/ID [...]"); empty: none
+    QByteArray catalog;                 ///< The body of its catalog
+    std::vector<int> pages;             ///< Its pages, in order
+    std::vector<int> annotationArrays;  ///< The array of the annotations of each of its pages
+};
 
-    /// @brief Read the file; false when it is not one this class understands
-    bool read() {
+/// @brief The body of object @p number of a PDF file whose objects start at @p offsets, between
+///        "obj" and "endobj" (not a stream)
+std::optional<QByteArray> pdfObject(const QByteArray& file, const std::map<int, qint64>& offsets,
+                                    int number) {
+    const auto found = offsets.find(number);
+    if (found == offsets.end()) {
+        return std::nullopt;
+    }
+    const qsizetype start = file.indexOf("obj", found->second);
+    const qsizetype end = start < 0 ? -1 : file.indexOf("endobj", start);
+    if (end < 0) {
+        return std::nullopt;
+    }
+    return file.mid(start + 3, end - start - 3).trimmed();
+}
+
+/// @brief Reads what an update needs of a PDF file that Qt wrote: the trailer, the catalog,
+///        the pages in order and the array of the annotations each page of Qt has
+class PdfReader {
+public:
+    explicit PdfReader(QByteArray file) : m_file(std::move(file)) {}
+
+    /// @brief The file read; std::nullopt: not one this reader understands
+    std::optional<PdfFile> read() {
         const qsizetype start = m_file.lastIndexOf("startxref");
         if (start < 0) {
-            return false;
+            return std::nullopt;
         }
         static const QRegularExpression number(QStringLiteral("startxref\\s+(\\d+)"));
         const QRegularExpressionMatch found =
             number.match(QString::fromLatin1(m_file.mid(start, 64)));
         if (!found.hasMatch()) {
+            return std::nullopt;
+        }
+        m_read.crossReferences = found.captured(1).toLongLong();
+        if (!readCrossReferences() || !readTrailer(start) || !readPages()) {
+            return std::nullopt;
+        }
+        return std::move(m_read);
+    }
+
+private:
+    /// @brief Read the cross-reference section of the file (one, as Qt writes it)
+    bool readCrossReferences() {
+        qsizetype at = m_read.crossReferences;
+        if (!m_file.mid(at, 4).startsWith("xref")) {
             return false;
         }
-        m_previous = found.captured(1).toLongLong();
-        return readCrossReferences() && readTrailer(start) && readPages();
+        at = m_file.indexOf('\n', at) + 1;
+        static const QRegularExpression head(QStringLiteral("^(\\d+)\\s+(\\d+)\\s*$"));
+        while (at > 0 && at < m_file.size() &&
+               !QByteArrayView(m_file).sliced(at).startsWith("trailer")) {
+            const qsizetype lineEnd = m_file.indexOf('\n', at);
+            if (lineEnd < 0) {
+                return false;
+            }
+            const QRegularExpressionMatch subsection =
+                head.match(QString::fromLatin1(m_file.mid(at, lineEnd - at)).trimmed());
+            if (!subsection.hasMatch()) {
+                return false;
+            }
+            const int first = subsection.captured(1).toInt();
+            const int count = subsection.captured(2).toInt();
+            at = lineEnd + 1;
+            for (int i = 0; i < count; ++i) {
+                const QByteArray entry = m_file.mid(at, XREF_ENTRY_SIZE);
+                if (entry.size() <= XREF_TYPE_AT) {
+                    return false;
+                }
+                if (entry.at(XREF_TYPE_AT) == 'n') {
+                    m_read.offsets[first + i] = entry.left(XREF_OFFSET_DIGITS).toLongLong();
+                }
+                at += XREF_ENTRY_SIZE;
+            }
+        }
+        return true;
+    }
+
+    /// @brief Read the trailer of the file, which ends at @p end: the objects, the catalog,
+    ///        the information and the identifier
+    bool readTrailer(qsizetype end) {
+        const qsizetype trailer = m_file.indexOf("trailer", m_read.crossReferences);
+        if (trailer < 0) {
+            return false;
+        }
+        const QString dictionary = QString::fromLatin1(m_file.mid(trailer, end - trailer));
+        static const QRegularExpression size(QStringLiteral("/Size\\s+(\\d+)"));
+        static const QRegularExpression root(QStringLiteral("/Root\\s+(\\d+)\\s+\\d+\\s+R"));
+        static const QRegularExpression info(QStringLiteral("/Info\\s+(\\d+)\\s+\\d+\\s+R"));
+        static const QRegularExpression id(QStringLiteral("/ID\\s*\\[[^\\]]*\\]"));
+        const QRegularExpressionMatch sizeMatch = size.match(dictionary);
+        const QRegularExpressionMatch rootMatch = root.match(dictionary);
+        if (!sizeMatch.hasMatch() || !rootMatch.hasMatch()) {
+            return false;
+        }
+        m_read.size = sizeMatch.captured(1).toInt();
+        m_read.root = rootMatch.captured(1).toInt();
+        if (const QRegularExpressionMatch infoMatch = info.match(dictionary);
+            infoMatch.hasMatch()) {
+            m_read.info = infoMatch.captured(1).toInt();
+        }
+        if (const QRegularExpressionMatch idMatch = id.match(dictionary); idMatch.hasMatch()) {
+            m_read.id = idMatch.captured(0).toLatin1();
+        }
+        return true;
+    }
+
+    /// @brief Read the pages in order, each with the array of its annotations
+    bool readPages() {
+        const std::optional<QByteArray> catalog = object(m_read.root);
+        if (!catalog) {
+            return false;
+        }
+        static const QRegularExpression pages(QStringLiteral("/Pages\\s+(\\d+)\\s+\\d+\\s+R"));
+        const QRegularExpressionMatch pagesMatch = pages.match(QString::fromLatin1(*catalog));
+        if (!pagesMatch.hasMatch()) {
+            return false;
+        }
+        m_read.catalog = *catalog;
+        const std::optional<QByteArray> tree = object(pagesMatch.captured(1).toInt());
+        if (!tree) {
+            return false;
+        }
+        const qsizetype kidsAt = tree->indexOf("/Kids");
+        const qsizetype open = tree->indexOf('[', kidsAt);
+        const qsizetype close = tree->indexOf(']', open);
+        if (kidsAt < 0 || open < 0 || close < 0) {
+            return false;
+        }
+        static const QRegularExpression reference(QStringLiteral("(\\d+)\\s+\\d+\\s+R"));
+        static const QRegularExpression annots(QStringLiteral("/Annots\\s+(\\d+)\\s+\\d+\\s+R"));
+        const QString kids = QString::fromLatin1(tree->mid(open + 1, close - open - 1));
+        for (auto it = reference.globalMatch(kids); it.hasNext();) {
+            const int page = it.next().captured(1).toInt();
+            const std::optional<QByteArray> body = object(page);
+            const QRegularExpressionMatch annotsMatch =
+                body ? annots.match(QString::fromLatin1(*body)) : QRegularExpressionMatch();
+            if (!annotsMatch.hasMatch()) {
+                return false;  // Qt gives each page its array of annotations
+            }
+            m_read.pages.push_back(page);
+            m_read.annotationArrays.push_back(annotsMatch.captured(1).toInt());
+        }
+        return !m_read.pages.empty();
+    }
+
+    /// @brief The body of an object of the file (pdfObject())
+    [[nodiscard]] std::optional<QByteArray> object(int number) const {
+        return pdfObject(m_file, m_read.offsets, number);
+    }
+
+    QByteArray m_file;
+    PdfFile m_read;
+};
+
+/// @brief The objects added to a PDF file that Qt wrote, and the file with them
+///
+/// Objects replaced (the catalog, the arrays of the annotations of the pages) and added follow
+/// the file with their own cross-reference section, which points to the file's (/Prev): the
+/// file's bytes stay as they are.
+class PdfUpdate {
+public:
+    explicit PdfUpdate(QByteArray& file) : m_file(file) {}
+
+    /// @brief Read the file; false when it is not one PdfReader understands
+    bool read() {
+        std::optional<PdfFile> read = PdfReader(m_file).read();
+        if (!read) {
+            return false;
+        }
+        m_read = std::move(*read);
+        return true;
     }
 
     /// @brief The pages of the file
-    int pageCount() const { return static_cast<int>(m_pages.size()); }
+    [[nodiscard]] int pageCount() const { return static_cast<int>(m_read.pages.size()); }
 
     /// @brief A reference to the object of a page
     QByteArray pageReference(int page) const {
-        return QByteArray::number(m_pages[static_cast<size_t>(page)]) + " 0 R";
+        return QByteArray::number(m_read.pages[static_cast<size_t>(page)]) + " 0 R";
     }
 
     /// @brief The number the next object added gets
-    int nextObject() const { return m_size + static_cast<int>(m_added.size()); }
+    [[nodiscard]] int nextObject() const { return m_read.size + static_cast<int>(m_added.size()); }
 
     /// @brief Add an object (its body without "obj" and "endobj"); its number
     int add(const QByteArray& body) {
@@ -158,7 +326,7 @@ public:
             write(number, body);
         }
         for (size_t i = 0; i < m_added.size(); ++i) {
-            write(m_size + static_cast<int>(i), m_added[i]);
+            write(m_read.size + static_cast<int>(i), m_added[i]);
         }
         const qint64 xref = m_file.size();
         writeCrossReferences(offsets);
@@ -167,123 +335,20 @@ public:
     }
 
 private:
-    /// @brief Read the cross-reference section of the file (one, as Qt writes it)
-    bool readCrossReferences() {
-        qsizetype at = m_previous;
-        if (!m_file.mid(at, 4).startsWith("xref")) {
-            return false;
-        }
-        at = m_file.indexOf('\n', at) + 1;
-        static const QRegularExpression head(QStringLiteral("^(\\d+)\\s+(\\d+)\\s*$"));
-        while (at > 0 && at < m_file.size() && !m_file.mid(at, 7).startsWith("trailer")) {
-            const qsizetype lineEnd = m_file.indexOf('\n', at);
-            if (lineEnd < 0) {
-                return false;
-            }
-            const QRegularExpressionMatch subsection =
-                head.match(QString::fromLatin1(m_file.mid(at, lineEnd - at)).trimmed());
-            if (!subsection.hasMatch()) {
-                return false;
-            }
-            const int first = subsection.captured(1).toInt();
-            const int count = subsection.captured(2).toInt();
-            at = lineEnd + 1;
-            for (int i = 0; i < count; ++i) {
-                const QByteArray entry = m_file.mid(at, 20);
-                if (entry.size() < 18) {
-                    return false;
-                }
-                if (entry.at(17) == 'n') {
-                    m_offsets[first + i] = entry.left(10).toLongLong();
-                }
-                at += 20;
-            }
-        }
-        return true;
-    }
-
-    /// @brief Read the trailer of the file, which ends at @p end: the objects, the catalog,
-    ///        the information and the identifier
-    bool readTrailer(qsizetype end) {
-        const qsizetype trailer = m_file.indexOf("trailer", m_previous);
-        if (trailer < 0) {
-            return false;
-        }
-        const QString dictionary = QString::fromLatin1(m_file.mid(trailer, end - trailer));
-        static const QRegularExpression size(QStringLiteral("/Size\\s+(\\d+)"));
-        static const QRegularExpression root(QStringLiteral("/Root\\s+(\\d+)\\s+\\d+\\s+R"));
-        static const QRegularExpression info(QStringLiteral("/Info\\s+(\\d+)\\s+\\d+\\s+R"));
-        static const QRegularExpression id(QStringLiteral("/ID\\s*\\[[^\\]]*\\]"));
-        const QRegularExpressionMatch sizeMatch = size.match(dictionary);
-        const QRegularExpressionMatch rootMatch = root.match(dictionary);
-        if (!sizeMatch.hasMatch() || !rootMatch.hasMatch()) {
-            return false;
-        }
-        m_size = sizeMatch.captured(1).toInt();
-        m_root = rootMatch.captured(1).toInt();
-        if (const QRegularExpressionMatch infoMatch = info.match(dictionary);
-            infoMatch.hasMatch()) {
-            m_info = infoMatch.captured(1).toInt();
-        }
-        if (const QRegularExpressionMatch idMatch = id.match(dictionary); idMatch.hasMatch()) {
-            m_id = idMatch.captured(0).toLatin1();
-        }
-        return true;
-    }
-
-    /// @brief Read the pages in order, each with the array of its annotations
-    bool readPages() {
-        const std::optional<QByteArray> catalog = object(m_root);
-        if (!catalog) {
-            return false;
-        }
-        static const QRegularExpression pages(QStringLiteral("/Pages\\s+(\\d+)\\s+\\d+\\s+R"));
-        const QRegularExpressionMatch pagesMatch = pages.match(QString::fromLatin1(*catalog));
-        if (!pagesMatch.hasMatch()) {
-            return false;
-        }
-        m_catalog = *catalog;
-        const std::optional<QByteArray> tree = object(pagesMatch.captured(1).toInt());
-        if (!tree) {
-            return false;
-        }
-        const qsizetype kidsAt = tree->indexOf("/Kids");
-        const qsizetype open = tree->indexOf('[', kidsAt);
-        const qsizetype close = tree->indexOf(']', open);
-        if (kidsAt < 0 || open < 0 || close < 0) {
-            return false;
-        }
-        static const QRegularExpression reference(QStringLiteral("(\\d+)\\s+\\d+\\s+R"));
-        static const QRegularExpression annots(QStringLiteral("/Annots\\s+(\\d+)\\s+\\d+\\s+R"));
-        const QString kids = QString::fromLatin1(tree->mid(open + 1, close - open - 1));
-        for (auto it = reference.globalMatch(kids); it.hasNext();) {
-            const int page = it.next().captured(1).toInt();
-            const std::optional<QByteArray> body = object(page);
-            const QRegularExpressionMatch annotsMatch =
-                body ? annots.match(QString::fromLatin1(*body)) : QRegularExpressionMatch();
-            if (!annotsMatch.hasMatch()) {
-                return false;  // Qt gives each page its array of annotations
-            }
-            m_pages.push_back(page);
-            m_annotationArrays.push_back(annotsMatch.captured(1).toInt());
-        }
-        return !m_pages.empty();
-    }
-
     /// @brief The objects the update replaces: the catalog with its entries added, the arrays
     ///        of the annotations of the pages with theirs; std::nullopt: one is not readable
     [[nodiscard]] std::optional<std::map<int, QByteArray>> replacedObjects() const {
         std::map<int, QByteArray> replaced;
         if (!m_catalogEntries.isEmpty()) {
-            const qsizetype end = m_catalog.lastIndexOf(">>");
+            const qsizetype end = m_read.catalog.lastIndexOf(">>");
             if (end < 0) {
                 return std::nullopt;
             }
-            replaced[m_root] = m_catalog.left(end) + m_catalogEntries + ">>";
+            replaced[m_read.root] = m_read.catalog.left(end) + m_catalogEntries + ">>";
         }
         for (const auto& [page, annotations] : m_annotations) {
-            const int array = m_annotationArrays[static_cast<size_t>(page)];
-            const std::optional<QByteArray> old = object(array);
+            const int array = m_read.annotationArrays[static_cast<size_t>(page)];
+            const std::optional<QByteArray> old = pdfObject(m_file, m_read.offsets, array);
             QByteArray content = old ? *old : QByteArray("[]");
             const qsizetype close = content.lastIndexOf(']');
             if (close < 0) {
@@ -321,42 +386,20 @@ private:
     /// @brief The trailer of the update, its cross-reference section at @p xref
     void writeTrailer(qint64 xref) {
         m_file += "trailer\n<<\n/Size " + QByteArray::number(nextObject()) + "\n/Root " +
-                  QByteArray::number(m_root) + " 0 R\n";
-        if (m_info > 0) {
-            m_file += "/Info " + QByteArray::number(m_info) + " 0 R\n";
+                  QByteArray::number(m_read.root) + " 0 R\n";
+        if (m_read.info > 0) {
+            m_file += "/Info " + QByteArray::number(m_read.info) + " 0 R\n";
         }
-        if (!m_id.isEmpty()) {
-            m_file += m_id + '\n';
+        if (!m_read.id.isEmpty()) {
+            m_file += m_read.id + '\n';
         }
-        m_file += "/Prev " + QByteArray::number(m_previous) + "\n>>\nstartxref\n" +
+        m_file += "/Prev " + QByteArray::number(m_read.crossReferences) + "\n>>\nstartxref\n" +
                   QByteArray::number(xref) + "\n%%EOF\n";
     }
 
-    /// @brief The body of an object of the file, between "obj" and "endobj" (not a stream)
-    std::optional<QByteArray> object(int number) const {
-        const auto found = m_offsets.find(number);
-        if (found == m_offsets.end()) {
-            return std::nullopt;
-        }
-        const qsizetype start = m_file.indexOf("obj", found->second);
-        const qsizetype end = start < 0 ? -1 : m_file.indexOf("endobj", start);
-        if (end < 0) {
-            return std::nullopt;
-        }
-        return m_file.mid(start + 3, end - start - 3).trimmed();
-    }
-
     QByteArray& m_file;
-    qint64 m_previous = 0;       ///< The file's cross-reference section
-    std::map<int, qint64> m_offsets;
-    int m_size = 0;              ///< The objects of the file
-    int m_root = 0;
-    int m_info = 0;
-    QByteArray m_id;
-    QByteArray m_catalog;
+    PdfFile m_read;  ///< What the update needs of the file
     QByteArray m_catalogEntries;
-    std::vector<int> m_pages;
-    std::vector<int> m_annotationArrays;
     std::map<int, std::vector<int>> m_annotations;  ///< Page, the annotations added to it
     std::vector<QByteArray> m_added;
 };

@@ -4,7 +4,7 @@
 
 /// @file typographic_characters.h
 /// @brief The characters of typography that the program writes and recognises in texts: the
-///        ellipsis, the dashes and the minus sign
+///        ellipsis, the dashes, the minus sign and the apostrophe
 
 #ifndef KALAHARI_CORE_TYPOGRAPHIC_CHARACTERS_H
 #define KALAHARI_CORE_TYPOGRAPHIC_CHARACTERS_H
@@ -17,6 +17,8 @@ inline constexpr QChar ELLIPSIS = u'…';  ///< The ellipsis, which also ends a 
 inline constexpr QChar EN_DASH = u'–';   ///< The en dash
 inline constexpr QChar EM_DASH = u'—';   ///< The em dash
 inline constexpr QChar MINUS_SIGN = u'−';  ///< The minus sign: "Dzień −2"
+inline constexpr QChar TYPOGRAPHIC_APOSTROPHE = u'’';  ///< The apostrophe of typography, joining
+                                                       ///< a word as the typewriter one (')
 
 }  // namespace kalahari::core
 

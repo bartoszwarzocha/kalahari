@@ -824,6 +824,7 @@ set(KALAHARI_SOURCES
     editor/style_resolver.cpp        # Phase 6.1-6.3: Style resolver with inheritance
     editor/spell_check_service.cpp   # Phase 6.4-6.9: Spell check service with Hunspell
     editor/spell_check_dictionaries.cpp    # Spell check: the dictionary files and the one in use
+    editor/spell_check_suggestions.cpp     # Spell check: the suggestions for a wrong word
     editor/spell_check_user_dictionary.cpp # Spell check: the user dictionary and ignored words
     editor/grammar_check_service.cpp # Phase 6.14-6.17: Grammar check service with LanguageTool
     editor/word_repetitions.cpp  # The repetitions of words: too close and most frequent

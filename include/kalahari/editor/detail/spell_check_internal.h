@@ -3,8 +3,9 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file spell_check_internal.h
-/// @brief The parts of the spell check its sources share: the dictionary files, the lock of
-///        Hunspell and the writer's own words (not part of the editor's API)
+/// @brief The parts of the spell check its sources share: the dictionary files, the encoding
+///        of their words, the lock of Hunspell and the writer's own words (not part of the
+///        editor's API)
 
 #ifndef KALAHARI_EDITOR_DETAIL_SPELL_CHECK_INTERNAL_H
 #define KALAHARI_EDITOR_DETAIL_SPELL_CHECK_INTERNAL_H
@@ -17,6 +18,7 @@
 #include <QString>
 
 #include <mutex>
+#include <string>
 
 namespace kalahari::editor {
 
@@ -35,6 +37,12 @@ QString folderOf(const QString& dictionary);
 
 /// @brief A file's path as Hunspell opens it
 QByteArray hunspellPath(const QString& path);
+
+/// @brief A word as a dictionary in UTF-8 or, with @p latin1, ISO 8859-1 takes it
+std::string encodedFor(const QString& word, bool latin1);
+
+/// @brief A word of a dictionary in UTF-8 or, with @p latin1, ISO 8859-1
+QString decodedFrom(const std::string& word, bool latin1);
 
 /// @brief Held while a dictionary is made or destroyed
 ///

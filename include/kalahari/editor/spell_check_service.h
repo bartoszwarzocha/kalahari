@@ -286,7 +286,7 @@ private:
 
     /// @brief The suggestions in their order, with the writer's own words among them
     [[nodiscard]] QStringList finishSuggestions(const QString& asked,
-                                                const DictionarySuggestions& found,
+                                                const DictionarySuggestions& dictionary,
                                                 int maxSuggestions) const;
 
     /// @brief The thread found the suggestions of a word with @p dictionary: those waiting for

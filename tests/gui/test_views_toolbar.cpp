@@ -565,7 +565,7 @@ TEST_CASE("Statistics toolbar: Writing Schedule comes to a toolbar customized be
         without.removeAll(QStringLiteral("tools.writingSchedule"));
         manager.setToolbarCommands(stats, without);
     }
-    ToolbarManager next(kalahari::test::commands(), &window);
+    const ToolbarManager next(kalahari::test::commands(), &window);
     CHECK(next.getToolbarCommands(stats).join(QStringLiteral(" | ")).toStdString() ==
           "view.showStatsBar | tools.writingGoals | tools.challenges");
 
