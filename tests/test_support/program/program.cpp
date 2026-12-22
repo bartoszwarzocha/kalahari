@@ -53,7 +53,8 @@ Program::Program()
     core::IconRegistry::getInstance().initialize();
     core::ArtProvider::getInstance().initialize();
     core::ThemeManager::getInstance().refreshTheme();
-    core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes(
+        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
     QApplication::setCursorFlashTime(0);
 }
 

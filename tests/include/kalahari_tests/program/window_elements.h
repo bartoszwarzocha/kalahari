@@ -16,6 +16,9 @@ class QWidget;
 
 namespace kalahari::test {
 
+/// @brief @p text without the "&" of its access key ("&&" is one "&")
+[[nodiscard]] QString withoutAccessKey(const QString& text);
+
 /// @brief The widgets of @p window that show now, in the order of the tree of the window;
 ///        none of the windows inside it (a list that opens, a menu)
 [[nodiscard]] QList<QWidget*> shownWidgets(const QWidget& window);

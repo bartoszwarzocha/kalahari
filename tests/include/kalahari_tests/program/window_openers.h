@@ -40,7 +40,8 @@ struct Opener {
 void pressMenuKey(QWidget& widget);
 
 /// @brief The items of @p menu that open more: a window (their text ends with an ellipsis)
-///        or a submenu; their texts, with the access key
+///        or a submenu; their texts as the writer reads them, without the access key (the
+///        program may give it another letter as the items around change) and the keys
 [[nodiscard]] QStringList openingItemsOf(const QMenu& menu);
 
 /// @brief Choose @p path in @p menu as the writer does from the keyboard: each item, then

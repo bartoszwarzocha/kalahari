@@ -8,7 +8,6 @@
 #include "kalahari_tests/program/window_views.h"
 
 #include "kalahari_tests/program/window_elements.h"
-#include "kalahari_tests/test_support/dialog_checks.h"
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
@@ -22,6 +21,7 @@
 #include <QPointer>
 #include <QStackedWidget>
 #include <QStringList>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -108,12 +108,12 @@ void forEachTab(const QPointer<QWidget>& window, QTabWidget& tabs,
     layOutNow();
 }
 
-/// The pages of the stacks of @p window that show now
+/// The pages of the stacks of @p window that show now, but the pages of tabs (their tab
+/// chooses them)
 QList<QWidget*> shownPages(const QWidget& window) {
     QList<QWidget*> pages;
     for (const QStackedWidget* stack : shownOf<QStackedWidget>(window)) {
-        if (tabPageOf(stack) == nullptr &&
-            qobject_cast<QTabWidget*>(stack->parentWidget()) == nullptr) {
+        if (qobject_cast<QTabWidget*>(stack->parentWidget()) == nullptr) {
             pages << stack->currentWidget();
         }
     }
@@ -180,6 +180,24 @@ QList<Choice> choicesOf(const QButtonGroup& group, const QWidget& window) {
     return choices;
 }
 
+/// The choices of @p tabs, a bar of tabs without pages of its own: its tabs that show and
+/// work, each named by its text (a count in it read as steady() reads it), while the bar
+/// lives
+QList<Choice> choicesOf(QTabBar& tabs) {
+    QList<Choice> choices;
+    for (int tab = 0; tab < tabs.count(); ++tab) {
+        if (tabs.isTabVisible(tab) && tabs.isTabEnabled(tab)) {
+            choices << Choice{.page = QStringLiteral("tab ") + steady(tabs.tabText(tab)),
+                              .make = [still = QPointer<QTabBar>(&tabs), tab]() {
+                                  if (!still.isNull()) {
+                                      still->setCurrentIndex(tab);
+                                  }
+                              }};
+        }
+    }
+    return choices;
+}
+
 /// Each page that @p choices of @p window show in turn, if they choose pages (the first ones
 /// may show none: the page that is there already); then @p back, the choice made before
 void forEachChosenPage(const QPointer<QWidget>& window, const QList<Choice>& choices,
@@ -215,6 +233,19 @@ void forEachPage(const QPointer<QWidget>& window, QAbstractItemView& list,
     const QPointer<QAbstractItemView> still(&list);
     forEachChosenPage(window, choicesOf(list),
                       [still, before = QPersistentModelIndex(list.currentIndex())]() {
+                          if (!still.isNull()) {
+                              still->setCurrentIndex(before);
+                          }
+                      },
+                      look);
+}
+
+/// Each page that @p tabs of @p window show in turn, if they choose pages: a bar of tabs beside
+/// pages, as the parts of the book dictionary
+void forEachTabOfBar(const QPointer<QWidget>& window, QTabBar& tabs,
+                     const std::function<void(const QString&)>& look) {
+    forEachChosenPage(window, choicesOf(tabs),
+                      [still = QPointer<QTabBar>(&tabs), before = tabs.currentIndex()]() {
                           if (!still.isNull()) {
                               still->setCurrentIndex(before);
                           }
@@ -269,6 +300,14 @@ void forEachView(QWidget& window, const std::function<void(const QString& view)>
         }
         if (!list.isNull()) {
             forEachPage(still, *list, look);
+        }
+    }
+    for (const QPointer<QTabBar>& tabs : asPointers(shownOf<QTabBar>(window))) {
+        if (!stillShows(still)) {
+            return;
+        }
+        if (!tabs.isNull() && qobject_cast<QTabWidget*>(tabs->parentWidget()) == nullptr) {
+            forEachTabOfBar(still, *tabs, look);
         }
     }
     for (const QPointer<QButtonGroup>& group : asPointers(window.findChildren<QButtonGroup*>())) {

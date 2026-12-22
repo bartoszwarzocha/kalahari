@@ -44,7 +44,8 @@ QSize neededByLabel(const QLabel& label) {
 int neededInsidePushButton(const QPushButton& button) {
     int needed = button.fontMetrics().horizontalAdvance(shownText(button));
     if (!button.icon().isNull()) {
-        needed += button.iconSize().width() + button.fontMetrics().horizontalAdvance(QLatin1Char(' '));
+        needed += button.iconSize().width() +
+                  button.fontMetrics().horizontalAdvance(QLatin1Char(' '));
     }
     return needed;
 }

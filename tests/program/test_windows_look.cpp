@@ -58,7 +58,8 @@ constexpr qsizetype DEEPEST_WAY = 5;
 /// why (tests/data/program/windows_not_reached.txt)
 QHash<QString, QString> windowsNotReached() {
     QHash<QString, QString> windows;
-    for (const QStringList& row : kalahari::test::rowsOf(QStringLiteral("windows_not_reached.txt"), 2)) {
+    const QString list = QStringLiteral("windows_not_reached.txt");
+    for (const QStringList& row : kalahari::test::rowsOf(list, 2)) {
         windows.insert(row.at(0), row.at(1));
     }
     return windows;
@@ -131,10 +132,12 @@ public:
 
     /// Report what the tour found
     void report() {
+        const QString comma = QStringLiteral(", ");
         WARN(m_look.name().toStdString()
-             << ": " << m_shown << " windows, " << m_views << " views; the commands that work nowhere in the sample book: "
-             << m_nowhere.join(QStringLiteral(", ")).toStdString()
-             << "; the commands not made yet: " << m_notMade.join(QStringLiteral(", ")).toStdString());
+             << ": " << m_shown << " windows, " << m_views
+             << " views; the commands that work nowhere in the sample book: "
+             << m_nowhere.join(comma).toStdString()
+             << "; the commands not made yet: " << m_notMade.join(comma).toStdString());
         m_findings.report();
         reportReach();
     }
@@ -162,7 +165,7 @@ private:
     void noteReached(const QWidget& window) {
         for (const QMetaObject* meta = window.metaObject(); meta != nullptr;
              meta = meta->superClass()) {
-            m_reached.insert(QString::fromLatin1(meta->className()).section(QStringLiteral("::"), -1));
+            m_reached.insert(kalahari::test::bareName(meta->className()));
         }
     }
 
@@ -247,8 +250,9 @@ private:
     void runOpener(const Opener& opener, const QStringList& choice = {}) {
         const QStringList keptChoice = std::exchange(m_choice, choice);
         const std::optional<QStringList> keptItems = std::exchange(m_menuItems, std::nullopt);
-        note(m_watch.run((QStringList{opener.name} + choice).join(QStringLiteral(" > ")),
-                         opener.open));
+        const QString step = (QStringList{opener.name} + choice).join(QStringLiteral(" > "));
+        INFO("The tour runs " << step.toStdString());
+        note(m_watch.run(step, opener.open));
         const QStringList items = std::exchange(m_menuItems, keptItems).value_or(QStringList());
         m_choice = keptChoice;
         const QString menu = opener.from + QStringLiteral("/menu ") + items.join(QLatin1Char('|'));
@@ -274,7 +278,7 @@ private:
         const QString name = QStringLiteral("%1 %2 %3.png")
                                  .arg(m_look.name())
                                  .arg(++m_shots, 3, 10, QLatin1Char('0'))
-                                 .arg(kalahari::test::classOf(window).section(QStringLiteral("::"), -1));
+                                 .arg(kalahari::test::bareName(window.metaObject()->className()));
         CHECK(window.grab().save(QDir(folder).filePath(name)));
         QFile list(QDir(folder).filePath(QStringLiteral("windows.txt")));
         REQUIRE(list.open(QIODevice::Append | QIODevice::Text));

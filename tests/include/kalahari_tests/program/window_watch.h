@@ -40,6 +40,10 @@ struct ShownWindow {
 /// @brief The class of @p window as ShownWindow has it
 [[nodiscard]] QString classOf(const QWidget& window);
 
+/// @brief Class @p className without its namespaces ("kalahari::gui::SettingsDialog":
+///        "SettingsDialog"), as the sources of the program name it
+[[nodiscard]] QString bareName(const char* className);
+
 /// @brief Watches the windows that the program shows while an action of a test runs: each
 ///        window, also one shown over another, a menu and a window that shows by itself
 ///        later, is given to the test once it is laid out, and then closed with Cancel (Esc)

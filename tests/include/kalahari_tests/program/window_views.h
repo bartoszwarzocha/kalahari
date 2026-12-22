@@ -24,9 +24,9 @@ void layOutNow();
 /// @brief Show each view of @p window in turn and call @p look in each, with the name of the
 ///        view: the window as it opened (an empty name), each tab of the tabs it shows, each
 ///        page of a list of pages (a list beside pages that the list chooses, as the tree of
-///        the Settings dialog) and each page of a switch of pages (exclusive buttons, as
-///        Board | Outline | Chronology of the plot board); the window shows as it opened
-///        after it
+///        the Settings dialog), of a bar of tabs beside pages (the parts of the book
+///        dictionary) and of a switch of pages (exclusive buttons, as Board | Outline |
+///        Chronology of the plot board); the window shows as it opened after it
 void forEachView(QWidget& window, const std::function<void(const QString& view)>& look);
 
 }  // namespace kalahari::test

@@ -55,6 +55,10 @@ QString classOf(const QWidget& window) {
     return QString::fromLatin1(window.metaObject()->className());
 }
 
+QString bareName(const char* className) {
+    return QString::fromLatin1(className).section(QStringLiteral("::"), -1);
+}
+
 WindowWatch::WindowWatch(Visitor visitor) : m_visitor(std::move(visitor)) {
     qApp->installEventFilter(this);
 }

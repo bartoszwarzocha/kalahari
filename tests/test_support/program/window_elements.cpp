@@ -25,18 +25,6 @@ namespace {
 /// The longest text of an element in describe()
 constexpr qsizetype DESCRIBED_TEXT = 48;
 
-/// @p text without the "&" of its access key ("&&" is one "&")
-QString withoutAccessKey(const QString& text) {
-    QString shown;
-    shown.reserve(text.size());
-    for (qsizetype i = 0; i < text.size(); ++i) {
-        if (text.at(i) == QLatin1Char('&') && i + 1 < text.size()) {
-            ++i;
-        }
-        shown += text.at(i);
-    }
-    return shown;
-}
 
 /// The text of a label, also of a rich one
 QString labelText(const QLabel& label) {
@@ -89,6 +77,18 @@ QString steady(const QString& text) {
         .replace(QDir::homePath(), QStringLiteral("~"))
         .replace(TEMPORARY_FOLDER, QStringLiteral("kalahari-tests-XXXXXX"))
         .replace(DIGIT, QStringLiteral("#"));
+}
+
+QString withoutAccessKey(const QString& text) {
+    QString shown;
+    shown.reserve(text.size());
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        if (text.at(i) == QLatin1Char('&') && i + 1 < text.size()) {
+            ++i;
+        }
+        shown += text.at(i);
+    }
+    return shown;
 }
 
 QList<QWidget*> shownWidgets(const QWidget& window) {
