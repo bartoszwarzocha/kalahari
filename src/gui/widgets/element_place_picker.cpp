@@ -12,6 +12,7 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
@@ -29,6 +30,7 @@
 #include <algorithm>
 #include <functional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 
@@ -88,12 +90,9 @@ QList<core::ProjectElement>* listIn(QList<core::ProjectElement>& elements,
     if (groupId.isEmpty()) {
         return &elements;
     }
-    for (core::ProjectElement& element : elements) {
-        if (element.id == groupId) {
-            return &element.elements;
-        }
-        if (QList<core::ProjectElement>* inside = listIn(element.elements, groupId)) {
-            return inside;
+    for (core::ProjectElement* element : core::allElementsIn(elements)) {
+        if (element->id == groupId) {
+            return &element->elements;
         }
     }
     return nullptr;
@@ -228,7 +227,7 @@ void ElementPlacePicker::fillPlaces()
     m_places.clear();
     if (m_registry && m_kind) {
         for (const PickerSection& section : std::as_const(m_sections)) {
-            addPlacesIn(section.place, section.elements, QString(),
+            addPlacesIn(section.place, section.elements,
                         m_moved ? m_kind.kind->allows(section.place)
                                     : m_kind.offeredIn(section.place));
         }
@@ -441,16 +440,31 @@ bool ElementPlacePicker::eventFilter(QObject* watched, QEvent* event)
 }
 
 void ElementPlacePicker::addPlacesIn(core::BookPlace part,
-                                     const QList<core::ProjectElement>& elements,
-                                     const QString& groupId, bool here)
+                                     const QList<core::ProjectElement>& elements, bool here)
 {
-    for (qsizetype i = 0; i <= elements.size(); ++i) {
-        // Nothing before the title page
-        if (here && core::BookProject::canBeAt(*m_registry, elements, m_kind, i)) {
-            m_places.append({part, groupId, i});
+    /// A list on the way through the part: its places, before each element and after the
+    /// last, with those inside its groups between them
+    struct OpenList {
+        const QList<core::ProjectElement>* elements;
+        QString groupId;      ///< Its group; empty: the list of the part
+        bool here = true;     ///< Whether the places in the list itself count
+        qsizetype next = 0;   ///< Its next place
+    };
+    std::vector<OpenList> open{{.elements = &elements, .groupId = QString(), .here = here}};
+    while (!open.empty()) {
+        OpenList& list = open.back();
+        const qsizetype i = list.next++;
+        if (i > list.elements->size()) {
+            open.pop_back();
+            continue;
         }
-        if (i < elements.size() && canBeInside(elements.at(i))) {
-            addPlacesIn(part, elements.at(i).elements, elements.at(i).id, true);
+        // Nothing before the title page
+        if (list.here && core::BookProject::canBeAt(*m_registry, *list.elements, m_kind, i)) {
+            m_places.append({.place = part, .groupId = list.groupId, .index = i});
+        }
+        if (i < list.elements->size() && canBeInside(list.elements->at(i))) {
+            const core::ProjectElement& group = list.elements->at(i);
+            open.push_back({.elements = &group.elements, .groupId = group.id});
         }
     }
 }
@@ -493,7 +507,7 @@ void ElementPlacePicker::showPlace()
             if (!isShown(section)) {
                 continue;
             }
-            addItems(sectionRow(section), section.place, section.elements, QString());
+            addItems(sectionRow(section), section.place, section.elements);
         }
     }
     m_list->expandAll();
@@ -529,28 +543,40 @@ void ElementPlacePicker::showChosenPlace()
 }
 
 void ElementPlacePicker::addItems(QTreeWidgetItem* parent, core::BookPlace part,
-                                  const QList<core::ProjectElement>& elements,
-                                  const QString& groupId)
+                                  const QList<core::ProjectElement>& elements)
 {
+    /// A list on the way through the part: the rows of its elements, each followed by those
+    /// of the elements inside it
+    struct OpenRows {
+        const QList<core::ProjectElement>* elements;
+        QString groupId;          ///< Its group; empty: the list of the part
+        QTreeWidgetItem* parent;  ///< The row its rows go under; nullptr: the top of the list
+        qsizetype next = 0;       ///< Its next place
+    };
     auto& artProvider = core::ArtProvider::getInstance();
-    for (qsizetype i = 0; i <= elements.size(); ++i) {
-        const core::ElementPlace before{part, groupId, i};
+    std::vector<OpenRows> open{{.elements = &elements, .groupId = QString(), .parent = parent}};
+    while (!open.empty()) {
+        OpenRows& rows = open.back();
+        const qsizetype i = rows.next++;
+        const core::ElementPlace before{.place = part, .groupId = rows.groupId, .index = i};
         if (m_place >= 0 && m_places.at(m_place) == before) {
-            addElementItem(parent);
+            addElementItem(rows.parent);
         }
-        if (i == elements.size()) {
-            break;
+        if (i == rows.elements->size()) {
+            open.pop_back();
+            continue;
         }
 
         // An element of the book: a click puts the element before it, if it can go there
-        const core::ProjectElement& element = elements.at(i);
-        auto* item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_list);
+        const core::ProjectElement& element = rows.elements->at(i);
+        auto* item = rows.parent != nullptr ? new QTreeWidgetItem(rows.parent)
+                                            : new QTreeWidgetItem(m_list);
         item->setText(0, element.title);
         item->setIcon(0, artProvider.getIcon(NavigatorPanel::iconIdOf(*m_registry, element),
                                              core::IconContext::TreeView));
         item->setData(0, PLACE_ROLE, static_cast<qlonglong>(m_places.indexOf(before)));
         item->setFlags(Qt::ItemIsEnabled);
-        addItems(item, part, element.elements, element.id);
+        open.push_back({.elements = &element.elements, .groupId = element.id, .parent = item});
     }
 }
 

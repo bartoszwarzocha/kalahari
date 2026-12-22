@@ -180,15 +180,15 @@ int removeWholeTable(QTextCursor& cursor, QTextTable& table);
 ///        into it in turn (empty cells add none), Qt's merging joining them by spaces
 void mergeTableCells(QTextCursor& cursor, const TableCellRange& range);
 
-/// @brief Split the cell at the row and column into @p rows by @p columns cells (1 to
-///        MAX_SPLIT_CELLS); the new columns divide the cell's width equally, the other cells
-///        of its columns and rows span the new ones, so the rest of the table looks as before
+/// @brief Split @p cell of @p table into @p rows by @p columns cells (1 to MAX_SPLIT_CELLS);
+///        the new columns divide the cell's width equally, the other cells of its columns
+///        and rows span the new ones, so the rest of the table looks as before
 ///
 /// A merged cell splits along the edges of its rows and columns where they are the new
 /// cells' edges. With @p distribute the paragraphs of the cell go into the new cells in
 /// turn, row by row, the rest into the last one; otherwise all of them stay in the first.
 /// The new cells hold an empty paragraph of @p paragraphFormat.
-void splitTableCell(QTextCursor& cursor, QTextTable& table, int row, int column, int rows,
+void splitTableCell(QTextCursor& cursor, QTextTable& table, const QTextTableCell& cell, int rows,
                     int columns, bool distribute, const QTextBlockFormat& paragraphFormat);
 
 // =============================================================================

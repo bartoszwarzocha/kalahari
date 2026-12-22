@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
 
 using namespace kalahari;
 using namespace kalahari::gui;
@@ -115,20 +116,20 @@ TEST_CASE("Import into a book: the texts at the place and at their kinds' places
     REQUIRE(mainBefore.size() == 1);
 
     ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
-    part.texts = {text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
-                       QStringLiteral("<kml><p>Raz.</p></kml>")),
-                  text(Novel::kind("chapter"), QStringLiteral("Rozdział 2"),
-                       QStringLiteral("<kml><p>Dwa.</p></kml>"))};
-    const std::vector<ImportedText> texts{
-        text(Novel::kind("prologue"), QStringLiteral("Prolog"),
-             QStringLiteral("<kml><p>Noc.</p></kml>")),
-        part,
-        text(Novel::kind("chapter"), QStringLiteral("Rozdział 3"),
-             QStringLiteral("<kml><p>Trzy.</p></kml>")),
-        text(Novel::kind("epilogue"), QStringLiteral("Epilog"),
-             QStringLiteral("<kml><p>Koniec.</p></kml>")),
-        text(Novel::kind("acknowledgments"), QStringLiteral("Podziękowania"),
-             QStringLiteral("<kml><p>Dzięki.</p></kml>"))};
+    part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
+                              QStringLiteral("<kml><p>Raz.</p></kml>")));
+    part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 2"),
+                              QStringLiteral("<kml><p>Dwa.</p></kml>")));
+    std::vector<ImportedText> texts;
+    texts.push_back(text(Novel::kind("prologue"), QStringLiteral("Prolog"),
+                         QStringLiteral("<kml><p>Noc.</p></kml>")));
+    texts.push_back(std::move(part));
+    texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 3"),
+                         QStringLiteral("<kml><p>Trzy.</p></kml>")));
+    texts.push_back(text(Novel::kind("epilogue"), QStringLiteral("Epilog"),
+                         QStringLiteral("<kml><p>Koniec.</p></kml>")));
+    texts.push_back(text(Novel::kind("acknowledgments"), QStringLiteral("Podziękowania"),
+                         QStringLiteral("<kml><p>Dzięki.</p></kml>")));
 
     ImportPlace place;
     place.at = {core::BookPlace::Main, QString(), 1};  // after the chapter of the new book
@@ -160,12 +161,12 @@ TEST_CASE("Import into a book: the texts at the place and at their kinds' places
 TEST_CASE("Import into a book: a kind the book cannot have stops the import", "[import][gui]") {
     Novel novel;
     core::ProjectManager& book = novel.book();
-    const std::vector<ImportedText> texts{
-        text(Novel::kind("chapter"), QStringLiteral("Rozdział A"),
-             QStringLiteral("<kml><p>A.</p></kml>")),
-        // The book has one
-        text(Novel::kind("title_page"), QStringLiteral("Druga strona tytułowa")),
-        text(Novel::kind("chapter"), QStringLiteral("Rozdział B"))};
+    std::vector<ImportedText> texts;
+    texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział A"),
+                         QStringLiteral("<kml><p>A.</p></kml>")));
+    // The book has one
+    texts.push_back(text(Novel::kind("title_page"), QStringLiteral("Druga strona tytułowa")));
+    texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział B")));
     ImportPlace place;
     place.at = {core::BookPlace::Main, QString(), 0};
     ImportedElements added;
@@ -180,11 +181,12 @@ TEST_CASE("Import into a book: the texts as other files of the book", "[import][
     Novel novel;
     core::ProjectManager& book = novel.book();
     ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
-    part.texts = {text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
-                       QStringLiteral("<kml><p>Raz.</p></kml>"))};
-    const std::vector<ImportedText> texts{
-        part, text(Novel::kind("prologue"), QStringLiteral("Prolog"),
-                   QStringLiteral("<kml><p>Noc.</p></kml>"))};
+    part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
+                              QStringLiteral("<kml><p>Raz.</p></kml>")));
+    std::vector<ImportedText> texts;
+    texts.push_back(std::move(part));
+    texts.push_back(text(Novel::kind("prologue"), QStringLiteral("Prolog"),
+                         QStringLiteral("<kml><p>Noc.</p></kml>")));
     ImportPlace place;
     place.otherFiles = true;
     ImportedElements added;
@@ -261,12 +263,14 @@ TEST_CASE("Import into a book: the statuses, the notes and the versions of the t
         {.kml = QStringLiteral("<kml><p>Nowszy.</p></kml>"),
          .name = QStringLiteral("Po redakcji"),
          .created = QDateTime(QDate(2025, 10, 28), QTime(17, 0), QTimeZone::utc())}};
-    part.texts = {chapter};
+    part.texts.push_back(std::move(chapter));
 
     ImportPlace place;
     place.at = {.place = core::BookPlace::Main, .groupId = QString(), .index = 1};
     ImportedElements added;
-    REQUIRE(addImportedTexts(book, {part}, place, &added));
+    std::vector<ImportedText> texts;
+    texts.push_back(std::move(part));
+    REQUIRE(addImportedTexts(book, texts, place, &added));
     const core::ProjectBook* after = book.book();
     REQUIRE(after->mainElements.size() == 2);
     const core::ProjectElement& group = after->mainElements[1];

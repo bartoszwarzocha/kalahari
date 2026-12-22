@@ -18,7 +18,6 @@
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/spread_look.h>
-#include <kalahari/editor/tab_guides.h>
 
 #include <QFontMetricsF>
 #include <QPainter>

@@ -40,6 +40,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {
@@ -137,7 +138,7 @@ QString objectElementOf(const QTextCharFormat& format)
     if (const std::optional<Footnote> note = footnoteOf(format)) {
         return noteKml(*note);
     }
-    return QString();
+    return {};
 }
 
 /// @brief Escaped text of a run: a line break in the paragraph is the element <br/>, the
@@ -259,7 +260,8 @@ QString KmlSerializer::toKml(const QTextDocument* document, int from, int to) co
                          fromTable->cellAt(from) == fromTable->cellAt(to);
     AnnotationList annotations;
     const QString paragraphs =
-        paragraphsToKml(*document, from, to, !oneCell, m_indented, &annotations);
+        oneCell ? cellParagraphsToKml(*document, from, to, m_indented, &annotations)
+                : paragraphsToKml(*document, from, to, m_indented, &annotations);
 
     // The annotations anchored in the paragraphs come first, so a reader knows them
     // when it meets their anchors
@@ -300,7 +302,7 @@ QString objectToKml(const QTextBlock& block, TextObject object, const QString& i
 QString styleAttribute(const QString& style)
 {
     if (style == QLatin1String(NORMAL_STYLE_ID)) {
-        return QString();
+        return {};
     }
     return QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(style) + QLatin1Char('"');
 }
@@ -321,11 +323,24 @@ std::optional<int> shownNumberOf(const QTextBlock& block, std::vector<int>& numb
 
 }  // anonymous namespace
 
-/// @brief The KML paragraphsToKml() writes, and what it needs to write it
+/// @brief The KML paragraphsToKml() and cellParagraphsToKml() write, and what they need to
+///        write it
 struct KmlSerializer::ParagraphsKml {
-    int from = 0;                              ///< The start of the range
-    int to = 0;                                ///< Its end
-    AnnotationList* annotations = nullptr;     ///< The annotations anchored in it
+    /// @brief Write the range [@p rangeFrom, @p rangeTo), each element of the text's level on
+    ///        a line of its own, indented, when @p indented
+    ParagraphsKml(int rangeFrom, int rangeTo, bool indented, AnnotationList* anchored)
+        : from(rangeFrom)
+        , to(rangeTo)
+        , annotations(anchored)
+        , indent(indented ? QStringLiteral("  ") : QString())
+        , newline(indented ? QStringLiteral("\n") : QString())
+        , lists(indent, newline)
+    {
+    }
+
+    int from;                                  ///< The start of the range
+    int to;                                    ///< Its end
+    AnnotationList* annotations;               ///< The annotations anchored in it
     QString indent;                            ///< Before an element of the text's level
     QString newline;                           ///< After it
     KmlListElements lists;                     ///< The list elements open
@@ -334,24 +349,14 @@ struct KmlSerializer::ParagraphsKml {
 };
 
 QString KmlSerializer::paragraphsToKml(const QTextDocument& document, int from, int to,
-                                       bool tables, bool indented,
-                                       AnnotationList* annotations) const
+                                       bool indented, AnnotationList* annotations) const
 {
-    const QString newline = indented ? QStringLiteral("\n") : QString();
-    const QString indent = indented ? QStringLiteral("  ") : QString();
-    ParagraphsKml out{.from = from,
-                      .to = to,
-                      .annotations = annotations,
-                      .indent = indent,
-                      .newline = newline,
-                      .lists = KmlListElements(indent, newline),
-                      .numbers = {},
-                      .kml = QString()};
+    ParagraphsKml out(from, to, indented, annotations);
 
     // Every block (paragraph) from the one holding the range start to the one holding its end
     const QTextBlock last = document.findBlock(to);
     for (QTextBlock block = document.findBlock(from); block.isValid(); block = block.next()) {
-        const QTextTable* table = tables ? tableOf(block) : nullptr;
+        const QTextTable* table = tableOf(block);
         if (table == nullptr) {
             writeBlock(block, out);
         } else {
@@ -363,6 +368,21 @@ QString KmlSerializer::paragraphsToKml(const QTextDocument& document, int from, 
             }
             block = document.findBlock(table->lastPosition());  // its last paragraph
         }
+        if (block == last) {
+            break;
+        }
+    }
+    out.lists.closeAll(out.kml);
+    return out.kml;
+}
+
+QString KmlSerializer::cellParagraphsToKml(const QTextDocument& document, int from, int to,
+                                           bool indented, AnnotationList* annotations) const
+{
+    ParagraphsKml out(from, to, indented, annotations);
+    const QTextBlock last = document.findBlock(to);
+    for (QTextBlock block = document.findBlock(from); block.isValid(); block = block.next()) {
+        writeBlock(block, out);
         if (block == last) {
             break;
         }
@@ -461,7 +481,7 @@ QString attributesText(const std::vector<KmlAttribute>& attributes)
 QString columnsToKml(const TableShape& shape, const TableCellRange& cells)
 {
     if (shape.columnWidths.empty()) {
-        return QString();
+        return {};
     }
     double sum = 0.0;
     for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
@@ -473,7 +493,7 @@ QString columnsToKml(const TableShape& shape, const TableCellRange& cells)
                                  ? shape.columnWidths[static_cast<size_t>(column)] * 100.0 / sum
                                  : 100.0 / cells.columns();
         kml += QStringLiteral("<col width=\"%1%\"/>")
-                   .arg(QString::number(std::round(width * 100.0) / 100.0, 'g', 6));
+                   .arg(QString::number(std::round(width * 100.0) / 100.0));
     }
     return kml;
 }
@@ -547,7 +567,7 @@ QString KmlSerializer::cellContentToKml(const QTextTable& table, const QTextTabl
     const int cellTo = std::min(to, cell.lastPosition());
     const QString content =
         cellFrom <= cellTo
-            ? paragraphsToKml(*table.document(), cellFrom, cellTo, false, false, annotations)
+            ? cellParagraphsToKml(*table.document(), cellFrom, cellTo, false, annotations)
             : QString();
     return content.isEmpty() ? QStringLiteral("<p></p>") : content;
 }

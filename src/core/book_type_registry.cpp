@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace kalahari::core {
 
@@ -247,32 +248,51 @@ bool BookTypeRegistry::validate(const BookTypePackage& package,
     if (state != CheckState::Unchecked) {
         return state == CheckState::Valid;
     }
+    // The packages being checked, each after the package that uses it
+    std::vector<PackageCheck> checking{{.package = &package}};
     states.insert(package.id, CheckState::Checking);
+    while (!checking.empty()) {
+        PackageCheck& top = checking.back();
+        if (const BookTypePackage* used = nextUnchecked(top, states)) {
+            states.insert(used->id, CheckState::Checking);
+            checking.push_back({.package = used});
+            continue;
+        }
+        if (top.problems.isEmpty()) {
+            top.problems = check(*top.package);
+        }
+        for (const QString& message : std::as_const(top.problems)) {
+            m_problems.append({.directory = top.package->directory, .message = message});
+        }
+        states.insert(top.package->id,
+                      top.problems.isEmpty() ? CheckState::Valid : CheckState::Invalid);
+        checking.pop_back();
+    }
+    return states.value(package.id) == CheckState::Valid;
+}
 
-    QStringList problems;
-    for (const QString& usedId : package.uses) {
+const BookTypePackage* BookTypeRegistry::nextUnchecked(
+    PackageCheck& checking, const QHash<QString, CheckState>& states) const {
+    const QStringList& uses = checking.package->uses;
+    for (; checking.nextUse < uses.size(); ++checking.nextUse) {
+        const QString& usedId = uses.at(checking.nextUse);
         const BookTypePackage* used = m_packagesById.value(usedId);
+        const CheckState state = states.value(usedId, CheckState::Unchecked);
         if (!used) {
-            problems << QStringLiteral("uses: package '%1' is not installed or could not be "
-                                       "loaded")
-                            .arg(usedId);
-        } else if (states.value(usedId, CheckState::Unchecked) == CheckState::Checking) {
-            problems << QStringLiteral("uses: package '%1' uses this package, directly or "
-                                       "through others")
-                            .arg(usedId);
-        } else if (!validate(*used, states)) {
-            problems << QStringLiteral("uses: package '%1' has problems").arg(usedId);
+            checking.problems << QStringLiteral("uses: package '%1' is not installed or could "
+                                                "not be loaded")
+                                     .arg(usedId);
+        } else if (state == CheckState::Checking) {
+            checking.problems << QStringLiteral("uses: package '%1' uses this package, "
+                                                "directly or through others")
+                                     .arg(usedId);
+        } else if (state == CheckState::Unchecked) {
+            return used;
+        } else if (state == CheckState::Invalid) {
+            checking.problems << QStringLiteral("uses: package '%1' has problems").arg(usedId);
         }
     }
-    if (problems.isEmpty()) {
-        problems = check(package);
-    }
-
-    for (const QString& message : problems) {
-        m_problems.append({package.directory, message});
-    }
-    states.insert(package.id, problems.isEmpty() ? CheckState::Valid : CheckState::Invalid);
-    return problems.isEmpty();
+    return nullptr;
 }
 
 void BookTypeRegistry::dropDependents(QHash<QString, CheckState>& states) {

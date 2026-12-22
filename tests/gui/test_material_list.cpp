@@ -33,11 +33,14 @@
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
 #include <QModelIndex>
 #include <QPalette>
+#include <QPoint>
+#include <QRect>
 #include <QSet>
 #include <QSortFilterProxyModel>
 #include <QTableView>
@@ -543,6 +546,35 @@ TEST_CASE("Materials list: the pictures as a table with thumbnails or as tiles",
     CHECK(quoteTiles->isHidden());
     quotes.showTiles(true);
     CHECK(quotes.view() == quotes.table());
+}
+
+TEST_CASE("Materials list: the gear at the right of the kind and its commands",
+          "[gui][materials]") {
+    gui::registerAllIcons();
+    const test::OpenNovel novel(QStringLiteral("Rain"));
+    MaterialListPanel panel(kalahari::test::book(), listOf(core::MaterialKinds::QUOTE));
+    auto* tools = panel.findChild<QWidget*>(QStringLiteral("materialListTools"));
+    auto* heading = panel.findChild<QLabel*>(QStringLiteral("materialListHeading"));
+    QToolButton* gear = panel.settingsButton();
+    REQUIRE(tools != nullptr);
+    REQUIRE(tools->layout() != nullptr);
+    REQUIRE(heading != nullptr);
+    REQUIRE(gear != nullptr);
+    CHECK(tools->layout()->indexOf(gear) > 0);
+
+    // At the top right of the row, wide or narrow, where the commands go on in the next line;
+    // never over the kind
+    panel.show();
+    for (const int width : {900, 260}) {
+        panel.resize(width, 500);
+        QCoreApplication::processEvents();
+        const auto row = tools->layout()->contentsRect();
+        const int kindEnd = heading->mapTo(tools, QPoint(heading->width(), 0)).x();
+        CHECK(gear->geometry().right() == row.right());
+        CHECK(gear->geometry().top() == row.top());
+        CHECK(gear->geometry().left() >= kindEnd);
+    }
+    panel.hide();
 }
 
 TEST_CASE("Materials list: All Materials has the working notes and the materials of every "

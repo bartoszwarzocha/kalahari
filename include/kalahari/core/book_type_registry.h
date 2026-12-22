@@ -144,6 +144,13 @@ public:
 private:
     enum class CheckState { Unchecked, Checking, Valid, Invalid };
 
+    /// A package being checked, with the packages it uses
+    struct PackageCheck {
+        const BookTypePackage* package = nullptr;
+        qsizetype nextUse = 0;   ///< The next of its uses to look at
+        QStringList problems{};  ///< Its problems so far
+    };
+
     /// Package and the packages it uses, each before the packages it uses
     [[nodiscard]] QList<const BookTypePackage*> lineage(const BookTypePackage& package) const;
     [[nodiscard]] KindRef findKind(const BookTypePackage& package, const QString& kindName) const;
@@ -156,7 +163,14 @@ private:
     [[nodiscard]] QList<const ElementKind*> ownKindOrder(const BookTypePackage& package) const;
     /// Read the package in @p folder, if it is one, and add it or its problems
     void addPackage(const QFileInfo& folder);
+    /// Check @p package and the packages it uses, first those; add their problems
+    /// @return Whether @p package has none
     bool validate(const BookTypePackage& package, QHash<QString, CheckState>& states);
+    /// Go through the uses of the package being checked (@p checking) up to one that is not
+    /// checked yet, which it returns, and note the problems of the others; nullptr: all its
+    /// uses are checked
+    const BookTypePackage* nextUnchecked(PackageCheck& checking,
+                                         const QHash<QString, CheckState>& states) const;
     /// Drop the packages that use or name kinds of packages which were not loaded
     void dropDependents(QHash<QString, CheckState>& states);
     [[nodiscard]] QStringList check(const BookTypePackage& package) const;

@@ -413,7 +413,8 @@ void BookEditor::splitTableCells(int columns, int rows, bool mergeFirst, bool di
         row = cell.row();
         column = cell.column();
     }
-    splitTableCell(cursor, *table, row, column, rows, columns, distribute, tableCellFormat());
+    splitTableCell(cursor, *table, table->cellAt(row, column), rows, columns, distribute,
+                   tableCellFormat());
     endTableStep(cursor, table->cellAt(row, column).firstPosition());
 }
 

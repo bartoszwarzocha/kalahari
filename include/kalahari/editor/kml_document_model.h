@@ -29,6 +29,8 @@
 #include <QTextCharFormat>
 
 #include <optional>
+#include <utility>
+#include <variant>
 #include <vector>
 
 class QXmlStreamAttributes;
@@ -210,17 +212,154 @@ private:
         unsigned knownLevels = 0;  ///< Bit of each level whose element was read
     };
 
+    // The text's level is read without recursion: the elements open around the place read
+    // are on a stack, and the innermost of them reads on, up to an element inside it, which
+    // opens on top of it, or up to its end, which closes it
+
+    /// @brief The root element: the text's level
+    struct RootElement {};
+
+    /// @brief An element of a list's level (<ol>, <ul>): the list's own, of the level 0, or
+    ///        one of a deeper level inside it
+    struct ListElement {
+        int level = 0;  ///< Its level in the list
+    };
+
+    /// @brief An item <li> of a list's level
+    struct ItemElement {
+        ListItem place;           ///< Its place in its list
+        Paragraph paragraph;      ///< Its text read since its start or the last block in it
+        bool afterBlock = false;  ///< A paragraph, a list or a table in it was read
+    };
+
+    /// @brief An element of the rows of the table: the table's own <table>, or a group of
+    ///        its rows (<colgroup>, <thead>, <tbody>, <tfoot>)
+    struct RowsElement {
+        bool table = false;  ///< The table's own element: its end ends the table
+    };
+
+    /// @brief A row <tr> of the table
+    struct RowElement {
+        int row = 0;     ///< Its index in the table
+        int column = 0;  ///< The first column its next cell may go in
+    };
+
+    /// @brief A cell (<td>, <th>) of the table: its paragraphs and lists; text outside a
+    ///        paragraph is a paragraph of its own
+    struct CellElement {
+        QString tag;                ///< Its element, whose end ends its text
+        TableCellPlace place;       ///< Its place in the table
+        size_t firstParagraph = 0;  ///< Its first paragraph
+    };
+
+    /// @brief An element of a table inside a cell (<table>, <tr>, <thead>, <tbody>,
+    ///        <tfoot>): the paragraphs of its cells are the cell's
+    struct InnerTableElement {};
+
+    /// @brief A cell of a table inside a cell: its text is read as the cell's
+    struct InnerCellElement {
+        QString tag;  ///< Its element, whose end ends its text
+    };
+
+    /// @brief An element of the text's level open while the text is read
+    using BlockElement = std::variant<RootElement, ListElement, ItemElement, RowsElement,
+                                      RowElement, CellElement, InnerTableElement,
+                                      InnerCellElement>;
+
+    /// @brief The text being read: the elements open, the outermost first, with the lists
+    ///        and the table they are in
+    struct TextReading {
+        std::vector<BlockElement> open;  ///< The elements open, the innermost last
+        std::vector<ListReading> lists;  ///< The lists open, the innermost last
+        TableReading table;              ///< The table open (one inside its cell is not a
+                                         ///< table of its own)
+        bool inCell = false;             ///< A cell of the table is open
+    };
+
+    /// @brief What the innermost element open read up to: an element inside it, its end, or
+    ///        (empty) a part of it read whole, after which it reads on
+    struct BlockStep {
+        std::optional<BlockElement> inner;  ///< The element that opens inside it
+        bool ended = false;                 ///< Its end: it is read whole
+
+        /// @brief An element inside it, which opens on top of it
+        static BlockStep into(BlockElement block) {
+            BlockStep step;
+            step.inner = std::move(block);
+            return step;
+        }
+
+        /// @brief Its end: it closes
+        static BlockStep end() {
+            BlockStep step;
+            step.ended = true;
+            return step;
+        }
+    };
+
+    /// @brief An element of a paragraph's inline content open while it is read
+    struct InlineElement {
+        QString tag;             ///< The element, whose end ends it
+        QTextCharFormat format;  ///< The format of its text
+        /// Of an anchor: the annotation on its text
+        std::optional<Annotation> anchored = std::nullopt;
+        qsizetype start = 0;  ///< Of an anchor: where its text starts in the paragraph
+    };
+
     /// @brief Whether an element at the top level of KML is a paragraph or an object
     static bool isBlockElement(QStringView tag);
+
+    /// @brief Whether an element is a list: <ol> or <ul>
+    static bool isListElement(QStringView tag);
 
     /// @brief Read the text's level: the elements of the root element
     /// @param reader XML reader positioned at the root element's start; on return it is
     ///               positioned at its end element
     void parseText(QXmlStreamReader& reader);
 
-    /// @brief Read an element of the text's level: an object, a list, a table, a paragraph,
-    ///        a section (an unknown element is skipped)
-    void parseTextLevelElement(QXmlStreamReader& reader);
+    /// @brief Skip the text between the elements of a block (the indentation of KML): the
+    ///        reader stops on the start of the next element in it, or on its end
+    /// @return Whether it stopped on the start of an element
+    static bool toNextElement(QXmlStreamReader& reader);
+
+    /// @brief Read the end of a block: the reader goes on after its end element (at the end
+    ///        of the document it stays)
+    static void readEnd(QXmlStreamReader& reader);
+
+    /// @brief Skip an element a block does not hold, with its end
+    static void skipElement(QXmlStreamReader& reader);
+
+    /// @brief Read on in the text's level: an object, a paragraph and a section are read
+    ///        whole, a list and a table open (an unknown element is skipped)
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, const RootElement& root);
+
+    /// @brief Read on in a list's level: its items, and the lists of a deeper level without
+    ///        an item of their own, open; other elements are skipped
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, const ListElement& element);
+
+    /// @brief Read on in a list item: its text, up to a paragraph, a list or a table in it;
+    ///        after it, the item's text goes on in a paragraph of its level without a number
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, ItemElement& item);
+
+    /// @brief Read on in an element of the table's rows: its rows and groups of rows open,
+    ///        a column gives its width
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, const RowsElement& rows);
+
+    /// @brief Read on in a row of the table: its cells open
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, RowElement& row);
+
+    /// @brief Read on in a cell of the table: its text, up to a paragraph, a list or a
+    ///        table in it
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, const CellElement& cell);
+
+    /// @brief Read on in an element of a table inside a cell: its cells and the elements of
+    ///        its rows open
+    static BlockStep readIn(QXmlStreamReader& reader, TextReading& text,
+                            const InnerTableElement& element);
+
+    /// @brief Read on in a cell of a table inside a cell: its text, up to a paragraph, a list
+    ///        or a table in it
+    BlockStep readIn(QXmlStreamReader& reader, TextReading& text, const InnerCellElement& cell);
 
     /// @brief Add a block of a horizontal line or a break, without content (a scene break
     ///        with what it says of its scene)
@@ -253,24 +392,31 @@ private:
     ///        formatting
     static void readParagraphAttributes(QXmlStreamReader& reader, Paragraph& para);
 
-    /// @brief Parse a list at the top level: <ol> or <ul>
+    /// @brief Open a list (<ol>, <ul>) outside a list: it goes on with the number of the one
+    ///        before it, or gets a new one
     /// @param reader XML reader positioned at the list's start element; on return it is
-    ///               positioned after the matching end element
-    void parseTopLevelList(QXmlStreamReader& reader);
+    ///               positioned after it
+    ListElement openList(QXmlStreamReader& reader, TextReading& text);
 
-    /// @brief Parse a list element of a level, with its items and the lists inside them
-    void parseList(QXmlStreamReader& reader, ListReading& list, int level);
+    /// @brief Open an element of a list's level: the format of the level
+    static ListElement openListLevel(QXmlStreamReader& reader, ListReading& list, int level);
 
-    /// @brief Parse an item <li> of a list's level: its paragraph, the lists inside it, and
-    ///        paragraphs without a number for the text after them
-    void parseListItem(QXmlStreamReader& reader, ListReading& list, int level);
+    /// @brief Open an item <li> of a list's level: its place, and the attributes of its
+    ///        paragraph
+    static ItemElement openItem(QXmlStreamReader& reader, const ListReading& list, int level);
 
-    /// @brief Parse a list, a table or a paragraph inside a list item, after the item's text
-    ///        before it
-    /// @param text The item's text before it
-    /// @param first Whether @p text is the item's own paragraph
-    void parseInListItem(QXmlStreamReader& reader, Paragraph&& text, bool first,
-                         const ListItem& place, ListReading& list);
+    /// @brief Read a paragraph, a list or a table inside a list item: a first paragraph is the
+    ///        item's own text when it has none, else the item's text before it ends
+    BlockStep readBlockInItem(QXmlStreamReader& reader, TextReading& text, ItemElement& item);
+
+    /// @brief Read a paragraph, a list or a table @p tag inside a list item at @p place, after
+    ///        the item's own text
+    BlockStep readBlockAfterItemText(QXmlStreamReader& reader, TextReading& text,
+                                     const ListItem& place, const QString& tag);
+
+    /// @brief End the list open: the items read before the element of a deeper level take
+    ///        its format, and the next list may go on with its number
+    void endList(TextReading& text);
 
     /// @brief Parse a paragraph inside a list item into @p para, which keeps its place in
     ///        the list
@@ -289,46 +435,56 @@ private:
     ///        paragraph inside its element: white space with a line end
     static void trimLeadingIndentation(Paragraph& para);
 
-    /// @brief Parse a table: <table> with <col>, <tr>, and <th> and <td> cells
+    /// @brief Open a table: <table> with <col>, <tr>, and <th> and <td> cells; a table
+    ///        inside a cell gives the paragraphs of its cells to the cell
     /// @param reader XML reader positioned at the table's start element; on return it is
-    ///               positioned after the matching end element
-    void parseTable(QXmlStreamReader& reader);
+    ///               positioned after it
+    BlockElement openTable(QXmlStreamReader& reader, TextReading& text);
 
-    /// @brief Parse the rows of a table's element: <table>, or <thead>, <tbody> and
-    ///        <tfoot> in it (their rows are rows of the table)
-    void parseTableRows(QXmlStreamReader& reader, TableReading& table);
+    /// @brief End the table open: a table without cells is nothing
+    void endTable(TextReading& text);
 
-    /// @brief Parse a row <tr> with its cells
-    void parseTableRow(QXmlStreamReader& reader, TableReading& table);
+    /// @brief Open a row <tr> of a table: its properties
+    static RowElement openRow(QXmlStreamReader& reader, TableReading& table);
 
-    /// @brief Parse a cell (<td>, <th>) of a row: its place, spans, properties and content
-    /// @param column The first column it may go in
-    /// @return The column after it
-    int parseTableCell(QXmlStreamReader& reader, TableReading& table, int row, int column);
+    /// @brief End a row: the first rows of header cells only are the table's header, with a
+    ///        row the cells of the header span whole
+    static void endRow(TableReading& table, int row);
 
-    /// @brief Parse the content of a cell (<td>, <th>): its paragraphs and lists; text
-    ///        outside a paragraph is a paragraph of its own, and a table inside the cell
-    ///        gives its paragraphs to the cell
-    /// @param reader XML reader positioned at the cell's start element; on return it is
-    ///               positioned after the matching end element
-    void parseCellContent(QXmlStreamReader& reader, const TableCellPlace& place);
+    /// @brief Open a cell (<td>, <th>) of a row: its place, spans and properties
+    CellElement openCell(QXmlStreamReader& reader, TextReading& text, RowElement& row);
 
-    /// @brief Give the paragraphs of a table inside a cell to the cell
-    void flattenInnerTable(QXmlStreamReader& reader, const TableCellPlace& place);
+    /// @brief Read the text of a cell outside a paragraph (between its paragraphs: the
+    ///        indentation of KML), up to a paragraph, a list or a table in it
+    /// @return Whether it read up to the cell's end
+    bool readCellText(QXmlStreamReader& reader, const QString& tag);
 
-    /// @brief Parse inline content recursively
+    /// @brief Read a paragraph, a list or a table inside a cell, after its text before it
+    BlockStep readBlockInCell(QXmlStreamReader& reader, TextReading& text);
+
+    /// @brief End a cell of the table: its paragraphs are in it, and an empty cell has an
+    ///        empty paragraph
+    void endCell(TextReading& text, const CellElement& cell);
+
+    /// @brief Parse inline content, with the elements open in it on a stack
     /// @param reader XML reader positioned at content
     /// @param para Output paragraph: its text and format runs (accumulated)
-    /// @param currentFormat Current active format
+    /// @param format The format of its text
     /// @param endTag Tag name to stop at
     /// @param stopAtBlocks Stop at a paragraph or list element (in a list item), without
     ///        reading it
     /// @return false when it stopped at a paragraph or list element, else true
     bool parseInlineContent(QXmlStreamReader& reader,
                             Paragraph& para,
-                            QTextCharFormat currentFormat,
+                            const QTextCharFormat& format,
                             const QString& endTag,
                             bool stopAtBlocks = false);
+
+    /// @brief End an element of inline content at its end or at the end of the document:
+    ///        the reader goes past its end element; the annotation of an anchor without
+    ///        text is on its place
+    void endInlineElement(QXmlStreamReader& reader, Paragraph& para,
+                          const InlineElement& element);
 
     /// @brief Whether an element ends the inline content of a list item: a paragraph, a
     ///        heading, a list or a table in it (not an object of the text's level)
@@ -337,19 +493,21 @@ private:
     /// @brief Parse an element of inline content: a note, an element that formats its text,
     ///        an anchor of an annotation or an object of the line
     /// @param reader XML reader positioned at the element's start; on return it is
-    ///               positioned after its end
-    void parseInlineElement(QXmlStreamReader& reader, Paragraph& para,
-                            const QTextCharFormat& format);
+    ///               positioned after its end, or after its start when it has text to read
+    /// @return The element, when its text is to be read in it
+    std::optional<InlineElement> parseInlineElement(QXmlStreamReader& reader, Paragraph& para,
+                                                    const QTextCharFormat& format);
 
     /// @brief Parse a note: its number in the format of its place, its text inside it; one
     ///        without an id, or with the id of a note read before, gets one of its own
-    void parseNote(QXmlStreamReader& reader, Paragraph& para, const QTextCharFormat& format,
-                   const QString& tag);
+    /// @return The old footnote on a range of the text, whose text is read in it
+    std::optional<InlineElement> parseNote(QXmlStreamReader& reader, Paragraph& para,
+                                           const QTextCharFormat& format, const QString& tag);
 
-    /// @brief Parse an anchor of an annotation: the annotation is on the text inside the
-    ///        anchor, or on its place when it holds none; the text of an anchor of an
-    ///        unknown annotation stays plain
-    void parseAnchor(QXmlStreamReader& reader, Paragraph& para, const QTextCharFormat& format);
+    /// @brief Open an anchor of an annotation: the annotation is on the text inside the
+    ///        anchor; the text of an anchor of an unknown annotation stays plain
+    InlineElement openAnchor(QXmlStreamReader& reader, const Paragraph& para,
+                             const QTextCharFormat& format) const;
 
     /// @brief Parse an object of the line (an image, a line break, a field) or an unknown
     ///        element, which is skipped

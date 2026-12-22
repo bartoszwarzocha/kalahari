@@ -10,6 +10,7 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
@@ -37,15 +38,9 @@ namespace {
 /// Element @p id in @p elements or inside their groups, at any depth; nullptr when none is
 const core::ProjectElement* findIn(const QList<core::ProjectElement>& elements,
                                    const QString& id) {
-    for (const core::ProjectElement& element : elements) {
-        if (element.id == id) {
-            return &element;
-        }
-        if (const core::ProjectElement* inside = findIn(element.elements, id)) {
-            return inside;
-        }
-    }
-    return nullptr;
+    const QList<const core::ProjectElement*> all = core::allElementsIn(elements);
+    const auto found = std::ranges::find(all, id, &core::ProjectElement::id);
+    return found != all.cend() ? *found : nullptr;
 }
 
 /// The front, main and back section of book @p index of @p project, as the list shows them

@@ -26,6 +26,7 @@
 #include <QVariant>
 
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui::utils {
 
@@ -41,15 +42,23 @@ constexpr char SHORTCUT_PROPERTY[] = "kalahariDistractionFreeShortcut";
 constexpr int MENUS_SHOW_DISTANCE = 3;
 constexpr int MENUS_HIDE_DISTANCE = 20;
 
-/// The commands with a shortcut in the menus, also in their submenus
-void collectShortcutActions(const QList<QAction*>& actions, QList<QAction*>& found) {
-    for (QAction* action : actions) {
-        if (QMenu* menu = action->menu()) {
-            collectShortcutActions(menu->actions(), found);
+/// The commands with a shortcut in @p actions of the menus, also in their submenus, in the
+/// order of the menus
+QList<QAction*> shortcutActionsIn(const QList<QAction*>& actions) {
+    QList<QAction*> found;
+    // The commands still to look at, the next one last
+    std::vector<QAction*> waiting(actions.crbegin(), actions.crend());
+    while (!waiting.empty()) {
+        QAction* action = waiting.back();
+        waiting.pop_back();
+        if (const QMenu* menu = action->menu()) {
+            const QList<QAction*> inside = menu->actions();
+            waiting.insert(waiting.end(), inside.crbegin(), inside.crend());
         } else if (!action->shortcuts().isEmpty()) {
             found.append(action);
         }
     }
+    return found;
 }
 
 }  // namespace
@@ -284,8 +293,7 @@ void DistractionFreeLayout::carryShortcuts() {
     if (menuBar == nullptr || menuBar->isNativeMenuBar()) {
         return;
     }
-    QList<QAction*> actions;
-    collectShortcutActions(menuBar->actions(), actions);
+    const QList<QAction*> actions = shortcutActionsIn(menuBar->actions());
     const QList<QAction*> own = m_window->actions();
     for (QAction* action : std::as_const(actions)) {
         if (!own.contains(action)) {

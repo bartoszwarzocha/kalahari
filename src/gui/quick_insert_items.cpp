@@ -11,6 +11,7 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/name_declension.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -57,18 +58,23 @@ QStringList sourcesOf(const char* key) {
 void addCards(const QList<core::ProjectElement>& elements, const core::BookTypeRegistry& registry,
               QList<editor::QuickInsertItem>& cards) {
     const QString language = programLanguage();
-    for (const core::ProjectElement& element : elements) {
-        const core::KindRef kind = core::BookProject::kindOf(registry, element);
+    // The cards also in the groups
+    for (const core::ProjectElement* element : core::allElementsIn(elements)) {
+        const core::KindRef kind = core::BookProject::kindOf(registry, *element);
         // The cards of characters, locations and items, and the kinds of cards still to come,
         // such as the sources of non-fiction
         if (kind && kind.kind->editor == QLatin1String(core::ElementKind::CARD_EDITOR) &&
-            !element.title.trimmed().isEmpty()) {
-            const QString title = element.title.trimmed();
-            cards.append({editor::QuickInsertSource::Card, title, title,
-                          wordsOf(kind).form(QStringLiteral("singular")),
-                          kind.kind->plural.text(language), QString(), {}, element.card.color});
+            !element->title.trimmed().isEmpty()) {
+            const QString title = element->title.trimmed();
+            cards.append({.source = editor::QuickInsertSource::Card,
+                          .name = title,
+                          .text = title,
+                          .detail = wordsOf(kind).form(QStringLiteral("singular")),
+                          .group = kind.kind->plural.text(language),
+                          .owner = QString(),
+                          .forms = {},
+                          .color = element->card.color});
         }
-        addCards(element.elements, registry, cards);  // the cards in its groups
     }
 }
 

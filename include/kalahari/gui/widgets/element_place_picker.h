@@ -164,10 +164,10 @@ private:
     /// @brief The places of the element in the sections of setBook(); it is at the first one
     void fillPlaces();
 
-    /// @brief The places of the kind in @p elements of group @p groupId in @p part of the
-    /// book, in reading order: those in the list itself when @p here, and those in its groups
+    /// @brief The places of the kind in @p elements, the list of @p part of the book, in
+    /// reading order: those in the list itself when @p here, and those in its groups
     void addPlacesIn(core::BookPlace part, const QList<core::ProjectElement>& elements,
-                     const QString& groupId, bool here);
+                     bool here);
 
     /// @brief Whether the element can be inside @p element, a group
     [[nodiscard]] bool canBeInside(const core::ProjectElement& element) const;
@@ -190,10 +190,11 @@ private:
     /// warnings
     void showChosenPlace();
 
-    /// @brief Rows of @p elements of group @p groupId in @p part of the book, and the row of
-    /// the element at its place
+    /// @brief Rows of @p elements, the list of @p part of the book, and of the elements inside
+    /// them, under @p parent (nullptr: at the top of the list), and the row of the element at
+    /// its place
     void addItems(QTreeWidgetItem* parent, core::BookPlace part,
-                  const QList<core::ProjectElement>& elements, const QString& groupId);
+                  const QList<core::ProjectElement>& elements);
 
     /// @brief The row of the element, with the rows of the elements inside it
     void addElementItem(QTreeWidgetItem* parent);

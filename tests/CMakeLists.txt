@@ -1076,6 +1076,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/quick_insert_controller.cpp # Quick insert: the list at the cursor
     ${CMAKE_SOURCE_DIR}/src/editor/spell_check_service.cpp     # Phase 6.4-6.9: Spell check service
     ${CMAKE_SOURCE_DIR}/src/editor/spell_check_dictionaries.cpp  # Spell check: the dictionary files and the one in use
+    ${CMAKE_SOURCE_DIR}/src/editor/spell_check_suggestions.cpp  # Spell check: the suggestions for a wrong word
     ${CMAKE_SOURCE_DIR}/src/editor/spell_check_user_dictionary.cpp  # Spell check: the user dictionary and ignored words
     ${CMAKE_SOURCE_DIR}/src/editor/grammar_check_service.cpp  # Phase 6.14-6.17: Grammar check service
     ${CMAKE_SOURCE_DIR}/src/editor/tag_detector.cpp           # Task 7.10: TODO and other tags

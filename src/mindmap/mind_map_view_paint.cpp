@@ -123,7 +123,7 @@ void MindMapView::paintBackground(QPainter& painter) const {
         return;
     }
     // The pattern goes with the map: it moves and grows with it
-    double step = NodeMetrics::GRID * m_zoom;
+    const double step = NodeMetrics::GRID * m_zoom;
     const double major = step * NodeMetrics::MAJOR_GRID;
     if (m_look.background == MapBackground::Dots) {
         paintDots(painter, step);

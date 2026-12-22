@@ -26,6 +26,7 @@
 #include <QWidgetAction>
 
 #include <utility>
+#include <vector>
 
 namespace kalahari::test {
 
@@ -45,19 +46,27 @@ struct MenuItem {
 /// @brief The items of a menu, and of its submenus
 inline QList<MenuItem> menuItems(const QList<QAction*>& actions) {
     QList<MenuItem> items;
-    for (const QAction* action : actions) {
-        MenuItem item;
-        item.text = action->text();
-        item.separator = action->isSeparator();
-        item.widget = qobject_cast<const QWidgetAction*>(action) != nullptr;
-        item.enabled = action->isEnabled();
-        item.toolTip = action->toolTip();
-        item.icon = action->icon();
-        item.action = action;
-        if (const QMenu* submenu = action->menu()) {
-            item.items = menuItems(submenu->actions());
+    // The lists of items still to fill, each with the actions of its menu; a list is whole
+    // before the lists of its items are filled, so they stay where they are
+    std::vector<std::pair<QList<MenuItem>*, QList<QAction*>>> waiting{{&items, actions}};
+    while (!waiting.empty()) {
+        auto [list, menuActions] = std::move(waiting.back());
+        waiting.pop_back();
+        for (const QAction* action : std::as_const(menuActions)) {
+            list->append({.text = action->text(),
+                          .separator = action->isSeparator(),
+                          .enabled = action->isEnabled(),
+                          .toolTip = action->toolTip(),
+                          .widget = qobject_cast<const QWidgetAction*>(action) != nullptr,
+                          .icon = action->icon(),
+                          .items = {},
+                          .action = action});
         }
-        items.append(item);
+        for (qsizetype i = 0; i < menuActions.size(); ++i) {
+            if (const QMenu* submenu = menuActions.at(i)->menu()) {
+                waiting.emplace_back(&(*list)[i].items, submenu->actions());
+            }
+        }
     }
     return items;
 }

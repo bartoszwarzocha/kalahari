@@ -53,6 +53,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
+#include <memory>
 #include <optional>
 #include <string>
 #include <thread>
@@ -546,9 +547,9 @@ void closeAllBooks()
 int main(int argc, char *argv[]) {
     // Initialize Qt application
     QApplication app(argc, argv);
-    app.setApplicationName("Kalahari");
-    app.setOrganizationName("Bartosz W. Warzocha & Kalahari Team");
-    app.setApplicationVersion(QString::fromLatin1(kalahari::VERSION_STRING));
+    QApplication::setApplicationName("Kalahari");
+    QApplication::setOrganizationName("Bartosz W. Warzocha & Kalahari Team");
+    QApplication::setApplicationVersion(QString::fromLatin1(kalahari::VERSION_STRING));
 
     // The mouse wheel changes only the field with the focus, as on Windows
     kalahari::gui::installWidgetWheel(app);
@@ -566,12 +567,14 @@ int main(int argc, char *argv[]) {
 
     auto& settings = kalahari::core::SettingsManager::getInstance();
     settings.load();
-    logger.info("Kalahari {} starting", app.applicationVersion().toStdString());
+    logger.info("Kalahari {} starting", QApplication::applicationVersion().toStdString());
 
     // Set KalahariStyle (wraps Fusion) for dynamic icon sizing
     // Must be set BEFORE ThemeManager applies QPalette
     // OpenSpec #00026: KalahariStyle reads icon sizes from ArtProvider
-    app.setStyle(new kalahari::gui::KalahariStyle());
+    // The application takes the style and deletes it
+    auto style = std::make_unique<kalahari::gui::KalahariStyle>();
+    QApplication::setStyle(style.release());
 
     // Initialize IconRegistry (triggers ThemeManager initialization)
     auto& iconRegistry = kalahari::core::IconRegistry::getInstance();
@@ -647,7 +650,7 @@ int main(int argc, char *argv[]) {
 
     logger.info("Main window shown - entering event loop");
 
-    int result = app.exec();
+    int result = QApplication::exec();
 
     logger.info("Application exited with code: {}", result);
 

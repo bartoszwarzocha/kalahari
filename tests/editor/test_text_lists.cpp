@@ -271,6 +271,17 @@ TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
         CHECK(level.start == 4);
     }
 
+    SECTION("Paragraphs inside an item after its own text: the item's, without a number") {
+        BookEditor editor;
+        editor.fromKml(QStringLiteral(
+            "<kml><ol><li><p>One</p><p>Still one</p></li><li>Two<p>Still two</p></li></ol></kml>"));
+        CHECK(editor.plainText() == QStringLiteral("One\nStill one\nTwo\nStill two"));
+        CHECK(markersOf(editor) == std::vector<QString>{QStringLiteral("1."), QString(),
+                                                        QStringLiteral("2."), QString()});
+        CHECK(itemOf(editor, 1)->id == itemOf(editor, 0)->id);
+        CHECK(itemOf(editor, 3)->id == itemOf(editor, 0)->id);
+    }
+
     SECTION("A list that goes on, an item with its own number, an item without one") {
         const QString kml = QStringLiteral(
             "<kml><ol><li>One</li><li numbered=\"false\">Under one</li></ol><p>Between</p>"

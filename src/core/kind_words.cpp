@@ -132,7 +132,7 @@ QString KindWords::form(const QString& name) const {
         return QString();
     }
     // A case of the plural comes from the plural, any other form from the singular
-    return form(name.endsWith(PLURAL_SUFFIX) ? PLURAL : SINGULAR);
+    return forms.value(name.endsWith(PLURAL_SUFFIX) ? PLURAL : SINGULAR);
 }
 
 const QStringList& KindWords::formNames() {

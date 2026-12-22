@@ -8,6 +8,7 @@
 #include <kalahari/editor/search_forms.h>
 
 #include <kalahari/core/book_dictionary.h>
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/spell_check_service.h>
 
 #include <algorithm>
@@ -16,14 +17,11 @@ namespace kalahari::editor {
 
 namespace {
 
-/// @brief The typographic apostrophe (’), joining a word as the plain one does
-constexpr QChar TYPOGRAPHIC_APOSTROPHE = u'\u2019';
-
 /// @brief Whether @p text is one word: letters, also joined by hyphens and apostrophes
 bool isOneWord(const QString& text) {
     return !text.isEmpty() && text.front().isLetter() && std::ranges::all_of(text, [](QChar c) {
                return c.isLetter() || c == QLatin1Char('-') || c == QLatin1Char('\'') ||
-                      c == TYPOGRAPHIC_APOSTROPHE;
+                      c == core::TYPOGRAPHIC_APOSTROPHE;
            });
 }
 

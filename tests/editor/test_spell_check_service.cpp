@@ -436,6 +436,28 @@ TEST_CASE("SpellCheckService: the suggestions found on a thread of their own, an
     CHECK_FALSE(service->knownSuggestions(QStringLiteral("qqqqqqqq")).has_value());
     CHECK(service->suggestions(QStringLiteral("teh")).value(0) == QStringLiteral("the"));
     CHECK(service->knownSuggestions(QStringLiteral("teh")).has_value());
+
+    // Those kept, and none for an empty word or without a dictionary: given at once
+    const auto answeredAtOnce = [&context](SpellCheckService& asked, const QString& word) {
+        // Shared: an answer that came later would not find the variable gone
+        auto found = std::make_shared<std::optional<QStringList>>();
+        asked.findSuggestions(word, 5, &context,
+                              [found](const QStringList& words) { *found = words; });
+        return *found;
+    };
+    CHECK(answeredAtOnce(*service, QStringLiteral("wrnog")) == wrong);
+    CHECK(answeredAtOnce(*service, QString()) == QStringList());
+    SpellCheckService without;
+    CHECK(answeredAtOnce(without, QStringLiteral("wrnog")) == QStringList());
+    CHECK(without.knownSuggestions(QStringLiteral("wrnog")) == QStringList());
+
+    // The dictionary changed while the thread looked for them: asked again with the one in use
+    std::optional<QStringList> polish;
+    service->findSuggestions(QStringLiteral("ktory"), 5, &context,
+                             [&polish](const QStringList& words) { polish = words; });
+    REQUIRE(service->loadDictionary(QStringLiteral("pl_PL")));
+    REQUIRE(waitUntil([&polish]() { return polish.has_value(); }, DICTIONARY_WAIT_MS));
+    CHECK(polish->value(0) == QStringLiteral("kt\u00f3ry"));
 }
 
 // ============================================================================

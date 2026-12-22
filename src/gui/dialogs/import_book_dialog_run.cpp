@@ -320,9 +320,7 @@ void ImportBookDialog::run() {
     }
     rememberChoices();
     startWork();
-    Outcome outcome;
-    QString problem;
-    QStringList details;
+    Report report;
     const Choice now = choice();
     // The images of Internet addresses first, on the writer's wish: the texts get the copies of
     // the documents with them, and the files of the window stay as they were read
@@ -337,13 +335,14 @@ void ImportBookDialog::run() {
             whole(DOWNLOAD_SHARE + (percent * (WHOLE - DOWNLOAD_SHARE) / WHOLE));
         };
     }
-    if (!m_actions.import(now, files, m_rows, m_kinds, importing, &outcome, &problem, &details)) {
+    if (!m_actions.import(now, files, m_rows, m_kinds, importing, &report)) {
         //: In Polish: Nie udało się zaimportować tekstów.
-        failWork(tr("The texts could not be imported."), problem, details);
+        failWork(tr("The texts could not be imported."), report.problem, report.details);
         updateFields();
         return;
     }
-    m_outcome = outcome;
+    m_outcome = report.outcome;
+    const Outcome& outcome = m_outcome;
     const bool newBook = now.target == Target::NewBook;
     finishWork(outcomeText(now, outcome) + addedSentences(outcome),
                newBook ? QFileInfo(outcome.bookFile).absolutePath() : QString());

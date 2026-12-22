@@ -36,7 +36,6 @@ namespace kalahari::editor {
 
 using images::BORDER_NAMES;
 using images::FILTER_NAMES;
-using images::QUARTER_TURN;
 using images::WRAP_NAMES;
 
 namespace {

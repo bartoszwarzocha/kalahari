@@ -31,6 +31,7 @@ bool isEmptyParagraph(const ImportBlock& block);
 ///        text the options ask for
 class TextCleaner {
 public:
+    /// @brief The cleaner of the texts of @p document as @p options ask
     TextCleaner(const ImportDocument& document, const ImportKmlOptions& options);
 
     /// @brief The blocks of a text with the book's styles of their paragraphs and their text

@@ -15,7 +15,9 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <ranges>
 #include <utility>
+#include <vector>
 
 namespace kalahari::mindmap {
 
@@ -100,51 +102,72 @@ private:
         return m_sizeCache.value(id);
     }
 
-    /// The height a branch takes, across: its node or its nodes with their gaps
-    double branchHeight(const QString& id) {
-        const QStringList children = shown(id);
-        if (children.isEmpty()) {
-            return size(id).height();
+    /// The room a branch takes along the nodes beside it: its node, or its nodes with their
+    /// gaps; across in the layouts on the sides, @p downwards in the layout down
+    double branchRoom(const QString& id, bool downwards) {
+        const double gap = downwards ? m_downAlong : m_along;
+        const auto ownRoom = [this, downwards](const QString& node) {
+            const QSizeF own = size(node);
+            return downwards ? own.width() : own.height();
+        };
+        // The nodes of the branch, each before the nodes inside it; from the last one, the
+        // room of each once the rooms of its nodes are known
+        QStringList order{id};
+        for (qsizetype i = 0; i < order.size(); ++i) {
+            order.append(shown(order.at(i)));
         }
-        double total = m_along * static_cast<double>(children.size() - 1);
-        for (const QString& child : children) {
-            total += branchHeight(child);
+        QHash<QString, double> rooms;
+        for (const QString& node : std::views::reverse(order)) {
+            const QStringList children = shown(node);
+            double room = ownRoom(node);
+            if (!children.isEmpty()) {
+                double total = gap * static_cast<double>(children.size() - 1);
+                for (const QString& child : children) {
+                    total += rooms.value(child);
+                }
+                room = std::max(room, total);
+            }
+            rooms.insert(node, room);
         }
-        return std::max(size(id).height(), total);
+        return rooms.value(id);
     }
 
+    /// The height a branch takes, across: its node or its nodes with their gaps
+    double branchHeight(const QString& id) { return branchRoom(id, false); }
+
     /// Down: the width a branch takes
-    double branchWidth(const QString& id) {
-        const QStringList children = shown(id);
-        if (children.isEmpty()) {
-            return size(id).width();
-        }
-        double total = m_downAlong * static_cast<double>(children.size() - 1);
-        for (const QString& child : children) {
-            total += branchWidth(child);
-        }
-        return std::max(size(id).width(), total);
-    }
+    double branchWidth(const QString& id) { return branchRoom(id, true); }
+
+    /// A node still to place, with the nodes inside it
+    struct NodeToPlace {
+        QString id;
+        QPointF at;  ///< Where: on the sides its centre, down the middle of its top
+        int depth = 0;
+    };
 
     /// A node at @p centre and its nodes on side @p side
     void side(const QString& id, const QPointF& centre, int side, int depth) {
-        const QSizeF own = size(id);
-        m_places.insert(id, MindMapPlace{centre, own, side, depth});
-        const QStringList children = shown(id);
-        if (children.isEmpty()) {
-            return;
-        }
-        double total = m_along * static_cast<double>(children.size() - 1);
-        for (const QString& child : children) {
-            total += branchHeight(child);
-        }
-        double y = centre.y() - (total / 2);
-        for (const QString& child : children) {
-            const double height = branchHeight(child);
-            const double x = centre.x() +
-                             (side * ((own.width() / 2) + m_across + (size(child).width() / 2)));
-            this->side(child, QPointF(x, y + (height / 2)), side, depth + 1);
-            y += height + m_along;
+        std::vector<NodeToPlace> placing{{.id = id, .at = centre, .depth = depth}};
+        while (!placing.empty()) {
+            const NodeToPlace node = placing.back();
+            placing.pop_back();
+            const QSizeF own = size(node.id);
+            m_places.insert(node.id, MindMapPlace{.centre = node.at, .size = own, .side = side,
+                                                  .depth = node.depth});
+            const QStringList children = shown(node.id);
+            double total = m_along * static_cast<double>(children.size() - 1);
+            for (const QString& child : children) {
+                total += branchHeight(child);
+            }
+            double y = node.at.y() - (total / 2);
+            for (const QString& child : children) {
+                const double height = branchHeight(child);
+                const double x = node.at.x() + (side * ((own.width() / 2) + m_across +
+                                                        (size(child).width() / 2)));
+                placing.push_back(
+                    {.id = child, .at = QPointF(x, y + (height / 2)), .depth = node.depth + 1});
+                y += height + m_along;
+            }
         }
     }
 
@@ -168,22 +191,27 @@ private:
 
     /// Down: a node with its top at @p top and its nodes below it
     void down(const QString& id, double centreX, double top, int depth) {
-        const QSizeF own = size(id);
-        m_places.insert(id, MindMapPlace{.centre=QPointF(centreX, top + (own.height() / 2)), .size=own, .side=0, .depth=depth});
-        const QStringList children = shown(id);
-        if (children.isEmpty()) {
-            return;
-        }
-        double total = m_downAlong * static_cast<double>(children.size() - 1);
-        for (const QString& child : children) {
-            total += branchWidth(child);
-        }
-        double x = centreX - (total / 2);
-        const double nextTop = top + own.height() + m_downAcross;
-        for (const QString& child : children) {
-            const double width = branchWidth(child);
-            down(child, x + (width / 2), nextTop, depth + 1);
-            x += width + m_downAlong;
+        std::vector<NodeToPlace> placing{{.id = id, .at = QPointF(centreX, top), .depth = depth}};
+        while (!placing.empty()) {
+            const NodeToPlace node = placing.back();
+            placing.pop_back();
+            const QSizeF own = size(node.id);
+            m_places.insert(node.id,
+                            MindMapPlace{.centre = node.at + QPointF(0.0, own.height() / 2),
+                                         .size = own, .side = 0, .depth = node.depth});
+            const QStringList children = shown(node.id);
+            double total = m_downAlong * static_cast<double>(children.size() - 1);
+            for (const QString& child : children) {
+                total += branchWidth(child);
+            }
+            double x = node.at.x() - (total / 2);
+            const double nextTop = node.at.y() + own.height() + m_downAcross;
+            for (const QString& child : children) {
+                const double width = branchWidth(child);
+                placing.push_back(
+                    {.id = child, .at = QPointF(x + (width / 2), nextTop), .depth = node.depth + 1});
+                x += width + m_downAlong;
+            }
         }
     }
 

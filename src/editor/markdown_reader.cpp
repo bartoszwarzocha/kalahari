@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <map>
 #include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -91,25 +92,25 @@ class MarkdownWalker {
 public:
     MarkdownWalker(ImportDocument& document, const QString& folder) : m_document(document), m_folder(folder) {}
 
-    /// The blocks of a document; @p notes: the marks of the notes are those of the document's
+    /// The blocks of a document, also those of the frames inside it; @p notes: the marks of the
+    /// notes are those of the document's
     void walk(const QTextDocument& text, std::vector<ImportBlock>& blocks, bool inNote) {
-        QTextFrame* root = text.rootFrame();
-        walkFrame(*root, blocks, inNote);
-    }
-
-    std::vector<int> noteOfReference;  ///< The note of each reference of the text
-
-private:
-    void walkFrame(QTextFrame& frame, std::vector<ImportBlock>& blocks, bool inNote) {
-        for (QTextFrame::iterator it = frame.begin(); !it.atEnd(); ++it) {
-            if (QTextFrame* child = it.currentFrame()) {
+        // The frames being read, the innermost last, each at its next part
+        std::vector<QTextFrame::iterator> reading{text.rootFrame()->begin()};
+        while (!reading.empty()) {
+            if (reading.back().atEnd()) {
+                reading.pop_back();
+                continue;
+            }
+            const QTextFrame::iterator part = reading.back()++;
+            if (QTextFrame* child = part.currentFrame()) {
                 if (auto* table = qobject_cast<QTextTable*>(child)) {
                     blocks.push_back(tableOf(*table, inNote));
                     m_lastList = nullptr;
                 } else {
-                    walkFrame(*child, blocks, inNote);
+                    reading.push_back(child->begin());
                 }
-            } else if (const QTextBlock block = it.currentBlock();
+            } else if (const QTextBlock block = part.currentBlock();
                        block.isValid() && (block.length() > 1 || block.textList() != nullptr ||
                                            block.blockFormat().hasProperty(QTextFormat::BlockTrailingHorizontalRulerWidth))) {
                 addBlock(block, blocks, inNote, false);  // an empty paragraph is Qt's, after a table
@@ -117,6 +118,10 @@ private:
         }
     }
 
+    /// The note @p note is that of the next reference of the text
+    void addNoteOfReference(int note) { m_noteOfReference.push_back(note); }
+
+private:
     ImportBlock tableOf(QTextTable& table, bool inNote) {
         ImportBlock block;
         block.kind = ImportBlock::Kind::Table;
@@ -331,10 +336,10 @@ private:
             case MARK_NOTE_START: {
                 const qsizetype end = text.indexOf(QChar(MARK_NOTE_END), i);
                 const int reference = end > i ? text.mid(i + 1, end - i - 1).toInt() : -1;
-                if (reference >= 0 && static_cast<size_t>(reference) < noteOfReference.size() &&
+                if (reference >= 0 && static_cast<size_t>(reference) < m_noteOfReference.size() &&
                     !inNote) {
                     ImportRun run = runOf(ImportRun::Kind::Note);
-                    run.index = noteOfReference[static_cast<size_t>(reference)];
+                    run.index = m_noteOfReference[static_cast<size_t>(reference)];
                     run.format = look;
                     paragraph.runs.push_back(run);
                 }
@@ -382,6 +387,7 @@ public:
     QHash<QString, int> m_used;  ///< The paragraphs of each style
 
 private:
+    std::vector<int> m_noteOfReference;  ///< The note of each reference of the text
     ImportDocument& m_document;
     QString m_folder;
     bool m_underline = false;
@@ -410,7 +416,7 @@ ImportDocument readMarkdown(const QString& text, const QString& folder) {
         noteText.setMarkdown(marked(note).text, QTextDocument::MarkdownDialectGitHub);
         ImportNote importNote;
         walker.walk(noteText, importNote.paragraphs, true);
-        walker.noteOfReference.push_back(static_cast<int>(document.notes.size()));
+        walker.addNoteOfReference(static_cast<int>(document.notes.size()));
         document.notes.push_back(std::move(importNote));
     }
 

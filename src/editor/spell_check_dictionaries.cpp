@@ -104,6 +104,15 @@ std::mutex& hunspellMutex() {
     return mutex;
 }
 
+std::string encodedFor(const QString& word, bool latin1) {
+    return latin1 ? word.toLatin1().toStdString() : word.toStdString();
+}
+
+QString decodedFrom(const std::string& word, bool latin1) {
+    return latin1 ? QString::fromLatin1(word.data(), static_cast<qsizetype>(word.size()))
+                  : QString::fromStdString(word);
+}
+
 }  // namespace spell_check
 
 using spell_check::folderOf;

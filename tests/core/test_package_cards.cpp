@@ -390,7 +390,7 @@ TEST_CASE("Package cards: a card that cannot be written says why, the old card s
     const BookTypePackage* novel = ProjectManager::installedBookTypes().package(
         "kalahari.novel");
     REQUIRE(novel != nullptr);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString card = dir.filePath("card");
     QString problem;

@@ -159,6 +159,7 @@ QWidget* MaterialListPanel::createTools(QWidget* parent) {
     toolsLayout->addWidget(m_columnsButton);
     toolsLayout->addWidget(m_groupsButton);
     toolsRow->addWidget(commands, 1);
+    toolsRow->addWidget(m_settingsButton, 0, Qt::AlignTop);
     return tools;
 }
 

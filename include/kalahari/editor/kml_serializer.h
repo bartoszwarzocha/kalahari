@@ -134,15 +134,19 @@ private:
     [[nodiscard]] QString serializeBlockAttributes(const QTextBlock& block) const;
 
     /// @brief Serialize the paragraphs from the one holding @p from to the one holding
-    ///        @p to, each cut to the range [from, to)
-    /// @param tables Write a table among them as a table (tableToKml()); false: its
-    ///        paragraphs as paragraphs (a range inside one cell, the content of a cell)
+    ///        @p to, each cut to the range [from, to), a table among them as a table
+    ///        (tableToKml())
     /// @param indented Each top-level element on a line of its own, indented
     /// @param annotations Collects the annotations anchored in the content (may be null)
-    QString paragraphsToKml(const QTextDocument& document, int from, int to, bool tables,
-                            bool indented, AnnotationList* annotations) const;
+    QString paragraphsToKml(const QTextDocument& document, int from, int to, bool indented,
+                            AnnotationList* annotations) const;
 
-    struct ParagraphsKml;  ///< The KML paragraphsToKml() writes (kml_serializer.cpp)
+    /// @brief Serialize the paragraphs of a cell of a table (a range inside one cell, the
+    ///        content of a cell) as paragraphsToKml() does: a cell holds no tables
+    QString cellParagraphsToKml(const QTextDocument& document, int from, int to,
+                                bool indented, AnnotationList* annotations) const;
+
+    struct ParagraphsKml;  ///< The KML the paragraphs are written in (kml_serializer.cpp)
     void writeBlock(const QTextBlock& block, ParagraphsKml& out) const;
     void writeListItem(const QTextBlock& block, const ListItem& item, ParagraphsKml& out) const;
     void writeParagraph(const QTextBlock& block, ParagraphsKml& out) const;

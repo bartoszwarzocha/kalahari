@@ -108,8 +108,7 @@ class BookImportCoordinator : public QObject {
     bool importChosen(const dialogs::ImportBookDialog::Choice& choice,
                       const std::vector<ImportFile>& files, const std::vector<ImportRow>& rows,
                       const ImportKinds& kinds, const dialogs::ArchiveDialog::Progress& progress,
-                      dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
-                      QStringList* details);
+                      dialogs::ImportBookDialog::Report* report);
 
     /// @brief Undo Import: what @p outcome added goes from the book of the window
     bool undoImport(const dialogs::ImportBookDialog::Outcome& outcome);

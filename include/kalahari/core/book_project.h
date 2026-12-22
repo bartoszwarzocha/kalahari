@@ -335,7 +335,8 @@ struct ProjectElement {
     [[nodiscard]] static bool isRotation(int degrees);
 
     /// Not defaulted: a defaulted == would depend on the == of QList<ProjectElement>, which
-    /// depends on it, so the compiler would delete it
+    /// depends on it, so the compiler would delete it. Compares the elements inside too, at
+    /// any depth
     bool operator==(const ProjectElement& other) const;
 };
 

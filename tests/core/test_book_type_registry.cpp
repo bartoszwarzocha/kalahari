@@ -176,18 +176,22 @@ QJsonObject otherTypeStyles() {
 
 /// Set the value at a path such as "kinds.prologue.places"; an undefined value removes it
 void setAt(QJsonObject& object, const QString& path, const QJsonValue& value) {
-    const qsizetype dot = path.indexOf(QLatin1Char('.'));
-    if (dot < 0) {
-        if (value.isUndefined()) {
-            object.remove(path);
-        } else {
-            object.insert(path, value);
-        }
-        return;
+    const QStringList keys = path.split(QLatin1Char('.'));
+    // The objects on the way, from @p object down to the one that holds the value: copies,
+    // each put back into the one above it
+    QList<QJsonObject> objects{object};
+    for (qsizetype i = 0; i + 1 < keys.size(); ++i) {
+        objects.append(objects.constLast().value(keys.at(i)).toObject());
     }
-    QJsonObject child = object.value(path.left(dot)).toObject();
-    setAt(child, path.mid(dot + 1), value);
-    object.insert(path.left(dot), child);
+    if (value.isUndefined()) {
+        objects.last().remove(keys.constLast());
+    } else {
+        objects.last().insert(keys.constLast(), value);
+    }
+    for (qsizetype i = objects.size() - 1; i > 0; --i) {
+        objects[i - 1].insert(keys.at(i - 1), objects.at(i));
+    }
+    object = objects.constFirst();
 }
 
 /// The fields of the test kind of cards "person": a gender, a woman or a man

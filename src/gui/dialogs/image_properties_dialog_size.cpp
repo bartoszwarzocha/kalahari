@@ -160,7 +160,7 @@ void ImagePropertiesDialog::setPointHeight(double points)
 void ImagePropertiesDialog::turn(int quarters)
 {
     const QSizeF before = pointSize();
-    m_image.rotation = ((m_image.rotation + quarters) % 4 + 4) % 4;
+    m_image.rotation = (((m_image.rotation + quarters) % 4) + 4) % 4;
     // An image of its own shape turns with it: its width becomes its height
     if (m_image.height > 0.0 && quarters % 2 != 0) {
         const bool kept = m_keepProportions->isChecked();
