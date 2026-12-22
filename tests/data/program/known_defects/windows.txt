@@ -1,0 +1,16 @@
+# The known defects of the windows of the program (tests/program/test_windows_look.cpp),
+# found by the tests and not mended yet: the writer decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en", "Dark, pl"... (test::Look::name())
+#   check:   the check that finds it (kalahari_tests/program/window_checks.h)
+#   window:  the class of the window
+#   element: the element as the check names it (test::describe())
+#   detail:  what the check says is wrong
+# Each column but the description is a pattern where * stands for any text, so that one
+# line names a defect with one cause wherever it shows.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.

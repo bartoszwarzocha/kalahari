@@ -10,6 +10,7 @@
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/file_associations.h"
+#include "kalahari_tests/gui/association_stand_in.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -58,64 +59,9 @@ QString registryValue(const std::vector<gui::WindowsRegistryValue>& values, cons
     return found->value;
 }
 
-/// A system the page talks to instead of the real one
-class FakeSystem final : public gui::FileAssociationSystem {
-public:
-    std::map<QString, FileAssociation> states;  ///< By extension
-    bool settingsWindow = false;
-    bool settingsOpen = true;
-    int settingsOpened = 0;
-    int associations = 0;
-    QString problem;     ///< What associate() reports
-    bool later = false;  ///< associate() keeps done for the test to call
-    std::function<void(const QString&)> pending;
-
-    [[nodiscard]] FileAssociation current(const gui::KalahariFileType& type) const override
-    {
-        const auto found = states.find(type.extension);
-        return found == states.end() ? FileAssociation{.state=State::NoProgram, .program={}} : found->second;
-    }
-
-    void associate(std::function<void(const QString&)> done) override
-    {
-        ++associations;
-        if (problem.isEmpty() && !settingsWindow) {
-            for (const auto& type : gui::kalahariFileTypes()) {
-                states[type.extension] = {.state=State::Kalahari, .program={}};
-            }
-        }
-        if (later) {
-            pending = std::move(done);
-        } else {
-            done(problem);
-        }
-    }
-
-    [[nodiscard]] bool hasSettingsWindow() const override { return settingsWindow; }
-
-    bool openSettingsWindow() override
-    {
-        ++settingsOpened;
-        return settingsOpen;
-    }
-};
-
-/// The fake system for one test; the real one comes back after it
-struct FakeSystemGuard {
-    FakeSystem* system;
-    FakeSystemGuard()
-    {
-        auto fake = std::make_unique<FakeSystem>();
-        system = fake.get();
-        gui::setFileAssociationSystemForTests(std::move(fake));
-    }
-    ~FakeSystemGuard() { gui::setFileAssociationSystemForTests(nullptr); }
-
-    FakeSystemGuard(const FakeSystemGuard&) = delete;
-    FakeSystemGuard& operator=(const FakeSystemGuard&) = delete;
-    FakeSystemGuard(FakeSystemGuard&&) = delete;
-    FakeSystemGuard& operator=(FakeSystemGuard&&) = delete;
-};
+/// A system the page talks to instead of the real one, and that system for one test
+using FakeSystem = kalahari::test::AssociationStandIn;
+using FakeSystemGuard = kalahari::test::AssociationStandInGuard;
 
 QString labelText(const QWidget& page, const QString& name)
 {

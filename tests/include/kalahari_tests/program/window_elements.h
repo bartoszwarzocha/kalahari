@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2025 Bartosz W. Warzocha
+// Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
+
+/// @file window_elements.h
+/// @brief The elements of a window as the writer sees them, for the checks of the tests of
+///        the whole program
+
+#ifndef KALAHARI_TESTS_PROGRAM_WINDOW_ELEMENTS_H
+#define KALAHARI_TESTS_PROGRAM_WINDOW_ELEMENTS_H
+
+#include <QList>
+#include <QString>
+
+class QWidget;
+
+namespace kalahari::test {
+
+/// @brief The widgets of @p window that show now, in the order of the tree of the window;
+///        none of the windows inside it (a list that opens, a menu)
+[[nodiscard]] QList<QWidget*> shownWidgets(const QWidget& window);
+
+/// @brief The text that @p widget shows, as the writer reads it (without the "&" of the
+///        access keys and the tags of a rich text): of a label, a button, a group, a field
+///        (its placeholder when it is empty) and a list to choose from; empty for another
+///        widget
+[[nodiscard]] QString shownText(const QWidget& widget);
+
+/// @brief @p widget for the writer: its class and its text (QLabel "Size:"), else its name,
+///        else its tooltip, else its place among the widgets of its kind in its parent
+[[nodiscard]] QString describe(const QWidget& widget);
+
+/// @brief @p text as it reads in every run of the tests: the folders of the tests and the
+///        numbers (dates, counts) as their pattern ("#")
+[[nodiscard]] QString steady(const QString& text);
+
+/// @brief The place of @p widget in @p window, the same in each window of its class:
+///        the widgets it is in, each by its class and its name
+[[nodiscard]] QString pathOf(const QWidget& widget, const QWidget& window);
+
+/// @brief Whether @p widget is in the scrolled contents of a list or a scroll area of
+///        @p window: it may be out of sight, the writer scrolls to it
+[[nodiscard]] bool scrolls(const QWidget& widget, const QWidget& window);
+
+}  // namespace kalahari::test
+
+#endif  // KALAHARI_TESTS_PROGRAM_WINDOW_ELEMENTS_H

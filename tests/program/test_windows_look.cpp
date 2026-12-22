@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2025 Bartosz W. Warzocha
+// Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
+
+/// @file test_windows_look.cpp
+/// @brief Every window of the program as the writer sees it, in each theme and language:
+///        whether it reads whole and clearly, fits a small screen, and works from the keyboard
+///        and with a screen reader
+
+#include "kalahari_tests/program/book_window.h"
+#include "kalahari_tests/program/findings.h"
+#include "kalahari_tests/program/look.h"
+#include "kalahari_tests/program/program.h"
+#include "kalahari_tests/program/qt_messages.h"
+#include "kalahari_tests/program/sealed_system.h"
+#include "kalahari_tests/program/test_data.h"
+#include "kalahari_tests/program/window_checks.h"
+#include "kalahari_tests/program/window_elements.h"
+#include "kalahari_tests/program/window_openers.h"
+#include "kalahari_tests/program/window_views.h"
+#include "kalahari_tests/program/window_watch.h"
+#include "kalahari_tests/test_support/program_sources.h"
+
+#include <kalahari/gui/command.h>
+#include <kalahari/gui/main_window.h>
+
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <QDir>
+#include <QFile>
+#include <QHash>
+#include <QMenu>
+#include <QMetaObject>
+#include <QPointer>
+#include <QSet>
+#include <QStringList>
+#include <QWidget>
+
+#include <optional>
+#include <utility>
+#include <string>
+#include <vector>
+
+using kalahari::test::BookWindow;
+using kalahari::test::Finding;
+using kalahari::test::Look;
+using kalahari::test::Opener;
+using kalahari::test::Place;
+
+namespace {
+
+/// The steps of the way to a window after which the tour opens no more windows from its
+/// buttons: the command, then a window and its button, twice
+constexpr qsizetype DEEPEST_WAY = 5;
+
+/// The windows of the program that the tour does not reach yet, by their class, each with
+/// why (tests/data/program/windows_not_reached.txt)
+QHash<QString, QString> windowsNotReached() {
+    QHash<QString, QString> windows;
+    for (const QStringList& row : kalahari::test::rowsOf(QStringLiteral("windows_not_reached.txt"), 2)) {
+        windows.insert(row.at(0), row.at(1));
+    }
+    return windows;
+}
+
+/// The ids of the commands of a book window, in the order of the registry
+std::vector<std::string> commandIds() {
+    const BookWindow window;
+    std::vector<std::string> ids;
+    for (const kalahari::gui::Command& command : window.window().commands().getAllCommands()) {
+        ids.push_back(command.id);
+    }
+    return ids;
+}
+
+/// A tour of every window of the program in a look of the program: the windows of each
+/// command, run in a book window of its own in the first place of the text where it works,
+/// and the book window itself with each element of the book open; in each window each view
+/// is checked, and the windows and the menus it opens are toured in turn
+class WindowTour {
+public:
+    explicit WindowTour(const Look& look)
+        : m_look(look),
+          m_findings(QStringLiteral("windows"), look.name()),
+          m_watch([this](QWidget& window, const QStringList& way) { visit(window, way); }) {}
+
+    /// Run command @p id as the writer does, in the first place where it works
+    void runCommand(const std::string& id) {
+        const BookWindow book;
+        // The window and the book, as the writer makes a book and opens it
+        noteMessages(QStringLiteral("a new book in a book window"), QString());
+        const std::optional<Place> place = placeFor(book, id);
+        if (!place) {
+            m_nowhere << QString::fromStdString(id);
+            return;
+        }
+        const QString step = QString::fromStdString(id) + QLatin1Char('@') + nameOf(*place);
+        const QWidget* front = book.frontTab();
+        kalahari::gui::CommandExecutionResult result{};
+        runOpener({.name = step,
+                   .key = QStringLiteral("command/") + step,
+                   .from = QStringLiteral("command/") + step,
+                   .open = [&book, &id, &result]() { result = book.run(id); }});
+        if (result == kalahari::gui::CommandExecutionResult::NoExecuteCallback) {
+            m_notMade << QString::fromStdString(id);
+        }
+        noteMessages(QStringLiteral("command ") + step, QString());
+        // A command that shows a tab of its own (the goals, the schedule): the book window
+        // is looked at with it in front
+        if (book.frontTab() != front) {
+            m_watch.look(step, book.window());
+        }
+    }
+
+    /// Tour the book window as the writer works in it: the menus of the text at each place,
+    /// then each element of the book opened from the Navigator, then the window with all of
+    /// them open
+    void runBookWindow() {
+        const BookWindow book;
+        noteMessages(QStringLiteral("a new book in a book window"), QString());
+        for (const Opener& menu : book.textMenus()) {
+            runOpener(menu);
+        }
+        for (const Opener& element : book.elementOpeners()) {
+            runOpener(element);
+        }
+        noteMessages(QStringLiteral("opening the elements of the book"), QString());
+        m_watch.look(QStringLiteral("the book window"), book.window());
+    }
+
+    /// Report what the tour found
+    void report() {
+        WARN(m_look.name().toStdString()
+             << ": " << m_shown << " windows, " << m_views << " views; the commands that work nowhere in the sample book: "
+             << m_nowhere.join(QStringLiteral(", ")).toStdString()
+             << "; the commands not made yet: " << m_notMade.join(QStringLiteral(", ")).toStdString());
+        m_findings.report();
+        reportReach();
+    }
+
+private:
+    /// Whether the tour reached each window of the program (each class derived from
+    /// KalahariDialog), but those it does not reach yet for a reason the list gives
+    void reportReach() const {
+        const QHash<QString, QString> notReached = windowsNotReached();
+        for (const QString& window :
+             kalahari::test::classesDerivedFrom(QStringLiteral("KalahariDialog"))) {
+            if (!m_reached.contains(window) && !notReached.contains(window)) {
+                FAIL_CHECK("The tour does not reach the window "
+                           << window.toStdString()
+                           << ": a command, a button or a menu of the tour is to open it, or "
+                              "windows_not_reached.txt is to say why not");
+            } else if (m_reached.contains(window) && notReached.contains(window)) {
+                FAIL_CHECK("The tour reaches the window " << window.toStdString()
+                                                          << " now: off windows_not_reached.txt");
+            }
+        }
+    }
+
+    /// @p window reached: its class and the classes it is made of
+    void noteReached(const QWidget& window) {
+        for (const QMetaObject* meta = window.metaObject(); meta != nullptr;
+             meta = meta->superClass()) {
+            m_reached.insert(QString::fromLatin1(meta->className()).section(QStringLiteral("::"), -1));
+        }
+    }
+
+    /// The first place of the text of @p book where command @p id works
+    static std::optional<Place> placeFor(const BookWindow& book, const std::string& id) {
+        for (const Place place : kalahari::test::PLACES) {
+            if (book.putCursor(place) && book.enabled(id)) {
+                return place;
+            }
+        }
+        return std::nullopt;
+    }
+
+    /// The checks of each view of @p window, the windows and menus each view opens (the
+    /// window as it opened, then each of its tabs and pages once in the tour), and the items
+    /// of a menu that open more; or the items to choose in a menu
+    void visit(QWidget& window, const QStringList& way) {
+        auto* menu = qobject_cast<QMenu*>(&window);
+        if (menu != nullptr && !m_choice.isEmpty()) {
+            choose(*menu, way);
+            return;
+        }
+        noteReached(window);
+        const QString where = way.join(QStringLiteral(" > "));
+        noteMessages(QStringLiteral("opening ") + kalahari::test::classOf(window), where);
+        kalahari::test::forEachView(window, [this, &window, &way, &where](const QString& view) {
+            const QString checked = kalahari::test::classOf(window) + QLatin1Char('/') + view;
+            if (view.isEmpty()) {
+                check(window, where);
+            } else if (!m_checkedViews.contains(checked)) {
+                m_checkedViews.insert(checked);
+                check(window, where + QStringLiteral(" > ") + view);
+            }
+            if (way.size() < DEEPEST_WAY) {
+                runOpeners(window);
+            }
+        });
+        if (menu != nullptr && !m_menuItems) {
+            m_menuItems = kalahari::test::openingItemsOf(*menu);
+        }
+    }
+
+    /// The items of m_choice chosen in @p menu, which the tour came to by @p way; a submenu
+    /// they end in is checked, and its items that open more are noted
+    void choose(QMenu& menu, const QStringList& way) {
+        if (QMenu* submenu = kalahari::test::chooseIn(menu, std::exchange(m_choice, {}))) {
+            check(*submenu, (way + QStringList{submenu->title()}).join(QStringLiteral(" > ")));
+            m_menuItems = kalahari::test::openingItemsOf(*submenu);
+        }
+    }
+
+    /// The checks of @p window as it shows now, which the tour came to by @p where
+    void check(QWidget& window, const QString& where) {
+        m_findings.add(kalahari::test::cutTexts(window), where);
+        m_findings.add(kalahari::test::cutOffElements(window), where);
+        m_findings.add(kalahari::test::contrastProblems(window), where);
+        m_findings.add(kalahari::test::accessKeyProblems(window), where);
+        m_findings.add(kalahari::test::unnamedControls(window), where);
+        m_findings.add(kalahari::test::smallScreenProblems(window), where);
+        noteMessages(kalahari::test::classOf(window), where);
+        keepShot(window, where);
+        ++m_views;
+    }
+
+    /// The windows and menus that @p window opens as it shows now, each way once in the tour
+    void runOpeners(QWidget& window) {
+        const QPointer<QWidget> still(&window);
+        for (const Opener& opener : kalahari::test::openersOf(window)) {
+            if (still.isNull() || !still->isVisible()) {
+                return;  // An opener closed the window
+            }
+            if (!m_pressed.contains(opener.key)) {
+                m_pressed.insert(opener.key);
+                runOpener(opener);
+            }
+        }
+    }
+
+    /// Run @p opener, which the tour takes to the items @p choice of the menu it opens; then
+    /// each item of that menu that opens more, in the menu opened again (a menu closes when
+    /// its item is chosen), each item of the same menu once in the tour
+    void runOpener(const Opener& opener, const QStringList& choice = {}) {
+        const QStringList keptChoice = std::exchange(m_choice, choice);
+        const std::optional<QStringList> keptItems = std::exchange(m_menuItems, std::nullopt);
+        note(m_watch.run((QStringList{opener.name} + choice).join(QStringLiteral(" > ")),
+                         opener.open));
+        const QStringList items = std::exchange(m_menuItems, keptItems).value_or(QStringList());
+        m_choice = keptChoice;
+        const QString menu = opener.from + QStringLiteral("/menu ") + items.join(QLatin1Char('|'));
+        for (const QString& item : items) {
+            const QStringList path = choice + QStringList{item};
+            const QString key = menu + QLatin1Char('/') + path.join(QLatin1Char('/'));
+            if (!m_pressed.contains(key)) {
+                m_pressed.insert(key);
+                runOpener(opener, path);
+            }
+        }
+    }
+
+    /// A picture of @p window, which the tour came to by @p way, in the folder of the
+    /// pictures of the windows when the environment names one (KALAHARI_WINDOW_SHOTS), and
+    /// a line about it in windows.txt there: to look at the windows the tour saw
+    void keepShot(QWidget& window, const QString& way) {
+        const QString folder = qEnvironmentVariable("KALAHARI_WINDOW_SHOTS");
+        if (folder.isEmpty()) {
+            return;
+        }
+        QDir().mkpath(folder);
+        const QString name = QStringLiteral("%1 %2 %3.png")
+                                 .arg(m_look.name())
+                                 .arg(++m_shots, 3, 10, QLatin1Char('0'))
+                                 .arg(kalahari::test::classOf(window).section(QStringLiteral("::"), -1));
+        CHECK(window.grab().save(QDir(folder).filePath(name)));
+        QFile list(QDir(folder).filePath(QStringLiteral("windows.txt")));
+        REQUIRE(list.open(QIODevice::Append | QIODevice::Text));
+        list.write((name + QStringLiteral(" | ") + way + QLatin1Char('\n')).toUtf8());
+    }
+
+    /// The windows @p shown: a widget that the program showed before it put it in its
+    /// window shows as a window of its own for a moment, a flash on the screen
+    void note(const QList<kalahari::test::ShownWindow>& shown) {
+        m_shown += shown.size();
+        for (const kalahari::test::ShownWindow& window : shown) {
+            if (window.fate == kalahari::test::ShownWindow::Fate::Widget) {
+                m_findings.add({Finding{.check = QStringLiteral("window for a moment"),
+                                        .window = window.className,
+                                        .element = QString(),
+                                        .detail = QString()}},
+                               window.way.join(QStringLiteral(" > ")));
+            }
+        }
+    }
+
+    /// The warnings of Qt since the last note, in @p where
+    void noteMessages(const QString& window, const QString& where) {
+        QList<Finding> found;
+        for (const QString& message : m_messages.take()) {
+            found << Finding{.check = QStringLiteral("Qt warning"),
+                             .window = window,
+                             .element = message,
+                             .detail = QString()};
+        }
+        m_findings.add(found, where);
+    }
+
+    Look m_look;
+    kalahari::test::Program m_program;
+    kalahari::test::StartedLook m_started{m_look};
+    kalahari::test::SealedSystem m_system;
+    kalahari::test::QtMessages m_messages;
+    kalahari::test::Findings m_findings;
+    kalahari::test::WindowWatch m_watch;
+    QSet<QString> m_pressed;       ///< The openers run and the menu items chosen (their keys)
+    QSet<QString> m_checkedViews;  ///< The tabs and pages checked: "<window class>/<view>"
+    QSet<QString> m_reached;       ///< The classes of the windows checked, and their bases
+    QStringList m_choice;          ///< The items to choose in the menu that shows next
+    /// The items that open more of the first menu that the opener running now opened
+    std::optional<QStringList> m_menuItems;
+    QStringList m_nowhere;     ///< The commands that work in no place of the sample book
+    QStringList m_notMade;     ///< The commands without an action yet
+    qsizetype m_shown = 0;     ///< The windows shown
+    int m_shots = 0;           ///< The pictures of the windows kept
+    int m_views = 0;           ///< The views of the windows checked: their tabs and pages
+};
+
+/// The tour of @p look
+void tour(const Look& look) {
+    WindowTour windows(look);
+    for (const std::string& id : commandIds()) {
+        INFO("Command " << id);
+        windows.runCommand(id);
+    }
+    windows.runBookWindow();
+    windows.report();
+}
+
+}  // namespace
+
+TEST_CASE("Every window of the program: light theme, English", "[program][windows]") {
+    tour({.theme = "Light", .language = "en"});
+}
+
+TEST_CASE("Every window of the program: dark theme, English", "[program][windows]") {
+    tour({.theme = "Dark", .language = "en"});
+}
+
+TEST_CASE("Every window of the program: light theme, Polish", "[program][windows]") {
+    tour({.theme = "Light", .language = "pl"});
+}
+
+TEST_CASE("Every window of the program: dark theme, Polish", "[program][windows]") {
+    tour({.theme = "Dark", .language = "pl"});
+}

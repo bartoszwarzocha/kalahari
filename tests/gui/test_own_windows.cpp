@@ -20,6 +20,7 @@
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/version.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/program_sources.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -29,7 +30,6 @@
 #include <QClipboard>
 #include <QDate>
 #include <QDateTime>
-#include <QDirIterator>
 #include <QFile>
 #include <QFormLayout>
 #include <QFrame>
@@ -58,6 +58,9 @@ using kalahari::gui::IconDownloaderDialog;
 using kalahari::gui::dialogs::AboutDialog;
 using kalahari::gui::dialogs::KalahariDialog;
 using kalahari::gui::dialogs::MessageDialog;
+using kalahari::test::codeOnly;
+using kalahari::test::placesOf;
+using kalahari::test::programFiles;
 
 namespace {
 
@@ -72,122 +75,6 @@ const QStringList SYSTEM_WINDOWS = {
     QStringLiteral("QPrintDialog"),      QStringLiteral("QAbstractPrintDialog"),
     QStringLiteral("QPageSetupDialog"),  QStringLiteral("QPrintPreviewDialog"),
 };
-
-/// @brief The headers and sources of the program
-QStringList programFiles() {
-    QStringList files;
-    for (const char* folder : {"/src", "/include"}) {
-        QDirIterator it(QStringLiteral(KALAHARI_SOURCE_DIR) + QLatin1String(folder),
-                        {QStringLiteral("*.h"), QStringLiteral("*.cpp")}, QDir::Files,
-                        QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-            files << it.next();
-        }
-    }
-    files.sort();
-    return files;
-}
-
-/// @brief A character of a name in C++
-bool isNameChar(QChar c) {
-    return c.isLetterOrNumber() || c == QLatin1Char('_');
-}
-
-/// @brief The code of @p text without its comments and the contents of its strings and
-/// characters, each of their characters a space (the lines stay where they are): a comment
-/// that says "in place of QMessageBox" and the name of a translation context are no use of
-/// the class
-QString codeOnly(const QString& text) {
-    QString code = text;
-    const auto blank = [&code](qsizetype from, qsizetype to) {
-        for (qsizetype i = from; i < to && i < code.size(); ++i) {
-            if (code[i] != QLatin1Char('\n')) {
-                code[i] = QLatin1Char(' ');
-            }
-        }
-    };
-    qsizetype i = 0;
-    while (i < text.size()) {
-        const QChar c = text[i];
-        const QChar next = i + 1 < text.size() ? text[i + 1] : QChar();
-        if (c == QLatin1Char('/') && next == QLatin1Char('/')) {
-            qsizetype end = text.indexOf(QLatin1Char('\n'), i);
-            end = end < 0 ? text.size() : end;
-            blank(i, end);
-            i = end;
-        } else if (c == QLatin1Char('/') && next == QLatin1Char('*')) {
-            qsizetype end = text.indexOf(QStringLiteral("*/"), i + 2);
-            end = end < 0 ? text.size() : end + 2;
-            blank(i, end);
-            i = end;
-        } else if (c == QLatin1Char('"')) {
-            // A raw string, R"delimiter( ... )delimiter", ends only at its delimiter
-            qsizetype name = i;
-            while (name > 0 && isNameChar(text[name - 1])) {
-                --name;
-            }
-            static const QStringList RAW = {QStringLiteral("R"), QStringLiteral("u8R"),
-                                            QStringLiteral("uR"), QStringLiteral("UR"),
-                                            QStringLiteral("LR")};
-            const qsizetype open = text.indexOf(QLatin1Char('('), i);
-            if (RAW.contains(text.mid(name, i - name)) && open > i) {
-                const QString close =
-                    QLatin1Char(')') + text.mid(i + 1, open - i - 1) + QLatin1Char('"');
-                qsizetype end = text.indexOf(close, open);
-                end = end < 0 ? text.size() : end + close.size();
-                blank(i + 1, end - 1);
-                i = end;
-                continue;
-            }
-            qsizetype end = i + 1;
-            while (end < text.size() && text[end] != QLatin1Char('"') &&
-                   text[end] != QLatin1Char('\n')) {
-                end += text[end] == QLatin1Char('\\') ? 2 : 1;
-            }
-            blank(i + 1, end);
-            i = end + 1;
-        } else if (c == QLatin1Char('\'') && (i == 0 || !isNameChar(text[i - 1]))) {
-            // A character; after a digit the quote separates the digits of a number
-            qsizetype end = i + 1;
-            while (end < text.size() && text[end] != QLatin1Char('\'') &&
-                   text[end] != QLatin1Char('\n')) {
-                end += text[end] == QLatin1Char('\\') ? 2 : 1;
-            }
-            blank(i + 1, end);
-            i = end + 1;
-        } else {
-            ++i;
-        }
-    }
-    return code;
-}
-
-/// @brief The places in the program where @p pattern matches its code, as
-/// "src/file.cpp:12: text of the line"
-QStringList placesOf(const QRegularExpression& pattern) {
-    QStringList places;
-    const QString root = QStringLiteral(KALAHARI_SOURCE_DIR "/");
-    for (const QString& path : programFiles()) {
-        QFile file(path);
-        REQUIRE(file.open(QIODevice::ReadOnly));
-        const QString text = QString::fromUtf8(file.readAll());
-        const QString code = codeOnly(text);
-        QRegularExpressionMatchIterator it = pattern.globalMatch(code);
-        while (it.hasNext()) {
-            const QRegularExpressionMatch match = it.next();
-            const qsizetype start = match.capturedStart();
-            const qsizetype lineStart = text.lastIndexOf(QLatin1Char('\n'), start) + 1;
-            qsizetype lineEnd = text.indexOf(QLatin1Char('\n'), start);
-            lineEnd = lineEnd < 0 ? text.size() : lineEnd;
-            const qsizetype line = text.left(start).count(QLatin1Char('\n')) + 1;
-            places << QStringLiteral("%1:%2: %3")
-                          .arg(QString(path).remove(0, root.size()))
-                          .arg(line)
-                          .arg(text.mid(lineStart, lineEnd - lineStart).trimmed());
-        }
-    }
-    return places;
-}
 
 /// @brief Whether a label of @p dialog shows @p text
 bool showsText(const QDialog& dialog, const QString& text) {

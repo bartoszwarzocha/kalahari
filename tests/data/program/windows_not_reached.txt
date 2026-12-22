@@ -1,0 +1,5 @@
+# The windows of the program that the tour of every window (tests/program/test_windows_look.cpp)
+# does not reach yet, each with why. The tour fails for a window that it does not reach and
+# that is not here, and for a window here that it reaches: the list says what the tour misses.
+#
+# A line: class | why

@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2025 Bartosz W. Warzocha
+// Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
+
+/// @file program.cpp
+/// @brief The program as the writer starts it, for the tests of the whole program
+
+#include "kalahari_tests/program/program.h"
+
+#include <kalahari/core/art_provider.h>
+#include <kalahari/core/icon_registry.h>
+#include <kalahari/core/project_manager.h>
+#include <kalahari/core/theme_manager.h>
+#include <kalahari/editor/book_editor_accessible.h>
+#include <kalahari/gui/icon_registrar.h>
+#include <kalahari/gui/kalahari_style.h>
+#include <kalahari/gui/widget_keys.h>
+#include <kalahari/gui/widget_wheel.h>
+
+#include <QApplication>
+#include <QCoreApplication>
+#include <QStringList>
+#include <QStyle>
+
+namespace kalahari::test {
+
+namespace {
+
+/// The application of the tests
+QApplication& application() {
+    return *qobject_cast<QApplication*>(QCoreApplication::instance());
+}
+
+}  // namespace
+
+Program::Program()
+    : m_style(QApplication::style()->name()),
+      m_cursorFlashTime(QApplication::cursorFlashTime()) {
+    QApplication& app = application();
+    const QObjectList before = app.children();
+    gui::installWidgetWheel(app);
+    gui::installWidgetKeys(app);
+    for (QObject* child : app.children()) {
+        if (!before.contains(child)) {
+            m_filters << child;
+        }
+    }
+    editor::installBookEditorAccessibility();
+
+    // The style before the palette, as the program sets them
+    QApplication::setStyle(new gui::KalahariStyle());
+    gui::registerAllIcons();
+    core::IconRegistry::getInstance().initialize();
+    core::ArtProvider::getInstance().initialize();
+    core::ThemeManager::getInstance().refreshTheme();
+    core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    QApplication::setCursorFlashTime(0);
+}
+
+Program::~Program() {
+    QApplication::setCursorFlashTime(m_cursorFlashTime);
+    QApplication::setStyle(m_style);
+    core::ThemeManager::getInstance().refreshTheme();
+    for (const QPointer<QObject>& filter : m_filters) {
+        delete filter.data();
+    }
+}
+
+}  // namespace kalahari::test

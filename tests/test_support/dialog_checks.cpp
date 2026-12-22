@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QStackedWidget>
 #include <QStringList>
+#include <QTabBar>
 #include <QTabWidget>
 
 #include <algorithm>
@@ -172,14 +173,39 @@ QString sectionKeyProblems(const QWidget& dialog) {
     return problems.join(QStringLiteral("; "));
 }
 
-void checkFitsSmallScreen(const QWidget& dialog) {
+QString shownKeyProblems(const QWidget& window) {
+    QStringList texts;
+    for (const QWidget* widget : window.findChildren<QWidget*>()) {
+        if (widget->window() != &window || !widget->isVisibleTo(&window)) {
+            continue;
+        }
+        texts << keyTextOf(widget);
+        if (const auto* tabs = qobject_cast<const QTabBar*>(widget)) {
+            for (int tab = 0; tab < tabs->count(); ++tab) {
+                if (tabs->isTabVisible(tab)) {
+                    texts << tabs->tabText(tab);
+                }
+            }
+        }
+    }
+    QStringList problems;
+    addKeyProblems(texts, problems);
+    return problems.join(QStringLiteral("; "));
+}
+
+QSize smallScreen() {
 #ifdef Q_OS_MACOS
-    constexpr int MAX_HEIGHT = 640;
+    constexpr int HEIGHT = 640;
 #else
-    constexpr int MAX_HEIGHT = 460;
+    constexpr int HEIGHT = 460;
 #endif
-    CHECK(dialog.sizeHint().width() <= 911);
-    CHECK(dialog.sizeHint().height() <= MAX_HEIGHT);
+    constexpr int WIDTH = 911;
+    return {WIDTH, HEIGHT};
+}
+
+void checkFitsSmallScreen(const QWidget& dialog) {
+    CHECK(dialog.sizeHint().width() <= smallScreen().width());
+    CHECK(dialog.sizeHint().height() <= smallScreen().height());
 }
 
 AppFontOfPixels::AppFontOfPixels(int pixels) : m_font(QApplication::font()) {

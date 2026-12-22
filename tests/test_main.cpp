@@ -16,12 +16,16 @@
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
 #include <catch2/reporters/catch_reporter_registrars.hpp>
 
+#include <cstdio>
 #include <filesystem>
 #include <string>
 
 #ifdef _WIN32
+#include <windows.h>  // SystemParametersInfoForDpi, GetSystemWindowsDirectoryW
 #include <crtdbg.h>   // _CrtSetReportMode
 #include <process.h>  // _getpid
+
+#include <cstdlib>    // std::abs
 #else
 #include <cstdlib>    // setenv
 #include <unistd.h>   // getpid
@@ -30,6 +34,13 @@
 #include "kalahari_tests/test_support/reset_singletons.h"
 
 #include <QApplication>
+#include <QByteArray>
+#include <QGuiApplication>
+#include <QString>
+
+#ifdef _WIN32
+#include <QFont>
+#endif
 
 // =============================================================================
 // Test Environment Setup
@@ -102,6 +113,78 @@ public:
 
 CATCH_REGISTER_LISTENER(GlobalResetListener);
 
+namespace {
+
+/// The platform of Qt on the system itself, where Qt has no offscreen platform
+#ifdef _WIN32
+constexpr const char* SYSTEM_PLATFORM = "windows";
+#elif defined(__APPLE__)
+constexpr const char* SYSTEM_PLATFORM = "cocoa";
+#else
+constexpr const char* SYSTEM_PLATFORM = "xcb";
+#endif
+
+/// @brief The offscreen platform of Qt for the tests on every system, unless the caller chose a
+/// platform (QT_QPA_PLATFORM=windows, to watch a test on the screen): the windows the tests
+/// show never come on the screen, nor take the keys and the mouse from the user, and the
+/// tests also run without a screen (CI, ctest discovery). Where Qt has no offscreen plugin,
+/// the platform of the system takes its place (Qt tries the platforms in the order given).
+/// @return Whether the tests chose the platform
+bool chooseOffscreenPlatform() {
+    if (!qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        return false;
+    }
+    qputenv("QT_QPA_PLATFORM", QByteArray("offscreen;") + SYSTEM_PLATFORM);
+#ifdef _WIN32
+    // On Windows the offscreen platform draws the letters with FreeType, from the fonts of the
+    // folder of Qt unless it is given the folder of the fonts of Windows
+    if (qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR")) {
+        std::wstring windows(MAX_PATH, L'\0');
+        windows.resize(GetSystemWindowsDirectoryW(windows.data(), MAX_PATH));
+        qputenv("QT_QPA_FONTDIR", QString::fromStdWString(windows + L"\\Fonts").toLocal8Bit());
+    }
+#endif
+    return true;
+}
+
+#ifdef _WIN32
+/// @brief The font of the windows on Windows as Qt's platform of Windows takes it: the font of
+/// the messages of the system (Segoe UI, 9 points), its height in pixels of 96 per inch
+/// (QWindowsFontDatabaseBase::systemDefaultFont())
+void useWindowsFont() {
+    constexpr UINT PIXELS_PER_INCH = 96;
+    constexpr double POINTS_PER_INCH = 72.0;
+    NONCLIENTMETRICSW metrics{};
+    metrics.cbSize = sizeof(metrics);
+    if (SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, metrics.cbSize, &metrics, 0,
+                                   PIXELS_PER_INCH) != FALSE) {
+        QFont font(QString::fromWCharArray(metrics.lfMessageFont.lfFaceName));
+        font.setPointSizeF(std::abs(metrics.lfMessageFont.lfHeight) * POINTS_PER_INCH /
+                           PIXELS_PER_INCH);
+        QApplication::setFont(font);
+    }
+}
+#endif
+
+/// @brief The tests on the platform they chose: on Windows the offscreen platform has the font
+/// of the system's own platform (on macOS and Linux it finds the fonts of the system as that
+/// platform does); without an offscreen plugin the start says that the windows of the tests
+/// show on the screen
+void startOnChosenPlatform() {
+    if (QGuiApplication::platformName() != QStringLiteral("offscreen")) {
+        static_cast<void>(std::fputs("kalahari-tests: Qt has no offscreen platform here (built "
+                                     "without FreeType): the windows of the tests show on the "
+                                     "screen\n",
+                                     stderr));
+        return;
+    }
+#ifdef _WIN32
+    useWindowsFont();
+#endif
+}
+
+}  // namespace
+
 /// @brief Custom main for test initialization
 int main(int argc, char* argv[]) {
 #if defined(_MSC_VER) && defined(_DEBUG)
@@ -116,17 +199,12 @@ int main(int argc, char* argv[]) {
 
     // Initialize Qt (required for QSqlDatabase, QTextLayout, QWidget, and other Qt components)
     // Note: QApplication is needed for QWidget-based tests (BookEditor, etc.)
-#ifdef __linux__
-    // Tests never need a real display; default to the offscreen platform so the
-    // binary also runs headless (CI, ctest discovery) unless the caller overrides it.
-    // Windows and macOS always have their native platform plugin (vcpkg's Qt
-    // ships no offscreen plugin there).
-    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-    }
-#endif
+    const bool platformChosen = chooseOffscreenPlatform();
     QApplication app(argc, argv);
     app.setApplicationName("kalahari-tests");
+    if (platformChosen) {
+        startOnChosenPlatform();
+    }
 
     // Dialogs that tests answer are the program's own widgets, also where the platform has
     // native ones (file dialogs on Windows and macOS, message boxes on macOS)

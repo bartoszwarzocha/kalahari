@@ -43,14 +43,18 @@ e.g. `./bin/kalahari-tests "[.dll-boundary]"`.
 
 `test_main.cpp` prepares every test process:
 
-- On Linux, `QT_QPA_PLATFORM=offscreen` unless set by the caller, so tests never need a
-  display. Windows and macOS use their native platform plugin.
+- The offscreen platform of Qt on every system unless the caller sets `QT_QPA_PLATFORM`
+  (e.g. `QT_QPA_PLATFORM=windows` to watch a test on the screen): the windows the tests show
+  never come on the screen and the tests need no display. Qt from vcpkg has the plugin with
+  its `freetype` feature (`vcpkg.json`); on Windows the tests give the offscreen platform the
+  fonts of Windows and the font of its own platform (Segoe UI, 9 points). Without the plugin
+  the system's platform takes its place, and the start says so.
 - A private temporary directory per process: `TMPDIR` (and `XDG_DATA_HOME` on Linux)
   or `TMP`/`TEMP` on Windows point to it, so settings, archives and databases written
   by one test process are invisible to the others. This is what makes parallel
   `ctest` runs safe. The directory is removed at exit.
-- The system clipboard is one for the whole computer on Windows and macOS (on Linux the
-  offscreen platform keeps its own in each process). Test cases that use it are tagged
+- The system clipboard is one for the whole computer on Windows and macOS (the offscreen
+  platform keeps its own in each process). Test cases that use it are tagged
   `[clipboard]`: CTest runs them one at a time (`RESOURCE_LOCK clipboard`), and
   `./bin/kalahari-tests "~[clipboard]"` leaves the clipboard of the computer alone.
 - `KALAHARI_TEST_MODE=1`, so `SettingsManager` uses the temporary directory.

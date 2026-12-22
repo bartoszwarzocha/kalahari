@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2025 Bartosz W. Warzocha
+// Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
+
+/// @file window_views.h
+/// @brief The views of a window the writer goes through: its tabs and its pages
+
+#ifndef KALAHARI_TESTS_PROGRAM_WINDOW_VIEWS_H
+#define KALAHARI_TESTS_PROGRAM_WINDOW_VIEWS_H
+
+#include <QString>
+
+#include <functional>
+
+class QWidget;
+
+namespace kalahari::test {
+
+/// @brief Lay out the windows as the event loop would after a change, nothing else done
+///        meanwhile: no timer and no call that waits its turn runs (another window waits
+///        for its own turn)
+void layOutNow();
+
+/// @brief Show each view of @p window in turn and call @p look in each, with the name of the
+///        view: the window as it opened (an empty name), each tab of the tabs it shows, each
+///        page of a list of pages (a list beside pages that the list chooses, as the tree of
+///        the Settings dialog) and each page of a switch of pages (exclusive buttons, as
+///        Board | Outline | Chronology of the plot board); the window shows as it opened
+///        after it
+void forEachView(QWidget& window, const std::function<void(const QString& view)>& look);
+
+}  // namespace kalahari::test
+
+#endif  // KALAHARI_TESTS_PROGRAM_WINDOW_VIEWS_H
