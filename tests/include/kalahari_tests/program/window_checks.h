@@ -27,9 +27,14 @@ namespace kalahari::test {
 ///        outside the contents that scroll (check "cut off")
 [[nodiscard]] QList<Finding> cutOffElements(const QWidget& window);
 
+/// @brief The elements of @p window that show a text, an icon or a picture and lie over each
+///        other, so that one hides a part of the other (check "covered")
+[[nodiscard]] QList<Finding> coveredElements(const QWidget& window);
+
 /// @brief @p window on the smallest screen it has to fit (smallScreen()): whether it can be
-///        that small (check "small screen"), and the texts and elements it cuts then (checks
-///        "small screen: cut text", "small screen: cut off"); the window is as before after it
+///        that small (check "small screen"), and the texts and elements it cuts or covers
+///        then (checks "small screen: cut text", "small screen: cut off", "small screen:
+///        covered"); the window is as before after it
 [[nodiscard]] QList<Finding> smallScreenProblems(QWidget& window);
 
 /// @brief The texts of @p window that the writer reads with difficulty: a contrast with their

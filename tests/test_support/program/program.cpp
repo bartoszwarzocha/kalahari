@@ -47,8 +47,10 @@ Program::Program()
     }
     editor::installBookEditorAccessibility();
 
-    // The style before the palette, as the program sets them
-    QApplication::setStyle(new gui::KalahariStyle());
+    // The style before the palette, as the program sets them; the application owns it
+    auto* style = new gui::KalahariStyle();
+    style->setParent(qApp);
+    QApplication::setStyle(style);
     gui::registerAllIcons();
     core::IconRegistry::getInstance().initialize();
     core::ArtProvider::getInstance().initialize();

@@ -12,11 +12,14 @@
 #include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/test_support/dialog_checks.h"
 
+#include <QAbstractButton>
 #include <QCheckBox>
 #include <QFontMetrics>
 #include <QLabel>
+#include <QPoint>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QRect>
 #include <QStyle>
 #include <QStyleOptionButton>
 #include <QStyleOptionToolButton>
@@ -153,6 +156,31 @@ bool partlyOutsideItsParent(const QWidget& widget) {
     return room.intersects(widget.geometry()) && !room.contains(widget.geometry());
 }
 
+/// Whether @p widget shows something the writer reads or uses: a text, an icon, a picture
+bool showsContent(const QWidget& widget) {
+    if (!shownText(widget).isEmpty()) {
+        return true;
+    }
+    if (const auto* button = qobject_cast<const QAbstractButton*>(&widget)) {
+        return !button->icon().isNull();
+    }
+    if (const auto* label = qobject_cast<const QLabel*>(&widget)) {
+        return !label->pixmap().isNull();
+    }
+    return false;
+}
+
+/// The part of @p widget that shows in @p window: its rectangle, cut by those of the widgets
+/// it is in (a list shows only the part of its contents in its view)
+QRect shownPartOf(const QWidget& widget, const QWidget& window) {
+    QRect part(widget.mapTo(&window, QPoint(0, 0)), widget.size());
+    for (const QWidget* outer = widget.parentWidget(); outer != &window;
+         outer = outer->parentWidget()) {
+        part &= QRect(outer->mapTo(&window, QPoint(0, 0)), outer->size());
+    }
+    return part & window.rect();
+}
+
 /// The findings of @p window with @p check before the name of each check
 QList<Finding> named(const QString& check, QList<Finding> findings) {
     for (Finding& finding : findings) {
@@ -201,6 +229,40 @@ QList<Finding> cutOffElements(const QWidget& window) {
     return found;
 }
 
+QList<Finding> coveredElements(const QWidget& window) {
+    struct Shown {
+        const QWidget* widget;
+        QRect part;
+    };
+    QList<Shown> elements;
+    for (const QWidget* widget : shownWidgets(window)) {
+        const QRect part = shownPartOf(*widget, window);
+        if (showsContent(*widget) && !part.isEmpty()) {
+            elements << Shown{.widget = widget, .part = part};
+        }
+    }
+    QList<Finding> found;
+    for (qsizetype first = 0; first < elements.size(); ++first) {
+        for (qsizetype second = first + 1; second < elements.size(); ++second) {
+            const Shown& one = elements.at(first);
+            const Shown& other = elements.at(second);
+            const QRect common = one.part & other.part;
+            if (common.width() <= SLACK || common.height() <= SLACK ||
+                one.widget->isAncestorOf(other.widget) || other.widget->isAncestorOf(one.widget)) {
+                continue;
+            }
+            found << Finding{.check = QStringLiteral("covered"),
+                             .window = classOf(window),
+                             .element = describe(*one.widget),
+                             .detail = QStringLiteral("and %1 by %2x%3")
+                                           .arg(describe(*other.widget))
+                                           .arg(common.width())
+                                           .arg(common.height())};
+        }
+    }
+    return found;
+}
+
 QList<Finding> smallScreenProblems(QWidget& window) {
     const QSize room = smallScreen();
     const QSize least = window.minimumSize().expandedTo(window.minimumSizeHint());
@@ -219,6 +281,7 @@ QList<Finding> smallScreenProblems(QWidget& window) {
     layOutNow();
     QList<Finding> found = named(QStringLiteral("small screen: "), cutTexts(window));
     found << named(QStringLiteral("small screen: "), cutOffElements(window));
+    found << named(QStringLiteral("small screen: "), coveredElements(window));
     window.resize(before);
     layOutNow();
     return found;

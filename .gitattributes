@@ -53,4 +53,6 @@ LICENSE text eol=lf
 
 # Files of other programs for the tests of the import: kept byte for byte (encodings, line ends)
 tests/data/** binary
+# The lists of the tests of the whole program: text the writer reviews, line by line
+tests/data/program/** text eol=lf diff
 *.docx binary

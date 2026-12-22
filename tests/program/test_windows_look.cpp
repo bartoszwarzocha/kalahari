@@ -221,6 +221,7 @@ private:
     void check(QWidget& window, const QString& where) {
         m_findings.add(kalahari::test::cutTexts(window), where);
         m_findings.add(kalahari::test::cutOffElements(window), where);
+        m_findings.add(kalahari::test::coveredElements(window), where);
         m_findings.add(kalahari::test::contrastProblems(window), where);
         m_findings.add(kalahari::test::accessKeyProblems(window), where);
         m_findings.add(kalahari::test::unnamedControls(window), where);
