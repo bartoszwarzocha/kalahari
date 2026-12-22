@@ -93,6 +93,25 @@ SearchableParagraph searchableParagraphOf(const QTextBlock& block, int number) {
     return paragraph;
 }
 
+/// The matches in the text of a note, from @p it on (the last of them first): its new text at
+/// once
+/// @return The match after them
+std::vector<SearchMatch>::const_reverse_iterator replaceInNote(
+    QTextDocument& document, std::vector<SearchMatch>::const_reverse_iterator it,
+    const std::vector<SearchMatch>::const_reverse_iterator& end, const QString& replacement) {
+    const size_t start = it->start;
+    std::vector<std::pair<int, int>> ranges;
+    for (; it != end && it->inNote() && it->start == start; ++it) {
+        ranges.emplace(ranges.begin(), it->noteOffset, static_cast<int>(it->length));
+    }
+    const auto position = static_cast<int>(start);
+    if (const std::optional<Footnote> note = noteAtPosition(document, position)) {
+        setNoteContentAt(document, position,
+                         replacedNoteContent(note->content, ranges, replacement));
+    }
+    return it;
+}
+
 }  // anonymous namespace
 
 // =============================================================================
@@ -439,19 +458,11 @@ int SearchEngine::replaceAll() {
     m_replacementEnd = QTextCursor();
     cursor.beginEditBlock();
     emit replacementStepBegun();
-    for (auto it = m_matches.rbegin(); it != m_matches.rend();) {
+    for (auto it = m_matches.crbegin(); it != m_matches.crend();) {
         const SearchMatch& match = *it;
         const auto position = static_cast<int>(match.start);
         if (match.inNote()) {
-            // The matches in a note's text: its new text at once
-            std::vector<std::pair<int, int>> ranges;
-            for (; it != m_matches.rend() && it->inNote() && it->start == match.start; ++it) {
-                ranges.emplace(ranges.begin(), it->noteOffset, static_cast<int>(it->length));
-            }
-            if (const std::optional<Footnote> note = noteAtPosition(*m_document, position)) {
-                setNoteContentAt(*m_document, position,
-                                 replacedNoteContent(note->content, ranges, m_replaceText));
-            }
+            it = replaceInNote(*m_document, it, m_matches.crend(), m_replaceText);
             cursor.setPosition(position + 1);
         } else {
             cursor.setPosition(position);

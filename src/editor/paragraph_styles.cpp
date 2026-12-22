@@ -130,67 +130,101 @@ bool isAtObject(const QTextCursor& cursor) {
     return !cursor.hasSelection() && blockObject(cursor.block()) != TextObject::None;
 }
 
+namespace {
+
+/// @brief Where in a paragraph of more than an object a paragraph break goes: before its
+///        first object, or after it at the paragraph's start; -1: none
+int objectBreakIn(const QTextDocument& document, const QTextBlock& block) {
+    const QString text = block.text();
+    if (text.size() <= 1) {
+        return -1;
+    }
+    for (int i = 0; i < text.size(); ++i) {
+        if (isObjectAt(document, block.position() + i)) {
+            return i > 0 ? i : 1;
+        }
+    }
+    return -1;
+}
+
+/// @brief Gives each object of a range a paragraph of its own (separateObjects())
+class ObjectSeparation {
+public:
+    ObjectSeparation(QTextCursor& cursor, const QTextBlockFormat* tailFormat,
+                     const QTextCharFormat* tailCharFormat)
+        : m_cursor(&cursor), m_document(cursor.document()), m_edit(m_document),
+          m_keepPosition(cursor.keepPositionOnInsert()), m_tailFormat(tailFormat),
+          m_tailCharFormat(tailCharFormat) {}
+
+    void run(int from, int to) {
+        int end = to;
+        for (QTextBlock block = m_document->findBlock(std::max(0, from));
+             block.isValid() && block.position() <= end;) {
+            const int split = objectBreakIn(*m_document, block);
+            if (split < 0) {
+                m_carried.reset();
+                block = block.next();
+                continue;
+            }
+            block = breakAt(block, split);  // the new block, which may hold more objects
+            ++end;
+        }
+    }
+
+private:
+    using Formats = std::pair<QTextBlockFormat, QTextCharFormat>;
+
+    /// A paragraph break @p split characters into a block; the new block after it
+    QTextBlock breakAt(const QTextBlock& block, int split) {
+        const int position = block.position() + split;
+        const bool afterObject = split == 1 && isObjectAt(*m_document, block.position());
+        const auto [format, charFormat] = formatsAfterBreak(block, position, afterObject);
+        // The editor's cursor at the break: after an object it goes on to the text after it
+        m_cursor->setKeepPositionOnInsert(m_cursor->position() == position && !afterObject);
+        m_edit.setPosition(position);
+        m_edit.insertBlock(format, charFormat);
+        m_cursor->setKeepPositionOnInsert(m_keepPosition);
+        if (afterObject && !isObjectAt(*m_document, m_edit.position())) {
+            m_carried.reset();
+        }
+        return m_edit.block();
+    }
+
+    /// The formats of the paragraph a break starts
+    Formats formatsAfterBreak(const QTextBlock& block, int position, bool afterObject) {
+        if (!afterObject || isObjectAt(*m_document, position)) {
+            // The object (or the next one) and what follows it get a block of their own; the
+            // text after the objects later the format of the block they came from
+            if (!m_carried && !afterObject) {
+                m_carried.emplace(block.blockFormat(), textCharFormat(block.charFormat()));
+            }
+            return {objectBlockFormat(), QTextCharFormat()};
+        }
+        if (m_carried) {
+            return *m_carried;
+        }
+        if (m_tailFormat != nullptr) {
+            return {*m_tailFormat, textCharFormat(m_tailCharFormat != nullptr ? *m_tailCharFormat
+                                                                              : QTextCharFormat())};
+        }
+        return {block.blockFormat(), textCharFormat(block.charFormat())};
+    }
+
+    QTextCursor* m_cursor;                    ///< Not null: the cursor outlives the separation
+    QTextDocument* m_document;                ///< Not null: the cursor's document
+    QTextCursor m_edit;                       ///< The cursor of the edits
+    bool m_keepPosition;                      ///< Whether m_cursor kept its place on insert
+    const QTextBlockFormat* m_tailFormat;     ///< Of the text after the objects; null: theirs
+    const QTextCharFormat* m_tailCharFormat;  ///< Of the text after the objects; null: none
+    /// The format of the text after an object, carried from the block it was split off from
+    std::optional<Formats> m_carried;
+};
+
+}  // namespace
+
 void separateObjects(QTextCursor& cursor, int from, int to, const QTextBlockFormat* tailFormat,
                      const QTextCharFormat* tailCharFormat) {
-    QTextDocument& document = *cursor.document();
-    const bool keepPosition = cursor.keepPositionOnInsert();
-    QTextCursor edit(&document);
-    int end = to;
-
-    // The format of the text after an object, carried from the block it was split off from
-    std::optional<std::pair<QTextBlockFormat, QTextCharFormat>> carried;
-    for (QTextBlock block = document.findBlock(std::max(0, from));
-         block.isValid() && block.position() <= end;) {
-        const QString text = block.text();
-        int split = -1;  // where in the block a paragraph break goes
-        if (text.size() > 1) {
-            for (int i = 0; i < text.size(); ++i) {
-                if (isObjectAt(document, block.position() + i)) {
-                    split = i > 0 ? i : 1;  // before the object, or after it at the block's start
-                    break;
-                }
-            }
-        }
-        if (split < 0) {
-            carried.reset();
-            block = block.next();
-            continue;
-        }
-
-        const int position = block.position() + split;
-        const bool afterObject = split == 1 && isObjectAt(document, block.position());
-        QTextBlockFormat format;
-        QTextCharFormat charFormat;
-        if (!afterObject || isObjectAt(document, position)) {
-            // The object (or the next one) and what follows it get a block of their own;
-            // the text after the objects later the format of the block they came from
-            if (!carried && !afterObject) {
-                carried.emplace(block.blockFormat(), textCharFormat(block.charFormat()));
-            }
-            format = objectBlockFormat();
-        } else if (carried) {
-            format = carried->first;
-            charFormat = carried->second;
-        } else if (tailFormat != nullptr) {
-            format = *tailFormat;
-            charFormat = textCharFormat(tailCharFormat != nullptr ? *tailCharFormat
-                                                                  : QTextCharFormat());
-        } else {
-            format = block.blockFormat();
-            charFormat = textCharFormat(block.charFormat());
-        }
-
-        // The editor's cursor at the break: after an object it goes on to the text after it
-        cursor.setKeepPositionOnInsert(cursor.position() == position && !afterObject);
-        edit.setPosition(position);
-        edit.insertBlock(format, charFormat);
-        cursor.setKeepPositionOnInsert(keepPosition);
-        ++end;
-        if (afterObject && !isObjectAt(document, edit.position())) {
-            carried.reset();
-        }
-        block = edit.block();  // the new block, which may hold more objects
-    }
+    ObjectSeparation(cursor, tailFormat, tailCharFormat).run(from, to);
 }
 
 void removeSelectionKeepingObjects(QTextCursor& cursor, bool keepParagraph) {
@@ -436,77 +470,111 @@ QHash<QString, int> paragraphStyleCounts(const QString& kml) {
     return counts;
 }
 
+namespace {
+
+/// @brief The attribute of a style in KML
+QString styleAttribute(const QString& style) {
+    return QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(style) + QLatin1Char('"');
+}
+
+/// @brief The paragraphs of a style in KML replaced by those of another one
+class StyleReplacement {
+public:
+    /// @param to The new style; @p normal: Normal, written without an attribute
+    StyleReplacement(QString kml, const QString& from, const QString& to, bool normal)
+        : m_kml(std::move(kml)), m_fromLevel(headingLevelOf(from)), m_toLevel(headingLevelOf(to)),
+          m_toAttribute(normal ? QString() : styleAttribute(to)) {
+        // The paragraphs of the style: <hN> of its level, or <p> and <li> with its attribute
+        // (a list item has the attribute whatever its style)
+        const QString fromAttribute = QRegularExpression::escape(styleAttribute(from));
+        m_opening.setPattern(
+            m_fromLevel > 0 ? QStringLiteral("<(h%1)((?:\\s[^>]*)?)>|<(li)([^>]*?)%2([^>]*)>")
+                                  .arg(m_fromLevel)
+                                  .arg(fromAttribute)
+                            : QStringLiteral("<(p|li)([^>]*?)%1([^>]*)>").arg(fromAttribute));
+    }
+
+    QString run() {
+        QRegularExpressionMatchIterator matches = m_opening.globalMatch(m_kml);
+        while (matches.hasNext()) {
+            const QRegularExpressionMatch match = matches.next();
+            if (match.capturedStart() >= m_done) {  // not inside a paragraph already changed
+                replace(match);
+            }
+        }
+        m_result += m_kml.mid(m_done);
+        return m_result;
+    }
+
+    [[nodiscard]] int changed() const { return m_changed; }
+
+private:
+    /// The element of an opening tag, and its attributes without the style's
+    struct Opening {
+        QString element;
+        QString attributes;
+    };
+
+    [[nodiscard]] Opening openingOf(const QRegularExpressionMatch& match) const {
+        if (m_fromLevel > 0 && !match.captured(1).isEmpty()) {
+            return {.element = match.captured(1), .attributes = match.captured(2)};
+        }
+        const int first = m_fromLevel > 0 ? 3 : 1;
+        return {.element = match.captured(first),
+                .attributes = match.captured(first + 1) + match.captured(first + 2)};
+    }
+
+    void replace(const QRegularExpressionMatch& match) {
+        m_result += m_kml.mid(m_done, match.capturedStart() - m_done);
+        m_done = match.capturedEnd();
+        const Opening opening = openingOf(match);
+        ++m_changed;
+        if (opening.element == QLatin1String("li")) {
+            // A list item keeps its element; its style is an attribute, Normal none
+            m_result += QStringLiteral("<li") + m_toAttribute + opening.attributes + QLatin1Char('>');
+            return;
+        }
+        // A paragraph or a heading becomes the element of the new style, closed as it
+        const QString newElement =
+            m_toLevel > 0 ? QStringLiteral("h%1").arg(m_toLevel) : QStringLiteral("p");
+        m_result += QLatin1Char('<') + newElement + (m_toLevel > 0 ? QString() : m_toAttribute) +
+                    opening.attributes + QLatin1Char('>');
+        const QString closing = QStringLiteral("</") + opening.element + QLatin1Char('>');
+        const qsizetype end = m_kml.indexOf(closing, m_done);
+        if (end < 0) {
+            return;  // not closed: the rest stays as it is
+        }
+        m_result += m_kml.mid(m_done, end - m_done) + QStringLiteral("</") + newElement +
+                    QLatin1Char('>');
+        m_done = end + closing.size();
+    }
+
+    QString m_kml;                  ///< The KML whose paragraphs change
+    int m_fromLevel;                ///< The heading level of the old style; 0: not a heading
+    int m_toLevel;                  ///< The heading level of the new style; 0: not a heading
+    QString m_toAttribute;          ///< The attribute of the new style; empty: Normal
+    QRegularExpression m_opening;   ///< The opening tags of the paragraphs of the old style
+    QString m_result;               ///< The KML with the new style, up to m_done
+    qsizetype m_done = 0;           ///< The KML up to here is in the result
+    int m_changed = 0;              ///< The paragraphs changed
+};
+
+}  // namespace
+
 QString replaceParagraphStyleInKml(const QString& kml, const QString& from, const QString& to,
                                    int* count) {
     const QString normal = QString::fromLatin1(NORMAL_STYLE_ID);
     const QString target = to.isEmpty() ? normal : to;
-    int changed = 0;
     if (count != nullptr) {
         *count = 0;
     }
     if (from.isEmpty() || from == normal || from == target) {
         return kml;
     }
-
-    // The paragraphs of the style: <hN> of its level, or <p> and <li> with its attribute (a
-    // list item has the attribute whatever its style)
-    const int fromLevel = headingLevelOf(from);
-    const QString fromAttribute = QRegularExpression::escape(
-        QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(from) + QLatin1Char('"'));
-    const QRegularExpression opening(
-        fromLevel > 0 ? QStringLiteral("<(h%1)((?:\\s[^>]*)?)>|<(li)([^>]*?)%2([^>]*)>")
-                            .arg(fromLevel)
-                            .arg(fromAttribute)
-                      : QStringLiteral("<(p|li)([^>]*?)%1([^>]*)>").arg(fromAttribute));
-    const int toLevel = headingLevelOf(target);
-    const QString toAttribute =
-        target == normal ? QString()
-                         : QStringLiteral(" style=\"") + KmlFormatRegistry::escapeXml(target) +
-                               QLatin1Char('"');
-
-    QString result;
-    qsizetype done = 0;
-    QRegularExpressionMatchIterator matches = opening.globalMatch(kml);
-    while (matches.hasNext()) {
-        const QRegularExpressionMatch match = matches.next();
-        if (match.capturedStart() < done) {
-            continue;  // inside a paragraph already changed
-        }
-        result += kml.mid(done, match.capturedStart() - done);
-        done = match.capturedEnd();
-        // The element, and its attributes without the style's
-        QString element;
-        QString attributes;
-        if (fromLevel > 0 && !match.captured(1).isEmpty()) {
-            element = match.captured(1);
-            attributes = match.captured(2);
-        } else {
-            const int first = fromLevel > 0 ? 3 : 1;
-            element = match.captured(first);
-            attributes = match.captured(first + 1) + match.captured(first + 2);
-        }
-        ++changed;
-        if (element == QLatin1String("li")) {
-            // A list item keeps its element; its style is an attribute, Normal none
-            result += QStringLiteral("<li") + toAttribute + attributes + QLatin1Char('>');
-            continue;
-        }
-        // A paragraph or a heading becomes the element of the new style, closed as it
-        const QString newElement = toLevel > 0 ? QStringLiteral("h%1").arg(toLevel)
-                                               : QStringLiteral("p");
-        result += QLatin1Char('<') + newElement + (toLevel > 0 ? QString() : toAttribute) +
-                  attributes + QLatin1Char('>');
-        const QString closing = QStringLiteral("</") + element + QLatin1Char('>');
-        const qsizetype end = kml.indexOf(closing, done);
-        if (end < 0) {
-            continue;  // not closed: the rest stays as it is
-        }
-        result += kml.mid(done, end - done) + QStringLiteral("</") + newElement + QLatin1Char('>');
-        done = end + closing.size();
-    }
-    result += kml.mid(done);
+    StyleReplacement replacement(kml, from, target, target == normal);
+    QString result = replacement.run();
     if (count != nullptr) {
-        *count = changed;
+        *count = replacement.changed();
     }
     return result;
 }

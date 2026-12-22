@@ -11,6 +11,7 @@
 
 #include <zip.h>
 
+#include <cstddef>
 #include <memory>
 
 namespace kalahari::core {
@@ -28,6 +29,9 @@ using ZipArchive = std::unique_ptr<zip_t, ZipCloser>;
 
 /// @brief A file of an archive of libzip opened for reading, e.g. with zip_fopen_index()
 using ZipFile = std::unique_ptr<zip_file_t, ZipCloser>;
+
+/// @brief Bytes of a file of an archive that libzip reads at a time
+inline constexpr std::size_t ZIP_READ_CHUNK = 8192;
 
 }  // namespace kalahari::core
 

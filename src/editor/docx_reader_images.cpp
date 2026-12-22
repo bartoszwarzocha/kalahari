@@ -39,7 +39,6 @@ constexpr double CROP_UNITS_PER_PERCENT = 1000.0;
 constexpr int ROTATION_UNITS_PER_DEGREE = 60000;
 constexpr int DEGREES_PER_TURN = 360;
 constexpr int DEGREES_PER_QUARTER_TURN = 90;
-constexpr double CENTIMETRES_PER_INCH = 2.54;
 
 /// The width of a drawing's image of its wp:extent
 void readExtent(const Node& frame, ImageProperties& look) {

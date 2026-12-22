@@ -21,6 +21,7 @@
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPoint>
 #include <QScreen>
 #include <QScrollBar>
 #include <QTextLine>
@@ -70,6 +71,24 @@ protected:
         event->accept();
     }
 };
+
+/// @brief A notch of the mouse wheel: 15 degrees, in eighths of a degree
+constexpr qreal WHEEL_NOTCH = QWheelEvent::DefaultDeltasPerStep;
+
+/// @brief The view pixels a turn of the mouse wheel scrolls: its angle is in eighths of a
+///        degree
+qreal wheelPixels(int angle) {
+    return angle / WHEEL_NOTCH * WHEEL_PIXELS_PER_NOTCH;
+}
+
+/// @brief The turn of the wheel sideways: a horizontal wheel, or Shift with a vertical one
+int sidewaysTurn(const QWheelEvent& event) {
+    const QPoint angle = event.angleDelta();
+    if (angle.x() != 0) {
+        return angle.x();
+    }
+    return event.modifiers().testFlag(Qt::ShiftModifier) ? angle.y() : 0;
+}
 
 }  // namespace
 
@@ -515,42 +534,33 @@ void BookEditor::previousPage()
 
 void BookEditor::wheelEvent(QWheelEvent* event)
 {
-    QPoint angleDelta = event->angleDelta();
-    if (!angleDelta.isNull()) {
-        // Ctrl+scroll = zoom, applied at every notch, around the mouse pointer
-        if (event->modifiers() & Qt::ControlModifier) {
-            if (angleDelta.y() != 0) {
-                const qreal zoomDelta = angleDelta.y() > 0 ? ZOOM_STEP : (1.0 / ZOOM_STEP);
-                m_shrinkOnFirstShow = false;
-                applyZoom(zoomFactor() * zoomDelta, event->position());
-            }
-            event->accept();
-            return;
-        }
-
-        // Sideways (a horizontal wheel, or Shift with a vertical one): a page wider than
-        // the view
-        const int sideways = angleDelta.x() != 0 ? angleDelta.x()
-                             : (event->modifiers() & Qt::ShiftModifier) ? angleDelta.y()
-                                                                       : 0;
-        if (sideways != 0) {
-            if (m_renderPipeline && m_renderPipeline->maxScrollX() > 0.0) {
-                setHorizontalScrollOffset(m_renderPipeline->context().scrollX -
-                                          sideways / 8.0 / 15.0 * WHEEL_PIXELS_PER_NOTCH);
-            }
-            event->accept();
-            return;
-        }
-
-        // Standard wheel scroll: 1 notch = 15 degrees, a fixed number of view pixels
-        // (document units divide by the view scale)
-        const qreal scale = m_viewportManager ? m_viewportManager->viewScale() : 1.0;
-        const qreal delta = -angleDelta.y() / 8.0 / 15.0 * WHEEL_PIXELS_PER_NOTCH / scale;
-        setScrollOffset(scrollOffset() + delta);
-        event->accept();
-    } else {
+    const QPoint angleDelta = event->angleDelta();
+    if (angleDelta.isNull()) {
         QWidget::wheelEvent(event);
+        return;
     }
+    event->accept();
+
+    // Ctrl+scroll = zoom, applied at every notch, around the mouse pointer
+    if (event->modifiers().testFlag(Qt::ControlModifier)) {
+        if (angleDelta.y() != 0) {
+            const qreal zoomDelta = angleDelta.y() > 0 ? ZOOM_STEP : (1.0 / ZOOM_STEP);
+            m_shrinkOnFirstShow = false;
+            applyZoom(zoomFactor() * zoomDelta, event->position());
+        }
+        return;
+    }
+    // Sideways: a page wider than the view
+    if (const int sideways = sidewaysTurn(*event); sideways != 0) {
+        if (m_renderPipeline && m_renderPipeline->maxScrollX() > 0.0) {
+            setHorizontalScrollOffset(m_renderPipeline->context().scrollX -
+                                      wheelPixels(sideways));
+        }
+        return;
+    }
+    // A fixed number of view pixels (document units divide by the view scale)
+    const qreal scale = m_viewportManager ? m_viewportManager->viewScale() : 1.0;
+    setScrollOffset(scrollOffset() - (wheelPixels(angleDelta.y()) / scale));
 }
 
 // =============================================================================

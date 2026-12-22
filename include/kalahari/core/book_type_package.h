@@ -149,6 +149,10 @@ enum class BookPlace {
 inline constexpr std::array<BookPlace, 3> BOOK_SECTIONS{BookPlace::Front, BookPlace::Main,
                                                         BookPlace::Back};
 
+/// @brief All the places of a book project: its sections in reading order, then the workshop
+inline constexpr std::array<BookPlace, 4> BOOK_PLACES{BookPlace::Front, BookPlace::Main,
+                                                      BookPlace::Back, BookPlace::Workshop};
+
 /// @brief Name of @p place in packages: "front", "main", "back" or "workshop"
 QString bookPlaceName(BookPlace place);
 

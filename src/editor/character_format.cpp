@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/character_format.h>
 
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/kml_format_registry.h>
 
 #include <QBrush>
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace kalahari::editor {
 
@@ -23,7 +25,7 @@ namespace {
 bool endsSentence(QChar ch)
 {
     return ch == QLatin1Char('.') || ch == QLatin1Char('!') || ch == QLatin1Char('?') ||
-           ch == QChar(0x2026);  // ellipsis
+           ch == core::ELLIPSIS;
 }
 
 /// @brief Whether a character may close a sentence after its end: a quotation mark or a
@@ -36,9 +38,8 @@ bool closesSentence(QChar ch)
            ch == QLatin1Char('\'');
 }
 
-}  // namespace
-
-void mergeCharacterFormat(QTextCharFormat& format, const CharacterFormat& changes)
+/// @brief The changes of the font merged into a format
+void mergeFontChanges(QTextCharFormat& format, const CharacterFormat& changes)
 {
     if (changes.family) {
         format.setFontFamilies({*changes.family});
@@ -66,6 +67,27 @@ void mergeCharacterFormat(QTextCharFormat& format, const CharacterFormat& change
     if (changes.capitals) {
         format.setFontCapitalization(*changes.capitals);
     }
+}
+
+/// @brief A color of a format (its text's, its highlight): a brush of it; not valid: none
+void setColorProperty(QTextCharFormat& format, QTextFormat::Property property,
+                      const std::optional<QColor>& color)
+{
+    if (!color) {
+        return;
+    }
+    if (color->isValid()) {
+        format.setProperty(property, QBrush(*color));
+    } else {
+        format.clearProperty(property);
+    }
+}
+
+}  // namespace
+
+void mergeCharacterFormat(QTextCharFormat& format, const CharacterFormat& changes)
+{
+    mergeFontChanges(format, changes);
     if (changes.letterSpacing) {
         if (*changes.letterSpacing == 0.0) {
             format.clearProperty(KmlPropLetterSpacing);
@@ -75,20 +97,8 @@ void mergeCharacterFormat(QTextCharFormat& format, const CharacterFormat& change
                                           MAX_LETTER_SPACING));
         }
     }
-    if (changes.color) {
-        if (changes.color->isValid()) {
-            format.setForeground(QBrush(*changes.color));
-        } else {
-            format.clearProperty(QTextFormat::ForegroundBrush);
-        }
-    }
-    if (changes.highlight) {
-        if (changes.highlight->isValid()) {
-            format.setBackground(QBrush(*changes.highlight));
-        } else {
-            format.clearProperty(QTextFormat::BackgroundBrush);
-        }
-    }
+    setColorProperty(format, QTextFormat::ForegroundBrush, changes.color);
+    setColorProperty(format, QTextFormat::BackgroundBrush, changes.highlight);
 }
 
 QColor textColorOf(const QTextCharFormat& format)
@@ -165,6 +175,66 @@ QColor darkenedForDarkPaper(const QColor& highlight, const QColor& text)
     return withContrast(highlight, text, -LIGHTNESS_STEP);
 }
 
+namespace {
+
+/// @brief Each character of a part of a text changed
+template <typename Change>
+void changeEach(QString& result, const QString& text, qsizetype from, qsizetype to, Change change)
+{
+    for (qsizetype i = from; i < to; ++i) {
+        result[i] = change(text[i]);
+    }
+}
+
+/// @brief The first letter of each word capital, the others small, as the rules of Unicode
+///        find words (an apostrophe inside one does not start another)
+void capitalizeWords(QString& result, const QString& text, qsizetype from, qsizetype to)
+{
+    QTextBoundaryFinder finder(QTextBoundaryFinder::Word, text);
+    bool first = false;
+    for (qsizetype i = from; i < to; ++i) {
+        finder.setPosition(i);
+        if (finder.isAtBoundary() &&
+            finder.boundaryReasons().testFlag(QTextBoundaryFinder::StartOfItem)) {
+            first = true;
+        }
+        if (text[i].isLetter()) {
+            result[i] = first ? text[i].toTitleCase() : text[i].toLower();
+            first = false;
+        } else if (!text[i].isMark()) {
+            first = false;
+        }
+    }
+}
+
+/// @brief The first letter of the part capital, and the one after the end of a sentence (a
+///        full stop, an exclamation or question mark, an ellipsis, maybe with closing marks)
+///        and a space, as in Word; the others small
+void capitalizeSentences(QString& result, const QString& text, qsizetype from, qsizetype to)
+{
+    bool capital = true;
+    bool ended = false;
+    for (qsizetype i = from; i < to; ++i) {
+        const QChar ch = text[i];
+        if (ch.isLetter()) {
+            result[i] = capital ? ch.toTitleCase() : ch.toLower();
+            capital = false;
+            ended = false;
+        } else if (endsSentence(ch)) {
+            ended = true;
+        } else if (ch.isSpace()) {
+            capital = capital || ended;
+        } else if (ch.isDigit()) {
+            capital = false;
+            ended = false;
+        } else if (!closesSentence(ch)) {
+            ended = false;  // a dash or an opening mark keeps a capital to come
+        }
+    }
+}
+
+}  // namespace
+
 QString changedCase(const QString& text, qsizetype from, qsizetype to, CaseChange change)
 {
     QString result = text;
@@ -172,66 +242,22 @@ QString changedCase(const QString& text, qsizetype from, qsizetype to, CaseChang
     to = std::clamp<qsizetype>(to, from, text.size());
     switch (change) {
         case CaseChange::Lower:
-            for (qsizetype i = from; i < to; ++i) {
-                result[i] = text[i].toLower();
-            }
+            changeEach(result, text, from, to, [](QChar ch) { return ch.toLower(); });
             break;
         case CaseChange::Upper:
-            for (qsizetype i = from; i < to; ++i) {
-                result[i] = text[i].toUpper();
-            }
+            changeEach(result, text, from, to, [](QChar ch) { return ch.toUpper(); });
             break;
         case CaseChange::Toggle:
-            for (qsizetype i = from; i < to; ++i) {
-                result[i] = text[i].isUpper() || text[i].isTitleCase() ? text[i].toLower()
-                                                                        : text[i].toUpper();
-            }
+            changeEach(result, text, from, to, [](QChar ch) {
+                return ch.isUpper() || ch.isTitleCase() ? ch.toLower() : ch.toUpper();
+            });
             break;
-        case CaseChange::Capitalize: {
-            // The first letter of each word, as the rules of Unicode find words (an
-            // apostrophe inside one does not start another)
-            QTextBoundaryFinder finder(QTextBoundaryFinder::Word, text);
-            bool first = false;
-            for (qsizetype i = from; i < to; ++i) {
-                finder.setPosition(i);
-                if (finder.isAtBoundary() &&
-                    finder.boundaryReasons().testFlag(QTextBoundaryFinder::StartOfItem)) {
-                    first = true;
-                }
-                if (text[i].isLetter()) {
-                    result[i] = first ? text[i].toTitleCase() : text[i].toLower();
-                    first = false;
-                } else if (!text[i].isMark()) {
-                    first = false;
-                }
-            }
+        case CaseChange::Capitalize:
+            capitalizeWords(result, text, from, to);
             break;
-        }
-        case CaseChange::Sentence: {
-            // The first letter of the part, and the one after the end of a sentence (a full
-            // stop, an exclamation or question mark, an ellipsis, maybe with closing marks)
-            // and a space, as in Word
-            bool capital = true;
-            bool ended = false;
-            for (qsizetype i = from; i < to; ++i) {
-                const QChar ch = text[i];
-                if (ch.isLetter()) {
-                    result[i] = capital ? ch.toTitleCase() : ch.toLower();
-                    capital = false;
-                    ended = false;
-                } else if (endsSentence(ch)) {
-                    ended = true;
-                } else if (ch.isSpace()) {
-                    capital = capital || ended;
-                } else if (ch.isDigit()) {
-                    capital = false;
-                    ended = false;
-                } else if (!closesSentence(ch)) {
-                    ended = false;  // a dash or an opening mark keeps a capital to come
-                }
-            }
+        case CaseChange::Sentence:
+            capitalizeSentences(result, text, from, to);
             break;
-        }
     }
     return result;
 }

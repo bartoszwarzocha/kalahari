@@ -14,14 +14,12 @@
 #include "kalahari/editor/text_tables.h"
 
 #include <QFileInfo>
-#include <QImage>
 #include <QStringList>
 #include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextFragment>
-#include <QTransform>
 #include <QXmlStreamAttributes>
 #include <QXmlStreamReader>
 
@@ -55,10 +53,6 @@ constexpr int IMAGE_PROPERTIES[] = {
     IMAGE_BORDER_WIDTH_PROPERTY,    IMAGE_BORDER_COLOR_PROPERTY,  IMAGE_BORDER_PADDING_PROPERTY,
     IMAGE_SHADOW_PROPERTY,          IMAGE_WRAP_PROPERTY,          IMAGE_SPACE_ABOVE_PROPERTY,
     IMAGE_SPACE_BELOW_PROPERTY,     IMAGE_SPACE_BESIDE_PROPERTY};
-
-/// The filter Wash: how much of the colors goes to gray, how much of the dark is kept
-constexpr double WASH_GRAY = 0.3;
-constexpr double WASH_DEPTH = 0.3;
 
 /// The extensions of the files the editor shows
 constexpr const char* IMAGE_EXTENSIONS[] = {"png", "jpg", "jpeg", "gif", "bmp", "svg"};
@@ -100,10 +94,49 @@ ImageCrop normalizedCrop(const ImageCrop& crop)
     return clamped;
 }
 
-/// A channel of a pixel (0 to 1) clamped
-double channel(double value)
+/// A value of an enum with a name in @p names (one for each value, from 0), else @p fallback
+template <typename Enum, std::size_t Count>
+Enum knownOr(Enum value, const std::array<const char*, Count>& names, Enum fallback)
 {
-    return std::clamp(value, 0.0, 1.0);
+    const int index = static_cast<int>(value);
+    return index >= 0 && index < static_cast<int>(names.size()) ? value : fallback;
+}
+
+/// A finite value clamped, to two decimals as KML writes it; @p fallback for another one
+double hundredths(double value, double least, double most, double fallback)
+{
+    return std::isfinite(value) ? std::round(std::clamp(value, least, most) * 100.0) / 100.0
+                                : fallback;
+}
+
+/// The width and the height of an image clamped: a width of 0 or less the file's own, no
+/// height of its own when it has none above 0
+void normalizeSize(ImageProperties& image)
+{
+    if (image.unit == ImageWidthUnit::Natural || !(image.width > 0.0)) {
+        image.unit = ImageWidthUnit::Natural;
+        image.width = 0.0;
+    } else if (image.unit == ImageWidthUnit::Percent) {
+        image.width = std::clamp(image.width, MIN_IMAGE_PERCENT, MAX_IMAGE_PERCENT);
+    } else {
+        image.width = std::clamp(image.width, MIN_IMAGE_CENTIMETERS, MAX_IMAGE_CENTIMETERS);
+    }
+    image.height = std::isfinite(image.height) && image.height > 0.0
+                       ? std::clamp(image.height, MIN_IMAGE_CENTIMETERS, MAX_IMAGE_CENTIMETERS)
+                       : 0.0;
+}
+
+/// The positions of the images of a fragment from @p from to before @p to
+void addImagePositions(std::vector<int>& positions, const QTextFragment& fragment, int from,
+                       int to)
+{
+    const QString text = fragment.text();
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        const int position = fragment.position() + static_cast<int>(i);
+        if (text.at(i) == QChar::ObjectReplacementCharacter && position >= from && position < to) {
+            positions.push_back(position);
+        }
+    }
 }
 
 }  // namespace
@@ -288,17 +321,9 @@ std::vector<int> imagePositions(const QTextDocument& document, int from, int to)
     for (QTextBlock block = document.findBlock(std::max(0, from));
          block.isValid() && block.position() < to; block = block.next()) {
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            if (!fragment.isValid() || !isImageFormat(fragment.charFormat())) {
-                continue;
-            }
-            const QString text = fragment.text();
-            for (qsizetype i = 0; i < text.size(); ++i) {
-                const int position = fragment.position() + static_cast<int>(i);
-                if (text.at(i) == QChar::ObjectReplacementCharacter && position >= from &&
-                    position < to) {
-                    positions.push_back(position);
-                }
+            if (const QTextFragment fragment = it.fragment();
+                fragment.isValid() && isImageFormat(fragment.charFormat())) {
+                addImagePositions(positions, fragment, from, to);
             }
         }
     }
@@ -378,61 +403,32 @@ ImageProperties normalizedImage(const ImageProperties& image)
     ImageProperties normalized = image;
     normalized.source = withoutControls(image.source).trimmed();
     normalized.alt = withoutControls(image.alt);
-    if (normalized.unit == ImageWidthUnit::Natural || !(normalized.width > 0.0)) {
-        normalized.unit = ImageWidthUnit::Natural;
-        normalized.width = 0.0;
-    } else if (normalized.unit == ImageWidthUnit::Percent) {
-        normalized.width = std::clamp(normalized.width, MIN_IMAGE_PERCENT, MAX_IMAGE_PERCENT);
-    } else {
-        normalized.width =
-            std::clamp(normalized.width, MIN_IMAGE_CENTIMETERS, MAX_IMAGE_CENTIMETERS);
-    }
-    normalized.height = std::isfinite(normalized.height) && normalized.height > 0.0
-                            ? std::clamp(normalized.height, MIN_IMAGE_CENTIMETERS,
-                                         MAX_IMAGE_CENTIMETERS)
-                            : 0.0;
+    normalizeSize(normalized);
     normalized.name = withoutControls(image.name).trimmed();
     normalized.description = withoutControls(image.description).trimmed();
     normalized.rotation = ((image.rotation % 4) + 4) % 4;
     normalized.crop = normalizedCrop(image.crop);
-    const int filter = static_cast<int>(image.filter);
-    normalized.filter = filter >= 0 && filter < static_cast<int>(std::size(FILTER_NAMES))
-                            ? image.filter
-                            : ImageFilter::None;
+    normalized.filter = knownOr(image.filter, FILTER_NAMES, ImageFilter::None);
     normalized.brightness = std::clamp(image.brightness, MIN_IMAGE_CORRECTION, MAX_IMAGE_CORRECTION);
     normalized.contrast = std::clamp(image.contrast, MIN_IMAGE_CORRECTION, MAX_IMAGE_CORRECTION);
     normalized.threshold = std::clamp(image.threshold, MIN_IMAGE_THRESHOLD, MAX_IMAGE_THRESHOLD);
     normalized.transparency = std::clamp(image.transparency, 0, MAX_IMAGE_TRANSPARENCY);
-    const int line = static_cast<int>(image.borderLine);
-    normalized.borderLine = line >= 0 && line < static_cast<int>(std::size(BORDER_NAMES))
-                                ? image.borderLine
-                                : ImageBorderLine::None;
-    const int wrap = static_cast<int>(image.wrap);
-    normalized.wrap = wrap >= 0 && wrap < static_cast<int>(std::size(WRAP_NAMES))
-                          ? image.wrap
-                          : ImageWrap::Inline;
-    normalized.borderWidth =
-        std::isfinite(image.borderWidth)
-            ? std::round(std::clamp(image.borderWidth, MIN_IMAGE_BORDER_WIDTH,
-                                    MAX_IMAGE_BORDER_WIDTH) * 100.0) / 100.0
-            : DEFAULT_IMAGE_BORDER_WIDTH;
-    const auto space = [](double points, double fallback) {
-        return std::isfinite(points)
-                   ? std::round(std::clamp(points, 0.0, MAX_IMAGE_SPACE) * 100.0) / 100.0
-                   : fallback;
-    };
-    normalized.spaceAbove = space(image.spaceAbove, DEFAULT_IMAGE_SPACE_ABOVE);
-    normalized.spaceBelow = space(image.spaceBelow, DEFAULT_IMAGE_SPACE_BELOW);
-    normalized.spaceBeside = space(image.spaceBeside, DEFAULT_IMAGE_SPACE_BESIDE);
+    normalized.borderLine = knownOr(image.borderLine, BORDER_NAMES, ImageBorderLine::None);
+    normalized.wrap = knownOr(image.wrap, WRAP_NAMES, ImageWrap::Inline);
+    normalized.borderWidth = hundredths(image.borderWidth, MIN_IMAGE_BORDER_WIDTH,
+                                        MAX_IMAGE_BORDER_WIDTH, DEFAULT_IMAGE_BORDER_WIDTH);
+    normalized.spaceAbove = hundredths(image.spaceAbove, 0.0, MAX_IMAGE_SPACE,
+                                       DEFAULT_IMAGE_SPACE_ABOVE);
+    normalized.spaceBelow = hundredths(image.spaceBelow, 0.0, MAX_IMAGE_SPACE,
+                                       DEFAULT_IMAGE_SPACE_BELOW);
+    normalized.spaceBeside = hundredths(image.spaceBeside, 0.0, MAX_IMAGE_SPACE,
+                                        DEFAULT_IMAGE_SPACE_BESIDE);
     normalized.borderColor = image.borderColor.isValid() ? image.borderColor.toRgb() : QColor();
     if (normalized.borderColor.isValid()) {
         normalized.borderColor.setAlpha(255);
     }
     normalized.borderPadding =
-        std::isfinite(image.borderPadding)
-            ? std::round(std::clamp(image.borderPadding, 0.0, MAX_IMAGE_BORDER_PADDING) * 100.0) /
-                  100.0
-            : 0.0;
+        hundredths(image.borderPadding, 0.0, MAX_IMAGE_BORDER_PADDING, 0.0);
     return normalized;
 }
 
@@ -531,84 +527,6 @@ QSize shownPixels(const QSize& filePixels, const ImageProperties& image)
 {
     const QSize cropped = croppedRect(filePixels, image.crop).size();
     return image.rotation % 2 == 1 ? cropped.transposed() : cropped;
-}
-
-QImage shownPicture(const QImage& picture, const ImageProperties& image, const QSize& pixels)
-{
-    if (picture.isNull() || pixels.isEmpty()) {
-        return QImage();
-    }
-    QImage shown = image.crop.isEmpty() ? picture : picture.copy(croppedRect(picture.size(), image.crop));
-    if (image.rotation != 0 || image.flipHorizontal || image.flipVertical) {
-        // Mirrored first, as the file shows it, then turned
-        QTransform transform;
-        transform.rotate(QUARTER_TURN * image.rotation);
-        transform.scale(image.flipHorizontal ? -1.0 : 1.0, image.flipVertical ? -1.0 : 1.0);
-        shown = shown.transformed(transform);
-    }
-    if (shown.size() != pixels) {
-        shown = shown.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    }
-    const bool recolored = image.filter != ImageFilter::None || image.brightness != 0 ||
-                           image.contrast != 0;
-    if (!recolored && image.transparency == 0) {
-        return shown;
-    }
-
-    // The colors as CSS filters change them: the corrections first (a dark scan made
-    // lighter before its threshold), then the filter, then the transparency
-    shown = shown.convertToFormat(QImage::Format_ARGB32);
-    const double brightness = 1.0 + image.brightness / 100.0;
-    const double contrast = 1.0 + image.contrast / 100.0;
-    const double threshold = image.threshold / 100.0;
-    const double opacity = 1.0 - image.transparency / 100.0;
-    for (int y = 0; y < shown.height(); ++y) {
-        auto* line = reinterpret_cast<QRgb*>(shown.scanLine(y));
-        for (int x = 0; x < shown.width(); ++x) {
-            const QRgb pixel = line[x];
-            double r = qRed(pixel) / 255.0;
-            double g = qGreen(pixel) / 255.0;
-            double b = qBlue(pixel) / 255.0;
-            if (recolored) {
-                for (double* c : {&r, &g, &b}) {
-                    *c = channel((*c * brightness - 0.5) * contrast + 0.5);
-                }
-                const double luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                switch (image.filter) {
-                    case ImageFilter::None:
-                        break;
-                    case ImageFilter::Grayscale:
-                        r = g = b = luma;
-                        break;
-                    case ImageFilter::Sepia: {
-                        const double sr = 0.393 * r + 0.769 * g + 0.189 * b;
-                        const double sg = 0.349 * r + 0.686 * g + 0.168 * b;
-                        const double sb = 0.272 * r + 0.534 * g + 0.131 * b;
-                        r = channel(sr);
-                        g = channel(sg);
-                        b = channel(sb);
-                        break;
-                    }
-                    case ImageFilter::BlackWhite:
-                        r = g = b = luma < threshold ? 0.0 : 1.0;
-                        break;
-                    case ImageFilter::Wash:
-                        // A little gray, and most of the way to white: the paper stays
-                        // white, the darkest parts become a light gray
-                        for (double* c : {&r, &g, &b}) {
-                            const double grayer = *c + (luma - *c) * WASH_GRAY;
-                            *c = channel(1.0 - (1.0 - grayer) * WASH_DEPTH);
-                        }
-                        break;
-                }
-            }
-            const int alpha = static_cast<int>(std::lround(qAlpha(pixel) * opacity));
-            line[x] = qRgba(static_cast<int>(std::lround(r * 255.0)),
-                            static_cast<int>(std::lround(g * 255.0)),
-                            static_cast<int>(std::lround(b * 255.0)), alpha);
-        }
-    }
-    return shown;
 }
 
 QString pictureLookKey(const ImageProperties& image)

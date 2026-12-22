@@ -695,6 +695,16 @@ protected:
                           int posInDocument, const QTextFormat& format) override;
 
 private:
+    /// @brief A change of the whole document: a new wrap width or default font (QTextDocument
+    ///        reports either as a change of the whole document), or every paragraph shown in
+    ///        its style anew (restyle()): every block waits for layout
+    /// @return Whether the change was one
+    bool invalidateForWholeChange();
+
+    /// @brief The notes of a table are under its last block, which a change of fields at
+    ///        @p first or @p last may have left: they are measured again
+    void updateTableNotes(const QTextBlock& first, const QTextBlock& last);
+
     /// @brief The first and the last block a change of the text touched (new coordinates),
     ///        in a table with the rows laid out with the changed ones
     std::pair<QTextBlock, QTextBlock> changedBlocks(int from, int charsAdded) const;
@@ -707,6 +717,26 @@ private:
     /// A small range is laid out at once; a large one waits for layout.
     /// @param oldLast Number of the last block of the changed range before the change
     void replaceRange(int first, int last, int oldLast);
+
+    /// @brief The cache entries of the blocks of a range measured anew (replaceRange())
+    struct RangeEntries;
+
+    /// @brief Measure blocks [first, last]: laid out now (@p layOutNow) or estimated
+    RangeEntries measureRange(int first, int last, bool layOutNow) const;
+
+    /// @brief measureRange(): the rows of a table from its block @p number on, with the rows
+    ///        laid out with them; a table without rows or columns as a paragraph
+    /// @return The number of the last block measured
+    int measureTableRows(const QTextTable& table, const QTextBlock& block, int number,
+                         RangeEntries& entries) const;
+
+    /// @brief measureRange(): a block that is not part of a table
+    void measureParagraph(const QTextBlock& block, RangeEntries& entries) const;
+
+    /// @brief Put the entries of the range from block @p first in the place of the old ones up
+    ///        to @p oldLast
+    /// @return Whether the heights or the room under the blocks changed (or their count)
+    bool storeRange(int first, int oldLast, const RangeEntries& entries);
 
     /// @brief Every block waits for layout, with an estimated height
     void invalidateAll();
@@ -770,6 +800,15 @@ private:
     [[nodiscard]] QList<QTextOption::Tab> tabGuideTabs(const QTextBlock& block,
                                                        const LineFrame& frame) const;
 
+    /// @brief layoutBlock(): how its lines break, aligned and stopped at tabs (@p frame: where
+    ///        they lie across)
+    QTextOption lineOptions(const QTextBlock& block, const BlockMetrics& metrics,
+                            const LineFrame& frame) const;
+
+    /// @brief layoutBlock(): the height kept with a heading above the block, its first line
+    ///        box @p firstBox (of a list of figures, its first row)
+    qreal keptBoxHeight(const QTextBlock& block, qreal firstBox) const;
+
     /// @brief Height a block of the given text extent probably gets at the current settings
     /// @param width The width its lines have; negative: the width of the text
     qreal estimatedHeight(qreal extent, const BlockMetrics& metrics, qreal width = -1.0) const;
@@ -814,9 +853,6 @@ private:
     /// @brief Draw an image in its box: its frame, and inside it its picture or the frame of
     ///        a missing file
     void drawImage(QPainter* painter, const QRectF& box, const ImageProperties& image) const;
-
-    /// @brief Draw an image's border and shadow around its picture
-    void drawImageFrame(QPainter* painter, const QRectF& box, const ImageProperties& image) const;
 
     /// @brief Draw the frame of an image whose file is missing, in the room of its picture
     void drawMissingImage(QPainter* painter, const QRectF& rect, const ImageProperties& image) const;
@@ -1009,6 +1045,12 @@ private:
     /// @return Height of the block in the flow, including its spacing above and below
     qreal paginateBlock(const QTextBlock& block, qreal top, const BlockMetrics& metrics) const;
 
+    /// @brief One placing of the blocks in the page flow (updateBlockPositions())
+    class PageFlowPass;
+
+    /// @brief The lines of a laid out block placed in the page flow (paginateBlock())
+    class BlockPagination;
+
     /// @brief Page flow, per block and kept in step with the document: what the flow needs
     ///        of the block's style, so a long text is placed without asking blockMetrics()
     struct FlowEntry {
@@ -1133,6 +1175,10 @@ private:
     /// @param height Its estimated height without page breaks
     qreal flowEstimate(qreal height, qreal top, const FlowEntry& entry) const;
 
+    /// @brief The page of the page flow holding @p y (a height a hair above the end of a page
+    ///        is on the next one)
+    qreal flowPageOf(qreal y) const;
+
     /// @brief Top of the text area after the one holding @p y
     qreal nextPageTop(qreal y) const;
 
@@ -1147,6 +1193,9 @@ private:
 
     /// @brief Width reported for the document and its blocks
     qreal documentWidth() const;
+
+    /// @brief The width the text wraps in: of the document, or a wide line when it has none
+    qreal wrapWidth() const;
 
     // The notes (kalahari_text_document_layout_notes.cpp)
 
@@ -1187,6 +1236,52 @@ private:
     qreal noteSeparatorRoom() const;
     qreal noteBottomGap() const;
 
+    /// @brief The gap above the endnotes after the last paragraph
+    qreal endnotesGap() const;
+
+    /// @brief noteBox(): lay a note's text out, its number in front of its first paragraph
+    void layOutNoteBox(NoteBox& box, const QString& number, const QString& content,
+                       qreal width) const;
+
+    /// @brief Where a part of a note's text is shown: its lines [first, last), the top of the
+    ///        first (in document coordinates, or in those of what it is drawn in) and their
+    ///        height
+    struct NotePart {
+        size_t note = 0;  ///< As noteBox() takes it
+        size_t first = 0;
+        size_t last = 0;
+        qreal top = 0.0;
+        qreal height = 0.0;
+        bool separated = false;  ///< The line above the notes is drawn above it
+        bool continued = false;  ///< ... as wide as the text: it goes on from the page before
+    };
+
+    /// @brief The footnotes at the bottom of page @p page (page flow), @p top the page's top
+    std::vector<NotePart> pageNoteParts(size_t page, qreal top) const;
+
+    /// @brief The endnotes placed on the pages (page flow): the lines of each on a page
+    std::vector<NotePart> endnoteParts() const;
+
+    /// @brief The notes on all pages (page flow): the footnotes page by page, the endnotes
+    std::vector<NotePart> pageFlowNoteParts() const;
+
+    /// @brief The notes in the room under a block in the continuous views, @p top its top:
+    ///        its footnotes (footnotesUnder()), under the last block the endnotes shown there
+    std::vector<NotePart> notePartsUnder(const QTextBlock& block, qreal top) const;
+
+    /// @brief The block whose room holds the text of the note @p index of footnoteNumbers() in
+    ///        the continuous views: an endnote's the last one, a footnote's its paragraph (in a
+    ///        table, the table's last block); invalid: no room under it
+    QTextBlock blockOfNote(size_t index) const;
+
+    /// @brief The notes that may be shown at a height of the document: those of its page, or
+    ///        those in the room under its block
+    std::vector<NotePart> notePartsAt(qreal y) const;
+
+    /// @brief Draw parts of notes, with the lines above them
+    void drawNoteParts(QPainter* painter, const std::vector<NotePart>& parts,
+                       const NoteColors& colors) const;
+
     /// @brief The notes of footnoteNumbers() under a block in the continuous views (indices):
     ///        its footnotes, a table's under its last block
     std::vector<size_t> footnotesUnder(const QTextBlock& block) const;
@@ -1223,6 +1318,11 @@ private:
     ///        its page what fits, the rest at the bottom of the pages after it
     void reserveNotes(qreal bottom, const std::vector<size_t>& notes) const;
 
+    /// @brief reserveNotes(): place a note's lines from @p page on (@p linePage, the page of
+    ///        the line, whose text takes @p used of it)
+    /// @return The page where the next note starts
+    int reserveNote(size_t index, int page, int linePage, qreal used) const;
+
     /// @brief The room the footnotes of a line need on its page with it: those before its last
     ///        whole, the first line of its last
     qreal notesNeeded(const std::vector<size_t>& notes) const;
@@ -1245,6 +1345,9 @@ private:
         qreal reserved = 0.0;
         std::vector<PageNote> parts;
     };
+
+    /// @brief The footnotes of a page, the pages up to it made first
+    PageNotes& pageNotesOf(int page) const;
 
     /// @brief A line of an endnote on the pages, its top in the document
     struct EndnoteLine {
@@ -1285,6 +1388,21 @@ private:
         qreal width = 1.0;
     };
 
+    /// @brief The room the images beside the text leave a line: between @p left and
+    ///        @p right; @p below: the bottom of the lowest of them (-1: none beside it)
+    struct SideRoom {
+        qreal left = 0.0;
+        qreal right = 0.0;
+        qreal below = -1.0;
+    };
+
+    /// @brief Where an image's blocks go out of the flow: its box and the tops of its blocks
+    ///        in it
+    struct FloatBox {
+        QRectF rect;
+        std::vector<qreal> tops;
+    };
+
     /// @brief What laying out the lines of a block beside the images needs, and gives
     struct WrapLines;
 
@@ -1308,6 +1426,11 @@ private:
     /// @return false when they stay in the flow: their lines wait for layout, or an image
     ///         above and below the text fits where the text puts it
     bool placeFloat(const FloatRun& run, const QTextBlock& first, qreal y) const;
+
+    /// @brief placeFloat(): the box of an image's blocks placed at @p y, their lines laid out
+    ///        in it; std::nullopt: they stay in the flow
+    std::optional<FloatBox> floatBoxOf(const FloatRun& run, const QTextBlock& first,
+                                       qreal y) const;
 
     /// @brief The top of the box of an image of @p height and @p wrap placed at @p y
     qreal floatTop(qreal y, qreal height, ImageWrap wrap) const;
@@ -1351,6 +1474,10 @@ private:
     ///        leave, below them when it is too little
     LineRoom roomBeside(qreal top, qreal height, const LineFrame& frame, qreal indent) const;
 
+    /// @brief roomBeside(): the room the images beside the text leave a line of @p height
+    ///        at @p y
+    SideRoom sideRoom(qreal y, qreal height, const LineFrame& frame) const;
+
     /// @brief Whether block @p index is laid out again where it is placed: beside images,
     ///        or laid out beside them before
     bool wrapsBeside(size_t index) const;
@@ -1359,6 +1486,13 @@ private:
     ///        width without them)
     /// @return Its height in the flow
     qreal wrapBlock(size_t index, const QTextBlock& block, qreal top) const;
+
+    /// @brief wrapBlock() with no image beside the text: its lines across the whole width
+    qreal layOutAcross(size_t index, const QTextBlock& block, qreal top) const;
+
+    /// @brief wrapBlock() beside the images: each line where it goes, its lines kept
+    ///        together on the pages
+    qreal layOutBeside(size_t index, const QTextBlock& block, qreal top) const;
 
     /// @brief Lay out the lines of a block beside the images, each where it goes
     /// @return Its height in the flow

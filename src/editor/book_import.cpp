@@ -10,6 +10,7 @@
 
 #include "kalahari/editor/detail/docx_style_ids.h"
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/paragraph_styles.h>
 
 #include <QRegularExpression>
@@ -19,6 +20,8 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {
@@ -149,7 +152,7 @@ QString paragraphTitle(const ImportBlock& block) {
     while (end > 1 && (text.at(end - 1).isPunct() || text.at(end - 1).isSpace())) {
         --end;  // "tekstu…", not "tekstu,…"
     }
-    return text.left(end) + QChar(0x2026);
+    return text.left(end) + core::ELLIPSIS;
 }
 
 /// The level of the heading of a top-level block that has text; 0: none
@@ -231,86 +234,113 @@ std::vector<ImportPiece> splitAt(const ImportDocument& document, const SplitOpti
     return pieces;
 }
 
-/// The texts and parts at the headings
-std::vector<ImportPiece> splitAtHeadings(const ImportDocument& document, const SplitOptions& options) {
-    std::vector<ImportPiece> pieces;
-    const size_t count = document.blocks.size();
-    const int partLevel = options.partLevel != options.textLevel ? options.partLevel : 0;
+/// The texts and parts of a document split at its headings (splitAtHeadings())
+class HeadingSplit {
+public:
+    HeadingSplit(const ImportDocument& document, const SplitOptions& options)
+        : m_document(&document),
+          m_options(options),
+          m_partLevel(options.partLevel != options.textLevel ? options.partLevel : 0) {
+        m_text->beforeTitles = true;
+    }
 
-    // The text being read, and whether it is kept only with content (the text before the first
-    // title, a part's text before its first text); a text of a heading stays without any
-    std::optional<ImportPiece> text = ImportPiece();
-    text->beforeTitles = true;
-    bool needsContent = true;
-    const auto close = [&](size_t to) {
-        if (!text) {
+    std::vector<ImportPiece> run() {
+        const size_t count = m_document->blocks.size();
+        for (size_t i = 0; i < count; ++i) {
+            const int level = levelOf(*m_document, m_document->blocks[i]);
+            if (level == 0) {
+                continue;
+            }
+            if (m_partLevel > 0 && level == m_partLevel) {
+                startPart(i);
+            } else if (level == m_options.textLevel) {
+                close(i);
+                start(i, m_inPart);
+            }
+        }
+        close(count);
+        if (m_pieces.size() == 1) {
+            m_pieces.front().beforeTitles = false;  // no title after it: the whole text, not a title page
+        }
+        return std::move(m_pieces);
+    }
+
+private:
+    /// Whether headings of texts come after the heading of a part before the next part
+    [[nodiscard]] bool partHasTexts(size_t heading) const {
+        for (size_t i = heading + 1; i < m_document->blocks.size(); ++i) {
+            const int level = levelOf(*m_document, m_document->blocks[i]);
+            if (level == m_options.textLevel) {
+                return true;
+            }
+            if (level == m_partLevel) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /// A part at the heading of one, when texts come in it; else a text
+    void startPart(size_t heading) {
+        close(heading);
+        if (!partHasTexts(heading)) {
+            m_inPart = false;
+            start(heading, false);
             return;
         }
-        text->to = to;
-        if (!needsContent || hasContent(document, text->from, text->to)) {
-            text->words = wordsOf(document, text->from, text->to);
-            pieces.push_back(*text);
-        }
-        text.reset();
-    };
-    const auto start = [&](size_t heading, bool inPart) {
-        ImportPiece piece;
-        piece.title = titleOf(document.blocks[heading]);
-        piece.inPart = inPart;
-        piece.from = options.headingAsTitle ? heading + 1 : heading;
-        text = piece;
-        needsContent = false;
-    };
+        ImportPiece part;
+        part.part = true;
+        part.title = titleOf(m_document->blocks[heading]);
+        part.from = heading + 1;
+        part.to = heading + 1;
+        m_pieces.push_back(part);
+        m_inPart = true;
+        // The part's text before its first text: a text of the part with its title
+        ImportPiece opening;
+        opening.title = part.title;
+        opening.inPart = true;
+        opening.from = heading + 1;
+        m_text = opening;
+        m_needsContent = true;
+    }
 
-    bool inPart = false;
-    for (size_t i = 0; i < count; ++i) {
-        const int level = levelOf(document, document.blocks[i]);
-        if (level == 0) {
-            continue;
+    /// The text being read ends before @p to
+    void close(size_t to) {
+        if (!m_text) {
+            return;
         }
-        if (partLevel > 0 && level == partLevel) {
-            // A part when headings of texts come after it before the next part
-            bool texts = false;
-            for (size_t j = i + 1; j < count; ++j) {
-                const int next = levelOf(document, document.blocks[j]);
-                if (next == options.textLevel) {
-                    texts = true;
-                    break;
-                }
-                if (next == partLevel) {
-                    break;
-                }
-            }
-            close(i);
-            if (texts) {
-                ImportPiece part;
-                part.part = true;
-                part.title = titleOf(document.blocks[i]);
-                part.from = i + 1;
-                part.to = i + 1;
-                pieces.push_back(part);
-                inPart = true;
-                // The part's text before its first text: a text of the part with its title
-                ImportPiece opening;
-                opening.title = part.title;
-                opening.inPart = true;
-                opening.from = i + 1;
-                text = opening;
-                needsContent = true;
-            } else {
-                inPart = false;
-                start(i, false);
-            }
-        } else if (level == options.textLevel) {
-            close(i);
-            start(i, inPart);
+        m_text->to = to;
+        if (!m_needsContent || hasContent(*m_document, m_text->from, m_text->to)) {
+            m_text->words = wordsOf(*m_document, m_text->from, m_text->to);
+            m_pieces.push_back(*m_text);
         }
+        m_text.reset();
     }
-    close(count);
-    if (pieces.size() == 1) {
-        pieces.front().beforeTitles = false;  // no title after it: the whole text, not a title page
+
+    /// A text starts at its heading
+    void start(size_t heading, bool inPart) {
+        ImportPiece piece;
+        piece.title = titleOf(m_document->blocks[heading]);
+        piece.inPart = inPart;
+        piece.from = m_options.headingAsTitle ? heading + 1 : heading;
+        m_text = piece;
+        m_needsContent = false;
     }
-    return pieces;
+
+    const ImportDocument* m_document;  ///< Not null: the document outlives the split
+    SplitOptions m_options;            ///< Where the texts and the parts start
+    int m_partLevel;                   ///< The level of the headings of parts; 0: none
+    std::vector<ImportPiece> m_pieces;  ///< The texts and parts so far
+    /// The text being read, and whether it is kept only with content (the text before the first
+    /// title, a part's text before its first text); a text of a heading stays without any
+    std::optional<ImportPiece> m_text = ImportPiece();
+    bool m_needsContent = true;
+    bool m_inPart = false;  ///< The texts are in a part
+};
+
+/// The texts and parts at the headings
+std::vector<ImportPiece> splitAtHeadings(const ImportDocument& document, const SplitOptions& options) {
+    return HeadingSplit(document, options).run();
 }
 
 /// The book's style that a style of Word, LibreOffice or Google Docs is, by its name
@@ -448,16 +478,59 @@ std::map<int, int> headingCounts(const ImportDocument& document) {
     return counts;
 }
 
+namespace {
+
+/// How a document without headings is split: at the marks of texts, at its page breaks, or not
+SplitMode splitModeWithoutHeadings(const ImportDocument& document) {
+    if (std::ranges::any_of(document.blocks,
+                            [](const ImportBlock& block) { return block.startsText; })) {
+        return SplitMode::Marks;
+    }
+    return std::ranges::any_of(document.blocks,
+                               [](const ImportBlock& block) {
+                                   return block.kind == ImportBlock::Kind::PageBreak;
+                               })
+               ? SplitMode::PageBreaks
+               : SplitMode::Whole;
+}
+
+/// Whether the one heading of the first level (@p level) is the title of the book over the
+/// texts: one of another program that does not name a part
+bool titlesBook(const ImportDocument& document, int level) {
+    if (document.fromKalahari) {
+        return false;
+    }
+    const auto heading =
+        std::ranges::find_if(document.blocks, [&](const ImportBlock& block) {
+            return levelOf(document, block) == level;
+        });
+    return heading != document.blocks.end() && !isPartTitle(titleOf(*heading));
+}
+
+/// Whether headings of a level (@p partLevel) are parts: one has a heading of the next level
+/// (@p textLevel) under it, in the program's own file or when it names a part
+bool hasParts(const ImportDocument& document, int partLevel, int textLevel) {
+    const ImportBlock* previous = nullptr;
+    for (const ImportBlock& block : document.blocks) {
+        const int level = levelOf(document, block);
+        if (level == textLevel && (previous != nullptr) && levelOf(document, *previous) == partLevel &&
+            (document.fromKalahari || isPartTitle(titleOf(*previous)))) {
+            return true;
+        }
+        if (level > 0) {
+            previous = &block;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
 SplitOptions suggestedSplit(const ImportDocument& document) {
     SplitOptions options;
     const std::map<int, int> counts = headingCounts(document);
     if (counts.empty()) {
-        const bool marks = std::any_of(document.blocks.begin(), document.blocks.end(),
-                                       [](const ImportBlock& block) { return block.startsText; });
-        const bool pages = std::any_of(document.blocks.begin(), document.blocks.end(), [](const ImportBlock& block) {
-            return block.kind == ImportBlock::Kind::PageBreak;
-        });
-        options.mode = marks ? SplitMode::Marks : pages ? SplitMode::PageBreaks : SplitMode::Whole;
+        options.mode = splitModeWithoutHeadings(document);
         return options;
     }
     const auto first = counts.begin();
@@ -467,29 +540,13 @@ SplitOptions suggestedSplit(const ImportDocument& document) {
         return options;
     }
     // One heading of the first level: the title of the book over the texts, but a part's
-    if (first->second == 1 && !document.fromKalahari) {
-        const auto heading = std::find_if(document.blocks.begin(), document.blocks.end(), [&](const ImportBlock& block) {
-            return levelOf(document, block) == first->first;
-        });
-        if (heading != document.blocks.end() && !isPartTitle(titleOf(*heading))) {
-            options.textLevel = second->first;
-            return options;
-        }
+    if (first->second == 1 && titlesBook(document, first->first)) {
+        options.textLevel = second->first;
+        return options;
     }
-    // Parts: headings of the first level with those of the next one under them, in the
-    // program's own file or when such a heading names a part
-    const ImportBlock* previous = nullptr;
-    for (const ImportBlock& block : document.blocks) {
-        const int level = levelOf(document, block);
-        if (level == second->first && previous && levelOf(document, *previous) == first->first &&
-            (document.fromKalahari || isPartTitle(titleOf(*previous)))) {
-            options.partLevel = first->first;
-            options.textLevel = second->first;
-            break;
-        }
-        if (level > 0) {
-            previous = &block;
-        }
+    if (hasParts(document, first->first, second->first)) {
+        options.partLevel = first->first;
+        options.textLevel = second->first;
     }
     return options;
 }
@@ -514,6 +571,40 @@ QString kindOfTitle(const QString& title, const std::vector<KindTitle>& kinds) {
 // Styles
 // =============================================================================
 
+namespace {
+
+/// The book's style exported to Word as a style of @p id; empty: none
+QString exportedStyleOf(const QString& id, const ParagraphStyleSet& book) {
+    for (const ParagraphStyle& own : book.styles()) {
+        if (exporting::docx::wordStyleId(own.id) == id) {
+            return own.id;
+        }
+    }
+    return {};
+}
+
+/// The book's style an imported style is: one of its name (or of an id that is its name), a
+/// built-in style of its name, a heading of its level; empty: none
+QString bookStyleOf(const ImportStyle& style, const ParagraphStyleSet& book) {
+    for (const ParagraphStyle& own : book.styles()) {
+        if (own.name.compare(style.name, Qt::CaseInsensitive) == 0 ||
+            own.id.compare(style.name, Qt::CaseInsensitive) == 0) {
+            return own.id;
+        }
+    }
+    QString builtIn = builtInStyleOf(style.name);
+    if (!builtIn.isEmpty() && book.contains(builtIn)) {
+        return builtIn;
+    }
+    if (builtIn == QLatin1String("quote") && book.contains(QStringLiteral("block_quote"))) {
+        return QStringLiteral("block_quote");
+    }
+    const QString heading = style.headingLevel > 0 ? headingStyleId(style.headingLevel) : QString();
+    return !heading.isEmpty() && book.contains(heading) ? heading : QString();
+}
+
+}  // namespace
+
 QString suggestedBookStyle(const ImportDocument& document, const QString& key, const ParagraphStyleSet& book) {
     QSet<QString> seen;
     QString current = key;
@@ -522,35 +613,15 @@ QString suggestedBookStyle(const ImportDocument& document, const QString& key, c
         if (book.contains(current)) {
             return current;  // the book's own id (Markdown, plain text)
         }
-        const ImportStyle* style = document.style(current);
-        for (const ParagraphStyle& own : book.styles()) {
-            if (exporting::docx::wordStyleId(own.id) == current) {
-                return own.id;  // exported from the book
-            }
+        if (const QString exported = exportedStyleOf(current, book); !exported.isEmpty()) {
+            return exported;  // exported from the book
         }
+        const ImportStyle* style = document.style(current);
         if (!style) {
             break;
         }
-        for (const ParagraphStyle& own : book.styles()) {
-            if (own.name.compare(style->name, Qt::CaseInsensitive) == 0 ||
-                own.id.compare(style->name, Qt::CaseInsensitive) == 0) {
-                return own.id;
-            }
-        }
-        QString builtIn = builtInStyleOf(style->name);
-        if (!builtIn.isEmpty()) {
-            if (book.contains(builtIn)) {
-                return builtIn;
-            }
-            if (builtIn == QLatin1String("quote") && book.contains(QStringLiteral("block_quote"))) {
-                return QStringLiteral("block_quote");
-            }
-        }
-        if (style->headingLevel > 0) {
-            const QString heading = headingStyleId(style->headingLevel);
-            if (book.contains(heading)) {
-                return heading;
-            }
+        if (const QString own = bookStyleOf(*style, book); !own.isEmpty()) {
+            return own;
         }
         current = style->basedOn;
     }

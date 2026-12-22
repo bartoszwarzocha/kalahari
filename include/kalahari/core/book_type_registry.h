@@ -19,6 +19,8 @@
 #include <optional>
 #include <vector>
 
+class QFileInfo;
+
 namespace kalahari::core {
 
 /// @brief Kind together with the package that defines it
@@ -150,10 +152,30 @@ private:
                    const ElementKind* kind) const;
     [[nodiscard]] QList<KindRef> kindsInside(const BookTypePackage& package,
                                              const QString& groupKindId) const;
+    /// The own kinds of @p package: in the order of its lists, then those it does not list
+    [[nodiscard]] QList<const ElementKind*> ownKindOrder(const BookTypePackage& package) const;
+    /// Read the package in @p folder, if it is one, and add it or its problems
+    void addPackage(const QFileInfo& folder);
     bool validate(const BookTypePackage& package, QHash<QString, CheckState>& states);
     /// Drop the packages that use or name kinds of packages which were not loaded
     void dropDependents(QHash<QString, CheckState>& states);
     [[nodiscard]] QStringList check(const BookTypePackage& package) const;
+    /// Why kind @p kindName was not found: no such kind, or no such package
+    [[nodiscard]] QString kindNotFound(const QString& kindName) const;
+    /// The problems of the groups that the own kinds of @p package can be inside
+    void checkGroups(const BookTypePackage& package, QStringList& problems) const;
+    /// The problems of the lists of the places of @p package: unknown kinds, kinds listed
+    /// twice and checkListedKind()
+    void checkPlaceLists(const BookTypePackage& package, QStringList& problems) const;
+    /// The problems of kind @p kind, named @p kindId in the list of @p place of @p package
+    void checkListedKind(const BookTypePackage& package, BookPlace place, const QString& kindId,
+                         const ElementKind& kind, QStringList& problems) const;
+    /// The problems of the main text kind of @p package
+    void checkPrimary(const BookTypePackage& package, QStringList& problems) const;
+    /// The problems of the elements a new book of @p package starts with
+    void checkStart(const BookTypePackage& package, QStringList& problems) const;
+    /// The problems of the paragraph styles of @p package among those of the packages it uses
+    void checkStyles(const BookTypePackage& package, QStringList& problems) const;
 
     std::vector<std::unique_ptr<BookTypePackage>> m_packages;
     QHash<QString, const BookTypePackage*> m_packagesById;

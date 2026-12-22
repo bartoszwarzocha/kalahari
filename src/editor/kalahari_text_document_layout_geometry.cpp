@@ -103,8 +103,7 @@ qreal KalahariTextDocumentLayout::imageExcess(const QTextBlock& block, const QTe
 qreal KalahariTextDocumentLayout::areaWidth(const QTextBlock& block) const {
     const QTextTable* table = tableOf(block);
     if (table == nullptr) {
-        const qreal documentWidth = document()->textWidth();
-        return documentWidth > 0 ? documentWidth : UNWRAPPED_LINE_WIDTH;
+        return wrapWidth();
     }
     // The width of the cell's text, as layoutTable() places it
     const std::vector<qreal> edges = tableColumnEdges(*table);
@@ -292,6 +291,11 @@ int KalahariTextDocumentLayout::blockNumberAt(const QPointF& point) const {
 
 qreal KalahariTextDocumentLayout::documentWidth() const {
     return qMax<qreal>(0, document()->textWidth());
+}
+
+qreal KalahariTextDocumentLayout::wrapWidth() const {
+    const qreal width = document()->textWidth();
+    return width > 0 ? width : UNWRAPPED_LINE_WIDTH;
 }
 
 // =============================================================================

@@ -7,11 +7,18 @@
 
 #include <kalahari/timeline/timeline_scene.h>
 
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/time_axis.h>
+
 #include <QFontMetricsF>
 #include <QHash>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <limits>
+#include <numeric>
+#include <utility>
 
 namespace kalahari::timeline {
 
@@ -43,10 +50,156 @@ constexpr double LEAST_SEGMENT = 30.0;
 constexpr double UPPER_ROOM = 96.0;
 constexpr double UPPER_END = 20.0;
 constexpr int DAYS_PER_WEEK = 7;
+/// The weeks of a month on the axis: from its days 1, 8, 15 and 22
+constexpr int WEEKS_OF_MONTH = 4;
+/// A label of the upper row: right of where its part of the axis starts
+constexpr double UPPER_LEFT = 4.0;
+/// A label of the upper row: right of the tick of its day
+constexpr double UPPER_DAY_LEFT = 2.0;
+/// A day ends where its part of the axis ends when it is closer to it than this
+constexpr double DAY_END_EPSILON = 1e-9;
 
-QString dayNumberText(int number) {
-    return number < 0 ? QString(QChar(0x2212)) + QString::number(-number) : QString::number(number);
+/// "maj 1043": the month and the year of @p day
+QString monthText(const CalendarDay& day, TimeLanguage language) {
+    return StoryTime::monthName(day.month, language) + QLatin1Char(' ') +
+           StoryTime::yearText(day.year, language);
 }
+
+/// Whether a day of an axis with a tick for each day has its label: each day where there is
+/// room (@p everyDay), else every other day of the story (@p days) or of the month
+bool labelledDay(bool days, bool everyDay, int number, int dayOfMonth) {
+    if (everyDay) {
+        return true;
+    }
+    return days ? number % 2 != 0 : (dayOfMonth - 1) % 2 == 0;
+}
+
+/// Whether a day starts a week of the axis: of the story (@p days), else of the month
+bool startsWeek(bool days, int number, int dayOfMonth) {
+    if (days) {
+        return (number - 1) % DAYS_PER_WEEK == 0;
+    }
+    return (dayOfMonth - 1) % DAYS_PER_WEEK == 0 && (dayOfMonth - 1) / DAYS_PER_WEEK < WEEKS_OF_MONTH;
+}
+
+/// The ticks of a time axis and the labels of its upper row: days, weeks, months or years, as
+/// many as its scale has room for
+class AxisTicks {
+public:
+    /// The ticks of @p axis in days of the story from @p dayOne (@p days), else in dates
+    /// @param daysLabel The label of a part of an axis in days of the story: "days %1 … %2"
+    AxisTicks(TimeAxis axis, bool days, qint64 dayOne, TimeLanguage language, QString daysLabel)
+        : m_axis(std::move(axis)),
+          m_days(days),
+          m_dayOne(dayOne),
+          m_language(language),
+          m_daysLabel(std::move(daysLabel)),
+          m_perDay(m_axis.pixelsPerDay()) {}
+
+    /// The ticks of all the parts of the axis drawn to scale
+    [[nodiscard]] QList<TimelineTick> take() && {
+        for (const TimeAxis::Segment& segment : m_axis.segments()) {
+            addSegment(segment);
+        }
+        return std::move(m_ticks);
+    }
+
+private:
+    /// The ticks of @p segment, and its label in the upper row, when it has room for them
+    void addSegment(const TimeAxis::Segment& segment) {
+        const double x0 = TimelineScene::ORIGIN + segment.x;
+        const double x1 = x0 + ((segment.to - segment.from) * m_perDay);
+        if (x1 - x0 < LEAST_SEGMENT) {
+            return;
+        }
+        const auto first = static_cast<qint64>(std::ceil(segment.from));
+        const auto last = static_cast<qint64>(std::floor(segment.to));
+        m_lastUpper = -std::numeric_limits<double>::infinity();
+        m_upperEnd = x1;
+        addUpper(x0 + UPPER_LEFT, segmentLabel(first, last));
+        for (qint64 day = first; day <= last; ++day) {
+            const double x = x0 + ((static_cast<double>(day) - segment.from) * m_perDay);
+            if (!m_days) {
+                addUpperOfDay(x + UPPER_DAY_LEFT, CalendarDay::of(day));
+            }
+            addDay(x, day, segment.to);
+        }
+    }
+
+    /// The label of the upper row at the start of a segment from @p first to @p last
+    [[nodiscard]] QString segmentLabel(qint64 first, qint64 last) const {
+        if (m_days) {
+            return m_daysLabel.arg(StoryTime::dayNumberText(StoryTime::dayNumber(first, m_dayOne)),
+                                   StoryTime::dayNumberText(StoryTime::dayNumber(last, m_dayOne)));
+        }
+        const CalendarDay start = CalendarDay::of(first);
+        return m_perDay < WEEKS_FROM ? StoryTime::yearText(start.year, m_language)
+                                     : monthText(start, m_language);
+    }
+
+    /// A label of the upper row at @p x, where there is room for it in its segment
+    void addUpper(double x, const QString& label) {
+        if (x - m_lastUpper > UPPER_ROOM && x < m_upperEnd - UPPER_END) {
+            m_ticks.append(TimelineTick{.x = x, .label = label, .kind = TimelineTick::Kind::Upper});
+            m_lastUpper = x;
+        }
+    }
+
+    /// The label of the upper row where a month starts, on @p date: the month, or the year
+    /// when the axis shows years
+    void addUpperOfDay(double x, const CalendarDay& date) {
+        if (date.day != 1) {
+            return;
+        }
+        if (m_perDay >= WEEKS_FROM) {
+            addUpper(x, monthText(date, m_language));
+        } else if (date.month == 1) {
+            addUpper(x, StoryTime::yearText(date.year, m_language));
+        }
+    }
+
+    /// The ticks of @p day at @p x, in a segment that ends at @p segmentEnd
+    void addDay(double x, qint64 day, double segmentEnd) {
+        const CalendarDay date = CalendarDay::of(day);
+        const int number = StoryTime::dayNumber(day, m_dayOne);
+        const QString label = m_days ? StoryTime::dayNumberText(number) : QString::number(date.day);
+        if (m_perDay >= DAYS_FROM) {
+            m_ticks.append(TimelineTick{.x = x,
+                                        .label = QString(),
+                                        .kind = TimelineTick::Kind::Minor});
+            if (labelledDay(m_days, m_perDay >= EVERY_DAY_FROM, number, date.day) &&
+                static_cast<double>(day + 1) <= segmentEnd + DAY_END_EPSILON) {
+                m_ticks.append(TimelineTick{.x = std::midpoint(x, x + m_perDay),
+                                            .label = label,
+                                            .kind = TimelineTick::Kind::Middle});
+            }
+        } else if (m_perDay >= WEEKS_FROM) {
+            if (startsWeek(m_days, number, date.day)) {
+                m_ticks.append(TimelineTick{.x = x,
+                                            .label = label,
+                                            .kind = TimelineTick::Kind::Major});
+            } else if (m_perDay >= MINOR_FROM) {
+                m_ticks.append(TimelineTick{.x = x,
+                                            .label = QString(),
+                                            .kind = TimelineTick::Kind::Minor});
+            }
+        } else if (date.day == 1) {
+            m_ticks.append(TimelineTick{.x = x, .label = StoryTime::monthName(date.month, m_language).left(3),
+                                        .kind = TimelineTick::Kind::Major});
+        }
+    }
+
+    TimeAxis m_axis;              ///< The axis
+    bool m_days;                  ///< In days of the story, else in dates
+    qint64 m_dayOne;              ///< Day one of the story
+    TimeLanguage m_language;      ///< The language of the labels
+    QString m_daysLabel;          ///< "days %1 … %2"
+    double m_perDay;              ///< The pixels of a day
+    /// The last label of the upper row in the segment
+    double m_lastUpper = -std::numeric_limits<double>::infinity();
+    double m_upperEnd = 0.0;      ///< Where the segment ends
+    QList<TimelineTick> m_ticks;  ///< The ticks so far
+};
 
 }  // namespace
 
@@ -157,14 +310,27 @@ QStringList TimelineScene::laneKeysOf(const TimelineEvent& event) const {
 void TimelineScene::layoutLanes() {
     m_lanes.clear();
     m_items.clear();
-    const TimelineView::Lanes kind = m_timeline->view().lanes;
+    addLanes(m_timeline->view().lanes);
+    const QHash<QString, QList<TimelineItem>> byLane = itemsByLane();
+    double y = 0.0;
+    QList<TimelineLane> shown;
+    for (TimelineLane laneOf : m_lanes) {
+        QList<TimelineItem> items = byLane.value(laneOf.key);
+        if (items.isEmpty() && laneOf.key.isEmpty()) {
+            continue;  // The lane of the events without a thread, while there are none
+        }
+        laneOf.top = y;
+        laneOf.height = placeItems(items, y);
+        laneOf.count = static_cast<int>(items.size());
+        y += laneOf.height;
+        shown.append(laneOf);
+    }
+    m_lanes = shown;
+    m_lanesHeight = y;
+}
+
+void TimelineScene::addLanes(TimelineView::Lanes kind) {
     const QString kindName = TimelineWords::laneKind(kind);
-    std::size_t next = 0;
-    const auto nextColor = [this, &next]() {
-        const QColor color = m_look.palette.at(next % m_look.palette.size());
-        ++next;
-        return color;
-    };
     switch (kind) {
         case TimelineView::Lanes::Threads:
             for (const TimelineThread& thread : m_timeline->threads()) {
@@ -174,87 +340,94 @@ void TimelineScene::layoutLanes() {
             }
             break;
         case TimelineView::Lanes::Characters:
-        case TimelineView::Lanes::Places: {
-            const bool characters = kind == TimelineView::Lanes::Characters;
-            const QList<TimelineIndex::Entry>& cards =
-                characters ? m_index->characters : m_index->places;
-            for (const TimelineIndex::Entry& card : cards) {
-                const QColor own = card.color.isValid() ? card.color
-                                   : characters         ? nextColor()
-                                                        : m_look.mutedText;
-                m_lanes.append(TimelineLane{card.id, card.name, kindName, own});
-            }
-            // The names without a card that the events give, in the order of the story
-            for (const TimelineEvent* event : m_timeline->eventsInOrder()) {
-                const QStringList names =
-                    characters ? event->characters : QStringList{event->place};
-                for (const QString& name : names) {
-                    if (!name.isEmpty() && lane(name) == nullptr) {
-                        m_lanes.append(TimelineLane{name, name, kindName,
-                                                    characters ? nextColor() : m_look.mutedText});
-                    }
-                }
-            }
+        case TimelineView::Lanes::Places:
+            addCardLanes(kind == TimelineView::Lanes::Characters, kindName);
             break;
-        }
         case TimelineView::Lanes::One:
             m_lanes.append(TimelineLane{QStringLiteral("*"), TimelineWords::withoutLane(kind),
                                         QString(), m_look.mutedText});
-            break;
+            return;
     }
-    if (kind != TimelineView::Lanes::One) {
-        m_lanes.append(TimelineLane{QString(), TimelineWords::withoutLane(kind), QString(),
-                                    m_look.none});
-    }
+    m_lanes.append(
+        TimelineLane{.key = QString(),
+                     .name = TimelineWords::withoutLane(kind),
+                     .kind = QString(),
+                     .color = m_look.none});
+}
 
-    // The events of each lane, in rows that do not overlap
+void TimelineScene::addCardLanes(bool characters, const QString& kindName) {
+    // The characters without a color of their own take the colors of the palette in turn
+    std::size_t next = 0;
+    const auto colorOf = [this, characters, &next](const QColor& own) {
+        if (own.isValid()) {
+            return own;
+        }
+        return characters ? m_look.palette.at(next++ % m_look.palette.size()) : m_look.mutedText;
+    };
+    for (const TimelineIndex::Entry& card : characters ? m_index->characters : m_index->places) {
+        m_lanes.append(TimelineLane{.key = card.id,
+                                    .name = card.name,
+                                    .kind = kindName,
+                                    .color = colorOf(card.color)});
+    }
+    for (const QString& name : namesWithoutCard(characters)) {
+        m_lanes.append(TimelineLane{.key = name,
+                                    .name = name,
+                                    .kind = kindName,
+                                    .color = colorOf(QColor())});
+    }
+}
+
+QStringList TimelineScene::namesWithoutCard(bool characters) const {
+    QStringList names;
+    for (const TimelineEvent* event : m_timeline->eventsInOrder()) {
+        for (const QString& name : characters ? event->characters : QStringList{event->place}) {
+            if (!name.isEmpty() && lane(name) == nullptr && !names.contains(name)) {
+                names.append(name);
+            }
+        }
+    }
+    return names;
+}
+
+QHash<QString, QList<TimelineItem>> TimelineScene::itemsByLane() const {
     QHash<QString, QList<TimelineItem>> byLane;
+    const double height = cards() ? m_cardHeight : LABEL_HEIGHT;
     for (const TimelineEvent* event : m_onAxis) {
         const double span = spanOf(*event);
         const double x = xOf(*event);
         for (const QString& key : laneKeysOf(*event)) {
-            byLane[key].append(TimelineItem{event->id, key, QRectF(x, 0.0, widthOf(*event, span),
-                                                                   cards() ? m_cardHeight
-                                                                           : LABEL_HEIGHT),
-                                            span});
+            byLane[key].append(
+                TimelineItem{.id = event->id,
+                             .lane = key,
+                             .rect = QRectF(x, 0.0, widthOf(*event, span), height),
+                             .span = span});
         }
     }
+    return byLane;
+}
+
+double TimelineScene::placeItems(QList<TimelineItem>& items, double top) {
     const double rowHeight = cards() ? m_cardHeight + ROW_GAP : LABEL_ROW;
     const double rowsTop = cards() ? CARD_TOP : LABEL_TOP;
-    double y = 0.0;
-    QList<TimelineLane> shown;
-    for (TimelineLane laneOf : m_lanes) {
-        QList<TimelineItem> items = byLane.value(laneOf.key);
-        if (items.isEmpty() && laneOf.key.isEmpty()) {
-            continue;  // The lane of the events without a thread, while there are none
+    std::ranges::stable_sort(items, [](const TimelineItem& a, const TimelineItem& b) {
+        return a.rect.x() < b.rect.x();
+    });
+    QList<double> ends;
+    for (TimelineItem& item : items) {
+        qsizetype row = 0;
+        while (row < ends.size() && ends.at(row) + ROW_GAP > item.rect.x()) {
+            ++row;
         }
-        std::stable_sort(items.begin(), items.end(),
-                         [](const TimelineItem& a, const TimelineItem& b) {
-                             return a.rect.x() < b.rect.x();
-                         });
-        QList<double> ends;
-        for (TimelineItem& item : items) {
-            qsizetype row = 0;
-            while (row < ends.size() && ends.at(row) + ROW_GAP > item.rect.x()) {
-                ++row;
-            }
-            if (row == ends.size()) {
-                ends.append(0.0);
-            }
-            ends[row] = item.rect.right();
-            item.rect.moveTop(y + rowsTop + static_cast<double>(row) * rowHeight);
-            m_items.append(item);
+        if (row == ends.size()) {
+            ends.append(0.0);
         }
-        laneOf.top = y;
-        laneOf.height =
-            rowsTop + static_cast<double>(std::max<qsizetype>(1, ends.size())) * rowHeight +
-            LANE_BOTTOM;
-        laneOf.count = static_cast<int>(items.size());
-        y += laneOf.height;
-        shown.append(laneOf);
+        ends[row] = item.rect.right();
+        item.rect.moveTop(top + rowsTop + (static_cast<double>(row) * rowHeight));
+        m_items.append(item);
     }
-    m_lanes = shown;
-    m_lanesHeight = y;
+    return rowsTop + (static_cast<double>(std::max<qsizetype>(1, ends.size())) * rowHeight) +
+           LANE_BOTTOM;
 }
 
 void TimelineScene::layoutTicks() {
@@ -264,74 +437,12 @@ void TimelineScene::layoutTicks() {
         return;
     }
     const TimeLanguage language = m_look.style.language;
-    const bool days = m_timeline->view().scale == TimelineView::Scale::Days;
-    const double perDay = m_axis->pixelsPerDay();
-    const auto monthText = [language](const CalendarDay& day) {
-        return StoryTime::monthName(day.month, language) + QLatin1Char(' ') +
-               StoryTime::yearText(day.year, language);
-    };
-    for (const TimeAxis::Segment& segment : m_axis->segments()) {
-        const double x0 = ORIGIN + segment.x;
-        const double x1 = x0 + (segment.to - segment.from) * perDay;
-        if (x1 - x0 < LEAST_SEGMENT) {
-            continue;
-        }
-        const auto first = static_cast<qint64>(std::ceil(segment.from));
-        const auto last = static_cast<qint64>(std::floor(segment.to));
-        double lastUpper = -1e9;
-        const auto upper = [this, &lastUpper, x1](double x, const QString& label) {
-            if (x - lastUpper > UPPER_ROOM && x < x1 - UPPER_END) {
-                m_ticks.append(TimelineTick{x, label, TimelineTick::Kind::Upper});
-                lastUpper = x;
-            }
-        };
-        const qint64 dayOne = m_timeline->dayOne();
-        if (days) {
-            //: The upper row of the axis of a timeline in days of the story. In Polish:
-            //: dni %1 … %2
-            upper(x0 + 4.0, tr("days %1 … %2")
-                                .arg(dayNumberText(StoryTime::dayNumber(first, dayOne)),
-                                     dayNumberText(StoryTime::dayNumber(last, dayOne))));
-        } else {
-            const CalendarDay start = CalendarDay::of(first);
-            upper(x0 + 4.0, perDay < WEEKS_FROM ? StoryTime::yearText(start.year, language)
-                                                : monthText(start));
-        }
-        for (qint64 day = first; day <= last; ++day) {
-            const double x = x0 + (static_cast<double>(day) - segment.from) * perDay;
-            const CalendarDay date = CalendarDay::of(day);
-            const int number = StoryTime::dayNumber(day, dayOne);
-            if (!days && date.day == 1 && perDay >= WEEKS_FROM) {
-                upper(x + 2.0, monthText(date));
-            }
-            if (!days && date.day == 1 && date.month == 1 && perDay < WEEKS_FROM) {
-                upper(x + 2.0, StoryTime::yearText(date.year, language));
-            }
-            const QString label = days ? dayNumberText(number) : QString::number(date.day);
-            if (perDay >= DAYS_FROM) {
-                const bool everyDay = perDay >= EVERY_DAY_FROM;
-                const bool show = days ? (everyDay || number % 2 != 0)
-                                       : (everyDay || (date.day - 1) % 2 == 0);
-                m_ticks.append(TimelineTick{x, QString(), TimelineTick::Kind::Minor});
-                if (show && static_cast<double>(day + 1) <= segment.to + 1e-9) {
-                    m_ticks.append(TimelineTick{x + perDay / 2.0, label,
-                                                TimelineTick::Kind::Middle});
-                }
-            } else if (perDay >= WEEKS_FROM) {
-                const bool major = days ? (number - 1) % DAYS_PER_WEEK == 0
-                                        : (date.day == 1 || date.day == 8 || date.day == 15 ||
-                                           date.day == 22);
-                if (major) {
-                    m_ticks.append(TimelineTick{x, label, TimelineTick::Kind::Major});
-                } else if (perDay >= MINOR_FROM) {
-                    m_ticks.append(TimelineTick{x, QString(), TimelineTick::Kind::Minor});
-                }
-            } else if (date.day == 1) {
-                m_ticks.append(TimelineTick{x, StoryTime::monthName(date.month, language).left(3),
-                                            TimelineTick::Kind::Major});
-            }
-        }
-    }
+    //: The upper row of the axis of a timeline in days of the story. In Polish:
+    //: dni %1 … %2
+    const QString daysLabel = tr("days %1 … %2");
+    m_ticks = AxisTicks(*m_axis, m_timeline->view().scale == TimelineView::Scale::Days,
+                        m_timeline->dayOne(), language, daysLabel)
+                  .take();
     for (const TimeAxis::Gap& gap : m_axis->gaps()) {
         m_gaps.append(TimelineGapMark{ORIGIN + gap.x, gap.width,
                                       StoryTime::lengthText(gap.days, language)});

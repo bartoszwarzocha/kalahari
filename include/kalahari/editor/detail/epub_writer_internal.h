@@ -16,6 +16,7 @@
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <QByteArray>
 #include <QHash>
@@ -32,6 +33,7 @@
 #include <vector>
 
 class QTextTable;
+class QTextTableCell;
 
 namespace kalahari::editor::exporting::epub {
 
@@ -72,6 +74,13 @@ struct OpenList {
     int id = 0;            ///< The list of the editor
     int level = 0;         ///< Its level, from 0
     bool numbered = true;  ///< <ol>; false: <ul>
+
+    /// @brief Whether a numbered item (@p itemNumbered: not a bullet) goes in this list or in
+    ///        one inside it: at its level of the same list and kind, or deeper
+    [[nodiscard]] bool holds(const ListItem& item, bool itemNumbered) const {
+        return level < item.level ||
+               (level == item.level && numbered == itemNumbered && id == item.id);
+    }
 };
 
 /// @brief A file of the publication besides its documents: an image, a font
@@ -103,6 +112,12 @@ public:
 
 private:
     void prepare();
+    /// @brief prepare(): a heading of an item (@p block -1: its title) in its document
+    void addHeading(size_t index, int block, int level, const QString& heading);
+    /// @brief prepare(): the headings of a text
+    void addTextHeadings(size_t index);
+    /// @brief prepare(): the documents of the numbers of the captions of a block
+    void addCaptionFiles(const ExportText& text, const QTextBlock& block, const QString& file);
     QString fileOf(size_t index) const;
     QString href(const QString& target) const;
     QString document(const QString& title, const QString& body, const QString& file) const;
@@ -112,12 +127,23 @@ private:
     QString contentsList() const;
 
     QString itemDocument(size_t index);
-    void writeBlocks(const ExportText& text, size_t index, int from, int to, bool topLevel,
-                     QString& out);
+    /// @brief The blocks of a text: its tables, lists, objects, headings and paragraphs
+    void writeText(const ExportText& text, size_t index, QString& out);
+    /// @brief The blocks of a cell of a table: its lists, objects and paragraphs
+    void writeCellBlocks(const ExportText& text, size_t index, const QTextTableCell& cell,
+                         QString& out);
+    /// @brief A block that is not in a table of the text (@p topLevel) or of a cell: an object,
+    ///        a list item, a heading (of the text only) or a paragraph
+    void writeBlock(const ExportText& text, size_t index, const QTextBlock& block, bool topLevel,
+                    QString& out);
     void writeListItem(const ExportText& text, const QTextBlock& block, const ListItem& item,
                        QString& out);
     void writeObject(const ExportText& text, TextObject object, QString& out);
     void writeTable(const ExportText& text, size_t index, const QTextTable& table, QString& out);
+    /// @brief writeTable(): the cell at @p row and @p column, unless another covers it
+    /// @return The column after it
+    int writeCell(const ExportText& text, size_t index, const QTextTable& table,
+                  const TableShape& shape, int row, int column, QString& out);
     void closeLists(QString& out);
     QString paragraphOf(const ExportText& text, const QTextBlock& block, const QString& tag,
                         const QString& attributes, bool inList, const QString& lead = QString());

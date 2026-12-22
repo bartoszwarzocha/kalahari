@@ -94,6 +94,130 @@ ComparisonRange VersionComparison::olderRange(int from, int to) const {
     return end > start ? ComparisonRange{start, end} : ComparisonRange{};
 }
 
+namespace {
+
+/// @brief A paragraph of a version; none for a number below 0
+QTextBlock blockOf(const QTextDocument& document, int number) {
+    return number >= 0 ? document.findBlockByNumber(number) : QTextBlock();
+}
+
+/// @brief Writes the comparison of two versions paragraph by paragraph
+///
+/// The changes are as core::diffTexts() counts them: deleted and added pieces next to each
+/// other, going on in the next paragraph when both are deleted or added whole.
+class ComparisonWriter {
+public:
+    ComparisonWriter(QTextCursor& cursor, VersionComparison& comparison,
+                     const ComparisonColors& colors)
+        : m_cursor(&cursor), m_comparison(&comparison) {
+        m_deletedMark.setFontStrikeOut(true);
+        m_deletedMark.setForeground(colors.deleted);
+        m_addedMark.setFontUnderline(true);
+        m_addedMark.setForeground(colors.added);
+    }
+
+    /// @brief A paragraph of the comparison, from its paragraph in each version (none: it is
+    ///        not in that version)
+    void add(const DiffParagraph& paragraph, const QTextBlock& olderBlock,
+             const QTextBlock& newerBlock) {
+        startParagraph(newerBlock.isValid() ? newerBlock : olderBlock);
+        const bool whole = paragraph.older < 0 || paragraph.newer < 0;
+        if (!(whole && m_lastWhole)) {
+            m_inChange = false;
+        }
+        m_lastWhole = whole;
+        if (paragraph.pieces.isEmpty()) {  // an empty paragraph
+            if (whole && !m_inChange) {
+                m_comparison->changes.append({.start = m_cursor->position(),
+                                              .end = m_cursor->position()});
+            }
+            m_inChange = whole;
+        }
+        m_olderOffset = 0;
+        m_newerOffset = 0;
+        for (const DiffPiece& piece : paragraph.pieces) {
+            addPiece(piece, olderBlock, newerBlock);
+        }
+        // A whole paragraph in a change: the change goes on in the next one when it is whole
+        if (whole && m_inChange && !m_comparison->changes.isEmpty()) {
+            m_comparison->changes.last().end = m_cursor->position();
+        }
+        // The end of a paragraph of the version is its end in the comparison too
+        if (olderBlock.isValid()) {
+            m_comparison->olderPieces.append({.start = m_cursor->position(), .end = m_cursor->position() + 1,
+                                             .older = olderBlock.position() + olderBlock.length() - 1});
+        }
+    }
+
+private:
+    /// A paragraph in the formats of @p look (the newer version's, or the older one's)
+    void startParagraph(const QTextBlock& look) {
+        const QTextBlockFormat blockFormat = look.blockFormat();
+        const QTextCharFormat blockCharFormat = shownFormat(look.charFormat(), {});
+        if (m_first) {
+            m_cursor->setBlockFormat(blockFormat);
+            m_cursor->setBlockCharFormat(blockCharFormat);
+            m_first = false;
+        } else {
+            m_cursor->insertBlock(blockFormat, blockCharFormat);
+        }
+    }
+
+    void addPiece(const DiffPiece& piece, const QTextBlock& olderBlock,
+                  const QTextBlock& newerBlock) {
+        const int start = m_cursor->position();
+        const int length = static_cast<int>(piece.text.size());
+        switch (piece.kind) {
+        case DiffPiece::Kind::Same:
+            appendPiece(*m_cursor, newerBlock, m_newerOffset, piece.text, {});
+            addOlderPiece(start, olderBlock);
+            m_olderOffset += length;
+            m_newerOffset += length;
+            m_inChange = false;
+            return;
+        case DiffPiece::Kind::Deleted:
+            appendPiece(*m_cursor, olderBlock, m_olderOffset, piece.text, m_deletedMark);
+            addOlderPiece(start, olderBlock);
+            m_olderOffset += length;
+            break;
+        case DiffPiece::Kind::Added:
+            appendPiece(*m_cursor, newerBlock, m_newerOffset, piece.text, m_addedMark);
+            m_newerOffset += length;
+            break;
+        }
+        markChange(start);
+    }
+
+    /// The piece of the comparison from @p start to here is a piece of the older version
+    void addOlderPiece(int start, const QTextBlock& olderBlock) {
+        m_comparison->olderPieces.append({.start = start,
+                                          .end = m_cursor->position(),
+                                          .older = olderBlock.position() + m_olderOffset});
+    }
+
+    /// A deleted or added piece from @p start to here: a change, or the change it goes on
+    void markChange(int start) {
+        if (m_inChange && !m_comparison->changes.isEmpty()) {
+            m_comparison->changes.last().end = m_cursor->position();
+        } else {
+            m_comparison->changes.append({.start = start, .end = m_cursor->position()});
+            m_inChange = true;
+        }
+    }
+
+    QTextCursor* m_cursor;              ///< Not null: the cursor outlives the writer
+    VersionComparison* m_comparison;    ///< Not null: the comparison written
+    QTextCharFormat m_deletedMark;      ///< The look of a deleted piece
+    QTextCharFormat m_addedMark;        ///< The look of an added piece
+    bool m_inChange = false;            ///< The last piece written is a change
+    bool m_lastWhole = false;           ///< The last paragraph is deleted or added whole
+    bool m_first = true;                ///< No paragraph is written yet
+    int m_olderOffset = 0;              ///< In the paragraph of the older version
+    int m_newerOffset = 0;              ///< In the paragraph of the newer version
+};
+
+}  // namespace
+
 VersionComparison compareVersions(const QString& olderKml, const QString& newerKml,
                                   const ComparisonColors& colors) {
     QTextDocument older;
@@ -101,13 +225,6 @@ VersionComparison compareVersions(const QString& olderKml, const QString& newerK
     QTextDocument newer;
     readKmlInto(newer, newerKml);
     const core::TextDiff diff = core::diffTexts(paragraphsOf(older), paragraphsOf(newer));
-
-    QTextCharFormat deletedMark;
-    deletedMark.setFontStrikeOut(true);
-    deletedMark.setForeground(colors.deleted);
-    QTextCharFormat addedMark;
-    addedMark.setFontUnderline(true);
-    addedMark.setForeground(colors.added);
 
     VersionComparison comparison;
     comparison.deletedWords = diff.deletedWords;
@@ -119,81 +236,9 @@ VersionComparison compareVersions(const QString& olderKml, const QString& newerK
     setTabGuidesOf(shown, tabGuidesOf(newer));  // its lines as the newer version has them
     QTextCursor cursor(&shown);
     cursor.beginEditBlock();
-
-    // The changes as core::diffTexts() counts them: deleted and added pieces next to each
-    // other, going on in the next paragraph when both are deleted or added whole
-    bool inChange = false;
-    bool lastWhole = false;
-    bool first = true;
+    ComparisonWriter writer(cursor, comparison, colors);
     for (const DiffParagraph& paragraph : diff.paragraphs) {
-        const QTextBlock olderBlock =
-            paragraph.older >= 0 ? older.findBlockByNumber(paragraph.older) : QTextBlock();
-        const QTextBlock newerBlock =
-            paragraph.newer >= 0 ? newer.findBlockByNumber(paragraph.newer) : QTextBlock();
-        const QTextBlock& look = newerBlock.isValid() ? newerBlock : olderBlock;
-        const QTextBlockFormat blockFormat = look.blockFormat();
-        const QTextCharFormat blockCharFormat = shownFormat(look.charFormat(), {});
-        if (first) {
-            cursor.setBlockFormat(blockFormat);
-            cursor.setBlockCharFormat(blockCharFormat);
-            first = false;
-        } else {
-            cursor.insertBlock(blockFormat, blockCharFormat);
-        }
-
-        const bool whole = paragraph.older < 0 || paragraph.newer < 0;
-        if (!(whole && lastWhole)) {
-            inChange = false;
-        }
-        lastWhole = whole;
-        if (paragraph.pieces.isEmpty()) {  // an empty paragraph
-            if (whole && !inChange) {
-                comparison.changes.append({cursor.position(), cursor.position()});
-            }
-            inChange = whole;
-        }
-
-        int olderOffset = 0;
-        int newerOffset = 0;
-        for (const DiffPiece& piece : paragraph.pieces) {
-            const int start = cursor.position();
-            const int length = static_cast<int>(piece.text.size());
-            switch (piece.kind) {
-            case DiffPiece::Kind::Same:
-                appendPiece(cursor, newerBlock, newerOffset, piece.text, {});
-                comparison.olderPieces.append(
-                    {start, cursor.position(), olderBlock.position() + olderOffset});
-                olderOffset += length;
-                newerOffset += length;
-                inChange = false;
-                continue;
-            case DiffPiece::Kind::Deleted:
-                appendPiece(cursor, olderBlock, olderOffset, piece.text, deletedMark);
-                comparison.olderPieces.append(
-                    {start, cursor.position(), olderBlock.position() + olderOffset});
-                olderOffset += length;
-                break;
-            case DiffPiece::Kind::Added:
-                appendPiece(cursor, newerBlock, newerOffset, piece.text, addedMark);
-                newerOffset += length;
-                break;
-            }
-            if (inChange && !comparison.changes.isEmpty()) {
-                comparison.changes.last().end = cursor.position();
-            } else {
-                comparison.changes.append({start, cursor.position()});
-                inChange = true;
-            }
-        }
-        // A whole paragraph in a change: the change goes on in the next one when it is whole
-        if (whole && inChange && !comparison.changes.isEmpty()) {
-            comparison.changes.last().end = cursor.position();
-        }
-        // The end of a paragraph of the version is its end in the comparison too
-        if (olderBlock.isValid()) {
-            comparison.olderPieces.append({cursor.position(), cursor.position() + 1,
-                                           olderBlock.position() + olderBlock.length() - 1});
-        }
+        writer.add(paragraph, blockOf(older, paragraph.older), blockOf(newer, paragraph.newer));
     }
     cursor.endEditBlock();
 

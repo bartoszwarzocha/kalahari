@@ -9,6 +9,7 @@
 
 #include "kalahari/editor/detail/text_images_internal.h"
 #include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/editor/text_tables.h"
@@ -35,9 +36,6 @@ namespace {
 
 /// The attributes of an image in KML, by their names, in their order
 using KmlAttributes = std::vector<std::pair<QString, QString>>;
-
-/// The points of a centimeter
-constexpr double POINTS_PER_CENTIMETER = 72.0 / 2.54;
 
 /// A number of KML has at most two decimals: hundredths, and the digits it is written with
 constexpr double KML_NUMBER_STEPS = 100.0;
@@ -264,7 +262,7 @@ void setKmlWidth(ImageProperties& image, const QString& width)
     }
     if (const std::optional<double> points = pointsOfKmlLength(width); points && *points > 0.0) {
         image.unit = ImageWidthUnit::Centimeters;
-        image.width = *points / POINTS_PER_CENTIMETER;
+        image.width = *points / POINTS_PER_CENTIMETRE;
     }
 }
 
@@ -305,7 +303,7 @@ ImageProperties imagePropertiesOfKml(const QXmlStreamAttributes& attributes)
     setKmlWidth(image, attributes.value(QStringLiteral("width")).toString().trimmed());
     const QString height = attributes.value(QStringLiteral("height")).toString().trimmed();
     if (const std::optional<double> points = pointsOfKmlLength(height); points && *points > 0.0) {
-        image.height = *points / POINTS_PER_CENTIMETER;
+        image.height = *points / POINTS_PER_CENTIMETRE;
     }
     image.name = attributes.value(QStringLiteral("name")).toString();
     image.description = attributes.value(QStringLiteral("description")).toString();

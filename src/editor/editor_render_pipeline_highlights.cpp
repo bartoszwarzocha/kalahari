@@ -27,7 +27,6 @@
 #include <Qt>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -49,9 +48,6 @@ constexpr float CURRENT_REPETITION_ALPHA = 0.45F;
 constexpr double REPETITION_FRAME_WIDTH = 2.0;
 constexpr double MIN_REPETITION_FRAME_WIDTH = 1.5;
 constexpr double REPETITION_FRAME_RADIUS = 2.0;
-
-/// The wave under a word: how far it goes up and down from its middle, in pixels at zoom 100%
-constexpr double WAVE_AMPLITUDE = 1.5;
 
 /// The line along the bottom of a fragment shown in a color, in pixels at zoom 100%
 constexpr double FRAGMENT_LINE_WIDTH = 2.0;
@@ -320,20 +316,11 @@ void EditorRenderPipeline::drawWave(QPainter* painter, size_t paragraph,
     // A wave under the baseline
     const double scale = m_context.computed.viewScale;
     const double amplitude = std::max(1.0, WAVE_AMPLITUDE * scale);
-    const double step = 2 * amplitude;
     painter->setPen(QPen(color, std::max(1.0, scale)));
     painter->setBrush(Qt::NoBrush);
     for (const LinePiece& piece : pieces) {
-        const double left = piece.rect.left();
-        const double right = piece.rect.right();
-        const double y = piece.rect.top() + (piece.line.ascent() * scale) + amplitude + 1.0;
-        QPainterPath wave(QPointF(left, y));
-        const auto steps = static_cast<int>(std::ceil((right - left) / step));
-        for (int i = 1; i <= steps; ++i) {
-            wave.lineTo(QPointF(std::min(left + (i * step), right),
-                                i % 2 == 1 ? y - amplitude : y + amplitude));
-        }
-        painter->drawPath(wave);
+        painter->drawPath(issueWave(piece.rect.left(), piece.rect.right(),
+                                    piece.rect.top() + (piece.line.ascent() * scale), amplitude));
     }
 }
 

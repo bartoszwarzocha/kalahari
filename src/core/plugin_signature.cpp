@@ -10,13 +10,16 @@
 #include <kalahari/core/logger.h>
 #include <kalahari/core/trusted_keys.h>
 #include <kalahari/core/unicode_paths.h>
+#include <kalahari/core/zip_handles.h>
 
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 #include <openssl/evp.h>
+#include <openssl/types.h>
 #include <zip.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -24,11 +27,66 @@
 #include <fstream>
 #include <iomanip>
 #include <ios>
+#include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kalahari::core {
+
+namespace {
+
+/// A file of a plugin archive: its name and the SHA-256 of its content
+struct FileEntry {
+    std::string name;                  ///< The name in the archive
+    std::vector<uint8_t> contentHash;  ///< The SHA-256 of the content
+};
+
+/// A digest of OpenSSL, freed when it goes
+using DigestContext = std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)>;
+
+/// A new SHA-256 digest, or none when OpenSSL cannot start one
+DigestContext newSha256() {
+    DigestContext digest(EVP_MD_CTX_new(), &EVP_MD_CTX_free);
+    if (digest && EVP_DigestInit_ex(digest.get(), EVP_sha256(), nullptr) != 1) {
+        digest.reset();
+    }
+    return digest;
+}
+
+/// The bytes of SHA-256 digest @p digest, which ends
+std::vector<uint8_t> finish(EVP_MD_CTX* digest) {
+    std::vector<uint8_t> hash(EVP_MD_size(EVP_sha256()));
+    unsigned int length = 0;
+    EVP_DigestFinal_ex(digest, hash.data(), &length);
+    hash.resize(length);
+    return hash;
+}
+
+/// The SHA-256 of the content of entry @p index, @p name, of @p archive; nullopt when it
+/// cannot be read
+std::optional<std::vector<uint8_t>> entryHash(zip_t* archive, zip_int64_t index,
+                                              const std::string& name) {
+    const ZipFile file(zip_fopen_index(archive, index, 0));
+    if (!file) {
+        Logger::getInstance().warn("PluginSignature: Failed to open entry: {}", name);
+        return std::nullopt;
+    }
+    const DigestContext digest = newSha256();
+    if (!digest) {
+        return std::nullopt;
+    }
+    std::array<char, ZIP_READ_CHUNK> buffer{};
+    zip_int64_t bytesRead = 0;
+    while ((bytesRead = zip_fread(file.get(), buffer.data(), buffer.size())) > 0) {
+        EVP_DigestUpdate(digest.get(), buffer.data(), static_cast<size_t>(bytesRead));
+    }
+    return finish(digest.get());
+}
+
+}  // namespace
 
 // ============================================================================
 // Public API
@@ -154,7 +212,7 @@ std::string PluginSignature::computeArchiveHash(
     const std::filesystem::path& kpluginPath
 ) {
     int zipError = 0;
-    zip_t* archive = openZipFile(kpluginPath, ZIP_RDONLY, &zipError);
+    const ZipArchive archive(openZipFile(kpluginPath, ZIP_RDONLY, &zipError));
 
     if (!archive) {
         zip_error_t error;
@@ -167,71 +225,28 @@ std::string PluginSignature::computeArchiveHash(
     }
 
     // Get number of entries
-    zip_int64_t numEntries = zip_get_num_entries(archive, 0);
+    const zip_int64_t numEntries = zip_get_num_entries(archive.get(), 0);
     if (numEntries < 0) {
         Logger::getInstance().error("PluginSignature: Failed to get entry count");
-        zip_close(archive);
         return "";
     }
 
-    // Collect file names and content hashes
-    struct FileEntry {
-        std::string name;
-        std::vector<uint8_t> contentHash;
-    };
+    // Collect file names and content hashes; the folders (ending with /) and the files that
+    // cannot be read are left out
     std::vector<FileEntry> entries;
-
     for (zip_int64_t i = 0; i < numEntries; ++i) {
-        const char* entryName = zip_get_name(archive, i, 0);
-        if (!entryName) {
+        const char* entryName = zip_get_name(archive.get(), i, 0);
+        if (entryName == nullptr) {
             continue;
         }
-
-        std::string nameStr(entryName);
-
-        // Skip directories (end with /)
-        if (!nameStr.empty() && nameStr.back() == '/') {
+        std::string name(entryName);
+        if (!name.empty() && name.back() == '/') {
             continue;
         }
-
-        // Open file in archive
-        zip_file_t* zipFile = zip_fopen_index(archive, i, 0);
-        if (!zipFile) {
-            Logger::getInstance().warn("PluginSignature: Failed to open entry: {}", nameStr);
-            continue;
+        if (std::optional<std::vector<uint8_t>> hash = entryHash(archive.get(), i, name)) {
+            entries.push_back({.name = std::move(name), .contentHash = std::move(*hash)});
         }
-
-        // Read file content and compute SHA256
-        EVP_MD_CTX* mdCtx = EVP_MD_CTX_new();
-        if (!mdCtx) {
-            zip_fclose(zipFile);
-            continue;
-        }
-
-        if (EVP_DigestInit_ex(mdCtx, EVP_sha256(), nullptr) != 1) {
-            EVP_MD_CTX_free(mdCtx);
-            zip_fclose(zipFile);
-            continue;
-        }
-
-        char buffer[8192];
-        zip_int64_t bytesRead;
-        while ((bytesRead = zip_fread(zipFile, buffer, sizeof(buffer))) > 0) {
-            EVP_DigestUpdate(mdCtx, buffer, static_cast<size_t>(bytesRead));
-        }
-
-        zip_fclose(zipFile);
-
-        std::vector<uint8_t> hash(EVP_MD_size(EVP_sha256()));
-        unsigned int hashLen = 0;
-        EVP_DigestFinal_ex(mdCtx, hash.data(), &hashLen);
-        EVP_MD_CTX_free(mdCtx);
-
-        hash.resize(hashLen);
-        entries.push_back({nameStr, hash});
     }
-
-    zip_close(archive);
 
     // Sort entries by name (deterministic order)
     std::sort(entries.begin(), entries.end(),
@@ -240,28 +255,15 @@ std::string PluginSignature::computeArchiveHash(
               });
 
     // Compute final hash: SHA256(name1 || hash1 || name2 || hash2 || ...)
-    EVP_MD_CTX* finalCtx = EVP_MD_CTX_new();
-    if (!finalCtx) {
+    const DigestContext digest = newSha256();
+    if (!digest) {
         return "";
     }
-
-    if (EVP_DigestInit_ex(finalCtx, EVP_sha256(), nullptr) != 1) {
-        EVP_MD_CTX_free(finalCtx);
-        return "";
-    }
-
     for (const auto& entry : entries) {
-        EVP_DigestUpdate(finalCtx, entry.name.data(), entry.name.size());
-        EVP_DigestUpdate(finalCtx, entry.contentHash.data(), entry.contentHash.size());
+        EVP_DigestUpdate(digest.get(), entry.name.data(), entry.name.size());
+        EVP_DigestUpdate(digest.get(), entry.contentHash.data(), entry.contentHash.size());
     }
-
-    std::vector<uint8_t> finalHash(EVP_MD_size(EVP_sha256()));
-    unsigned int finalHashLen = 0;
-    EVP_DigestFinal_ex(finalCtx, finalHash.data(), &finalHashLen);
-    EVP_MD_CTX_free(finalCtx);
-
-    finalHash.resize(finalHashLen);
-    return bytesToHex(finalHash);
+    return bytesToHex(finish(digest.get()));
 }
 
 // ============================================================================

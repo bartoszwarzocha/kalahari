@@ -5,6 +5,7 @@
 /// @file book_editor_lists.cpp
 /// @brief BookEditor: lists, the indents of paragraphs and their own formatting
 
+#include "kalahari/editor/auto_correct.h"
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
@@ -47,6 +48,134 @@ std::optional<ListItem> textListItem(const QTextBlock& block)
         return std::nullopt;
     }
     return listItemOf(block.blockFormat());
+}
+
+/// @brief Whether all the paragraphs are items of a kind with numbers or bullets
+bool allItemsOf(const std::vector<QTextBlock>& blocks, ListKind kind)
+{
+    return std::ranges::all_of(blocks, [kind](const QTextBlock& block) {
+        const std::optional<ListItem> item = listItemOf(block.blockFormat());
+        return item && item->numbered && itemKind(*item) == kind;
+    });
+}
+
+/// @brief The list of a kind paragraphs join: one of the kind among them, else the one right
+///        before or after them; none without
+std::optional<ListItem> listToJoin(const std::vector<QTextBlock>& blocks, ListKind kind)
+{
+    for (const QTextBlock& block : blocks) {
+        if (const std::optional<ListItem> item = listItemOf(block.blockFormat());
+            item && item->definition.kind() == kind) {
+            return item;
+        }
+    }
+    for (const QTextBlock& neighbour : {blocks.front().previous(), blocks.back().next()}) {
+        if (const std::optional<ListItem> item = textListItem(neighbour);
+            item && item->definition.kind() == kind) {
+            return item;
+        }
+    }
+    return std::nullopt;
+}
+
+/// @brief A paragraph as an item of the list it joins: at its level, with its own number in
+///        that list
+ListItem joinedItem(const std::optional<ListItem>& item, const ListItem& list)
+{
+    ListItem joined;
+    joined.id = list.id;
+    joined.definition = list.definition;
+    if (item) {
+        joined.level = item->level;
+        if (item->id == list.id) {
+            joined.value = item->value;
+        }
+    }
+    return joined;
+}
+
+/// @brief The lists of the items of paragraphs, and the first of them (0: none)
+struct ListsOfItems {
+    std::set<int> ids;
+    int first = 0;
+};
+
+ListsOfItems listsOf(const std::vector<QTextBlock>& blocks)
+{
+    ListsOfItems lists;
+    for (const QTextBlock& block : blocks) {
+        if (const std::optional<ListItem> item = listItemOf(block.blockFormat())) {
+            lists.ids.insert(item->id);
+            lists.first = lists.first == 0 ? item->id : lists.first;
+        }
+    }
+    return lists;
+}
+
+/// @brief A paragraph's item with a new definition of its list: an item of one of the lists,
+///        numbered when selected; a selected paragraph outside a list joins the list
+///        @p joined; none for the others
+std::optional<ListItem> redefinedItem(std::optional<ListItem> item, bool selected,
+                                      const std::set<int>& lists, int joined,
+                                      const ListDefinition& definition)
+{
+    if (item && lists.contains(item->id)) {
+        item->definition = definition;
+        item->numbered = item->numbered || selected;
+        return item;
+    }
+    if (item || !selected) {
+        return std::nullopt;
+    }
+    ListItem added;
+    added.id = joined;
+    added.definition = definition;
+    return added;
+}
+
+/// @brief A list typed at the start of a paragraph, as autocorrection makes it: "* " bulleted,
+///        "1. " or "1) " numbered, from that number with that mark after it
+struct TypedList {
+    ListKind kind = ListKind::Bulleted;
+    int start = 1;
+    QString suffix;
+};
+
+/// @brief The list typed, when the autocorrection makes lists of the kind
+std::optional<TypedList> typedListOf(const QString& typed, const AutoCorrectOptions& options)
+{
+    static const QRegularExpression numberedStart(QStringLiteral("^(\\d{1,4})([.)]) $"));
+    if (options.bulletedLists && typed == QStringLiteral("* ")) {
+        return TypedList{};
+    }
+    if (!options.numberedLists) {
+        return std::nullopt;
+    }
+    const QRegularExpressionMatch match = numberedStart.match(typed);
+    if (!match.hasMatch()) {
+        return std::nullopt;
+    }
+    return TypedList{.kind = ListKind::Numbered,
+                     .start = std::clamp(match.captured(1).toInt(), MIN_LIST_NUMBER,
+                                         MAX_LIST_NUMBER),
+                     .suffix = match.captured(2)};
+}
+
+/// @brief Whether a typed list goes on with the item of the paragraph before: of its kind; a
+///        numbered one at the first level, of numbers with the same mark, the next of them
+bool goesOnWith(const ListItem& before, const QTextBlock& previous, const TypedList& typed)
+{
+    if (before.definition.kind() != typed.kind) {
+        return false;
+    }
+    if (typed.kind != ListKind::Numbered) {
+        return true;
+    }
+    const ListLevel& first = before.definition.levels[0];
+    return before.level == 0 && first.format == ListNumberFormat::Decimal &&
+           first.suffix == typed.suffix &&
+           listNumbers(*previous.document())[static_cast<size_t>(previous.blockNumber())] + 1 ==
+               typed.start;
 }
 
 /// @brief Whether a block is the first item of its list
@@ -186,10 +315,7 @@ void BookEditor::toggleList(ListKind kind)
     std::vector<std::pair<QTextBlock, QTextBlockFormat>> formats;
 
     // All of them items of the kind with numbers or bullets: they leave their lists
-    if (std::all_of(blocks.begin(), blocks.end(), [kind](const QTextBlock& block) {
-            const std::optional<ListItem> item = listItemOf(block.blockFormat());
-            return item && item->numbered && itemKind(*item) == kind;
-        })) {
+    if (allItemsOf(blocks, kind)) {
         for (const QTextBlock& block : blocks) {
             QTextBlockFormat format = block.blockFormat();
             clearListItem(format);
@@ -199,44 +325,16 @@ void BookEditor::toggleList(ListKind kind)
         return;
     }
 
-    // The list they join: one of the kind among them, else the one right before or after
-    // them, else a new one
-    std::optional<ListItem> target;
-    for (const QTextBlock& block : blocks) {
-        if (const std::optional<ListItem> item = listItemOf(block.blockFormat());
-            item && item->definition.kind() == kind) {
-            target = item;
-            break;
-        }
+    // The list they join, else a new one
+    std::optional<ListItem> list = listToJoin(blocks, kind);
+    if (!list) {
+        list = ListItem{};
+        list->id = newListId(*m_textBuffer);
+        list->definition = newListDefinition(kind);
     }
-    for (const QTextBlock& neighbour : {blocks.front().previous(), blocks.back().next()}) {
-        if (target) {
-            break;
-        }
-        if (const std::optional<ListItem> item = textListItem(neighbour);
-            item && item->definition.kind() == kind) {
-            target = item;
-        }
-    }
-    if (!target) {
-        target = ListItem{};
-        target->id = newListId(*m_textBuffer);
-        target->definition = newListDefinition(kind);
-    }
-
     for (const QTextBlock& block : blocks) {
         QTextBlockFormat format = block.blockFormat();
-        const std::optional<ListItem> item = listItemOf(format);
-        ListItem joined;
-        joined.id = target->id;
-        joined.definition = target->definition;
-        if (item) {
-            joined.level = item->level;
-            if (item->id == target->id) {
-                joined.value = item->value;
-            }
-        }
-        setListItem(format, joined);
+        setListItem(format, joinedItem(listItemOf(format), *list));
         formats.emplace_back(block, format);
     }
     setBlockFormats(formats);
@@ -428,43 +526,21 @@ void BookEditor::applyListDefinition(const ListDefinition& definition)
     }
 
     // The lists of the selected items, all their items; the other paragraphs join the first
-    std::set<int> lists;
-    int firstList = 0;
-    for (const QTextBlock& block : blocks) {
-        if (const std::optional<ListItem> item = listItemOf(block.blockFormat())) {
-            lists.insert(item->id);
-            if (firstList == 0) {
-                firstList = item->id;
-            }
-        }
-    }
-    if (firstList == 0) {
-        firstList = newListId(*m_textBuffer);
-    }
-
-    std::vector<std::pair<QTextBlock, QTextBlockFormat>> formats;
+    const ListsOfItems lists = listsOf(blocks);
+    const int joined = lists.first != 0 ? lists.first : newListId(*m_textBuffer);
     const auto isSelected = [&blocks](const QTextBlock& block) {
         return block.blockNumber() >= blocks.front().blockNumber() &&
                block.blockNumber() <= blocks.back().blockNumber() &&
                blockObject(block) == TextObject::None;
     };
+    std::vector<std::pair<QTextBlock, QTextBlockFormat>> formats;
     for (QTextBlock block = m_textBuffer->begin(); block.isValid(); block = block.next()) {
         QTextBlockFormat format = block.blockFormat();
-        std::optional<ListItem> item = listItemOf(format);
-        if (item && lists.count(item->id) > 0) {
-            item->definition = definition;
-            if (isSelected(block)) {
-                item->numbered = true;
-            }
-        } else if (!item && isSelected(block)) {
-            item = ListItem{};
-            item->id = firstList;
-            item->definition = definition;
-        } else {
-            continue;
+        if (const std::optional<ListItem> item = redefinedItem(
+                listItemOf(format), isSelected(block), lists.ids, joined, definition)) {
+            setListItem(format, *item);
+            formats.emplace_back(block, format);
         }
-        setListItem(format, *item);
-        formats.emplace_back(block, format);
     }
     setBlockFormats(formats);
 }
@@ -539,44 +615,24 @@ bool BookEditor::autoCorrectList(const QTextBlock& block)
         return false;
     }
     const QString typed = block.text().left(m_cursorPosition.offset);
-    static const QRegularExpression numberedStart(QStringLiteral("^(\\d{1,4})([.)]) $"));
-    std::optional<ListKind> kind;
-    int start = 1;
-    QString suffix;
-    if (m_autoCorrect.bulletedLists && typed == QStringLiteral("* ")) {
-        kind = ListKind::Bulleted;
-    } else if (m_autoCorrect.numberedLists) {
-        if (const QRegularExpressionMatch match = numberedStart.match(typed); match.hasMatch()) {
-            kind = ListKind::Numbered;
-            start = std::clamp(match.captured(1).toInt(), MIN_LIST_NUMBER, MAX_LIST_NUMBER);
-            suffix = match.captured(2);
-        }
-    }
-    if (!kind) {
+    const std::optional<TypedList> list = typedListOf(typed, m_autoCorrect);
+    if (!list) {
         return false;
     }
 
     // The list right before it, when the item goes on with it; else a new list
     ListItem item;
     const QTextBlock previous = block.previous();
-    const std::optional<ListItem> before = textListItem(previous);
-    bool joins = before && before->definition.kind() == *kind;
-    if (joins && *kind == ListKind::Numbered) {
-        const ListLevel& first = before->definition.levels[0];
-        const std::vector<int> numbers = listNumbers(*m_textBuffer);
-        joins = before->level == 0 && first.format == ListNumberFormat::Decimal &&
-                first.suffix == suffix &&
-                numbers[static_cast<size_t>(previous.blockNumber())] + 1 == start;
-    }
-    if (joins) {
+    if (const std::optional<ListItem> before = textListItem(previous);
+        before && goesOnWith(*before, previous, *list)) {
         item.id = before->id;
         item.definition = before->definition;
     } else {
         item.id = newListId(*m_textBuffer);
-        item.definition = newListDefinition(*kind);
-        if (*kind == ListKind::Numbered) {
-            item.definition.levels[0].suffix = suffix;
-            item.definition.levels[0].start = start;
+        item.definition = newListDefinition(list->kind);
+        if (list->kind == ListKind::Numbered) {
+            item.definition.levels[0].suffix = list->suffix;
+            item.definition.levels[0].start = list->start;
         }
     }
 

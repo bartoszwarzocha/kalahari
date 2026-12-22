@@ -24,7 +24,6 @@
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_keys.h>
-#include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/view_modes.h>
 #include <kalahari/editor/viewport_manager.h>
@@ -39,7 +38,6 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QTimer>
-#include <QToolTip>
 #include <QVariantAnimation>
 
 #include <algorithm>
@@ -52,9 +50,6 @@
 #include <vector>
 
 namespace kalahari::editor {
-
-// The longest text of an annotation its mark's tooltip shows
-constexpr qsizetype MARK_TOOLTIP_LENGTH = 600;
 
 // How long the editing pauses before a content as long as the saved one is compared with it
 constexpr int MODIFIED_CHECK_DELAY_MS = 150;
@@ -406,140 +401,33 @@ void BookEditor::setEditorColorMode(EditorColorMode mode)
 
 bool BookEditor::event(QEvent* event)
 {
-    // Tab and Shift+Tab in a table go to the next or the previous cell; at the start of a
-    // list item, or with a selection of items, they take them a level down or up; elsewhere
-    // they go from field to field, as in every program
-    if (event->type() == QEvent::KeyPress) {
-        const auto* key = static_cast<QKeyEvent*>(event);
-        const bool tab = key->key() == Qt::Key_Tab || key->key() == Qt::Key_Backtab;
-        const Qt::KeyboardModifiers others =
-            key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
-        const bool back =
-            key->key() == Qt::Key_Backtab || key->modifiers().testFlag(Qt::ShiftModifier);
-        if (tab && others == Qt::NoModifier && moveToCell(back)) {
+    switch (event->type()) {
+    case QEvent::KeyPress:
+        if (takeTabKey(static_cast<QKeyEvent*>(event))) {
+            return true;
+        }
+        break;
+    case QEvent::ShortcutOverride:
+        if (overridesShortcut(*static_cast<QKeyEvent*>(event))) {
             event->accept();
             return true;
         }
-        if (tab && others == Qt::NoModifier && tabChangesListLevel()) {
-            changeIndent(back ? -1 : 1, false);
-            event->accept();
+        break;
+    case QEvent::ToolTip:
+        if (m_renderPipeline) {
+            showToolTip(*static_cast<QHelpEvent*>(event));
             return true;
         }
-    }
-    // The keys of the text are the text's, before the shortcuts of the window: Edit > Delete
-    // shows Delete, as word processors do, and the key deletes here as in any text
-    if (event->type() == QEvent::ShortcutOverride) {
-        const auto* key = static_cast<QKeyEvent*>(event);
-        if (textKeyFor(key->key(), key->modifiers(), isMacOS()).action != TextKeyAction::None) {
-            event->accept();
-            return true;
+        break;
+    case QEvent::LayoutRequest:
+        // The rows of the find/replace bar changed (a longer count of the matches goes on in
+        // the next row of a narrow bar): it gets the height they need
+        if ((m_findReplaceBar != nullptr) && !m_findReplaceBar->isHidden()) {
+            placeFindReplaceBar();
         }
-        // Esc lets go of an image being cropped or selected, Ctrl+] and Ctrl+[ resize the
-        // selected one (keyPressEvent())
-        const bool escape =
-            key->key() == Qt::Key_Escape && key->modifiers() == Qt::NoModifier;
-        const bool imageKey = escape || imageResizeKey(*key).has_value();
-        if (imageKey && (imageCropping() != nullptr || selectedImage().has_value())) {
-            event->accept();
-            return true;
-        }
-    }
-    // Tab types a tab character, as in word processors: QWidget::event() would go to the next
-    // field. Shift+Tab still goes to the field before, and so does Tab in a read-only text, as
-    // in any field. A Tab a field of the editor's own bars left over is not the text's
-    if (event->type() == QEvent::KeyPress && hasFocus() && !m_readOnly) {
-        auto* key = static_cast<QKeyEvent*>(event);
-        if (textKeyFor(key->key(), key->modifiers(), isMacOS()).action == TextKeyAction::Tab) {
-            keyPressEvent(key);
-            return true;
-        }
-    }
-    // The tooltip of an annotation's mark: who made the annotation, in bold, and its text,
-    // as it is written; on a card, what its button does
-    if (event->type() == QEvent::ToolTip && m_renderPipeline) {
-        const auto* help = static_cast<QHelpEvent*>(event);
-        if (const QString tip = annotationCardToolTip(QPointF(help->pos())); !tip.isEmpty()) {
-            QToolTip::showText(help->globalPos(), tip, this);
-            return true;
-        }
-        // The mark beside a paragraph: the materials or the cards linked with it, the clippings
-        // cut from it
-        if (const std::optional<ParagraphMark> marked = paragraphMarkAt(QPointF(help->pos()))) {
-            QToolTip::showText(help->globalPos(), paragraphMarkToolTip(*marked), this);
-            return true;
-        }
-        // A field: what it shows and how it changes
-        if (const std::optional<int> field = fieldAt(QPointF(help->pos()))) {
-            if (const QString tip = fieldToolTip(*field); !tip.isEmpty()) {
-                QToolTip::showText(help->globalPos(), tip, this);
-                return true;
-            }
-        }
-        // A note's number: its name and its text, as the frame shows them
-        if (noteTextAt(QPointF(help->pos())).isEmpty()) {
-            if (const std::optional<NotePlace> note = noteAt(QPointF(help->pos()))) {
-                QString content = notePlainText(note->note.content).trimmed();
-                if (content.size() > MARK_TOOLTIP_LENGTH) {
-                    content = content.left(MARK_TOOLTIP_LENGTH) + QStringLiteral("...");
-                }
-                //: The tooltip of a note's number without its text. In Polish: (bez treści)
-                const QString shown = content.isEmpty()
-                                          ? QStringLiteral("<i>%1</i>").arg(tr("(no text)"))
-                                          : content.toHtmlEscaped();
-                const QString title =
-                    noteTitle(note->note.kind, noteNumber(note->note.id)).toHtmlEscaped();
-                QToolTip::showText(help->globalPos(),
-                                   QStringLiteral(
-                                       "<p style='white-space:pre-wrap'><b>%1</b><br>%2</p>")
-                                       .arg(title, shown),
-                                   this);
-                return true;
-            }
-        }
-        const std::optional<AnnotationMark> mark =
-            m_renderPipeline->annotationMarkDetailsAt(QPointF(help->pos()));
-        QString text = mark && !mark->text.trimmed().isEmpty() ? mark->text : QString();
-        const QString author = mark ? mark->author.trimmed() : QString();
-        if (text.isEmpty() && author.isEmpty()) {
-            // A link: its address, and how to open it
-            if (const std::optional<TextLink> link = linkAt(QPointF(help->pos()))) {
-                QString address = link->address;
-                if (address.size() > MARK_TOOLTIP_LENGTH) {
-                    address = address.left(MARK_TOOLTIP_LENGTH) + QStringLiteral("...");
-                }
-                //: %1 is the key held for the click: "Ctrl+" (on macOS "⌘")
-                const QString open = tr("%1click to open the link").arg(linkClickKeys());
-                QToolTip::showText(help->globalPos(),
-                                   QStringLiteral("<p style='white-space:pre-wrap'>%1<br><b>%2</b></p>")
-                                       .arg(address.toHtmlEscaped(), open.toHtmlEscaped()),
-                                   this);
-                return true;
-            }
-            QToolTip::hideText();
-            event->ignore();
-            return true;
-        }
-        if (text.size() > MARK_TOOLTIP_LENGTH) {
-            text = text.left(MARK_TOOLTIP_LENGTH) + QStringLiteral("...");
-        }
-        QStringList lines;
-        if (!author.isEmpty()) {
-            lines << QStringLiteral("<b>%1</b>").arg(author.toHtmlEscaped());
-        }
-        if (!text.isEmpty()) {
-            lines << text.toHtmlEscaped();
-        }
-        QToolTip::showText(help->globalPos(),
-                           QStringLiteral("<p style='white-space:pre-wrap'>%1</p>")
-                               .arg(lines.join(QStringLiteral("<br>"))),
-                           this);
-        return true;
-    }
-    // The rows of the find/replace bar changed (a longer count of the matches goes on in the
-    // next row of a narrow bar): it gets the height they need
-    if (event->type() == QEvent::LayoutRequest && m_findReplaceBar &&
-        !m_findReplaceBar->isHidden()) {
-        placeFindReplaceBar();
+        break;
+    default:
+        break;
     }
     return QWidget::event(event);
 }

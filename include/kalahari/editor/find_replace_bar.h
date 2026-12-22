@@ -221,6 +221,20 @@ private:
     ///        the options, which are check boxes
     [[nodiscard]] QList<QAbstractButton*> enterButtons() const;
 
+    /// @brief An option's key turns it on or off (its key press; the shortcut override
+    ///        taken)
+    /// @return Whether the key is an option's
+    bool takeOptionKey(QKeyEvent* event);
+
+    /// @brief Enter presses the button with the keys, as Space does
+    /// @return Whether it did
+    bool pressButtonWithEnter(QObject* watched, const QKeyEvent& event);
+
+    /// @brief Enter in a field: the next match (Shift: the one before), in the field of the
+    ///        replacement the match replaced
+    /// @return Whether it was Enter in a field
+    bool takeEnterInField(const QObject* watched, const QKeyEvent& event);
+
     // =========================================================================
     // UI Components - Row 1 (Find)
     // =========================================================================

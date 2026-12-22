@@ -134,52 +134,57 @@ void MindMapView::paintBackground(QPainter& painter) const {
     double step = NodeMetrics::GRID * m_zoom;
     const double major = step * NodeMetrics::MAJOR_GRID;
     if (m_look.background == MapBackground::Dots) {
-        while (step < LEAST_DOTS_STEP) {
-            step *= NodeMetrics::MAJOR_GRID;
-        }
-        QPen pen(m_look.dots, DOT);
-        pen.setCapStyle(Qt::RoundCap);
-        painter.setPen(pen);
-        QList<QPointF> dots;
-        const double startX = std::fmod(m_offset.x(), step) - step;
-        const double startY = std::fmod(m_offset.y(), step) - step;
-        const int columns = placesUpTo(startX, width() + step, step);
-        const int rows = placesUpTo(startY, height() + step, step);
-        for (int row = 0; row < rows; ++row) {
-            const double y = startY + (row * step);
-            for (int column = 0; column < columns; ++column) {
-                dots.append(QPointF(startX + (column * step), y));
-            }
-        }
-        painter.drawPoints(dots.constData(), static_cast<int>(dots.size()));
+        paintDots(painter, step);
         return;
     }
-    const auto lines = [&painter, this](double gap, const QColor& color) {
-        painter.setPen(QPen(color, 1.0));
-        QList<QLineF> drawn;
-        const double startX = std::fmod(m_offset.x(), gap) - gap;
-        const double startY = std::fmod(m_offset.y(), gap) - gap;
-        const int columns = placesUpTo(startX, width() + gap, gap);
-        const int rows = placesUpTo(startY, height() + gap, gap);
-        for (int column = 0; column < columns; ++column) {
-            const double at = std::floor(startX + (column * gap)) + 0.5;
-            drawn.append(QLineF(at, 0.0, at, height()));
-        }
-        for (int row = 0; row < rows; ++row) {
-            const double at = std::floor(startY + (row * gap)) + 0.5;
-            drawn.append(QLineF(0.0, at, width(), at));
-        }
-        painter.drawLines(drawn);
-    };
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, false);
     if (step >= LEAST_GRID) {
-        lines(step, m_look.grid);
+        paintGridLines(painter, step, m_look.grid);
     }
     if (major >= LEAST_GRID) {
-        lines(major, m_look.gridMajor);
+        paintGridLines(painter, major, m_look.gridMajor);
     }
     painter.restore();
+}
+
+void MindMapView::paintDots(QPainter& painter, double step) const {
+    while (step < LEAST_DOTS_STEP) {
+        step *= NodeMetrics::MAJOR_GRID;
+    }
+    QPen pen(m_look.dots, DOT);
+    pen.setCapStyle(Qt::RoundCap);
+    painter.setPen(pen);
+    QList<QPointF> dots;
+    const double startX = std::fmod(m_offset.x(), step) - step;
+    const double startY = std::fmod(m_offset.y(), step) - step;
+    const int columns = placesUpTo(startX, width() + step, step);
+    const int rows = placesUpTo(startY, height() + step, step);
+    for (int row = 0; row < rows; ++row) {
+        const double y = startY + (row * step);
+        for (int column = 0; column < columns; ++column) {
+            dots.append(QPointF(startX + (column * step), y));
+        }
+    }
+    painter.drawPoints(dots.constData(), static_cast<int>(dots.size()));
+}
+
+void MindMapView::paintGridLines(QPainter& painter, double gap, const QColor& color) const {
+    painter.setPen(QPen(color, 1.0));
+    QList<QLineF> drawn;
+    const double startX = std::fmod(m_offset.x(), gap) - gap;
+    const double startY = std::fmod(m_offset.y(), gap) - gap;
+    const int columns = placesUpTo(startX, width() + gap, gap);
+    const int rows = placesUpTo(startY, height() + gap, gap);
+    for (int column = 0; column < columns; ++column) {
+        const double at = std::floor(startX + (column * gap)) + 0.5;
+        drawn.append(QLineF(at, 0.0, at, height()));
+    }
+    for (int row = 0; row < rows; ++row) {
+        const double at = std::floor(startY + (row * gap)) + 0.5;
+        drawn.append(QLineF(0.0, at, width(), at));
+    }
+    painter.drawLines(drawn);
 }
 
 void MindMapView::paintFrames(QPainter& painter) const {

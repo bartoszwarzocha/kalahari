@@ -8,6 +8,8 @@
 
 #include <kalahari/timeline/story_time.h>
 
+#include <kalahari/core/typographic_characters.h>
+
 #include <QDate>
 #include <QJsonValue>
 #include <QRegularExpression>
@@ -33,8 +35,6 @@ constexpr double MIDDLE_OF_YEAR = 182.0;
 constexpr int MINUTES_PER_DAY = 24 * 60;
 constexpr int MONTHS = 12;
 
-/// The minus sign of a negative day of the story: "Dzień −2"
-const QString MINUS = QStringLiteral("−");
 /// The dash between the ends of days in a row
 const QString DASH = QStringLiteral("–");
 
@@ -180,11 +180,6 @@ QString daysInRow(const CalendarDay& from, const CalendarDay& to, const StoryTim
             .arg(monthOfDay(to.month, style.language), year);
     }
     return QStringLiteral("%1 %2 %3").arg(oneDay(from, style), DASH, oneDay(to, style));
-}
-
-/// A number of a day of the story with a true minus sign: "3", "−2"
-QString dayNumberText(int number) {
-    return number < 0 ? MINUS + QString::number(-number) : QString::number(number);
 }
 
 /// The Polish form of a count: 1 "rok", 2-4 (not 12-14) "lata", else "lat"
@@ -554,6 +549,10 @@ QString StoryTime::lengthText(double days, TimeLanguage language) {
     return QString::number(count) + QLatin1Char(' ') +
            (polish ? polishCount(count, "dzień", "dni", "dni")
                    : englishCount(count, "day", "days"));
+}
+
+QString StoryTime::dayNumberText(int number) {
+    return number < 0 ? core::MINUS_SIGN + QString::number(-number) : QString::number(number);
 }
 
 QString StoryTime::yearText(int year, TimeLanguage language) {

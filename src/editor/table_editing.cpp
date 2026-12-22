@@ -21,7 +21,6 @@
 #include <cmath>
 #include <cstddef>
 #include <numeric>
-#include <set>
 #include <utility>
 #include <vector>
 
@@ -73,21 +72,6 @@ int removeTableFrame(QTextCursor& cursor, QTextTable& table) {
     return beforeNumber;
 }
 
-}  // namespace table_editing
-
-using table_editing::appendParagraphs;
-using table_editing::removeTableFrame;
-using table_editing::startingCells;
-using table_editing::startsAt;
-
-namespace {
-
-/// Widths in percent closer than this are the same edge
-constexpr double WIDTH_EPSILON = 0.01;
-
-/// Give a new cell an empty paragraph of the format (in a header row of its style:
-/// cellParagraphFormat()), without the formatting of the cell it was copied from, and the
-/// properties
 void prepareNewCell(QTextCursor& cursor, const QTextTableCell& cell,
                     const QTextBlockFormat& paragraphFormat, bool headerRow,
                     const TableCellProperties& properties) {
@@ -97,7 +81,6 @@ void prepareNewCell(QTextCursor& cursor, const QTextTableCell& cell,
     setCellProperties(cursor, cell, properties);
 }
 
-/// The left edge of each column and the right one of the last, in percent
 std::vector<double> edgesOf(const std::vector<double>& widths) {
     std::vector<double> edges(widths.size() + 1, 0.0);
     for (size_t i = 0; i < widths.size(); ++i) {
@@ -106,7 +89,14 @@ std::vector<double> edgesOf(const std::vector<double>& widths) {
     return edges;
 }
 
-}  // anonymous namespace
+}  // namespace table_editing
+
+using table_editing::appendParagraphs;
+using table_editing::prepareNewCell;
+using table_editing::removeTableFrame;
+using table_editing::startingCells;
+using table_editing::startsAt;
+
 
 // =============================================================================
 // Paragraphs copied with their formats
@@ -355,6 +345,51 @@ void restyleHeaderRows(QTextCursor& cursor, const QTextTable& table, int headerR
 // Rows and columns
 // =============================================================================
 
+namespace {
+
+/// @brief What the rows added at a row take of it: its properties, its cells' ones and the
+///        spans of the cells that start in it
+struct RowPattern {
+    TableRowProperties row;
+    std::vector<TableCellProperties> cells;  ///< Of each column
+    std::vector<int> spans;                  ///< Of each column: the columns of its cell
+};
+
+RowPattern rowPatternOf(const QTextTable& table, int row) {
+    RowPattern pattern{.row = rowPropertiesOf(table, row),
+                       .cells = std::vector<TableCellProperties>(static_cast<size_t>(table.columns())),
+                       .spans = std::vector<int>(static_cast<size_t>(table.columns()), 1)};
+    for (int column = 0; column < table.columns(); ++column) {
+        const QTextTableCell cell = table.cellAt(row, column);
+        pattern.cells[static_cast<size_t>(column)] = cellPropertiesOf(cell);
+        if (cell.column() == column && cell.rowSpan() == 1) {
+            pattern.spans[static_cast<size_t>(column)] = cell.columnSpan();
+        }
+    }
+    return pattern;
+}
+
+/// @brief The cells of an added row merged as the cells of the pattern's row are; only new
+///        cells merge
+void mergeAsPattern(QTextTable& table, int added, const std::vector<int>& spans) {
+    for (int column = 0; column < table.columns(); ++column) {
+        const int span = spans[static_cast<size_t>(column)];
+        if (span <= 1 || column + span > table.columns()) {
+            continue;
+        }
+        bool fresh = true;
+        for (int part = column; part < column + span; ++part) {
+            const QTextTableCell cell = table.cellAt(added, part);
+            fresh = fresh && cell.row() == added && cell.rowSpan() == 1 && cell.columnSpan() == 1;
+        }
+        if (fresh) {
+            table.mergeCells(added, column, 1, span);
+        }
+    }
+}
+
+}  // anonymous namespace
+
 void insertTableRows(QTextCursor& cursor, QTextTable& table, int row, int count, bool below,
                      const QTextBlockFormat& paragraphFormat)
 {
@@ -362,43 +397,19 @@ void insertTableRows(QTextCursor& cursor, QTextTable& table, int row, int count,
         return;
     }
     // The new rows are of the row: its properties, its cells' ones and their spans in it
-    const TableRowProperties rowProperties = rowPropertiesOf(table, row);
-    std::vector<TableCellProperties> cellProperties(static_cast<size_t>(table.columns()));
-    std::vector<int> spans(static_cast<size_t>(table.columns()), 1);
-    for (int column = 0; column < table.columns(); ++column) {
-        const QTextTableCell cell = table.cellAt(row, column);
-        cellProperties[static_cast<size_t>(column)] = cellPropertiesOf(cell);
-        if (cell.column() == column && cell.rowSpan() == 1) {
-            spans[static_cast<size_t>(column)] = cell.columnSpan();
-        }
-    }
+    const RowPattern pattern = rowPatternOf(table, row);
     const int headerRows = table.format().headerRowCount();
     const int at = below ? row + 1 : row;
     table.insertRows(at, count);
-
     for (int added = at; added < at + count; ++added) {
         for (int column = 0; column < table.columns(); ++column) {
-            const QTextTableCell cell = table.cellAt(added, column);
-            if (startsAt(cell, added, column)) {
+            if (const QTextTableCell cell = table.cellAt(added, column); startsAt(cell, added, column)) {
                 prepareNewCell(cursor, cell, paragraphFormat, row < headerRows,
-                               cellProperties[static_cast<size_t>(column)]);
+                               pattern.cells[static_cast<size_t>(column)]);
             }
         }
-        for (int column = 0; column < table.columns(); ++column) {
-            const int span = spans[static_cast<size_t>(column)];
-            if (span <= 1 || column + span > table.columns()) {
-                continue;
-            }
-            bool fresh = true;  // only new cells merge as the row's did
-            for (int part = column; part < column + span; ++part) {
-                const QTextTableCell cell = table.cellAt(added, part);
-                fresh = fresh && cell.row() == added && cell.rowSpan() == 1 && cell.columnSpan() == 1;
-            }
-            if (fresh) {
-                table.mergeCells(added, column, 1, span);
-            }
-        }
-        setRowProperties(cursor, table, added, rowProperties);
+        mergeAsPattern(table, added, pattern.spans);
+        setRowProperties(cursor, table, added, pattern.row);
     }
     if (row < headerRows) {
         setHeaderRows(table, headerRows + count);
@@ -542,177 +553,6 @@ void mergeTableCells(QTextCursor& cursor, const TableCellRange& range)
         }
     }
     table->mergeCells(range.firstRow, range.firstColumn, range.rows(), range.columns());
-}
-
-void splitTableCell(QTextCursor& cursor, QTextTable& table, int row, int column, int rows,
-                    int columns, bool distribute, const QTextBlockFormat& paragraphFormat)
-{
-    rows = std::clamp(rows, 1, MAX_SPLIT_CELLS);
-    columns = std::clamp(columns, 1, MAX_SPLIT_CELLS);
-    const QTextTableCell cell = table.cellAt(row, column);
-    if (!cell.isValid()) {
-        return;
-    }
-    const int top = cell.row();
-    const int left = cell.column();
-    int spannedRows = cell.rowSpan();
-    int spannedColumns = cell.columnSpan();
-    if (rows == spannedRows && columns == spannedColumns && rows * columns == 1) {
-        return;
-    }
-    const std::vector<CopiedParagraph> paragraphs =
-        distribute ? cellParagraphs(cell) : std::vector<CopiedParagraph>{};
-    const TableCellProperties properties = cellPropertiesOf(cell);
-    const int headerRows = table.format().headerRowCount();
-    const bool hadWidths = !table.format().columnWidthConstraints().isEmpty();
-    std::vector<double> widths = columnWidthsOf(table);
-
-    // 1. A merged cell into the cells of its rows and columns
-    if (spannedRows > 1 || spannedColumns > 1) {
-        table.splitCell(top, left, 1, 1);
-    }
-
-    // 2. The new columns' edges: a column a new edge goes through splits in two, and the
-    //    cells of the other rows span both parts
-    std::vector<double> edges = edgesOf(widths);
-    const double cellLeft = edges[static_cast<size_t>(left)];
-    const double cellRight = edges[static_cast<size_t>(left) + static_cast<size_t>(spannedColumns)];
-    std::vector<double> targetEdges;  // a merged cell split back: its columns' edges
-    for (int part = 0; part <= columns; ++part) {
-        targetEdges.push_back(columns == spannedColumns
-                                  ? edges[static_cast<size_t>(left) + static_cast<size_t>(part)]
-                                  : cellLeft + (cellRight - cellLeft) * part / columns);
-    }
-    for (int part = 1; part < columns; ++part) {
-        const double x = targetEdges[static_cast<size_t>(part)];
-        edges = edgesOf(widths);
-        int split = -1;
-        for (int grid = left; grid < left + spannedColumns; ++grid) {
-            if (edges[static_cast<size_t>(grid)] + WIDTH_EPSILON < x &&
-                x < edges[static_cast<size_t>(grid) + 1] - WIDTH_EPSILON) {
-                split = grid;
-                break;
-            }
-        }
-        if (split < 0) {
-            continue;  // an edge the cell has already
-        }
-        table.insertColumns(split + 1, 1);
-        const double splitLeft = edges[static_cast<size_t>(split)];
-        const double splitRight = edges[static_cast<size_t>(split) + 1];
-        widths[static_cast<size_t>(split)] = x - splitLeft;
-        widths.insert(widths.begin() + split + 1, splitRight - x);
-        ++spannedColumns;
-        std::set<int> merged;  // the cells by their first position
-        for (int other = 0; other < table.rows(); ++other) {
-            if (other >= top && other < top + spannedRows) {
-                continue;
-            }
-            const QTextTableCell before = table.cellAt(other, split);
-            const QTextTableCell added = table.cellAt(other, split + 1);
-            if (before == added || !startsAt(added, other, split + 1) ||
-                merged.count(before.firstPosition()) > 0) {
-                continue;  // spanning the place, Qt made it wider
-            }
-            merged.insert(before.firstPosition());
-            table.mergeCells(before.row(), before.column(), before.rowSpan(),
-                             before.columnSpan() + 1);
-        }
-    }
-
-    // 3. The new rows: below the cell's ones, the cells of the other columns spanning them
-    const int addedRows = std::max(0, rows - spannedRows);
-    if (addedRows > 0) {
-        const TableRowProperties rowProperties = rowPropertiesOf(table, top + spannedRows - 1);
-        const int at = top + spannedRows;
-        table.insertRows(at, addedRows);
-        std::set<int> merged;
-        for (int other = 0; other < table.columns(); ++other) {
-            if (other >= left && other < left + spannedColumns) {
-                continue;
-            }
-            const QTextTableCell above = table.cellAt(at - 1, other);
-            const QTextTableCell added = table.cellAt(at, other);
-            if (above == added || !startsAt(added, at, other) ||
-                merged.count(above.firstPosition()) > 0) {
-                continue;
-            }
-            merged.insert(above.firstPosition());
-            table.mergeCells(above.row(), above.column(), above.rowSpan() + addedRows,
-                             above.columnSpan());
-        }
-        for (int added = at; added < at + addedRows; ++added) {
-            setRowProperties(cursor, table, added, rowProperties);
-        }
-        spannedRows += addedRows;
-        if (top + spannedRows - addedRows - 1 < headerRows) {
-            setHeaderRows(table, headerRows + addedRows);
-        }
-    }
-
-    // 4. The new cells: groups of the cells of the grid between the new edges
-    std::vector<int> rowStarts;  // the first grid row of each new row, then the end
-    for (int part = 0, start = top; part <= rows; ++part) {
-        rowStarts.push_back(start);
-        if (part < rows) {
-            start += spannedRows / rows + (part < spannedRows % rows ? 1 : 0);
-        }
-    }
-    edges = edgesOf(widths);
-    std::vector<int> columnStarts;
-    for (const double x : targetEdges) {
-        int grid = left;
-        while (grid < left + spannedColumns &&
-               edges[static_cast<size_t>(grid)] < x - WIDTH_EPSILON) {
-            ++grid;
-        }
-        columnStarts.push_back(grid);
-    }
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < columns; ++j) {
-            const int firstRow = rowStarts[static_cast<size_t>(i)];
-            const int firstColumn = columnStarts[static_cast<size_t>(j)];
-            const int height = rowStarts[static_cast<size_t>(i) + 1] - firstRow;
-            const int width = columnStarts[static_cast<size_t>(j) + 1] - firstColumn;
-            if (height > 1 || width > 1) {
-                table.mergeCells(firstRow, firstColumn, height, width);
-            }
-        }
-    }
-    std::vector<QTextTableCell> cells;  // the new cells row by row
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < columns; ++j) {
-            cells.push_back(table.cellAt(rowStarts[static_cast<size_t>(i)],
-                                         columnStarts[static_cast<size_t>(j)]));
-        }
-    }
-    for (size_t i = 1; i < cells.size(); ++i) {
-        if (isCellEmpty(cells[i])) {
-            prepareNewCell(cursor, cells[i], paragraphFormat,
-                           cells[i].row() < table.format().headerRowCount(), properties);
-        }
-    }
-
-    // 5. The widths, and the paragraphs into the new cells in turn
-    if (hadWidths || widths.size() != static_cast<size_t>(table.columns()) ||
-        std::adjacent_find(widths.begin(), widths.end(), [](double a, double b) {
-            return std::abs(a - b) > WIDTH_EPSILON;
-        }) != widths.end()) {
-        setColumnWidths(table, widths);
-    }
-    if (distribute && paragraphs.size() > 1) {
-        clearCell(cursor, cells.front());
-        for (size_t i = 0; i < cells.size(); ++i) {
-            if (i >= paragraphs.size()) {
-                break;
-            }
-            const bool last = i + 1 == cells.size();
-            const std::vector<CopiedParagraph> part =
-                last ? std::vector<CopiedParagraph>(paragraphs.begin() + static_cast<long>(i), paragraphs.end())
-                     : std::vector<CopiedParagraph>{paragraphs[i]};
-            setCellParagraphs(cursor, cells[i], part);
-        }
-    }
 }
 
 }  // namespace kalahari::editor

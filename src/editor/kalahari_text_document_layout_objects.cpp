@@ -53,9 +53,6 @@ constexpr qreal PAGE_BREAK_LABEL_SCALE = 0.75;
 /// Lines of the objects are this many times thinner than a line of Normal is high
 constexpr qreal OBJECT_LINE_THINNESS = 20.0;
 
-/// The points of a centimeter
-constexpr qreal POINTS_PER_CENTIMETER = 72.0 / 2.54;
-
 /// The width of the frame of a missing image of the file's own width, in centimeters
 constexpr qreal MISSING_IMAGE_CENTIMETERS = 6.0;
 
@@ -166,20 +163,18 @@ void KalahariTextDocumentLayout::resizeInlineObject(QTextInlineObject item, int 
     }
     if (object == TextObject::FigureList) {
         // As wide as the line, as high as its rows; all of it above the baseline
-        const qreal width = document()->textWidth();
-        item.setWidth(width > 0 ? width : UNWRAPPED_LINE_WIDTH);
+        item.setWidth(wrapWidth());
         item.setAscent(figureListPlacement().height);
         item.setDescent(0.0);
         return;
     }
     // As wide as the line (objects have no margins), as high as a line box of Normal; the
     // baseline where a line of the document font has it in such a box
-    const qreal width = document()->textWidth();
     const qreal height = objectHeight(object);
     const QFontMetricsF metrics(document()->defaultFont());
     const qreal ascent =
         std::clamp(std::round((height + metrics.ascent() - metrics.descent()) / 2.0), 0.0, height);
-    item.setWidth(width > 0 ? width : UNWRAPPED_LINE_WIDTH);
+    item.setWidth(wrapWidth());
     item.setAscent(ascent);
     item.setDescent(height - ascent);
 }
@@ -206,8 +201,7 @@ QSizeF KalahariTextDocumentLayout::intrinsicSize(QTextDocument* /*doc*/, int pos
     if (object == TextObject::None) {
         return {};
     }
-    const qreal width = document()->textWidth();
-    return {width > 0 ? width : UNWRAPPED_LINE_WIDTH,
+    return {wrapWidth(),
             object == TextObject::FigureList ? figureListPlacement().height
                                              : objectHeight(object)};
 }
@@ -368,7 +362,7 @@ ImageProperties KalahariTextDocumentLayout::imageOfWidth(const QTextBlock& block
     ImageProperties resized = image;
     if (image.unit == ImageWidthUnit::Centimeters) {
         resized.width =
-            std::round(picture / (POINTS_PER_CENTIMETER * packagePixels()) * 100.0) / 100.0;
+            std::round(picture / (POINTS_PER_CENTIMETRE * packagePixels()) * 100.0) / 100.0;
     } else {
         resized.unit = ImageWidthUnit::Percent;
         resized.width = std::max(MIN_IMAGE_PERCENT,
@@ -404,19 +398,19 @@ QSizeF KalahariTextDocumentLayout::imageSize(const QTextBlock& block,
     switch (image.unit) {
         case ImageWidthUnit::Natural:
             width = natural ? natural->width() * POINTS_PER_INCH / IMAGE_PIXELS_PER_INCH * pixels
-                            : MISSING_IMAGE_CENTIMETERS * POINTS_PER_CENTIMETER * pixels;
+                            : MISSING_IMAGE_CENTIMETERS * POINTS_PER_CENTIMETRE * pixels;
             break;
         case ImageWidthUnit::Percent:
             width = lineWidth * image.width / 100.0;
             break;
         case ImageWidthUnit::Centimeters:
-            width = image.width * POINTS_PER_CENTIMETER * pixels;
+            width = image.width * POINTS_PER_CENTIMETRE * pixels;
             break;
     }
     width = std::max<qreal>(1.0, width);
     qreal height = 0.0;
     if (image.height > 0.0) {
-        height = image.height * POINTS_PER_CENTIMETER * pixels;
+        height = image.height * POINTS_PER_CENTIMETRE * pixels;
     } else if (natural) {
         height = width * natural->height() / natural->width();
     } else {
@@ -474,41 +468,6 @@ std::optional<QRectF> KalahariTextDocumentLayout::imageRect(int position) const 
     return QRectF(std::min(left, right), baseline - height, std::abs(right - left), height);
 }
 
-void KalahariTextDocumentLayout::drawImageFrame(QPainter* painter, const QRectF& box,
-                                                const ImageProperties& image) const {
-    const qreal pixels = packagePixels();
-    const qreal shadow = image.shadow ? std::round(IMAGE_SHADOW_POINTS * pixels) : 0.0;
-    // The frame's outer edge: the box less the room of the shadow
-    const QRectF outer = box.adjusted(0.0, 0.0, -shadow, -shadow);
-    const QColor color = image.borderColor.isValid() ? image.borderColor : painter->pen().color();
-    painter->save();
-    if (image.shadow) {
-        QColor shade = color;
-        shade.setAlphaF(shade.alphaF() * IMAGE_SHADOW_OPACITY);
-        painter->fillRect(outer.translated(shadow, shadow), shade);
-        // The paper under the picture, so the shadow shows only beside it (a transparent
-        // picture, its padding)
-        painter->fillRect(outer, painter->background());
-    }
-    if (image.borderLine != ImageBorderLine::None) {
-        const qreal width = std::max<qreal>(1.0, image.borderWidth * pixels);
-        Qt::PenStyle style = Qt::SolidLine;
-        if (image.borderLine == ImageBorderLine::Dashed) {
-            style = Qt::DashLine;
-        } else if (image.borderLine == ImageBorderLine::Dotted) {
-            style = Qt::DotLine;
-        }
-        painter->setBrush(Qt::NoBrush);
-        painter->setPen(QPen(color, width, style, Qt::FlatCap, Qt::MiterJoin));
-        painter->drawRect(insetRect(outer, width / 2));
-        if (image.borderLine == ImageBorderLine::Double) {
-            const qreal inner = width * (DOUBLE_BORDER_LINES - 1.0);
-            painter->drawRect(insetRect(outer, inner + (width / 2)));
-        }
-    }
-    painter->restore();
-}
-
 void KalahariTextDocumentLayout::drawImage(QPainter* painter, const QRectF& box,
                                            const ImageProperties& image) const {
     // On paper a missing image is left out (the export reports it)
@@ -518,7 +477,8 @@ void KalahariTextDocumentLayout::drawImage(QPainter* painter, const QRectF& box,
     // The picture inside its frame: the border, the room around the picture, the shadow
     const QRectF rect = box.marginsRemoved(imageFrameMargins(image));
     if (image.hasFrame()) {
-        drawImageFrame(painter, box, image);
+        drawImageFrame(*painter, box, image, packagePixels(), painter->pen().color(),
+                       painter->background());
     }
     if (rect.isEmpty()) {
         return;

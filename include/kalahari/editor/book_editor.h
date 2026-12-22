@@ -78,6 +78,7 @@ class QDragEnterEvent;
 class QDragLeaveEvent;
 class QDragMoveEvent;
 class QDropEvent;
+class QHelpEvent;
 class QInputMethodEvent;
 class QKeyEvent;
 class QMouseEvent;
@@ -104,6 +105,7 @@ class KmlDocumentModel;
 class SpellCheckService;
 class GrammarCheckService;
 class SharedHistory;
+class ParagraphData;
 
 /// @brief Custom text editor widget for KML documents
 ///
@@ -2707,8 +2709,10 @@ protected:
     // Event Handlers
     // =========================================================================
 
-    /// @brief Shows the text of an annotation as the tooltip of its mark, and places the
-    /// find/replace bar again when its rows change (a longer count of the matches)
+    /// @brief Takes the keys of the text before the window's shortcuts and Tab before the
+    ///        focus chain (takeTabKey(), overridesShortcut()), shows the tooltips of the text
+    ///        (showToolTip()), and places the find/replace bar again when its rows change (a
+    ///        longer count of the matches)
     bool event(QEvent* event) override;
 
     /// @brief Paint event handler
@@ -2813,6 +2817,80 @@ protected:
     ///
     /// Handles IME composition and commit for CJK input.
     void inputMethodEvent(QInputMethodEvent* event) override;
+
+    // The parts of the events of the keys, the input method and the mouse
+    // (book_editor_input.cpp)
+
+    /// @brief Tab and Shift+Tab: in a table to the next or the previous cell, at the start of
+    ///        list items a level down or up, in the text a tab character (keyPressEvent());
+    ///        elsewhere they go on from field to field, as in every program
+    /// @return Whether the key was taken
+    bool takeTabKey(QKeyEvent* event);
+
+    /// @brief The keys of the text are the text's, before the shortcuts of the window: Edit >
+    ///        Delete shows Delete, as word processors do, and the key deletes here as in any
+    ///        text; so are the keys of an image being cropped or selected
+    [[nodiscard]] bool overridesShortcut(const QKeyEvent& event) const;
+
+    /// @brief A key taken by what is being worked on: Esc lets go of the edge of columns being
+    ///        dragged; an image being cropped takes all keys (Enter crops it, Esc leaves it);
+    ///        Esc leaves the selected image, Ctrl+] and Ctrl+[ resize it
+    /// @return Whether the key was taken
+    bool takeObjectKey(const QKeyEvent& event);
+
+    /// @brief Type the character of a key (typesText()); Caps Lock is on when a letter comes
+    ///        small with Shift or capital without it
+    /// @return Whether it typed
+    bool typeKeyCharacter(const QKeyEvent& event);
+
+    /// @brief The text composed so far (m_preeditString) leaves the document; nothing is being
+    ///        composed then
+    void removePreeditText();
+
+    /// @brief The text being composed goes into the document at the cursor, the cursor after
+    ///        it (nothing without text)
+    void insertPreeditText(const QString& preedit);
+
+    /// @brief A press of the left button, without Shift, on what a click opens with the
+    ///        cursor staying: an annotation's card or mark, the mark beside a paragraph, a
+    ///        note's text, an endnote of another text
+    /// @return Whether the press was on one
+    bool pressMark(const QMouseEvent& event);
+
+    /// @brief A Ctrl+click on a link, which opens, or on a cross-reference, which goes to its
+    ///        caption's image
+    /// @return Whether the press was on one
+    bool pressLink(const QPointF& pos);
+
+    /// @brief A press on the edge between two columns of a table starts dragging it
+    /// @return Whether the press was on one
+    bool pressColumnEdge(const QPointF& pos);
+
+    /// @brief Count a click: one soon after the last, near it, is a double or triple click
+    ///        (m_clickCount)
+    /// @return Whether it is one of several
+    bool countClick(const QPointF& pos);
+
+    /// @brief A click in the text: a triple click selects the paragraph, a double click the
+    ///        word; a press on the selected text may drag it; Shift+click extends the
+    ///        selection; a click places the cursor and starts selecting with the mouse
+    void placeClick(const QMouseEvent& event, bool multiClick);
+
+    /// @brief The pointer's shape at a widget point (updatePointerShape())
+    Qt::CursorShape pointerShapeAt(const QPointF& pos, Qt::KeyboardModifiers modifiers);
+
+    /// @brief The pointer over what is dragged to set a size: the edge between two columns of a
+    ///        table, a handle of the selected image; none elsewhere
+    [[nodiscard]] std::optional<Qt::CursorShape> sizePointerAt(const QPointF& pos) const;
+
+    /// @brief A double click on an annotation's card edits the annotation
+    /// @return Whether it was on a card
+    bool doubleClickCard(const QPointF& pos);
+
+    /// @brief A double click on an image opens its properties; on a field, its window; on a
+    ///        note, its text
+    /// @return Whether it was on one
+    bool doubleClickObject(const QPointF& pos);
 
 public:
     /// @brief Input method query handler (Phase 4.7)
@@ -2957,6 +3035,10 @@ private:
     /// @brief Install the room under the paragraphs and the drawing of the cards in the
     ///        layout of a new document and in the render pipeline
     void setUpAnnotationCards();
+
+    /// @brief Draw after a paragraph's text, in its coordinates: its notes (the continuous
+    ///        views), the cards of its annotations under them
+    void decorateParagraph(QPainter* painter, int paragraph);
 
     /// @brief The cards as the settings, the colors, the view and Distraction-Free say now;
     ///        the room under the paragraphs follows
@@ -3335,6 +3417,19 @@ private:
     ///        endnote of another text: bookEndnoteAt())
     [[nodiscard]] QString noteTextAt(const QPointF& widgetPos) const;
 
+    // The tooltips of the text (book_editor_tooltips.cpp)
+
+    /// @brief Show the tooltip of what is at the pointer of a tooltip event; with nothing
+    ///        there, hide it and ignore the event
+    void showToolTip(QHelpEvent& help);
+
+    /// @brief The tooltip of a point of the view: an annotation's card or mark, the mark
+    ///        beside a paragraph, a field, a note's number, a link; empty over anything else
+    [[nodiscard]] QString toolTipAt(const QPointF& point) const;
+
+    /// @brief The tooltip of a note's number: its name and its text, as the frame shows them
+    [[nodiscard]] QString noteToolTip(const Footnote& note) const;
+
     /// @brief The endnote of another text whose text is at a point of the widget: its text and
     ///        its id there (std::nullopt: none)
     [[nodiscard]] std::optional<std::pair<QString, QString>> bookEndnoteAt(
@@ -3448,6 +3543,21 @@ private:
     /// @brief Whether a caption's numbers may go: none, or the confirmation lets them
     bool confirmCaptionRemoval(const QTextBlock& caption);
 
+    /// @brief Whether an image's caption may change into the one wanted: when its number goes
+    ///        (cross-references name it), as the confirmation says
+    bool mayChangeCaption(int position, const ImageCaption& caption, const ImageCaption& wanted);
+
+    /// @brief Another picture of an image (setImagePropertiesData()): its file copied in, its
+    ///        own size unless the size and the crop stay
+    /// @return false when the file is not a picture or could not be copied
+    bool takeNewPicture(const ImagePropertiesData& propertiesData, ImageProperties& image);
+
+    /// @brief Change an image and its caption in one step of Undo (none: it stays); the image
+    ///        selected after
+    /// @return Whether it was done
+    bool changeImage(int position, const std::optional<ImageProperties>& image,
+                     const std::optional<ImageCaption>& caption);
+
     /// @brief A new empty caption's block next to an image's (before it when @p above), aligned
     ///        as the image, the cursor in it
     QTextBlock newCaptionBlock(QTextCursor& cursor, const QTextBlock& imageBlock, bool above);
@@ -3524,6 +3634,17 @@ private:
     /// @brief End the step: redone, it brings back the cursor at @p position with the
     ///        selection from @p anchor (none: the same place), which the editor gets now
     void endTableStep(QTextCursor& cursor, int position, int anchor = -1);
+
+    /// @brief A change of a table in one undo step (beginTableStep(), endTableStep()), the
+    ///        cursor and the selection staying at their text
+    void changeTableInPlace(const std::function<void(QTextCursor&)>& change);
+
+    /// @brief Move the rows of the cells past the row next to them (moveParagraphsOrRows())
+    bool moveTableRows(const TableCellRange& cells, bool down);
+
+    /// @brief Move the selected paragraphs, outside a table, past the paragraph, the object or
+    ///        the table next to them (moveParagraphsOrRows())
+    bool moveSelectedParagraphs(bool down);
 
     /// @brief Clear the selected cells (one undo step); the cursor goes to the first one
     /// @return false without a selection of cells
@@ -3643,6 +3764,10 @@ private:
     /// When timer fires, opacity gradually fades to 0.
     void startUiFade();
 
+    /// @brief In Distraction-Free, the texts at the edges come back when the mouse nears an
+    ///        edge (as the settings say)
+    void revealUiNearEdge(const QPointF& pos);
+
     // =========================================================================
     // Formatting Helpers (Phase 7.2)
     // =========================================================================
@@ -3676,6 +3801,17 @@ private:
 
     /// @brief Whether a character format has an inline format
     static bool formatHas(const QTextCharFormat& format, InlineFormat formatType);
+
+    /// @brief The name of an inline format (for the log)
+    static const char* formatName(InlineFormat formatType);
+
+    /// @brief A format with an inline format on (true), off (false), or without it (nullopt:
+    ///        as the text's place gives it)
+    static QTextCharFormat withFormat(QTextCharFormat format, InlineFormat formatType,
+                                      std::optional<bool> on);
+
+    /// @brief Turn an inline format of a format on or off
+    static void turnFormat(QTextCharFormat& format, InlineFormat formatType, bool on);
 
     /// @brief The pending format that turns off the inline formats, the capitals and the
     ///        letter spacing the place's format @p place has (clearFormatting())
@@ -3799,6 +3935,7 @@ private:
         double row = 0.0;
         int pageLine = 0;  ///< Page mode: the cursor's line on its page, from 0
     };
+    class PageKeyMove;  ///< One press of Page Up or Page Down (book_editor_page_keys.cpp)
     std::vector<PageMove> m_pageMoves;                      ///< Page Up/Down moves in a row, one way
     double m_pageMovesDirection = 0.0;                      ///< Their way: 1 down, -1 up
     CursorPosition m_pageMoveCursor{-1, -1};                ///< Cursor position the last of them gave
@@ -4181,6 +4318,15 @@ private:
     /// @return Whether it is on the menu
     bool addCreateCardMenu(QMenu& menu, const QString& text);
 
+    /// @brief Add the submenu Suggestions of a misspelled word, with the words to put in its
+    ///        place (addSpellingActions())
+    void addSuggestionsMenu(QMenu& menu, const QString& word,
+                            const std::function<void(const QString&)>& replace);
+
+    /// @brief Add the items that make a word right from now on: in every document (Ignore
+    ///        All, Add to Your Words) or in the book (Add to Book Dictionary, Add Name...)
+    void addDictionaryActions(QMenu& menu, const QString& word);
+
     /// @brief The cards on the context menu: Create Card for the selection in one paragraph,
     ///        as a name, unless the menu is of misspelled word @p word (addSpellingActions()
     ///        has it), then the commands of the cards (setContextMenuCardActions()), and a line
@@ -4203,6 +4349,15 @@ private:
     ///        the panel shows: "Write ..." as its message, the rule's id and note, and the
     ///        rule's form as its suggestion; a misspelled word stays as it is
     void describeSpellingIssue(TextIssue& issue) const;
+
+    /// @brief Add the issues of a paragraph's own text the waves show (textIssues())
+    void addOwnIssues(const QTextBlock& block, const ParagraphData& paragraphData,
+                      std::vector<TextIssue>& issues) const;
+
+    /// @brief Add the issues of the texts of a paragraph's notes, their paragraphs one after
+    ///        another (textIssues())
+    void addNoteIssues(const QTextBlock& block, const ParagraphData& paragraphData,
+                       std::vector<TextIssue>& issues) const;
 
     /// @brief Replace word in document
     /// @param paraIndex Paragraph index
@@ -4254,6 +4409,20 @@ private:
 
     /// @brief Go on round the text from where the search is
     IssueSearch continueIssueSearch();
+
+    /// @brief Check the spelling of a paragraph the search goes through, when it is not
+    ///        checked yet (checkSpelling())
+    /// @return Whether its waves changed
+    bool checkUncheckedSpelling(const QTextBlock& block);
+
+    /// @brief Whether the search waits for the grammar of a paragraph: one whose grammar is
+    ///        not known is sent with a few after it, and the search waits for its answer
+    ///        while the server is asked
+    bool waitsForGrammar(const QTextBlock& block);
+
+    /// @brief Select the first issue of a paragraph the search wants
+    /// @return Whether the paragraph has one
+    bool selectFirstIssueIn(const QTextBlock& block, bool spelling);
 
     /// @brief The grammar of the paragraph the search waits for came (or will not): go on
     void resumeIssueSearch();

@@ -14,6 +14,7 @@
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/spread_look.h>
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_captions.h>
@@ -32,6 +33,7 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QImageWriter>
+#include <QLatin1String>
 #include <QPainter>
 #include <QPen>
 #include <QSaveFile>
@@ -51,8 +53,6 @@ namespace kalahari::editor {
 namespace {
 
 using exporting::POINTS_PER_MILLIMETRE;
-
-constexpr double POINTS_PER_CENTIMETRE = 72.0 / 2.54;
 
 /// The pixels a picture is drawn in: a drawing at 300 an inch, a photo at most so (no more
 /// than its file has), a framed one at least at 144 so its frame is smooth, and at most so many
@@ -169,76 +169,94 @@ QString ExportText::listMarker(const QTextBlock& block) const {
 // The pieces of a paragraph
 // =============================================================================
 
+namespace {
+
+/// The piece of an object character at @p position: an image, a field, a note; std::nullopt:
+/// one without
+std::optional<Piece> objectPiece(const QTextCharFormat& format, int position,
+                                 const ExportText& text) {
+    Piece piece;
+    piece.position = position;
+    piece.length = 1;
+    piece.format = format;
+    if (const std::optional<ImageProperties> image = imageOf(format)) {
+        piece.kind = Piece::Kind::Image;
+        piece.image = *image;
+    } else if (const std::optional<CaptionNumberField> number = captionNumberOf(format)) {
+        piece.kind = Piece::Kind::Field;
+        piece.captionNumber = number;
+        piece.text = text.captions().fieldText(position, format).text;
+    } else if (const std::optional<CrossReference> reference = crossReferenceOf(format)) {
+        piece.kind = Piece::Kind::Field;
+        piece.reference = reference;
+        piece.text = text.captions().fieldText(position, format).text;
+    } else if (const std::optional<TextField> field = textFieldOf(format)) {
+        piece.text = text.fieldText(*field);
+        if (piece.text.isEmpty()) {
+            return std::nullopt;  // a page field: only a print has pages
+        }
+        piece.kind = Piece::Kind::Field;
+    } else if (const std::optional<Footnote> note = footnoteOf(format)) {
+        piece.kind = Piece::Kind::Note;
+        piece.note = *note;
+        piece.text = text.notes().numberAt(position);
+    } else {
+        return std::nullopt;  // the object of a block (a line, a break), or one the program does not know
+    }
+    return piece;
+}
+
+/// Text of a fragment after the pieces: in the last one when it goes on with its format
+void addTextPiece(std::vector<Piece>& pieces, const QString& part, const QTextCharFormat& format,
+                  int position, const QString& link) {
+    if (Piece* last = pieces.empty() ? nullptr : &pieces.back();
+        (last != nullptr) && last->kind == Piece::Kind::Text && last->format == format &&
+        last->position + last->length == position) {
+        last->text += part;
+        last->length += static_cast<int>(part.size());
+        return;
+    }
+    Piece piece;
+    piece.text = part;
+    piece.format = format;
+    piece.position = position;
+    piece.length = static_cast<int>(part.size());
+    piece.link = link;
+    pieces.push_back(std::move(piece));
+}
+
+/// The pieces of a fragment of a paragraph added: its runs of text and its objects
+void addFragmentPieces(std::vector<Piece>& pieces, const QTextFragment& fragment,
+                       const ExportText& text) {
+    const QString characters = fragment.text();
+    const QTextCharFormat format = fragment.charFormat();
+    const QString address = linkAddressOf(format);
+    const QString link = isOpenableLinkAddress(address) ? address : QString();
+    qsizetype i = 0;
+    while (i < characters.size()) {
+        const int position = fragment.position() + static_cast<int>(i);
+        if (characters.at(i) != QChar::ObjectReplacementCharacter) {
+            const qsizetype object = characters.indexOf(QChar::ObjectReplacementCharacter, i);
+            const qsizetype end = object < 0 ? characters.size() : object;
+            addTextPiece(pieces, characters.mid(i, end - i), format, position, link);
+            i = end;
+        } else {
+            if (std::optional<Piece> piece = objectPiece(format, position, text)) {
+                piece->link = link;
+                pieces.push_back(std::move(*piece));
+            }
+            ++i;
+        }
+    }
+}
+
+}  // namespace
+
 std::vector<Piece> piecesOf(const QTextBlock& block, const ExportText& text) {
     std::vector<Piece> pieces;
     for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-        const QTextFragment fragment = it.fragment();
-        if (!fragment.isValid()) {
-            continue;
-        }
-        const QString characters = fragment.text();
-        const QTextCharFormat format = fragment.charFormat();
-        const QString address = linkAddressOf(format);
-        const QString link = isOpenableLinkAddress(address) ? address : QString();
-        qsizetype i = 0;
-        while (i < characters.size()) {
-            const int position = fragment.position() + static_cast<int>(i);
-            if (characters.at(i) == QChar::ObjectReplacementCharacter) {
-                Piece piece;
-                piece.position = position;
-                piece.length = 1;
-                piece.format = format;
-                piece.link = link;
-                if (const std::optional<ImageProperties> image = imageOf(format)) {
-                    piece.kind = Piece::Kind::Image;
-                    piece.image = *image;
-                } else if (const std::optional<CaptionNumberField> number = captionNumberOf(format)) {
-                    piece.kind = Piece::Kind::Field;
-                    piece.captionNumber = number;
-                    piece.text = text.captions().fieldText(position, format).text;
-                } else if (const std::optional<CrossReference> reference = crossReferenceOf(format)) {
-                    piece.kind = Piece::Kind::Field;
-                    piece.reference = reference;
-                    piece.text = text.captions().fieldText(position, format).text;
-                } else if (const std::optional<TextField> field = textFieldOf(format)) {
-                    piece.text = text.fieldText(*field);
-                    if (piece.text.isEmpty()) {
-                        ++i;  // a page field: only a print has pages
-                        continue;
-                    }
-                    piece.kind = Piece::Kind::Field;
-                } else if (const std::optional<Footnote> note = footnoteOf(format)) {
-                    piece.kind = Piece::Kind::Note;
-                    piece.note = *note;
-                    piece.text = text.notes().numberAt(position);
-                } else {
-                    ++i;  // the object of a block (a line, a break), or one the program does not know
-                    continue;
-                }
-                pieces.push_back(std::move(piece));
-                ++i;
-                continue;
-            }
-            qsizetype end = i;
-            while (end < characters.size() && characters.at(end) != QChar::ObjectReplacementCharacter) {
-                ++end;
-            }
-            const QString part = characters.mid(i, end - i);
-            Piece* last = pieces.empty() ? nullptr : &pieces.back();
-            if (last && last->kind == Piece::Kind::Text && last->format == format &&
-                last->position + last->length == position) {
-                last->text += part;
-                last->length += static_cast<int>(part.size());
-            } else {
-                Piece piece;
-                piece.text = part;
-                piece.format = format;
-                piece.position = position;
-                piece.length = static_cast<int>(part.size());
-                piece.link = link;
-                pieces.push_back(std::move(piece));
-            }
-            i = end;
+        if (const QTextFragment fragment = it.fragment(); fragment.isValid()) {
+            addFragmentPieces(pieces, fragment, text);
         }
     }
     return pieces;
@@ -344,26 +362,17 @@ std::vector<double> columnWidthsPoints(const TableShape& shape, double tableWidt
 // Pictures
 // =============================================================================
 
-ExportPicture exportPicture(const ImageStore& store, const ImageProperties& properties,
-                            double lineWidth, double pageHeight) {
-    ExportPicture result;
-    const ImageProperties image = normalizedImage(properties);
-    const QString path = store.filePath(image.source);
-    const std::optional<QSize> natural = store.shownPixelSize(image);
-    if (path.isEmpty() || !natural || natural->isEmpty()) {
-        return result;
-    }
+namespace {
 
-    // The size of the picture and of its frame, in points, as the editor gives them
-    // (KalahariTextDocumentLayout::imageSize())
-    const double side = image.frameSide();
-    const double shadow = image.shadow ? IMAGE_SHADOW_POINTS : 0.0;
-    const double frameWidth = 2.0 * side + shadow;
-    const double frameHeight = 2.0 * side + shadow;
+/// The size of an image's picture in points, as the editor gives it
+/// (KalahariTextDocumentLayout::imageSize()): its width, its own height or its proportions,
+/// in the line and the page less its @p frame
+QSizeF picturePoints(const ImageProperties& image, const QSize& natural, double lineWidth,
+                     double pageHeight, const QSizeF& frame) {
     double width = 0.0;
     switch (image.unit) {
         case ImageWidthUnit::Natural:
-            width = natural->width() * IMAGE_POINTS_PER_PIXEL;
+            width = natural.width() * IMAGE_POINTS_PER_PIXEL;
             break;
         case ImageWidthUnit::Percent:
             width = lineWidth * image.width / 100.0;
@@ -374,114 +383,140 @@ ExportPicture exportPicture(const ImageStore& store, const ImageProperties& prop
     }
     width = std::max(1.0, width);
     double height = image.height > 0.0 ? image.height * POINTS_PER_CENTIMETRE
-                                       : width * natural->height() / natural->width();
-    const double widest = std::max(1.0, lineWidth - frameWidth);
+                                       : width * natural.height() / natural.width();
+    const double widest = std::max(1.0, lineWidth - frame.width());
     if (width > widest) {
         height *= widest / width;
         width = widest;
     }
-    if (pageHeight > 0.0) {
-        const double tallest = pageHeight - frameHeight;
-        if (tallest >= 1.0 && height > tallest) {
-            width *= tallest / height;
-            height = tallest;
-        }
+    const double tallest = pageHeight - frame.height();
+    if (pageHeight > 0.0 && tallest >= 1.0 && height > tallest) {
+        width *= tallest / height;
+        height = tallest;
     }
-    height = std::max(1.0, height);
-    result.points = QSizeF(width + frameWidth, height + frameHeight);
+    return {width, std::max(1.0, height)};
+}
 
-    // A file every program reads, shown as it is: its own bytes
-    QImageReader reader(path);
-    const QByteArray format = reader.format().toLower();
-    const bool drawing = QFileInfo(path).suffix().compare(QLatin1String("svg"), Qt::CaseInsensitive) == 0 ||
-                         format == "svg" || format == "svgz";
-    const bool common = format == "png" || format == "jpeg" || format == "jpg" || format == "gif" ||
-                        format == "bmp";
-    if (image.hasPlainPicture() && !image.hasFrame() && !drawing && common &&
-        reader.transformation() == QImageIOHandler::TransformationNone) {
-        QFile file(path);
-        if (file.open(QIODevice::ReadOnly)) {
-            result.data = file.readAll();
-            result.extension = format == "jpg" ? QStringLiteral("jpeg") : QString::fromLatin1(format);
-            result.contentType = QStringLiteral("image/") + result.extension;
-            result.missing = result.data.isEmpty();
-            return result;
-        }
-        return result;
+/// Whether a picture's file is a drawing (SVG)
+bool isDrawing(const QString& path, const QByteArray& format) {
+    return QFileInfo(path).suffix().compare(QLatin1String("svg"), Qt::CaseInsensitive) == 0 ||
+           format == "svg" || format == "svgz";
+}
+
+/// Whether every program reads pictures of a format
+bool isCommonFormat(const QByteArray& format) {
+    return format == "png" || format == "jpeg" || format == "jpg" || format == "gif" ||
+           format == "bmp";
+}
+
+/// The picture of a file every program reads, shown as it is: its own bytes
+ExportPicture withOwnBytes(ExportPicture picture, const QString& path, const QByteArray& format) {
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly)) {
+        picture.data = file.readAll();
+        picture.extension = format == "jpg" ? QStringLiteral("jpeg") : QString::fromLatin1(format);
+        picture.contentType = QStringLiteral("image/") + picture.extension;
+        picture.missing = picture.data.isEmpty();
     }
+    return picture;
+}
 
-    // Drawn as the editor shows it: cropped, turned, recolored, in its frame
-    double perPoint = natural->width() / width;
-    if (drawing) {
-        perPoint = DRAWING_PIXELS_PER_POINT;
-    } else {
-        perPoint = std::min(perPoint, DRAWING_PIXELS_PER_POINT);
+/// The pixels of a point of a picture drawn: its file's, at most DRAWING_PIXELS_PER_POINT (a
+/// drawing: that), in a frame at least FRAME_PIXELS_PER_POINT, all of it at most
+/// MAX_PICTURE_PIXELS long
+/// @param width The width of the picture in points
+/// @param points The size of the picture with its frame
+double drawnPixelsPerPoint(const ImageProperties& image, const QSize& natural, double width,
+                           bool drawing, const QSizeF& points) {
+    double perPoint = DRAWING_PIXELS_PER_POINT;
+    if (!drawing) {
+        perPoint = std::min(natural.width() / width, DRAWING_PIXELS_PER_POINT);
         if (image.hasFrame()) {
             perPoint = std::max(perPoint, FRAME_PIXELS_PER_POINT);
         }
     }
-    const double longest = std::max(result.points.width(), result.points.height()) * perPoint;
-    if (longest > MAX_PICTURE_PIXELS) {
-        perPoint *= MAX_PICTURE_PIXELS / longest;
-    }
-    const QSize picturePixels(std::max(1, static_cast<int>(std::lround(width * perPoint))),
-                              std::max(1, static_cast<int>(std::lround(height * perPoint))));
-    const QImage picture = store.shownImage(image, picturePixels);
-    if (picture.isNull()) {
-        return result;
-    }
-    QImage drawn = picture;
-    if (image.hasFrame()) {
-        const QSize boxPixels(std::max(1, static_cast<int>(std::lround(result.points.width() * perPoint))),
-                              std::max(1, static_cast<int>(std::lround(result.points.height() * perPoint))));
-        drawn = QImage(boxPixels, QImage::Format_ARGB32_Premultiplied);
-        drawn.fill(Qt::transparent);
-        QPainter painter(&drawn);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        const double shadowPixels = shadow * perPoint;
-        const QRectF outer(0.0, 0.0, boxPixels.width() - shadowPixels, boxPixels.height() - shadowPixels);
-        // The color of the text where the image has none of its own: black on paper
-        const QColor color = image.borderColor.isValid() ? image.borderColor : QColor(Qt::black);
-        if (image.shadow) {
-            QColor shade = color;
-            shade.setAlphaF(shade.alphaF() * IMAGE_SHADOW_OPACITY);
-            painter.fillRect(outer.translated(shadowPixels, shadowPixels), shade);
-            painter.fillRect(outer, Qt::white);  // the paper under the picture
-        }
-        if (image.borderLine != ImageBorderLine::None) {
-            const double lineWidthPixels = std::max(1.0, image.borderWidth * perPoint);
-            Qt::PenStyle style = Qt::SolidLine;
-            if (image.borderLine == ImageBorderLine::Dashed) {
-                style = Qt::DashLine;
-            } else if (image.borderLine == ImageBorderLine::Dotted) {
-                style = Qt::DotLine;
-            }
-            painter.setBrush(Qt::NoBrush);
-            painter.setPen(QPen(color, lineWidthPixels, style, Qt::FlatCap, Qt::MiterJoin));
-            const double half = lineWidthPixels / 2.0;
-            painter.drawRect(outer.adjusted(half, half, -half, -half));
-            if (image.borderLine == ImageBorderLine::Double) {
-                const double inner = lineWidthPixels * (DOUBLE_BORDER_LINES - 1.0);
-                painter.drawRect(outer.adjusted(inner + half, inner + half, -inner - half, -inner - half));
-            }
-        }
-        const double sidePixels = side * perPoint;
-        painter.drawImage(outer.adjusted(sidePixels, sidePixels, -sidePixels, -sidePixels), picture);
-        painter.end();
-    }
+    const double longest = std::max(points.width(), points.height()) * perPoint;
+    return longest > MAX_PICTURE_PIXELS ? perPoint * MAX_PICTURE_PIXELS / longest : perPoint;
+}
 
-    // A photo without transparency stays a JPEG; anything else is a PNG
-    const bool photo = (format == "jpeg" || format == "jpg") && image.transparency == 0 &&
-                       !image.hasFrame();
-    QBuffer buffer(&result.data);
+/// A size in points as whole pixels, at least one by one
+QSize pixelsOf(const QSizeF& points, double perPoint) {
+    return {std::max(1, static_cast<int>(std::lround(points.width() * perPoint))),
+            std::max(1, static_cast<int>(std::lround(points.height() * perPoint)))};
+}
+
+/// The picture in the frame of its image (@p points large with it), as the editor draws it
+QImage framed(const QImage& picture, const ImageProperties& image, const QSizeF& points,
+              double perPoint) {
+    QImage drawn(pixelsOf(points, perPoint), QImage::Format_ARGB32_Premultiplied);
+    drawn.fill(Qt::transparent);
+    QPainter painter(&drawn);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    // The color of the text where the image has none of its own: black on paper
+    const QRectF outer = drawImageFrame(painter, QRectF(drawn.rect()), image, perPoint,
+                                        QColor(Qt::black), QBrush(Qt::white));
+    const double side = image.frameSide() * perPoint;
+    painter.drawImage(outer.adjusted(side, side, -side, -side), picture);
+    painter.end();
+    return drawn;
+}
+
+/// The bytes of a picture drawn: a photo a JPEG, anything else a PNG; empty: not written
+QByteArray encodedPicture(const QImage& drawn, bool photo) {
+    QByteArray data;
+    QBuffer buffer(&data);
     buffer.open(QIODevice::WriteOnly);
     QImageWriter writer(&buffer, photo ? QByteArrayLiteral("jpeg") : QByteArrayLiteral("png"));
     if (photo) {
         writer.setQuality(PHOTO_QUALITY);
     }
     if (!writer.write(photo ? drawn.convertToFormat(QImage::Format_RGB32) : drawn)) {
-        result.data.clear();
+        return {};
+    }
+    buffer.close();
+    return data;
+}
+
+}  // namespace
+
+ExportPicture exportPicture(const ImageStore& store, const ImageProperties& properties,
+                            double lineWidth, double pageHeight) {
+    ExportPicture result;
+    const ImageProperties image = normalizedImage(properties);
+    const QString path = store.filePath(image.source);
+    const std::optional<QSize> natural = store.shownPixelSize(image);
+    if (path.isEmpty() || !natural || natural->isEmpty()) {
+        return result;
+    }
+    // The size of the picture and of its frame, in points, as the editor gives them
+    const double frameSize = (2.0 * image.frameSide()) + (image.shadow ? IMAGE_SHADOW_POINTS : 0.0);
+    const QSizeF frame(frameSize, frameSize);
+    const QSizeF picture = picturePoints(image, *natural, lineWidth, pageHeight, frame);
+    result.points = picture + frame;
+
+    // A file every program reads, shown as it is: its own bytes
+    QImageReader const reader(path);
+    const QByteArray format = reader.format().toLower();
+    const bool drawing = isDrawing(path, format);
+    if (image.hasPlainPicture() && !image.hasFrame() && !drawing && isCommonFormat(format) &&
+        reader.transformation() == QImageIOHandler::TransformationNone) {
+        return withOwnBytes(result, path, format);
+    }
+
+    // Drawn as the editor shows it: cropped, turned, recolored, in its frame
+    const double perPoint =
+        drawnPixelsPerPoint(image, *natural, picture.width(), drawing, result.points);
+    const QImage shown = store.shownImage(image, pixelsOf(picture, perPoint));
+    if (shown.isNull()) {
+        return result;
+    }
+    // A photo without transparency stays a JPEG; anything else is a PNG
+    const bool photo = (format == "jpeg" || format == "jpg") && image.transparency == 0 &&
+                       !image.hasFrame();
+    result.data = encodedPicture(
+        image.hasFrame() ? framed(shown, image, result.points, perPoint) : shown, photo);
+    if (result.data.isEmpty()) {
         return result;
     }
     result.extension = photo ? QStringLiteral("jpeg") : QStringLiteral("png");
@@ -494,12 +529,37 @@ ExportPicture exportPicture(const ImageStore& store, const ImageProperties& prop
 // XML
 // =============================================================================
 
+namespace {
+
+/// The entity of a character XML writes so; empty: one written as it is
+QLatin1String entityOf(char16_t code) {
+    switch (code) {
+        case u'&':
+            return QLatin1String("&amp;");
+        case u'<':
+            return QLatin1String("&lt;");
+        case u'>':
+            return QLatin1String("&gt;");
+        case u'"':
+            return QLatin1String("&quot;");
+        default:
+            return {};
+    }
+}
+
+/// Whether XML holds a character (a surrogate alone: not a character)
+bool isXmlCharacter(char16_t code) {
+    return code == u'\t' || code == u'\n' || code == u'\r' ||
+           (code >= u' ' && code <= u'\uD7FF') || (code >= u'\uE000' && code <= u'\uFFFD');
+}
+
+}  // namespace
+
 QString xmlEscaped(const QString& text) {
     QString result;
     result.reserve(text.size() + text.size() / 8);
     for (qsizetype i = 0; i < text.size(); ++i) {
         const QChar ch = text.at(i);
-        const char16_t code = ch.unicode();
         if (ch.isHighSurrogate()) {
             if (i + 1 < text.size() && text.at(i + 1).isLowSurrogate()) {
                 result += ch;
@@ -508,28 +568,9 @@ QString xmlEscaped(const QString& text) {
             }
             continue;
         }
-        if (ch.isLowSurrogate()) {
-            continue;  // alone: not a character
-        }
-        switch (code) {
-            case u'&':
-                result += QLatin1String("&amp;");
-                continue;
-            case u'<':
-                result += QLatin1String("&lt;");
-                continue;
-            case u'>':
-                result += QLatin1String("&gt;");
-                continue;
-            case u'"':
-                result += QLatin1String("&quot;");
-                continue;
-            default:
-                break;
-        }
-        const bool allowed = code == 0x9 || code == 0xA || code == 0xD ||
-                             (code >= 0x20 && code <= 0xD7FF) || (code >= 0xE000 && code <= 0xFFFD);
-        if (allowed) {
+        if (const QLatin1String entity = entityOf(ch.unicode()); !entity.isEmpty()) {
+            result += entity;
+        } else if (isXmlCharacter(ch.unicode())) {
             result += ch;
         }
     }
@@ -547,6 +588,67 @@ QString attribute(QAnyStringView name, const QString& value) {
 // =============================================================================
 // Files
 // =============================================================================
+
+namespace {
+
+/// Whether a file goes in an archive as it is: pictures are packed already, an EPUB's mimetype
+/// is stored as it is
+bool isStoredInZip(const QString& name) {
+    return name == QLatin1String("mimetype") || name.endsWith(QLatin1String(".png")) ||
+           name.endsWith(QLatin1String(".jpeg")) || name.endsWith(QLatin1String(".jpg")) ||
+           name.endsWith(QLatin1String(".gif"));
+}
+
+/// A file added to an archive being written; false: it could not be added (its error in
+/// @p problem)
+bool addZipFile(zip_t* archive, const std::pair<QString, QByteArray>& file,
+                ExportProblem* problem) {
+    const auto& [name, data] = file;
+    zip_source_t* source =
+        zip_source_buffer(archive, data.constData(), static_cast<zip_uint64_t>(data.size()), 0);
+    const zip_int64_t index =
+        source != nullptr ? zip_file_add(archive, name.toUtf8().constData(), source,
+                                         ZIP_FL_ENC_UTF_8 | ZIP_FL_OVERWRITE)
+                          : -1;
+    if (index < 0) {
+        if (source != nullptr) {
+            zip_source_free(source);
+        }
+        problem->lines << QStringLiteral("%1: %2").arg(
+            name, QString::fromUtf8(zip_strerror(archive)));
+        return false;
+    }
+    zip_set_file_compression(archive, static_cast<zip_uint64_t>(index),
+                             isStoredInZip(name) ? ZIP_CM_STORE : ZIP_CM_DEFLATE, 0);
+    return true;
+}
+
+/// The files added to an archive being written; false: one could not be added (its error in
+/// @p problem)
+bool addZipFiles(zip_t* archive, const std::vector<std::pair<QString, QByteArray>>& files,
+                 ExportProblem* problem) {
+    return std::ranges::all_of(files, [&](const auto& file) {
+        return addZipFile(archive, file, problem);
+    });
+}
+
+/// The bytes written to a source of libzip; empty: they could not be read
+QByteArray sourceBytes(zip_source_t* source) {
+    QByteArray data;
+    zip_stat_t stat;
+    zip_stat_init(&stat);
+    if (zip_source_stat(source, &stat) == 0 && zip_source_open(source) == 0) {
+        data.resize(static_cast<qsizetype>(stat.size));
+        const zip_int64_t read = zip_source_read(source, data.data(), stat.size);
+        zip_source_close(source);
+        if (std::cmp_not_equal(read, stat.size)) {
+            data.clear();
+        }
+    }
+    return data;
+}
+
+}  // namespace
 
 QByteArray zipped(const std::vector<std::pair<QString, QByteArray>>& files,
                   ExportProblem* problem) {
@@ -569,31 +671,7 @@ QByteArray zipped(const std::vector<std::pair<QString, QByteArray>>& files,
         zip_error_fini(&error);
         return {};
     }
-    bool ok = true;
-    for (const auto& [name, data] : files) {
-        zip_source_t* source =
-            zip_source_buffer(archive, data.constData(), static_cast<zip_uint64_t>(data.size()), 0);
-        const zip_int64_t index = source ? zip_file_add(archive, name.toUtf8().constData(), source,
-                                                        ZIP_FL_ENC_UTF_8 | ZIP_FL_OVERWRITE)
-                                         : -1;
-        if (index < 0) {
-            if (source) {
-                zip_source_free(source);
-            }
-            problem->lines << QStringLiteral("%1: %2").arg(
-                name, QString::fromUtf8(zip_strerror(archive)));
-            ok = false;
-            break;
-        }
-        // Pictures are packed already; an EPUB's mimetype is stored as it is
-        const bool stored =
-            name == QLatin1String("mimetype") || name.endsWith(QLatin1String(".png")) ||
-            name.endsWith(QLatin1String(".jpeg")) || name.endsWith(QLatin1String(".jpg")) ||
-            name.endsWith(QLatin1String(".gif"));
-        zip_set_file_compression(archive, static_cast<zip_uint64_t>(index),
-                                 stored ? ZIP_CM_STORE : ZIP_CM_DEFLATE, 0);
-    }
-    if (!ok) {
+    if (!addZipFiles(archive, files, problem)) {
         zip_discard(archive);
         zip_source_free(buffer);
         zip_error_fini(&error);
@@ -608,17 +686,7 @@ QByteArray zipped(const std::vector<std::pair<QString, QByteArray>>& files,
         zip_error_fini(&error);
         return {};
     }
-    QByteArray data;
-    zip_stat_t stat;
-    zip_stat_init(&stat);
-    if (zip_source_stat(buffer, &stat) == 0 && zip_source_open(buffer) == 0) {
-        data.resize(static_cast<qsizetype>(stat.size));
-        const zip_int64_t read = zip_source_read(buffer, data.data(), stat.size);
-        zip_source_close(buffer);
-        if (read != static_cast<zip_int64_t>(stat.size)) {
-            data.clear();
-        }
-    }
+    const QByteArray data = sourceBytes(buffer);
     zip_source_free(buffer);
     zip_error_fini(&error);
     if (data.isEmpty()) {

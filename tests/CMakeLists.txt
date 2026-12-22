@@ -340,6 +340,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/book_type_package.cpp
     ${CMAKE_SOURCE_DIR}/src/core/package_json.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_package.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/kind_package.cpp
     ${CMAKE_SOURCE_DIR}/src/core/style_package.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_field_set.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_names.cpp
@@ -415,14 +416,17 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kml_format_registry.cpp  # OpenSpec #00043: Shared KML format registry
     ${CMAKE_SOURCE_DIR}/src/editor/annotation.cpp  # Comments, TODOs and notes
     ${CMAKE_SOURCE_DIR}/src/editor/text_link.cpp   # Links in the text
+    ${CMAKE_SOURCE_DIR}/src/editor/text_highlight.cpp   # The wave under a word with an issue
     ${CMAKE_SOURCE_DIR}/src/editor/paragraph_styles.cpp  # Paragraph styles of a book, editing around the objects of its text
     ${CMAKE_SOURCE_DIR}/src/editor/text_objects.cpp      # The objects of a text: characters, KML elements, scene attributes
     ${CMAKE_SOURCE_DIR}/src/editor/paragraph_format.cpp  # A paragraph's own formatting: indents, spacing, breaks
     ${CMAKE_SOURCE_DIR}/src/editor/character_format.cpp  # The character formatting of Format > Font, Change Case
     ${CMAKE_SOURCE_DIR}/src/editor/text_lists.cpp        # Bulleted and numbered lists
     ${CMAKE_SOURCE_DIR}/src/editor/text_tables.cpp       # Tables of the text
+    ${CMAKE_SOURCE_DIR}/src/editor/text_tables_kml.cpp   # Tables: their properties in KML
     ${CMAKE_SOURCE_DIR}/src/editor/text_images.cpp       # Images of the text
     ${CMAKE_SOURCE_DIR}/src/editor/text_images_kml.cpp   # The properties of images in KML
+    ${CMAKE_SOURCE_DIR}/src/editor/text_images_drawing.cpp # Pictures of images as they show, their frames
     ${CMAKE_SOURCE_DIR}/src/editor/text_captions.cpp     # Numbered captions, cross-references, the list of figures
     ${CMAKE_SOURCE_DIR}/src/editor/text_caption_numbers.cpp  # Caption numbers, field texts
     ${CMAKE_SOURCE_DIR}/src/editor/text_fields.cpp       # Fields of the text
@@ -431,6 +435,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/text_figures.cpp     # The images and tables of a text with their captions
     ${CMAKE_SOURCE_DIR}/src/editor/image_store.cpp       # The image files of a book
     ${CMAKE_SOURCE_DIR}/src/editor/table_editing.cpp     # Changes of tables (the Table menu)
+    ${CMAKE_SOURCE_DIR}/src/editor/table_cell_split.cpp  # A cell split into rows and columns
     ${CMAKE_SOURCE_DIR}/src/editor/table_reordering.cpp  # Moving and sorting rows
     ${CMAKE_SOURCE_DIR}/src/editor/table_text_conversion.cpp  # Text to a table and back
     ${CMAKE_SOURCE_DIR}/src/editor/text_sorting.cpp      # Sorting rows and paragraphs
@@ -443,9 +448,12 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_annotations.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_cards.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_checking.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_issue_search.cpp  # BookEditor: going to the next issue of spelling and grammar
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_tooltips.cpp  # BookEditor: the tooltips of the text
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_spelling.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_grammar.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_cursor.cpp
+    ${CMAKE_SOURCE_DIR}/src/editor/book_editor_page_keys.cpp  # BookEditor: Page Up and Page Down
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_caret.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_text_keys.cpp
     ${CMAKE_SOURCE_DIR}/src/editor/book_editor_editing.cpp
@@ -482,6 +490,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/text_keys.cpp             # The keys of the text on each system
     ${CMAKE_SOURCE_DIR}/src/editor/auto_correct.cpp          # Autocorrect: the changes of the text as it is typed
     ${CMAKE_SOURCE_DIR}/src/editor/auto_correct_marks.cpp    # Autocorrect: quotation marks and the characters around words
+    ${CMAKE_SOURCE_DIR}/src/editor/auto_correct_words.cpp    # Autocorrect: the changes of a word when what ends it is typed
     ${CMAKE_SOURCE_DIR}/src/editor/auto_link.cpp             # Autocorrect: Internet addresses typed in the text become links
     ${CMAKE_SOURCE_DIR}/src/editor/search_engine.cpp        # OpenSpec #00044 Task 9.4: SearchEngine
     ${CMAKE_SOURCE_DIR}/src/editor/search_forms.cpp         # The forms of the search of all forms
@@ -490,15 +499,18 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_paragraphs.cpp  # KML reader: a paragraph as it is read
     ${CMAKE_SOURCE_DIR}/src/editor/kml_document_model_tables.cpp  # KML reader: the tables of a chapter
+    ${CMAKE_SOURCE_DIR}/src/editor/kml_document_filling.cpp  # A document filled from KML as the editor reads it
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout.cpp  # OpenSpec #00043 Phase 11.11: Custom layout
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_geometry.cpp  # The layout: where the blocks and lines are, the QAbstractTextDocumentLayout queries
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_settings.cpp  # The layout: its settings
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_on_demand.cpp  # The layout: the layout on demand
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_page_flow.cpp  # The layout: the positions of the blocks, the blocks and lines placed on the pages
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_styles.cpp  # The layout: paragraph metrics from styles, numbers on the margin, list markers
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_fields.cpp  # The layout: captions, cross-references, the list of figures, fields
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_objects.cpp  # The layout: objects of the text and images
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_notes.cpp  # The layout of the notes
+    ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_drawing.cpp  # The layout of the notes: drawn under paragraphs and at the bottom of pages
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_numbers.cpp  # The layout of the notes: their numbers
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_note_rooms.cpp  # The layout of the notes: the room under paragraphs
     ${CMAKE_SOURCE_DIR}/src/editor/kalahari_text_document_layout_floats.cpp  # The images the text flows around
@@ -1012,6 +1024,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_contents.cpp  # DOCX export: the table of contents, the list of figures, their bookmarks
     ${CMAKE_SOURCE_DIR}/src/editor/docx_writer_package.cpp  # DOCX export: the relationships, settings, content types, properties and files of the package
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_writer.cpp      # Export of a book to Markdown (GitHub Flavored)
+    ${CMAKE_SOURCE_DIR}/src/editor/markdown_images.cpp      # Export to Markdown: the images, referenced or copied
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_text.cpp        # Export to Markdown: the text escaped, links and anchors
     ${CMAKE_SOURCE_DIR}/src/editor/book_import.cpp          # Import of a file into a book: texts, parts, kinds, styles
     ${CMAKE_SOURCE_DIR}/src/editor/book_import_kml.cpp      # Import of a file into a book: the KML of a text
@@ -1029,6 +1042,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
     ${CMAKE_SOURCE_DIR}/src/editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     ${CMAKE_SOURCE_DIR}/src/editor/markdown_reader.cpp      # Import of Markdown
+    ${CMAKE_SOURCE_DIR}/src/editor/markdown_marks.cpp       # Import of Markdown: what Qt does not read, marked before it
     ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader.cpp           # Import of RTF (Scrivener, Word, TextEdit)
     ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_controls.cpp  # RTF import: the control words and symbols
     ${CMAKE_SOURCE_DIR}/src/editor/rtf_reader_formatting.cpp  # RTF import: the words of the characters, paragraphs, fonts and colors
@@ -1041,6 +1055,8 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/editor/scrivener_reader.cpp     # Import of a project of Scrivener
     ${CMAKE_SOURCE_DIR}/src/editor/text_reader.cpp          # Import of plain text: encodings, paragraphs, titles
     ${CMAKE_SOURCE_DIR}/src/editor/book_pages.cpp           # The pages of a book as the page view shows them (PDF, printer)
+    ${CMAKE_SOURCE_DIR}/src/editor/book_pages_items.cpp     # The pages of a book: the documents of the items, their headings
+    ${CMAKE_SOURCE_DIR}/src/editor/book_pages_places.cpp    # The pages of a book: where the headings, images, links are
     ${CMAKE_SOURCE_DIR}/src/editor/spread_look.cpp          # How a spread lies on its two pages and how they are drawn
     ${CMAKE_SOURCE_DIR}/src/editor/book_print.cpp           # The print of a book: the pages on the sheets
     ${CMAKE_SOURCE_DIR}/src/editor/pdf_writer.cpp           # Export of a book to a PDF document

@@ -34,51 +34,38 @@ namespace kalahari::editor {
 
 namespace {
 
-/// @brief Whether a key types: a character (also with AltGr), Backspace or Delete. A
-///        character as keyPressEvent() types it (typesText())
-bool isTypingKey(const QKeyEvent* event) {
-    if (event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete) {
-        return true;
+/// @brief Whether a key types its character (also with AltGr): one that can be printed,
+///        unless its modifiers give a command or make it the access key of a menu item
+///        (typesText())
+bool typesCharacter(const QKeyEvent& event)
+{
+    return typesText(event.key(), event.modifiers(), isMacOS()) && !event.text().isEmpty() &&
+           event.text().at(0).isPrint();
+}
+
+/// @brief Whether a key types: a character (typesCharacter()), Backspace or Delete
+bool isTypingKey(const QKeyEvent& event)
+{
+    return event.key() == Qt::Key_Backspace || event.key() == Qt::Key_Delete ||
+           typesCharacter(event);
+}
+
+/// @brief The pointer over a part of an annotation's card: an I-beam over its text, written
+///        in place (an arrow in a read-only text), an arrow over the card, a hand over its
+///        buttons
+Qt::CursorShape cardPointerShape(const std::optional<AnnotationCardPart>& part, bool readOnly)
+{
+    if (part == AnnotationCardPart::Text) {
+        return readOnly ? Qt::ArrowCursor : Qt::IBeamCursor;
     }
-    return typesText(event->key(), event->modifiers(), isMacOS()) && !event->text().isEmpty() &&
-           event->text().at(0).isPrint();
+    return part == AnnotationCardPart::Card ? Qt::ArrowCursor : Qt::PointingHandCursor;
 }
 
 }  // namespace
 
 void BookEditor::keyPressEvent(QKeyEvent* event)
 {
-    // Esc lets go of the edge of columns being dragged: the columns stay as they were
-    if (m_columnDrag && event->key() == Qt::Key_Escape) {
-        m_columnDrag.reset();
-        update();
-        event->accept();
-        return;
-    }
-
-    // An image being cropped in the text takes the keys: Enter crops it, Esc leaves it as it
-    // was, the others wait until it is done
-    if (imageCropping() != nullptr) {
-        const int key = event->key();
-        if (key == Qt::Key_Escape || key == Qt::Key_Return || key == Qt::Key_Enter) {
-            finishImageCrop(key != Qt::Key_Escape);
-            updatePointerShape(mapFromGlobal(QCursor::pos()), event->modifiers());
-        }
-        event->accept();
-        return;
-    }
-
-    // Esc on the selected image goes back to the text, the cursor after the image; Ctrl+]
-    // and Ctrl+[ make it larger and smaller
-    if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier &&
-        leaveSelectedImage()) {
-        event->accept();
-        return;
-    }
-    if (const std::optional<bool> larger = imageResizeKey(*event)) {
-        if (const std::optional<int> image = selectedImage(); image && !refusesChange()) {
-            resizeImageByStep(*image, *larger);
-        }
+    if (takeObjectKey(*event)) {
         event->accept();
         return;
     }
@@ -89,34 +76,18 @@ void BookEditor::keyPressEvent(QKeyEvent* event)
     }
 
     // The word being typed gets no spelling wave until the cursor leaves it
-    const QScopedValueRollback<bool> typing(m_spellTypingEdit, isTypingKey(event));
+    const QScopedValueRollback<bool> typing(m_spellTypingEdit, isTypingKey(*event));
     // What the keys of the text change is the writer's own writing (isWriting())
     const HandWriting writing(*this);
 
-    // The keys of the text, those of the system the program runs on
-    bool handled = false;
-    const TextKey textKey = textKeyFor(event->key(), event->modifiers(), isMacOS());
-    if (textKey.action != TextKeyAction::None) {
+    // The keys of the text, those of the system the program runs on; else the character of
+    // the key
+    bool handled = true;
+    if (const TextKey textKey = textKeyFor(event->key(), event->modifiers(), isMacOS());
+        textKey.action != TextKeyAction::None) {
         performTextKey(textKey.action, textKey.extendSelection);
-        handled = true;
-    }
-
-    // Type the character of the key (if not already handled), unless its modifiers give a
-    // command or make it the access key of a menu item (typesText())
-    if (!handled && typesText(event->key(), event->modifiers(), isMacOS()) &&
-        !event->text().isEmpty()) {
-        QString text = event->text();
-        // Only handle printable characters
-        if (!text.isEmpty() && text.at(0).isPrint()) {
-            // Caps Lock: a letter typed small with Shift, or a capital without it, shows
-            // it on (autocorrect changes a word typed with it on by mistake)
-            if (const QChar first = text.at(0);
-                text.size() == 1 && first.isUpper() != first.isLower()) {
-                m_capsLockOn = first.isUpper() != event->modifiers().testFlag(Qt::ShiftModifier);
-            }
-            typeText(text);
-            handled = true;
-        }
+    } else {
+        handled = typeKeyCharacter(*event);
     }
 
     if (handled) {
@@ -127,6 +98,100 @@ void BookEditor::keyPressEvent(QKeyEvent* event)
     } else {
         QWidget::keyPressEvent(event);
     }
+}
+
+bool BookEditor::takeTabKey(QKeyEvent* event)
+{
+    // Tab and Shift+Tab in a table go to the next or the previous cell; at the start of a
+    // list item, or with a selection of items, they take them a level down or up
+    const bool tab = event->key() == Qt::Key_Tab || event->key() == Qt::Key_Backtab;
+    const Qt::KeyboardModifiers others =
+        event->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+    if (tab && others == Qt::NoModifier) {
+        const bool back =
+            event->key() == Qt::Key_Backtab || event->modifiers().testFlag(Qt::ShiftModifier);
+        if (moveToCell(back)) {
+            event->accept();
+            return true;
+        }
+        if (tabChangesListLevel()) {
+            changeIndent(back ? -1 : 1, false);
+            event->accept();
+            return true;
+        }
+    }
+    // Tab types a tab character, as in word processors: QWidget::event() would go to the next
+    // field. Shift+Tab still goes to the field before, and so does Tab in a read-only text, as
+    // in any field. A Tab a field of the editor's own bars left over is not the text's
+    if (hasFocus() && !m_readOnly &&
+        textKeyFor(event->key(), event->modifiers(), isMacOS()).action == TextKeyAction::Tab) {
+        keyPressEvent(event);
+        return true;
+    }
+    return false;
+}
+
+bool BookEditor::overridesShortcut(const QKeyEvent& event) const
+{
+    if (textKeyFor(event.key(), event.modifiers(), isMacOS()).action != TextKeyAction::None) {
+        return true;
+    }
+    // Esc lets go of an image being cropped or selected, Ctrl+] and Ctrl+[ resize the selected
+    // one (keyPressEvent())
+    const bool escape = event.key() == Qt::Key_Escape && event.modifiers() == Qt::NoModifier;
+    const bool imageKey = escape || imageResizeKey(event).has_value();
+    return imageKey && (imageCropping() != nullptr || selectedImage().has_value());
+}
+
+bool BookEditor::takeObjectKey(const QKeyEvent& event)
+{
+    // Esc lets go of the edge of columns being dragged: the columns stay as they were
+    if (m_columnDrag && event.key() == Qt::Key_Escape) {
+        m_columnDrag.reset();
+        update();
+        return true;
+    }
+
+    // An image being cropped in the text takes the keys: Enter crops it, Esc leaves it as it
+    // was, the others wait until it is done
+    if (imageCropping() != nullptr) {
+        const int key = event.key();
+        if (key == Qt::Key_Escape || key == Qt::Key_Return || key == Qt::Key_Enter) {
+            finishImageCrop(key != Qt::Key_Escape);
+            updatePointerShape(mapFromGlobal(QCursor::pos()), event.modifiers());
+        }
+        return true;
+    }
+
+    // Esc on the selected image goes back to the text, the cursor after the image; Ctrl+]
+    // and Ctrl+[ make it larger and smaller
+    if (event.key() == Qt::Key_Escape && event.modifiers() == Qt::NoModifier &&
+        leaveSelectedImage()) {
+        return true;
+    }
+    const std::optional<bool> larger = imageResizeKey(event);
+    if (!larger) {
+        return false;
+    }
+    if (const std::optional<int> image = selectedImage(); image && !refusesChange()) {
+        resizeImageByStep(*image, *larger);
+    }
+    return true;
+}
+
+bool BookEditor::typeKeyCharacter(const QKeyEvent& event)
+{
+    if (!typesCharacter(event)) {
+        return false;
+    }
+    const QString text = event.text();
+    // Caps Lock: a letter typed small with Shift, or a capital without it, shows it on
+    // (autocorrect changes a word typed with it on by mistake)
+    if (const QChar first = text.at(0); text.size() == 1 && first.isUpper() != first.isLower()) {
+        m_capsLockOn = first.isUpper() != event.modifiers().testFlag(Qt::ShiftModifier);
+    }
+    typeText(text);
+    return true;
 }
 
 void BookEditor::keyReleaseEvent(QKeyEvent* event)
@@ -151,80 +216,61 @@ void BookEditor::inputMethodEvent(QInputMethodEvent* event)
                                m_hasComposition);
     const HandWriting writing(*this);
 
-    // Phase 11: Use QTextCursor for IME operations
-    if (!m_textBuffer) return;
-
-    // Handle committed text (final input)
-    const QString& commitString = event->commitString();
-    if (!commitString.isEmpty()) {
-        // If we had composition, it's been replaced by commit
-        if (m_hasComposition) {
-            // The preedit text is already in the document, delete it first
-            if (!m_preeditString.isEmpty()) {
-                QTextBlock block = m_textBuffer->findBlockByNumber(m_preeditStart.paragraph);
-                if (block.isValid()) {
-                    QTextCursor cursor(m_textBuffer.get());
-                    int startPos = block.position() + m_preeditStart.offset;
-                    cursor.setPosition(startPos);
-                    cursor.setPosition(startPos + m_preeditString.length(), QTextCursor::KeepAnchor);
-                    cursor.removeSelectedText();
-                }
-                setCursorPosition(m_preeditStart);
-            }
-            m_preeditString.clear();
-            m_hasComposition = false;
-        }
-
-        // Insert committed text (this handles selection deletion too)
+    // The text composed so far leaves the document: the text committed (final input, which
+    // also takes the place of a selection) or the text being composed now takes its place
+    removePreeditText();
+    if (const QString& commitString = event->commitString(); !commitString.isEmpty()) {
         typeText(commitString);
     }
-
-    // Handle preedit text (composition in progress)
-    const QString& preeditString = event->preeditString();
-    if (m_hasComposition) {
-        // Remove old preedit text
-        if (!m_preeditString.isEmpty()) {
-            QTextBlock block = m_textBuffer->findBlockByNumber(m_preeditStart.paragraph);
-            if (block.isValid()) {
-                QTextCursor cursor(m_textBuffer.get());
-                int startPos = block.position() + m_preeditStart.offset;
-                cursor.setPosition(startPos);
-                cursor.setPosition(startPos + m_preeditString.length(), QTextCursor::KeepAnchor);
-                cursor.removeSelectedText();
-            }
-            setCursorPosition(m_preeditStart);
-        }
-    }
-
-    if (!preeditString.isEmpty()) {
-        // Store composition state
-        m_preeditStart = m_cursorPosition;
-        m_preeditString = preeditString;
-        m_hasComposition = true;
-
-        // Insert preedit text using QTextCursor, with the format typed text gets
-        QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
-        if (block.isValid()) {
-            QTextCursor cursor(m_textBuffer.get());
-            cursor.setPosition(block.position() + m_cursorPosition.offset);
-            cursor.insertText(preeditString, typingFormat());
-        }
-
-        // Move cursor to end of preedit
-        CursorPosition newPos = m_cursorPosition;
-        newPos.offset += preeditString.length();
-        setCursorPosition(newPos);
-    } else {
-        // No preedit, clear composition state
-        m_preeditString.clear();
-        m_hasComposition = false;
-    }
+    insertPreeditText(event->preeditString());
 
     if (m_spellTypingEdit) {
         noteSpellingTyping();
     }
     event->accept();
     update();
+}
+
+void BookEditor::removePreeditText()
+{
+    if (!m_hasComposition) {
+        return;
+    }
+    if (!m_preeditString.isEmpty()) {
+        if (const QTextBlock block = m_textBuffer->findBlockByNumber(m_preeditStart.paragraph);
+            block.isValid()) {
+            QTextCursor cursor(m_textBuffer.get());
+            const int start = block.position() + m_preeditStart.offset;
+            cursor.setPosition(start);
+            cursor.setPosition(start + static_cast<int>(m_preeditString.length()),
+                               QTextCursor::KeepAnchor);
+            cursor.removeSelectedText();
+        }
+        setCursorPosition(m_preeditStart);
+    }
+    m_preeditString.clear();
+    m_hasComposition = false;
+}
+
+void BookEditor::insertPreeditText(const QString& preedit)
+{
+    if (preedit.isEmpty()) {
+        return;
+    }
+    m_preeditStart = m_cursorPosition;
+    m_preeditString = preedit;
+    m_hasComposition = true;
+
+    // With the format typed text gets, the cursor after it
+    if (const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
+        block.isValid()) {
+        QTextCursor cursor(m_textBuffer.get());
+        cursor.setPosition(block.position() + m_cursorPosition.offset);
+        cursor.insertText(preedit, typingFormat());
+    }
+    CursorPosition end = m_cursorPosition;
+    end.offset += static_cast<int>(preedit.length());
+    setCursorPosition(end);
 }
 
 QVariant BookEditor::inputMethodQuery(Qt::InputMethodQuery query) const
@@ -293,144 +339,151 @@ void BookEditor::mousePressEvent(QMouseEvent* event)
         QWidget::mousePressEvent(event);
         return;
     }
+    const QPointF pos = event->position();
+    const Qt::KeyboardModifiers modifiers = event->modifiers();
 
     // An image being cropped in the text: a mark is dragged, a press on its picture changes
     // nothing; a press elsewhere crops it and does what it does
-    if (pressImageCrop(event->position())) {
+    if (pressImageCrop(pos)) {
         setFocus();
         m_clickCount = 0;
-        updatePointerShape(event->position(), event->modifiers());
+        updatePointerShape(pos, modifiers);
         event->accept();
         return;
     }
 
-    // A click on an annotation's card does what its part does; one on an annotation's mark
-    // collapses or expands its card, or opens the annotation without cards; one on the mark
-    // beside a paragraph chooses a material. The cursor stays.
-    if (!(event->modifiers() & Qt::ShiftModifier)) {
-        if (pressAnnotationCard(event->position())) {
-            event->accept();
-            return;
-        }
-        if (const std::optional<ParagraphMark> marked = paragraphMarkAt(event->position())) {
-            openParagraphMark(*marked, event->globalPosition().toPoint());
-            event->accept();
-            return;
-        }
-        // A click on a note's text writes it in its frame; on an endnote of another text (at
-        // the end of the book), in that text
-        if (const QString note = noteTextAt(event->position()); !note.isEmpty()) {
-            if (!m_readOnly) {
-                emit noteEditRequested(note);
-            }
-            event->accept();
-            return;
-        }
-        if (const auto endnote = bookEndnoteAt(event->position())) {
-            emit bookEndnoteOpenAsked(endnote->first, endnote->second);
-            event->accept();
-            return;
-        }
-        const std::optional<AnnotationMark> mark =
-            m_renderPipeline ? m_renderPipeline->annotationMarkDetailsAt(event->position())
-                             : std::nullopt;
-        if (mark) {
-            // In a cell of a table an annotation has no card (AnnotationCards)
-            if (m_annotationCards.hasCard(mark->kind) &&
-                tableOf(annotationCardBlock(mark->id)) == nullptr) {
-                setAnnotationCollapsed(mark->id, !m_annotationCards.isCollapsed(mark->id));
-            } else {
-                emit annotationMarkClicked(mark->id);
-            }
-            event->accept();
-            return;
-        }
+    // What a click opens, the cursor staying: a mark or a card; with Ctrl (Cmd on macOS) a
+    // link or a cross-reference
+    if (!modifiers.testFlag(Qt::ShiftModifier) &&
+        (pressMark(*event) || (modifiers.testFlag(Qt::ControlModifier) && pressLink(pos)))) {
+        event->accept();
+        return;
     }
 
-    // Ctrl+click on a link (Cmd+click on macOS) opens it, as in Word; the cursor stays
-    if ((event->modifiers() & Qt::ControlModifier) && !(event->modifiers() & Qt::ShiftModifier)) {
-        if (const std::optional<TextLink> link = linkAt(event->position())) {
-            emit linkOpenAsked(link->address);
-            event->accept();
-            return;
-        }
-        // A cross-reference, a row of a list of figures: to the caption's image
-        if (const std::optional<CaptionLink> target = captionLinkAt(event->position())) {
-            followCaptionLink(*target);
-            event->accept();
-            return;
-        }
-    }
-
-    // Set focus on click
     setFocus();
-
-    QPointF clickPos = event->position();
 
     // The edge between two columns of a table: dragged, it sets their widths. A handle of
     // the selected image: dragged, it resizes the image; a click on an image selects it
-    if (!(event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) {
-        if (std::optional<ColumnEdge> edge = columnEdgeAt(clickPos)) {
-            m_columnDrag = edge;
-            dragColumnEdge(clickPos);
+    if (!(modifiers & (Qt::ShiftModifier | Qt::ControlModifier))) {
+        if (pressColumnEdge(pos)) {
             event->accept();
             return;
         }
-        if (pressImage(clickPos)) {
+        if (pressImage(pos)) {
             m_clickCount = 0;
             event->accept();
             return;
         }
     }
 
-    // Check for multi-click (double/triple)
-    bool isMultiClick = false;
-    if (m_clickTimer != nullptr && m_clickTimer->isActive()) {
-        // Check distance from last click
-        qreal distance = (clickPos - m_lastClickPos).manhattanLength();
-        if (distance <= MULTI_CLICK_DISTANCE) {
-            ++m_clickCount;
-            isMultiClick = true;
-        } else {
-            m_clickCount = 1;
-        }
-    } else {
-        m_clickCount = 1;
+    const bool multiClick = countClick(pos);
+    placeClick(*event, multiClick);
+    event->accept();
+}
+
+bool BookEditor::pressMark(const QMouseEvent& event)
+{
+    // A click on an annotation's card does what its part does; one on an annotation's mark
+    // collapses or expands its card, or opens the annotation without cards; one on the mark
+    // beside a paragraph chooses a material
+    const QPointF pos = event.position();
+    if (pressAnnotationCard(pos)) {
+        return true;
     }
+    if (const std::optional<ParagraphMark> marked = paragraphMarkAt(pos)) {
+        openParagraphMark(*marked, event.globalPosition().toPoint());
+        return true;
+    }
+    // A click on a note's text writes it in its frame; on an endnote of another text (at the
+    // end of the book), in that text
+    if (const QString note = noteTextAt(pos); !note.isEmpty()) {
+        if (!m_readOnly) {
+            emit noteEditRequested(note);
+        }
+        return true;
+    }
+    if (const auto endnote = bookEndnoteAt(pos)) {
+        emit bookEndnoteOpenAsked(endnote->first, endnote->second);
+        return true;
+    }
+    const std::optional<AnnotationMark> mark =
+        m_renderPipeline ? m_renderPipeline->annotationMarkDetailsAt(pos) : std::nullopt;
+    if (!mark) {
+        return false;
+    }
+    // In a cell of a table an annotation has no card (AnnotationCards)
+    if (m_annotationCards.hasCard(mark->kind) && tableOf(annotationCardBlock(mark->id)) == nullptr) {
+        setAnnotationCollapsed(mark->id, !m_annotationCards.isCollapsed(mark->id));
+    } else {
+        emit annotationMarkClicked(mark->id);
+    }
+    return true;
+}
 
-    m_lastClickPos = clickPos;
+bool BookEditor::pressLink(const QPointF& pos)
+{
+    // A link opens, as in Word
+    if (const std::optional<TextLink> link = linkAt(pos)) {
+        emit linkOpenAsked(link->address);
+        return true;
+    }
+    // A cross-reference, a row of a list of figures: to the caption's image
+    if (const std::optional<CaptionLink> target = captionLinkAt(pos)) {
+        followCaptionLink(*target);
+        return true;
+    }
+    return false;
+}
 
-    // Start/restart click timer
+bool BookEditor::pressColumnEdge(const QPointF& pos)
+{
+    const std::optional<ColumnEdge> edge = columnEdgeAt(pos);
+    if (!edge) {
+        return false;
+    }
+    m_columnDrag = edge;
+    dragColumnEdge(pos);
+    return true;
+}
+
+bool BookEditor::countClick(const QPointF& pos)
+{
+    // A click soon after the last one, near it: a double or triple click
+    const bool multiClick = m_clickTimer != nullptr && m_clickTimer->isActive() &&
+                            (pos - m_lastClickPos).manhattanLength() <= MULTI_CLICK_DISTANCE;
+    m_clickCount = multiClick ? m_clickCount + 1 : 1;
+    m_lastClickPos = pos;
+
     if (m_clickTimer == nullptr) {
         m_clickTimer = new QTimer(this);
         m_clickTimer->setSingleShot(true);
-        connect(m_clickTimer, &QTimer::timeout, this, [this]() {
-            m_clickCount = 0;
-        });
+        connect(m_clickTimer, &QTimer::timeout, this, [this]() { m_clickCount = 0; });
     }
     m_clickTimer->start(MULTI_CLICK_INTERVAL);
+    return multiClick;
+}
 
-    // Convert click to cursor position
-    CursorPosition clickPosition = positionFromPoint(clickPos);
-
+void BookEditor::placeClick(const QMouseEvent& event, bool multiClick)
+{
+    const QPointF pos = event.position();
+    const bool shift = event.modifiers().testFlag(Qt::ShiftModifier);
+    const CursorPosition clickPosition = positionFromPoint(pos);
     if (m_clickCount == 3) {
         // Triple click - select paragraph
         m_cursorPosition = clickPosition;
         selectParagraphAtCursor();
-    } else if (m_clickCount == 2 || isMultiClick) {
-        // Double click - select word (handled in mouseDoubleClickEvent)
-        // But we still need to set position for the case when double-click
-        // is detected through our click counting
+    } else if (m_clickCount == 2 || multiClick) {
+        // Double click - select word (handled in mouseDoubleClickEvent), also when our
+        // click counting finds it
         m_cursorPosition = clickPosition;
         selectWordAtCursor();
-    } else if (!(event->modifiers() & Qt::ShiftModifier) && isOverSelectedText(clickPos)) {
+    } else if (!shift && isOverSelectedText(pos)) {
         // A press on the selected text drags it once the mouse moves far enough; released
         // without moving, it places the cursor (mouseReleaseEvent())
         m_textDragPending = true;
-        m_textDragStartPos = clickPos;
+        m_textDragStartPos = pos;
     } else {
-        // Single click - position cursor
-        if (event->modifiers() & Qt::ShiftModifier) {
+        if (shift) {
             // Shift+click extends selection
             extendSelection(clickPosition);
             update();
@@ -440,12 +493,9 @@ void BookEditor::mousePressEvent(QMouseEvent* event)
             m_selectionAnchor = clickPosition;
             setCursorPosition(clickPosition);
         }
-
         // Start drag selection
         m_isDragging = true;
     }
-
-    event->accept();
 }
 
 void BookEditor::mouseMoveEvent(QMouseEvent* event)
@@ -453,28 +503,8 @@ void BookEditor::mouseMoveEvent(QMouseEvent* event)
     // The mouse places the cursor: typewriter scrolling leaves the view where it is
     const QScopedValueRollback<bool> pointerMove(m_pointerMovesCursor, true);
 
-    // In Distraction-Free, the texts at the edges come back when the mouse nears an edge
-    if (m_distractionFree) {
-        // Check if mouse is near edges for fade trigger
-        QPointF pos = event->position();
-        qreal edgeThreshold = 50.0;  // Pixels from edge
-        bool nearEdge = (pos.y() < edgeThreshold ||
-                         pos.y() > height() - edgeThreshold ||
-                         pos.x() < edgeThreshold ||
-                         pos.x() > width() - edgeThreshold);
-
-        if (nearEdge && m_appearance.distractionFree.fadeOnMouseMove) {
-            // With mouse tracking this runs on every move: repaint only to show faded UI
-            const bool wasFaded = m_uiOpacity < 1.0;
-            m_uiOpacity = 1.0;
-            startUiFade();
-            if (wasFaded) {
-                update();
-            }
-        }
-    }
-
     const QPointF pos = event->position();
+    revealUiNearEdge(pos);
     if (!(event->buttons() & Qt::LeftButton)) {
         updatePointerShape(pos, event->modifiers());
         QWidget::mouseMoveEvent(event);
@@ -520,42 +550,69 @@ void BookEditor::mouseMoveEvent(QMouseEvent* event)
     event->accept();
 }
 
+void BookEditor::revealUiNearEdge(const QPointF& pos)
+{
+    if (!m_distractionFree || !m_appearance.distractionFree.fadeOnMouseMove) {
+        return;
+    }
+    constexpr qreal edge = 50.0;  // pixels from an edge
+    if (pos.y() < edge || pos.y() > height() - edge || pos.x() < edge ||
+        pos.x() > width() - edge) {
+        // With mouse tracking this runs on every move: repaint only to show faded UI
+        const bool wasFaded = m_uiOpacity < 1.0;
+        m_uiOpacity = 1.0;
+        startUiFade();
+        if (wasFaded) {
+            update();
+        }
+    }
+}
+
 void BookEditor::updatePointerShape(const QPointF& pos, Qt::KeyboardModifiers modifiers)
+{
+    if (const Qt::CursorShape shape = pointerShapeAt(pos, modifiers); cursor().shape() != shape) {
+        setCursor(shape);
+    }
+}
+
+Qt::CursorShape BookEditor::pointerShapeAt(const QPointF& pos, Qt::KeyboardModifiers modifiers)
 {
     // A hand over an annotation's mark, which opens it, over the mark beside a paragraph, over
     // the buttons of a card and with Ctrl over a link, which Ctrl+click opens; an arrow over a
     // card and over the selected text, which can be dragged; an I-beam elsewhere
-    Qt::CursorShape shape = Qt::IBeamCursor;
     if (const std::optional<Qt::CursorShape> cropping = imageCropPointerAt(pos)) {
-        shape = *cropping;  // an image being cropped: its marks are dragged
-    } else if (hoverAnnotationCard(pos)) {
-        // Its text is written in place: an I-beam over it (an arrow in a read-only text)
-        const std::optional<AnnotationCardPart>& part = m_annotationCards.hoveredPart();
-        if (part == AnnotationCardPart::Text) {
-            shape = m_readOnly ? Qt::ArrowCursor : Qt::IBeamCursor;
-        } else {
-            shape = part == AnnotationCardPart::Card ? Qt::ArrowCursor : Qt::PointingHandCursor;
+        return *cropping;  // an image being cropped: its marks are dragged
+    }
+    if (hoverAnnotationCard(pos)) {
+        return cardPointerShape(m_annotationCards.hoveredPart(), m_readOnly);
+    }
+    if (!annotationMarkAt(pos).isEmpty() || paragraphMarkAt(pos) ||
+        (modifiers.testFlag(Qt::ControlModifier) && (linkAt(pos) || captionLinkAt(pos)))) {
+        return Qt::PointingHandCursor;
+    }
+    if (!(modifiers & (Qt::ShiftModifier | Qt::ControlModifier))) {
+        if (const std::optional<Qt::CursorShape> size = sizePointerAt(pos)) {
+            return *size;
         }
-    } else if (!annotationMarkAt(pos).isEmpty() || paragraphMarkAt(pos) ||
-               ((modifiers & Qt::ControlModifier) &&
-                (linkAt(pos).has_value() || captionLinkAt(pos).has_value()))) {
-        shape = Qt::PointingHandCursor;
-    } else if (!(modifiers & (Qt::ShiftModifier | Qt::ControlModifier)) &&
-               columnEdgeAt(pos).has_value()) {
-        shape = Qt::SplitHCursor;  // the edge between two columns, which can be dragged
-    } else if (const std::optional<ImageCorner> corner =
-                   !(modifiers & (Qt::ShiftModifier | Qt::ControlModifier)) ? imageHandleAt(pos)
-                                                                            : std::nullopt) {
-        // A handle of the selected image, which resizes it from the corner across
-        shape = *corner == ImageCorner::TopLeft || *corner == ImageCorner::BottomRight
-                    ? Qt::SizeFDiagCursor
-                    : Qt::SizeBDiagCursor;
-    } else if (imagePositionAt(pos).has_value() || isOverSelectedText(pos)) {
-        shape = Qt::ArrowCursor;  // an image, which a click selects, or the selected text
     }
-    if (cursor().shape() != shape) {
-        setCursor(shape);
+    if (imagePositionAt(pos) || isOverSelectedText(pos)) {
+        return Qt::ArrowCursor;  // an image, which a click selects, or the selected text
     }
+    return Qt::IBeamCursor;
+}
+
+std::optional<Qt::CursorShape> BookEditor::sizePointerAt(const QPointF& pos) const
+{
+    if (columnEdgeAt(pos)) {
+        return Qt::SplitHCursor;  // the edge between two columns, which can be dragged
+    }
+    // A handle of the selected image, which resizes it from the corner across
+    if (const std::optional<ImageCorner> corner = imageHandleAt(pos)) {
+        return *corner == ImageCorner::TopLeft || *corner == ImageCorner::BottomRight
+                   ? Qt::SizeFDiagCursor
+                   : Qt::SizeBDiagCursor;
+    }
+    return std::nullopt;
 }
 
 void BookEditor::mouseReleaseEvent(QMouseEvent* event)
@@ -625,67 +682,66 @@ void BookEditor::mouseDoubleClickEvent(QMouseEvent* event)
     }
 
     // On an image being cropped (the first click left it so): nothing more
-    if (imageCropping() != nullptr) {
+    const QPointF pos = event->position();
+    if (imageCropping() != nullptr || doubleClickCard(pos) || doubleClickObject(pos)) {
         event->accept();
         return;
     }
 
-    // A double click on a card edits its annotation; on its buttons it does no more than
-    // the first click
-    if (const std::optional<AnnotationCardHit> card = annotationCardAt(event->position())) {
-        if ((card->part == AnnotationCardPart::Card || card->part == AnnotationCardPart::Text) &&
-            card->id == m_pressedCard) {
-            emit annotationEditRequested(card->id);
-        }
-        m_pressedCard.clear();
-        event->accept();
-        return;
-    }
-
-    // A double click on an image: its properties, as in Word; it stays selected
-    if (const std::optional<int> image = imagePositionAt(event->position())) {
-        selectImage(*image);
-        if (!m_readOnly) {
-            emit imagePropertiesAsked(*image, 0);
-        }
-        event->accept();
-        return;
-    }
-
-    // A double click on a field: its window, as in LibreOffice
-    if (const std::optional<int> field = fieldAt(event->position()); field && textFieldAt(*field)) {
-        if (!m_readOnly) {
-            emit fieldEditRequested(*field);
-        }
-        event->accept();
-        return;
-    }
-
-    // A double click on a note's number writes its text in its frame (or on its text, which
-    // the first click opened)
-    if (const std::optional<NotePlace> note = noteAt(event->position())) {
-        if (!m_readOnly) {
-            emit noteEditRequested(note->note.id);
-        }
-        event->accept();
-        return;
-    }
-
-    // Position cursor at double-click location
-    CursorPosition clickPosition = positionFromPoint(event->position());
-    m_cursorPosition = clickPosition;
-
-    // Select word at cursor
+    // The word at the place is selected; a third click selects the paragraph
+    m_cursorPosition = positionFromPoint(pos);
     selectWordAtCursor();
-
-    // Update click count for triple-click detection
     m_clickCount = 2;
-    m_lastClickPos = event->position();
+    m_lastClickPos = pos;
     if (m_clickTimer != nullptr) {
         m_clickTimer->start(MULTI_CLICK_INTERVAL);
     }
 
     event->accept();
+}
+
+bool BookEditor::doubleClickCard(const QPointF& pos)
+{
+    // A double click on a card edits its annotation; on its buttons it does no more than the
+    // first click
+    const std::optional<AnnotationCardHit> card = annotationCardAt(pos);
+    if (!card) {
+        return false;
+    }
+    if ((card->part == AnnotationCardPart::Card || card->part == AnnotationCardPart::Text) &&
+        card->id == m_pressedCard) {
+        emit annotationEditRequested(card->id);
+    }
+    m_pressedCard.clear();
+    return true;
+}
+
+bool BookEditor::doubleClickObject(const QPointF& pos)
+{
+    // A double click on an image: its properties, as in Word; it stays selected
+    if (const std::optional<int> image = imagePositionAt(pos)) {
+        selectImage(*image);
+        if (!m_readOnly) {
+            emit imagePropertiesAsked(*image, 0);
+        }
+        return true;
+    }
+    // On a field: its window, as in LibreOffice
+    if (const std::optional<int> field = fieldAt(pos); field && textFieldAt(*field)) {
+        if (!m_readOnly) {
+            emit fieldEditRequested(*field);
+        }
+        return true;
+    }
+    // On a note's number it writes its text in its frame (or on its text, which the first
+    // click opened)
+    if (const std::optional<NotePlace> note = noteAt(pos)) {
+        if (!m_readOnly) {
+            emit noteEditRequested(note->note.id);
+        }
+        return true;
+    }
+    return false;
 }
 
 }  // namespace kalahari::editor

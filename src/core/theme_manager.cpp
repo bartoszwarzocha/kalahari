@@ -22,6 +22,8 @@
 #include <QFileInfo>
 #include <QToolTip>
 
+#include <array>
+#include <cstddef>
 #include <exception>
 #include <map>
 #include <mutex>
@@ -29,6 +31,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -72,6 +75,109 @@ std::set<std::string> storedThemeColorPalette(const Theme& theme) {
         }
     }
     return stored;
+}
+
+/// @brief The main colors of a theme by their keys ("primary", or "colors.primary")
+constexpr std::array<std::pair<const char*, QColor Theme::Colors::*>, 9> MAIN_COLORS{{
+    {"primary", &Theme::Colors::primary},
+    {"secondary", &Theme::Colors::secondary},
+    {"accent", &Theme::Colors::accent},
+    {"background", &Theme::Colors::background},
+    {"text", &Theme::Colors::text},
+    {"infoHeader", &Theme::Colors::infoHeader},
+    {"styleTag", &Theme::Colors::styleTag},
+    {"infoBarBorder", &Theme::Colors::infoBarBorder},
+    {"infoBarBackground", &Theme::Colors::infoBarBackground},
+}};
+
+/// @brief The 16 standard QPalette roles of a theme by their keys ("palette.window")
+constexpr std::array<std::pair<const char*, QColor Theme::Palette::*>, 16> PALETTE_COLORS{{
+    {"window", &Theme::Palette::window},
+    {"windowText", &Theme::Palette::windowText},
+    {"base", &Theme::Palette::base},
+    {"alternateBase", &Theme::Palette::alternateBase},
+    {"text", &Theme::Palette::text},
+    {"button", &Theme::Palette::button},
+    {"buttonText", &Theme::Palette::buttonText},
+    {"highlight", &Theme::Palette::highlight},
+    {"highlightedText", &Theme::Palette::highlightedText},
+    {"light", &Theme::Palette::light},
+    {"midlight", &Theme::Palette::midlight},
+    {"mid", &Theme::Palette::mid},
+    {"dark", &Theme::Palette::dark},
+    {"shadow", &Theme::Palette::shadow},
+    {"link", &Theme::Palette::link},
+    {"linkVisited", &Theme::Palette::linkVisited},
+}};
+
+/// @brief The palette roles of the tooltips, the placeholders and the bright text, which the
+///        Settings dialog stores under "ui" ("palette.toolTipBase")
+constexpr std::array<std::pair<const char*, QColor Theme::Palette::*>, 4> UI_COLORS{{
+    {"toolTipBase", &Theme::Palette::toolTipBase},
+    {"toolTipText", &Theme::Palette::toolTipText},
+    {"placeholderText", &Theme::Palette::placeholderText},
+    {"brightText", &Theme::Palette::brightText},
+}};
+
+/// @brief The colors of the log by their keys ("log.info")
+constexpr std::array<std::pair<const char*, QColor Theme::LogColors::*>, 7> LOG_COLORS{{
+    {"trace", &Theme::LogColors::trace},
+    {"debug", &Theme::LogColors::debug},
+    {"info", &Theme::LogColors::info},
+    {"warning", &Theme::LogColors::warning},
+    {"error", &Theme::LogColors::error},
+    {"critical", &Theme::LogColors::critical},
+    {"background", &Theme::LogColors::background},
+}};
+
+/// @brief The color of @p part that role @p name of @p roles names, or nullptr
+template <typename Part, std::size_t N>
+QColor* colorIn(Part& part, const std::array<std::pair<const char*, QColor Part::*>, N>& roles,
+                std::string_view name) {
+    for (const auto& [role, field] : roles) {
+        if (name == role) {
+            return &(part.*field);
+        }
+    }
+    return nullptr;
+}
+
+/// @brief The color of @p theme that key @p key names: "primary" or "colors.primary",
+///        "palette.window", "log.info"; nullptr for none (an editor color included)
+QColor* colorOfKey(Theme& theme, std::string_view key) {
+    constexpr std::string_view PALETTE = "palette.";
+    constexpr std::string_view LOG = "log.";
+    constexpr std::string_view COLORS = "colors.";
+    if (key.starts_with(PALETTE)) {
+        const std::string_view role = key.substr(PALETTE.size());
+        QColor* color = colorIn(theme.palette, PALETTE_COLORS, role);
+        return color != nullptr ? color : colorIn(theme.palette, UI_COLORS, role);
+    }
+    if (key.starts_with(LOG)) {
+        return colorIn(theme.log, LOG_COLORS, key.substr(LOG.size()));
+    }
+    if (key.starts_with(COLORS)) {
+        key.remove_prefix(COLORS.size());
+    }
+    return colorIn(theme.colors, MAIN_COLORS, key);
+}
+
+/// @brief The colors of the papers chosen in earlier versions, which the settings kept outside
+///        the themes, with their names in the themes; taken out of the settings
+std::vector<std::pair<std::string, QColor>> takeFormerPaperColors() {
+    auto& settings = SettingsManager::getInstance();
+    std::vector<std::pair<std::string, QColor>> chosen;
+    for (const auto& [former, key] : FORMER_PAPER_COLORS) {
+        if (!settings.hasKey(former)) {
+            continue;
+        }
+        const QColor color(QString::fromStdString(settings.get<std::string>(former, std::string())));
+        settings.removeKey(former);
+        if (color.isValid()) {
+            chosen.emplace_back(key, color);
+        }
+    }
+    return chosen;
 }
 
 }  // namespace
@@ -243,21 +349,11 @@ bool ThemeManager::optimizesEditorColors() const {
 }
 
 void ThemeManager::moveFormerPaperColors() {
-    auto& settings = SettingsManager::getInstance();
-    std::vector<std::pair<std::string, QColor>> chosen;
-    for (const auto& [former, key] : FORMER_PAPER_COLORS) {
-        if (!settings.hasKey(former)) {
-            continue;
-        }
-        const QColor color(QString::fromStdString(settings.get<std::string>(former, std::string())));
-        settings.removeKey(former);
-        if (color.isValid()) {
-            chosen.emplace_back(key, color);
-        }
-    }
+    const std::vector<std::pair<std::string, QColor>> chosen = takeFormerPaperColors();
     if (chosen.empty()) {
         return;
     }
+    auto& settings = SettingsManager::getInstance();
 
     // A color as the theme's file gives it is not kept: the theme decides it, as in Settings
     int moved = 0;
@@ -348,27 +444,17 @@ void ThemeManager::applyStoredColors(Theme& theme, std::map<std::string, QColor>
 
     // Info panel colors, stored as themes.<name>.colors.<key>; the Dashboard and info icon
     // colors stored before the Dashboard icons took the icon colors are not read
-    const std::pair<const char*, QColor Theme::Colors::*> panelColors[] = {
+    constexpr std::array<std::pair<const char*, QColor Theme::Colors::*>, 2> panelColors{{
         {"infoHeader", &Theme::Colors::infoHeader},
         {"styleTag", &Theme::Colors::styleTag},
-    };
+    }};
     for (const auto& [key, field] : panelColors) {
         QColor& target = theme.colors.*field;
         apply(std::string("colors.") + key, target,
               settings.get<std::string>("themes." + themeName + ".colors." + key, current(target)));
     }
 
-    const std::pair<const char*, QColor Theme::Palette::*> paletteColors[] = {
-        {"window", &Theme::Palette::window}, {"windowText", &Theme::Palette::windowText},
-        {"base", &Theme::Palette::base}, {"alternateBase", &Theme::Palette::alternateBase},
-        {"text", &Theme::Palette::text}, {"button", &Theme::Palette::button},
-        {"buttonText", &Theme::Palette::buttonText}, {"highlight", &Theme::Palette::highlight},
-        {"highlightedText", &Theme::Palette::highlightedText}, {"light", &Theme::Palette::light},
-        {"midlight", &Theme::Palette::midlight}, {"mid", &Theme::Palette::mid},
-        {"dark", &Theme::Palette::dark}, {"shadow", &Theme::Palette::shadow},
-        {"link", &Theme::Palette::link}, {"linkVisited", &Theme::Palette::linkVisited},
-    };
-    for (const auto& [key, field] : paletteColors) {
+    for (const auto& [key, field] : PALETTE_COLORS) {
         QColor& target = theme.palette.*field;
         apply(std::string("palette.") + key, target,
               settings.getPaletteColorForTheme(themeName, key, current(target)));
@@ -379,23 +465,13 @@ void ThemeManager::applyStoredColors(Theme& theme, std::map<std::string, QColor>
     theme.followThemeColor(storedThemeColorPalette(theme));
 
     // Tooltip, placeholder and bright text are stored by the Settings dialog under "ui"
-    const std::pair<const char*, QColor Theme::Palette::*> uiColors[] = {
-        {"toolTipBase", &Theme::Palette::toolTipBase}, {"toolTipText", &Theme::Palette::toolTipText},
-        {"placeholderText", &Theme::Palette::placeholderText}, {"brightText", &Theme::Palette::brightText},
-    };
-    for (const auto& [key, field] : uiColors) {
+    for (const auto& [key, field] : UI_COLORS) {
         QColor& target = theme.palette.*field;
         apply(std::string("palette.") + key, target,
               settings.getUiColorForTheme(themeName, key, current(target)));
     }
 
-    const std::pair<const char*, QColor Theme::LogColors::*> logColors[] = {
-        {"trace", &Theme::LogColors::trace}, {"debug", &Theme::LogColors::debug},
-        {"info", &Theme::LogColors::info}, {"warning", &Theme::LogColors::warning},
-        {"error", &Theme::LogColors::error}, {"critical", &Theme::LogColors::critical},
-        {"background", &Theme::LogColors::background},
-    };
-    for (const auto& [key, field] : logColors) {
+    for (const auto& [key, field] : LOG_COLORS) {
         QColor& target = theme.log.*field;
         apply(std::string("log.") + key, target,
               settings.getLogColorForTheme(themeName, key, current(target)));
@@ -513,32 +589,10 @@ void ThemeManager::applyColorOverrides(const std::map<std::string, QColor>& over
     m_overrides = overrides;
     m_currentTheme = m_baseTheme;  // Start from base theme
 
-    // Apply overrides
+    // Apply overrides; the editor colors and unknown keys are left out
     for (const auto& [key, color] : overrides) {
-        if (key == "primary") {
-            m_currentTheme.colors.primary = color;
-        } else if (key == "secondary") {
-            m_currentTheme.colors.secondary = color;
-        } else if (key == "accent") {
-            m_currentTheme.colors.accent = color;
-        } else if (key == "background") {
-            m_currentTheme.colors.background = color;
-        } else if (key == "text") {
-            m_currentTheme.colors.text = color;
-        } else if (key == "infoHeader") {
-            m_currentTheme.colors.infoHeader = color;
-        } else if (key == "styleTag") {
-            m_currentTheme.colors.styleTag = color;
-        } else if (key == "infoBarBorder") {
-            m_currentTheme.colors.infoBarBorder = color;
-        } else if (key == "infoBarBackground") {
-            m_currentTheme.colors.infoBarBackground = color;
-        } else if (key == "log.info") {
-            m_currentTheme.log.info = color;
-        } else if (key == "log.debug") {
-            m_currentTheme.log.debug = color;
-        } else if (key == "log.background") {
-            m_currentTheme.log.background = color;
+        if (QColor* target = colorOfKey(m_currentTheme, key)) {
+            *target = color;
         }
     }
     followThemeColor();
@@ -562,93 +616,8 @@ void ThemeManager::setColorOverride(const QString& key, const QColor& color) {
     m_overrides[key.toStdString()] = color;
 
     // Apply override to current theme
-    // Theme colors
-    if (key == "primary" || key == "colors.primary") {
-        m_currentTheme.colors.primary = color;
-    } else if (key == "secondary" || key == "colors.secondary") {
-        m_currentTheme.colors.secondary = color;
-    } else if (key == "accent" || key == "colors.accent") {
-        m_currentTheme.colors.accent = color;
-    } else if (key == "background" || key == "colors.background") {
-        m_currentTheme.colors.background = color;
-    } else if (key == "text" || key == "colors.text") {
-        m_currentTheme.colors.text = color;
-    }
-    // Custom color: styleTag
-    else if (key == "styleTag" || key == "colors.styleTag") {
-        m_currentTheme.colors.styleTag = color;
-    }
-    // Custom color: infoBarBorder
-    else if (key == "infoBarBorder" || key == "colors.infoBarBorder") {
-        m_currentTheme.colors.infoBarBorder = color;
-    }
-    // Custom color: infoBarBackground
-    else if (key == "infoBarBackground" || key == "colors.infoBarBackground") {
-        m_currentTheme.colors.infoBarBackground = color;
-    }
-    // Custom color: infoHeader
-    else if (key == "infoHeader" || key == "colors.infoHeader") {
-        m_currentTheme.colors.infoHeader = color;
-    }
-    // Log colors
-    else if (key == "log.trace") {
-        m_currentTheme.log.trace = color;
-    } else if (key == "log.debug") {
-        m_currentTheme.log.debug = color;
-    } else if (key == "log.info") {
-        m_currentTheme.log.info = color;
-    } else if (key == "log.warning") {
-        m_currentTheme.log.warning = color;
-    } else if (key == "log.error") {
-        m_currentTheme.log.error = color;
-    } else if (key == "log.critical") {
-        m_currentTheme.log.critical = color;
-    } else if (key == "log.background") {
-        m_currentTheme.log.background = color;
-    }
-    // Palette colors (16 standard QPalette roles)
-    else if (key == "palette.window") {
-        m_currentTheme.palette.window = color;
-    } else if (key == "palette.windowText") {
-        m_currentTheme.palette.windowText = color;
-    } else if (key == "palette.base") {
-        m_currentTheme.palette.base = color;
-    } else if (key == "palette.alternateBase") {
-        m_currentTheme.palette.alternateBase = color;
-    } else if (key == "palette.text") {
-        m_currentTheme.palette.text = color;
-    } else if (key == "palette.button") {
-        m_currentTheme.palette.button = color;
-    } else if (key == "palette.buttonText") {
-        m_currentTheme.palette.buttonText = color;
-    } else if (key == "palette.highlight") {
-        m_currentTheme.palette.highlight = color;
-    } else if (key == "palette.highlightedText") {
-        m_currentTheme.palette.highlightedText = color;
-    } else if (key == "palette.light") {
-        m_currentTheme.palette.light = color;
-    } else if (key == "palette.midlight") {
-        m_currentTheme.palette.midlight = color;
-    } else if (key == "palette.mid") {
-        m_currentTheme.palette.mid = color;
-    } else if (key == "palette.dark") {
-        m_currentTheme.palette.dark = color;
-    } else if (key == "palette.shadow") {
-        m_currentTheme.palette.shadow = color;
-    } else if (key == "palette.link") {
-        m_currentTheme.palette.link = color;
-    } else if (key == "palette.linkVisited") {
-        m_currentTheme.palette.linkVisited = color;
-    }
-    // Additional UI palette colors
-    else if (key == "palette.toolTipBase") {
-        m_currentTheme.palette.toolTipBase = color;
-    } else if (key == "palette.toolTipText") {
-        m_currentTheme.palette.toolTipText = color;
-    } else if (key == "palette.placeholderText") {
-        m_currentTheme.palette.placeholderText = color;
-    } else if (key == "palette.brightText") {
-        m_currentTheme.palette.brightText = color;
+    if (QColor* target = colorOfKey(m_currentTheme, key.toStdString())) {
+        *target = color;
     } else if (key.startsWith("editor.")) {
         m_currentTheme.editor[key.mid(7).toStdString()] = color;
     } else {

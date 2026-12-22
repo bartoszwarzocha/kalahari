@@ -7,12 +7,12 @@
 
 #include <kalahari/core/book_type_package.h>
 
-#include "kalahari/core/card_package.h"
-#include "kalahari/core/package_json.h"
-#include "kalahari/core/page_start.h"
-#include "kalahari/core/publishing_texts.h"
-#include "kalahari/core/style_package.h"
+#include <kalahari/core/card_package.h>
+#include <kalahari/core/kind_package.h>
 #include <kalahari/core/kind_words.h>
+#include <kalahari/core/package_json.h>
+#include <kalahari/core/publishing_texts.h>
+#include <kalahari/core/style_package.h>
 
 #include <QDir>
 #include <QFileInfo>
@@ -31,10 +31,11 @@ namespace {
 
 using package_json::addProblem;
 using package_json::checkKeys;
+using package_json::checkPackageFile;
 using package_json::isIdentifier;
-using package_json::isLanguageCode;
 using package_json::isWholeNumber;
 using package_json::matches;
+using package_json::readIcon;
 using package_json::readIdList;
 using package_json::readJsonObject;
 using package_json::readText;
@@ -58,340 +59,6 @@ bool isVersion(const QString& text) {
     return matches(text, "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$");
 }
 
-/// Optional icon id
-QString readIcon(const QJsonValue& value, const QString& field, QStringList& problems) {
-    if (value.isUndefined()) {
-        return {};
-    }
-    if (!value.isString() || value.toString().isEmpty()) {
-        addProblem(problems, field, QStringLiteral("must be an icon id"));
-        return {};
-    }
-    return value.toString();
-}
-
-/// A file of the package: a relative path inside its folder, with @p suffix, that exists
-bool checkPackageFile(const QString& directory, const QJsonValue& value, const QString& suffix,
-                      const QString& field, QStringList& problems) {
-    const QString path = value.toString();
-    const QStringList segments = path.split(QRegularExpression(QStringLiteral("[/\\\\]")));
-    if (!value.isString() || path.isEmpty() || QDir::isAbsolutePath(path) ||
-        segments.contains(QStringLiteral(".."))) {
-        addProblem(problems, field, QStringLiteral("must be a path inside the package folder"));
-        return false;
-    }
-    if (!path.endsWith(suffix, Qt::CaseInsensitive)) {
-        addProblem(problems, field, QStringLiteral("must be a %1 file").arg(suffix));
-        return false;
-    }
-    if (!QFileInfo(QDir(directory).filePath(path)).isFile()) {
-        addProblem(problems, field, QStringLiteral("file '%1' is not in the package").arg(path));
-        return false;
-    }
-    return true;
-}
-
-/// The forms of the name of a kind by language: {"pl": {"gender": "neuter", "singular":
-/// "opowiadanie", "genitive": "opowiadania"...}}
-QMap<QString, KindWords> readWords(const QJsonValue& value, const QString& field,
-                                   QStringList& problems) {
-    QMap<QString, KindWords> words;
-    if (value.isUndefined()) {
-        return words;
-    }
-    if (!value.isObject()) {
-        addProblem(problems, field,
-                   QStringLiteral("must be forms of the name by language, e.g. "
-                                  "{\"en\": {\"singular\": \"story\", ...}}"));
-        return words;
-    }
-    const QJsonObject object = value.toObject();
-    for (auto language = object.constBegin(); language != object.constEnd(); ++language) {
-        const QString languageField = field + QLatin1Char('.') + language.key();
-        if (!isLanguageCode(language.key())) {
-            addProblem(problems, field,
-                       QStringLiteral("'%1' is not a language code such as \"en\" or \"pt_BR\"")
-                           .arg(language.key()));
-            continue;
-        }
-        if (!language.value().isObject()) {
-            addProblem(problems, languageField,
-                       QStringLiteral("must be forms of the name, e.g. {\"singular\": \"story\", "
-                                      "\"plural\": \"stories\"}"));
-            continue;
-        }
-        KindWords forms;
-        const QJsonObject given = language.value().toObject();
-        for (auto it = given.constBegin(); it != given.constEnd(); ++it) {
-            const QString formField = languageField + QLatin1Char('.') + it.key();
-            const QString text = it.value().toString();
-            if (it.key() == QLatin1String("gender")) {
-                if (!it.value().isString() || !KindWords::genderFromName(text, forms.gender)) {
-                    addProblem(problems, formField,
-                               QStringLiteral("must be \"masculine\", \"feminine\", "
-                                              "\"neuter\" or \"plural\""));
-                }
-            } else if (!KindWords::formNames().contains(it.key())) {
-                addProblem(problems, languageField,
-                           QStringLiteral("unknown form '%1'; the forms are %2")
-                               .arg(it.key(), KindWords::formNames().join(QStringLiteral(", "))));
-            } else if (!it.value().isString() || text.trimmed().isEmpty()) {
-                addProblem(problems, formField, QStringLiteral("must be a text that is not empty"));
-            } else if (text.contains(QRegularExpression(QStringLiteral("[{}%]")))) {
-                // The forms go into sentences with markers and numbered arguments
-                addProblem(problems, formField, QStringLiteral("must not have {, } or %"));
-            } else {
-                forms.forms.insert(it.key(), text);
-            }
-        }
-        words.insert(language.key(), forms);
-    }
-    return words;
-}
-
-/// Where the elements of a kind start: "first", whether one opens its section (the title page
-/// opens its section; a prologue opens the story after it), and "firstPage", the page of a
-/// printed book a text, a part's title or the table of contents starts on (PageStart::Auto,
-/// as the settings say, without it)
-void readStart(const QJsonObject& object, const QString& field, ElementKind& kind,
-               QStringList& problems) {
-    const QJsonValue first = object.value(QStringLiteral("first"));
-    if (!first.isUndefined()) {
-        if (!first.isBool()) {
-            addProblem(problems, field + QStringLiteral(".first"),
-                       QStringLiteral("must be true or false"));
-        } else if (first.toBool() && !object.value(QStringLiteral("position")).isUndefined()) {
-            addProblem(problems, field + QStringLiteral(".first"),
-                       QStringLiteral("a kind that opens its section has no position"));
-        } else {
-            kind.first = first.toBool();
-        }
-    }
-
-    const QJsonValue firstPage = object.value(QStringLiteral("firstPage"));
-    if (firstPage.isUndefined()) {
-        return;
-    }
-    const std::optional<PageStart> start = firstPage.isString() && !firstPage.toString().isEmpty()
-                                               ? pageStartFromName(firstPage.toString())
-                                               : std::nullopt;
-    if (start) {
-        kind.firstPage = *start;
-    } else {
-        addProblem(problems, field + QStringLiteral(".firstPage"),
-                   QStringLiteral("must be \"right\", \"left\" or \"next\""));
-    }
-}
-
-std::optional<ElementKind> readKind(const QString& id, const QJsonValue& value,
-                                    const QString& directory, QStringList& problems) {
-    const QString field = QStringLiteral("kinds.") + id;
-    if (!isIdentifier(id)) {
-        addProblem(problems, field,
-                   QStringLiteral("a kind id has lowercase letters, digits and _, and starts "
-                                  "with a letter"));
-        return std::nullopt;
-    }
-    if (bookPlaceFromName(id)) {
-        addProblem(problems, field, QStringLiteral("is the name of a place, not a kind id"));
-        return std::nullopt;
-    }
-    if (!value.isObject()) {
-        addProblem(problems, field, QStringLiteral("must be an object"));
-        return std::nullopt;
-    }
-    const QJsonObject object = value.toObject();
-    checkKeys(object, field,
-              {"form", "name", "plural", "words", "icon", "places", "limit", "title",
-               "numbering", "template", "position", "first", "firstPage", "editor",
-               "generated", "settings", "workshopGroup", "retired", "fields", "chapterRoles"},
-              problems);
-
-    ElementKind kind;
-    kind.id = id;
-
-    const QString form = object.value(QStringLiteral("form")).toString();
-    if (form == QLatin1String("text")) {
-        kind.form = ElementForm::Text;
-    } else if (form == QLatin1String("group")) {
-        kind.form = ElementForm::Group;
-    } else if (form == QLatin1String("window")) {
-        kind.form = ElementForm::Window;
-    } else {
-        addProblem(problems, field + QStringLiteral(".form"),
-                   QStringLiteral("must be \"text\", \"group\" or \"window\""));
-    }
-
-    kind.name = readText(object.value(QStringLiteral("name")), field + QStringLiteral(".name"),
-                         true, problems);
-    kind.plural = readText(object.value(QStringLiteral("plural")),
-                           field + QStringLiteral(".plural"), true, problems);
-    kind.words = readWords(object.value(QStringLiteral("words")), field + QStringLiteral(".words"),
-                           problems);
-    kind.icon = readIcon(object.value(QStringLiteral("icon")), field + QStringLiteral(".icon"),
-                         problems);
-
-    const QString placesField = field + QStringLiteral(".places");
-    const QJsonValue places = object.value(QStringLiteral("places"));
-    kind.places = readIdList(places, placesField, isIdentifier,
-                             QStringLiteral("place or group kind"), true, problems);
-    if (places.isUndefined() || (places.isArray() && places.toArray().isEmpty())) {
-        addProblem(problems, placesField,
-                   QStringLiteral("must list where the kind can be: front, main, back, "
-                                  "workshop or groups it can be inside"));
-    }
-    if (kind.form == ElementForm::Group) {
-        for (const QString& place : kind.places) {
-            const auto bookPlace = bookPlaceFromName(place);
-            if (bookPlace && *bookPlace != BookPlace::Main) {
-                addProblem(problems, placesField,
-                           QStringLiteral("a group can only be in the main part or inside "
-                                          "another group, not in '%1'")
-                               .arg(place));
-            }
-        }
-    }
-
-    const QJsonValue limit = object.value(QStringLiteral("limit"));
-    if (!limit.isUndefined()) {
-        if (!isWholeNumber(limit) || limit.toDouble() < 1) {
-            addProblem(problems, field + QStringLiteral(".limit"),
-                       QStringLiteral("must be a whole number of at least 1"));
-        } else {
-            kind.limit = limit.toInt();
-        }
-    }
-
-    kind.title = readText(object.value(QStringLiteral("title")), field + QStringLiteral(".title"),
-                          false, problems);
-    const auto numbered = std::count_if(
-        kind.title.values.cbegin(), kind.title.values.cend(),
-        [](const QString& title) { return title.contains(QStringLiteral("%n")); });
-    if (numbered > 0 && numbered < kind.title.values.size()) {
-        addProblem(problems, field + QStringLiteral(".title"),
-                   QStringLiteral("\"%n\" must be in the title in every language or in none"));
-    }
-
-    const QJsonValue numbering = object.value(QStringLiteral("numbering"));
-    if (!numbering.isUndefined()) {
-        if (numbering.toString() == QLatin1String("arabic")) {
-            kind.numbering = TitleNumbering::Arabic;
-        } else if (numbering.toString() == QLatin1String("roman")) {
-            kind.numbering = TitleNumbering::Roman;
-        } else {
-            addProblem(problems, field + QStringLiteral(".numbering"),
-                       QStringLiteral("must be \"arabic\" or \"roman\""));
-        }
-        if (numbered == 0) {
-            addProblem(problems, field + QStringLiteral(".numbering"),
-                       QStringLiteral("needs \"%n\" in the title"));
-        }
-    }
-
-    const QJsonValue templateFile = object.value(QStringLiteral("template"));
-    if (!templateFile.isUndefined()) {
-        if (kind.form != ElementForm::Text) {
-            addProblem(problems, field + QStringLiteral(".template"),
-                       QStringLiteral("only a text kind has a template"));
-        } else if (checkPackageFile(directory, templateFile, QStringLiteral(".kchapter"),
-                                    field + QStringLiteral(".template"), problems)) {
-            kind.templateFile = templateFile.toString();
-        }
-    }
-
-    const QJsonValue position = object.value(QStringLiteral("position"));
-    if (!position.isUndefined()) {
-        if (position.toString() == QLatin1String("start")) {
-            kind.position = KindPosition::Start;
-        } else if (position.toString() == QLatin1String("end")) {
-            kind.position = KindPosition::End;
-        } else {
-            addProblem(problems, field + QStringLiteral(".position"),
-                       QStringLiteral("must be \"start\" or \"end\""));
-        }
-        if (!kind.places.contains(QStringLiteral("main"))) {
-            addProblem(problems, field + QStringLiteral(".position"),
-                       QStringLiteral("only a kind of the main part has a position"));
-        }
-    }
-
-    readStart(object, field, kind, problems);
-
-    const QJsonValue editor = object.value(QStringLiteral("editor"));
-    if (kind.form == ElementForm::Window) {
-        if (!editor.isString() || !isIdentifier(editor.toString())) {
-            addProblem(problems, field + QStringLiteral(".editor"),
-                       QStringLiteral("a window kind needs the id of the window that opens it, "
-                                      "e.g. \"mindmap\""));
-        } else {
-            kind.editor = editor.toString();
-        }
-    } else if (kind.form == ElementForm::Text &&
-               editor.toString() == QLatin1String(ElementKind::CARD_EDITOR)) {
-        kind.editor = editor.toString();
-    } else if (!editor.isUndefined()) {
-        addProblem(problems, field + QStringLiteral(".editor"),
-                   QStringLiteral("only a window kind has an editor, and a text kind the "
-                                  "editor of cards, \"card\""));
-    }
-
-    card_package::readCardKind(object, field, kind, problems);
-
-    const QJsonValue generated = object.value(QStringLiteral("generated"));
-    if (!generated.isUndefined()) {
-        if (!generated.isBool()) {
-            addProblem(problems, field + QStringLiteral(".generated"),
-                       QStringLiteral("must be true or false"));
-        } else if (kind.form != ElementForm::Window) {
-            addProblem(problems, field + QStringLiteral(".generated"),
-                       QStringLiteral("only a window kind can be made by a tool"));
-        } else {
-            kind.generated = generated.toBool();
-        }
-    }
-
-    const QJsonValue settings = object.value(QStringLiteral("settings"));
-    if (!settings.isUndefined()) {
-        if (!settings.isObject()) {
-            addProblem(problems, field + QStringLiteral(".settings"),
-                       QStringLiteral("must be an object"));
-        } else if (kind.form != ElementForm::Window) {
-            addProblem(problems, field + QStringLiteral(".settings"),
-                       QStringLiteral("only a window kind has settings"));
-        } else {
-            kind.settings = settings.toObject();
-        }
-    }
-
-    const QJsonValue workshopGroup = object.value(QStringLiteral("workshopGroup"));
-    if (!workshopGroup.isUndefined()) {
-        const auto group = workshopGroupFromName(workshopGroup.toString());
-        if (!workshopGroup.isString() || !group) {
-            addProblem(problems, field + QStringLiteral(".workshopGroup"),
-                       QStringLiteral("must be \"libraries\" or \"resources\""));
-        } else if (!kind.allows(BookPlace::Workshop)) {
-            addProblem(problems, field + QStringLiteral(".workshopGroup"),
-                       QStringLiteral("only a kind of the Workshop goes to a group of the "
-                                      "Workshop"));
-        } else {
-            kind.workshopGroup = *group;
-        }
-    }
-
-    // A kind of earlier versions: its elements are read, and no new ones are offered
-    const QJsonValue retired = object.value(QStringLiteral("retired"));
-    if (!retired.isUndefined()) {
-        if (!retired.isBool()) {
-            addProblem(problems, field + QStringLiteral(".retired"),
-                       QStringLiteral("must be true or false"));
-        } else {
-            kind.retired = retired.toBool();
-        }
-    }
-
-    return kind;
-}
-
 QString toRoman(int number) {
     static const std::pair<int, const char*> NUMERALS[] = {
         {1000, "M"}, {900, "CM"}, {500, "D"}, {400, "CD"}, {100, "C"}, {90, "XC"}, {50, "L"},
@@ -404,6 +71,131 @@ QString toRoman(int number) {
         }
     }
     return roman;
+}
+
+
+/// What a package is: "id", "version", "role" (a book type or shared kinds and styles), its
+/// "name", "description" and "icon", and the packages it "uses"
+void readIdentity(const QJsonObject& manifest, BookTypePackage& package, QStringList& problems) {
+    package.id = manifest.value(QStringLiteral("id")).toString();
+    if (!isPackageId(package.id)) {
+        addProblem(problems, QStringLiteral("id"),
+                   QStringLiteral("must be lowercase words joined by dots, e.g. "
+                                  "\"kalahari.novel\""));
+    }
+
+    package.version = manifest.value(QStringLiteral("version")).toString();
+    if (!isVersion(package.version)) {
+        addProblem(problems, QStringLiteral("version"),
+                   QStringLiteral("must be a version such as \"1.0\" or \"1.2.3\""));
+    }
+
+    const QString roleName = manifest.value(QStringLiteral("role")).toString();
+    if (roleName == QLatin1String("type")) {
+        package.role = PackageRole::Type;
+    } else if (roleName == QLatin1String("shared")) {
+        package.role = PackageRole::Shared;
+    } else {
+        addProblem(problems, QStringLiteral("role"),
+                   QStringLiteral("must be \"type\" (a book type) or \"shared\" (kinds and "
+                                  "styles for types)"));
+    }
+
+    package.name = readText(manifest.value(QStringLiteral("name")), QStringLiteral("name"), true,
+                            problems);
+    package.description = readText(manifest.value(QStringLiteral("description")),
+                                   QStringLiteral("description"), false, problems);
+    package.icon = readIcon(manifest.value(QStringLiteral("icon")), QStringLiteral("icon"),
+                            problems);
+
+    package.uses = readIdList(manifest.value(QStringLiteral("uses")), QStringLiteral("uses"),
+                              isPackageId, QStringLiteral("package id"), true, problems);
+    if (package.uses.contains(package.id)) {
+        addProblem(problems, QStringLiteral("uses"), QStringLiteral("a package cannot use itself"));
+    }
+}
+
+/// The kinds of a package, "kinds" (kind_package::readKind()), and the relations between its
+/// kinds of cards, with those that its fields of cards make
+void readKinds(const QJsonObject& manifest, BookTypePackage& package, QStringList& problems) {
+    const QJsonValue kindsValue = manifest.value(QStringLiteral("kinds"));
+    if (!kindsValue.isUndefined() && !kindsValue.isObject()) {
+        addProblem(problems, QStringLiteral("kinds"),
+                   QStringLiteral("must be an object of kinds by their ids"));
+    }
+    const QJsonObject kindObject = kindsValue.toObject();
+    for (auto it = kindObject.constBegin(); it != kindObject.constEnd(); ++it) {
+        if (auto kind = kind_package::readKind(it.key(), it.value(), package.directory, problems)) {
+            package.kinds.append(std::move(*kind));
+        }
+    }
+    package.relations = card_package::readRelations(manifest.value(QStringLiteral("relations")),
+                                                    QStringLiteral("relations"), problems);
+    card_package::checkRelations(package, problems);
+}
+
+/// The kinds offered in each part of a book: "front", "main", "back" and "workshop"
+void readPartKinds(const QJsonObject& manifest, BookTypePackage& package,
+                   QStringList& problems) {
+    for (const BookPlace place : BOOK_PLACES) {
+        const QString placeName = bookPlaceName(place);
+        const QStringList list = readIdList(manifest.value(placeName), placeName, isKindName,
+                                            QStringLiteral("kind id"), true, problems);
+        switch (place) {
+            case BookPlace::Front:
+                package.frontKinds = list;
+                break;
+            case BookPlace::Main:
+                package.mainKinds = list;
+                break;
+            case BookPlace::Back:
+                package.backKinds = list;
+                break;
+            case BookPlace::Workshop:
+                package.workshopKinds = list;
+                break;
+        }
+    }
+}
+
+/// The main text kind of a book type: "primary"
+void readPrimary(const QJsonObject& manifest, BookTypePackage& package, QStringList& problems) {
+    const QJsonValue primary = manifest.value(QStringLiteral("primary"));
+    if (primary.isUndefined()) {
+        if (package.role == PackageRole::Type) {
+            addProblem(problems, QStringLiteral("primary"),
+                       QStringLiteral("a book type needs its main text kind, e.g. \"chapter\""));
+        }
+    } else if (!primary.isString() || !isKindName(primary.toString())) {
+        addProblem(problems, QStringLiteral("primary"), QStringLiteral("must be a kind id"));
+    } else {
+        package.primaryKind = primary.toString();
+    }
+}
+
+/// What a new book of a type starts with: the kinds of its first elements, "start", and
+/// whether it shows its parts, "partsLayer"
+void readNewBook(const QJsonObject& manifest, BookTypePackage& package, QStringList& problems) {
+    package.startKinds = readIdList(manifest.value(QStringLiteral("start")),
+                                    QStringLiteral("start"), isKindName,
+                                    QStringLiteral("kind id"), false, problems);
+    if (package.role == PackageRole::Shared && !package.startKinds.isEmpty()) {
+        addProblem(problems, QStringLiteral("start"),
+                   QStringLiteral("only a book type has elements to start with"));
+    }
+
+    const QJsonValue partsLayer = manifest.value(QStringLiteral("partsLayer"));
+    if (partsLayer.isUndefined()) {
+        return;
+    }
+    if (!partsLayer.isBool()) {
+        addProblem(problems, QStringLiteral("partsLayer"), QStringLiteral("must be true or false"));
+    } else if (package.role == PackageRole::Shared) {
+        addProblem(problems, QStringLiteral("partsLayer"),
+                   QStringLiteral("only a book type says whether a new book shows its parts"));
+    } else {
+        package.partsLayer = partsLayer.toBool();
+    }
 }
 
 }  // namespace
@@ -609,8 +401,7 @@ QStringList BookTypePackage::requiredPackages() const {
     for (const QString& usedId : uses) {
         add(usedId);
     }
-    for (const BookPlace place :
-         {BookPlace::Front, BookPlace::Main, BookPlace::Back, BookPlace::Workshop}) {
+    for (const BookPlace place : BOOK_PLACES) {
         for (const QString& kindName : kindsIn(place)) {
             addNamed(kindName);
         }
@@ -648,113 +439,11 @@ std::optional<BookTypePackage> BookTypePackage::read(const QString& directory,
 
     BookTypePackage package;
     package.directory = folder.absolutePath();
-
-    package.id = manifest->value(QStringLiteral("id")).toString();
-    if (!isPackageId(package.id)) {
-        addProblem(problems, QStringLiteral("id"),
-                   QStringLiteral("must be lowercase words joined by dots, e.g. "
-                                  "\"kalahari.novel\""));
-    }
-
-    package.version = manifest->value(QStringLiteral("version")).toString();
-    if (!isVersion(package.version)) {
-        addProblem(problems, QStringLiteral("version"),
-                   QStringLiteral("must be a version such as \"1.0\" or \"1.2.3\""));
-    }
-
-    const QString roleName = manifest->value(QStringLiteral("role")).toString();
-    if (roleName == QLatin1String("type")) {
-        package.role = PackageRole::Type;
-    } else if (roleName == QLatin1String("shared")) {
-        package.role = PackageRole::Shared;
-    } else {
-        addProblem(problems, QStringLiteral("role"),
-                   QStringLiteral("must be \"type\" (a book type) or \"shared\" (kinds and "
-                                  "styles for types)"));
-    }
-
-    package.name = readText(manifest->value(QStringLiteral("name")), QStringLiteral("name"), true,
-                            problems);
-    package.description = readText(manifest->value(QStringLiteral("description")),
-                                   QStringLiteral("description"), false, problems);
-    package.icon = readIcon(manifest->value(QStringLiteral("icon")), QStringLiteral("icon"),
-                            problems);
-
-    package.uses = readIdList(manifest->value(QStringLiteral("uses")), QStringLiteral("uses"),
-                              isPackageId, QStringLiteral("package id"), true, problems);
-    if (package.uses.contains(package.id)) {
-        addProblem(problems, QStringLiteral("uses"), QStringLiteral("a package cannot use itself"));
-    }
-
-    const QJsonValue kindsValue = manifest->value(QStringLiteral("kinds"));
-    if (!kindsValue.isUndefined() && !kindsValue.isObject()) {
-        addProblem(problems, QStringLiteral("kinds"),
-                   QStringLiteral("must be an object of kinds by their ids"));
-    }
-    const QJsonObject kindObject = kindsValue.toObject();
-    for (auto it = kindObject.constBegin(); it != kindObject.constEnd(); ++it) {
-        if (auto kind = readKind(it.key(), it.value(), package.directory, problems)) {
-            package.kinds.append(std::move(*kind));
-        }
-    }
-    // The relations between its kinds of cards, and those that its fields of cards make
-    package.relations = card_package::readRelations(manifest->value(QStringLiteral("relations")),
-                                                    QStringLiteral("relations"), problems);
-    card_package::checkRelations(package, problems);
-
-    for (const BookPlace place :
-         {BookPlace::Front, BookPlace::Main, BookPlace::Back, BookPlace::Workshop}) {
-        const QString placeName = bookPlaceName(place);
-        const QStringList list = readIdList(manifest->value(placeName), placeName, isKindName,
-                                            QStringLiteral("kind id"), true, problems);
-        switch (place) {
-            case BookPlace::Front:
-                package.frontKinds = list;
-                break;
-            case BookPlace::Main:
-                package.mainKinds = list;
-                break;
-            case BookPlace::Back:
-                package.backKinds = list;
-                break;
-            case BookPlace::Workshop:
-                package.workshopKinds = list;
-                break;
-        }
-    }
-
-    const QJsonValue primary = manifest->value(QStringLiteral("primary"));
-    if (primary.isUndefined()) {
-        if (package.role == PackageRole::Type) {
-            addProblem(problems, QStringLiteral("primary"),
-                       QStringLiteral("a book type needs its main text kind, e.g. \"chapter\""));
-        }
-    } else if (!primary.isString() || !isKindName(primary.toString())) {
-        addProblem(problems, QStringLiteral("primary"), QStringLiteral("must be a kind id"));
-    } else {
-        package.primaryKind = primary.toString();
-    }
-
-    package.startKinds = readIdList(manifest->value(QStringLiteral("start")),
-                                    QStringLiteral("start"), isKindName,
-                                    QStringLiteral("kind id"), false, problems);
-    if (package.role == PackageRole::Shared && !package.startKinds.isEmpty()) {
-        addProblem(problems, QStringLiteral("start"),
-                   QStringLiteral("only a book type has elements to start with"));
-    }
-
-    const QJsonValue partsLayer = manifest->value(QStringLiteral("partsLayer"));
-    if (!partsLayer.isUndefined()) {
-        if (!partsLayer.isBool()) {
-            addProblem(problems, QStringLiteral("partsLayer"),
-                       QStringLiteral("must be true or false"));
-        } else if (package.role == PackageRole::Shared) {
-            addProblem(problems, QStringLiteral("partsLayer"),
-                       QStringLiteral("only a book type says whether a new book shows its parts"));
-        } else {
-            package.partsLayer = partsLayer.toBool();
-        }
-    }
+    readIdentity(*manifest, package, problems);
+    readKinds(*manifest, package, problems);
+    readPartKinds(*manifest, package, problems);
+    readPrimary(*manifest, package, problems);
+    readNewBook(*manifest, package, problems);
 
     const QJsonValue styles = manifest->value(QStringLiteral("styles"));
     if (!styles.isUndefined() && checkPackageFile(package.directory, styles,

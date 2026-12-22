@@ -14,17 +14,14 @@
 #include <QChar>
 #include <QString>
 
+#include <optional>
+
 namespace kalahari::editor::auto_correct {
 
 inline constexpr QChar QUOTATION_MARK = u'"';  ///< The straight double quotation mark
 inline constexpr QChar APOSTROPHE = u'\'';     ///< The straight single quotation mark
 inline constexpr QChar HYPHEN = u'-';          ///< The hyphen typed on the keyboard
 inline constexpr QChar PERIOD = u'.';          ///< The period
-inline constexpr QChar EM_DASH = u'—';         ///< —
-inline constexpr QChar EN_DASH = u'–';         ///< –
-
-/// @brief Whether a character belongs to a word: a letter, a digit or a mark of a letter
-bool isWordCharacter(QChar ch);
 
 /// @brief Whether a punctuation mark ends a word: a period, a comma, a semicolon, a colon,
 ///        a question or an exclamation mark
@@ -63,6 +60,21 @@ bool singleQuotationOpen(const QString& text, const QuoteMarks& marks);
 ///        "https", "ftp", "mailto") before a colon, an e-mail address ("jan@example") before
 ///        a period
 bool goesOnAsAddress(const QString& before, QChar typed);
+
+// -----------------------------------------------------------------------------
+// Words (auto_correct_words.cpp)
+// -----------------------------------------------------------------------------
+
+/// @brief What ends the word before it
+enum class WordEnd {
+    Space,        ///< A space or a line break
+    Punctuation,  ///< . , ; : ! ?
+    Paragraph     ///< Enter
+};
+
+/// @brief The change of the word at the end of @p text, before what ends it
+std::optional<AutoCorrection> wordCorrection(const QString& text, WordEnd wordEnd,
+                                             const AutoCorrectOptions& options, bool capsLockOn);
 
 }  // namespace kalahari::editor::auto_correct
 

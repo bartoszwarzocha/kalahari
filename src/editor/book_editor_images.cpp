@@ -38,6 +38,76 @@ namespace {
 /// smaller for them
 constexpr double MIN_LINE_POINTS_FOR_COPY = 72.0;
 
+/// @brief Take the cursor where a new image goes: in a paragraph of its own, never in the
+///        text of a paragraph, nor between an image and its caption (at the start of a
+///        paragraph a new image goes before it, else after it, after the caption of an image)
+void placeInParagraphOfItsOwn(QTextCursor& cursor)
+{
+    const QTextBlock block = cursor.block();
+    if (block.length() <= 1) {
+        return;  // an empty paragraph
+    }
+    QTextBlock first = block;
+    QTextBlock last = block;
+    QTextBlock imageBlock = imageBlockOfCaption(block);
+    if (!imageBlock.isValid() && hasImages(block)) {
+        imageBlock = block;
+    }
+    if (const QTextBlock captionBlock = captionBlockOf(imageBlock); captionBlock.isValid()) {
+        const bool above = captionBlock.position() < imageBlock.position();
+        first = above ? captionBlock : imageBlock;
+        last = above ? imageBlock : captionBlock;
+    }
+    if (cursor.position() == first.position()) {
+        cursor.insertBlock(first.blockFormat(), first.charFormat());
+        cursor.movePosition(QTextCursor::PreviousBlock);
+        cursor.setBlockFormat(paragraphBlockFormat());
+        cursor.setBlockCharFormat(QTextCharFormat());
+    } else {
+        cursor.setPosition(last.position() + last.length() - 1);
+        cursor.insertBlock(paragraphBlockFormat(), QTextCharFormat());
+    }
+}
+
+/// @brief A new image with the width, the wrap and the room around it of the settings, unless
+///        it has them
+ImageProperties withNewImageOptions(ImageProperties image,
+                                    const BookEditor::NewImageOptions& options)
+{
+    if (options.widthPercent > 0 && image.unit == ImageWidthUnit::Natural) {
+        image.unit = ImageWidthUnit::Percent;
+        image.width = options.widthPercent;
+    }
+    if (image.wrap == ImageWrap::Inline) {
+        image.wrap = options.wrap;
+    }
+    if (const ImageProperties plain;
+        image.spaceAbove == plain.spaceAbove && image.spaceBelow == plain.spaceBelow &&
+        image.spaceBeside == plain.spaceBeside) {
+        image.spaceAbove = options.spaceAbove;
+        image.spaceBelow = options.spaceBelow;
+        image.spaceBeside = options.spaceBeside;
+    }
+    return image;
+}
+
+/// @brief The caption of a new image: the one the writer chose (user's test of 16.11), else a
+///        numbered one under it of the label of the settings; none without
+ImageCaption newImageCaption(const std::optional<ImageCaption>& caption, const QString& label)
+{
+    if (!caption) {
+        const QString normalized = normalizedLabel(label);
+        return normalized.isEmpty() ? ImageCaption{}
+                                    : ImageCaption{.shown = true, .numbered = true, .label = normalized, .text = QString(), .above = false};
+    }
+    ImageCaption wanted = *caption;
+    wanted.label = normalizedLabel(wanted.label);
+    wanted.text = wanted.text.trimmed();
+    wanted.shown =
+        wanted.shown && (wanted.numbered ? !wanted.label.isEmpty() : !wanted.text.isEmpty());
+    return wanted;
+}
+
 }  // namespace
 
 void BookEditor::setImagesFolder(const QString& folder)
@@ -184,72 +254,22 @@ bool BookEditor::insertImage(const ImageProperties& image,
         leaveObject(cursor);  // never in the block of a line or a break
     }
 
-    // In a paragraph of its own, aligned as the settings say: never in the text of a
-    // paragraph, nor between an image and its caption (at the start of a paragraph a new
-    // image goes before it, else after it, after the caption of an image)
-    if (const QTextBlock block = cursor.block(); block.length() > 1) {
-        QTextBlock first = block;
-        QTextBlock last = block;
-        QTextBlock imageBlock = imageBlockOfCaption(block);
-        if (!imageBlock.isValid() && hasImages(block)) {
-            imageBlock = block;
-        }
-        if (const QTextBlock captionBlock = captionBlockOf(imageBlock); captionBlock.isValid()) {
-            const bool above = captionBlock.position() < imageBlock.position();
-            first = above ? captionBlock : imageBlock;
-            last = above ? imageBlock : captionBlock;
-        }
-        if (cursor.position() == first.position()) {
-            cursor.insertBlock(first.blockFormat(), first.charFormat());
-            cursor.movePosition(QTextCursor::PreviousBlock);
-            cursor.setBlockFormat(paragraphBlockFormat());
-            cursor.setBlockCharFormat(QTextCharFormat());
-        } else {
-            cursor.setPosition(last.position() + last.length() - 1);
-            cursor.insertBlock(paragraphBlockFormat(), QTextCharFormat());
-        }
-    }
+    // In a paragraph of its own, aligned as the settings say
+    placeInParagraphOfItsOwn(cursor);
     QTextBlockFormat aligned;
     aligned.setAlignment(m_newImageOptions.alignment);
     cursor.mergeBlockFormat(aligned);
 
-    // No formatting of its own: only the fragments of annotations and the link of its place;
-    // the width, the wrap and the room around it of the settings unless it has them
+    // No formatting of its own: only the fragments of annotations and the link of its place
     const QTextCharFormat place = insertionFormat(cursor);
-    ImageProperties shown = image;
-    if (m_newImageOptions.widthPercent > 0 && shown.unit == ImageWidthUnit::Natural) {
-        shown.unit = ImageWidthUnit::Percent;
-        shown.width = m_newImageOptions.widthPercent;
-    }
-    if (shown.wrap == ImageWrap::Inline) {
-        shown.wrap = m_newImageOptions.wrap;
-    }
-    if (const ImageProperties plain;
-        shown.spaceAbove == plain.spaceAbove && shown.spaceBelow == plain.spaceBelow &&
-        shown.spaceBeside == plain.spaceBeside) {
-        shown.spaceAbove = m_newImageOptions.spaceAbove;
-        shown.spaceBelow = m_newImageOptions.spaceBelow;
-        shown.spaceBeside = m_newImageOptions.spaceBeside;
-    }
-    QTextCharFormat format = imageCharFormat(normalizedImage(shown));
+    QTextCharFormat format =
+        imageCharFormat(normalizedImage(withNewImageOptions(image, m_newImageOptions)));
     setAnnotations(format, replacing ? fragments : annotationsOf(place));
     setLinkAddress(format, linkAddressOf(place));
     const int position = cursor.position();
     cursor.insertText(QString(QChar::ObjectReplacementCharacter), format);
 
-    // Its caption: the one the writer chose (user's test of 16.11), else a numbered one
-    // under it of the label of the settings
-    ImageCaption wanted;
-    if (caption) {
-        wanted = *caption;
-        wanted.label = normalizedLabel(wanted.label);
-        wanted.text = wanted.text.trimmed();
-        wanted.shown = wanted.shown && (wanted.numbered ? !wanted.label.isEmpty()
-                                                        : !wanted.text.isEmpty());
-    } else if (const QString label = normalizedLabel(m_newImageOptions.captionLabel);
-               !label.isEmpty()) {
-        wanted = ImageCaption{true, true, label, QString(), false};
-    }
+    const ImageCaption wanted = newImageCaption(caption, m_newImageOptions.captionLabel);
     QTextCursor imagePlace(document);  // moves with a caption written above the image
     imagePlace.setPosition(position);
     if (wanted.shown) {
@@ -521,22 +541,8 @@ bool BookEditor::setImagePropertiesData(const ImagePropertiesData& propertiesDat
         return false;
     }
     ImageProperties image = propertiesData.image;
-    if (!propertiesData.newFile.isEmpty()) {
-        // Another picture: its file copied in first, its own size unless the size stays
-        if (!m_imageStore->hasFolder() || !ImageStore::fileSize(propertiesData.newFile)) {
-            return false;
-        }
-        const QString source = m_imageStore->addFile(propertiesData.newFile);
-        if (source.isEmpty()) {
-            return false;
-        }
-        image.source = source;
-        if (!propertiesData.keepSizeAndCrop) {
-            image.unit = ImageWidthUnit::Natural;
-            image.width = 0.0;
-            image.height = 0.0;
-            image.crop = ImageCrop{};
-        }
+    if (!propertiesData.newFile.isEmpty() && !takeNewPicture(propertiesData, image)) {
+        return false;
     }
     const int position = propertiesData.position;
     const std::optional<ImageCaption> caption = imageCaptionOf(position);
@@ -544,32 +550,61 @@ bool BookEditor::setImagePropertiesData(const ImagePropertiesData& propertiesDat
     if (caption && !wanted.shown && !caption->shown) {
         wanted = *caption;  // none, and none wanted
     }
+    // Nothing changed: no step of Undo, and nothing went wrong
     const bool imageChanges = normalizedImage(image) != *old;
-    const bool captionChanges = caption && wanted != *caption;
+    const bool captionChanges =
+        caption && wanted != *caption && mayChangeCaption(position, *caption, wanted);
     if (!imageChanges && !captionChanges) {
-        return true;  // nothing changed: no step of Undo, and nothing went wrong
-    }
-
-    // Its number goes, and cross-references name it: asked first; kept, the caption stays
-    QTextDocument* document = m_textBuffer.get();
-    bool applyCaption = captionChanges;
-    if (captionChanges && caption->shown && caption->numbered && (!wanted.shown || !wanted.numbered)) {
-        const QTextBlock block = captionBlockOf(document->findBlock(position));
-        applyCaption = !block.isValid() || confirmCaptionRemoval(block);
-    }
-    if (!imageChanges && !applyCaption) {
         return true;
     }
+    return changeImage(position, imageChanges ? std::optional(image) : std::nullopt,
+                       captionChanges ? std::optional(wanted) : std::nullopt);
+}
 
+bool BookEditor::takeNewPicture(const ImagePropertiesData& propertiesData, ImageProperties& image)
+{
+    // Its file copied in first, its own size unless the size stays
+    if (!m_imageStore->hasFolder() || !ImageStore::fileSize(propertiesData.newFile)) {
+        return false;
+    }
+    const QString source = m_imageStore->addFile(propertiesData.newFile);
+    if (source.isEmpty()) {
+        return false;
+    }
+    image.source = source;
+    if (!propertiesData.keepSizeAndCrop) {
+        image.unit = ImageWidthUnit::Natural;
+        image.width = 0.0;
+        image.height = 0.0;
+        image.crop = ImageCrop{};
+    }
+    return true;
+}
+
+bool BookEditor::mayChangeCaption(int position, const ImageCaption& caption,
+                                  const ImageCaption& wanted)
+{
+    // Its number goes, and cross-references name it: asked first
+    if (!caption.shown || !caption.numbered || (wanted.shown && wanted.numbered)) {
+        return true;
+    }
+    const QTextBlock block = captionBlockOf(m_textBuffer->findBlock(position));
+    return !block.isValid() || confirmCaptionRemoval(block);
+}
+
+bool BookEditor::changeImage(int position, const std::optional<ImageProperties>& image,
+                             const std::optional<ImageCaption>& caption)
+{
     // One step of Undo: the image, then its caption (which may move the image's place)
+    QTextDocument* document = m_textBuffer.get();
     QTextCursor step(document);
     step.beginEditBlock();
     QTextCursor imagePlace(document);
     imagePlace.setPosition(position);
-    bool done = !imageChanges || setImageProperties(position, image);
-    if (done && applyCaption) {
+    bool done = !image || setImageProperties(position, *image);
+    if (done && caption) {
         const QScopedValueRollback<bool> asked(m_captionRemovalAsked, true);
-        done = setImageCaption(position, wanted);
+        done = setImageCaption(position, *caption);
     }
     step.endEditBlock();
     if (done) {

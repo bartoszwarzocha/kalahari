@@ -5,6 +5,7 @@
 /// @file word_repetitions.cpp
 /// @brief The repetitions of words
 
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/word_repetitions.h>
 
 #include <QHash>
@@ -89,10 +90,8 @@ int sharedStart(const QString& a, const QString& b) {
     return shared;
 }
 
-}  // namespace
-
-QString chooseBaseForm(const QString& word, const QStringList& stems, const QString& language) {
-    QString lower = word.toLower();
+/// @brief The base forms of a word's stems, in small letters, each once
+QStringList baseCandidates(const QStringList& stems) {
     QStringList candidates;
     for (const QString& stem : stems) {
         const QString base = stem.toLower();
@@ -100,80 +99,244 @@ QString chooseBaseForm(const QString& word, const QStringList& stems, const QStr
             candidates.append(base);
         }
     }
-    if (candidates.isEmpty()) {
-        return lower;
-    }
+    return candidates;
+}
 
-    // A Polish verb: its infinitive ("była": była, były, być)
-    if (language.startsWith(QLatin1String("pl"))) {
-        for (const QString& base : candidates) {
-            if (base != lower && base.endsWith(QChar(0x0107))) {  // ć
-                return base;
-            }
+/// @brief A Polish verb's infinitive among the stems of a word ("była": była, były, być);
+///        empty: none
+QString polishInfinitive(const QStringList& candidates, const QString& word) {
+    for (const QString& base : candidates) {
+        if (base != word && base.endsWith(u'ć')) {
+            return base;
         }
     }
+    return {};
+}
 
-    // The shortest stem that starts as the word ("walking": walking, walk)
+/// @brief The shortest stem that starts as the word ("walking": walking, walk); empty: none
+QString shortestSharedStem(const QStringList& candidates, const QString& word) {
     QString chosen;
     for (const QString& base : candidates) {
-        if (base == lower || sharedStart(base, lower) < SHARED_START) {
-            continue;
-        }
-        if (chosen.isEmpty() || base.size() < chosen.size()) {
+        if (base != word && sharedStart(base, word) >= SHARED_START &&
+            (chosen.isEmpty() || base.size() < chosen.size())) {
             chosen = base;
         }
     }
-    return chosen.isEmpty() ? lower : chosen;
+    return chosen;
 }
 
-RepetitionContext repetitionContext(const QStringList& paragraphs, const QList<TextWord>& words) {
-    // The pieces of the paragraphs shown, each with the words in it
-    struct Piece {
-        int paragraph = 0;
-        int from = 0;
-        int to = 0;
-        QList<std::pair<int, int>> words;  // in the paragraph
-    };
-    QList<Piece> pieces;
-    const auto paragraphText = [&paragraphs](int paragraph) {
-        return paragraph >= 0 && paragraph < paragraphs.size() ? paragraphs.at(paragraph)
-                                                               : QString();
-    };
+/// @brief A piece of a paragraph a card of a repetition shows, with the words in it
+struct ContextPiece {
+    int paragraph = 0;
+    int from = 0;
+    int to = 0;
+    QList<std::pair<int, int>> words;  ///< In the paragraph: where each starts, how long it is
+};
+
+/// @brief A paragraph's text; empty for one that is not there
+QString paragraphText(const QStringList& paragraphs, int paragraph) {
+    return paragraph >= 0 && paragraph < paragraphs.size() ? paragraphs.at(paragraph) : QString();
+}
+
+/// @brief The pieces of the paragraphs a card shows: the words close together in one
+QList<ContextPiece> contextPieces(const QStringList& paragraphs, const QList<TextWord>& words) {
+    QList<ContextPiece> pieces;
     for (const TextWord& word : words) {
-        const QString text = paragraphText(word.paragraph);
         const int end = word.start + word.length;
         if (!pieces.isEmpty() && pieces.last().paragraph == word.paragraph &&
             word.start - pieces.last().to <= MAX_GAP_CHARS) {
             pieces.last().to = end;
         } else {
+            const QString text = paragraphText(paragraphs, word.paragraph);
             pieces.append({word.paragraph, contextStart(text, word.start - CONTEXT_CHARS), end, {}});
         }
         pieces.last().words.append({word.start, word.length});
     }
+    return pieces;
+}
 
+/// @brief A piece of a paragraph added to the context: "…" where it is cut, its words marked
+void appendPiece(RepetitionContext& context, const ContextPiece& piece, const QString& paragraph) {
+    const QString ellipsis(core::ELLIPSIS);
+    QString text = paragraph;
+    text.replace(QChar::LineSeparator, QLatin1Char(' '));
+    // To the end of a word: two pieces of one paragraph are farther apart than the text
+    // around them
+    const int to = contextEnd(text, piece.to + CONTEXT_CHARS);
+    if (piece.from > 0) {
+        context.text += ellipsis;
+    }
+    const int offset = static_cast<int>(context.text.size()) - piece.from;
+    context.text += text.mid(piece.from, to - piece.from);
+    if (to < text.size()) {
+        context.text += ellipsis;
+    }
+    for (const auto& [start, length] : piece.words) {
+        context.marks.append({offset + start, length});
+    }
+}
+
+/// @brief The words of the texts a repetition can be of, with their keys (base forms, or
+///        small letters); without the short, common and skipped ones
+class RepetitionWords {
+public:
+    RepetitionWords(const RepetitionOptions& options, const BaseFormOf& baseForm)
+        : m_options(options), m_common(&commonWords(options.language)), m_baseForm(&baseForm) {}
+
+    /// @brief The words of a paragraph added
+    /// @param index The place of the paragraph's first word in its text; then after its last
+    void add(const QString& content, int text, int paragraph, int& index,
+             RepetitionAnalysis& analysis) {
+        for (const auto& [start, length] : wordSpans(content)) {
+            const int place = index++;
+            ++analysis.totalWords;
+            if (length < m_options.minLength) {
+                continue;
+            }
+            const QString written = content.mid(start, length);
+            const QString form = written.toLower();
+            if (isSkipped(form)) {
+                continue;
+            }
+            const QString key = keyOf(written, form);
+            if (!isSkipped(key)) {
+                analysis.words.append({.text = text,
+                                       .paragraph = paragraph,
+                                       .start = start,
+                                       .length = length,
+                                       .index = place,
+                                       .form = form,
+                                       .key = key});
+            }
+        }
+    }
+
+private:
+    /// Whether a word is left out (its small letters, or its key): a common one, a skipped one
+    [[nodiscard]] bool isSkipped(const QString& word) const {
+        return (m_options.skipCommon && m_common->contains(word)) ||
+               m_options.skipped.contains(word);
+    }
+
+    /// The key of a word as written: its base form, or its small letters (@p form)
+    QString keyOf(const QString& written, const QString& form) {
+        auto found = m_keys.constFind(written);
+        if (found == m_keys.constEnd()) {
+            const QString key =
+                m_options.mergeForms && *m_baseForm ? (*m_baseForm)(written) : QString();
+            found = m_keys.insert(written, key.isEmpty() ? form : key);
+        }
+        return found.value();
+    }
+
+    RepetitionOptions m_options;      ///< What counts as a repetition
+    const QSet<QString>* m_common;    ///< Not null: the very common words of the language
+    const BaseFormOf* m_baseForm;     ///< Not null: the base form of a word
+    QHash<QString, QString> m_keys;   ///< A word as written: its key
+};
+
+/// @brief The words of each key, the keys in the order of the texts
+struct KeyedWords {
+    QStringList keys;
+    QHash<QString, QList<int>> words;  ///< Of each key: their indexes, in the order of the texts
+};
+
+KeyedWords keyedWords(const QList<TextWord>& words) {
+    KeyedWords keyed;
+    for (int i = 0; i < words.size(); ++i) {
+        const QString& key = words.at(i).key;
+        auto it = keyed.words.find(key);
+        if (it == keyed.words.end()) {
+            keyed.keys.append(key);
+            it = keyed.words.insert(key, {});
+        }
+        it->append(i);
+    }
+    return keyed;
+}
+
+/// @brief How often the words of a key are, and each of its forms, the most frequent first
+WordCount wordCountOf(const QString& key, const QList<int>& words, const QList<TextWord>& all) {
+    WordCount count;
+    count.key = key;
+    count.count = static_cast<int>(words.size());
+    count.words = words;
+    QHash<QString, int> formCounts;
+    QStringList formOrder;
+    for (const int i : words) {
+        const QString& form = all.at(i).form;
+        if (!formCounts.contains(form)) {
+            formOrder.append(form);
+        }
+        ++formCounts[form];
+    }
+    for (const QString& form : formOrder) {
+        count.forms.append({form, formCounts.value(form)});
+    }
+    std::ranges::stable_sort(count.forms,
+                             [](const auto& a, const auto& b) { return a.second > b.second; });
+    return count;
+}
+
+/// @brief A cluster ends: added when it has two words or more, then emptied for the next one
+void closeCluster(RepetitionCluster& cluster, RepetitionAnalysis& analysis) {
+    if (cluster.words.size() >= 2) {
+        const TextWord& first = analysis.words.at(cluster.words.first());
+        const TextWord& last = analysis.words.at(cluster.words.last());
+        cluster.span = last.index - first.index + 1;
+        analysis.clusters.append(cluster);
+    }
+    cluster.words.clear();
+    cluster.forms.clear();
+}
+
+/// @brief The words of a key too close: each word within the distance of the one before, in the
+///        same text
+void addClusters(const QString& key, const QList<int>& words, int distance,
+                 RepetitionAnalysis& analysis) {
+    RepetitionCluster cluster;
+    cluster.key = key;
+    for (const int i : words) {
+        const TextWord& word = analysis.words.at(i);
+        if (!cluster.words.isEmpty()) {
+            const TextWord& previous = analysis.words.at(cluster.words.last());
+            if (previous.text != word.text || word.index - previous.index > distance) {
+                closeCluster(cluster, analysis);
+            }
+        }
+        cluster.words.append(i);
+        if (!cluster.forms.contains(word.form)) {
+            cluster.forms.append(word.form);
+        }
+    }
+    closeCluster(cluster, analysis);
+}
+
+}  // namespace
+
+QString chooseBaseForm(const QString& word, const QStringList& stems, const QString& language) {
+    QString lower = word.toLower();
+    const QStringList candidates = baseCandidates(stems);
+    if (candidates.isEmpty()) {
+        return lower;
+    }
+    if (language.startsWith(QLatin1String("pl"))) {
+        if (const QString infinitive = polishInfinitive(candidates, lower); !infinitive.isEmpty()) {
+            return infinitive;
+        }
+    }
+    const QString chosen = shortestSharedStem(candidates, lower);
+    return chosen.isEmpty() ? lower : chosen;
+}
+
+RepetitionContext repetitionContext(const QStringList& paragraphs, const QList<TextWord>& words) {
     RepetitionContext context;
-    const QString ellipsis(QChar(0x2026));
+    const QList<ContextPiece> pieces = contextPieces(paragraphs, words);
     for (int i = 0; i < pieces.size(); ++i) {
-        const Piece& piece = pieces.at(i);
-        QString text = paragraphText(piece.paragraph);
-        text.replace(QChar::LineSeparator, QLatin1Char(' '));
-        // To the end of a word: two pieces of one paragraph are farther apart than the text
-        // around them
-        const int to = contextEnd(text, piece.to + CONTEXT_CHARS);
         if (i > 0) {
             context.text += QLatin1Char(' ');
         }
-        if (piece.from > 0) {
-            context.text += ellipsis;
-        }
-        const int offset = static_cast<int>(context.text.size()) - piece.from;
-        context.text += text.mid(piece.from, to - piece.from);
-        if (to < text.size()) {
-            context.text += ellipsis;
-        }
-        for (const auto& [start, length] : piece.words) {
-            context.marks.append({offset + start, length});
-        }
+        appendPiece(context, pieces.at(i), paragraphText(paragraphs, pieces.at(i).paragraph));
     }
     return context;
 }
@@ -261,104 +424,20 @@ RepetitionAnalysis analyzeRepetitions(const QList<QStringList>& texts,
                                       const RepetitionOptions& options,
                                       const BaseFormOf& baseForm) {
     RepetitionAnalysis analysis;
-    const QSet<QString>& common = commonWords(options.language);
-    QHash<QString, QString> keys;  // A word as written -> its key
-
+    RepetitionWords collected(options, baseForm);
     for (int text = 0; text < texts.size(); ++text) {
         int index = 0;
         const QStringList& paragraphs = texts.at(text);
         for (int paragraph = 0; paragraph < paragraphs.size(); ++paragraph) {
-            const QString& content = paragraphs.at(paragraph);
-            for (const auto& [start, length] : wordSpans(content)) {
-                const int place = index++;
-                ++analysis.totalWords;
-                if (length < options.minLength) {
-                    continue;
-                }
-                const QString written = content.mid(start, length);
-                const QString form = written.toLower();
-                if ((options.skipCommon && common.contains(form)) ||
-                    options.skipped.contains(form)) {
-                    continue;
-                }
-                auto found = keys.constFind(written);
-                if (found == keys.constEnd()) {
-                    QString key = options.mergeForms && baseForm ? baseForm(written) : QString();
-                    found = keys.insert(written, key.isEmpty() ? form : key);
-                }
-                const QString& key = found.value();
-                if (options.skipped.contains(key) || (options.skipCommon && common.contains(key))) {
-                    continue;
-                }
-                analysis.words.append({text, paragraph, start, length, place, form, key});
-            }
+            collected.add(paragraphs.at(paragraph), text, paragraph, index, analysis);
         }
     }
 
-    // The words of each key, in the order of the texts
-    QHash<QString, QList<int>> wordsOfKey;
-    QStringList keyOrder;
-    for (int i = 0; i < analysis.words.size(); ++i) {
-        const QString& key = analysis.words.at(i).key;
-        auto it = wordsOfKey.find(key);
-        if (it == wordsOfKey.end()) {
-            keyOrder.append(key);
-            it = wordsOfKey.insert(key, {});
-        }
-        it->append(i);
-    }
-
-    for (const QString& key : keyOrder) {
-        const QList<int>& words = wordsOfKey.value(key);
-
-        // How often
-        WordCount count;
-        count.key = key;
-        count.count = static_cast<int>(words.size());
-        count.words = words;
-        QHash<QString, int> formCounts;
-        QStringList formOrder;
-        for (const int i : words) {
-            const QString& form = analysis.words.at(i).form;
-            if (!formCounts.contains(form)) {
-                formOrder.append(form);
-            }
-            ++formCounts[form];
-        }
-        for (const QString& form : formOrder) {
-            count.forms.append({form, formCounts.value(form)});
-        }
-        std::stable_sort(count.forms.begin(), count.forms.end(),
-                         [](const auto& a, const auto& b) { return a.second > b.second; });
-        analysis.counts.append(count);
-
-        // Too close: each word within the distance of the one before, in the same text
-        RepetitionCluster cluster;
-        const auto close = [&analysis, &cluster]() {
-            if (cluster.words.size() >= 2) {
-                const TextWord& first = analysis.words.at(cluster.words.first());
-                const TextWord& last = analysis.words.at(cluster.words.last());
-                cluster.span = last.index - first.index + 1;
-                analysis.clusters.append(cluster);
-            }
-            cluster.words.clear();
-            cluster.forms.clear();
-        };
-        cluster.key = key;
-        for (const int i : words) {
-            const TextWord& word = analysis.words.at(i);
-            if (!cluster.words.isEmpty()) {
-                const TextWord& previous = analysis.words.at(cluster.words.last());
-                if (previous.text != word.text || word.index - previous.index > options.distance) {
-                    close();
-                }
-            }
-            cluster.words.append(i);
-            if (!cluster.forms.contains(word.form)) {
-                cluster.forms.append(word.form);
-            }
-        }
-        close();
+    const KeyedWords keyed = keyedWords(analysis.words);
+    for (const QString& key : keyed.keys) {
+        const QList<int> words = keyed.words.value(key);
+        analysis.counts.append(wordCountOf(key, words, analysis.words));
+        addClusters(key, words, options.distance, analysis);
     }
 
     std::sort(analysis.clusters.begin(), analysis.clusters.end(),

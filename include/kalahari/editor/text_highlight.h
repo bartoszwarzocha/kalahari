@@ -3,12 +3,25 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file text_highlight.h
-/// @brief Highlighted ranges of a paragraph's text (search matches, checks, the word read aloud)
+/// @brief Highlighted ranges of a paragraph's text (search matches, checks, the word read
+///        aloud), and the wave under a word with an issue
 
 #ifndef KALAHARI_EDITOR_TEXT_HIGHLIGHT_H
 #define KALAHARI_EDITOR_TEXT_HIGHLIGHT_H
 
+#include <QtGlobal>
+
+class QPainterPath;
+
 namespace kalahari::editor {
+
+/// @brief The wave under a word with an issue (spelling, grammar, a rule of the book): how far
+///        it goes up and down from its middle, in pixels at zoom 100%
+inline constexpr qreal WAVE_AMPLITUDE = 1.5;
+
+/// @brief The wave under a word with an issue, from @p left to @p right just below the
+///        baseline at @p baseline, going @p amplitude up and down from its middle
+QPainterPath issueWave(qreal left, qreal right, qreal baseline, qreal amplitude);
 
 /// @brief What a highlighted range of text is
 ///

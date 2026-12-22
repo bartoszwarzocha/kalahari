@@ -84,15 +84,23 @@ QString captionTextOf(const QString& text)
     return line.trimmed();
 }
 
-/// The ids every number of the book has: the document's and those of the texts around it
-QSet<QString> bookCaptionIds(const QTextDocument& document, const CaptionContext& context)
+/// The ids of the numbers of the texts around a document
+QSet<QString> contextCaptionIds(const CaptionContext& context)
 {
-    QSet<QString> ids = captionIds(document);
+    QSet<QString> ids;
     for (const std::vector<BookCaption>* captions : {&context.before, &context.after}) {
         for (const BookCaption& caption : *captions) {
             ids.insert(caption.id);
         }
     }
+    return ids;
+}
+
+/// The ids every number of the book has: the document's and those of the texts around it
+QSet<QString> bookCaptionIds(const QTextDocument& document, const CaptionContext& context)
+{
+    QSet<QString> ids = captionIds(document);
+    ids.unite(contextCaptionIds(context));
     return ids;
 }
 
@@ -129,6 +137,72 @@ QTextBlock captionBlockAt(const QTextDocument& document, int position, bool tabl
     }
     const QTextTable* own = tableAt(document, position);
     return own != nullptr ? captionBlockOfTable(*own) : QTextBlock();
+}
+
+/// The caption numbers pasted, by their characters
+using PastedNumbers = std::vector<std::pair<int, CaptionNumberField>>;
+
+/// Add the caption numbers of a paragraph: those from @p from to @p to (the pasted part) to
+/// @p pasted, the ids of the others to @p taken
+void addCaptionNumbers(const QTextBlock& block, int from, int to, PastedNumbers& pasted,
+                       QSet<QString>& taken)
+{
+    for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+        const QTextFragment fragment = it.fragment();
+        const std::optional<CaptionNumberField> number =
+            fragment.isValid() ? captionNumberOf(fragment.charFormat()) : std::nullopt;
+        if (!number) {
+            continue;
+        }
+        const int start = fragment.position();
+        const int end = start + fragment.length();
+        if (start < from || end > to) {
+            taken.insert(number->id);  // a character of it outside the pasted part
+        }
+        for (int position = std::max(start, from); position < std::min(end, to); ++position) {
+            pasted.emplace_back(position, *number);
+        }
+    }
+}
+
+/// When a heading stands right before the cursor: at the start of a paragraph after a
+/// heading, or at the end of a heading
+bool followsHeading(const QTextCursor& cursor)
+{
+    const QTextBlock block = cursor.block();
+    const bool atStart = cursor.positionInBlock() == 0;
+    const QTextBlock before = atStart ? block.previous() : block;
+    return before.isValid() && headingLevelOf(paragraphStyleOf(before.blockFormat())) > 0 &&
+           (atStart || cursor.positionInBlock() == block.length() - 1);
+}
+
+/// Insert the heading of a list of figures at the cursor: before the paragraph when the cursor
+/// is at its start, else after its text or in place of an empty paragraph; the cursor where
+/// the list goes, in a paragraph of @p nextFormat after the heading
+void insertListHeading(QTextCursor& cursor, const QString& heading,
+                       const QTextBlockFormat& nextFormat)
+{
+    QTextBlockFormat headingFormat = paragraphBlockFormat();
+    setParagraphStyle(headingFormat, headingStyleId(2));
+    const QTextBlock block = cursor.block();
+    if (block.length() > 1 && cursor.positionInBlock() == 0) {
+        // Before the paragraph: the heading, then the list at the paragraph's start
+        cursor.insertBlock(block.blockFormat(), block.charFormat());
+        cursor.movePosition(QTextCursor::PreviousBlock);
+        cursor.setBlockFormat(headingFormat);
+        cursor.setBlockCharFormat(QTextCharFormat());
+        cursor.insertText(heading, QTextCharFormat());
+        cursor.movePosition(QTextCursor::NextBlock);
+        return;
+    }
+    if (block.length() > 1) {
+        cursor.movePosition(QTextCursor::EndOfBlock);
+        cursor.insertBlock(headingFormat, QTextCharFormat());
+    } else {
+        cursor.setBlockFormat(headingFormat);
+    }
+    cursor.insertText(heading, QTextCharFormat());
+    cursor.insertBlock(nextFormat, QTextCharFormat());
 }
 
 }  // namespace
@@ -677,38 +751,10 @@ bool BookEditor::insertFigureList(const QString& title)
     QTextBlockFormat nextFormat = paragraphBlockFormat();
     setParagraphStyle(nextFormat,
                       m_paragraphStyles.nextStyleOf(paragraphStyleOf(cursor.blockFormat())));
-    const QString heading = captionTextOf(title);
-    if (!heading.isEmpty()) {
-        // A heading of the list, unless a heading stands right before it
-        const QTextBlock block = cursor.block();
-        const bool atStart = cursor.positionInBlock() == 0;
-        const QTextBlock before = atStart ? block.previous() : block;
-        const bool afterHeading =
-            before.isValid() && headingLevelOf(paragraphStyleOf(before.blockFormat())) > 0 &&
-            (atStart || cursor.positionInBlock() == block.length() - 1);
-        if (!afterHeading) {
-            QTextBlockFormat headingFormat = paragraphBlockFormat();
-            setParagraphStyle(headingFormat, headingStyleId(2));
-            if (block.length() > 1 && atStart) {
-                // Before the paragraph: the heading, then the list at the paragraph's start
-                cursor.insertBlock(block.blockFormat(), block.charFormat());
-                cursor.movePosition(QTextCursor::PreviousBlock);
-                cursor.setBlockFormat(headingFormat);
-                cursor.setBlockCharFormat(QTextCharFormat());
-                cursor.insertText(heading, QTextCharFormat());
-                cursor.movePosition(QTextCursor::NextBlock);
-            } else {
-                // After the paragraph's text, or in place of an empty paragraph
-                if (block.length() > 1) {
-                    cursor.movePosition(QTextCursor::EndOfBlock);
-                    cursor.insertBlock(headingFormat, QTextCharFormat());
-                } else {
-                    cursor.setBlockFormat(headingFormat);
-                }
-                cursor.insertText(heading, QTextCharFormat());
-                cursor.insertBlock(nextFormat, QTextCharFormat());
-            }
-        }
+    // A heading of the list, unless a heading stands right before it
+    if (const QString heading = captionTextOf(title);
+        !heading.isEmpty() && !followsHeading(cursor)) {
+        insertListHeading(cursor, heading, nextFormat);
     }
     insertObject(cursor, TextObject::FigureList, nextFormat);
     cursor.endEditBlock();
@@ -797,32 +843,10 @@ void BookEditor::renewPastedCaptionIds(int from, int to)
     // The ids the text had outside the pasted part, and those of the book around it: a copy of
     // a caption gets a number of its own (a caption cut and pasted keeps its id: it is gone)
     QTextDocument* document = m_textBuffer.get();
-    QSet<QString> taken;
-    for (const std::vector<BookCaption>* captions : {&m_captionContext.before, &m_captionContext.after}) {
-        for (const BookCaption& caption : *captions) {
-            taken.insert(caption.id);
-        }
-    }
-    std::vector<std::pair<int, CaptionNumberField>> pasted;
+    QSet<QString> taken = contextCaptionIds(m_captionContext);
+    PastedNumbers pasted;
     for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
-        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            if (!fragment.isValid()) {
-                continue;
-            }
-            const std::optional<CaptionNumberField> number = captionNumberOf(fragment.charFormat());
-            if (!number) {
-                continue;
-            }
-            for (int i = 0; i < fragment.length(); ++i) {
-                const int position = fragment.position() + i;
-                if (position >= from && position < to) {
-                    pasted.emplace_back(position, *number);
-                } else {
-                    taken.insert(number->id);
-                }
-            }
-        }
+        addCaptionNumbers(block, from, to, pasted, taken);
     }
     QTextCursor cursor(document);
     bool joined = false;

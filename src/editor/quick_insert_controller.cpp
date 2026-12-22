@@ -544,36 +544,45 @@ bool QuickInsertController::handleKey(int key) {
     }
 }
 
+bool QuickInsertController::keyInEditor(QKeyEvent* event) {
+    if (!m_open) {
+        if (event->type() == QEvent::KeyPress) {
+            noteTrigger(*event);
+        }
+        return false;
+    }
+    if ((event->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
+        return false;
+    }
+    if (event->type() == QEvent::KeyPress) {
+        return handleKey(event->key());
+    }
+    // The keys of the list before any shortcut that has them (Esc)
+    if (takesKey(event->key())) {
+        event->accept();
+        return true;
+    }
+    return false;
+}
+
+void QuickInsertController::noteTrigger(const QKeyEvent& event) {
+    const QString text = event.text();
+    const bool trigger = text.size() == 1 && !m_triggers.isEmpty() &&
+                         m_triggers.contains(text.at(0)) && !m_editor->isReadOnly();
+    m_typedTrigger = trigger ? text.at(0) : QChar();
+}
+
 bool QuickInsertController::eventFilter(QObject* watched, QEvent* event) {
     if (watched != m_watched) {
         return QObject::eventFilter(watched, event);
     }
     switch (event->type()) {
         case QEvent::ShortcutOverride:
-        case QEvent::KeyPress: {
-            auto* key = static_cast<QKeyEvent*>(event);
-            if (m_open) {
-                const bool plain = (key->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier;
-                if (plain) {
-                    if (event->type() == QEvent::ShortcutOverride) {
-                        // The keys of the list before any shortcut that has them (Esc)
-                        if (takesKey(key->key())) {
-                            event->accept();
-                            return true;
-                        }
-                    } else if (handleKey(key->key())) {
-                        return true;
-                    }
-                }
-            } else if (event->type() == QEvent::KeyPress) {
-                // A character of the triggers: onTextChanged() opens the list once it is typed
-                const bool trigger = key->text().size() == 1 && !m_triggers.isEmpty() &&
-                                     m_triggers.contains(key->text().at(0)) &&
-                                     !m_editor->isReadOnly();
-                m_typedTrigger = trigger ? key->text().at(0) : QChar();
+        case QEvent::KeyPress:
+            if (keyInEditor(static_cast<QKeyEvent*>(event))) {
+                return true;
             }
             break;
-        }
         case QEvent::FocusOut:
             close();
             break;

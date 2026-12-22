@@ -21,7 +21,10 @@
 #include <cstddef>
 #include <iterator>
 #include <limits>
+#include <optional>
 #include <set>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -63,6 +66,42 @@ void paintCropMarks(QPainter* painter, const QRectF& page) {
     painter->restore();
 }
 
+/// @brief The first and the last page of a part of a range of pages ("5", "3-7"; "-5": from
+///        the first page, "5-": to the last one), in order; std::nullopt: not a part of a range
+std::optional<std::pair<int, int>> rangeOf(const QString& part, int count) {
+    static const QRegularExpression pattern(QStringLiteral("^(\\d*)-(\\d*)$|^(\\d+)$"));
+    const QRegularExpressionMatch match = pattern.match(part);
+    if (!match.hasMatch() || part == QLatin1String("-")) {
+        return std::nullopt;
+    }
+    if (match.capturedLength(3) > 0) {
+        const int page = pageNumberOf(match.captured(3));
+        return std::pair{page, page};
+    }
+    const int first = match.capturedLength(1) > 0 ? pageNumberOf(match.captured(1)) : 1;
+    const int last = match.capturedLength(2) > 0 ? pageNumberOf(match.captured(2)) : count;
+    return std::pair{std::min(first, last), std::max(first, last)};
+}
+
+/// @brief The sides of the sheets with two pages, as an open book: a left page (an odd index)
+///        and the right one after it, so the halves of a spread lie on one side; page 1 alone
+///        on the right, and so is each page whose neighbour does not print
+std::vector<SheetSide> openBookSides(const std::vector<int>& pages) {
+    std::vector<SheetSide> sides;
+    for (size_t i = 0; i < pages.size(); ++i) {
+        const int page = pages[i];
+        if (page % 2 == 0) {
+            sides.push_back({-1, page});
+        } else if (i + 1 < pages.size() && pages[i + 1] == page + 1) {
+            sides.push_back({page, page + 1});
+            ++i;
+        } else {
+            sides.push_back({page, -1});
+        }
+    }
+    return sides;
+}
+
 }  // namespace
 
 bool sheetSideways(const SheetOptions& options, const QSizeF& pageSize) {
@@ -73,7 +112,6 @@ std::optional<std::vector<int>> pagesOfRange(const QString& text, int count) {
     // A dash between two numbers, with or without spaces around it, joins them
     static const QRegularExpression dash(QStringLiteral("\\s*[-\\x{2013}\\x{2014}]\\s*"));
     static const QRegularExpression separators(QStringLiteral("[,;\\s]+"));
-    static const QRegularExpression part(QStringLiteral("^(\\d*)-(\\d*)$|^(\\d+)$"));
     QString joined = text.trimmed();
     joined.replace(dash, QStringLiteral("-"));
     const QStringList parts = joined.split(separators, Qt::SkipEmptyParts);
@@ -82,24 +120,12 @@ std::optional<std::vector<int>> pagesOfRange(const QString& text, int count) {
     }
     std::set<int> pages;
     for (const QString& each : parts) {
-        const QRegularExpressionMatch match = part.match(each);
-        if (!match.hasMatch() || each == QLatin1String("-")) {
+        const std::optional<std::pair<int, int>> range = rangeOf(each, count);
+        if (!range) {
             return std::nullopt;
         }
-        int first = 0;
-        int last = 0;
-        if (match.capturedLength(3) > 0) {
-            first = pageNumberOf(match.captured(3));
-            last = first;
-        } else {
-            // "-5": from the first page; "5-": to the last one
-            first = match.capturedLength(1) > 0 ? pageNumberOf(match.captured(1)) : 1;
-            last = match.capturedLength(2) > 0 ? pageNumberOf(match.captured(2)) : count;
-        }
-        if (first > last) {
-            std::swap(first, last);
-        }
-        for (int page = std::max(first, 1); page <= std::min(last, count); ++page) {
+        for (int page = std::max(range->first, 1); page <= std::min(range->second, count);
+             ++page) {
             pages.insert(page - 1);
         }
     }
@@ -128,21 +154,7 @@ std::vector<SheetSide> sheetSides(const std::vector<int>& pages, SheetLayout lay
             }
             break;
         case SheetLayout::TwoPages:
-            // As an open book: a left page (an odd index) and the right one after it, so the
-            // halves of a spread lie on one side; page 1 alone on the right, and so is each
-            // page whose neighbour does not print
-            for (size_t i = 0; i < pages.size(); ++i) {
-                const int page = pages[i];
-                if (page % 2 == 0) {
-                    sides.push_back({-1, page});
-                } else if (i + 1 < pages.size() && pages[i + 1] == page + 1) {
-                    sides.push_back({page, page + 1});
-                    ++i;
-                } else {
-                    sides.push_back({page, -1});
-                }
-            }
-            break;
+            return openBookSides(pages);
         case SheetLayout::Booklet: {
             // Sheet i: on its front the last page but 2i and page 2i, on its back page 2i + 1
             // and the last but 2i + 1; folded, the stack reads in order

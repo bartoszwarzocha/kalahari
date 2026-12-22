@@ -111,6 +111,10 @@ protected:
 private:
     void buildBar(QWidget* bar);
     void buildCommands(QWidget* row);
+    /// @brief The bar of messages under the views, with its Undo
+    void buildInfoBar();
+    /// @brief Follows the cards of the book, the settings and the theme
+    void followChanges();
     void updateCommands();
     [[nodiscard]] TimelineView::Mode shownMode() const;
     void addEvent();

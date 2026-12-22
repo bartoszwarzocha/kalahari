@@ -28,8 +28,6 @@
 
 namespace kalahari::editor {
 
-using layout_notes::ENDNOTES_GAP_LINES;
-
 std::vector<size_t> KalahariTextDocumentLayout::shownEndnotes() const {
     const size_t own = footnoteNumbers().notes().size();
     const size_t others = m_footnoteContext.otherEndnotes.size();
@@ -109,8 +107,7 @@ qreal KalahariTextDocumentLayout::askNotesBelow(const QTextBlock& block) const {
     if (block == document()->lastBlock()) {
         const std::vector<size_t> endnotes = shownEndnotes();
         if (!endnotes.empty()) {
-            room += std::round(noteMetrics().estimatedLineHeight * ENDNOTES_GAP_LINES) +
-                    noteSeparatorRoom() + noteBottomGap();
+            room += endnotesGap() + noteSeparatorRoom() + noteBottomGap();
             for (const size_t index : endnotes) {
                 room += noteRoom(index);
             }

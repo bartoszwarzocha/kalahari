@@ -21,6 +21,9 @@
 
 #include <nlohmann/json.hpp>
 
+class QPainter;
+class QRectF;
+
 namespace kalahari::timeline {
 
 /// @brief The view a timeline opens on
@@ -91,6 +94,9 @@ struct TimelineLook {
 
     /// @brief The color of palette key @p key ("1"..."6"); invalid for another key
     [[nodiscard]] QColor paletteColor(const QString& key) const;
+
+    /// @brief The diagonal stripes of a gap drawn short over @p rect, in its color
+    void paintGapStripes(QPainter& painter, const QRectF& rect) const;
 
     /// @brief The view of a new timeline, as the settings say
     [[nodiscard]] static TimelineView newView();

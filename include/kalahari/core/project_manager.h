@@ -1837,6 +1837,17 @@ private:
     /// @param mode New work mode
     void setWorkMode(WorkMode mode);
 
+    /// @brief Fail the opening of a book (openProject()) with @p failure: its problems,
+    /// @p found, go to the log and to @p problems
+    /// @return false
+    bool openingFailed(OpenFailure failure, const QStringList& found, QStringList* problems);
+
+    /// @brief Open the database of the book in @p projectDir; of a book open read-only
+    /// (@p readOnly), a copy of it
+    /// @return false when that fails: nothing of the database stays, the lock of the book is
+    /// released and @p problem says why
+    bool openDatabase(const QString& projectDir, bool readOnly, QString& problem);
+
     /// @brief Gives the materials of the one kind of earlier versions (MaterialKinds::
     /// OLD_MATERIAL) the kinds of their sources, and saves the book
     ///

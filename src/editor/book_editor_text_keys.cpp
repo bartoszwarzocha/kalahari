@@ -7,6 +7,7 @@
 ///        moves by words, lines and paragraphs take the cursor
 
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/core/word_characters.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
@@ -22,10 +23,7 @@ namespace kalahari::editor {
 
 namespace {
 
-/// @brief A character words are made of: a letter or a digit, with its marks
-bool isWordCharacter(QChar ch) {
-    return ch.isLetterOrNumber() || ch.isMark();
-}
+using core::isWordCharacter;
 
 /// @brief A line break in a paragraph (Shift+Enter): moves by words stop at it as at the
 ///        end of a paragraph

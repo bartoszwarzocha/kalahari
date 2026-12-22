@@ -80,6 +80,98 @@ void keepCommonParts(CharacterFormat& shown, const CharacterFormat& other)
     common(shown.highlight, other.highlight);
 }
 
+/// @brief Whether all fragments of a block's text from @p start to @p end (offsets in the
+///        block) have what @p has says
+template <typename Has>
+bool allFragmentsHave(const QTextBlock& block, int start, int end, Has has)
+{
+    const int from = block.position() + start;
+    const int to = block.position() + end;
+    for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+        const QTextFragment fragment = it.fragment();
+        const int fragmentFrom = fragment.position();
+        const int fragmentTo = fragmentFrom + fragment.length();
+        if (fragment.isValid() && fragmentTo > from && fragmentFrom < to &&
+            !has(fragment.charFormat())) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// @brief Give the pending format the text color and the highlight that the wanted format has
+///        and the place's has not. No brush: the automatic color, no highlight (the pending
+///        format adds to the place's).
+void addPendingColors(QTextCharFormat& pending, const QTextCharFormat& wanted,
+                      const QTextCharFormat& place)
+{
+    if (const QColor color = textColorOf(wanted); color != textColorOf(place)) {
+        pending.setForeground(color.isValid() ? QBrush(color) : QBrush());
+    }
+    if (const QColor color = highlightColorOf(wanted); color != highlightColorOf(place)) {
+        pending.setBackground(color.isValid() ? QBrush(color) : QBrush());
+    }
+}
+
+/// @brief A change of the case of the letters of a fragment of text, which keeps its format
+struct CaseReplacement {
+    int from;
+    int to;
+    QString text;
+    QTextCharFormat format;
+};
+
+/// @brief The changes of the case of the letters of a range: fragment by fragment, so that
+///        each keeps its format and annotations, and the paragraphs they change. The text
+///        keeps its length (changedCase()), so the selection stays on it.
+struct CaseChanges {
+    std::vector<CaseReplacement> replacements;
+    std::vector<int> paragraphs;
+};
+
+/// @brief Add the changes of the fragments of a paragraph's text from @p start to @p end
+///        (offsets in the paragraph), its text with the case changed being @p changed
+void addFragmentChanges(const QTextBlock& block, int start, int end, const QString& changed,
+                        std::vector<CaseReplacement>& replacements)
+{
+    const QString text = block.text();
+    for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+        const QTextFragment fragment = it.fragment();
+        const int from = std::max(fragment.position() - block.position(), start);
+        const int to = std::min(fragment.position() - block.position() + fragment.length(), end);
+        if (from >= to || textObjectOf(fragment.charFormat()) != TextObject::None) {
+            continue;
+        }
+        if (QString part = changed.mid(from, to - from);
+            part != QStringView(text).mid(from, to - from)) {
+            replacements.push_back({.from = block.position() + from, .to = block.position() + to,
+                                    .text = std::move(part), .format = fragment.charFormat()});
+        }
+    }
+}
+
+/// @brief The changes of the case of the letters of a range of a document (objects aside)
+CaseChanges caseChangesOf(const QTextDocument& document, const SelectionRange& range,
+                          CaseChange change)
+{
+    CaseChanges changes;
+    for (int i = range.start.paragraph; i <= range.end.paragraph; ++i) {
+        const QTextBlock block = document.findBlockByNumber(i);
+        if (!block.isValid() || blockObject(block) != TextObject::None) {
+            continue;
+        }
+        const int start = i == range.start.paragraph ? range.start.offset : 0;
+        const int end = i == range.end.paragraph ? range.end.offset : block.length() - 1;
+        const QString changed = changedCase(block.text(), start, end, change);
+        if (changed == block.text()) {
+            continue;
+        }
+        changes.paragraphs.push_back(i);
+        addFragmentChanges(block, start, end, changed, changes.replacements);
+    }
+    return changes;
+}
+
 }  // namespace
 
 // =============================================================================
@@ -171,95 +263,22 @@ void BookEditor::toggleFormat(InlineFormat formatType)
     if (refusesChange()) {
         return;
     }
-    const auto formatName = [formatType] {
-        switch (formatType) {
-            case InlineFormat::Bold:
-                return "bold";
-            case InlineFormat::Italic:
-                return "italic";
-            case InlineFormat::Underline:
-                return "underline";
-            case InlineFormat::Strikethrough:
-                return "strikethrough";
-            case InlineFormat::Superscript:
-                return "superscript";
-            case InlineFormat::Subscript:
-                return "subscript";
-            case InlineFormat::SmallCaps:
-                return "small caps";
-            case InlineFormat::AllCaps:
-                return "all caps";
-        }
-        return "";
-    };
     core::Logger::getInstance().debug("BookEditor::toggleFormat() called - "
         "type={}, hasSelection={}, cursor=({}, {})",
-        formatName(), hasSelection(), m_cursorPosition.paragraph, m_cursorPosition.offset);
+        formatName(formatType), hasSelection(), m_cursorPosition.paragraph,
+        m_cursorPosition.offset);
 
     if (!m_textBuffer) {
         return;
     }
 
-    // A format with the inline format on (true), off (false), or without it (nullopt): as
-    // the text's place gives it
-    const auto withFormat = [formatType](QTextCharFormat format, std::optional<bool> on) {
-        switch (formatType) {
-            case InlineFormat::Bold:
-                format.clearProperty(QTextFormat::FontWeight);
-                if (on) {
-                    format.setFontWeight(*on ? QFont::Bold : QFont::Normal);
-                }
-                break;
-            case InlineFormat::Italic:
-                format.clearProperty(QTextFormat::FontItalic);
-                if (on) {
-                    format.setFontItalic(*on);
-                }
-                break;
-            case InlineFormat::Underline:
-                format.clearProperty(QTextFormat::FontUnderline);
-                format.clearProperty(QTextFormat::TextUnderlineStyle);
-                if (on) {
-                    format.setFontUnderline(*on);
-                }
-                break;
-            case InlineFormat::Strikethrough:
-                format.clearProperty(QTextFormat::FontStrikeOut);
-                if (on) {
-                    format.setFontStrikeOut(*on);
-                }
-                break;
-            case InlineFormat::Superscript:
-            case InlineFormat::Subscript:
-                format.clearProperty(QTextFormat::TextVerticalAlignment);
-                if (on) {
-                    format.setVerticalAlignment(!*on ? QTextCharFormat::AlignNormal
-                                                : formatType == InlineFormat::Superscript
-                                                    ? QTextCharFormat::AlignSuperScript
-                                                    : QTextCharFormat::AlignSubScript);
-                }
-                break;
-            case InlineFormat::SmallCaps:
-            case InlineFormat::AllCaps:
-                format.clearProperty(QTextFormat::FontCapitalization);
-                if (on) {
-                    format.setFontCapitalization(!*on ? QFont::MixedCase
-                                                 : formatType == InlineFormat::SmallCaps
-                                                     ? QFont::SmallCaps
-                                                     : QFont::AllUppercase);
-                }
-                break;
-        }
-        return format;
-    };
-
     // Text: the selection, or the word with the cursor inside it. The format goes when all
     // of it has it, else all of it gets it.
     if (const std::optional<SelectionRange> range = formatRange()) {
         const bool on = !rangeHasFormat(*range, formatType);
-        applyCharFormat(*range, withFormat(QTextCharFormat(), on));
+        applyCharFormat(*range, withFormat(QTextCharFormat(), formatType, on));
         core::Logger::getInstance().debug("BookEditor::toggleFormat() - formatting {} {}",
-            on ? "applied" : "removed", formatName());
+            on ? "applied" : "removed", formatName(formatType));
         return;
     }
 
@@ -267,9 +286,96 @@ void BookEditor::toggleFormat(InlineFormat formatType)
     // the other way round. When the place gives it so, the format given goes: given twice,
     // the typed text is as without it.
     const bool on = !formatHas(typingFormat(), formatType);
-    setPendingFormat(pendingFor(withFormat(typingFormat(), on)));
+    setPendingFormat(pendingFor(withFormat(typingFormat(), formatType, on)));
     core::Logger::getInstance().debug("BookEditor::toggleFormat() - text typed next: {} {}",
-        formatName(), on ? "on" : "off");
+        formatName(formatType), on ? "on" : "off");
+}
+
+const char* BookEditor::formatName(InlineFormat formatType)
+{
+    switch (formatType) {
+        case InlineFormat::Bold:
+            return "bold";
+        case InlineFormat::Italic:
+            return "italic";
+        case InlineFormat::Underline:
+            return "underline";
+        case InlineFormat::Strikethrough:
+            return "strikethrough";
+        case InlineFormat::Superscript:
+            return "superscript";
+        case InlineFormat::Subscript:
+            return "subscript";
+        case InlineFormat::SmallCaps:
+            return "small caps";
+        case InlineFormat::AllCaps:
+            return "all caps";
+    }
+    return "";
+}
+
+QTextCharFormat BookEditor::withFormat(QTextCharFormat format, InlineFormat formatType,
+                                       std::optional<bool> on)
+{
+    switch (formatType) {
+        case InlineFormat::Bold:
+            format.clearProperty(QTextFormat::FontWeight);
+            break;
+        case InlineFormat::Italic:
+            format.clearProperty(QTextFormat::FontItalic);
+            break;
+        case InlineFormat::Underline:
+            format.clearProperty(QTextFormat::FontUnderline);
+            format.clearProperty(QTextFormat::TextUnderlineStyle);
+            break;
+        case InlineFormat::Strikethrough:
+            format.clearProperty(QTextFormat::FontStrikeOut);
+            break;
+        case InlineFormat::Superscript:
+        case InlineFormat::Subscript:
+            format.clearProperty(QTextFormat::TextVerticalAlignment);
+            break;
+        case InlineFormat::SmallCaps:
+        case InlineFormat::AllCaps:
+            format.clearProperty(QTextFormat::FontCapitalization);
+            break;
+    }
+    if (on) {
+        turnFormat(format, formatType, *on);
+    }
+    return format;
+}
+
+void BookEditor::turnFormat(QTextCharFormat& format, InlineFormat formatType, bool on)
+{
+    switch (formatType) {
+        case InlineFormat::Bold:
+            format.setFontWeight(on ? QFont::Bold : QFont::Normal);
+            break;
+        case InlineFormat::Italic:
+            format.setFontItalic(on);
+            break;
+        case InlineFormat::Underline:
+            format.setFontUnderline(on);
+            break;
+        case InlineFormat::Strikethrough:
+            format.setFontStrikeOut(on);
+            break;
+        case InlineFormat::Superscript:
+            format.setVerticalAlignment(on ? QTextCharFormat::AlignSuperScript
+                                           : QTextCharFormat::AlignNormal);
+            break;
+        case InlineFormat::Subscript:
+            format.setVerticalAlignment(on ? QTextCharFormat::AlignSubScript
+                                           : QTextCharFormat::AlignNormal);
+            break;
+        case InlineFormat::SmallCaps:
+            format.setFontCapitalization(on ? QFont::SmallCaps : QFont::MixedCase);
+            break;
+        case InlineFormat::AllCaps:
+            format.setFontCapitalization(on ? QFont::AllUppercase : QFont::MixedCase);
+            break;
+    }
 }
 
 bool BookEditor::hasFormat(InlineFormat formatType) const
@@ -308,35 +414,20 @@ bool BookEditor::formatHas(const QTextCharFormat& format, InlineFormat formatTyp
 
 bool BookEditor::rangeHasFormat(const SelectionRange& range, InlineFormat formatType) const
 {
-    // Iterate the document's text FRAGMENTS (runs of uniform formatting) instead of
-    // constructing one QTextCursor per character — the old per-character loop
-    // was O(N) cursor allocations and made "select all + bold" take ~10 s on a
-    // large chapter. Fragment iteration is O(runs), effectively instant.
+    // The document's text FRAGMENTS (runs of uniform formatting), not one QTextCursor per
+    // character: that was O(N) cursor allocations and made "select all + bold" take ~10 s on
+    // a large chapter. Fragment iteration is O(runs), effectively instant.
+    const auto has = [formatType](const QTextCharFormat& format) {
+        return formatHas(format, formatType);
+    };
     for (int i = range.start.paragraph; i <= range.end.paragraph; ++i) {
-        QTextBlock block = m_textBuffer->findBlockByNumber(i);
-        if (!block.isValid()) continue;
-
-        int start = (i == range.start.paragraph) ? range.start.offset : 0;
-        int end = (i == range.end.paragraph) ? range.end.offset : block.length() - 1;
-        if (end < 0) end = 0;
-        if (start >= end) continue;  // nothing selected in this block
-
-        // Document-absolute bounds of the selected range within this block.
-        const int selFrom = block.position() + start;
-        const int selTo = block.position() + end;
-
-        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            QTextFragment frag = it.fragment();
-            if (!frag.isValid()) continue;
-
-            const int fragFrom = frag.position();
-            const int fragTo = fragFrom + frag.length();
-            // Skip fragments outside the selected range.
-            if (fragTo <= selFrom || fragFrom >= selTo) continue;
-
-            if (!formatHas(frag.charFormat(), formatType)) {
-                return false;
-            }
+        const QTextBlock block = m_textBuffer->findBlockByNumber(i);
+        const int start = (i == range.start.paragraph) ? range.start.offset : 0;
+        const int end =
+            std::max(0, (i == range.end.paragraph) ? range.end.offset : block.length() - 1);
+        // A block with nothing selected has nothing to say
+        if (block.isValid() && start < end && !allFragmentsHave(block, start, end, has)) {
+            return false;
         }
     }
     return true;
@@ -570,13 +661,7 @@ QTextCharFormat BookEditor::pendingFor(const QTextCharFormat& wanted) const
     if (wanted.doubleProperty(KmlPropLetterSpacing) != place.doubleProperty(KmlPropLetterSpacing)) {
         pending.setProperty(KmlPropLetterSpacing, wanted.doubleProperty(KmlPropLetterSpacing));
     }
-    // No brush: the automatic color, no highlight (the pending format adds to the place's)
-    if (const QColor color = textColorOf(wanted); color != textColorOf(place)) {
-        pending.setForeground(color.isValid() ? QBrush(color) : QBrush());
-    }
-    if (const QColor color = highlightColorOf(wanted); color != highlightColorOf(place)) {
-        pending.setBackground(color.isValid() ? QBrush(color) : QBrush());
-    }
+    addPendingColors(pending, wanted, place);
     return pending;
 }
 
@@ -617,45 +702,8 @@ void BookEditor::changeCase(CaseChange change)
     if (!range) {
         return;
     }
-
-    // The letters change fragment by fragment, so each keeps its format and annotations; the
-    // text keeps its length (changedCase()), so the selection stays on it
-    struct Replacement {
-        int from;
-        int to;
-        QString text;
-        QTextCharFormat format;
-    };
-    std::vector<Replacement> replacements;
-    std::vector<int> paragraphs;
-    for (int i = range->start.paragraph; i <= range->end.paragraph; ++i) {
-        const QTextBlock block = m_textBuffer->findBlockByNumber(i);
-        if (!block.isValid() || blockObject(block) != TextObject::None) {
-            continue;
-        }
-        const int start = i == range->start.paragraph ? range->start.offset : 0;
-        const int end = i == range->end.paragraph ? range->end.offset : block.length() - 1;
-        const QString text = block.text();
-        const QString changed = changedCase(text, start, end, change);
-        if (changed == text) {
-            continue;
-        }
-        paragraphs.push_back(i);
-        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            const int from = std::max(fragment.position() - block.position(), start);
-            const int to = std::min(fragment.position() - block.position() + fragment.length(), end);
-            if (from >= to || textObjectOf(fragment.charFormat()) != TextObject::None) {
-                continue;
-            }
-            const QString part = changed.mid(from, to - from);
-            if (part != QStringView(text).mid(from, to - from)) {
-                replacements.push_back(
-                    {block.position() + from, block.position() + to, part, fragment.charFormat()});
-            }
-        }
-    }
-    if (replacements.empty()) {
+    const CaseChanges changes = caseChangesOf(*m_textBuffer, *range, change);
+    if (changes.replacements.empty()) {
         return;
     }
 
@@ -664,7 +712,7 @@ void BookEditor::changeCase(CaseChange change)
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
         [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
-    for (const Replacement& replacement : replacements) {
+    for (const CaseReplacement& replacement : changes.replacements) {
         cursor.setPosition(replacement.from);
         cursor.setPosition(replacement.to, QTextCursor::KeepAnchor);
         cursor.insertText(replacement.text, replacement.format);
@@ -674,7 +722,7 @@ void BookEditor::changeCase(CaseChange change)
 
     update();
     emit contentChanged();
-    for (const int paragraph : paragraphs) {
+    for (const int paragraph : changes.paragraphs) {
         emit paragraphModified(paragraph);
     }
 }

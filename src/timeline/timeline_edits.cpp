@@ -7,6 +7,7 @@
 
 #include <kalahari/timeline/timeline_edits.h>
 
+#include <kalahari/timeline/story_time.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_index.h>
 #include <kalahari/timeline/timeline_look.h>
@@ -72,6 +73,45 @@ int monthsBetween(const CalendarDay& from, const CalendarDay& to) {
     return (to.year - from.year) * MONTHS_PER_YEAR + (to.month - from.month);
 }
 
+/// The event a new one comes after: event @p after, else the first in time, else the first in
+/// the order; none in an empty timeline
+const TimelineEvent* baseOf(const Timeline& timeline, const QString& after) {
+    if (const TimelineEvent* event = timeline.event(after)) {
+        return event;
+    }
+    const QList<const TimelineEvent*> inTime = timeline.eventsInTime();
+    if (!inTime.isEmpty()) {
+        return inTime.constFirst();
+    }
+    const QList<const TimelineEvent*> inOrder = timeline.eventsInOrder();
+    return inOrder.isEmpty() ? nullptr : inOrder.constFirst();
+}
+
+/// The last day of @p time: of a span its last day, else the day it starts on
+qint64 lastDayOf(const StoryTime& time) {
+    if (time.isSpan()) {
+        return time.last;
+    }
+    return time.precision == StoryTime::Precision::Day
+               ? time.first
+               : static_cast<qint64>(std::floor(time.start()));
+}
+
+/// The months of a step of an event at @p time: those of its time when it is a month or a
+/// year, else those the zoom (@p pixelsPerDay, @p scale) shows; 0: a day
+int monthsOfStep(const StoryTime& time, double pixelsPerDay, TimelineView::Scale scale) {
+    if (time.precision == StoryTime::Precision::Year) {
+        return MONTHS_PER_YEAR;
+    }
+    if (time.precision == StoryTime::Precision::Month) {
+        return 1;
+    }
+    if (pixelsPerDay >= DAYS_FROM || scale == TimelineView::Scale::Days) {
+        return 0;
+    }
+    return pixelsPerDay >= MONTHS_FROM ? 1 : MONTHS_PER_YEAR;
+}
+
 }  // namespace
 
 bool TimelineEdits::matches(const TimelineEvent& event, const QString& filter) {
@@ -99,23 +139,12 @@ bool TimelineEdits::matches(const TimelineEvent& event, const QString& filter) {
 QString TimelineEdits::addAfter(TimelineDocument& document, const QString& after,
                                 const std::optional<QString>& lane, QString* message) {
     const Timeline& timeline = document.timeline();
-    const TimelineEvent* base = timeline.event(after);
-    if (base == nullptr) {
-        const QList<const TimelineEvent*> inTime = timeline.eventsInTime();
-        const QList<const TimelineEvent*> inOrder = timeline.eventsInOrder();
-        base = !inTime.isEmpty() ? inTime.constFirst()
-               : !inOrder.isEmpty() ? inOrder.constFirst()
-                                    : nullptr;
-    }
+    const TimelineEvent* base = baseOf(timeline, after);
     const QString laneOf = lane.value_or(
         base != nullptr ? firstLaneOf(*base, timeline.view().lanes) : QString());
     TimelineEvent event = newEventIn(timeline, laneOf, base);
     if (base != nullptr && base->time) {
-        const StoryTime& time = *base->time;
-        const qint64 day = time.isSpan()                                 ? time.last
-                           : time.precision == StoryTime::Precision::Day ? time.first
-                               : static_cast<qint64>(std::floor(time.start()));
-        event.time = StoryTime::day(day + 1);
+        event.time = StoryTime::day(lastDayOf(*base->time) + 1);
     }
     const QString baseId = base != nullptr ? base->id : QString();
     QString added;
@@ -225,22 +254,7 @@ bool TimelineEdits::shift(TimelineDocument& document, const QString& id, int dir
     //: What Undo undoes in a timeline. In Polish: przesunięcie „%1”
     const QString what = tr("moving %1").arg(quoted(title));
     if (timeline.view().scale == TimelineView::Scale::Order) {
-        const QList<const TimelineEvent*> inOrder = timeline.eventsInOrder();
-        const qsizetype to = inOrder.indexOf(event) + direction;
-        if (to < 0 || to >= inOrder.size()) {
-            //: In Polish: To już pierwsze wydarzenie. / To już ostatnie wydarzenie.
-            *message =
-                direction < 0 ? tr("This is the first event.") : tr("This is the last event.");
-            return false;
-        }
-        const bool done = document.change(what, [&id, to](Timeline& changed) {
-            return changed.moveInOrder(id, static_cast<int>(to) + 1);
-        });
-        if (done) {
-            //: In Polish: „%1” jest teraz %2. w kolejności.
-            *message = tr("%1 is now %2. in the order.").arg(quoted(title)).arg(to + 1);
-        }
-        return done;
+        return shiftInOrder(document, *event, direction, what, message);
     }
     if (!event->time) {
         //: In Polish: To wydarzenie nie ma jeszcze czasu. Wpisz go w oknie „Wydarzenie”
@@ -249,29 +263,52 @@ bool TimelineEdits::shift(TimelineDocument& document, const QString& id, int dir
                       "or drag the event onto the axis.");
         return false;
     }
-    // A step of months: those of its time when it is a month or a year, else those the zoom
-    // shows; 0: a day
     const StoryTime& time = *event->time;
-    const bool byDays =
-        pixelsPerDay >= DAYS_FROM || timeline.view().scale == TimelineView::Scale::Days;
-    int months = 0;
-    if (time.precision == StoryTime::Precision::Year) {
-        months = MONTHS_PER_YEAR;
-    } else if (time.precision == StoryTime::Precision::Month) {
-        months = 1;
-    } else if (!byDays) {
-        months = pixelsPerDay >= MONTHS_FROM ? 1 : MONTHS_PER_YEAR;
-    }
+    const int months = monthsOfStep(time, pixelsPerDay, timeline.view().scale);
     const StoryTime moved =
         months == 0 ? time.movedByDays(direction) : time.movedByMonths(months * direction);
     const bool done =
         document.changeEvent(id, what, [&moved](TimelineEvent& changed) { changed.time = moved; });
     if (done) {
         const TimelineEvent* now = document.timeline().event(id);
-        //: In Polish: Przesunięto „%1”: %2.
         const QString when =
             now != nullptr ? TimelineWords::when(document.timeline(), *now, look) : QString();
+        //: In Polish: Przesunięto „%1”: %2.
         *message = tr("Moved %1: %2.").arg(quoted(title), when);
+    }
+    return done;
+}
+
+QString TimelineEdits::undoOrRedo(TimelineDocument& document, bool redo) {
+    if (redo) {
+        const QString what = document.redoText();
+        document.redo();
+        //: In Polish: Nie ma czego ponowić. / Ponowiono: %1.
+        return what.isEmpty() ? tr("There is nothing to redo.") : tr("Redone: %1.").arg(what);
+    }
+    const QString what = document.undoText();
+    document.undo();
+    //: In Polish: Nie ma już czego cofnąć. / Cofnięto: %1.
+    return what.isEmpty() ? tr("There is nothing more to undo.") : tr("Undone: %1.").arg(what);
+}
+
+bool TimelineEdits::shiftInOrder(TimelineDocument& document, const TimelineEvent& event,
+                                 int direction, const QString& what, QString* message) {
+    const QList<const TimelineEvent*> inOrder = document.timeline().eventsInOrder();
+    const qsizetype to = inOrder.indexOf(&event) + direction;
+    if (to < 0 || to >= inOrder.size()) {
+        //: In Polish: To już pierwsze wydarzenie. / To już ostatnie wydarzenie.
+        *message = direction < 0 ? tr("This is the first event.") : tr("This is the last event.");
+        return false;
+    }
+    const QString id = event.id;
+    const QString title = event.title;
+    const bool done = document.change(what, [&id, to](Timeline& changed) {
+        return changed.moveInOrder(id, static_cast<int>(to) + 1);
+    });
+    if (done) {
+        //: In Polish: „%1” jest teraz %2. w kolejności.
+        *message = tr("%1 is now %2. in the order.").arg(quoted(title)).arg(to + 1);
     }
     return done;
 }

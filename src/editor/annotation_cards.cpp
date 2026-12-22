@@ -63,8 +63,11 @@ constexpr qreal TEXT_GAP = 0.14;     ///< Between the header and the text, the t
 constexpr qreal MENU_WIDTH = 1.55;   ///< The "..." button
 constexpr qreal MENU_HEIGHT = 1.4;
 constexpr qreal MENU_EDGE = 0.35;    ///< From the card's right edge
+constexpr qreal MENU_RADIUS = 0.28;  ///< The rounded corners of the "..." button under the mouse
 constexpr qreal LINE_FONT = 0.92;    ///< A collapsed one's line
 constexpr qreal LINE_PAD = 0.21;     ///< Above and below the line
+constexpr qreal ARROW = 0.32;        ///< Half the height of the arrow on the line...
+constexpr qreal ARROW_LENGTH = 1.2;  ///< ...and its length, in such halves
 constexpr qreal LINK_FONT = 0.86;    ///< "Show all"
 constexpr qreal OUTLINE = 0.14;      ///< The outline of the card gone to...
 constexpr qreal OUTLINE_GAP = 0.07;  ///< ...this far outside it
@@ -306,8 +309,8 @@ void AnnotationCards::showWhole(const QString& id) {
     m_whole.insert(id);
 }
 
-bool AnnotationCards::cutsShort(const QString& id) const {
-    return m_settings.longLines > 0 && !m_whole.contains(id);
+int AnnotationCards::lineLimit(const QString& id) const {
+    return m_settings.longLines > 0 && !m_whole.contains(id) ? m_settings.longLines : 0;
 }
 
 // =============================================================================
@@ -486,6 +489,82 @@ CardParts partsOf(const QRectF& card, const CardContext& context, int shownLines
     return parts;
 }
 
+/// @brief The height of a card whose text (and "Show all") takes @p text
+qreal cardHeightFor(qreal text, const CardContext& context) {
+    const Metrics& m = context.m;
+    return context.compact ? (2 * COMPACT_PAD * m.em) + std::max(text, MENU_HEIGHT * m.em)
+                           : ((PAD_TOP + TEXT_GAP + PAD_BOTTOM) * m.em) + m.headerHeight() + text;
+}
+
+/// @brief The height of a card, and the lines of its text it shows (AnnotationCardBox::
+///        shownLines)
+/// @param written The height of the text written on the card written on
+/// @param limit The lines a long text shows; 0: it is shown whole
+qreal measureCard(AnnotationCardBox& card, const CardContext& context, qreal cardWidth,
+                  qreal written, int limit) {
+    const Metrics& m = context.m;
+    if (card.writing) {
+        // Its header as it is, its text as high as the text written
+        return cardHeightFor(std::max(written, m.lineHeight()), context);
+    }
+    if (card.collapsed) {
+        return m.lineCardHeight();
+    }
+    QTextLayout layout;
+    const QRectF probe(0.0, 0.0, cardWidth, 0.0);
+    const int lines = layOutCardText(layout, card.mark, context, textWidthOf(probe, context), {});
+    const bool cut = limit > 0 && lines > limit;
+    card.shownLines = cut ? limit : 0;
+    const int shown = cut ? limit : lines;
+    return cardHeightFor((shown * m.lineHeight()) + (cut ? (TEXT_GAP * m.em) + m.linkHeight() : 0.0),
+                         context);
+}
+
+/// @brief Where a paragraph's cards are across it
+struct CardColumn {
+    qreal left = 0.0;
+    qreal width = 0.0;
+};
+
+/// @brief As far from the text's right edge as from its left (test of 22.11); a card narrower
+///        than the narrowest in the middle
+/// @param sideMargin The room on each side; negative: the cards' indent of old
+CardColumn cardColumn(qreal width, qreal sideMargin, const Metrics& m) {
+    const qreal side = sideMargin >= 0.0 ? sideMargin : INDENT * m.em;
+    const qreal cardWidth = std::max(MIN_WIDTH * m.em, width - (2.0 * side));
+    const qreal left = width - (2.0 * side) >= cardWidth ? side
+                                                       : std::max(0.0, (width - cardWidth) / 2.0);
+    return {.left = left, .width = cardWidth};
+}
+
+/// @brief The part of a card at a point in it, and on its text the point in the text
+void findPart(AnnotationCardHit& hit, const AnnotationCardBox& card, const CardContext& context,
+              const QPointF& point) {
+    if (card.collapsed) {
+        hit.part = AnnotationCardPart::Line;
+        return;
+    }
+    const Metrics& m = context.m;
+    const int shown = card.shownLines;
+    const CardParts parts = partsOf(card.rect, context, shown, shown > 0);
+    // The text: from its first line to the bottom padding, or to "Show all"
+    QRectF text = parts.text;
+    const qreal bottomPad = (context.compact ? COMPACT_PAD : PAD_BOTTOM) * m.em;
+    text.setBottom(shown > 0 ? parts.text.top() + (shown * m.lineHeight())
+                             : card.rect.bottom() - bottomPad);
+    const QRectF doneBox = parts.icon.adjusted(-0.2 * m.em, -0.2 * m.em, 0.2 * m.em, 0.2 * m.em);
+    if (parts.menu.contains(point)) {
+        hit.part = AnnotationCardPart::Menu;
+    } else if (card.mark.kind == AnnotationKind::Todo && doneBox.contains(point)) {
+        hit.part = AnnotationCardPart::Done;
+    } else if (!parts.showAll.isEmpty() && parts.showAll.contains(point)) {
+        hit.part = AnnotationCardPart::ShowAll;
+    } else if (text.contains(point)) {
+        hit.part = AnnotationCardPart::Text;
+        hit.inText = point - text.topLeft();
+    }
+}
+
 }  // namespace
 
 std::vector<AnnotationCardBox> AnnotationCards::cardsOf(const QTextBlock& block, qreal top,
@@ -497,12 +576,8 @@ std::vector<AnnotationCardBox> AnnotationCards::cardsOf(const QTextBlock& block,
     }
     const Metrics m = metricsOf(cardFont());
     const CardContext context{m, m_settings.compact};
-    // As far from the text's right edge as from its left (test of 22.11); a card narrower
-    // than the narrowest in the middle
-    const qreal side = m_sideMargin >= 0.0 ? m_sideMargin : INDENT * m.em;
-    const qreal cardWidth = std::max(MIN_WIDTH * m.em, width - (2.0 * side));
-    const qreal left = width - (2.0 * side) >= cardWidth ? side
-                                                       : std::max(0.0, (width - cardWidth) / 2.0);
+    const CardColumn column = cardColumn(width, m_sideMargin, m);
+    const qreal written = m_writing ? m_writing->height : 0.0;
 
     qreal y = top + TOP_GAP * m.em;
     for (const AnnotationMark& mark : marks) {
@@ -513,33 +588,11 @@ std::vector<AnnotationCardBox> AnnotationCards::cardsOf(const QTextBlock& block,
         if (card.collapsed && !m_settings.collapsedLine) {
             continue;  // its mark alone
         }
-
-        qreal height = 0.0;
-        if (card.writing) {
-            // Its header as it is, its text as high as the text written
-            const qreal text = std::max(m_writing->height, m.lineHeight());
-            height = context.compact
-                         ? 2.0 * COMPACT_PAD * m.em + std::max(text, MENU_HEIGHT * m.em)
-                         : (PAD_TOP + TEXT_GAP + PAD_BOTTOM) * m.em + m.headerHeight() + text;
-        } else if (card.collapsed) {
-            height = m.lineCardHeight();
-        } else {
-            QTextLayout layout;
-            const QRectF probe(left, 0.0, cardWidth, 0.0);
-            const int lines = layOutCardText(layout, mark, context, textWidthOf(probe, context), {});
-            const int limit = m_settings.longLines;
-            const bool cut = cutsShort(mark.id) && lines > limit;
-            card.shownLines = cut ? limit : 0;
-            const int shown = cut ? limit : lines;
-            const qreal text = shown * m.lineHeight() + (cut ? TEXT_GAP * m.em + m.linkHeight() : 0.0);
-            height = context.compact
-                         ? 2.0 * COMPACT_PAD * m.em + std::max(text, MENU_HEIGHT * m.em)
-                         : (PAD_TOP + TEXT_GAP + PAD_BOTTOM) * m.em + m.headerHeight() + text;
-        }
+        const qreal height = measureCard(card, context, column.width, written, lineLimit(mark.id));
         if (!cards.empty()) {
             y += CARD_GAP * m.em;
         }
-        card.rect = QRectF(left, y, cardWidth, height);
+        card.rect = QRectF(column.left, y, column.width, height);
         y += height;
         cards.push_back(card);
     }
@@ -569,29 +622,7 @@ std::optional<AnnotationCardHit> AnnotationCards::hitTest(const QTextBlock& bloc
         AnnotationCardHit hit;
         hit.id = card.mark.id;
         hit.rect = card.rect;
-        if (card.collapsed) {
-            hit.part = AnnotationCardPart::Line;
-            return hit;
-        }
-        const int shown = card.shownLines;
-        const CardParts parts = partsOf(card.rect, context, shown, shown > 0);
-        // The text: from its first line to the bottom padding, or to "Show all"
-        QRectF text = parts.text;
-        text.setBottom(shown > 0 ? parts.text.top() + shown * m.lineHeight()
-                                 : card.rect.bottom() -
-                                       (context.compact ? COMPACT_PAD : PAD_BOTTOM) * m.em);
-        if (parts.menu.contains(point)) {
-            hit.part = AnnotationCardPart::Menu;
-        } else if (card.mark.kind == AnnotationKind::Todo &&
-                   parts.icon.adjusted(-0.2 * m.em, -0.2 * m.em, 0.2 * m.em, 0.2 * m.em)
-                       .contains(point)) {
-            hit.part = AnnotationCardPart::Done;
-        } else if (!parts.showAll.isEmpty() && parts.showAll.contains(point)) {
-            hit.part = AnnotationCardPart::ShowAll;
-        } else if (text.contains(point)) {
-            hit.part = AnnotationCardPart::Text;
-            hit.inText = point - text.topLeft();
-        }
+        findPart(hit, card, context, point);
         return hit;
     }
     return std::nullopt;
@@ -668,6 +699,227 @@ void drawCardText(QPainter* painter, const QTextLayout& layout, int shown, bool 
     painter->restore();
 }
 
+/// @brief Draws the cards of a paragraph, card by card
+class CardPainter {
+public:
+    /// @param cards Their looks, and the cards gone to and under the mouse
+    CardPainter(QPainter* painter, const AnnotationCards& cards, const CardContext& context)
+        : m_painter(painter), m_cards(&cards), m_context(&context),
+          m_tint(std::clamp(cards.settings().tintPercent, AnnotationCardSettings::MIN_TINT_PERCENT,
+                            AnnotationCardSettings::MAX_TINT_PERCENT) /
+                 static_cast<qreal>(AnnotationCardSettings::USUAL_TINT_PERCENT)) {
+        // The texts in pixels of the view, in the font the frame written on a card has
+        const qreal transformScale = painter->worldTransform().m11();
+        m_viewScale = transformScale > 0.0 ? transformScale : 1.0;
+        m_viewFont = cards.cardFontAt(m_viewScale);
+    }
+
+    void paint(const AnnotationCardBox& card) const {
+        const qreal radius = RADIUS * m_context->m.em;
+        QPainterPath shape;
+        shape.addRoundedRect(card.rect, radius, radius);
+        if (card.collapsed) {
+            paintLine(card, shape);
+        } else {
+            paintCard(card, shape);
+        }
+    }
+
+private:
+    [[nodiscard]] gui::AnnotationCardColors colorsOf(AnnotationKind kind, qreal tint) const {
+        const AnnotationCards::Colors& colors = m_cards->colors();
+        return gui::annotationCardColors(m_cards->kindColor(kind), colors.paper, colors.text, tint);
+    }
+
+    /// The bar in the kind's color on the left of a card
+    void paintBar(const QPainterPath& shape, const QRectF& rect, const QColor& color) const {
+        m_painter->save();
+        m_painter->setClipPath(shape);
+        m_painter->fillRect(QRectF(rect.left(), rect.top(), BAR * m_context->m.em, rect.height()),
+                            color);
+        m_painter->restore();
+    }
+
+    /// A collapsed one: a line with the start of its text, in less of the kind's color
+    void paintLine(const AnnotationCardBox& card, const QPainterPath& shape) const {
+        const Metrics& m = m_context->m;
+        const QRectF& rect = card.rect;
+        const gui::AnnotationCardColors colors = colorsOf(card.mark.kind, m_tint * LINE_TINT);
+        m_painter->fillPath(shape, colors.background);
+        paintBar(shape, rect, colors.kind);
+
+        const qreal middle = rect.center().y();
+        qreal x = rect.left() + (PAD_LEFT * m.em);
+        // The arrow of a collapsed one
+        const qreal arrow = ARROW * m.em;
+        QPainterPath triangle;
+        triangle.moveTo(x, middle - arrow);
+        triangle.lineTo(x + (arrow * ARROW_LENGTH), middle);
+        triangle.lineTo(x, middle + arrow);
+        triangle.closeSubpath();
+        m_painter->fillPath(triangle, colors.kindName);
+        x += (arrow * ARROW_LENGTH) + (GAP * m.em);
+        const qreal icon = ICON * m.em * LINE_FONT;
+        if (card.mark.kind != AnnotationKind::Todo) {
+            paintIcon(card.mark.kind, QRectF(x, middle - (icon / 2), icon, icon), colors.kindName);
+            x += icon + (GAP * m.em);
+        }
+        const QString name = AnnotationCards::kindTitle(card.mark.kind) + QLatin1Char(':');
+        const QFontMetricsF nameMetrics(m.lineName);
+        const qreal baseline = middle + ((nameMetrics.ascent() - nameMetrics.descent()) / 2.0);
+        m_painter->setFont(m.lineName);
+        m_painter->setPen(colors.kindName);
+        m_painter->drawText(QPointF(x, baseline), name);
+        x += nameMetrics.horizontalAdvance(name) + (GAP * m.em);
+        const QString first = card.mark.text.trimmed().section(QLatin1Char('\n'), 0, 0);
+        const qreal room = rect.right() - (PAD_RIGHT * m.em) - x;
+        if (room > 0 && !first.isEmpty()) {
+            m_painter->setFont(m.line);
+            m_painter->setPen(colors.secondary);
+            m_painter->drawText(QPointF(x, baseline),
+                                QFontMetricsF(m.line).elidedText(first, Qt::ElideRight, room));
+        }
+    }
+
+    void paintCard(const AnnotationCardBox& card, const QPainterPath& shape) const {
+        const Metrics& m = m_context->m;
+        const gui::AnnotationCardColors colors = colorsOf(card.mark.kind, m_tint);
+        // A rounded card with a light shadow, the bar in the kind's color on the left
+        m_painter->fillPath(shape.translated(0.0, SHADOW * m.em),
+                            m_cards->colors().paper.darker(SHADOW_DARKER));
+        m_painter->fillPath(shape, colors.background);
+        paintBar(shape, card.rect, colors.kind);
+        paintOutline(card);
+
+        const CardParts parts = partsOf(card.rect, *m_context, card.shownLines, card.shownLines > 0);
+        // The kind's icon, or a to-do's box
+        paintIcon(card.mark.kind, parts.icon, colors.kindName);
+        paintMenu(card, parts.menu, colors);
+        if (!m_context->compact) {
+            paintHeader(card, parts, colors);
+        }
+        // The one written on has the frame over its text
+        if (!card.writing) {
+            paintText(card, parts, colors);
+        }
+    }
+
+    /// The card of the annotation gone to has an outline
+    void paintOutline(const AnnotationCardBox& card) const {
+        const QString& selected = m_cards->selected();
+        const QColor& outline = m_cards->colors().selection;
+        if (selected.isEmpty() || card.mark.id != selected || !outline.isValid()) {
+            return;
+        }
+        const Metrics& m = m_context->m;
+        const qreal radius = RADIUS * m.em;
+        const qreal out = (OUTLINE_GAP * m.em) + (OUTLINE * m.em / 2.0);
+        m_painter->setPen(QPen(outline, OUTLINE * m.em));
+        m_painter->setBrush(Qt::NoBrush);
+        m_painter->drawRoundedRect(card.rect.adjusted(-out, -out, out, out), radius + out,
+                                   radius + out);
+    }
+
+    /// The kind's icon; a to-do's box
+    void paintIcon(AnnotationKind kind, const QRectF& icon, const QColor& color) const {
+        switch (kind) {
+        case AnnotationKind::Comment:
+            paintCommentIcon(m_painter, icon, color);
+            break;
+        case AnnotationKind::Note:
+            paintNoteIcon(m_painter, icon, color);
+            break;
+        case AnnotationKind::Todo: {
+            const qreal box = CHECK * m_context->m.em;
+            QRectF check(0.0, 0.0, box, box);
+            check.moveCenter(icon.center());
+            paintCheckBox(m_painter, check, color);
+            break;
+        }
+        }
+    }
+
+    /// The "..." button: shown on the card under the mouse and on the one gone to (not on the
+    /// one written on)
+    void paintMenu(const AnnotationCardBox& card, const QRectF& menu,
+                   const gui::AnnotationCardColors& colors) const {
+        const bool hovered = card.mark.id == m_cards->hovered();
+        if (card.writing || (!hovered && card.mark.id != m_cards->selected())) {
+            return;
+        }
+        const Metrics& m = m_context->m;
+        if (hovered && m_cards->hoveredPart() == AnnotationCardPart::Menu) {
+            m_painter->setPen(Qt::NoPen);
+            m_painter->setBrush(gui::mixedColor(colors.background, colors.kind, MENU_HOVER));
+            m_painter->drawRoundedRect(menu, MENU_RADIUS * m.em, MENU_RADIUS * m.em);
+        }
+        paintMoreDots(m_painter, menu, colors.secondary, m.em);
+    }
+
+    /// The header: the kind, the author and on the right the date
+    void paintHeader(const AnnotationCardBox& card, const CardParts& parts,
+                     const gui::AnnotationCardColors& colors) const {
+        const Metrics& m = m_context->m;
+        const qreal headerTop = card.rect.top() + (PAD_TOP * m.em);
+        const qreal header = m.headerHeight();
+        const QFontMetricsF small(m.small);
+        const QFontMetricsF bold(m.kindName);
+        const qreal baseline = headerTop + ((header + bold.ascent() - bold.descent()) / 2.0);
+        qreal x = parts.icon.right() + (GAP * m.em);
+        const QString name = AnnotationCards::kindTitle(card.mark.kind);
+        m_painter->setFont(m.kindName);
+        m_painter->setPen(colors.kindName);
+        m_painter->drawText(QPointF(x, baseline), name);
+        x += bold.horizontalAdvance(name) + (GAP * m.em);
+
+        qreal right = parts.menu.left() - (GAP * m.em);
+        m_painter->setFont(m.small);
+        m_painter->setPen(colors.secondary);
+        const QString date = longDate(card.mark.created);
+        const qreal dateWidth = small.horizontalAdvance(date);
+        if (!date.isEmpty() && right - dateWidth > x) {
+            m_painter->drawText(QPointF(right - dateWidth, baseline), date);
+            right -= dateWidth + (GAP * m.em);
+        }
+        const QString author = card.mark.author.trimmed();
+        if (!author.isEmpty() && right > x) {
+            m_painter->drawText(QPointF(x, baseline),
+                                small.elidedText(author, Qt::ElideRight, right - x));
+        }
+    }
+
+    /// The text, as it was written; a long one cut short, with "Show all" under it
+    void paintText(const AnnotationCardBox& card, const CardParts& parts,
+                   const gui::AnnotationCardColors& colors) const {
+        const Metrics& m = m_context->m;
+        const bool cut = card.shownLines > 0;
+        QTextLayout layout;
+        const int lines =
+            layOutCardText(layout, card.mark, *m_context, parts.text.width(), colors.secondary);
+        m_painter->setPen(colors.text);
+        drawCardText(m_painter, layout, cut ? std::min(card.shownLines, lines) : lines, cut,
+                     parts.text, m_viewScale, m_viewFont);
+        if (!cut) {
+            return;
+        }
+        m_painter->setFont(m.link);
+        m_painter->setPen(colors.kindName);
+        const QFontMetricsF link(m.link);
+        const QRectF& showAll = parts.showAll;
+        m_painter->drawText(
+            QPointF(showAll.left(),
+                    showAll.top() + ((showAll.height() + link.ascent() - link.descent()) / 2)),
+            AnnotationCards::tr("Show all"));
+    }
+
+    QPainter* m_painter;              ///< Not null: the painter of the view
+    const AnnotationCards* m_cards;   ///< Not null: their looks, gone to and under the mouse
+    const CardContext* m_context;     ///< Not null: the sizes of the cards
+    qreal m_tint;                     ///< How much of the kinds' colors, 1: the usual
+    qreal m_viewScale = 1.0;          ///< The pixels of the view in a unit of the painter
+    QFont m_viewFont;                 ///< The font of the texts in pixels of the view
+};
+
 }  // namespace
 
 void AnnotationCards::paint(QPainter* painter, const QTextBlock& block, qreal top,
@@ -678,176 +930,12 @@ void AnnotationCards::paint(QPainter* painter, const QTextBlock& block, qreal to
     }
     const Metrics m = metricsOf(cardFont());
     const CardContext context{m, m_settings.compact};
-    const qreal tint = std::clamp(m_settings.tintPercent, 0, 400) / 100.0;
-    // The texts in pixels of the view, in the font the frame written on a card has
-    const qreal transformScale = painter->worldTransform().m11();
-    const qreal viewScale = transformScale > 0.0 ? transformScale : 1.0;
-    const QFont viewFont = cardFontAt(viewScale);
-
+    const CardPainter cardPainter(painter, *this, context);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setRenderHint(QPainter::TextAntialiasing);
     for (const AnnotationCardBox& card : cards) {
-        const QColor kind = kindColor(card.mark.kind);
-        const QRectF& rect = card.rect;
-        const qreal radius = RADIUS * m.em;
-        QPainterPath shape;
-        shape.addRoundedRect(rect, radius, radius);
-
-        // A collapsed one: a line with the start of its text, in less of the kind's color
-        if (card.collapsed) {
-            const gui::AnnotationCardColors colors =
-                gui::annotationCardColors(kind, m_colors.paper, m_colors.text, tint * LINE_TINT);
-            painter->fillPath(shape, colors.background);
-            painter->save();
-            painter->setClipPath(shape);
-            painter->fillRect(QRectF(rect.left(), rect.top(), BAR * m.em, rect.height()),
-                              colors.kind);
-            painter->restore();
-
-            const qreal middle = rect.center().y();
-            qreal x = rect.left() + PAD_LEFT * m.em;
-            // The arrow of a collapsed one
-            const qreal arrow = 0.32 * m.em;
-            QPainterPath triangle;
-            triangle.moveTo(x, middle - arrow);
-            triangle.lineTo(x + arrow * 1.2, middle);
-            triangle.lineTo(x, middle + arrow);
-            triangle.closeSubpath();
-            painter->fillPath(triangle, colors.kindName);
-            x += arrow * 1.2 + GAP * m.em;
-            const qreal icon = ICON * m.em * LINE_FONT;
-            if (card.mark.kind == AnnotationKind::Comment) {
-                paintCommentIcon(painter, QRectF(x, middle - icon / 2.0, icon, icon),
-                                 colors.kindName);
-                x += icon + GAP * m.em;
-            } else if (card.mark.kind == AnnotationKind::Note) {
-                paintNoteIcon(painter, QRectF(x, middle - icon / 2.0, icon, icon), colors.kindName);
-                x += icon + GAP * m.em;
-            }
-            const QString name = kindTitle(card.mark.kind) + QLatin1Char(':');
-            const QFontMetricsF nameMetrics(m.lineName);
-            const qreal baseline = middle + (nameMetrics.ascent() - nameMetrics.descent()) / 2.0;
-            painter->setFont(m.lineName);
-            painter->setPen(colors.kindName);
-            painter->drawText(QPointF(x, baseline), name);
-            x += nameMetrics.horizontalAdvance(name) + GAP * m.em;
-            const QString first = card.mark.text.trimmed().section(QLatin1Char('\n'), 0, 0);
-            const qreal room = rect.right() - PAD_RIGHT * m.em - x;
-            if (room > 0 && !first.isEmpty()) {
-                painter->setFont(m.line);
-                painter->setPen(colors.secondary);
-                painter->drawText(QPointF(x, baseline),
-                                  QFontMetricsF(m.line).elidedText(first, Qt::ElideRight, room));
-            }
-            continue;
-        }
-
-        const gui::AnnotationCardColors colors =
-            gui::annotationCardColors(kind, m_colors.paper, m_colors.text, tint);
-
-        // A rounded card with a light shadow, the bar in the kind's color on the left
-        painter->fillPath(shape.translated(0.0, SHADOW * m.em),
-                          m_colors.paper.darker(SHADOW_DARKER));
-        painter->fillPath(shape, colors.background);
-        painter->save();
-        painter->setClipPath(shape);
-        painter->fillRect(QRectF(rect.left(), rect.top(), BAR * m.em, rect.height()), colors.kind);
-        painter->restore();
-
-        // The card of the annotation gone to has an outline
-        if (!m_selected.isEmpty() && card.mark.id == m_selected && m_colors.selection.isValid()) {
-            const qreal out = OUTLINE_GAP * m.em + OUTLINE * m.em / 2.0;
-            painter->setPen(QPen(m_colors.selection, OUTLINE * m.em));
-            painter->setBrush(Qt::NoBrush);
-            painter->drawRoundedRect(rect.adjusted(-out, -out, out, out), radius + out,
-                                     radius + out);
-        }
-
-        const bool cut = card.shownLines > 0;
-        const CardParts parts = partsOf(rect, context, card.shownLines, cut);
-
-        // The kind's icon, or a to-do's box
-        switch (card.mark.kind) {
-        case AnnotationKind::Comment:
-            paintCommentIcon(painter, parts.icon, colors.kindName);
-            break;
-        case AnnotationKind::Note:
-            paintNoteIcon(painter, parts.icon, colors.kindName);
-            break;
-        case AnnotationKind::Todo: {
-            const qreal box = CHECK * m.em;
-            QRectF check(0.0, 0.0, box, box);
-            check.moveCenter(parts.icon.center());
-            paintCheckBox(painter, check, colors.kindName);
-            break;
-        }
-        }
-
-        // The "..." button: shown on the card under the mouse and on the one gone to (not on
-        // the one written on)
-        const bool hovered = card.mark.id == m_hovered;
-        if (!card.writing && (hovered || card.mark.id == m_selected)) {
-            if (hovered && m_hoveredPart == AnnotationCardPart::Menu) {
-                painter->setPen(Qt::NoPen);
-                painter->setBrush(gui::mixedColor(colors.background, colors.kind, MENU_HOVER));
-                painter->drawRoundedRect(parts.menu, 0.28 * m.em, 0.28 * m.em);
-            }
-            paintMoreDots(painter, parts.menu, colors.secondary, m.em);
-        }
-
-        // The header: the kind, the author and on the right the date
-        if (!context.compact) {
-            const qreal headerTop = rect.top() + PAD_TOP * m.em;
-            const qreal header = m.headerHeight();
-            const QFontMetricsF small(m.small);
-            const QFontMetricsF bold(m.kindName);
-            const qreal baseline = headerTop + (header + bold.ascent() - bold.descent()) / 2.0;
-            qreal x = parts.icon.right() + GAP * m.em;
-            const QString name = kindTitle(card.mark.kind);
-            painter->setFont(m.kindName);
-            painter->setPen(colors.kindName);
-            painter->drawText(QPointF(x, baseline), name);
-            x += bold.horizontalAdvance(name) + GAP * m.em;
-
-            qreal right = parts.menu.left() - GAP * m.em;
-            painter->setFont(m.small);
-            painter->setPen(colors.secondary);
-            const QString date = longDate(card.mark.created);
-            if (!date.isEmpty()) {
-                const qreal dateWidth = small.horizontalAdvance(date);
-                if (right - dateWidth > x) {
-                    painter->drawText(QPointF(right - dateWidth, baseline), date);
-                    right -= dateWidth + GAP * m.em;
-                }
-            }
-            const QString author = card.mark.author.trimmed();
-            if (!author.isEmpty() && right > x) {
-                painter->drawText(QPointF(x, baseline),
-                                  small.elidedText(author, Qt::ElideRight, right - x));
-            }
-        }
-
-        // The text, as it was written; a long one cut short, with "Show all" under it. The
-        // one written on has the frame over its text
-        if (card.writing) {
-            continue;
-        }
-        QTextLayout layout;
-        const int lines = layOutCardText(layout, card.mark, context, parts.text.width(),
-                                         colors.secondary);
-        painter->setPen(colors.text);
-        drawCardText(painter, layout, cut ? std::min(card.shownLines, lines) : lines, cut,
-                     parts.text, viewScale, viewFont);
-        if (cut) {
-            painter->setFont(m.link);
-            painter->setPen(colors.kindName);
-            const QFontMetricsF link(m.link);
-            painter->drawText(QPointF(parts.showAll.left(),
-                                      parts.showAll.top() +
-                                          (parts.showAll.height() + link.ascent() - link.descent()) / 2.0),
-                              tr("Show all"));
-        }
+        cardPainter.paint(card);
     }
     painter->restore();
 }

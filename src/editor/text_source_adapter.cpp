@@ -67,45 +67,53 @@ size_t QTextDocumentSource::characterCount() const {
     return static_cast<size_t>(m_document->characterCount());
 }
 
+namespace {
+
+/// The check results of a paragraph: only those made for its current text
+void addCheckHighlights(std::vector<TextHighlight>& highlights, const QTextBlock& block) {
+    const ParagraphData* data = ParagraphData::find(block);
+    if ((data == nullptr) || (data->spelling.issues.empty() && data->grammar.issues.empty())) {
+        return;
+    }
+    const QString text = block.text();
+    for (const ParagraphCheck* check : {&data->spelling, &data->grammar}) {
+        if (const auto* issues = check->issuesFor(text)) {
+            highlights.insert(highlights.end(), issues->begin(), issues->end());
+        }
+    }
+}
+
+/// The fields of a paragraph, character by character: a cross-reference to a caption the book
+/// does not have on a background of its own
+void addFieldHighlights(std::vector<TextHighlight>& highlights, const QTextBlock& block,
+                        const KalahariTextDocumentLayout* layout) {
+    for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+        const QTextFragment fragment = it.fragment();
+        if (!fragment.isValid() || !isFieldFormat(fragment.charFormat())) {
+            continue;
+        }
+        for (int i = 0; i < fragment.length(); ++i) {
+            const int position = fragment.position() + i;
+            const bool broken =
+                layout != nullptr && layout->fieldText(position, fragment.charFormat()).broken;
+            highlights.push_back({.start = position - block.position(), .length = 1,
+                                  .kind = broken ? HighlightKind::BrokenField : HighlightKind::Field});
+        }
+    }
+}
+
+}  // namespace
+
 std::vector<TextHighlight> QTextDocumentSource::paragraphHighlights(size_t index) const {
     std::vector<TextHighlight> highlights;
     const QTextBlock block = blockAt(index);
     if (!block.isValid()) return highlights;
-
-    // Check results, only those made for the paragraph's current text
-    if (const ParagraphData* data = ParagraphData::find(block)) {
-        if (!data->spelling.issues.empty() || !data->grammar.issues.empty()) {
-            const QString text = block.text();
-            for (const ParagraphCheck* check : {&data->spelling, &data->grammar}) {
-                if (const auto* issues = check->issuesFor(text)) {
-                    highlights.insert(highlights.end(), issues->begin(), issues->end());
-                }
-            }
-        }
-    }
-
-    // The fields: a cross-reference to a caption the book does not have on a background of
-    // its own
+    addCheckHighlights(highlights, block);
     if (hasFields(block)) {
-        const auto* layout =
-            qobject_cast<const KalahariTextDocumentLayout*>(m_document->documentLayout());
-        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            if (!fragment.isValid() || !isFieldFormat(fragment.charFormat())) {
-                continue;
-            }
-            const QString text = fragment.text();
-            for (int i = 0; i < text.size(); ++i) {
-                const int position = fragment.position() + i;
-                const bool broken =
-                    layout != nullptr &&
-                    layout->fieldText(position, fragment.charFormat()).broken;
-                highlights.push_back({position - block.position(), 1,
-                                      broken ? HighlightKind::BrokenField : HighlightKind::Field});
-            }
-        }
+        addFieldHighlights(
+            highlights, block,
+            qobject_cast<const KalahariTextDocumentLayout*>(m_document->documentLayout()));
     }
-
     std::stable_sort(highlights.begin(), highlights.end(),
                      [](const TextHighlight& a, const TextHighlight& b) { return a.start < b.start; });
     return highlights;
@@ -247,6 +255,116 @@ size_t QTextDocumentSource::paragraphAt(const QPointF& point) const {
     return paragraphAtY(point.y());
 }
 
+namespace {
+
+/// The columns and rows of a table as the layout lays it out
+void addTableGeometry(TableGrid& grid, const KalahariTextDocumentLayout& layout,
+                      const QTextTable& table) {
+    for (const qreal edge : layout.tableColumnEdges(table)) {
+        grid.columnEdges.push_back(edge);
+    }
+    for (const KalahariTextDocumentLayout::TableRow& row : layout.tableRows(table)) {
+        grid.rowTops.push_back(row.top);
+        grid.rowHeights.push_back(row.height);
+        std::vector<std::pair<double, double>> parts;
+        parts.reserve(row.parts.size());
+        for (const auto& [top, bottom] : row.parts) {
+            parts.emplace_back(top, bottom);
+        }
+        grid.rowParts.push_back(std::move(parts));
+    }
+}
+
+/// The rows of a table in view: from the paragraph @p first to @p last, and a row more on
+/// each side
+std::pair<int, int> rowsInView(const QTextDocument& document, const QTextTable& table,
+                               int first, int last) {
+    const int rows = table.rows();
+    const auto rowOf = [&document, &table](int paragraph) {
+        return table.cellAt(document.findBlockByNumber(paragraph).position()).row();
+    };
+    const int tableFirst = document.findBlock(table.firstPosition()).blockNumber();
+    const int tableLast = document.findBlock(table.lastPosition()).blockNumber();
+    return {first > tableFirst ? std::max(0, rowOf(first) - 1) : 0,
+            last < tableLast ? std::min(rows - 1, rowOf(last) + 1) : rows - 1};
+}
+
+/// The cells of a table's rows added to its grid, row after row, with the cells spanning
+/// into the first rows added from above
+class GridCells {
+public:
+    GridCells(TableGrid& grid, const QTextTable& table) : m_grid(&grid), m_table(&table) {}
+
+    /// The cells of the rows from @p from to @p to that are not in yet
+    void add(int from, int to) {
+        for (int row = from; row <= to; ++row) {
+            for (int column = 0; column < m_table->columns(); ++column) {
+                addCell(row, column, row == from);
+            }
+        }
+        m_added = std::max(m_added, to);
+    }
+
+private:
+    void addCell(int row, int column, bool firstRow) {
+        const QTextTableCell cell = m_table->cellAt(row, column);
+        const bool starts = cell.row() == row || (firstRow && cell.row() > m_added);
+        if (cell.isValid() && starts && cell.column() == column) {
+            m_grid->cells.push_back({.row = cell.row(),
+                                     .column = column,
+                                     .rows = cell.rowSpan(),
+                                     .columns = cell.columnSpan(),
+                                     .background = cellPropertiesOf(cell).background});
+        }
+    }
+
+    TableGrid* m_grid;          ///< Not null: the grid outlives the cells added
+    const QTextTable* m_table;  ///< Not null: the table outlives the cells added
+    int m_added = -1;           ///< The last row whose cells are in
+};
+
+/// The header rows of a table: where they end and where the layout repeats them
+void addHeader(TableGrid& grid, const QTextDocument& document,
+               const KalahariTextDocumentLayout& layout, const QTextTable& table) {
+    grid.headerEnd = grid.firstParagraph;
+    if (grid.headerRows <= 0) {
+        return;
+    }
+    const QTextTableCell lastHeaderCell = table.cellAt(grid.headerRows - 1, table.columns() - 1);
+    const QTextBlock lastHeaderBlock = document.findBlock(lastHeaderCell.lastPosition());
+    grid.headerEnd = static_cast<size_t>(lastHeaderBlock.blockNumber()) + 1;
+    for (const qreal top : layout.headerRepeats(table)) {
+        grid.headerRepeats.push_back(top);
+    }
+}
+
+/// The grid of a table, with the cells of the rows in view (from the paragraph @p first to
+/// @p last), the cells spanning into them from above, and of the header rows (repeated at
+/// the top of the pages): a long table draws only what is seen
+TableGrid gridOf(const QTextDocument& document, const KalahariTextDocumentLayout& layout,
+                 const QTextTable& table, int first, int last) {
+    TableGrid grid;
+    addTableGeometry(grid, layout, table);
+    const QTextTableFormat format = table.format();
+    const auto [firstRow, lastRow] = rowsInView(document, table, first, last);
+    grid.headerRows = std::clamp(format.headerRowCount(), 0, table.rows());
+    GridCells cells(grid, table);
+    if (firstRow <= grid.headerRows) {
+        cells.add(0, std::max(lastRow, grid.headerRows - 1));
+    } else {
+        cells.add(0, grid.headerRows - 1);
+        cells.add(firstRow, lastRow);
+    }
+    grid.borders = tablePropertiesOf(format).borders;
+    grid.borderWidth = layout.tableBorderWidth(table);
+    grid.firstParagraph =
+        static_cast<size_t>(document.findBlock(table.firstPosition()).blockNumber());
+    addHeader(grid, document, layout, table);
+    return grid;
+}
+
+}  // namespace
+
 std::vector<TableGrid> QTextDocumentSource::tablesIn(size_t first, size_t last) const {
     std::vector<TableGrid> grids;
     const auto* layout = kalahariLayout();
@@ -261,69 +379,8 @@ std::vector<TableGrid> QTextDocumentSource::tablesIn(size_t first, size_t last) 
             block = block.next();
             continue;
         }
-        TableGrid grid;
-        for (const qreal edge : layout->tableColumnEdges(*table)) {
-            grid.columnEdges.push_back(edge);
-        }
-        for (const KalahariTextDocumentLayout::TableRow& row : layout->tableRows(*table)) {
-            grid.rowTops.push_back(row.top);
-            grid.rowHeights.push_back(row.height);
-            std::vector<std::pair<double, double>> parts;
-            parts.reserve(row.parts.size());
-            for (const auto& [top, bottom] : row.parts) {
-                parts.emplace_back(top, bottom);
-            }
-            grid.rowParts.push_back(std::move(parts));
-        }
-        // The cells of the rows in view (and of a row more on each side), with the cells
-        // spanning into them from above, and of the header rows (repeated at the top of the
-        // pages): a long table draws only what is seen
-        const QTextTableFormat format = table->format();
-        const int rows = table->rows();
-        const int tableFirst = m_document->findBlock(table->firstPosition()).blockNumber();
-        const int tableLast = m_document->findBlock(table->lastPosition()).blockNumber();
-        const int firstRow = static_cast<int>(first) > tableFirst
-                                 ? std::max(0, table->cellAt(blockAt(first).position()).row() - 1)
-                                 : 0;
-        const int lastRow = static_cast<int>(last) < tableLast
-                                ? std::min(rows - 1, table->cellAt(blockAt(last).position()).row() + 1)
-                                : rows - 1;
-        grid.headerRows = std::clamp(format.headerRowCount(), 0, rows);
-        int added = -1;  // the last row whose cells are in
-        const auto addRows = [&](int from, int to) {
-            for (int row = from; row <= to; ++row) {
-                for (int column = 0; column < table->columns(); ++column) {
-                    const QTextTableCell cell = table->cellAt(row, column);
-                    const bool starts = cell.row() == row || (row == from && cell.row() > added);
-                    if (cell.isValid() && starts && cell.column() == column) {
-                        grid.cells.push_back({cell.row(), column, cell.rowSpan(), cell.columnSpan(),
-                                              cellPropertiesOf(cell).background});
-                    }
-                }
-            }
-            added = std::max(added, to);
-        };
-        if (firstRow <= grid.headerRows) {
-            addRows(0, std::max(lastRow, grid.headerRows - 1));
-        } else {
-            addRows(0, grid.headerRows - 1);
-            addRows(firstRow, lastRow);
-        }
-        grid.borders = tablePropertiesOf(format).borders;
-        grid.borderWidth = layout->tableBorderWidth(*table);
-        grid.firstParagraph = static_cast<size_t>(m_document->findBlock(table->firstPosition()).blockNumber());
-        grid.headerEnd = grid.firstParagraph;
-        if (grid.headerRows > 0) {
-            const QTextTableCell lastHeaderCell =
-                table->cellAt(grid.headerRows - 1, table->columns() - 1);
-            const QTextBlock lastHeaderBlock = m_document->findBlock(lastHeaderCell.lastPosition());
-            grid.headerEnd = static_cast<size_t>(lastHeaderBlock.blockNumber()) + 1;
-            for (const qreal top : layout->headerRepeats(*table)) {
-                grid.headerRepeats.push_back(top);
-            }
-        }
-        grids.push_back(std::move(grid));
-
+        grids.push_back(gridOf(*m_document, *layout, *table, static_cast<int>(first),
+                               static_cast<int>(last)));
         // On after the table
         block = m_document->findBlock(table->lastPosition()).next();
         index = block.isValid() ? static_cast<size_t>(block.blockNumber()) : last + 1;

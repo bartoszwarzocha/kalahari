@@ -425,51 +425,74 @@ void FindReplaceBar::keyPressEvent(QKeyEvent* event)
     event->accept();
 }
 
+namespace {
+
+/// Whether a key is Enter, of the keyboard or of the keypad
+bool isEnter(const QKeyEvent& event)
+{
+    return event.key() == Qt::Key_Return || event.key() == Qt::Key_Enter;
+}
+
+}  // namespace
+
+bool FindReplaceBar::takeOptionKey(QKeyEvent* event)
+{
+    QToolButton* option = optionFor(event);
+    if (option == nullptr) {
+        return false;
+    }
+    if (event->type() == QEvent::KeyPress && !event->isAutoRepeat()) {
+        option->toggle();
+    }
+    event->accept();
+    return true;
+}
+
+bool FindReplaceBar::pressButtonWithEnter(QObject* watched, const QKeyEvent& event)
+{
+    auto* button = qobject_cast<QAbstractButton*>(watched);
+    if (!isEnter(event) || (event.modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier ||
+        button == nullptr || !enterButtons().contains(button)) {
+        return false;
+    }
+    if (!event.isAutoRepeat() && button->isEnabled()) {
+        button->click();
+    }
+    return true;
+}
+
+bool FindReplaceBar::takeEnterInField(const QObject* watched, const QKeyEvent& event)
+{
+    if ((watched != m_searchInput && watched != m_replaceInput) || !isEnter(event)) {
+        return false;
+    }
+    if (watched == m_replaceInput) {
+        onReplaceCurrent();
+    } else if (event.modifiers().testFlag(Qt::ShiftModifier)) {
+        onFindPrevious();
+    } else {
+        onFindNext();
+    }
+    return true;
+}
+
 bool FindReplaceBar::eventFilter(QObject* watched, QEvent* event)
 {
     // The options' keys, in the bar and in the text under it: the widget with the keys keeps
     // them from the shortcuts, so they come before the access keys of the menus with the
     // same letters (Pomo&c and &Widok in Polish), and the key press turns the option on or off
-    if ((event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress) &&
-        takesOptionKeys(watched)) {
-        auto* keyEvent = static_cast<QKeyEvent*>(event);
-        if (QToolButton* option = optionFor(keyEvent)) {
-            if (event->type() == QEvent::KeyPress && !keyEvent->isAutoRepeat()) {
-                option->toggle();
-            }
-            keyEvent->accept();
-            return true;
-        }
+    const QEvent::Type type = event->type();
+    if ((type == QEvent::ShortcutOverride || type == QEvent::KeyPress) &&
+        takesOptionKeys(watched) && takeOptionKey(static_cast<QKeyEvent*>(event))) {
+        return true;
     }
-
     // Enter presses the button with the keys, as Space does: Qt presses a button with Enter
-    // only in a dialog, and the bar takes the keys its buttons leave unused
-    if (event->type() == QEvent::KeyPress) {
-        const auto* keyEvent = static_cast<QKeyEvent*>(event);
-        auto* button = qobject_cast<QAbstractButton*>(watched);
-        const bool enter = keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter;
-        if (enter && (keyEvent->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier &&
-            button != nullptr && enterButtons().contains(button)) {
-            if (!keyEvent->isAutoRepeat() && button->isEnabled()) {
-                button->click();
-            }
-            return true;
-        }
-    }
-
-    // Enter is taken before the field gets it: QLineEdit leaves it unused, so it went on
-    // to the editor, which replaced the match just found with a new paragraph
-    if (event->type() == QEvent::KeyPress &&
-        (watched == m_searchInput || watched == m_replaceInput)) {
-        const auto* keyEvent = static_cast<QKeyEvent*>(event);
-        if (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
-            if (watched == m_replaceInput) {
-                onReplaceCurrent();
-            } else if (keyEvent->modifiers() & Qt::ShiftModifier) {
-                onFindPrevious();
-            } else {
-                onFindNext();
-            }
+    // only in a dialog, and the bar takes the keys its buttons leave unused. Enter is taken
+    // before a field gets it: QLineEdit leaves it unused, so it went on to the editor, which
+    // replaced the match just found with a new paragraph
+    if (type == QEvent::KeyPress) {
+        const auto& keyEvent = static_cast<const QKeyEvent&>(*event);
+        if (pressButtonWithEnter(watched, keyEvent) || takeEnterInField(watched, keyEvent)) {
             return true;
         }
     }

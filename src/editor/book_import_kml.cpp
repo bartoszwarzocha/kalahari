@@ -9,17 +9,26 @@
 #include "kalahari/editor/detail/book_export_internal.h"
 #include "kalahari/editor/detail/book_import_kml_internal.h"
 
+#include <kalahari/core/page_start.h>
 #include <kalahari/editor/book_import.h>
+#include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_link.h>
+#include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
 
-#include <QChar>
-#include <QRegularExpression>
+#include <QHash>
+#include <QLatin1Char>
 #include <QSet>
+#include <QString>
 
 #include <algorithm>
+#include <cstddef>
+#include <ranges>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -29,15 +38,88 @@ using exporting::attribute;
 using exporting::xmlEscaped;
 using import_kml::formatElements;
 using import_kml::isEmptyParagraph;
-using import_kml::isLeadingSpace;
-using import_kml::isSceneMarker;
 using import_kml::keptFormat;
 using import_kml::merged;
 using import_kml::paragraphAttributes;
-using import_kml::removeDoubleSpaces;
-using import_kml::removeLeadingSpaces;
-using import_kml::typographyOptions;
-using import_kml::withTypography;
+using import_kml::TextCleaner;
+
+// =============================================================================
+// Lists
+// =============================================================================
+
+/// The lists open while blocks are written, the innermost last
+class KmlLists {
+public:
+    /// @brief All of them end
+    void closeAll(QString& kml) {
+        if (!m_open.empty()) {
+            m_last = m_list;
+        }
+        while (!m_open.empty()) {
+            closeOne(kml);
+        }
+    }
+
+    /// @brief Whether lists are open and the first level is of another list than @p list
+    [[nodiscard]] bool holdsOtherList(int list) const { return !m_open.empty() && m_list != list; }
+
+    /// @brief Those an item at @p level of @p format is not in end: deeper ones, one of its level
+    ///        of another format; the item before it in its list ends
+    void closeFor(int level, const ListLevel& format, QString& kml) {
+        while (!m_open.empty() && m_open.back().level > level) {
+            closeOne(kml);
+        }
+        if (m_open.empty() || m_open.back().level != level) {
+            return;
+        }
+        if (m_open.back().format != format) {
+            closeOne(kml);
+        } else if (m_open.back().itemOpen) {
+            kml += QStringLiteral("</li>");
+            m_open.back().itemOpen = false;
+        }
+    }
+
+    /// @brief The lists of a list's levels up to @p level open, an item of it at @p level open
+    void openItem(const ListDefinition& definition, int list, int level, QString& kml) {
+        for (int next = deepest(); next <= level; ++next) {
+            const ListLevel& format = definition.levels.at(static_cast<size_t>(next));
+            kml += QLatin1Char('<') + kmlListElementOf(format) + listLevelToKml(format, next);
+            if (next == 0 && list == m_last) {
+                kml += QStringLiteral(" continue=\"true\"");
+            }
+            kml += QLatin1Char('>');
+            m_open.push_back({.level = next, .format = format, .itemOpen = false});
+        }
+        if (level == 0) {
+            m_list = list;
+        }
+        m_open.back().itemOpen = true;
+    }
+
+    /// @brief The level a list's next level would have: one below the innermost open
+    [[nodiscard]] int deepest() const { return m_open.empty() ? 0 : m_open.back().level + 1; }
+
+private:
+    struct OpenList {
+        int level = 0;
+        ListLevel format;
+        bool itemOpen = false;
+    };
+
+    /// The innermost one ends
+    void closeOne(QString& kml) {
+        if (m_open.back().itemOpen) {
+            kml += QStringLiteral("</li>");
+        }
+        kml += QStringLiteral("</") + kmlListElementOf(m_open.back().format) + QLatin1Char('>');
+        m_open.pop_back();
+    }
+
+    std::vector<OpenList> m_open;
+    int m_list = -1;  ///< The list of the items open at the first level
+    int m_last = -1;  ///< The list that ended last
+};
 
 // =============================================================================
 // The writer
@@ -47,17 +129,17 @@ using import_kml::withTypography;
 class KmlWriter {
 public:
     KmlWriter(const ImportDocument& document, const ImportKmlOptions& options)
-        : m_document(document), m_options(options), m_typography(typographyOptions(options.cleanup.autoCorrect)) {}
+        : m_document(document), m_options(options), m_cleaner(document, options) {}
 
     QString write(const ImportPiece& piece) {
         std::vector<ImportBlock> blocks;
         for (size_t i = piece.from; i < piece.to && i < m_document.blocks.size(); ++i) {
             blocks.push_back(m_document.blocks[i]);
         }
-        blocks = cleaned(std::move(blocks), true);
+        blocks = m_cleaner.cleaned(std::move(blocks));
         collectAnnotations(blocks);
 
-        QString body = blocksKml(blocks, false);
+        QString const body = blocksKml(blocks);
         QString kml = QStringLiteral("<kml>");
         if (!m_annotationOrder.empty()) {
             kml += QStringLiteral("<annotations>");
@@ -71,152 +153,55 @@ public:
 
 private:
     // -------------------------------------------------------------------------
-    // Styles
-    // -------------------------------------------------------------------------
-
-    /// The book's style of a paragraph
-    QString bookStyleOf(const ImportBlock& block) {
-        QString style;
-        const bool chosen = m_options.styles.contains(block.style);
-        if (chosen) {
-            style = m_options.styles.value(block.style);
-        } else if (!block.style.isEmpty()) {
-            auto it = m_suggested.find(block.style);
-            if (it == m_suggested.end()) {
-                it = m_suggested.insert(block.style,
-                                        suggestedBookStyle(m_document, block.style, m_options.bookStyles));
-            }
-            style = it.value();
-        }
-        if (style.isEmpty()) {
-            style = QStringLiteral("normal");  // a style the book lacks is kept and shown as Normal
-        }
-        // A paragraph that is a heading of its own (its outline level)
-        if (!chosen && block.headingLevel > 0 && exporting::headingLevelOfStyle(m_options.bookStyles, style) == 0) {
-            style = headingStyleId(block.headingLevel);
-        }
-        return style;
-    }
-
-    bool isCode(const QString& style) const {
-        return exporting::isStyleBasedOn(m_options.bookStyles, style, QStringLiteral("code"));
-    }
-
-    // -------------------------------------------------------------------------
-    // Cleanups
-    // -------------------------------------------------------------------------
-
-    /// The blocks with the cleanups of their text
-    /// @param topLevel Of the text (not of a cell): its empty paragraphs and scene marks
-    std::vector<ImportBlock> cleaned(std::vector<ImportBlock> blocks, bool topLevel) {
-        const ImportCleanup& cleanup = m_options.cleanup;
-        std::vector<ImportBlock> result;
-        result.reserve(blocks.size());
-        bool pendingScene = false;  // empty paragraphs before (EmptyParagraphs::SceneBreak)
-        for (ImportBlock& block : blocks) {
-            if (block.kind == ImportBlock::Kind::Table && block.table) {
-                auto table = std::make_shared<ImportTable>(*block.table);
-                for (ImportRow& row : table->rows) {
-                    for (ImportCell& cell : row.cells) {
-                        cell.blocks = cleaned(std::move(cell.blocks), false);
-                    }
-                }
-                block.table = std::move(table);
-            }
-            if (block.kind == ImportBlock::Kind::Paragraph) {
-                block.style = bookStyleOf(block);  // from here on the book's
-                if (!isCode(block.style)) {
-                    cleanParagraph(block);
-                }
-                if (topLevel && cleanup.sceneMarkers && isSceneMarker(block)) {
-                    block = sceneBreak();
-                }
-            }
-            if (isEmptyParagraph(block) && topLevel) {
-                if (cleanup.empty == EmptyParagraphs::Remove) {
-                    continue;
-                }
-                if (cleanup.empty == EmptyParagraphs::SceneBreak) {
-                    pendingScene = true;
-                    continue;
-                }
-            }
-            if (pendingScene) {
-                pendingScene = false;
-                const bool afterBreak = !result.empty() && result.back().kind == ImportBlock::Kind::SceneBreak;
-                if (!result.empty() && !afterBreak && block.kind != ImportBlock::Kind::SceneBreak &&
-                    block.kind != ImportBlock::Kind::PageBreak) {
-                    result.push_back(sceneBreak());
-                }
-            }
-            result.push_back(std::move(block));
-        }
-        if (topLevel) {
-            // A text starts on a new page and the next one too
-            while (!result.empty() && result.front().kind == ImportBlock::Kind::PageBreak) {
-                result.erase(result.begin());
-            }
-            while (!result.empty() && result.back().kind == ImportBlock::Kind::PageBreak) {
-                result.pop_back();
-            }
-        }
-        return result;
-    }
-
-    static ImportBlock sceneBreak() {
-        ImportBlock block;
-        block.kind = ImportBlock::Kind::SceneBreak;
-        return block;
-    }
-
-    void cleanParagraph(ImportBlock& block) {
-        const ImportCleanup& cleanup = m_options.cleanup;
-        if (cleanup.leadingSpaces) {
-            removeLeadingSpaces(block.runs);
-        }
-        if (cleanup.doubleSpaces) {
-            removeDoubleSpaces(block.runs);
-        }
-        if (cleanup.typography) {
-            block.runs = withTypography(block.runs, m_typography, cleanup.quoteMarks);
-        }
-        if (m_options.dialogueStyle && block.style == QLatin1String("normal") && block.list < 0 &&
-            m_options.bookStyles.contains(QStringLiteral("dialogue"))) {
-            const QString text = importPlainText(block);
-            qsizetype start = 0;
-            while (start < text.size() && isLeadingSpace(text.at(start))) {
-                ++start;
-            }
-            if (start < text.size() && (text.at(start) == QChar(0x2014) || text.at(start) == QChar(0x2013))) {
-                block.style = QStringLiteral("dialogue");
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
     // Annotations
     // -------------------------------------------------------------------------
 
+    /// The annotations of the blocks in the order of their places, also in the cells of their
+    /// tables
     void collectAnnotations(const std::vector<ImportBlock>& blocks) {
         if (!m_options.annotations) {
             return;
         }
-        for (const ImportBlock& block : blocks) {
-            for (const ImportRun& run : block.runs) {
-                for (const int index : run.annotations) {
-                    addAnnotation(index);
-                }
-                if (run.kind == ImportRun::Kind::Annotation) {
-                    addAnnotation(run.index);
-                }
+        // The blocks still to read, the next one last: the cells of a table before the blocks
+        // after it
+        std::vector<const ImportBlock*> waiting;
+        pushInReverse(blocks, waiting);
+        while (!waiting.empty()) {
+            const ImportBlock* block = waiting.back();
+            waiting.pop_back();
+            for (const ImportRun& run : block->runs) {
+                addAnnotations(run);
             }
-            if (block.table) {
-                for (const ImportRow& row : block.table->rows) {
-                    for (const ImportCell& cell : row.cells) {
-                        collectAnnotations(cell.blocks);
-                    }
-                }
+            if (block->table) {
+                pushCellsInReverse(*block->table, waiting);
             }
+        }
+    }
+
+    /// The blocks put on a stack, the first one on its top
+    static void pushInReverse(const std::vector<ImportBlock>& blocks,
+                              std::vector<const ImportBlock*>& stack) {
+        for (const ImportBlock& block : std::views::reverse(blocks)) {
+            stack.push_back(&block);
+        }
+    }
+
+    /// The blocks of the cells of a table put on a stack, those of its first cell on its top
+    static void pushCellsInReverse(const ImportTable& table,
+                                   std::vector<const ImportBlock*>& stack) {
+        for (const ImportRow& row : std::views::reverse(table.rows)) {
+            for (const ImportCell& cell : std::views::reverse(row.cells)) {
+                pushInReverse(cell.blocks, stack);
+            }
+        }
+    }
+
+    void addAnnotations(const ImportRun& run) {
+        for (const int index : run.annotations) {
+            addAnnotation(index);
+        }
+        if (run.kind == ImportRun::Kind::Annotation) {
+            addAnnotation(run.index);
         }
     }
 
@@ -260,133 +245,95 @@ private:
     // Blocks
     // -------------------------------------------------------------------------
 
-    struct OpenList {
-        int level = 0;
-        ListLevel format;
-        bool itemOpen = false;
-    };
+    /// The KML of the blocks of the text
+    QString blocksKml(const std::vector<ImportBlock>& blocks) {
+        return listedKml(blocks, [this](const ImportBlock& block) { return blockKml(block); });
+    }
 
-    /// The KML of blocks; in a cell only paragraphs and lists
-    QString blocksKml(const std::vector<ImportBlock>& blocks, bool inCell) {
+    /// The KML of the blocks of a cell: only its paragraphs and lists, a table in it as its text
+    QString cellBlocksKml(const std::vector<ImportBlock>& blocks) {
+        return listedKml(blocks, [this](const ImportBlock& block) {
+            if (block.kind == ImportBlock::Kind::Paragraph) {
+                return paragraphKml(block);
+            }
+            return block.kind == ImportBlock::Kind::Table && block.table
+                       ? tableTextKml(*block.table)
+                       : QString();
+        });
+    }
+
+    /// The KML of blocks: their list items in their lists, the other blocks by @p otherKml
+    template <typename OtherKml>
+    QString listedKml(const std::vector<ImportBlock>& blocks, const OtherKml& otherKml) {
         QString kml;
-        std::vector<OpenList> open;
-        int openList = -1;
-        int lastList = -1;
-        const auto closeList = [&]() {
-            if (open.back().itemOpen) {
-                kml += QStringLiteral("</li>");
-            }
-            kml += QStringLiteral("</") + kmlListElementOf(open.back().format) + QLatin1Char('>');
-            open.pop_back();
-        };
-        const auto closeLists = [&]() {
-            if (!open.empty()) {
-                lastList = openList;
-            }
-            while (!open.empty()) {
-                closeList();
-            }
-        };
-
+        KmlLists lists;
         for (const ImportBlock& block : blocks) {
-            const bool item = block.kind == ImportBlock::Kind::Paragraph && block.list >= 0 &&
-                              block.list < static_cast<int>(m_document.lists.size());
-            if (!item) {
-                closeLists();
-                kml += blockKml(block, inCell);
-                continue;
+            if (isListItem(block)) {
+                itemKml(block, lists, kml);
+            } else {
+                lists.closeAll(kml);
+                kml += otherKml(block);
             }
-            const ListDefinition& definition = m_document.lists[static_cast<size_t>(block.list)];
-            // Another list at a deeper level is inside the item before it, as Word shows it
-            if (!open.empty() && openList != block.list && block.listLevel == 0) {
-                closeLists();
-            }
-            const int deepest = open.empty() ? 0 : open.back().level + 1;
-            const int level = std::clamp(block.listLevel, 0, std::min(deepest, LIST_LEVELS - 1));
-            const ListLevel& format = definition.levels[static_cast<size_t>(level)];
-            while (!open.empty() && open.back().level > level) {
-                closeList();
-            }
-            if (!open.empty() && open.back().level == level) {
-                if (open.back().format != format) {
-                    closeList();
-                } else if (open.back().itemOpen) {
-                    kml += QStringLiteral("</li>");
-                    open.back().itemOpen = false;
-                }
-            }
-            for (int next = open.empty() ? 0 : open.back().level + 1; next <= level; ++next) {
-                const ListLevel& nextFormat = definition.levels[static_cast<size_t>(next)];
-                kml += QLatin1Char('<') + kmlListElementOf(nextFormat) + listLevelToKml(nextFormat, next);
-                if (next == 0 && block.list == lastList) {
-                    kml += QStringLiteral(" continue=\"true\"");
-                }
-                kml += QLatin1Char('>');
-                open.push_back({next, nextFormat, false});
-            }
-            if (level == 0) {
-                openList = block.list;
-            }
-            kml += QStringLiteral("<li") + paragraphAttributes(block, true, m_options);
-            if (block.value) {
-                kml += attribute(QStringLiteral("value"), QString::number(std::clamp(*block.value, 0, 32767)));
-            }
-            if (!block.numbered) {
-                kml += QStringLiteral(" numbered=\"false\"");
-            }
-            kml += QLatin1Char('>') + runsKml(block.runs, false);
-            open.back().itemOpen = true;
         }
-        closeLists();
+        lists.closeAll(kml);
         return kml;
     }
 
-    QString blockKml(const ImportBlock& block, bool inCell) {
+    [[nodiscard]] bool isListItem(const ImportBlock& block) const {
+        return block.kind == ImportBlock::Kind::Paragraph && block.list >= 0 &&
+               std::cmp_less(block.list, m_document.lists.size());
+    }
+
+    /// The KML of a list item, in the lists of its levels
+    void itemKml(const ImportBlock& block, KmlLists& lists, QString& kml) {
+        const ListDefinition& definition = m_document.lists[static_cast<size_t>(block.list)];
+        // Another list at a deeper level is inside the item before it, as Word shows it
+        if (block.listLevel == 0 && lists.holdsOtherList(block.list)) {
+            lists.closeAll(kml);
+        }
+        const int level =
+            std::clamp(block.listLevel, 0, std::min(lists.deepest(), LIST_LEVELS - 1));
+        lists.closeFor(level, definition.levels.at(static_cast<size_t>(level)), kml);
+        lists.openItem(definition, block.list, level, kml);
+        kml += QStringLiteral("<li") + paragraphAttributes(block, true, m_options);
+        if (block.value) {
+            kml += attribute(QStringLiteral("value"),
+                             QString::number(std::clamp(*block.value, MIN_LIST_NUMBER, MAX_LIST_NUMBER)));
+        }
+        if (!block.numbered) {
+            kml += QStringLiteral(" numbered=\"false\"");
+        }
+        kml += QLatin1Char('>') + runsKml(block.runs);
+    }
+
+    /// A block of the text that is not a list item
+    QString blockKml(const ImportBlock& block) {
         switch (block.kind) {
             case ImportBlock::Kind::HorizontalLine:
-                return inCell ? QString() : QStringLiteral("<hr/>");
+                return QStringLiteral("<hr/>");
             case ImportBlock::Kind::SceneBreak:
-                return inCell ? QString() : QStringLiteral("<scene-break/>");
+                return QStringLiteral("<scene-break/>");
             case ImportBlock::Kind::PageBreak:
-                return inCell ? QString() : QStringLiteral("<page-break/>");
+                return QStringLiteral("<page-break/>");
             case ImportBlock::Kind::Table:
-                return block.table ? tableKml(*block.table, inCell) : QString();
+                return block.table ? tableKml(*block.table) : QString();
             case ImportBlock::Kind::Paragraph:
                 break;
         }
+        return paragraphKml(block);
+    }
+
+    /// A paragraph, a heading of its style's level
+    QString paragraphKml(const ImportBlock& block) {
         const int level = headingLevelOf(block.style);
         const QString element = level > 0 ? QStringLiteral("h%1").arg(level) : QStringLiteral("p");
         return QLatin1Char('<') + element + paragraphAttributes(block, false, m_options) +
-               QLatin1Char('>') + runsKml(block.runs, false) + QStringLiteral("</") + element +
+               QLatin1Char('>') + runsKml(block.runs) + QStringLiteral("</") + element +
                QLatin1Char('>');
     }
 
-    QString tableKml(const ImportTable& table, bool inCell) {
-        if (inCell) {
-            // A table in a cell: its rows of text, its cells separated by tabs
-            QString kml;
-            for (const ImportRow& row : table.rows) {
-                std::vector<ImportRun> runs;
-                for (size_t c = 0; c < row.cells.size(); ++c) {
-                    if (c > 0) {
-                        ImportRun tab;
-                        tab.kind = ImportRun::Kind::Tab;
-                        runs.push_back(tab);
-                    }
-                    for (size_t p = 0; p < row.cells[c].blocks.size(); ++p) {
-                        if (p > 0) {
-                            ImportRun space;
-                            space.text = QStringLiteral(" ");
-                            runs.push_back(space);
-                        }
-                        const ImportBlock& paragraph = row.cells[c].blocks[p];
-                        runs.insert(runs.end(), paragraph.runs.begin(), paragraph.runs.end());
-                    }
-                }
-                kml += QStringLiteral("<p>") + runsKml(runs, false) + QStringLiteral("</p>");
-            }
-            return kml;
-        }
+    /// A table of the text
+    QString tableKml(const ImportTable& table) {
         if (table.rows.empty()) {
             return QString();
         }
@@ -394,125 +341,196 @@ private:
         if (!table.align.isEmpty()) {
             kml += attribute(QStringLiteral("align"), table.align);
         }
-        kml += QLatin1Char('>');
-        double total = 0.0;
-        for (const double width : table.columns) {
-            total += std::max(0.0, width);
-        }
-        if (total > 0.0) {
-            for (const double width : table.columns) {
-                kml += QStringLiteral("<col width=\"") + kmlNumber(std::max(0.0, width) * 100.0 / total) +
-                       QStringLiteral("%\"/>");
-            }
-        }
+        kml += QLatin1Char('>') + columnsKml(table.columns);
         bool headerRows = true;
         for (const ImportRow& row : table.rows) {
             headerRows = headerRows && row.header;
-            kml += QStringLiteral("<tr");
-            if (row.height > 0.0) {
-                kml += attribute(QStringLiteral("height"), kmlLength(row.height));
-            }
-            kml += QLatin1Char('>');
-            const QString cellElement = headerRows ? QStringLiteral("th") : QStringLiteral("td");
-            for (const ImportCell& cell : row.cells) {
-                kml += QLatin1Char('<') + cellElement;
-                if (cell.columnSpan > 1) {
-                    kml += attribute(QStringLiteral("colspan"), QString::number(std::min(cell.columnSpan, 100)));
-                }
-                if (cell.rowSpan > 1) {
-                    kml += attribute(QStringLiteral("rowspan"), QString::number(std::min(cell.rowSpan, 100)));
-                }
-                if (!cell.valign.isEmpty()) {
-                    kml += attribute(QStringLiteral("valign"), cell.valign);
-                }
-                if (!cell.background.isEmpty() && m_options.formatting != ImportFormatting::StylesOnly) {
-                    kml += attribute(QStringLiteral("background"), cell.background);
-                }
-                kml += QLatin1Char('>');
-                const QString content = blocksKml(cell.blocks, true);
-                kml += content.isEmpty() ? QStringLiteral("<p></p>") : content;
-                kml += QStringLiteral("</") + cellElement + QLatin1Char('>');
-            }
-            kml += QStringLiteral("</tr>");
+            kml += rowKml(row, headerRows);
         }
         return kml + QStringLiteral("</table>");
+    }
+
+    /// A table in a cell: its rows of text, its cells separated by tabs
+    QString tableTextKml(const ImportTable& table) {
+        QString kml;
+        for (const ImportRow& row : table.rows) {
+            std::vector<ImportRun> runs;
+            for (const ImportCell& cell : row.cells) {
+                if (&cell != &row.cells.front()) {
+                    ImportRun tab;
+                    tab.kind = ImportRun::Kind::Tab;
+                    runs.push_back(tab);
+                }
+                appendCellRuns(cell, runs);
+            }
+            kml += QStringLiteral("<p>") + runsKml(runs) + QStringLiteral("</p>");
+        }
+        return kml;
+    }
+
+    /// The runs of the paragraphs of a cell, separated by spaces
+    static void appendCellRuns(const ImportCell& cell, std::vector<ImportRun>& runs) {
+        for (const ImportBlock& paragraph : cell.blocks) {
+            if (&paragraph != &cell.blocks.front()) {
+                ImportRun space;
+                space.text = QStringLiteral(" ");
+                runs.push_back(space);
+            }
+            runs.insert(runs.end(), paragraph.runs.begin(), paragraph.runs.end());
+        }
+    }
+
+    /// The columns of a table: their shares of its width; none without widths
+    static QString columnsKml(const std::vector<double>& columns) {
+        double total = 0.0;
+        for (const double width : columns) {
+            total += std::max(0.0, width);
+        }
+        if (!(total > 0.0)) {
+            return {};
+        }
+        QString kml;
+        for (const double width : columns) {
+            kml += QStringLiteral("<col width=\"") + kmlNumber(std::max(0.0, width) * 100.0 / total) +
+                   QStringLiteral("%\"/>");
+        }
+        return kml;
+    }
+
+    /// A row of a table; @p header: of its header rows
+    QString rowKml(const ImportRow& row, bool header) {
+        QString kml = QStringLiteral("<tr");
+        if (row.height > 0.0) {
+            kml += attribute(QStringLiteral("height"), kmlLength(row.height));
+        }
+        kml += QLatin1Char('>');
+        const QString element = header ? QStringLiteral("th") : QStringLiteral("td");
+        for (const ImportCell& cell : row.cells) {
+            kml += cellKml(cell, element);
+        }
+        return kml + QStringLiteral("</tr>");
+    }
+
+    QString cellKml(const ImportCell& cell, const QString& element) {
+        QString kml = QLatin1Char('<') + element;
+        if (cell.columnSpan > 1) {
+            kml += attribute(QStringLiteral("colspan"),
+                             QString::number(std::min(cell.columnSpan, MAX_TABLE_SPAN)));
+        }
+        if (cell.rowSpan > 1) {
+            kml += attribute(QStringLiteral("rowspan"),
+                             QString::number(std::min(cell.rowSpan, MAX_TABLE_SPAN)));
+        }
+        if (!cell.valign.isEmpty()) {
+            kml += attribute(QStringLiteral("valign"), cell.valign);
+        }
+        if (!cell.background.isEmpty() && m_options.formatting != ImportFormatting::StylesOnly) {
+            kml += attribute(QStringLiteral("background"), cell.background);
+        }
+        const QString content = cellBlocksKml(cell.blocks);
+        return kml + QLatin1Char('>') + (content.isEmpty() ? QStringLiteral("<p></p>") : content) +
+               QStringLiteral("</") + element + QLatin1Char('>');
     }
 
     // -------------------------------------------------------------------------
     // Runs
     // -------------------------------------------------------------------------
 
-    /// The KML of the runs of a paragraph, or of a note's paragraph (@p inNote: only emphasis,
-    /// links and line breaks)
-    QString runsKml(const std::vector<ImportRun>& runs, bool inNote) {
+    /// The KML of the runs of a paragraph
+    QString runsKml(const std::vector<ImportRun>& runs) {
         QString kml;
         for (const ImportRun& run : merged(runs)) {
-            QString content;
-            switch (run.kind) {
-                case ImportRun::Kind::Text:
-                    content = xmlEscaped(run.text);
-                    break;
-                case ImportRun::Kind::LineBreak:
-                    kml += QStringLiteral("<br/>");
-                    continue;
-                case ImportRun::Kind::Tab:
-                    kml += QLatin1Char('\t');
-                    continue;
-                case ImportRun::Kind::Annotation:
-                    if (!inNote && m_annotationIds.contains(run.index)) {
-                        kml += QStringLiteral("<anchor") + attribute(QStringLiteral("ref"), m_annotationIds.value(run.index)) +
-                               QStringLiteral("/>");
-                    }
-                    continue;
-                case ImportRun::Kind::Note:
-                    if (inNote) {
-                        continue;
-                    }
-                    content = noteKml(run.index);
-                    break;
-                case ImportRun::Kind::Image:
-                    if (inNote) {
-                        continue;
-                    }
-                    content = imageKml(run.index);
-                    break;
-                case ImportRun::Kind::Field:
-                    if (inNote || run.text.isEmpty()) {
-                        continue;
-                    }
-                    content = QStringLiteral("<field") + attribute(QStringLiteral("type"), run.text) +
-                              (run.field.isEmpty() ? QString() : attribute(QStringLiteral("format"), run.field)) +
-                              QStringLiteral("/>");
-                    break;
-                case ImportRun::Kind::CaptionNumber:
-                    if (inNote || run.text.trimmed().isEmpty()) {
-                        continue;
-                    }
-                    content = QStringLiteral("<caption-number") +
-                              attribute(QStringLiteral("label"), run.text.trimmed().left(40)) + QStringLiteral("/>");
-                    break;
-            }
-            if (content.isEmpty()) {
-                continue;
-            }
-            const auto [open, close] =
-                formatElements(keptFormat(run.format, m_options.formatting, inNote));
-            content = open + content + close;
-            if (!run.link.isEmpty() && isOpenableLinkAddress(run.link)) {
-                content = QStringLiteral("<a") + attribute(QStringLiteral("href"), run.link) + QLatin1Char('>') +
-                          content + QStringLiteral("</a>");
-            }
-            if (!inNote) {
-                for (auto it = run.annotations.rbegin(); it != run.annotations.rend(); ++it) {
-                    if (m_annotationIds.contains(*it)) {
-                        content = QStringLiteral("<anchor") + attribute(QStringLiteral("ref"), m_annotationIds.value(*it)) +
-                                  QLatin1Char('>') + content + QStringLiteral("</anchor>");
-                    }
-                }
-            }
-            kml += content;
+            kml += runKml(run);
         }
         return kml;
+    }
+
+    /// The KML of the runs of a note's paragraph: only its text with emphasis and links, its line
+    /// breaks and tabs
+    [[nodiscard]] QString noteRunsKml(const std::vector<ImportRun>& runs) const {
+        QString kml;
+        for (const ImportRun& run : merged(runs)) {
+            if (run.kind == ImportRun::Kind::Text) {
+                kml += run.text.isEmpty() ? QString() : formattedKml(run, xmlEscaped(run.text), true);
+            } else {
+                kml += breakKml(run);
+            }
+        }
+        return kml;
+    }
+
+    /// A line break or a tab; empty: another run
+    static QString breakKml(const ImportRun& run) {
+        if (run.kind == ImportRun::Kind::LineBreak) {
+            return QStringLiteral("<br/>");
+        }
+        return run.kind == ImportRun::Kind::Tab ? QStringLiteral("\t") : QString();
+    }
+
+    QString runKml(const ImportRun& run) {
+        if (run.kind == ImportRun::Kind::LineBreak || run.kind == ImportRun::Kind::Tab) {
+            return breakKml(run);
+        }
+        if (run.kind == ImportRun::Kind::Annotation) {
+            return m_annotationIds.contains(run.index) ? anchorStart(run.index) + QStringLiteral("/>")
+                                                       : QString();
+        }
+        const QString content = contentKml(run);
+        return content.isEmpty() ? QString() : formattedKml(run, content, false);
+    }
+
+    /// The KML of a run's text or object, without its format, link and annotations
+    QString contentKml(const ImportRun& run) {
+        switch (run.kind) {
+            case ImportRun::Kind::Text:
+                return xmlEscaped(run.text);
+            case ImportRun::Kind::Note:
+                return noteKml(run.index);
+            case ImportRun::Kind::Image:
+                return imageKml(run.index);
+            case ImportRun::Kind::Field:
+                return run.text.isEmpty()
+                           ? QString()
+                           : QStringLiteral("<field") + attribute(QStringLiteral("type"), run.text) +
+                                 (run.field.isEmpty() ? QString() : attribute(QStringLiteral("format"), run.field)) +
+                                 QStringLiteral("/>");
+            case ImportRun::Kind::CaptionNumber: {
+                const QString label = run.text.trimmed();
+                return label.isEmpty() ? QString()
+                                       : QStringLiteral("<caption-number") +
+                                             attribute(QStringLiteral("label"), label.left(MAX_CAPTION_LABEL)) +
+                                             QStringLiteral("/>");
+            }
+            case ImportRun::Kind::LineBreak:
+            case ImportRun::Kind::Tab:
+            case ImportRun::Kind::Annotation:
+                break;
+        }
+        return {};
+    }
+
+    /// A run's content in the elements of its format, its link and its annotations
+    [[nodiscard]] QString formattedKml(const ImportRun& run, const QString& content, bool inNote) const {
+        const auto [open, close] = formatElements(keptFormat(run.format, m_options.formatting, inNote));
+        QString kml = open + content + close;
+        if (!run.link.isEmpty() && isOpenableLinkAddress(run.link)) {
+            kml = QStringLiteral("<a") + attribute(QStringLiteral("href"), run.link) + QLatin1Char('>') + kml +
+                  QStringLiteral("</a>");
+        }
+        if (inNote) {
+            return kml;
+        }
+        for (const int annotation : std::views::reverse(run.annotations)) {
+            if (m_annotationIds.contains(annotation)) {
+                kml = anchorStart(annotation) + QLatin1Char('>') + kml + QStringLiteral("</anchor>");
+            }
+        }
+        return kml;
+    }
+
+    /// The start of the anchor of an annotation, without its end
+    [[nodiscard]] QString anchorStart(int annotation) const {
+        return QStringLiteral("<anchor") + attribute(QStringLiteral("ref"), m_annotationIds.value(annotation));
     }
 
     QString noteKml(int index) {
@@ -525,7 +543,7 @@ private:
             if (paragraph.style.isEmpty()) {
                 paragraph.style = QStringLiteral("footnote");
             }
-            cleanParagraph(paragraph);
+            m_cleaner.cleanParagraph(paragraph);
         }
         std::erase_if(paragraphs, [](const ImportBlock& paragraph) {
             return paragraph.kind != ImportBlock::Kind::Paragraph || isEmptyParagraph(paragraph);
@@ -535,10 +553,10 @@ private:
         const QString element = note.endnote ? QStringLiteral("endnote") : QStringLiteral("footnote");
         QString content;
         if (paragraphs.size() == 1) {
-            content = runsKml(paragraphs.front().runs, true);
+            content = noteRunsKml(paragraphs.front().runs);
         } else {
             for (const ImportBlock& paragraph : paragraphs) {
-                content += QStringLiteral("<p>") + runsKml(paragraph.runs, true) + QStringLiteral("</p>");
+                content += QStringLiteral("<p>") + noteRunsKml(paragraph.runs) + QStringLiteral("</p>");
             }
         }
         return QLatin1Char('<') + element + attribute(QStringLiteral("id"), id) + QLatin1Char('>') + content +
@@ -564,8 +582,7 @@ private:
 
     const ImportDocument& m_document;
     const ImportKmlOptions& m_options;
-    const AutoCorrectOptions m_typography;
-    QHash<QString, QString> m_suggested;  ///< The book's style of each style of the file
+    TextCleaner m_cleaner;
     QHash<int, QString> m_annotationIds;  ///< The KML id of each annotation of the text
     std::vector<int> m_annotationOrder;   ///< In the order of their places
     QSet<QString> m_noteIds;

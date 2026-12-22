@@ -45,6 +45,29 @@ int countDays(const QDate& from, const QDate& to, Counts counts)
     return days;
 }
 
+/// @brief The temperature of the writing @p recent in a window of @p windowMinutes against the
+/// @p usual writing (some time of it): idle without a word written or deleted
+WritingTemperature temperatureAgainst(const WritingTotals& usual, const WritingTotals& recent,
+                                      int windowMinutes, GoalCounting counting)
+{
+    if (recent.written == 0 && recent.deleted == 0) {
+        return WritingTemperature::Idle;
+    }
+    // Much: more words that count than usually in the same time of writing
+    const double usualMinutes = static_cast<double>(usual.activeMs) / 60000.0;
+    const double usualWords = usual.counted(counting) / usualMinutes * windowMinutes;
+    const bool much = recent.counted(counting) > usualWords;
+    // Fast: more words written and deleted in a minute of writing than usually
+    const double usualSpeed = (usual.written + usual.deleted) / usualMinutes;
+    const bool fast = recent.activeMs > 0 &&
+                      (recent.written + recent.deleted) / (static_cast<double>(recent.activeMs) / 60000.0) >
+                          usualSpeed;
+    if (much) {
+        return fast ? WritingTemperature::MuchFast : WritingTemperature::MuchSlow;
+    }
+    return fast ? WritingTemperature::LittleFast : WritingTemperature::LittleSlow;
+}
+
 }  // namespace
 
 // =============================================================================
@@ -466,25 +489,7 @@ WritingTemperature WritingStatistics::temperature(const QDateTime& now, int wind
             }
         }
     }
-    if (recent.written == 0 && recent.deleted == 0) {
-        return WritingTemperature::Idle;
-    }
-
-    // Much: more words that count than usually in the same time of writing
-    const double usualMinutes = double(usual.activeMs) / 60000.0;
-    const double usualWords = usual.counted(m_rules.counting) / usualMinutes * windowSlots *
-                              ACTIVITY_SLOT_MINUTES;
-    const bool much = recent.counted(m_rules.counting) > usualWords;
-    // Fast: more words written and deleted in a minute of writing than usually
-    const double usualSpeed = (usual.written + usual.deleted) / usualMinutes;
-    const bool fast = recent.activeMs > 0 &&
-                      (recent.written + recent.deleted) / (double(recent.activeMs) / 60000.0) >
-                          usualSpeed;
-
-    if (much) {
-        return fast ? WritingTemperature::MuchFast : WritingTemperature::MuchSlow;
-    }
-    return fast ? WritingTemperature::LittleFast : WritingTemperature::LittleSlow;
+    return temperatureAgainst(usual, recent, windowSlots * ACTIVITY_SLOT_MINUTES, m_rules.counting);
 }
 
 void WritingStatistics::regroup()

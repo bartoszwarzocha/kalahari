@@ -391,8 +391,7 @@ qreal KalahariTextDocumentLayout::tableBorderWidth(const QTextTable& table) cons
 
 std::vector<qreal> KalahariTextDocumentLayout::tableColumnEdges(const QTextTable& table) const {
     const int columns = std::max(1, table.columns());
-    const qreal documentWidth = document()->textWidth();
-    const qreal textWidth = documentWidth > 0 ? documentWidth : UNWRAPPED_LINE_WIDTH;
+    const qreal textWidth = wrapWidth();
     const qreal narrowest = std::min(textWidth, MIN_COLUMN_PADDINGS * cellPadding() * columns);
     const auto [left, width] =
         tablePlace(tablePropertiesOf(table.format()), textWidth, narrowest, packagePixels());
@@ -512,10 +511,6 @@ qreal KalahariTextDocumentLayout::rowFlowHeight(size_t first) const {
     return rowHeight(first);
 }
 
-qreal KalahariTextDocumentLayout::pageTopOf(qreal y) const {
-    return std::floor((y + FLOW_EPSILON) / m_pageFlow.pitch) * m_pageFlow.pitch;
-}
-
 qreal KalahariTextDocumentLayout::paginateRow(size_t first, size_t last, qreal top,
                                               qreal header, bool natural) const {
     // Each cell's lines stacked as layoutTable() stacks them; a line that does not fit in
@@ -578,7 +573,7 @@ std::pair<qreal, qreal> KalahariTextDocumentLayout::placeRow(size_t i, size_t la
         addHeaderRepeat(top, header, tableFirst);
         top += header;
     }
-    const qreal pageIndex = std::floor((pageTop + FLOW_EPSILON) / m_pageFlow.pitch);
+    const qreal pageIndex = flowPageOf(pageTop);
     const bool fits = top + natural <= pageTop + flowAreaHeight(pageIndex) + FLOW_EPSILON;
     const bool split = !fits && (splits || moved || startsPage);
     const bool laidOut = inStep && m_blockPending[i] == 0;

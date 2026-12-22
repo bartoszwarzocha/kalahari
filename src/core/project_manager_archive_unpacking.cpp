@@ -32,7 +32,6 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
-#include <cstddef>
 #include <functional>
 #include <limits>
 #include <optional>
@@ -54,9 +53,6 @@ constexpr qsizetype MAX_ARCHIVED_MANIFEST = qsizetype{16} * 1024 * 1024;
 /// Largest file of a card of a package that unpackArchiveCards() unpacks; a card and the SVG
 /// files of its icons have a few kilobytes
 constexpr qsizetype MAX_ARCHIVED_CARD_FILE = qsizetype{16} * 1024 * 1024;
-
-/// Bytes of a file of an archive that libzip reads at a time
-constexpr std::size_t READ_CHUNK = 8192;
 
 /// Whether archive entry @p path is a backup of the database: a file project_*.db in the
 /// .backups folder
@@ -193,7 +189,7 @@ public:
 private:
     ZipFile m_file;
     std::optional<ZipFailure> m_failure;
-    std::array<char, READ_CHUNK> m_buffer{};
+    std::array<char, ZIP_READ_CHUNK> m_buffer{};
 };
 
 /// Reads entry @p index of @p archive, the .klh file @p path, to @p data

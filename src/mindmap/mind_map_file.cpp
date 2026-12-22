@@ -100,6 +100,33 @@ std::optional<QPointF> pointFromJson(const QJsonValue& value) {
     return QPointF(array.at(0).toDouble(), array.at(1).toDouble());
 }
 
+/// The places of @p node in @p json: its place on the map; when it is not on the map yet, the
+/// places of format 1, which stay until it is
+void insertPlaces(QJsonObject& json, const MindMapNode& node) {
+    if (node.place) {
+        json.insert(PLACE, pointToJson(*node.place));
+        return;
+    }
+    if (node.freePlace) {
+        json.insert(FREE, pointToJson(*node.freePlace));
+    }
+    if (node.loosePlace) {
+        json.insert(LOOSE, pointToJson(*node.loosePlace));
+    }
+}
+
+/// The writer's own attributes of a node, in order
+QJsonArray attributesToJson(const QList<NodeAttribute>& attributes) {
+    QJsonArray array;
+    for (const NodeAttribute& attribute : attributes) {
+        QJsonObject item = attribute.extra;
+        item.insert(NAME, attribute.name);
+        item.insert(VALUE, attribute.value);
+        array.append(item);
+    }
+    return array;
+}
+
 QJsonObject nodeToJson(const MindMapNode& node) {
     QJsonObject json = node.extra;
     json.insert(ID, node.id);
@@ -127,29 +154,12 @@ QJsonObject nodeToJson(const MindMapNode& node) {
     if (node.folded) {
         json.insert(FOLDED, true);
     }
-    if (node.place) {
-        json.insert(PLACE, pointToJson(*node.place));
-    } else {
-        // Not on the map yet: the places of format 1 stay until it is
-        if (node.freePlace) {
-            json.insert(FREE, pointToJson(*node.freePlace));
-        }
-        if (node.loosePlace) {
-            json.insert(LOOSE, pointToJson(*node.loosePlace));
-        }
-    }
+    insertPlaces(json, node);
     if (node.rows) {
         json.insert(ROWS, QJsonArray::fromStringList(*node.rows));
     }
     if (!node.attributes.isEmpty()) {
-        QJsonArray attributes;
-        for (const NodeAttribute& attribute : node.attributes) {
-            QJsonObject item = attribute.extra;
-            item.insert(NAME, attribute.name);
-            item.insert(VALUE, attribute.value);
-            attributes.append(item);
-        }
-        json.insert(ATTRIBUTES, attributes);
+        json.insert(ATTRIBUTES, attributesToJson(node.attributes));
     }
     if (node.scene >= 0) {
         json.insert(SCENE, node.scene);
@@ -269,6 +279,69 @@ std::optional<OutlineLine> outlineLine(const QString& line) {
     }
     return OutlineLine{indent, text};
 }
+
+/// The nodes of a map as a tree
+struct PlacedNodes {
+    QHash<QString, MindMapNode> nodes;  ///< The nodes, with the children each is the first to reach
+    QHash<QString, QString> parents;    ///< Node -> its parent
+    QStringList loose;                  ///< The nodes that no parent reaches, in order
+};
+
+/// The nodes of a map read from its file put in a tree: each node once, under its first parent;
+/// the nodes that no parent reaches are loose
+class NodeTree {
+public:
+    /// The tree of nodes @p read, with main topic @p root
+    NodeTree(QHash<QString, MindMapNode> read, QString root)
+        : m_read(std::move(read)), m_root(std::move(root)) {}
+
+    /// Places the main topic with its nodes, then the loose nodes of @p order with theirs
+    [[nodiscard]] PlacedNodes placeAll(const QStringList& order) && {
+        place(m_root);
+        m_tree.nodes[m_root].loosePlace.reset();
+        for (const QString& id : order) {
+            if (!m_placed.contains(id)) {
+                place(id);
+                m_tree.loose.append(id);
+                MindMapNode& node = m_tree.nodes[id];
+                if (!node.loosePlace && !node.place) {
+                    node.loosePlace = QPointF();
+                }
+            }
+        }
+        for (MindMapNode& node : m_tree.nodes) {
+            if (!m_tree.loose.contains(node.id)) {
+                node.loosePlace.reset();
+            }
+        }
+        return std::move(m_tree);
+    }
+
+private:
+    /// Places node @p id and, under it, the children it is the first to reach, depth first
+    void place(const QString& id) {
+        m_placed.insert(id);
+        QStringList waiting{id};  // the nodes to place, the next one last
+        while (!waiting.isEmpty()) {
+            const QString next = waiting.takeLast();
+            MindMapNode node = m_read.value(next);
+            node.children.removeIf([this](const QString& child) {
+                return !m_read.contains(child) || m_placed.contains(child) || child == m_root;
+            });
+            for (const QString& child : node.children) {
+                m_placed.insert(child);
+                m_tree.parents.insert(child, next);
+            }
+            waiting.append(QStringList(node.children.crbegin(), node.children.crend()));
+            m_tree.nodes.insert(next, node);
+        }
+    }
+
+    QHash<QString, MindMapNode> m_read;  ///< The nodes read, by id
+    QString m_root;                      ///< The main topic
+    QSet<QString> m_placed;              ///< The nodes placed, or about to be
+    PlacedNodes m_tree;                  ///< The tree so far
+};
 
 }  // namespace
 
@@ -394,42 +467,11 @@ bool MindMap::fromJson(const QJsonObject& json, QString* error) {
         setError(error, QStringLiteral("the mind map has no main topic"));
         return false;
     }
-    m_nodes.clear();
     m_root = root;
-
-    // Each node once, under its first parent; nodes that no parent reaches are loose
-    QSet<QString> placed;
-    const std::function<void(const QString&)> place = [&](const QString& id) {
-        placed.insert(id);
-        MindMapNode own = read.value(id);
-        own.children.removeIf([&](const QString& child) {
-            return !read.contains(child) || placed.contains(child) || child == root;
-        });
-        for (const QString& child : own.children) {
-            placed.insert(child);
-        }
-        m_nodes.insert(id, own);
-        for (const QString& child : own.children) {
-            m_parents.insert(child, id);
-            place(child);
-        }
-    };
-    place(root);
-    m_nodes[root].loosePlace.reset();
-    for (const QString& id : order) {
-        if (!placed.contains(id)) {
-            place(id);
-            m_loose.append(id);
-            if (!m_nodes[id].loosePlace && !m_nodes[id].place) {
-                m_nodes[id].loosePlace = QPointF();
-            }
-        }
-    }
-    for (MindMapNode& own : m_nodes) {
-        if (!m_loose.contains(own.id)) {
-            own.loosePlace.reset();
-        }
-    }
+    PlacedNodes tree = NodeTree(read, root).placeAll(order);
+    m_nodes = std::move(tree.nodes);
+    m_parents = std::move(tree.parents);
+    m_loose = std::move(tree.loose);
 
     for (const auto& value : json.value(CONNECTIONS).toArray()) {
         const QJsonObject item = value.toObject();

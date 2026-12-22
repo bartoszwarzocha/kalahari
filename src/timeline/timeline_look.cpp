@@ -10,9 +10,18 @@
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/theme_manager.h>
 
+#include <QPainter>
+#include <QPen>
+#include <QPointF>
+#include <QRectF>
+
 namespace kalahari::timeline {
 
 namespace {
+
+/// The stripes of a gap drawn short: the room between two of them
+constexpr double STRIPE = 8.0;
+constexpr double STRIPE_WIDTH = STRIPE / 2.0;  ///< Of the line of a stripe
 
 std::string setting(const char* key, const char* fallback) {
     return core::SettingsManager::getInstance().get<std::string>(key, fallback);
@@ -78,6 +87,18 @@ QColor TimelineLook::paletteColor(const QString& key) const {
     return number && index >= 0 && index < static_cast<int>(palette.size())
                ? palette.at(static_cast<std::size_t>(index))
                : QColor();
+}
+
+void TimelineLook::paintGapStripes(QPainter& painter, const QRectF& rect) const {
+    painter.save();
+    painter.setClipRect(rect, Qt::IntersectClip);
+    painter.setPen(QPen(gap, STRIPE_WIDTH));
+    const double first = rect.left() - rect.height();
+    for (int i = 0; i * STRIPE < rect.width() + rect.height(); ++i) {
+        const double x = first + (i * STRIPE);
+        painter.drawLine(QPointF(x, rect.bottom()), QPointF(x + rect.height(), rect.top()));
+    }
+    painter.restore();
 }
 
 TimelineView TimelineLook::newView() {

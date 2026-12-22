@@ -11,6 +11,7 @@
 #include <kalahari/timeline/timeline_index.h>
 #include <kalahari/timeline/timeline_look.h>
 
+#include <QColor>
 #include <QString>
 #include <QTableWidget>
 
@@ -72,6 +73,19 @@ protected:
 
 private:
     void rebuild();
+    /// @brief The row of a long gap without events between @p previous and @p event, where
+    /// the view draws such gaps short
+    void addGapRow(const TimelineEvent& previous, const TimelineEvent& event);
+    /// @brief The row of @p event, in @p dim when it does not match the filter; its index
+    int addEventRow(const TimelineEvent& event, const QColor& dim);
+    /// @brief What @p cell of @p event shows of it beside its text, by its column
+    void styleCell(QTableWidgetItem& cell, const TimelineEvent& event, int column) const;
+    /// @brief Starts typing the title of event @p id
+    void startTitleOf(const QString& id);
+    /// @brief The keys of the event of the current row, @p id: false for another key
+    bool handleSelectedKey(const QKeyEvent& event, const QString& id, bool control);
+    /// @brief The time of @p event typed as @p value; tells when it is not recognized
+    void setWhen(const TimelineEvent& event, const QString& value);
     void sizeColumns();
     void showSelected();
     [[nodiscard]] QString cellText(const TimelineEvent& event, int column) const;

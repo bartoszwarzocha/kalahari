@@ -82,6 +82,15 @@ public:
 
     /// @brief "“Kompas”" in the quotes of the language
     [[nodiscard]] static QString quoted(const QString& title);
+
+    /// @brief Undo, or Redo with @p redo, in @p document; what the line under the timeline says
+    /// of it, also when there is nothing to undo or redo
+    static QString undoOrRedo(TimelineDocument& document, bool redo);
+
+private:
+    /// @brief shift() of @p event in the order of the story, as change @p what
+    static bool shiftInOrder(TimelineDocument& document, const TimelineEvent& event,
+                             int direction, const QString& what, QString* message);
 };
 
 }  // namespace kalahari::timeline

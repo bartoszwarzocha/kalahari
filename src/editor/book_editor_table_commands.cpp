@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <numeric>
 #include <optional>
 #include <tuple>
@@ -31,6 +32,97 @@
 #include <vector>
 
 namespace kalahari::editor {
+
+namespace {
+
+/// @brief Shares of the width of a table, in percent, that differ less are the same
+constexpr double WIDTH_SHARE_EPSILON = 0.05;
+
+/// @brief The order of the rows of a range and the row next to it after they change places:
+///        down, the next row goes above them; up, the row before goes below them
+std::vector<int> swappedRowOrder(int count, bool down)
+{
+    std::vector<int> order(static_cast<size_t>(count) + 1);
+    std::iota(order.begin(), order.end(), 0);
+    if (down) {
+        std::ranges::rotate(order, order.end() - 1);
+    } else {
+        std::ranges::rotate(order, order.begin() + 1);
+    }
+    return order;
+}
+
+/// @brief What new properties of a table change
+struct TableChanges {
+    bool table = false;    ///< The table's own, or its header rows
+    bool rows = false;     ///< Those of its rows
+    bool columns = false;  ///< The widths of its columns, in proportion
+    bool cells = false;    ///< Those of the cells of the range
+
+    [[nodiscard]] bool any() const { return table || rows || columns || cells; }
+};
+
+/// @brief Whether the widths of the columns change, in proportion: only when they are given
+///        for all columns (a table of equal columns keeps none)
+bool columnWidthsChange(const std::vector<double>& wanted, const std::vector<double>& current,
+                        int columns)
+{
+    if (wanted.size() != static_cast<size_t>(columns) || wanted.size() != current.size()) {
+        return false;
+    }
+    const double total = std::accumulate(wanted.begin(), wanted.end(), 0.0);
+    const double now = std::accumulate(current.begin(), current.end(), 0.0);
+    if (total <= 0 || now <= 0) {
+        return false;
+    }
+    for (size_t column = 0; column < wanted.size(); ++column) {
+        if (std::abs((wanted[column] * 100.0 / total) - (current[column] * 100.0 / now)) >
+            WIDTH_SHARE_EPSILON) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// @brief What the properties wanted of a table change of those it has
+TableChanges tableChangesOf(const TablePropertiesData& wanted, const TablePropertiesData& before,
+                            int columns)
+{
+    return {.table = wanted.table != before.table || wanted.headerRows != before.headerRows,
+            .rows = wanted.rows.size() == before.rows.size() && wanted.rows != before.rows,
+            .columns = columnWidthsChange(wanted.columnWidths, before.columnWidths, columns),
+            .cells = wanted.cellChanged};
+}
+
+/// @brief Give a table, and the cells of a range of it, the properties wanted that change
+void applyTableChanges(QTextCursor& cursor, const TableCellRange& cells,
+                       const TablePropertiesData& wanted, const TablePropertiesData& before,
+                       const TableChanges& changes)
+{
+    QTextTable& table = *cells.table;
+    if (changes.table) {
+        QTextTableFormat format = table.format();
+        setTableProperties(format, wanted.table);
+        format.setHeaderRowCount(std::clamp(wanted.headerRows, 0, table.rows()));
+        table.setFormat(format);
+        restyleHeaderRows(cursor, table, before.headerRows);
+    }
+    for (int row = 0; changes.rows && row < table.rows(); ++row) {
+        if (const auto index = static_cast<size_t>(row); wanted.rows[index] != before.rows[index]) {
+            setRowProperties(cursor, table, row, wanted.rows[index]);
+        }
+    }
+    if (changes.columns) {
+        setColumnWidths(table, wanted.columnWidths);
+    }
+    if (changes.cells) {
+        for (const QTextTableCell& cell : startingCellsOf(cells)) {
+            setCellProperties(cursor, cell, wanted.cell);
+        }
+    }
+}
+
+}  // namespace
 
 // =============================================================================
 // The cells
@@ -138,14 +230,10 @@ void BookEditor::insertTableRows(bool below)
     if (!cells) {
         return;
     }
-    // The cursor and the selection stay at their text
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    editor::insertTableRows(cursor, *cells->table, below ? cells->lastRow : cells->firstRow,
-                            cells->rows(), below, tableCellFormat());
-    endTableStep(cursor, place.position(), anchor.position());
+    changeTableInPlace([&](QTextCursor& cursor) {
+        editor::insertTableRows(cursor, *cells->table, below ? cells->lastRow : cells->firstRow,
+                                cells->rows(), below, tableCellFormat());
+    });
 }
 
 void BookEditor::insertTableColumns(bool right)
@@ -157,13 +245,11 @@ void BookEditor::insertTableColumns(bool right)
     if (!cells) {
         return;
     }
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    editor::insertTableColumns(cursor, *cells->table, right ? cells->lastColumn : cells->firstColumn,
-                               cells->columns(), right, tableCellFormat());
-    endTableStep(cursor, place.position(), anchor.position());
+    changeTableInPlace([&](QTextCursor& cursor) {
+        editor::insertTableColumns(cursor, *cells->table,
+                                   right ? cells->lastColumn : cells->firstColumn,
+                                   cells->columns(), right, tableCellFormat());
+    });
 }
 
 void BookEditor::deleteTableRows()
@@ -362,16 +448,13 @@ void BookEditor::distributeTableRows()
     }
     const double points = std::min(std::round(highest / pixels * 100.0) / 100.0, MAX_ROW_HEIGHT);
 
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    for (int row = first; row <= last; ++row) {
-        TableRowProperties properties = rowPropertiesOf(table, row);
-        properties.minHeight = points;
-        setRowProperties(cursor, table, row, properties);
-    }
-    endTableStep(cursor, place.position(), anchor.position());
+    changeTableInPlace([&](QTextCursor& cursor) {
+        for (int row = first; row <= last; ++row) {
+            TableRowProperties properties = rowPropertiesOf(table, row);
+            properties.minHeight = points;
+            setRowProperties(cursor, table, row, properties);
+        }
+    });
 }
 
 void BookEditor::distributeTableColumns()
@@ -385,16 +468,13 @@ void BookEditor::distributeTableColumns()
     }
     QTextTable& table = *cells->table;
     const bool selected = selectedCellRange().has_value();
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    if (selected) {
-        distributeColumns(table, cells->firstColumn, cells->lastColumn);
-    } else {
-        distributeColumns(table, 0, table.columns() - 1);
-    }
-    endTableStep(cursor, place.position(), anchor.position());
+    changeTableInPlace([&](QTextCursor&) {
+        if (selected) {
+            distributeColumns(table, cells->firstColumn, cells->lastColumn);
+        } else {
+            distributeColumns(table, 0, table.columns() - 1);
+        }
+    });
 }
 
 // =============================================================================
@@ -426,14 +506,11 @@ void BookEditor::setTableHeader(bool header)
     if (rows == cells->table->format().headerRowCount()) {
         return;
     }
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    const int before = cells->table->format().headerRowCount();
-    setHeaderRows(*cells->table, rows);
-    restyleHeaderRows(cursor, *cells->table, before);
-    endTableStep(cursor, place.position(), anchor.position());
+    changeTableInPlace([&](QTextCursor& cursor) {
+        const int before = cells->table->format().headerRowCount();
+        setHeaderRows(*cells->table, rows);
+        restyleHeaderRows(cursor, *cells->table, before);
+    });
 }
 
 // =============================================================================
@@ -463,62 +540,57 @@ bool BookEditor::moveParagraphsOrRows(bool down)
         return false;
     }
     if (const std::optional<TableCellRange> cells = tableCells()) {
-        QTextTable& table = *cells->table;
-        // A selection going out of the table moves nothing: it is more than rows
-        const int position = calculateAbsolutePosition(m_cursorPosition);
-        const int anchorPosition =
-            calculateAbsolutePosition(hasSelection() ? m_selectionAnchor : m_cursorPosition);
-        if (tableAt(*m_textBuffer, position) != &table || tableAt(*m_textBuffer, anchorPosition) != &table) {
-            return false;
-        }
-        const int neighbour = down ? cells->lastRow + 1 : cells->firstRow - 1;
-        if (neighbour < 0 || neighbour >= table.rows()) {
-            return false;
-        }
-        // A cell spanning the neighbour row, or one of the rows, holds them together
-        const int lowest = std::min(cells->firstRow, neighbour);
-        const int highest = std::max(cells->lastRow, neighbour);
-        const int header = table.format().headerRowCount();
-        if ((cells->firstRow < header) != (neighbour < header) ||
-            hasRowSpans(table, lowest, highest)) {
-            return false;
-        }
-        // The rows of the cells and the neighbour change places
-        const int count = cells->rows();
-        std::vector<int> order;
-        if (down) {
-            order.push_back(count);
-            for (int i = 0; i < count; ++i) {
-                order.push_back(i);
-            }
-        } else {
-            for (int i = 1; i <= count; ++i) {
-                order.push_back(i);
-            }
-            order.push_back(0);
-        }
+        return moveTableRows(*cells, down);
+    }
+    return moveSelectedParagraphs(down);
+}
 
-        // The cursor and the selection go with the rows, at the same place of their cells
-        const int shift = down ? 1 : -1;
-        const auto placeInCell = [&table](int at) {
-            const QTextTableCell cell = table.cellAt(at);
-            return std::tuple{cell.row(), cell.column(), at - cell.firstPosition()};
-        };
-        const auto [cursorRow, cursorColumn, cursorOffset] = placeInCell(position);
-        const auto [anchorRow, anchorColumn, anchorOffset] = placeInCell(anchorPosition);
-
-        QTextCursor cursor(m_textBuffer.get());
-        beginTableStep(cursor);
-        reorderTableRows(cursor, table, lowest, order);
-        const auto placeAfter = [&table, shift](int row, int column, int offset) {
-            const QTextTableCell cell = table.cellAt(row + shift, column);
-            return std::min(cell.firstPosition() + offset, cell.lastPosition());
-        };
-        endTableStep(cursor, placeAfter(cursorRow, cursorColumn, cursorOffset),
-                     placeAfter(anchorRow, anchorColumn, anchorOffset));
-        return true;
+bool BookEditor::moveTableRows(const TableCellRange& cells, bool down)
+{
+    QTextTable& table = *cells.table;
+    // A selection going out of the table moves nothing: it is more than rows
+    const int position = calculateAbsolutePosition(m_cursorPosition);
+    const int anchorPosition =
+        calculateAbsolutePosition(hasSelection() ? m_selectionAnchor : m_cursorPosition);
+    if (tableAt(*m_textBuffer, position) != &table ||
+        tableAt(*m_textBuffer, anchorPosition) != &table) {
+        return false;
+    }
+    const int neighbour = down ? cells.lastRow + 1 : cells.firstRow - 1;
+    if (neighbour < 0 || neighbour >= table.rows()) {
+        return false;
+    }
+    // A cell spanning the neighbour row, or one of the rows, holds them together
+    const int lowest = std::min(cells.firstRow, neighbour);
+    const int highest = std::max(cells.lastRow, neighbour);
+    const int header = table.format().headerRowCount();
+    if ((cells.firstRow < header) != (neighbour < header) || hasRowSpans(table, lowest, highest)) {
+        return false;
     }
 
+    // The cursor and the selection go with the rows, at the same place of their cells
+    const int shift = down ? 1 : -1;
+    const auto placeInCell = [&table](int at) {
+        const QTextTableCell cell = table.cellAt(at);
+        return std::tuple{cell.row(), cell.column(), at - cell.firstPosition()};
+    };
+    const auto [cursorRow, cursorColumn, cursorOffset] = placeInCell(position);
+    const auto [anchorRow, anchorColumn, anchorOffset] = placeInCell(anchorPosition);
+
+    QTextCursor cursor(m_textBuffer.get());
+    beginTableStep(cursor);
+    reorderTableRows(cursor, table, lowest, swappedRowOrder(cells.rows(), down));
+    const auto placeAfter = [&table, shift](int row, int column, int offset) {
+        const QTextTableCell cell = table.cellAt(row + shift, column);
+        return std::min(cell.firstPosition() + offset, cell.lastPosition());
+    };
+    endTableStep(cursor, placeAfter(cursorRow, cursorColumn, cursorOffset),
+                 placeAfter(anchorRow, anchorColumn, anchorOffset));
+    return true;
+}
+
+bool BookEditor::moveSelectedParagraphs(bool down)
+{
     // Paragraphs outside a table, past the paragraph, the object or the table next to them
     const auto [first, last] = selectedBlockRange();
     for (int number = first; number <= last; ++number) {
@@ -682,63 +754,29 @@ void BookEditor::setTablePropertiesData(const TablePropertiesData& properties)
         return;
     }
     const std::optional<TableCellRange> cells = tableCells();
-    if (!cells) {
-        return;
-    }
-    QTextTable& table = *cells->table;
     const std::optional<TablePropertiesData> before = tablePropertiesData();
-    if (!before) {
+    if (!cells || !before) {
         return;
     }
     // What changed: nothing, no undo step
-    const bool tableChanged =
-        properties.table != before->table || properties.headerRows != before->headerRows;
-    const bool rowsChanged =
-        properties.rows.size() == before->rows.size() && properties.rows != before->rows;
-    // The widths of the columns, in proportion: only when they changed (a table of equal
-    // columns keeps none)
-    bool columnsChanged = false;
-    if (properties.columnWidths.size() == static_cast<size_t>(table.columns()) &&
-        properties.columnWidths.size() == before->columnWidths.size()) {
-        const double total =
-            std::accumulate(properties.columnWidths.begin(), properties.columnWidths.end(), 0.0);
-        const double current =
-            std::accumulate(before->columnWidths.begin(), before->columnWidths.end(), 0.0);
-        for (size_t column = 0;
-             total > 0 && current > 0 && column < properties.columnWidths.size(); ++column) {
-            columnsChanged = columnsChanged ||
-                             std::abs(properties.columnWidths[column] * 100.0 / total -
-                                      before->columnWidths[column] * 100.0 / current) > 0.05;
-        }
-    }
-    if (!tableChanged && !rowsChanged && !columnsChanged && !properties.cellChanged) {
+    const TableChanges changes = tableChangesOf(properties, *before, cells->table->columns());
+    if (!changes.any()) {
         return;
     }
+    changeTableInPlace([&](QTextCursor& cursor) {
+        applyTableChanges(cursor, *cells, properties, *before, changes);
+    });
+}
 
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
+void BookEditor::changeTableInPlace(const std::function<void(QTextCursor&)>& change)
+{
+    // The cursor and the selection stay at their text
+    QTextCursor const anchor =
+        createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
     QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
     QTextCursor cursor(m_textBuffer.get());
     beginTableStep(cursor);
-    if (tableChanged) {
-        QTextTableFormat format = table.format();
-        setTableProperties(format, properties.table);
-        format.setHeaderRowCount(std::clamp(properties.headerRows, 0, table.rows()));
-        table.setFormat(format);
-        restyleHeaderRows(cursor, table, before->headerRows);
-    }
-    for (int row = 0; rowsChanged && row < table.rows(); ++row) {
-        if (properties.rows[static_cast<size_t>(row)] != before->rows[static_cast<size_t>(row)]) {
-            setRowProperties(cursor, table, row, properties.rows[static_cast<size_t>(row)]);
-        }
-    }
-    if (columnsChanged) {
-        setColumnWidths(table, properties.columnWidths);
-    }
-    if (properties.cellChanged) {
-        for (const QTextTableCell& cell : startingCellsOf(*cells)) {
-            setCellProperties(cursor, cell, properties.cell);
-        }
-    }
+    change(cursor);
     endTableStep(cursor, place.position(), anchor.position());
 }
 
@@ -767,12 +805,7 @@ void BookEditor::setColumnEdge(QTextTable& table, int column, qreal x)
     for (size_t i = 0; i + 1 < edges.size(); ++i) {
         widths.push_back(edges[i + 1] - edges[i]);
     }
-    QTextCursor anchor = createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
-    QTextCursor cursor(m_textBuffer.get());
-    beginTableStep(cursor);
-    setColumnWidths(table, widths);
-    endTableStep(cursor, place.position(), anchor.position());
+    changeTableInPlace([&](QTextCursor&) { setColumnWidths(table, widths); });
 }
 
 }  // namespace kalahari::editor

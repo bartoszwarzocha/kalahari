@@ -31,6 +31,7 @@
 #include <QString>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 class QPainter;
@@ -135,6 +136,7 @@ public:
 
 private:
     struct Item;
+    class Collector;
 
     /// @brief A page of the book: the pages of the items on it (two when a text goes on
     ///        after another on its last page)
@@ -143,15 +145,43 @@ private:
         bool blank = false;
     };
 
+    /// @brief The pages: their font, their typography, their sizes and margins
+    void setUpPages();
+
     /// @brief Build the document of an item with its title and its text (the table of
     ///        contents with the pages of the headings found so far)
     void build(size_t index);
 
+    /// @brief build(): an item's document, its layout and its pipeline, without content
+    void setUpDocument(Item& item) const;
+
+    /// @brief Build the tables of contents again
+    void buildContents();
+
     /// @brief The headings of the texts (their places come from collect())
     void findHeadings();
 
+    /// @brief findHeadings(): the title of an item as a heading
+    void addTitleHeading(size_t index);
+
+    /// @brief findHeadings(): the headings of an item's text
+    void addTextHeadings(size_t index);
+
+    /// @brief The pages of the headings
+    [[nodiscard]] std::vector<int> headingPages() const;
+
     /// @brief Put the items on the pages of the book, each laid out where it starts
     void place();
+
+    /// @brief place(): where a text goes on on the last page of the item before it;
+    ///        std::nullopt: it starts on a new page
+    [[nodiscard]] std::optional<double> goOnTop(size_t index) const;
+
+    /// @brief place(): a spread on a left page from @p start and the right one after it
+    void placeSpread(size_t index, int start);
+
+    /// @brief place(): a text on the pages from @p start, its first line at @p top
+    void placeText(size_t index, int start, double top);
 
     /// @brief The headings, the links and the annotations on the pages
     void collect();

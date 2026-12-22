@@ -25,6 +25,7 @@
 
 #include <functional>
 
+class QKeyEvent;
 class QLabel;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -142,6 +143,11 @@ private:
     void place();
     bool handleKey(int key);
     [[nodiscard]] bool takesKey(int key) const;
+    /// A key in the editor: the list's (open) or a trigger typed (closed)
+    /// @return Whether the list took it
+    bool keyInEditor(QKeyEvent* event);
+    /// A character of the triggers being typed: onTextChanged() opens the list once it is
+    void noteTrigger(const QKeyEvent& event);
 
     QPointer<BookEditor> m_editor;
     /// The editor as the object whose events it watches: compared without a cast, as the

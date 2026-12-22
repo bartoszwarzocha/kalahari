@@ -17,6 +17,7 @@
 #include <QCoreApplication>
 #include <QString>
 
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cstddef>
@@ -91,6 +92,141 @@ bool staysInFolder(std::string_view name) {
     }
 }
 
+/// @brief Why the archive of plugin @p plugin cannot be opened
+QString cannotOpen(const QString& plugin) {
+    return message("The plugin \"%1\" cannot be opened: its file is not a ZIP archive, it is "
+                   "damaged or it cannot be read.")
+        .arg(plugin);
+}
+
+/// @brief The entries of the open archive of a plugin, unpacked into a folder
+///
+/// The names come first: nothing of an archive with a file that has no name, or that would be
+/// written outside the plugin's folder, is written anywhere.
+class ArchiveEntries {
+public:
+    /// @brief The entries of @p archive, the archive of plugin @p plugin
+    ArchiveEntries(zip_t* archive, QString plugin)
+        : m_archive(archive), m_plugin(std::move(plugin)) {}
+
+    /// @brief Read the names of the entries
+    /// @return false when one cannot be read, has no name or leaves the folder (problem())
+    bool readNames() {
+        const zip_int64_t count = zip_get_num_entries(m_archive, 0);
+        if (count < 0) {
+            return fail(cannotOpen(m_plugin));
+        }
+        m_names.reserve(static_cast<std::size_t>(count));
+        for (zip_int64_t i = 0; i < count; ++i) {
+            // libzip gives the names of the entries in UTF-8
+            const char* entryName = zip_get_name(m_archive, static_cast<zip_uint64_t>(i), 0);
+            if (entryName == nullptr) {
+                return fail(cannotOpen(m_plugin));
+            }
+            const std::string_view name(entryName);
+            if (name.empty()) {
+                return fail(message("The plugin \"%1\" was not unpacked: one of its files has "
+                                    "no name.")
+                                .arg(m_plugin));
+            }
+            if (!staysInFolder(name)) {
+                return fail(message("The plugin \"%1\" was not unpacked: its file \"%2\" would "
+                                    "be written outside the plugin's folder.")
+                                .arg(m_plugin, QString::fromUtf8(name.data(),
+                                                                 static_cast<qsizetype>(
+                                                                     name.size()))));
+            }
+            m_names.emplace_back(name);
+        }
+        return true;
+    }
+
+    /// @brief Write the entries whose names were read into folder @p target
+    /// @return false when a folder or a file cannot be made (problem())
+    bool writeInto(const std::filesystem::path& target) {
+        if (!makeFolder(target)) {
+            return false;
+        }
+        for (std::size_t i = 0; i < m_names.size(); ++i) {
+            if (!writeEntry(i, target)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// @brief The number of entries whose names were read
+    [[nodiscard]] std::size_t count() const { return m_names.size(); }
+
+    /// @brief Why the archive was not unpacked, for the writer
+    [[nodiscard]] const QString& problem() const { return m_problem; }
+
+private:
+    /// Entry @p index in its folder in @p target; a folder of the archive ends with "/", so it
+    /// is its own folder
+    bool writeEntry(std::size_t index, const std::filesystem::path& target) {
+        const std::string& name = m_names[index];
+        const std::filesystem::path path = (target / pathOfText(name)).make_preferred();
+        if (!makeFolder(path.parent_path())) {
+            return false;
+        }
+        if (name.back() == '/') {
+            return true;
+        }
+        const ZipFile file(zip_fopen_index(m_archive, static_cast<zip_uint64_t>(index), 0));
+        if (!file) {
+            return cannotRead(name);
+        }
+        std::ofstream output(path, std::ios::binary);
+        if (!output) {
+            return cannotWrite(path);
+        }
+        std::array<char, ZIP_READ_CHUNK> buffer{};
+        zip_int64_t bytesRead = 0;
+        while ((bytesRead = zip_fread(file.get(), buffer.data(), buffer.size())) > 0) {
+            output.write(buffer.data(), bytesRead);
+        }
+        if (bytesRead < 0) {
+            return cannotRead(name);
+        }
+        output.close();
+        return output ? true : cannotWrite(path);
+    }
+
+    /// Folder @p folder with the folders above it
+    bool makeFolder(const std::filesystem::path& folder) {
+        std::error_code ec;
+        std::filesystem::create_directories(folder, ec);
+        if (ec || !std::filesystem::is_directory(folder)) {
+            return fail(message("The plugin \"%1\" cannot be unpacked: the folder \"%2\" "
+                                "cannot be created.")
+                            .arg(m_plugin, textOf(folder)));
+        }
+        return true;
+    }
+
+    bool cannotRead(const std::string& name) {
+        return fail(message("The plugin \"%1\" cannot be unpacked: its file \"%2\" cannot be "
+                            "read from the archive, which may be damaged.")
+                        .arg(m_plugin, QString::fromStdString(name)));
+    }
+
+    bool cannotWrite(const std::filesystem::path& file) {
+        return fail(message("The plugin \"%1\" cannot be unpacked: the file \"%2\" cannot be "
+                            "written.")
+                        .arg(m_plugin, textOf(file)));
+    }
+
+    bool fail(const QString& text) {
+        m_problem = text;
+        return false;
+    }
+
+    zip_t* m_archive;                  ///< The open archive
+    QString m_plugin;                  ///< The name of the plugin, for the problems
+    std::vector<std::string> m_names;  ///< The names of the entries, read by readNames()
+    QString m_problem;                 ///< Why the entries cannot be unpacked
+};
 }  // namespace
 
 PluginArchive::PluginArchive(const std::filesystem::path& plugin_path)
@@ -255,14 +391,8 @@ std::filesystem::path PluginArchive::getTempPluginDir() {
 bool PluginArchive::extractArchive(const std::filesystem::path& archive_path,
                                    const std::filesystem::path& target_dir) {
     const QString plugin = textOf(archive_path.filename());
-    const QString cannotOpen = message("The plugin \"%1\" cannot be opened: its file is not a ZIP "
-                                       "archive, it is damaged or it cannot be read.")
-                                   .arg(plugin);
-
-    // Open ZIP archive
     int zip_error = 0;
     const ZipArchive archive(openZipFile(archive_path, ZIP_RDONLY, &zip_error));
-
     if (!archive) {
         zip_error_t error;
         zip_error_init_with_code(&error, zip_error);
@@ -270,116 +400,17 @@ bool PluginArchive::extractArchive(const std::filesystem::path& archive_path,
                                    pathText(archive_path.filename()),
                                    zip_error_strerror(&error));
         zip_error_fini(&error);
-        return failed(m_error, cannotOpen);
+        return failed(m_error, cannotOpen(plugin));
     }
 
-    // Get number of entries
-    const zip_int64_t num_entries = zip_get_num_entries(archive.get(), 0);
-
-    if (num_entries < 0) {
-        return failed(m_error, cannotOpen);
+    ArchiveEntries entries(archive.get(), plugin);
+    if (!entries.readNames() || !entries.writeInto(target_dir)) {
+        return failed(m_error, entries.problem());
     }
-
-    // The names first: nothing of an archive with a file that has no name, or that would be
-    // written outside the plugin's folder, is written anywhere
-    std::vector<std::string> names;
-    names.reserve(static_cast<std::size_t>(num_entries));
-    for (zip_int64_t i = 0; i < num_entries; ++i) {
-        // libzip gives the names of the entries in UTF-8
-        const char* entry_name = zip_get_name(archive.get(), static_cast<zip_uint64_t>(i), 0);
-
-        if (!entry_name) {
-            return failed(m_error, cannotOpen);
-        }
-        const std::string_view name(entry_name);
-        if (name.empty()) {
-            return failed(m_error, message("The plugin \"%1\" was not unpacked: one of its files "
-                                           "has no name.")
-                                       .arg(plugin));
-        }
-        if (!staysInFolder(name)) {
-            return failed(m_error, message("The plugin \"%1\" was not unpacked: its file \"%2\" "
-                                           "would be written outside the plugin's folder.")
-                                       .arg(plugin, QString::fromUtf8(name.data(),
-                                                                      static_cast<qsizetype>(
-                                                                          name.size()))));
-        }
-        names.emplace_back(name);
-    }
-
-    // Extract each entry
-    const auto cannotCreate = [&](const std::filesystem::path& folder) {
-        return failed(m_error, message("The plugin \"%1\" cannot be unpacked: the folder \"%2\" "
-                                       "cannot be created.")
-                                   .arg(plugin, textOf(folder)));
-    };
-    const auto cannotRead = [&](const std::string& name) {
-        return failed(m_error, message("The plugin \"%1\" cannot be unpacked: its file \"%2\" "
-                                       "cannot be read from the archive, which may be damaged.")
-                                   .arg(plugin, QString::fromStdString(name)));
-    };
-    const auto cannotWrite = [&](const std::filesystem::path& file) {
-        return failed(m_error, message("The plugin \"%1\" cannot be unpacked: the file \"%2\" "
-                                       "cannot be written.")
-                                   .arg(plugin, textOf(file)));
-    };
-
-    std::error_code ec;
-    std::filesystem::create_directories(target_dir, ec);
-    if (ec || !std::filesystem::is_directory(target_dir)) {
-        return cannotCreate(target_dir);
-    }
-
-    for (zip_int64_t i = 0; i < num_entries; ++i) {
-        const std::string& name = names[static_cast<std::size_t>(i)];
-        const std::filesystem::path entry_path = (target_dir / pathOfText(name)).make_preferred();
-
-        // The folder of the entry; a folder of the archive ends with "/", so it is its own
-        const std::filesystem::path folder = entry_path.parent_path();
-        std::filesystem::create_directories(folder, ec);
-        if (ec || !std::filesystem::is_directory(folder)) {
-            return cannotCreate(folder);
-        }
-        if (name.back() == '/') {
-            continue;
-        }
-
-        // Open file in archive
-        const ZipFile zip_file(zip_fopen_index(archive.get(), static_cast<zip_uint64_t>(i), 0));
-
-        if (!zip_file) {
-            return cannotRead(name);
-        }
-
-        // Create output file
-        std::ofstream output_file(entry_path, std::ios::binary);
-
-        if (!output_file) {
-            return cannotWrite(entry_path);
-        }
-
-        // Read and write file content
-        char buffer[8192];
-        zip_int64_t bytes_read = 0;
-
-        while ((bytes_read = zip_fread(zip_file.get(), buffer, sizeof(buffer))) > 0) {
-            output_file.write(buffer, bytes_read);
-        }
-
-        if (bytes_read < 0) {
-            return cannotRead(name);
-        }
-        output_file.close();
-        if (!output_file) {
-            return cannotWrite(entry_path);
-        }
-    }
-
     Logger::getInstance().info("PluginArchive: Extracted {} entries from {} to {}",
-                              num_entries,
+                              entries.count(),
                               pathText(archive_path.filename()),
                               pathText(target_dir));
-
     return true;
 }
 

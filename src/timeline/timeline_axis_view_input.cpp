@@ -197,104 +197,113 @@ void TimelineAxisView::keyPressEvent(QKeyEvent* event) {
     event->accept();
 
     if ((key == Qt::Key_F10 && shift) || key == Qt::Key_Menu) {
-        const TimelineItem* item = m_scene->itemOf(selected, m_document.selectedLane());
-        const bool tray = item != nullptr && m_scene->itemsOf(item->id).isEmpty();
-        const QPoint at = item != nullptr ? viewRectOf(*item, tray).center().toPoint()
-                                          : QPoint(static_cast<int>(TimelineScene::HEAD_WIDTH) + 40,
-                                                   static_cast<int>(m_scene->lanesTop()) + 40);
-        showMenuAt(at, item, tray);
+        showMenuOfSelected();
         return;
     }
-    if (control && (key == Qt::Key_Plus || key == Qt::Key_Equal)) {
-        zoomBy(1);
+    if (control && handleControlKey(key, shift)) {
         return;
     }
-    if (control && key == Qt::Key_Minus) {
-        zoomBy(-1);
+    if (handleMoveKey(key, control)) {
         return;
     }
-    if (control && key == Qt::Key_0) {
-        resetZoom();
+    if (!selected.isEmpty() && handleSelectedKey(*event, selected, control)) {
         return;
     }
-    if (control && key == Qt::Key_Z && !shift) {
-        const QString what = m_document.undoText();
-        //: In Polish: Nie ma już czego cofnąć. / Cofnięto: %1.
-        emit told(what.isEmpty() ? tr("There is nothing more to undo.")
-                                 : tr("Undone: %1.").arg(what),
-                  false);
-        m_document.undo();
-        return;
-    }
-    if (control && (key == Qt::Key_Y || (key == Qt::Key_Z && shift))) {
-        const QString what = m_document.redoText();
-        //: In Polish: Nie ma czego ponowić. / Ponowiono: %1.
-        emit told(what.isEmpty() ? tr("There is nothing to redo.") : tr("Redone: %1.").arg(what),
-                  false);
-        m_document.redo();
-        return;
-    }
+    event->ignore();
+    QAbstractScrollArea::keyPressEvent(event);
+}
+
+void TimelineAxisView::showMenuOfSelected() {
+    const TimelineItem* item = m_scene->itemOf(m_document.selected(), m_document.selectedLane());
+    const bool tray = item != nullptr && m_scene->itemsOf(item->id).isEmpty();
+    const QPoint at = item != nullptr ? viewRectOf(*item, tray).center().toPoint()
+                                      : QPoint(static_cast<int>(TimelineScene::HEAD_WIDTH) + 40,
+                                               static_cast<int>(m_scene->lanesTop()) + 40);
+    showMenuAt(at, item, tray);
+}
+
+bool TimelineAxisView::handleControlKey(int key, bool shift) {
     switch (key) {
-        case Qt::Key_Left:
-        case Qt::Key_Right: {
-            const int direction = key == Qt::Key_Left ? -1 : 1;
-            if (control) {
-                shiftSelected(direction);
-            } else {
-                selectNeighbour(direction);
-            }
-            return;
-        }
-        case Qt::Key_Up:
-        case Qt::Key_Down: {
-            const int direction = key == Qt::Key_Up ? -1 : 1;
-            if (control) {
-                moveSelectedToLane(direction);
-            } else {
-                selectInLane(direction);
-            }
-            return;
-        }
-        case Qt::Key_Home:
-        case Qt::Key_End:
-            selectEdge(key == Qt::Key_End);
-            return;
-        case Qt::Key_Insert:
-            addAfterSelected();
-            return;
-        case Qt::Key_Escape:
-            m_document.select(QString());
-            return;
-        default:
-            break;
+    case Qt::Key_Plus:
+    case Qt::Key_Equal:
+        zoomBy(1);
+        return true;
+    case Qt::Key_Minus:
+        zoomBy(-1);
+        return true;
+    case Qt::Key_0:
+        resetZoom();
+        return true;
+    case Qt::Key_Z:
+    case Qt::Key_Y:
+        emit told(TimelineEdits::undoOrRedo(m_document, key == Qt::Key_Y || shift), false);
+        return true;
+    default:
+        return false;
     }
-    if (selected.isEmpty()) {
-        event->ignore();
-        QAbstractScrollArea::keyPressEvent(event);
-        return;
+}
+
+bool TimelineAxisView::handleMoveKey(int key, bool control) {
+    switch (key) {
+    case Qt::Key_Left:
+    case Qt::Key_Right: {
+        const int direction = key == Qt::Key_Left ? -1 : 1;
+        if (control) {
+            shiftSelected(direction);
+        } else {
+            selectNeighbour(direction);
+        }
+        return true;
     }
+    case Qt::Key_Up:
+    case Qt::Key_Down: {
+        const int direction = key == Qt::Key_Up ? -1 : 1;
+        if (control) {
+            moveSelectedToLane(direction);
+        } else {
+            selectInLane(direction);
+        }
+        return true;
+    }
+    case Qt::Key_Home:
+    case Qt::Key_End:
+        selectEdge(key == Qt::Key_End);
+        return true;
+    case Qt::Key_Insert:
+        addAfterSelected();
+        return true;
+    case Qt::Key_Escape:
+        m_document.select(QString());
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool TimelineAxisView::handleSelectedKey(const QKeyEvent& event, const QString& selected,
+                                         bool control) {
+    const int key = event.key();
     if (key == Qt::Key_Return || key == Qt::Key_Enter) {
         if (control) {
             emit chapterRequested(selected);
         } else {
             emit eventRequested(selected);
         }
-        return;
+        return true;
     }
     if (key == Qt::Key_Delete) {
         removeSelected();
-        return;
+        return true;
     }
     if (key == Qt::Key_F2) {
         startEditing(selected);
-        return;
+        return true;
     }
-    if (typed(*event)) {
-        startEditing(selected, event->text());
-        return;
+    if (typed(event)) {
+        startEditing(selected, event.text());
+        return true;
     }
-    event->ignore();
-    QAbstractScrollArea::keyPressEvent(event);
+    return false;
 }
 
 // =============================================================================
@@ -484,23 +493,8 @@ void TimelineAxisView::finishDrag() {
                                               timeline.view().scale);
         changed.timeText.clear();
     }
-    QString laneNote;
-    const TimelineView::Lanes lanes = timeline.view().lanes;
     QString lane = drag.lane;
-    if (lanes != TimelineView::Lanes::One && drag.toLane != drag.lane) {
-        const TimelineLane* to = m_scene->lane(drag.toLane);
-        const QString name = to != nullptr ? to->name : drag.toLane;
-        if (TimelineEdits::setLane(changed, lanes, drag.fromTray ? QString() : drag.lane,
-                                   drag.toLane)) {
-            lane = drag.toLane;
-            //: In Polish: pasmo „%1”
-            laneNote = QStringLiteral(" · ") + tr("lane %1").arg(TimelineEdits::quoted(name));
-        } else {
-            //: In Polish: %1 już jest w tym wydarzeniu
-            laneNote = QStringLiteral(" (") + tr("%1 is already in this event").arg(name) +
-                       QLatin1Char(')');
-        }
-    }
+    const QString laneNote = dropOnLane(changed, drag, lane);
     const QString id = drag.id;
     const int slot = drag.slot;
     const bool done = m_document.change(
@@ -514,16 +508,37 @@ void TimelineAxisView::finishDrag() {
         return;
     }
     m_document.select(id, lane);
-    const TimelineEvent* now = m_document.timeline().event(id);
-    QString when;
-    if (ordered) {
-        when = tr("%1. in the order").arg(now != nullptr ? now->order : 0);
-    } else if (now != nullptr) {
-        when = TimelineWords::when(m_document.timeline(), *now, m_look);
-    }
-    tellResult(TimelineEdits::quoted(title) + QStringLiteral(": ") + when + laneNote +
+    tellResult(TimelineEdits::quoted(title) + QStringLiteral(": ") + whenOf(id, ordered) + laneNote +
                    QLatin1Char('.'),
                true);
+}
+
+QString TimelineAxisView::dropOnLane(TimelineEvent& changed, const Drag& drag,
+                                     QString& lane) const {
+    const TimelineView::Lanes lanes = m_document.timeline().view().lanes;
+    if (lanes == TimelineView::Lanes::One || drag.toLane == drag.lane) {
+        return {};
+    }
+    const TimelineLane* to = m_scene->lane(drag.toLane);
+    const QString name = to != nullptr ? to->name : drag.toLane;
+    if (!TimelineEdits::setLane(changed, lanes, drag.fromTray ? QString() : drag.lane,
+                                drag.toLane)) {
+        //: In Polish: %1 już jest w tym wydarzeniu
+        return QStringLiteral(" (") + tr("%1 is already in this event").arg(name) +
+               QLatin1Char(')');
+    }
+    lane = drag.toLane;
+    //: In Polish: pasmo „%1”
+    return QStringLiteral(" · ") + tr("lane %1").arg(TimelineEdits::quoted(name));
+}
+
+QString TimelineAxisView::whenOf(const QString& id, bool ordered) const {
+    const TimelineEvent* event = m_document.timeline().event(id);
+    if (ordered) {
+        return tr("%1. in the order").arg(event != nullptr ? event->order : 0);
+    }
+    return event != nullptr ? TimelineWords::when(m_document.timeline(), *event, m_look)
+                            : QString();
 }
 
 // =============================================================================

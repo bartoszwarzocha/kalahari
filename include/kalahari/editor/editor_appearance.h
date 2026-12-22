@@ -418,6 +418,9 @@ struct DistractionFreeSettings {
 struct AnnotationCardSettings {
     static constexpr int DEFAULT_FONT_PERCENT = 70;         ///< fontPercent by default
     static constexpr qreal DEFAULT_SIDE_MARGIN_MM = 4.0;    ///< sideMarginMm by default
+    static constexpr int USUAL_TINT_PERCENT = 100;          ///< tintPercent by default
+    static constexpr int MIN_TINT_PERCENT = 50;             ///< The least tintPercent
+    static constexpr int MAX_TINT_PERCENT = 200;            ///< The most tintPercent
 
     bool show{false};               ///< Cards under the paragraphs; else the marks alone
     bool comments{true};            ///< Cards of the comments...
@@ -432,7 +435,7 @@ struct AnnotationCardSettings {
     int fontPercent{DEFAULT_FONT_PERCENT};  ///< Size of the cards' text, in % of the text's
     qreal sideMarginMm{DEFAULT_SIDE_MARGIN_MM};  ///< The room on each side of the cards, from
                                                  ///< the edges of the text (millimetres)
-    int tintPercent{100};           ///< How much of the kind's color they have, in % of the usual
+    int tintPercent{USUAL_TINT_PERCENT};  ///< How much of the kind's color they have, in % of the usual
     bool highlightFragment{true};   ///< The fragment lights up while the mouse is on its card
     bool inDistractionFree{true};   ///< Shown in Distraction-Free writing too
 

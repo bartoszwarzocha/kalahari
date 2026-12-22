@@ -12,16 +12,12 @@
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/text_captions.h"
 
-#include <QStringList>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextTable>
-#include <QXmlStreamAttributes>
 
 #include <algorithm>
-#include <array>
-#include <cmath>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -189,6 +185,47 @@ void setCellProperties(QTextCursor& cursor, const QTextTableCell& cell,
     cursor.mergeBlockCharFormat(format);
 }
 
+namespace {
+
+/// The widths of a table's columns in percent of its width; empty: not all are in percent
+std::vector<double> percentWidths(const QList<QTextLength>& widths, int columns)
+{
+    std::vector<double> percents;
+    if (widths.size() != columns) {
+        return percents;
+    }
+    for (const QTextLength& width : widths) {
+        if (width.type() != QTextLength::PercentageLength) {
+            return {};
+        }
+        percents.push_back(width.rawValue());
+    }
+    return percents;
+}
+
+/// The merged cells and the cells' own properties of a row of a table added to its shape
+void addCellShapes(TableShape& shape, const QTextTable& table, int row)
+{
+    for (int column = 0; column < shape.columns; ++column) {
+        const QTextTableCell cell = table.cellAt(row, column);
+        if (cell.row() != row || cell.column() != column) {
+            continue;
+        }
+        if (cell.rowSpan() > 1 || cell.columnSpan() > 1) {
+            shape.spans.push_back({.row = row,
+                                   .column = column,
+                                   .rows = cell.rowSpan(),
+                                   .columns = cell.columnSpan()});
+        }
+        if (const TableCellProperties properties = cellPropertiesOf(cell);
+            properties != TableCellProperties{}) {
+            shape.cellFormats.push_back({.row = row, .column = column, .properties = properties});
+        }
+    }
+}
+
+}  // anonymous namespace
+
 TableShape tableShapeOf(const QTextTable& table)
 {
     TableShape shape;
@@ -196,35 +233,14 @@ TableShape tableShapeOf(const QTextTable& table)
     shape.columns = table.columns();
     const QTextTableFormat format = table.format();
     shape.headerRows = format.headerRowCount();
-    const QList<QTextLength> widths = format.columnWidthConstraints();
-    if (widths.size() == shape.columns) {
-        for (const QTextLength& width : widths) {
-            if (width.type() != QTextLength::PercentageLength) {
-                shape.columnWidths.clear();
-                break;
-            }
-            shape.columnWidths.push_back(width.rawValue());
-        }
-    }
+    shape.columnWidths = percentWidths(format.columnWidthConstraints(), shape.columns);
     shape.properties = tablePropertiesOf(format);
     for (int row = 0; row < shape.rows; ++row) {
         if (const TableRowProperties properties = rowPropertiesOf(table, row);
             properties != TableRowProperties{}) {
             shape.rowFormats.push_back({row, properties});
         }
-        for (int column = 0; column < shape.columns; ++column) {
-            const QTextTableCell cell = table.cellAt(row, column);
-            if (cell.row() != row || cell.column() != column) {
-                continue;
-            }
-            if (cell.rowSpan() > 1 || cell.columnSpan() > 1) {
-                shape.spans.push_back({row, column, cell.rowSpan(), cell.columnSpan()});
-            }
-            if (const TableCellProperties properties = cellPropertiesOf(cell);
-                properties != TableCellProperties{}) {
-                shape.cellFormats.push_back({row, column, properties});
-            }
-        }
+        addCellShapes(shape, table, row);
     }
     return shape;
 }
@@ -421,6 +437,27 @@ void finishTableCells(QTextTable& table, const TableShape& shape)
     }
 }
 
+namespace {
+
+/// The edges of a range moved out over a merged cell crossing them
+/// @return Whether they moved
+bool growOver(TableCellRange& range, const QTextTableCell& cell)
+{
+    const int lastRow = cell.row() + cell.rowSpan() - 1;
+    const int lastColumn = cell.column() + cell.columnSpan() - 1;
+    if (cell.row() >= range.firstRow && cell.column() >= range.firstColumn &&
+        lastRow <= range.lastRow && lastColumn <= range.lastColumn) {
+        return false;
+    }
+    range.firstRow = std::min(range.firstRow, cell.row());
+    range.firstColumn = std::min(range.firstColumn, cell.column());
+    range.lastRow = std::max(range.lastRow, lastRow);
+    range.lastColumn = std::max(range.lastColumn, lastColumn);
+    return true;
+}
+
+}  // anonymous namespace
+
 TableCellRange wholeCells(const TableCellRange& range)
 {
     TableCellRange whole = range;
@@ -433,19 +470,7 @@ TableCellRange wholeCells(const TableCellRange& range)
         for (int row = whole.firstRow; row <= whole.lastRow; ++row) {
             for (int column = whole.firstColumn; column <= whole.lastColumn; ++column) {
                 const QTextTableCell cell = whole.table->cellAt(row, column);
-                if (!cell.isValid()) {
-                    continue;
-                }
-                const int lastRow = cell.row() + cell.rowSpan() - 1;
-                const int lastColumn = cell.column() + cell.columnSpan() - 1;
-                if (cell.row() < whole.firstRow || cell.column() < whole.firstColumn ||
-                    lastRow > whole.lastRow || lastColumn > whole.lastColumn) {
-                    whole.firstRow = std::min(whole.firstRow, cell.row());
-                    whole.firstColumn = std::min(whole.firstColumn, cell.column());
-                    whole.lastRow = std::max(whole.lastRow, lastRow);
-                    whole.lastColumn = std::max(whole.lastColumn, lastColumn);
-                    grown = true;
-                }
+                grown = (cell.isValid() && growOver(whole, cell)) || grown;
             }
         }
     }
@@ -474,246 +499,6 @@ std::optional<TableCellRange> selectedCells(const QTextDocument& document, int a
     range.lastRow = std::max(from.row() + from.rowSpan(), to.row() + to.rowSpan()) - 1;
     range.lastColumn = std::max(from.column() + from.columnSpan(), to.column() + to.columnSpan()) - 1;
     return wholeCells(range);
-}
-
-// =============================================================================
-// The properties in KML
-// =============================================================================
-
-namespace {
-
-/// The names of the lines of the borders in KML, in the order they are written
-constexpr std::array<std::pair<TableBorderLine, const char*>, 6> BORDER_LINE_NAMES{{
-    {BORDER_TOP, "top"},   {BORDER_BOTTOM, "bottom"}, {BORDER_LEFT, "left"},
-    {BORDER_RIGHT, "right"}, {BORDER_ROWS, "rows"},   {BORDER_COLUMNS, "columns"},
-}};
-
-/// The value of an attribute, trimmed and in lower case
-QString attributeValue(const QXmlStreamAttributes& attributes, const char* name)
-{
-    return attributes.value(QLatin1String(name)).toString().trimmed().toLower();
-}
-
-/// A color of KML: "#rrggbb"; not valid for anything else
-QColor kmlColor(const QXmlStreamAttributes& attributes, const char* name)
-{
-    const QString value = attributeValue(attributes, name);
-    const QColor color(value);
-    return value.isEmpty() || !color.isValid() ? QColor() : color;
-}
-
-}  // anonymous namespace
-
-QString kmlLength(double points)
-{
-    return QString::number(std::round(points * 100.0) / 100.0, 'g', 8) + QStringLiteral("pt");
-}
-
-std::optional<double> pointsOfKmlLength(const QString& length)
-{
-    const QString value = length.trimmed().toLower();
-    qsizetype digits = 0;
-    while (digits < value.size() &&
-           (value.at(digits).isDigit() || value.at(digits) == QLatin1Char('.'))) {
-        ++digits;
-    }
-    bool ok = false;
-    const double number = value.left(digits).toDouble(&ok);
-    if (!ok || number < 0.0) {
-        return std::nullopt;
-    }
-    const QString unit = value.mid(digits).trimmed();
-    if (unit.isEmpty() || unit == QStringLiteral("pt")) {
-        return number;
-    }
-    constexpr std::pair<const char*, double> UNITS[] = {
-        {"cm", 72.0 / 2.54}, {"mm", 72.0 / 25.4}, {"in", 72.0}, {"px", 0.75}, {"pc", 12.0},
-    };
-    for (const auto& [name, points] : UNITS) {
-        if (unit == QLatin1String(name)) {
-            return number * points;
-        }
-    }
-    return std::nullopt;
-}
-
-std::vector<KmlAttribute> tableKmlAttributes(const TableProperties& properties)
-{
-    std::vector<KmlAttribute> attributes;
-    if (properties.width) {
-        attributes.emplace_back(QStringLiteral("width"), kmlLength(*properties.width));
-    }
-    if (properties.alignment == TableAlignment::Center) {
-        attributes.emplace_back(QStringLiteral("align"), QStringLiteral("center"));
-    } else if (properties.alignment == TableAlignment::Right) {
-        attributes.emplace_back(QStringLiteral("align"), QStringLiteral("right"));
-    } else if (properties.indent > 0.0) {
-        attributes.emplace_back(QStringLiteral("indent"), kmlLength(properties.indent));
-    }
-
-    const TableBorders& borders = properties.borders;
-    if (borders.lines != BORDER_GRID) {
-        QString lines;
-        if (borders.lines == BORDER_NONE) {
-            lines = QStringLiteral("none");
-        } else if (borders.lines == BORDER_BOX) {
-            lines = QStringLiteral("box");
-        } else {
-            QStringList names;
-            for (const auto& [line, name] : BORDER_LINE_NAMES) {
-                if (borders.has(line)) {
-                    names << QLatin1String(name);
-                }
-            }
-            lines = names.join(QLatin1Char(' '));
-        }
-        attributes.emplace_back(QStringLiteral("borders"), lines);
-    }
-    if (borders.lines != BORDER_NONE) {
-        constexpr std::pair<BorderStyle, const char*> STYLES[] = {
-            {BorderStyle::Dashed, "dashed"}, {BorderStyle::Dotted, "dotted"},
-            {BorderStyle::Double, "double"}};
-        for (const auto& [style, name] : STYLES) {
-            if (borders.style == style) {
-                attributes.emplace_back(QStringLiteral("border-style"), QLatin1String(name));
-            }
-        }
-        if (std::abs(borders.width - DEFAULT_BORDER_WIDTH) > 0.001) {
-            attributes.emplace_back(QStringLiteral("border-width"), kmlLength(borders.width));
-        }
-        if (borders.color.isValid()) {
-            attributes.emplace_back(QStringLiteral("border-color"), borders.color.name());
-        }
-    }
-    if (!qFuzzyCompare(properties.spaceAbove, DEFAULT_TABLE_SPACE_ABOVE)) {
-        attributes.emplace_back(QStringLiteral("space-above"), kmlLength(properties.spaceAbove));
-    }
-    if (!qFuzzyCompare(properties.spaceBelow, DEFAULT_TABLE_SPACE_BELOW)) {
-        attributes.emplace_back(QStringLiteral("space-below"), kmlLength(properties.spaceBelow));
-    }
-    return attributes;
-}
-
-TableProperties tablePropertiesOfKml(const QXmlStreamAttributes& attributes)
-{
-    TableProperties properties;
-    const QString width = attributeValue(attributes, "width");
-    if (!width.endsWith(QLatin1Char('%'))) {
-        if (const std::optional<double> points = pointsOfKmlLength(width); points && *points > 0) {
-            properties.width = points;
-        }
-    }
-    const QString align = attributeValue(attributes, "align");
-    if (align == QStringLiteral("center")) {
-        properties.alignment = TableAlignment::Center;
-    } else if (align == QStringLiteral("right")) {
-        properties.alignment = TableAlignment::Right;
-    } else if (const std::optional<double> indent =
-                   pointsOfKmlLength(attributeValue(attributes, "indent"))) {
-        properties.indent = *indent;
-    }
-
-    TableBorders& borders = properties.borders;
-    const QString lines = attributeValue(attributes, "borders");
-    if (lines == QStringLiteral("none")) {
-        borders.lines = BORDER_NONE;
-    } else if (lines == QStringLiteral("box")) {
-        borders.lines = BORDER_BOX;
-    } else if (lines == QStringLiteral("grid")) {
-        borders.lines = BORDER_GRID;
-    } else if (!lines.isEmpty()) {
-        int known = BORDER_NONE;
-        bool unknown = false;
-        for (const QString& name : lines.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
-            const auto line = std::find_if(
-                std::begin(BORDER_LINE_NAMES), std::end(BORDER_LINE_NAMES),
-                [&name](const auto& entry) { return name == QLatin1String(entry.second); });
-            if (line == std::end(BORDER_LINE_NAMES)) {
-                unknown = true;
-            } else {
-                known |= line->first;
-            }
-        }
-        borders.lines = unknown && known == BORDER_NONE ? BORDER_GRID : known;
-    }
-    const QString style = attributeValue(attributes, "border-style");
-    if (style == QStringLiteral("dashed")) {
-        borders.style = BorderStyle::Dashed;
-    } else if (style == QStringLiteral("dotted")) {
-        borders.style = BorderStyle::Dotted;
-    } else if (style == QStringLiteral("double")) {
-        borders.style = BorderStyle::Double;
-    }
-    if (const std::optional<double> lineWidth =
-            pointsOfKmlLength(attributeValue(attributes, "border-width"));
-        lineWidth && *lineWidth > 0.0) {
-        borders.width = std::min(*lineWidth, MAX_BORDER_WIDTH);
-    }
-    borders.color = kmlColor(attributes, "border-color");
-    if (const std::optional<double> above = pointsOfKmlLength(attributeValue(attributes, "space-above"))) {
-        properties.spaceAbove = std::min(*above, MAX_TABLE_SPACE);
-    }
-    if (const std::optional<double> below = pointsOfKmlLength(attributeValue(attributes, "space-below"))) {
-        properties.spaceBelow = std::min(*below, MAX_TABLE_SPACE);
-    }
-    return properties;
-}
-
-std::vector<KmlAttribute> rowKmlAttributes(const TableRowProperties& properties)
-{
-    std::vector<KmlAttribute> attributes;
-    if (properties.minHeight > 0.0) {
-        attributes.emplace_back(QStringLiteral("height"), kmlLength(properties.minHeight));
-    }
-    if (properties.allowSplit) {
-        attributes.emplace_back(QStringLiteral("split"), QStringLiteral("true"));
-    }
-    return attributes;
-}
-
-TableRowProperties rowPropertiesOfKml(const QXmlStreamAttributes& attributes)
-{
-    TableRowProperties properties;
-    if (const std::optional<double> height =
-            pointsOfKmlLength(attributeValue(attributes, "height"))) {
-        properties.minHeight = std::min(*height, MAX_ROW_HEIGHT);
-    }
-    properties.allowSplit = attributeValue(attributes, "split") == QStringLiteral("true");
-    return properties;
-}
-
-std::vector<KmlAttribute> cellKmlAttributes(const TableCellProperties& properties)
-{
-    std::vector<KmlAttribute> attributes;
-    if (properties.alignment == CellAlignment::Middle) {
-        attributes.emplace_back(QStringLiteral("valign"), QStringLiteral("middle"));
-    } else if (properties.alignment == CellAlignment::Bottom) {
-        attributes.emplace_back(QStringLiteral("valign"), QStringLiteral("bottom"));
-    }
-    if (properties.background.isValid()) {
-        attributes.emplace_back(QStringLiteral("background"), properties.background.name());
-    }
-    return attributes;
-}
-
-TableCellProperties cellPropertiesOfKml(const QXmlStreamAttributes& attributes)
-{
-    TableCellProperties properties;
-    const QString align = attributeValue(attributes, "valign");
-    if (align == QStringLiteral("middle") || align == QStringLiteral("center")) {
-        properties.alignment = CellAlignment::Middle;
-    } else if (align == QStringLiteral("bottom")) {
-        properties.alignment = CellAlignment::Bottom;
-    }
-    properties.background = kmlColor(attributes, "background");
-    return properties;
-}
-
-int cellSpanOfKml(const QXmlStreamAttributes& attributes, const QString& name)
-{
-    bool ok = false;
-    const int span = attributes.value(name).toString().trimmed().toInt(&ok);
-    return ok ? std::clamp(span, 1, MAX_TABLE_SPAN) : 1;
 }
 
 }  // namespace kalahari::editor

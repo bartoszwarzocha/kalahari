@@ -3,7 +3,8 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file book_editor_cursor.cpp
-/// @brief BookEditor: the moves of the cursor (Page Up/Down included) and the selection
+/// @brief BookEditor: the moves of the cursor and the selection (Page Up and Page Down:
+///        book_editor_page_keys.cpp)
 
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/editor/book_editor.h>
@@ -37,6 +38,41 @@ int characterBoundary(const QString& text, int offset, bool forward) {
         return std::clamp(offset + (forward ? 1 : -1), 0, static_cast<int>(text.size()));
     }
     return static_cast<int>(boundary);
+}
+
+/// @brief The text of a range of cells: a line of each row, its cells separated by tabs, the
+///        paragraphs of a cell by spaces
+QString cellRangeText(const TableCellRange& cells)
+{
+    QStringList rows;
+    for (int row = cells.firstRow; row <= cells.lastRow; ++row) {
+        QStringList texts;
+        for (int column = cells.firstColumn; column <= cells.lastColumn; ++column) {
+            // A cell spanning several is in the row and column where it starts
+            if (const QTextTableCell cell = cells.table->cellAt(row, column);
+                cell.row() == row && cell.column() == column) {
+                texts << cellText(cell, QLatin1Char(' '));
+            }
+        }
+        rows << texts.join(QLatin1Char('\t'));
+    }
+    return rows.join(QChar(QChar::ParagraphSeparator));
+}
+
+/// @brief The characters around an offset of a text that are letters and digits (@p word),
+///        or that are not
+/// @return The start and the end of them
+std::pair<int, int> runAround(const QString& text, int offset, bool word)
+{
+    int start = offset;
+    int end = offset;
+    while (start > 0 && text.at(start - 1).isLetterOrNumber() == word) {
+        --start;
+    }
+    while (end < text.length() && text.at(end).isLetterOrNumber() == word) {
+        ++end;
+    }
+    return {start, end};
 }
 
 }  // namespace
@@ -291,253 +327,6 @@ qreal BookEditor::textEndScrollPosition() const
     return std::clamp(maxScroll - blank, 0.0, maxScroll);
 }
 
-void BookEditor::moveCursorPageUp()
-{
-    moveCursorByViewHeight(-1.0);
-}
-
-void BookEditor::moveCursorPageDown()
-{
-    moveCursorByViewHeight(1.0);
-}
-
-void BookEditor::moveCursorByViewHeight(double direction)
-{
-    if (!m_textBuffer || m_textBuffer->blockCount() == 0 || !m_viewportManager ||
-        !m_renderPipeline) {
-        return;
-    }
-    // The view below the find/replace bar over its top
-    const double topBar = m_renderPipeline->context().topBarHeight;
-    const double viewHeight = viewHeightBelowBar();
-    if (viewHeight <= 0.0) {
-        return;
-    }
-    m_renderPipeline->ensureVisibleLaidOut();
-
-    QTextDocument* doc = m_textBuffer.get();
-    const auto viewTop = [this, topBar] {
-        return m_renderPipeline->widgetToDocument(QPointF(0.0, topBar)).y();
-    };
-    const auto caretTop = [this](const CursorPosition& position) {
-        return m_renderPipeline->widgetToDocument(m_renderPipeline->caretRect(position).topLeft())
-            .y();
-    };
-    // The cursor at a position, its line in a row of the view
-    const auto placeInRow = [&](const CursorPosition& position, double row) {
-        setScrollOffset(scrollOffset() + caretTop(position) - row - viewTop());
-        setCursorPosition(position);
-    };
-
-    // The cursor's row: how far below the top of the view its line starts (a cursor out of
-    // view is taken at the nearest edge). The move keeps it, as in word processors.
-    const double caretHeight =
-        m_renderPipeline->caretRect(m_cursorPosition).height() / m_viewportManager->viewScale();
-    const double row = std::clamp(caretTop(m_cursorPosition) - viewTop(), 0.0,
-                                  std::max(0.0, viewHeight - caretHeight));
-
-    // A press right after presses the other way takes the cursor back where each of them
-    // found it, so that Page Down and then Page Up bring back the same character in the
-    // same row (another move of the cursor ends the run)
-    if (m_pageMoveCursor != m_cursorPosition) {
-        m_pageMoves.clear();
-    }
-    if (!m_pageMoves.empty() && m_pageMovesDirection == -direction) {
-        const PageMove back = m_pageMoves.back();
-        m_pageMoves.pop_back();
-        if (back.cursor.paragraph < doc->blockCount() &&
-            back.cursor.offset <= paragraphLength(doc, back.cursor.paragraph)) {
-            placeInRow(back.cursor, back.row);
-            m_pageMoveCursor = m_cursorPosition;
-            m_preferredCursorXPosition = m_cursorPosition;
-            return;
-        }
-        m_pageMoves.clear();
-    }
-
-    // The lines from the cursor's line on, the way of the move. Their tops are measured from
-    // the cursor's line: laying a block out moves the lines after it, that line among them.
-    struct Line {
-        int block = 0;
-        int index = 0;
-    };
-    const auto textLine = [doc](const Line& line) {
-        QTextLayout* layout =
-            KalahariTextDocumentLayout::blockLayout(doc->findBlockByNumber(line.block));
-        return layout && line.index < layout->lineCount() ? layout->lineAt(line.index)
-                                                          : QTextLine();
-    };
-    const auto lineTop = [doc, &textLine](const Line& line) {
-        const QTextLine text = textLine(line);
-        return doc->documentLayout()->blockBoundingRect(doc->findBlockByNumber(line.block)).top() +
-               (text.isValid() ? text.y() : 0.0);
-    };
-    // The line below (way 1) or above (way -1) a line; false at the end (start) of the text
-    const auto step = [doc](Line& line, double way) {
-        if (way > 0) {
-            QTextLayout* layout =
-                KalahariTextDocumentLayout::blockLayout(doc->findBlockByNumber(line.block));
-            if (layout && line.index + 1 < layout->lineCount()) {
-                ++line.index;
-            } else if (line.block + 1 < doc->blockCount()) {
-                line = {line.block + 1, 0};
-            } else {
-                return false;
-            }
-        } else if (line.index > 0) {
-            --line.index;
-        } else if (line.block > 0) {
-            QTextLayout* layout =
-                KalahariTextDocumentLayout::blockLayout(doc->findBlockByNumber(line.block - 1));
-            line = {line.block - 1, layout ? std::max(0, layout->lineCount() - 1) : 0};
-        } else {
-            return false;
-        }
-        return true;
-    };
-    const auto next = [&step, direction](Line& line) { return step(line, direction); };
-
-    QTextLayout* cursorLayout = KalahariTextDocumentLayout::blockLayout(
-        doc->findBlockByNumber(m_cursorPosition.paragraph));
-    if (!cursorLayout || cursorLayout->lineCount() == 0) {
-        return;
-    }
-    const QTextLine cursorLine = cursorLayout->lineForTextPosition(m_cursorPosition.offset);
-    const Line start{m_cursorPosition.paragraph,
-                     cursorLine.isValid() ? cursorLine.lineNumber()
-                                          : cursorLayout->lineCount() - 1};
-    // The column the vertical moves keep, or the cursor's
-    const double x = m_preferredCursorXValid && m_preferredCursorXPosition == m_cursorPosition
-        ? m_preferredCursorX
-        : textLine(start).cursorToX(m_cursorPosition.offset);
-
-    const double pitch = m_renderPipeline->context().computed.pagePitch;
-    if (m_viewMode == ViewMode::Page && pitch > 0.0) {
-        // Page mode moves by one page: the next (previous) page is shown where this one
-        // was, the cursor on the same line of it, counted from the top of the page (the
-        // lines of two pages do not line up where their paragraphs differ). The text down
-        // to the cursor and as far as that view is laid out first: estimated heights above
-        // a page shift its text, and laying a block out breaks the pages below it anew.
-        if (auto* layout = layoutOf(doc)) {
-            layout->ensureLaidOut(0, m_cursorPosition.paragraph);
-        }
-        Line ahead = start;
-        while (next(ahead) &&
-               direction * (lineTop(ahead) - lineTop(start)) <= pitch + viewHeight) {
-            // lineTop() has laid the line's block out
-        }
-        const auto pageOf = [&](const Line& line) {
-            return m_renderPipeline->pageAtDocumentY(lineTop(line));
-        };
-
-        // The cursor's line on its page. The presses this way keep the line the first of
-        // them started from: a page with fewer lines takes the cursor to its last line,
-        // the next page back to that line.
-        const int page = pageOf(start);
-        int pageLine = 0;
-        for (Line line = start; step(line, -1.0) && pageOf(line) == page;) {
-            ++pageLine;
-        }
-        const int goalLine = m_pageMoves.empty() ? pageLine : m_pageMoves.front().pageLine;
-
-        // The first line on the next (previous) page, the end (start) of the text without
-        // one; down from it to the goal line
-        Line target = start;
-        bool otherPage = false;
-        while (!otherPage && next(target)) {
-            otherPage = pageOf(target) != page;
-        }
-        if (otherPage) {
-            const int targetPage = pageOf(target);
-            if (direction < 0) {
-                // The walk up came to the page's last line: its first line
-                for (Line above = target; step(above, -1.0) && pageOf(above) == targetPage;) {
-                    target = above;
-                }
-            }
-            for (int i = 0; i < goalLine; ++i) {
-                Line below = target;
-                if (!step(below, 1.0) || pageOf(below) != targetPage) {
-                    break;
-                }
-                target = below;
-            }
-        }
-
-        const double cursorTop = caretTop(m_cursorPosition);
-        const double cursorRow = std::clamp(cursorTop - viewTop(), 0.0,
-                                            std::max(0.0, viewHeight - caretHeight));
-        const double newViewTop = cursorTop - cursorRow + direction * pitch;
-        const QTextLine targetLine = textLine(target);
-        const CursorPosition to{target.block, targetLine.isValid() ? targetLine.xToCursor(x) : 0};
-        if (to == m_cursorPosition) {
-            return;  // At the start or the end of the text
-        }
-        if (m_pageMoves.empty()) {
-            m_pageMovesDirection = direction;
-        }
-        m_pageMoves.push_back({m_cursorPosition, cursorRow, pageLine});
-        placeInRow(to, caretTop(to) - newViewTop);
-        m_pageMoveCursor = m_cursorPosition;
-        m_preferredCursorX = x;
-        m_preferredCursorXValid = true;
-        m_preferredCursorXPosition = m_cursorPosition;
-        return;
-    }
-
-    // The line the cursor goes to: as far as one view height, but no farther than the first
-    // line not fully in view at the bottom (top) of the view comes fully into view at the
-    // top (bottom), so that no line is skipped. Lines between the pages count as nothing.
-    Line target = start;
-    double targetDistance = 0.0;
-    std::optional<double> limit;  // Known once that line is reached
-    std::optional<Line> nearest;
-    for (Line line = start; next(line);) {
-        const double top = lineTop(line);  // Lays the line's block out first
-        const double distance = direction * (top - lineTop(start));
-        const double height = textLine(line).height();
-        if (!nearest) {
-            nearest = line;
-        }
-        if (!limit) {
-            if (direction > 0 && distance + height > viewHeight - row) {
-                limit = distance + row;
-            } else if (direction < 0 && distance > row) {
-                limit = viewHeight - row - (height - distance);
-            }
-        }
-        if (limit && distance > *limit) {
-            // Up, the lines that come into view above the target are laid out before the
-            // view goes there (laid out, they would move it)
-            if (direction < 0 && distance <= targetDistance + row) {
-                continue;
-            }
-            break;
-        }
-        target = line;
-        targetDistance = distance;
-    }
-    // A view lower than two lines still moves by one
-    if (target.block == start.block && target.index == start.index && nearest) {
-        target = *nearest;
-    }
-
-    const QTextLine targetLine = textLine(target);
-    const CursorPosition to{target.block, targetLine.isValid() ? targetLine.xToCursor(x) : 0};
-    if (to == m_cursorPosition) {
-        return;  // At the start or the end of the text
-    }
-    if (m_pageMoves.empty()) {
-        m_pageMovesDirection = direction;
-    }
-    m_pageMoves.push_back({m_cursorPosition, row});
-    placeInRow(to, row);
-    m_pageMoveCursor = m_cursorPosition;
-    m_preferredCursorX = x;
-    m_preferredCursorXValid = true;
-    m_preferredCursorXPosition = m_cursorPosition;
-}
-
 // =============================================================================
 // Selection (Phase 3.10/3.12)
 // =============================================================================
@@ -594,54 +383,31 @@ bool BookEditor::hasSelection() const
 
 QString BookEditor::selectedText() const
 {
-    if (m_selection.isEmpty()) {
+    if (m_selection.isEmpty() || !m_textBuffer) {
         return QString();
     }
-
-    // Selected cells: a line of each row, its cells separated by tabs
     if (const std::optional<TableCellRange> cells = selectedCellRange()) {
-        QStringList rows;
-        for (int row = cells->firstRow; row <= cells->lastRow; ++row) {
-            QStringList texts;
-            for (int column = cells->firstColumn; column <= cells->lastColumn; ++column) {
-                const QTextTableCell cell = cells->table->cellAt(row, column);
-                if (cell.row() != row || cell.column() != column) {
-                    continue;
-                }
-                QStringList paragraphs;
-                for (const CopiedParagraph& paragraph : cellParagraphs(cell)) {
-                    paragraphs << paragraph.text();
-                }
-                texts << paragraphs.join(QLatin1Char(' '));
-            }
-            rows << texts.join(QLatin1Char('\t'));
-        }
-        return rows.join(QChar(QChar::ParagraphSeparator));
+        return cellRangeText(*cells);
     }
 
-    SelectionRange sel = m_selection.normalized();
+    const SelectionRange sel = m_selection.normalized();
     QString result;
+    for (int paraIdx = sel.start.paragraph; paraIdx <= sel.end.paragraph; ++paraIdx) {
+        const QTextBlock block = m_textBuffer->findBlockByNumber(paraIdx);
+        if (!block.isValid()) {
+            continue;
+        }
+        const QString text = block.text();
+        const qsizetype startOffset = (paraIdx == sel.start.paragraph) ? sel.start.offset : 0;
+        const qsizetype endOffset =
+            (paraIdx == sel.end.paragraph) ? sel.end.offset : text.length();
+        result += text.mid(startOffset, endOffset - startOffset);
 
-    if (m_textBuffer) {
-        for (int paraIdx = sel.start.paragraph; paraIdx <= sel.end.paragraph; ++paraIdx) {
-            QTextBlock block = m_textBuffer->findBlockByNumber(paraIdx);
-            if (!block.isValid()) {
-                continue;
-            }
-
-            QString text = block.text();
-            int startOffset = (paraIdx == sel.start.paragraph) ? sel.start.offset : 0;
-            int endOffset = (paraIdx == sel.end.paragraph) ? sel.end.offset : text.length();
-
-            result += text.mid(startOffset, endOffset - startOffset);
-
-            // Add paragraph separator for multi-paragraph selection
-            if (paraIdx < sel.end.paragraph) {
-                result += QChar::ParagraphSeparator;
-            }
+        // Add paragraph separator for multi-paragraph selection
+        if (paraIdx < sel.end.paragraph) {
+            result += QChar::ParagraphSeparator;
         }
     }
-
     return result;
 }
 
@@ -783,52 +549,20 @@ std::pair<int, int> BookEditor::findWordBoundaries(int paraIndex, int offset) co
     if (!m_textBuffer) {
         return {0, 0};
     }
-
-    // Phase 11: Use QTextBlock
-    QTextBlock block = m_textBuffer->findBlockByNumber(paraIndex);
-    if (!block.isValid()) {
-        return {0, 0};
-    }
-
-    QString text = block.text();
+    const QTextBlock block = m_textBuffer->findBlockByNumber(paraIndex);
+    const QString text = block.isValid() ? block.text() : QString();
     if (text.isEmpty()) {
         return {0, 0};
     }
 
-    // Clamp offset
-    offset = qBound(0, offset, text.length());
-
-    // If at end of text, select last word if exists
-    if (offset == text.length() && offset > 0) {
+    // At the end of the text, its last word
+    offset = qBound(0, offset, static_cast<int>(text.length()));
+    if (offset == text.length()) {
         --offset;
     }
-
-    // Find word boundaries
-    int start = offset;
-    int end = offset;
-
-    // Move start back to beginning of word
-    while (start > 0 && text.at(start - 1).isLetterOrNumber()) {
-        --start;
-    }
-
-    // Move end forward to end of word
-    while (end < text.length() && text.at(end).isLetterOrNumber()) {
-        ++end;
-    }
-
-    // If we didn't find a word (e.g., clicked on whitespace), select the whitespace
-    if (start == end) {
-        // Try selecting whitespace/punctuation
-        while (start > 0 && !text.at(start - 1).isLetterOrNumber()) {
-            --start;
-        }
-        while (end < text.length() && !text.at(end).isLetterOrNumber()) {
-            ++end;
-        }
-    }
-
-    return {start, end};
+    // Between words (on a space, a punctuation mark), the spaces and marks there
+    const std::pair<int, int> word = runAround(text, offset, true);
+    return word.first != word.second ? word : runAround(text, offset, false);
 }
 
 void BookEditor::extendSelection(const CursorPosition& newCursor)

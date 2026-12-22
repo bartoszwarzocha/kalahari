@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/text_figures.h>
 
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"
@@ -27,8 +28,8 @@ namespace kalahari::editor {
 
 namespace {
 
-constexpr char16_t EN_DASH = u'–';  ///< "–"
-constexpr char16_t EM_DASH = u'—';  ///< "—"
+using core::EM_DASH;
+using core::EN_DASH;
 
 /// The characters between a caption's number and its text: ". ", ": ", " – "
 bool isSeparatorAfterNumber(QChar character)

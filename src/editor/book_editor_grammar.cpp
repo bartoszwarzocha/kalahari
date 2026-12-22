@@ -7,6 +7,7 @@
 ///        waves moved with edits, and the context menu of a grammar issue
 
 #include "kalahari/editor/detail/book_editor_checking_internal.h"
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/grammar_check_service.h>
@@ -162,8 +163,7 @@ bool isNoteGrammarKnown(const ParagraphData* paragraphData, const NoteLine& line
     return check != nullptr && check->current;
 }
 
-/// @brief The ellipsis, which ends a sentence as a full stop does
-constexpr char16_t ELLIPSIS = 0x2026;
+using core::ELLIPSIS;
 
 /// @brief Whether the sentence holding a place of a text is unfinished: no end of a
 ///        sentence follows it
@@ -171,7 +171,7 @@ bool sentenceUnfinished(const QString& text, int from) {
     for (qsizetype i = from; i < text.size(); ++i) {
         const QChar c = text[i];
         if (c == QLatin1Char('.') || c == QLatin1Char('!') || c == QLatin1Char('?') ||
-            c == QChar(ELLIPSIS)) {
+            c == ELLIPSIS) {
             return false;
         }
     }

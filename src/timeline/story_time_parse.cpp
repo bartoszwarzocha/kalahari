@@ -8,6 +8,8 @@
 
 #include <kalahari/timeline/story_time.h>
 
+#include <kalahari/core/typographic_characters.h>
+
 #include <QRegularExpression>
 #include <QStringList>
 
@@ -44,8 +46,8 @@ QString normalized(const QString& text) {
     for (const auto& [from, to] : letters) {
         result.replace(from, to);
     }
-    result.replace(QChar(0x2212), QLatin1Char('-'));  // minus sign
-    result.replace(QChar(0x2014), QChar(0x2013));      // em dash
+    result.replace(core::MINUS_SIGN, QLatin1Char('-'));
+    result.replace(core::EM_DASH, core::EN_DASH);
     return result;
 }
 

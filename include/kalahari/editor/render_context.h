@@ -35,6 +35,12 @@ constexpr double POINTS_PER_INCH = 72.0;
 /// @brief Millimetres per inch (page margins are given in millimetres)
 constexpr double MM_PER_INCH = 25.4;
 
+/// @brief Centimetres per inch
+constexpr double CENTIMETRES_PER_INCH = 2.54;
+
+/// @brief Typographic points per centimetre (the sizes of images are given in centimetres)
+constexpr double POINTS_PER_CENTIMETRE = POINTS_PER_INCH / CENTIMETRES_PER_INCH;
+
 /// @brief Narrowest wrap width (pixels), for a page whose margins leave less to the text
 constexpr double MIN_TEXT_WIDTH = 100.0;
 

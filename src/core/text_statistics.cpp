@@ -11,6 +11,8 @@
 
 #include <QChar>
 
+#include <utility>
+
 namespace kalahari::core {
 
 namespace {
@@ -46,70 +48,94 @@ bool isParagraphBreak(char32_t ch) {
     }
 }
 
-/// @brief Count a run of non-space characters that has ended: a word when it has a letter or
-///        a digit, a dash standing alone when it is only dashes (a word too under @p rules)
-void countRun(TextCounts& counts, bool runIsWord, bool runIsDashes,
-              const WordCountRules& rules) {
-    if (runIsWord) {
-        ++counts.words;
-    } else if (runIsDashes) {
-        ++counts.dashes;
-        if (rules.dashesAreWords) {
-            ++counts.words;
+/// @brief Character @p i of @p text; a character outside the basic plane takes two places, and
+///        @p i goes to the second one
+char32_t characterAt(QStringView text, qsizetype& i) {
+    const char32_t ch = text[i].unicode();
+    if (QChar::isHighSurrogate(ch) && i + 1 < text.size() && text[i + 1].isLowSurrogate()) {
+        ++i;
+        return QChar::surrogateToUcs4(text[i - 1], text[i]);
+    }
+    return ch;
+}
+
+/// @brief The counts of a text, character by character
+class TextCounter {
+public:
+    /// @brief A counter of a text under @p rules
+    explicit TextCounter(WordCountRules rules) : m_rules(rules) {}
+
+    /// @brief Count character @p ch, the next one of the text
+    void add(char32_t ch) {
+        if (ch == QChar::ObjectReplacementCharacter) {
+            return;  // an object of the text (a horizontal line, a break): no character of it
+        }
+        if (QChar::isSpace(ch)) {
+            addSpace(ch);
+            return;
+        }
+        ++m_counts.characters;
+        ++m_counts.nonSpaceCharacters;
+        m_inText = true;
+        const bool dash = QChar::category(ch) == QChar::Punctuation_Dash;
+        m_runIsDashes = dash && (m_runIsDashes || !m_inRun);
+        m_runIsWord = (m_runIsWord && m_inRun) || QChar::isLetterOrNumber(ch);
+        m_inRun = true;
+    }
+
+    /// @brief The counts of the text, which has ended
+    TextCounts finish() && {
+        endRun();
+        if (m_inText) {
+            ++m_counts.paragraphs;
+        }
+        return m_counts;
+    }
+
+private:
+    /// Whitespace @p ch: it ends a run, and a line or a paragraph when it breaks one
+    void addSpace(char32_t ch) {
+        endRun();
+        if (!isLineBreak(ch)) {
+            ++m_counts.characters;
+        } else if (isParagraphBreak(ch)) {
+            if (m_inText) {
+                ++m_counts.paragraphs;
+            }
+            m_inText = false;
         }
     }
-}
+
+    /// The run of non-space characters ends: a word when it has a letter or a digit, a dash
+    /// standing alone when it is only dashes (a word too under the rules)
+    void endRun() {
+        if (m_inRun && m_runIsWord) {
+            ++m_counts.words;
+        } else if (m_inRun && m_runIsDashes) {
+            ++m_counts.dashes;
+            if (m_rules.dashesAreWords) {
+                ++m_counts.words;
+            }
+        }
+        m_inRun = false;
+    }
+
+    WordCountRules m_rules;      ///< The rules of the counting
+    TextCounts m_counts;         ///< The counts so far
+    bool m_inRun = false;        ///< Inside a run of non-space characters
+    bool m_runIsWord = false;    ///< The run has a letter or a digit
+    bool m_runIsDashes = false;  ///< The run is only dashes
+    bool m_inText = false;       ///< The paragraph has a character other than whitespace
+};
 
 }  // namespace
 
 TextCounts countText(QStringView text, const WordCountRules& rules) {
-    TextCounts counts;
-    bool inRun = false;        // inside a run of non-space characters
-    bool runIsWord = false;    // the run has a letter or a digit
-    bool runIsDashes = false;  // the run is only dashes
-    bool inText = false;       // the paragraph has a character other than whitespace
-
+    TextCounter counter(rules);
     for (qsizetype i = 0; i < text.size(); ++i) {
-        char32_t ch = text[i].unicode();
-        if (QChar::isHighSurrogate(ch) && i + 1 < text.size() && text[i + 1].isLowSurrogate()) {
-            ch = QChar::surrogateToUcs4(text[i], text[i + 1]);
-            ++i;
-        }
-
-        if (ch == QChar::ObjectReplacementCharacter) {
-            continue;  // an object of the text (a horizontal line, a break): no character of it
-        }
-        if (QChar::isSpace(ch)) {
-            if (inRun) {
-                countRun(counts, runIsWord, runIsDashes, rules);
-            }
-            inRun = false;
-            if (!isLineBreak(ch)) {
-                ++counts.characters;
-            } else if (isParagraphBreak(ch)) {
-                if (inText) {
-                    ++counts.paragraphs;
-                }
-                inText = false;
-            }
-            continue;
-        }
-
-        ++counts.characters;
-        ++counts.nonSpaceCharacters;
-        inText = true;
-        const bool dash = QChar::category(ch) == QChar::Punctuation_Dash;
-        runIsDashes = dash && (runIsDashes || !inRun);
-        runIsWord = (runIsWord && inRun) || QChar::isLetterOrNumber(ch);
-        inRun = true;
+        counter.add(characterAt(text, i));
     }
-    if (inRun) {
-        countRun(counts, runIsWord, runIsDashes, rules);
-    }
-    if (inText) {
-        ++counts.paragraphs;
-    }
-    return counts;
+    return std::move(counter).finish();
 }
 
 WordTally tallyWords(QStringView text) {

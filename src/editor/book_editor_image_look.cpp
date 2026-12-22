@@ -13,6 +13,7 @@
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_images.h>
 
 #include <QKeyEvent>
@@ -30,8 +31,6 @@
 namespace kalahari::editor {
 
 namespace {
-
-constexpr double POINTS_PER_CENTIMETER = 72.0 / 2.54;
 
 /// How long the label of an image resized by Ctrl+] or Ctrl+[ stays, in milliseconds
 constexpr int KEY_RESIZE_LABEL_MS = 1500;
@@ -78,7 +77,7 @@ bool BookEditor::rotateImage(int position, int quarters)
         const QSizeF picture(box.width() - frame.left() - frame.right(),
                              box.height() - frame.top() - frame.bottom());
         turned = layout->imageOfWidth(block, *image, picture.height() + frame.left() + frame.right());
-        turned.height = picture.width() / layout->pixelsPerPoint() / POINTS_PER_CENTIMETER;
+        turned.height = picture.width() / layout->pixelsPerPoint() / POINTS_PER_CENTIMETRE;
     }
     turned.rotation = ((image->rotation + quarters) % 4 + 4) % 4;
     return setImageProperties(position, turned);

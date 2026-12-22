@@ -10,7 +10,9 @@
 
 #include "kalahari/core/book_type_package.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QIODevice>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -144,6 +146,37 @@ QStringList readIdList(const QJsonValue& value, const QString& field,
         }
     }
     return list;
+}
+
+QString readIcon(const QJsonValue& value, const QString& field, QStringList& problems) {
+    if (value.isUndefined()) {
+        return {};
+    }
+    if (!value.isString() || value.toString().isEmpty()) {
+        addProblem(problems, field, QStringLiteral("must be an icon id"));
+        return {};
+    }
+    return value.toString();
+}
+
+bool checkPackageFile(const QString& directory, const QJsonValue& value, const QString& suffix,
+                      const QString& field, QStringList& problems) {
+    const QString path = value.toString();
+    const QStringList segments = path.split(QRegularExpression(QStringLiteral("[/\\\\]")));
+    if (!value.isString() || path.isEmpty() || QDir::isAbsolutePath(path) ||
+        segments.contains(QStringLiteral(".."))) {
+        addProblem(problems, field, QStringLiteral("must be a path inside the package folder"));
+        return false;
+    }
+    if (!path.endsWith(suffix, Qt::CaseInsensitive)) {
+        addProblem(problems, field, QStringLiteral("must be a %1 file").arg(suffix));
+        return false;
+    }
+    if (!QFileInfo(QDir(directory).filePath(path)).isFile()) {
+        addProblem(problems, field, QStringLiteral("file '%1' is not in the package").arg(path));
+        return false;
+    }
+    return true;
 }
 
 }  // namespace kalahari::core::package_json

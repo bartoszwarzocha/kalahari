@@ -22,6 +22,7 @@
 #include <QAction>
 #include <QFont>
 #include <QFontMetrics>
+#include <QHash>
 #include <QLocale>
 #include <QMenu>
 #include <QPointer>
@@ -57,13 +58,93 @@ const TextHighlight* issueAt(const std::vector<TextHighlight>& issues, int offse
 /// @brief How many words the context menu offers in place of a misspelled one
 constexpr int MAX_SUGGESTIONS = 5;
 
-/// @brief How many paragraphs a search of the next issue sends at a time (the one it waits
-///        for and those after it)
-constexpr int ISSUE_SEARCH_AHEAD = static_cast<int>(checking::MAX_GRAMMAR_REQUESTS);
-
 /// @brief The kind of issue a spelling wave marks
 TextIssueKind spellingKindOf(const TextHighlight& wave) {
     return wave.kind == HighlightKind::BookRule ? TextIssueKind::BookRule : TextIssueKind::Spelling;
+}
+
+/// @brief Put the words found in place of the item Loading... of the submenu Suggestions of
+///        a misspelled word: the name of the book @p name, when the word is one written small,
+///        and the others up to MAX_SUGGESTIONS; (No suggestions) without any
+/// @param wordAction The item of a word
+void fillSuggestions(QMenu& words, QAction* loading, const QString& name, QStringList found,
+                     const std::function<QAction*(QMenu&, const QString&)>& wordAction)
+{
+    found.removeAll(name);
+    const int room = MAX_SUGGESTIONS - (name.isEmpty() ? 0 : 1);
+    while (found.size() > room) {
+        found.removeLast();
+    }
+    for (const QString& suggestion : std::as_const(found)) {
+        words.insertAction(loading, wordAction(words, suggestion));
+    }
+    if (found.isEmpty() && name.isEmpty()) {
+        //: The only item of the submenu Suggestions when the dictionary has no word like
+        //: the misspelled one. In Polish: (Brak podpowiedzi)
+        loading->setText(BookEditor::tr("(No suggestions)"));
+    } else {
+        words.removeAction(loading);
+        loading->deleteLater();
+    }
+}
+
+/// @brief An issue of a range of a text: of the paragraph's own text, or of a line of a
+///        note's text
+/// @param where The issue's paragraph; in a note's text its note, the place of its number,
+///        and the start of the line in the note's text
+TextIssue issueOf(const TextIssue& where, const QString& text, TextIssueKind kind,
+                  const TextHighlight& range)
+{
+    TextIssue issue = where;
+    issue.kind = kind;
+    issue.start = where.start + range.start;
+    issue.length = range.length;
+    issue.text = text.mid(range.start, range.length);
+    return issue;
+}
+
+/// @brief A grammar issue with what its error says: its messages, its rule and the words to
+///        put in its place
+TextIssue withError(TextIssue issue, const GrammarError& error)
+{
+    issue.message = error.message;
+    issue.shortMessage = error.shortMessage;
+    issue.ruleId = error.ruleId;
+    issue.ruleDescription = error.ruleDescription;
+    issue.suggestions = error.suggestions;
+    return issue;
+}
+
+/// @brief Sort the issues of a paragraph in its order; at one place the word (put in first)
+///        before the grammar issue; those of a note's text right after its number, in the
+///        note's order
+void sortByPlace(std::vector<TextIssue>::iterator first, std::vector<TextIssue>::iterator last)
+{
+    const auto place = [](const TextIssue& issue) {
+        return issue.inNote() ? std::pair{(2 * issue.numberOffset) + 1, issue.start}
+                              : std::pair{2 * issue.start, 0};
+    };
+    std::stable_sort(first, last, [&place](const TextIssue& a, const TextIssue& b) {
+        return place(a) < place(b);
+    });
+}
+
+/// @brief Add the marks of the issues of a line of a note's text, its spelling and its
+///        grammar, to the marks of the issues of the notes' texts
+void addNoteIssueMarks(const checking::NoteLine& line, const ParagraphData& paragraphData,
+                       QHash<QString, std::vector<TextHighlight>>& marks)
+{
+    for (const std::vector<NoteCheck>* checks :
+         {&paragraphData.noteSpelling, &paragraphData.noteGrammar}) {
+        if (const NoteCheck* check = NoteCheck::find(*checks, line.id, line.line, line.text)) {
+            std::vector<TextHighlight>& lineMarks = marks[line.id];
+            for (const TextHighlight& issue : check->issues) {
+                lineMarks.push_back({.start = line.start + issue.start,
+                                     .length = issue.length,
+                                     .kind = issue.kind});
+            }
+        }
+    }
 }
 
 }  // anonymous namespace
@@ -131,193 +212,6 @@ using checking::noteLinesOf;
 using checking::textLines;
 
 // =============================================================================
-// The search for the next issue
-// =============================================================================
-
-BookEditor::IssueSearch BookEditor::goToNextIssue()
-{
-    if (m_issueSearch.active) {
-        endIssueSearch(IssueSearch::Cancelled);  // this one instead
-    }
-    const bool spelling = m_spellCheckService != nullptr && m_spellCheckService->isActive();
-    if (!m_textBuffer || (!spelling && m_grammarCheckService == nullptr)) {
-        return IssueSearch::NotFound;
-    }
-
-    // The writer has stopped typing: the word typed last counts too
-    if (spelling && m_spellTyping >= 0) {
-        endSpellingTyping();
-    }
-
-    // With a selection (the issue gone to before), those that start after its start, so an
-    // issue in a longer one is not passed over; else from the cursor: the issue the cursor
-    // is in, or right after, comes first
-    m_issueSearch = IssueSearchState{};
-    m_issueSearch.afterSelection = hasSelection();
-    m_issueSearch.from =
-        m_issueSearch.afterSelection ? m_selection.normalized().start : m_cursorPosition;
-    m_issueSearch.paragraph = m_issueSearch.from.paragraph;
-    m_issueSearch.cursor = m_cursorPosition;
-    m_issueSearch.selection = m_selection;
-    if (m_issueSearch.afterSelection) {
-        m_issueSearch.fromNote = m_noteSelection;
-    }
-    const IssueSearch result = continueIssueSearch();
-    m_issueSearch.active = result == IssueSearch::Searching;
-    return result;
-}
-
-BookEditor::IssueSearch BookEditor::continueIssueSearch()
-{
-    const bool spelling = m_spellCheckService != nullptr && m_spellCheckService->isActive();
-    const bool afterSelection = m_issueSearch.afterSelection;
-    const CursorPosition from = m_issueSearch.from;
-
-    // An issue's place in the order of its paragraph: its start; one of a note's text right
-    // after the note's number, in the order of the note's text
-    using Place = std::pair<int, int>;
-    const auto ownPlace = [](int start) { return Place{2 * start, 0}; };
-    const auto notePlace = [](int number, int start) { return Place{(2 * number) + 1, start}; };
-    const Place fromPlace = m_issueSearch.fromNote
-                                ? notePlace(from.offset, m_issueSearch.fromNote->start)
-                                : ownPlace(from.offset);
-    struct Candidate {
-        Place place;
-        NoteRange range;  ///< Its id empty: in the paragraph's own text
-    };
-
-    // Round the text from the paragraph of the cursor back to it, checking the spelling of
-    // the paragraphs not checked yet on the way, and waiting for their grammar
-    bool wavesChanged = false;
-    const int count = m_textBuffer->blockCount();
-    QTextBlock block = m_textBuffer->findBlockByNumber(m_issueSearch.paragraph);
-    for (int& visited = m_issueSearch.visited; visited <= count; ++visited) {
-        if (!block.isValid()) {
-            block = m_textBuffer->begin();
-        }
-        const ParagraphData* known = ParagraphData::find(block);
-        if (spelling && (known == nullptr || !known->spelling.current)) {
-            wavesChanged = checkSpelling(block) || wavesChanged;
-        }
-
-        // A paragraph whose grammar is not known is sent with a few after it; the search
-        // waits for its answer while the server is asked
-        if (m_grammarCheckService != nullptr && m_grammarCheckService->isActive() &&
-            !isGrammarKnown(block)) {
-            const int number = block.blockNumber();
-            for (int ahead = number; ahead < std::min(count, number + ISSUE_SEARCH_AHEAD);
-                 ++ahead) {
-                if (!sendGrammarCheck(ahead)) {
-                    break;
-                }
-            }
-            if (!isGrammarKnown(block) && !m_grammarRequests.empty()) {
-                m_issueSearch.paragraph = number;
-                if (wavesChanged) {
-                    update();
-                }
-                return IssueSearch::Searching;
-            }
-        }
-
-        // The first one wanted: the paragraph of the cursor after it first, before it when
-        // back at it; the misspelled words before the grammar issues at the same place. After
-        // the cursor: the issues it is in or right after, those of the notes whose numbers
-        // follow it
-        std::optional<Candidate> first;
-        const auto consider = [&first, visited, count](Candidate candidate, bool after) {
-            bool wanted = true;
-            if (visited == 0) {
-                wanted = after;
-            } else if (visited == count) {
-                wanted = !after;
-            }
-            if (wanted && (!first || candidate.place < first->place)) {
-                first = std::move(candidate);
-            }
-        };
-        const auto considerOwn = [&](const std::vector<TextHighlight>& issues) {
-            for (const TextHighlight& issue : issues) {
-                const Place place = ownPlace(issue.start);
-                consider({place, {QString(), issue.start, issue.length}},
-                         afterSelection ? place > fromPlace
-                                        : issue.start + issue.length >= from.offset);
-            }
-        };
-        const auto considerNote = [&](const NoteLine& line, const NoteCheck* check) {
-            if (check == nullptr) {
-                return;
-            }
-            for (const TextHighlight& issue : check->issues) {
-                const int start = line.start + issue.start;
-                const Place place = notePlace(line.number, start);
-                consider({place, {line.id, start, issue.length}},
-                         afterSelection ? place > fromPlace : line.number >= from.offset);
-            }
-        };
-        if (const ParagraphData* paragraphData = ParagraphData::find(block)) {
-            if (spelling) {
-                considerOwn(paragraphData->spelling.issues);
-            }
-            if (const auto* grammarIssues = paragraphData->grammar.issuesFor(block.text())) {
-                considerOwn(*grammarIssues);
-            }
-            if (!paragraphData->noteSpelling.empty() || !paragraphData->noteGrammar.empty()) {
-                for (const NoteLine& line : noteLinesOf(block)) {
-                    if (spelling) {
-                        considerNote(line, NoteCheck::find(paragraphData->noteSpelling, line.id,
-                                                           line.line, line.text));
-                    }
-                    considerNote(line, NoteCheck::find(paragraphData->noteGrammar, line.id,
-                                                       line.line, line.text));
-                }
-            }
-        }
-        if (first) {
-            if (first->range.id.isEmpty()) {
-                const int paragraph = block.blockNumber();
-                const NoteRange& range = first->range;
-                selectRange({paragraph, range.start}, {paragraph, range.start + range.length});
-            } else {
-                selectNoteRange(first->range);
-            }
-            return IssueSearch::Found;
-        }
-        block = block.next();
-    }
-    if (wavesChanged) {
-        update();
-    }
-    return IssueSearch::NotFound;
-}
-
-void BookEditor::resumeIssueSearch()
-{
-    if (!m_issueSearch.active || !m_textBuffer) {
-        return;
-    }
-    // The writer went elsewhere meanwhile
-    const SelectionRange& before = m_issueSearch.selection;
-    if (m_cursorPosition != m_issueSearch.cursor || m_selection.start != before.start ||
-        m_selection.end != before.end) {
-        endIssueSearch(IssueSearch::Cancelled);
-        return;
-    }
-    const IssueSearch result = continueIssueSearch();
-    if (result != IssueSearch::Searching) {
-        endIssueSearch(result);
-    }
-}
-
-void BookEditor::endIssueSearch(IssueSearch result)
-{
-    if (m_issueSearch.active) {
-        m_issueSearch.active = false;
-        emit issueSearchFinished(result);
-    }
-}
-
-// =============================================================================
 // The context menu of a misspelled word
 // =============================================================================
 
@@ -376,6 +270,18 @@ std::tuple<QString, int, int> BookEditor::getMisspelledNoteWordAt(const NoteRang
 void BookEditor::addSpellingActions(QMenu& menu, const QString& word,
                                     const std::function<void(const QString&)>& replace)
 {
+    addSuggestionsMenu(menu, word, replace);
+    menu.addSeparator();
+    addDictionaryActions(menu, word);
+    // The word as the name of a new card, which takes its forms to the book's dictionary; the
+    // commands of the cards follow it (addCardMenus())
+    menu.addSeparator();
+    addCreateCardMenu(menu, word);
+}
+
+void BookEditor::addSuggestionsMenu(QMenu& menu, const QString& word,
+                                    const std::function<void(const QString&)>& replace)
+{
     // The words to put in its place, in bold as in other word processors, in the submenu
     // Suggestions on top of the menu (user's tests of 16.11 and 22.11): the menu opens at once
     // and stays as it opened. The dictionary takes up to a few seconds for some words (names
@@ -413,22 +319,7 @@ void BookEditor::addSpellingActions(QMenu& menu, const QString& word,
         if (editor.isNull() || wordsMenu.isNull()) {
             return;
         }
-        found.removeAll(name);
-        const int room = MAX_SUGGESTIONS - (name.isEmpty() ? 0 : 1);
-        while (found.size() > room) {
-            found.removeLast();
-        }
-        for (const QString& suggestion : std::as_const(found)) {
-            wordsMenu->insertAction(loading, wordAction(*wordsMenu, suggestion));
-        }
-        if (found.isEmpty() && name.isEmpty()) {
-            //: The only item of the submenu Suggestions when the dictionary has no word like
-            //: the misspelled one. In Polish: (Brak podpowiedzi)
-            loading->setText(tr("(No suggestions)"));
-        } else {
-            wordsMenu->removeAction(loading);
-            loading->deleteLater();
-        }
+        fillSuggestions(*wordsMenu, loading, name, std::move(found), wordAction);
         // Open while they came, they get their access keys as they come in it (the program
         // gives them as a menu shows and as an open menu gets items)
         if (!shown.isNull()) {
@@ -444,8 +335,10 @@ void BookEditor::addSpellingActions(QMenu& menu, const QString& word,
         menu.setProperty(SUGGESTIONS_PENDING_PROPERTY, true);
         m_spellCheckService->findSuggestions(word, MAX_SUGGESTIONS, words, fill);
     }
-    menu.addSeparator();
+}
 
+void BookEditor::addDictionaryActions(QMenu& menu, const QString& word)
+{
     // The word is right from now on: in every document (Ignore All until the application
     // closes, Add to Your Words for good), or in the book (Add to Book Dictionary, in its
     // chapters). Greyed out in a read-only text as well
@@ -482,10 +375,6 @@ void BookEditor::addSpellingActions(QMenu& menu, const QString& word,
         disableWhileReadOnly(addName);
         connect(addName, &QAction::triggered, this, [this, word]() { emit addNameAsked(word); });
     }
-    // The word as the name of a new card, which takes its forms to the book's dictionary; the
-    // commands of the cards follow it (addCardMenus())
-    menu.addSeparator();
-    addCreateCardMenu(menu, word);
 }
 
 std::optional<core::RuleDeviation> BookEditor::bookRuleDeviation(const QString& text) const
@@ -606,95 +495,69 @@ std::vector<TextIssue> BookEditor::textIssues() const
         return issues;
     }
     for (QTextBlock block = m_textBuffer->begin(); block.isValid(); block = block.next()) {
-        const ParagraphData* paragraphData = ParagraphData::find(block);
-        if (paragraphData == nullptr ||
-            (paragraphData->spelling.issues.empty() && paragraphData->grammar.issues.empty() &&
-             paragraphData->noteSpelling.empty() && paragraphData->noteGrammar.empty())) {
-            continue;
+        if (const ParagraphData* paragraphData = ParagraphData::find(block)) {
+            const auto first = static_cast<std::ptrdiff_t>(issues.size());
+            addOwnIssues(block, *paragraphData, issues);
+            addNoteIssues(block, *paragraphData, issues);
+            sortByPlace(issues.begin() + first, issues.end());
         }
-
-        // Those the waves show: made for the paragraph's text as it is
-        const QString text = block.text();
-        const int paragraph = block.blockNumber();
-        const auto first = static_cast<std::ptrdiff_t>(issues.size());
-        const auto add = [&issues, &text, paragraph](TextIssueKind kind,
-                                                     const TextHighlight& range) -> TextIssue& {
-            TextIssue& issue = issues.emplace_back();
-            issue.kind = kind;
-            issue.paragraph = paragraph;
-            issue.start = range.start;
-            issue.length = range.length;
-            issue.text = text.mid(range.start, range.length);
-            return issue;
-        };
-        if (const auto* words = paragraphData->spelling.issuesFor(text)) {
-            for (const TextHighlight& word : *words) {
-                describeSpellingIssue(add(spellingKindOf(word), word));
-            }
-        }
-        if (const auto* grammar = paragraphData->grammar.issuesFor(text)) {
-            const std::size_t count = std::min(grammar->size(), paragraphData->grammarErrors.size());
-            for (std::size_t i = 0; i < count; ++i) {
-                const GrammarError& error = paragraphData->grammarErrors[i];
-                TextIssue& issue = add(TextIssueKind::Grammar, (*grammar)[i]);
-                issue.message = error.message;
-                issue.shortMessage = error.shortMessage;
-                issue.ruleId = error.ruleId;
-                issue.ruleDescription = error.ruleDescription;
-                issue.suggestions = error.suggestions;
-            }
-        }
-
-        // Those of the texts of its notes, their paragraphs one after another
-        if (!paragraphData->noteSpelling.empty() || !paragraphData->noteGrammar.empty()) {
-            for (const NoteLine& line : noteLinesOf(block)) {
-                const auto addInNote = [&](TextIssueKind kind,
-                                           const TextHighlight& range) -> TextIssue& {
-                    TextIssue& issue = issues.emplace_back();
-                    issue.kind = kind;
-                    issue.paragraph = paragraph;
-                    issue.start = line.start + range.start;
-                    issue.length = range.length;
-                    issue.text = line.text.mid(range.start, range.length);
-                    issue.noteId = line.id;
-                    issue.numberOffset = line.number;
-                    return issue;
-                };
-                if (const NoteCheck* words = NoteCheck::find(paragraphData->noteSpelling,
-                                                             line.id, line.line, line.text)) {
-                    for (const TextHighlight& word : words->issues) {
-                        describeSpellingIssue(addInNote(spellingKindOf(word), word));
-                    }
-                }
-                if (const NoteCheck* grammar = NoteCheck::find(paragraphData->noteGrammar,
-                                                               line.id, line.line, line.text)) {
-                    const std::size_t count =
-                        std::min(grammar->issues.size(), grammar->errors.size());
-                    for (std::size_t i = 0; i < count; ++i) {
-                        const GrammarError& error = grammar->errors[i];
-                        TextIssue& issue = addInNote(TextIssueKind::Grammar, grammar->issues[i]);
-                        issue.message = error.message;
-                        issue.shortMessage = error.shortMessage;
-                        issue.ruleId = error.ruleId;
-                        issue.ruleDescription = error.ruleDescription;
-                        issue.suggestions = error.suggestions;
-                    }
-                }
-            }
-        }
-
-        // In the order of the paragraph; at one place the word (put in first) before the
-        // grammar issue; those of a note's text right after its number, in the note's order
-        const auto place = [](const TextIssue& issue) {
-            return issue.inNote() ? std::pair{(2 * issue.numberOffset) + 1, issue.start}
-                                  : std::pair{2 * issue.start, 0};
-        };
-        std::stable_sort(issues.begin() + first, issues.end(),
-                         [&place](const TextIssue& a, const TextIssue& b) {
-                             return place(a) < place(b);
-                         });
     }
     return issues;
+}
+
+void BookEditor::addOwnIssues(const QTextBlock& block, const ParagraphData& paragraphData,
+                              std::vector<TextIssue>& issues) const
+{
+    // Those the waves show: made for the paragraph's text as it is
+    const QString text = block.text();
+    TextIssue where;
+    where.paragraph = block.blockNumber();
+    if (const auto* words = paragraphData.spelling.issuesFor(text)) {
+        for (const TextHighlight& word : *words) {
+            TextIssue& issue = issues.emplace_back(issueOf(where, text, spellingKindOf(word), word));
+            describeSpellingIssue(issue);
+        }
+    }
+    if (const auto* grammar = paragraphData.grammar.issuesFor(text)) {
+        const std::size_t count = std::min(grammar->size(), paragraphData.grammarErrors.size());
+        for (std::size_t i = 0; i < count; ++i) {
+            issues.push_back(withError(issueOf(where, text, TextIssueKind::Grammar, (*grammar)[i]),
+                                       paragraphData.grammarErrors[i]));
+        }
+    }
+}
+
+void BookEditor::addNoteIssues(const QTextBlock& block, const ParagraphData& paragraphData,
+                               std::vector<TextIssue>& issues) const
+{
+    // Those of the texts of its notes, their paragraphs one after another
+    if (paragraphData.noteSpelling.empty() && paragraphData.noteGrammar.empty()) {
+        return;
+    }
+    for (const NoteLine& line : noteLinesOf(block)) {
+        TextIssue where;
+        where.paragraph = block.blockNumber();
+        where.start = line.start;
+        where.noteId = line.id;
+        where.numberOffset = line.number;
+        if (const NoteCheck* words =
+                NoteCheck::find(paragraphData.noteSpelling, line.id, line.line, line.text)) {
+            for (const TextHighlight& word : words->issues) {
+                TextIssue& issue =
+                    issues.emplace_back(issueOf(where, line.text, spellingKindOf(word), word));
+                describeSpellingIssue(issue);
+            }
+        }
+        if (const NoteCheck* grammar =
+                NoteCheck::find(paragraphData.noteGrammar, line.id, line.line, line.text)) {
+            const std::size_t count = std::min(grammar->issues.size(), grammar->errors.size());
+            for (std::size_t i = 0; i < count; ++i) {
+                issues.push_back(
+                    withError(issueOf(where, line.text, TextIssueKind::Grammar, grammar->issues[i]),
+                              grammar->errors[i]));
+            }
+        }
+    }
 }
 
 BookEditor::CheckProgress BookEditor::checkProgress() const
@@ -798,16 +661,7 @@ void BookEditor::updateNoteIssueMarks()
             continue;
         }
         for (const NoteLine& line : noteLinesOf(block)) {
-            for (const std::vector<NoteCheck>* checks :
-                 {&paragraphData->noteSpelling, &paragraphData->noteGrammar}) {
-                if (const NoteCheck* check =
-                        NoteCheck::find(*checks, line.id, line.line, line.text)) {
-                    std::vector<TextHighlight>& marks = m_noteIssueMarks[line.id];
-                    for (const TextHighlight& issue : check->issues) {
-                        marks.push_back({line.start + issue.start, issue.length, issue.kind});
-                    }
-                }
-            }
+            addNoteIssueMarks(line, *paragraphData, m_noteIssueMarks);
         }
     }
 }

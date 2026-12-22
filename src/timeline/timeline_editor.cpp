@@ -78,6 +78,48 @@ QToolButton* modeButton(const QString& text, QWidget* parent) {
     return button;
 }
 
+/// The view a timeline opens on: the one of the settings, else @p saved, the one it was left on
+TimelineView::Mode modeToOpen(TimelineView::Mode saved) {
+    switch (TimelineLook::openMode()) {
+    case OpenMode::Axis:
+        return TimelineView::Mode::Axis;
+    case OpenMode::List:
+        return TimelineView::Mode::List;
+    case OpenMode::Book:
+        return TimelineView::Mode::Book;
+    case OpenMode::Last:
+        break;
+    }
+    return saved;
+}
+
+/// The threads of @p timeline made @p threads: those it no longer has go, those without an id
+/// are new
+void setThreads(Timeline& timeline, const QList<TimelineThread>& threads) {
+    QStringList kept;
+    for (const TimelineThread& thread : threads) {
+        if (!thread.id.isEmpty()) {
+            kept.append(thread.id);
+        }
+    }
+    QStringList gone;
+    for (const TimelineThread& thread : timeline.threads()) {
+        if (!kept.contains(thread.id)) {
+            gone.append(thread.id);
+        }
+    }
+    for (const QString& id : gone) {
+        timeline.removeThread(id);
+    }
+    for (const TimelineThread& thread : threads) {
+        if (thread.id.isEmpty()) {
+            timeline.addThread(thread.name, thread.color);
+        } else {
+            timeline.setThread(thread);
+        }
+    }
+}
+
 }  // namespace
 
 TimelineEditor::TimelineEditor(const core::WindowEditorContext& context, QWidget* parent)
@@ -118,23 +160,8 @@ TimelineEditor::TimelineEditor(const core::WindowEditorContext& context, QWidget
     m_stack->addWidget(m_bookView);
     layout->addWidget(m_stack, 1);
 
-    m_info = new gui::InfoBar(this);
-    m_info->hide();
+    buildInfoBar();
     layout->addWidget(m_info);
-    m_infoTimer = new QTimer(this);
-    m_infoTimer->setSingleShot(true);
-    m_infoTimer->setInterval(MESSAGE_TIME);
-    connect(m_infoTimer, &QTimer::timeout, m_info, &QWidget::hide);
-    connect(m_info, &gui::InfoBar::dismissed, m_info, &QWidget::hide);
-    connect(m_info, &gui::InfoBar::actionClicked, this, [this]() {
-        m_info->hide();
-        const QString what = m_document->undoText();
-        m_document->undo();
-        if (!what.isEmpty()) {
-            //: In Polish: Cofnięto: %1.
-            tell(tr("Undone: %1.").arg(what), false);
-        }
-    });
 
     connect(m_axis, &TimelineAxisView::told, this, &TimelineEditor::tell);
     connect(m_list, &TimelineList::told, this, &TimelineEditor::tell);
@@ -158,6 +185,27 @@ TimelineEditor::TimelineEditor(const core::WindowEditorContext& context, QWidget
         tell(tr("The timeline could not be saved: %1").arg(why), false);
     });
 
+    followChanges();
+
+    showMode(modeToOpen(m_document->timeline().view().mode), false);
+    updateBar();
+}
+
+void TimelineEditor::buildInfoBar() {
+    m_info = new gui::InfoBar(this);
+    m_info->hide();
+    m_infoTimer = new QTimer(this);
+    m_infoTimer->setSingleShot(true);
+    m_infoTimer->setInterval(MESSAGE_TIME);
+    connect(m_infoTimer, &QTimer::timeout, m_info, &QWidget::hide);
+    connect(m_info, &gui::InfoBar::dismissed, m_info, &QWidget::hide);
+    connect(m_info, &gui::InfoBar::actionClicked, this, [this]() {
+        m_info->hide();
+        undo(true);
+    });
+}
+
+void TimelineEditor::followChanges() {
     // The cards of the book, the settings and the theme
     connect(&m_book, &core::ProjectManager::elementRenamed, this, &TimelineEditor::refreshIndex);
     connect(&m_book, &core::ProjectManager::cardChanged, this, &TimelineEditor::refreshIndex);
@@ -180,15 +228,6 @@ TimelineEditor::TimelineEditor(const core::WindowEditorContext& context, QWidget
             &TimelineEditor::applyLook);
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::editorColorsChanged, this,
             &TimelineEditor::applyLook);
-
-    // The view it opens on
-    const OpenMode open = TimelineLook::openMode();
-    const TimelineView::Mode mode = open == OpenMode::Axis   ? TimelineView::Mode::Axis
-                                    : open == OpenMode::List ? TimelineView::Mode::List
-                                    : open == OpenMode::Book ? TimelineView::Mode::Book
-                                                             : m_document->timeline().view().mode;
-    showMode(mode, false);
-    updateBar();
 }
 
 TimelineEditor::~TimelineEditor() {
@@ -399,19 +438,7 @@ void TimelineEditor::deleteEvent() {
 }
 
 void TimelineEditor::undo(bool back) {
-    const QString what = back ? m_document->undoText() : m_document->redoText();
-    if (what.isEmpty()) {
-        return;
-    }
-    if (back) {
-        m_document->undo();
-        //: In Polish: Cofnięto: %1.
-        tell(tr("Undone: %1.").arg(what), false);
-    } else {
-        m_document->redo();
-        //: In Polish: Ponowiono: %1.
-        tell(tr("Redone: %1.").arg(what), false);
-    }
+    tell(TimelineEdits::undoOrRedo(*m_document, !back), false);
 }
 
 // =============================================================================
@@ -547,8 +574,8 @@ void TimelineEditor::buildBar(QWidget* bar) {
     connect(out, &QToolButton::clicked, this, [this]() { m_axis->zoomBy(-1); });
     connect(in, &QToolButton::clicked, this, [this]() { m_axis->zoomBy(1); });
 
-    //: The button of the bar of a timeline. In Polish: Dzień 1 i wątki…
     auto* threads = new QToolButton(bar);
+    //: The button of the bar of a timeline. In Polish: Dzień 1 i wątki…
     threads->setText(tr("Day One and Threads…"));
     flow->addWidget(threads);
     connect(threads, &QToolButton::clicked, this, &TimelineEditor::editTimeline);
@@ -748,31 +775,10 @@ void TimelineEditor::editTimeline() {
     //: What Undo undoes in a timeline. In Polish: zmiana dnia 1 i wątków
     const bool done = m_document->change(tr("changing day one and the threads"),
                                          [dayOne, &threads](Timeline& timeline) {
-        timeline.setDayOne(dayOne);
-        QStringList kept;
-        for (const TimelineThread& thread : threads) {
-            if (!thread.id.isEmpty()) {
-                kept.append(thread.id);
-            }
-        }
-        QStringList gone;
-        for (const TimelineThread& thread : timeline.threads()) {
-            if (!kept.contains(thread.id)) {
-                gone.append(thread.id);
-            }
-        }
-        for (const QString& id : gone) {
-            timeline.removeThread(id);
-        }
-        for (const TimelineThread& thread : threads) {
-            if (thread.id.isEmpty()) {
-                timeline.addThread(thread.name, thread.color);
-            } else {
-                timeline.setThread(thread);
-            }
-        }
-        return true;
-    });
+                                             timeline.setDayOne(dayOne);
+                                             setThreads(timeline, threads);
+                                             return true;
+                                         });
     if (done) {
         //: In Polish: Zapisano dzień 1 i wątki.
         tell(tr("Saved day one and the threads."), true);

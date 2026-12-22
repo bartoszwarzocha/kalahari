@@ -13,6 +13,7 @@
 #include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_scene.h>
 
+#include <QColor>
 #include <QFont>
 #include <QHash>
 #include <QPixmap>
@@ -252,6 +253,10 @@ private:
 
     // Painting (mind_map_view_paint.cpp)
     void paintBackground(QPainter& painter) const;
+    /// @brief The dots of the background, at least every @p step pixels apart
+    void paintDots(QPainter& painter, double step) const;
+    /// @brief The lines of the grid of the background, @p gap pixels apart, in @p color
+    void paintGridLines(QPainter& painter, double gap, const QColor& color) const;
     void paintFrames(QPainter& painter) const;
     void paintLinks(QPainter& painter) const;
     void paintLabels(QPainter& painter) const;

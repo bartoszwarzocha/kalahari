@@ -6,6 +6,7 @@
 /// @brief BookEditor: the cards of the annotations under their paragraphs
 
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/book_editor.h>
@@ -76,6 +77,19 @@ QString literalMenuText(QString text) {
     return text.replace(QLatin1Char('&'), QStringLiteral("&&"));
 }
 
+/// @brief The label of an annotation in the text's menu, which one it is: its kind and the
+///        start of its text
+QString annotationMenuLabel(const Annotation& annotation)
+{
+    QString first = annotation.text.trimmed().section(QLatin1Char('\n'), 0, 0);
+    if (first.size() > MENU_LABEL_LENGTH) {
+        first = first.left(MENU_LABEL_LENGTH).trimmed() + core::ELLIPSIS;
+    }
+    const QString kind = AnnotationCards::kindTitle(annotation.kind);
+    return literalMenuText(
+        first.isEmpty() ? kind : QStringLiteral("%1: %2").arg(kind, QLocale().quoteString(first)));
+}
+
 }  // namespace
 
 // =============================================================================
@@ -84,35 +98,15 @@ QString literalMenuText(QString text) {
 
 void BookEditor::setUpAnnotationCards()
 {
-    // Drawn after each paragraph's text, in its coordinates: its notes (the continuous views),
-    // the cards of its annotations under them
     if (m_renderPipeline) {
         m_renderPipeline->setParagraphDecorator([this](QPainter* painter, size_t paragraph) {
-            if (!m_textBuffer) {
-                return;
-            }
-            const QTextBlock block = m_textBuffer->findBlockByNumber(static_cast<int>(paragraph));
-            const KalahariTextDocumentLayout* layout = layoutOf(m_textBuffer.get());
-            if (layout != nullptr && layout->notesBelow(block.blockNumber()) > 0.0) {
-                layout->drawNotesBelow(painter, block,
-                                       noteColorsOf(m_appearance,
-                                                    m_renderPipeline->context().colors,
-                                                    m_noteMarks, m_noteSelection));
-            }
-            if (!m_annotationCards.isShown()) {
-                return;
-            }
-            const qreal top = annotationCardsTop(block);
-            if (top >= 0.0) {
-                m_annotationCards.paint(painter, block, top, m_textBuffer->textWidth());
-            }
+            decorateParagraph(painter, static_cast<int>(paragraph));
         });
         // The footnotes at the bottom of each page, the endnotes on it (the page view)
         m_renderPipeline->setPageDecorator([this](QPainter* painter, int page) {
             if (const KalahariTextDocumentLayout* layout = layoutOf(m_textBuffer.get())) {
                 layout->drawPageNotes(painter, page,
-                                      noteColorsOf(m_appearance,
-                                                   m_renderPipeline->context().colors,
+                                      noteColorsOf(m_appearance, m_renderPipeline->context().colors,
                                                    m_noteMarks, m_noteSelection));
             }
         });
@@ -125,6 +119,27 @@ void BookEditor::setUpAnnotationCards()
         });
     }
 }
+
+void BookEditor::decorateParagraph(QPainter* painter, int paragraph)
+{
+    if (!m_textBuffer) {
+        return;
+    }
+    const QTextBlock block = m_textBuffer->findBlockByNumber(paragraph);
+    if (const KalahariTextDocumentLayout* layout = layoutOf(m_textBuffer.get());
+        layout != nullptr && layout->notesBelow(block.blockNumber()) > 0.0) {
+        layout->drawNotesBelow(painter, block,
+                               noteColorsOf(m_appearance, m_renderPipeline->context().colors,
+                                            m_noteMarks, m_noteSelection));
+    }
+    if (!m_annotationCards.isShown()) {
+        return;
+    }
+    if (const qreal top = annotationCardsTop(block); top >= 0.0) {
+        m_annotationCards.paint(painter, block, top, m_textBuffer->textWidth());
+    }
+}
+
 
 void BookEditor::updateAnnotationCards()
 {
@@ -588,17 +603,9 @@ void BookEditor::addAnnotationActions(QMenu& menu, const QString& id, bool forCa
     }
     const Annotation& annotation = place->annotation;
 
-    // In the text's menu, which one it is: its kind and the start of its text
+    // In the text's menu, which one it is
     if (!forCard) {
-        QString first = annotation.text.trimmed().section(QLatin1Char('\n'), 0, 0);
-        if (first.size() > MENU_LABEL_LENGTH) {
-            first = first.left(MENU_LABEL_LENGTH).trimmed() + QChar(0x2026);
-        }
-        const QString kind = AnnotationCards::kindTitle(annotation.kind);
-        const QString label =
-            first.isEmpty() ? kind
-                            : QStringLiteral("%1: %2").arg(kind, QLocale().quoteString(first));
-        menu.addAction(literalMenuText(label))->setEnabled(false);
+        menu.addAction(annotationMenuLabel(annotation))->setEnabled(false);
     }
 
     // Each with its access key, unique with the other items of the menus

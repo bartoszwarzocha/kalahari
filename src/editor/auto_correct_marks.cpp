@@ -7,6 +7,8 @@
 
 #include "kalahari/editor/detail/auto_correct_internal.h"
 
+#include <kalahari/core/typographic_characters.h>
+#include <kalahari/core/word_characters.h>
 #include <kalahari/editor/auto_correct.h>
 
 #include <QLocale>
@@ -20,9 +22,9 @@ namespace kalahari::editor {
 
 namespace auto_correct {
 
-bool isWordCharacter(QChar ch) {
-    return ch.isLetterOrNumber() || ch.isMark();
-}
+using core::EM_DASH;
+using core::EN_DASH;
+using core::isWordCharacter;
 
 bool endsWord(QChar ch) {
     return QStringView(u".,;:!?").contains(ch);

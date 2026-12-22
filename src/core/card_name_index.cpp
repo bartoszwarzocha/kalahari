@@ -8,6 +8,7 @@
 #include "kalahari/core/card_name_index.h"
 
 #include "kalahari/core/book_dictionary.h"
+#include "kalahari/core/word_characters.h"
 
 #include <QList>
 
@@ -22,11 +23,6 @@ namespace {
 /// A word of a text: where it starts and where it ends (after its last letter)
 using Word = std::pair<qsizetype, qsizetype>;
 
-/// Whether @p c is a letter of a word: a letter, a digit or a mark over a letter
-bool isLetter(QChar c) {
-    return c.isLetterOrNumber() || c.isMark();
-}
-
 /// Whether @p c joins two parts of one word: a hyphen ("Jean-Luc"). An apostrophe does not:
 /// "Anna's" is the name "Anna", and "O'Brien" two words of one name.
 bool isJoiner(QChar c) {
@@ -37,10 +33,10 @@ bool isJoiner(QChar c) {
 /// it is: a letter, or a hyphen between two letters
 bool isInWord(const QString& text, qsizetype index, bool inWord) {
     const QChar c = text.at(index);
-    if (isLetter(c)) {
+    if (isWordCharacter(c)) {
         return true;
     }
-    return inWord && isJoiner(c) && index + 1 < text.size() && isLetter(text.at(index + 1));
+    return inWord && isJoiner(c) && index + 1 < text.size() && isWordCharacter(text.at(index + 1));
 }
 
 /// The words of @p text, in its order

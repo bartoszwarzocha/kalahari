@@ -43,6 +43,52 @@ std::vector<std::pair<qreal, qreal>> rowParts(const KalahariTextDocumentLayout::
                              : row.parts;
 }
 
+/// Whether a height of the document is in one of the rows of a table (in one of its parts on
+/// the pages)
+bool inTableRow(const KalahariTextDocumentLayout& layout, const QTextTable& table, qreal y)
+{
+    for (const KalahariTextDocumentLayout::TableRow& row : layout.tableRows(table)) {
+        for (const auto& [top, bottom] : rowParts(row)) {
+            if (y >= top && y <= bottom) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/// The column of a table under x, in the document; the first without a layout
+int tableColumnAt(const KalahariTextDocumentLayout* layout, const QTextTable& table, qreal x)
+{
+    if (layout == nullptr) {
+        return 0;
+    }
+    const std::vector<qreal> edges = layout->tableColumnEdges(table);
+    const auto after = std::upper_bound(edges.begin() + 1, edges.end() - 1, x);
+    return static_cast<int>(std::distance(edges.begin() + 1, after));
+}
+
+/// The paragraph of a cell the cursor goes to: its last going up, its first going down
+int cellBlockNumber(const QTextDocument& document, const QTextTableCell& cell, bool up)
+{
+    return document.findBlock(up ? cell.lastPosition() : cell.firstPosition()).blockNumber();
+}
+
+/// Up or down from a paragraph of a cell: the cell above or below, in the cell's columns (the
+/// one of @p column among them); out of the table, the paragraph before or after it
+int blockNextToCell(const QTextDocument& document, const QTextTable& table,
+                    const QTextBlock& block, bool up, int column)
+{
+    const QTextTableCell cell = table.cellAt(block.position());
+    const int inCell = std::clamp(column, cell.column(), cell.column() + cell.columnSpan() - 1);
+    if (const int row = up ? cell.row() - 1 : cell.row() + cell.rowSpan();
+        row >= 0 && row < table.rows()) {
+        return cellBlockNumber(document, table.cellAt(row, inCell), up);
+    }
+    return document.findBlock(up ? table.firstPosition() - 1 : table.lastPosition() + 1)
+        .blockNumber();
+}
+
 }  // namespace
 
 QTextBlockFormat BookEditor::tableCellFormat() const
@@ -178,40 +224,17 @@ std::optional<int> BookEditor::verticalNeighbourInTable(const QTextBlock& block,
     if (!neighbour.isValid() || !isTableBreakAt(document, breakPosition)) {
         return std::nullopt;  // the paragraphs follow each other, in a cell too
     }
-
-    // The column of a table under x
     const auto* layout = layoutOf(&document);
-    const auto columnAt = [layout, x](const QTextTable& table) {
-        if (!layout) {
-            return 0;
-        }
-        const std::vector<qreal> edges = layout->tableColumnEdges(table);
-        const auto after = std::upper_bound(edges.begin() + 1, edges.end() - 1, x);
-        return static_cast<int>(std::distance(edges.begin() + 1, after));
-    };
-    const auto cellBlock = [&document, up](const QTextTableCell& cell) {
-        return document.findBlock(up ? cell.lastPosition() : cell.firstPosition()).blockNumber();
-    };
-
     if (const QTextTable* table = tableOf(block)) {
-        // The cell above or below, in the cell's columns; out of the table, the paragraph
-        // before or after it
-        const QTextTableCell cell = table->cellAt(block.position());
-        const int column = std::clamp(columnAt(*table), cell.column(),
-                                      cell.column() + cell.columnSpan() - 1);
-        const int row = up ? cell.row() - 1 : cell.row() + cell.rowSpan();
-        if (row >= 0 && row < table->rows()) {
-            return cellBlock(table->cellAt(row, column));
-        }
-        return document.findBlock(up ? table->firstPosition() - 1 : table->lastPosition() + 1)
-            .blockNumber();
+        return blockNextToCell(document, *table, block, up, tableColumnAt(layout, *table, x));
     }
     // Into a table from the paragraph before or after it: its first or last row
     const QTextTable* table = tableOf(neighbour);
     if (!table) {
         return std::nullopt;
     }
-    return cellBlock(table->cellAt(up ? table->rows() - 1 : 0, columnAt(*table)));
+    return cellBlockNumber(
+        document, table->cellAt(up ? table->rows() - 1 : 0, tableColumnAt(layout, *table, x)), up);
 }
 
 bool BookEditor::deleteAtTableEdge(bool backward)
@@ -265,13 +288,7 @@ std::optional<BookEditor::ColumnEdge> BookEditor::columnEdgeAt(const QPointF& wi
     if (!table || table->columns() < 2) {
         return std::nullopt;
     }
-    bool inRow = false;
-    for (const KalahariTextDocumentLayout::TableRow& row : layout->tableRows(*table)) {
-        for (const auto& [top, bottom] : rowParts(row)) {
-            inRow = inRow || (point.y() >= top && point.y() <= bottom);
-        }
-    }
-    if (!inRow) {
+    if (!inTableRow(*layout, *table, point.y())) {
         return std::nullopt;
     }
 

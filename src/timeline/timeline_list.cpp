@@ -7,6 +7,7 @@
 
 #include <kalahari/timeline/timeline_list.h>
 
+#include <kalahari/core/theme.h>
 #include <kalahari/gui/utils/text_flags.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
@@ -37,12 +38,6 @@ constexpr double HINT_MARGIN = 24.0;  ///< Around the hint of a timeline without
 
 /// The shares of the width of the columns
 constexpr std::array<double, TimelineList::COLUMNS> SHARES{0.20, 0.25, 0.14, 0.15, 0.14, 0.12};
-
-QColor mixed(const QColor& a, const QColor& b, double share) {
-    return QColor::fromRgbF(static_cast<float>(a.redF() * share + b.redF() * (1.0 - share)),
-                            static_cast<float>(a.greenF() * share + b.greenF() * (1.0 - share)),
-                            static_cast<float>(a.blueF() * share + b.blueF() * (1.0 - share)));
-}
 
 void showKeys(QAction* action, const QKeySequence& keys) {
     action->setShortcut(keys);
@@ -257,70 +252,14 @@ void TimelineList::rebuild() {
     }
     clearSpans();
     setRowCount(0);
-    const QColor dim = mixed(m_look.text, m_look.card, DIM_SHARE);
+    const QColor dim = core::mixedColor(m_look.card, m_look.text, DIM_SHARE);
     const TimelineEvent* previous = nullptr;
     int selectedRow = -1;
     for (const TimelineEvent* event : rows) {
-        // A long gap without events
-        if (previous != nullptr && timeline.view().compress && !ordered && event->time &&
-            previous->time) {
-            const double gap = event->time->start() - previous->time->end();
-            if (gap > GAP_FROM) {
-                const int row = rowCount();
-                insertRow(row);
-                //: A row of the list of a timeline. %1: "≈ 3 mies.". In Polish: %1 bez
-                //: wydarzeń
-                auto* cell = new QTableWidgetItem(
-                    tr("%1 without events")
-                        .arg(StoryTime::lengthText(gap, m_look.style.language)));
-                cell->setFlags(Qt::ItemIsEnabled);
-                cell->setForeground(m_look.mutedText);
-                cell->setBackground(m_look.gap);
-                setItem(row, 0, cell);
-                setSpan(row, 0, 1, COLUMNS);
-            }
+        if (previous != nullptr) {
+            addGapRow(*previous, *event);
         }
-        const int row = rowCount();
-        insertRow(row);
-        const bool matches = TimelineEdits::matches(*event, m_highlight);
-        for (int column = 0; column < COLUMNS; ++column) {
-            auto* cell = new QTableWidgetItem(cellText(*event, column));
-            cell->setData(ID_ROLE, event->id);
-            Qt::ItemFlags flags = Qt::ItemIsEnabled | Qt::ItemIsSelectable;
-            if (column != Book) {
-                flags |= Qt::ItemIsEditable;
-            }
-            cell->setFlags(flags);
-            if (!matches) {
-                cell->setForeground(dim);
-            }
-            if (column == When && !ordered && !event->time) {
-                QFont font = this->font();
-                font.setItalic(true);
-                cell->setFont(font);
-                cell->setForeground(m_look.flashback);
-                bool ok = false;
-                cell->setToolTip(TimelineWords::recognized(timeline, *event, m_look, &ok));
-            }
-            if (column == Book && event->chapters.isEmpty()) {
-                QFont font = this->font();
-                font.setItalic(true);
-                cell->setFont(font);
-                cell->setForeground(m_look.mutedText);
-            }
-            if (column == Thread) {
-                const TimelineThread* thread = timeline.thread(event->thread);
-                const QColor color = thread != nullptr ? m_look.paletteColor(thread->color)
-                                                       : QColor();
-                if (color.isValid()) {
-                    cell->setIcon(TimelineEdits::swatch(color, m_look.mid));
-                }
-            }
-            if (column == Title && !event->description.isEmpty()) {
-                cell->setToolTip(event->description);
-            }
-            setItem(row, column, cell);
-        }
+        const int row = addEventRow(*event, dim);
         if (event->id == m_document.selected()) {
             selectedRow = row;
         }
@@ -335,13 +274,101 @@ void TimelineList::rebuild() {
     if (!m_editAfter.isEmpty()) {
         const QString id = m_editAfter;
         m_editAfter.clear();
-        for (int row = 0; row < rowCount(); ++row) {
-            if (item(row, Title) != nullptr && item(row, Title)->data(ID_ROLE).toString() == id) {
-                setCurrentCell(row, Title);
-                m_newId = id;
-                editItem(item(row, Title));
-                break;
+        startTitleOf(id);
+    }
+}
+
+void TimelineList::addGapRow(const TimelineEvent& previous, const TimelineEvent& event) {
+    const Timeline& timeline = m_document.timeline();
+    if (!timeline.view().compress || timeline.view().scale == TimelineView::Scale::Order ||
+        !event.time || !previous.time) {
+        return;
+    }
+    const double gap = event.time->start() - previous.time->end();
+    if (gap <= GAP_FROM) {
+        return;
+    }
+    const int row = rowCount();
+    insertRow(row);
+    //: A row of the list of a timeline. %1: "≈ 3 mies.". In Polish: %1 bez
+    //: wydarzeń
+    auto* cell = new QTableWidgetItem(
+        tr("%1 without events").arg(StoryTime::lengthText(gap, m_look.style.language)));
+    cell->setFlags(Qt::ItemIsEnabled);
+    cell->setForeground(m_look.mutedText);
+    cell->setBackground(m_look.gap);
+    setItem(row, 0, cell);
+    setSpan(row, 0, 1, COLUMNS);
+}
+
+int TimelineList::addEventRow(const TimelineEvent& event, const QColor& dim) {
+    const int row = rowCount();
+    insertRow(row);
+    const bool matches = TimelineEdits::matches(event, m_highlight);
+    for (int column = 0; column < COLUMNS; ++column) {
+        auto* cell = new QTableWidgetItem(cellText(event, column));
+        cell->setData(ID_ROLE, event.id);
+        Qt::ItemFlags flags = Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+        if (column != Book) {
+            flags |= Qt::ItemIsEditable;
+        }
+        cell->setFlags(flags);
+        if (!matches) {
+            cell->setForeground(dim);
+        }
+        styleCell(*cell, event, column);
+        setItem(row, column, cell);
+    }
+    return row;
+}
+
+void TimelineList::styleCell(QTableWidgetItem& cell, const TimelineEvent& event,
+                             int column) const {
+    const Timeline& timeline = m_document.timeline();
+    switch (column) {
+    case When:
+        // An event without a time, shown as the writer wrote it
+        if (timeline.view().scale != TimelineView::Scale::Order && !event.time) {
+            QFont font = this->font();
+            font.setItalic(true);
+            cell.setFont(font);
+            cell.setForeground(m_look.flashback);
+            bool ok = false;
+            cell.setToolTip(TimelineWords::recognized(timeline, event, m_look, &ok));
+        }
+        break;
+    case Book:
+        if (event.chapters.isEmpty()) {
+            QFont font = this->font();
+            font.setItalic(true);
+            cell.setFont(font);
+            cell.setForeground(m_look.mutedText);
+        }
+        break;
+    case Thread:
+        if (const TimelineThread* thread = timeline.thread(event.thread)) {
+            if (const QColor color = m_look.paletteColor(thread->color); color.isValid()) {
+                cell.setIcon(TimelineEdits::swatch(color, m_look.mid));
             }
+        }
+        break;
+    case Title:
+        if (!event.description.isEmpty()) {
+            cell.setToolTip(event.description);
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+void TimelineList::startTitleOf(const QString& id) {
+    for (int row = 0; row < rowCount(); ++row) {
+        if (item(row, Title) != nullptr && item(row, Title)->data(ID_ROLE).toString() == id) {
+            setCurrentCell(row, Title);
+            m_newId = id;
+            editItem(item(row, Title));
+            return;
         }
     }
 }
@@ -413,29 +440,9 @@ void TimelineList::applyEdit(const QString& id, int column, const QString& value
     }
     const QString title = TimelineEdits::quoted(event->title);
     switch (column) {
-        case When: {
-            if (value.trimmed() == editText(id, When).trimmed()) {
-                return;
-            }
-            TimelineEvent changed = *event;
-            const bool known = TimelineWords::setWhen(m_document.timeline(), changed, value);
-            //: What Undo undoes in a timeline. In Polish: zmiana czasu „%1”
-            m_document.changeEvent(id, tr("changing the time of %1").arg(title),
-                                   [&changed](TimelineEvent& own) { own = changed; });
-            if (!known) {
-                //: In Polish: %1 nie ma już czasu i czeka na pasku „%2”. / Nie rozpoznano „%1” –
-                //: wpis zostaje, a wydarzenie czeka na pasku „%2”. Przykłady: %3.
-                emit told(value.trimmed().isEmpty()
-                              ? tr("%1 has no time any more and waits in “%2”.")
-                                    .arg(title, TimelineWords::trayName())
-                              : tr("“%1” is not recognized – what you typed stays, and the "
-                                   "event waits in “%2”. Examples: %3.")
-                                    .arg(value.trimmed(), TimelineWords::trayName(),
-                                         TimelineWords::examples()),
-                          true);
-            }
+        case When:
+            setWhen(*event, value);
             break;
-        }
         case Title:
             if (!value.trimmed().isEmpty() && value.trimmed() != event->title) {
                 //: What Undo undoes in a timeline. In Polish: zmiana tytułu „%1”
@@ -470,6 +477,31 @@ void TimelineList::applyEdit(const QString& id, int column, const QString& value
         default:
             break;
     }
+}
+
+void TimelineList::setWhen(const TimelineEvent& event, const QString& value) {
+    const QString id = event.id;
+    if (value.trimmed() == editText(id, When).trimmed()) {
+        return;
+    }
+    const QString title = TimelineEdits::quoted(event.title);
+    TimelineEvent changed = event;
+    const bool known = TimelineWords::setWhen(m_document.timeline(), changed, value);
+    //: What Undo undoes in a timeline. In Polish: zmiana czasu „%1”
+    m_document.changeEvent(id, tr("changing the time of %1").arg(title),
+                           [&changed](TimelineEvent& own) { own = changed; });
+    if (known) {
+        return;
+    }
+    //: In Polish: %1 nie ma już czasu i czeka na pasku „%2”. / Nie rozpoznano „%1” –
+    //: wpis zostaje, a wydarzenie czeka na pasku „%2”. Przykłady: %3.
+    emit told(value.trimmed().isEmpty()
+                  ? tr("%1 has no time any more and waits in “%2”.")
+                        .arg(title, TimelineWords::trayName())
+                  : tr("“%1” is not recognized – what you typed stays, and the "
+                       "event waits in “%2”. Examples: %3.")
+                        .arg(value.trimmed(), TimelineWords::trayName(), TimelineWords::examples()),
+              true);
 }
 
 void TimelineList::closeEditor(QWidget* editor, QAbstractItemDelegate::EndEditHint hint) {
@@ -538,42 +570,37 @@ void TimelineList::keyPressEvent(QKeyEvent* event) {
         addAfterSelected();
         return;
     }
-    if (control && key == Qt::Key_Z && !shift) {
-        const QString what = m_document.undoText();
-        //: In Polish: Nie ma już czego cofnąć. / Cofnięto: %1.
-        emit told(what.isEmpty() ? tr("There is nothing more to undo.")
-                                 : tr("Undone: %1.").arg(what),
-                  false);
-        m_document.undo();
+    if (control && (key == Qt::Key_Z || key == Qt::Key_Y)) {
+        emit told(TimelineEdits::undoOrRedo(m_document, key == Qt::Key_Y || shift), false);
         return;
     }
-    if (control && (key == Qt::Key_Y || (key == Qt::Key_Z && shift))) {
-        const QString what = m_document.redoText();
-        //: In Polish: Nie ma czego ponowić. / Ponowiono: %1.
-        emit told(what.isEmpty() ? tr("There is nothing to redo.") : tr("Redone: %1.").arg(what),
-                  false);
-        m_document.redo();
+    if (!id.isEmpty() && handleSelectedKey(*event, id, control)) {
         return;
     }
-    if (!id.isEmpty() && (key == Qt::Key_Return || key == Qt::Key_Enter)) {
+    QTableWidget::keyPressEvent(event);
+}
+
+bool TimelineList::handleSelectedKey(const QKeyEvent& event, const QString& id, bool control) {
+    const int key = event.key();
+    if (key == Qt::Key_Return || key == Qt::Key_Enter) {
         if (control) {
             emit chapterRequested(id);
         } else {
             emit eventRequested(id);
         }
-        return;
+        return true;
     }
-    if (!id.isEmpty() && key == Qt::Key_Delete) {
+    if (key == Qt::Key_Delete) {
         removeSelected();
-        return;
+        return true;
     }
-    if (!id.isEmpty() && currentColumn() == Book &&
-        (key == Qt::Key_F2 || (!event->text().isEmpty() && event->text().at(0).isPrint()))) {
+    if (currentColumn() == Book &&
+        (key == Qt::Key_F2 || (!event.text().isEmpty() && event.text().at(0).isPrint()))) {
         // The chapters are chosen in the window "Event"
         emit eventRequested(id);
-        return;
+        return true;
     }
-    QTableWidget::keyPressEvent(event);
+    return false;
 }
 
 void TimelineList::contextMenuEvent(QContextMenuEvent* event) {

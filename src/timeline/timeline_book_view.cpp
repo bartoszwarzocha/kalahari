@@ -7,6 +7,9 @@
 
 #include <kalahari/timeline/timeline_book_view.h>
 
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/time_axis.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
 
@@ -23,6 +26,9 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numeric>
+#include <optional>
+#include <utility>
 
 namespace kalahari::timeline {
 
@@ -38,11 +44,11 @@ constexpr double ROOM_BESIDE = 110.0;
 constexpr double ROOM_AFTER = 80.0;
 constexpr double ROOM_END = 20.0;
 constexpr double EDGE = 16.0;
-constexpr double STRIPE = 8.0;    ///< The stripes of a gap drawn short
 constexpr double SHORT_FROM = 60.0;
 constexpr double GAP_WIDTH = 38.0;
 constexpr double LEAST_SEGMENT = 30.0;
 constexpr double LABEL_ROOM = 90.0;
+constexpr double HALF_LABEL_ROOM = LABEL_ROOM / 2.0;
 constexpr double DOT = 6.0;
 constexpr double RING = 10.0;
 constexpr double BAR = 10.0;
@@ -51,6 +57,19 @@ constexpr double DIM_OPACITY = 0.25;
 constexpr double PADDING = 8.0;
 constexpr double CHIP_PADDING = 6.0;
 constexpr double CHIP_GAP = 6.0;
+constexpr double ORDER_TITLE_ABOVE = 14.0;  ///< The title of the order of the events, above it
+constexpr double GAP_LABEL_ABOVE = 26.0;    ///< The length of a gap drawn short, above the rows
+constexpr double TICK_ABOVE = 6.0;          ///< The top of a tick of the time, above the rows
+constexpr double TICK_LABEL_LEFT = 3.0;     ///< A date of the time, right of its tick
+constexpr double TICK_LABEL_ABOVE = 24.0;   ///< The top of a date of the time, above the rows
+constexpr double READING_PATH_WIDTH = 1.2;  ///< The line of the path of reading
+constexpr double OUTLINE_WIDTH = 2.0;       ///< The ring of a flashback and of the selected mark
+constexpr double RING_MARGIN = 5.0;         ///< Around the mark of a flashback
+constexpr double BAR_CORNER = BAR / 2.0;    ///< The mark of an event that lasts: round ends
+constexpr double SELECTION_MARGIN = 3.0;    ///< Around the selected mark
+constexpr double SELECTION_CORNER = 8.0;    ///< Of the ring of a selected bar
+constexpr double TITLE_LEFT = 12.0;         ///< The title of the selected event, right of its mark
+constexpr double TITLE_ABOVE = 9.0;         ///< The title's baseline, above the middle of the row
 constexpr int DAYS_OF_FLASHBACK = 7;
 constexpr int SCROLL_STEP = 20;
 /// The scales the view tries, from the widest, until the whole story fits the window
@@ -61,16 +80,105 @@ const TimelineIndex& emptyIndex() {
     return index;
 }
 
-void stripes(QPainter& painter, const QRectF& rect, const QColor& color) {
-    painter.save();
-    painter.setClipRect(rect, Qt::IntersectClip);
-    painter.setPen(QPen(color, STRIPE / 2.0));
-    const double first = rect.left() - rect.height();
-    for (int i = 0; i * STRIPE < rect.width() + rect.height(); ++i) {
-        const double x = first + i * STRIPE;
-        painter.drawLine(QPointF(x, rect.bottom()), QPointF(x + rect.height(), rect.top()));
+/// The events of @p inOrder in the drawing: told in a chapter and, unless the view shows the
+/// order of the story (@p ordered), with a time
+QList<const TimelineEvent*> linkedEvents(const QList<const TimelineEvent*>& inOrder,
+                                         bool ordered) {
+    QList<const TimelineEvent*> linked;
+    for (const TimelineEvent* event : inOrder) {
+        if (!event->chapters.isEmpty() && (ordered || event->time)) {
+            linked.append(event);
+        }
     }
-    painter.restore();
+    return linked;
+}
+
+/// Where the marks of the events stand in the drawing and when the events happen: on a time
+/// axis, else in the order of the story (the events @p inOrder)
+class MarkPlaces {
+public:
+    /// The places of the marks of events @p inOrder: on @p axis, else in this order
+    MarkPlaces(const std::optional<TimeAxis>& axis, QList<const TimelineEvent*> inOrder)
+        : m_axis(axis ? &*axis : nullptr), m_inOrder(std::move(inOrder)) {}
+
+    /// Whether the drawing shows the order of the story
+    [[nodiscard]] bool ordered() const { return m_axis == nullptr; }
+
+    /// Where the mark of @p event starts, in the coordinates of the content
+    [[nodiscard]] double from(const TimelineEvent& event) const {
+        if (m_axis != nullptr && event.time) {
+            return LABELS + AXIS_LEFT + m_axis->x(event.time->start());
+        }
+        return LABELS + AXIS_LEFT +
+               (static_cast<double>(m_inOrder.indexOf(&event)) * ORDER_STEP) + ORDER_LEFT;
+    }
+
+    /// Where the mark of @p event ends: where it starts, for a moment
+    [[nodiscard]] double to(const TimelineEvent& event) const {
+        if (m_axis != nullptr && event.time && event.time->isSpan()) {
+            return LABELS + AXIS_LEFT + m_axis->x(event.time->end());
+        }
+        return from(event);
+    }
+
+    /// When @p event happens: its first day, else its place in the order
+    [[nodiscard]] double when(const TimelineEvent& event) const {
+        return m_axis != nullptr && event.time ? event.time->start()
+                                               : static_cast<double>(event.order);
+    }
+
+private:
+    const TimeAxis* m_axis;                 ///< The time axis; null: the order of the story
+    QList<const TimelineEvent*> m_inOrder;  ///< The events in the order of the story
+};
+
+/// The rows of the drawing, one for each chapter
+struct BookRows {
+    QList<TimelineBookView::Mark> marks;  ///< The marks of the events, row after row
+    QList<int> mainOfRow;  ///< The index in marks of the main event of each row; -1 for none
+};
+
+/// Adds to @p marks the marks of the events of @p linked that chapter @p chapter, of row
+/// @p row, tells; the index of the main one, the one that happens last; -1 for none
+int addRow(QList<TimelineBookView::Mark>& marks, qsizetype row, const QString& chapter,
+           const QList<const TimelineEvent*>& linked, const MarkPlaces& places,
+           const Timeline& timeline) {
+    const double y = TOP + (static_cast<double>(row) * ROW) + (ROW / 2.0);
+    int main = -1;
+    for (const TimelineEvent* event : linked) {
+        if (!event->chapters.contains(chapter)) {
+            continue;
+        }
+        marks.append(TimelineBookView::Mark{.id = event->id, .row = static_cast<int>(row), .from = places.from(*event),
+                                            .to = places.to(*event), .y = y, .flashback = false});
+        if (main < 0 ||
+            places.when(*event) > places.when(*timeline.event(marks.at(main).id))) {
+            main = static_cast<int>(marks.size() - 1);
+        }
+    }
+    return main;
+}
+
+/// The rows of chapters @p rows with the marks of the events of @p linked that each tells; a
+/// flashback is earlier than what happened in the chapter before
+BookRows bookRows(const Timeline& timeline, const QList<TimelineIndex::Entry>& rows,
+                  const QList<const TimelineEvent*>& linked, const MarkPlaces& places) {
+    BookRows result;
+    const double room = places.ordered() ? 1.0 : static_cast<double>(DAYS_OF_FLASHBACK);
+    std::optional<double> before;
+    for (qsizetype row = 0; row < rows.size(); ++row) {
+        const qsizetype first = result.marks.size();
+        const int main = addRow(result.marks, row, rows.at(row).id, linked, places, timeline);
+        for (qsizetype i = first; i < result.marks.size(); ++i) {
+            const TimelineEvent* event = timeline.event(result.marks.at(i).id);
+            result.marks[i].flashback = before.has_value() && places.when(*event) < *before - room;
+        }
+        if (main >= 0) {
+            before = places.when(*timeline.event(result.marks.at(main).id));
+        }
+        result.mainOfRow.append(main);
+    }
+    return result;
 }
 
 }  // namespace
@@ -126,88 +234,50 @@ void TimelineBookView::layout() {
     const Timeline& timeline = m_document.timeline();
     const bool ordered = timeline.view().scale == TimelineView::Scale::Order;
     const QList<const TimelineEvent*> inOrder = timeline.eventsInOrder();
-    QList<const TimelineEvent*> linked;
-    for (const TimelineEvent* event : inOrder) {
-        if (!event->chapters.isEmpty() && (ordered || event->time)) {
-            linked.append(event);
-        }
-    }
+    const QList<const TimelineEvent*> linked = linkedEvents(inOrder, ordered);
     m_axis.reset();
-    double width = 0.0;
-    if (ordered) {
-        width = static_cast<double>(inOrder.size()) * ORDER_STEP + ROOM_END + EDGE;
-    } else {
-        QList<TimeAxis::Span> spans;
-        for (const TimelineEvent* event : linked) {
-            spans.append(TimeAxis::Span{event->time->start(), event->time->end()});
-        }
-        // An overview: the days narrow until the whole story fits the window
-        const double room = viewport()->width() - LABELS - ROOM_BESIDE;
-        for (const double perDay : SCALES) {
-            TimeAxis::Options options;
-            options.pixelsPerDay = perDay;
-            options.roomBefore = EDGE;
-            options.roomAfter = EDGE;
-            options.compress = true;
-            options.shortFrom = SHORT_FROM;
-            options.gapWidth = GAP_WIDTH;
-            m_axis.emplace(spans, options, static_cast<double>(timeline.dayOne()) + 0.5);
-            if (m_axis->width() + ROOM_END <= room) {
-                break;
-            }
-        }
-        width = m_axis->width() + ROOM_END;
-    }
-    const auto from = [this, ordered, &inOrder](const TimelineEvent& event) {
-        return LABELS + AXIS_LEFT +
-               (ordered ? static_cast<double>(inOrder.indexOf(&event)) * ORDER_STEP + ORDER_LEFT
-                        : m_axis->x(event.time->start()));
-    };
-    const auto to = [this, ordered, &from](const TimelineEvent& event) {
-        return ordered || !event.time->isSpan() ? from(event)
-                                                : LABELS + AXIS_LEFT + m_axis->x(event.time->end());
-    };
-    const auto when = [ordered](const TimelineEvent& event) {
-        return ordered ? static_cast<double>(event.order) : event.time->start();
-    };
-
-    m_marks.clear();
-    m_mainOfRow.clear();
-    const QList<TimelineIndex::Entry>& rows = m_index->chapters;
-    std::optional<double> before;
-    for (qsizetype row = 0; row < rows.size(); ++row) {
-        const double y = TOP + static_cast<double>(row) * ROW + ROW / 2.0;
-        int main = -1;
-        const qsizetype first = m_marks.size();
-        for (const TimelineEvent* event : linked) {
-            if (!event->chapters.contains(rows.at(row).id)) {
-                continue;
-            }
-            m_marks.append(Mark{event->id, static_cast<int>(row), from(*event), to(*event), y,
-                                false});
-            if (main < 0 || when(*event) > when(*timeline.event(m_marks.at(main).id))) {
-                main = static_cast<int>(m_marks.size() - 1);
-            }
-        }
-        // A flashback: earlier than what happened in the chapter before
-        const double room = ordered ? 1.0 : static_cast<double>(DAYS_OF_FLASHBACK);
-        for (qsizetype i = first; i < m_marks.size(); ++i) {
-            const TimelineEvent* event = timeline.event(m_marks.at(i).id);
-            m_marks[i].flashback = before.has_value() && when(*event) < *before - room;
-        }
-        if (main >= 0) {
-            before = when(*timeline.event(m_marks.at(main).id));
-        }
-        m_mainOfRow.append(main);
-    }
+    const double width = ordered
+                             ? (static_cast<double>(inOrder.size()) * ORDER_STEP) + ROOM_END + EDGE
+                             : fitAxis(linked);
+    BookRows rows = bookRows(timeline, m_index->chapters, linked,
+                             MarkPlaces(m_axis, inOrder));
+    m_marks = std::move(rows.marks);
+    m_mainOfRow = std::move(rows.mainOfRow);
     m_contentWidth = LABELS + width + ROOM_AFTER;
-    layoutChips(TOP + static_cast<double>(rows.size()) * ROW + PADDING * 2);
+    layoutChips(TOP + (static_cast<double>(m_index->chapters.size()) * ROW) + (PADDING * 2));
     horizontalScrollBar()->setPageStep(viewport()->width());
     horizontalScrollBar()->setRange(
         0, std::max(0, static_cast<int>(std::ceil(m_contentWidth - viewport()->width()))));
     verticalScrollBar()->setPageStep(viewport()->height());
     verticalScrollBar()->setRange(
         0, std::max(0, static_cast<int>(std::ceil(m_contentHeight - viewport()->height()))));
+}
+
+double TimelineBookView::fitAxis(const QList<const TimelineEvent*>& linked) {
+    QList<TimeAxis::Span> spans;
+    for (const TimelineEvent* event : linked) {
+        if (event->time) {
+            spans.append(TimeAxis::Span{.start = event->time->start(), .end = event->time->end()});
+        }
+    }
+    // An overview: the days narrow until the whole story fits the window
+    const double room = viewport()->width() - LABELS - ROOM_BESIDE;
+    const double dayOne = static_cast<double>(m_document.timeline().dayOne()) + 0.5;
+    const TimeAxis* axis = nullptr;
+    for (const double perDay : SCALES) {
+        TimeAxis::Options options;
+        options.pixelsPerDay = perDay;
+        options.roomBefore = EDGE;
+        options.roomAfter = EDGE;
+        options.compress = true;
+        options.shortFrom = SHORT_FROM;
+        options.gapWidth = GAP_WIDTH;
+        axis = &m_axis.emplace(spans, options, dayOne);
+        if (axis->width() + ROOM_END <= room) {
+            break;
+        }
+    }
+    return axis->width() + ROOM_END;
 }
 
 void TimelineBookView::layoutChips(double top) {
@@ -314,12 +384,30 @@ void TimelineBookView::paintEvent(QPaintEvent* /*event*/) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.fillRect(viewport()->rect(), m_look.card);
     painter.translate(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
-    const Timeline& timeline = m_document.timeline();
-    const QList<TimelineIndex::Entry>& rows = m_index->chapters;
-    const double bottom = TOP + static_cast<double>(rows.size()) * ROW;
     const QFontMetricsF metrics(font());
-    const double width = std::max(m_contentWidth, static_cast<double>(viewport()->width()));
+    const double bottom = TOP + (static_cast<double>(m_index->chapters.size()) * ROW);
 
+    paintRows(painter, metrics);
+    painter.setPen(m_look.mutedText);
+    if (m_axis) {
+        paintGaps(painter, *m_axis, metrics, bottom);
+        paintTicks(painter, *m_axis, metrics, bottom);
+    } else {
+        //: Above the time and the book in the order of the story. In Polish: kolejność
+        //: wydarzeń →
+        painter.drawText(QPointF(LABELS + AXIS_LEFT, TOP - ORDER_TITLE_ABOVE),
+                         tr("order of the events →"));
+    }
+    paintReadingPath(painter);
+    for (const Mark& mark : m_marks) {
+        paintMark(painter, mark);
+    }
+    paintOutside(painter);
+}
+
+void TimelineBookView::paintRows(QPainter& painter, const QFontMetricsF& metrics) const {
+    const QList<TimelineIndex::Entry>& rows = m_index->chapters;
+    const double width = std::max(m_contentWidth, static_cast<double>(viewport()->width()));
     for (qsizetype row = 0; row < rows.size(); ++row) {
         const QRectF rect(0.0, TOP + static_cast<double>(row) * ROW, width, ROW);
         painter.fillRect(rect, row % 2 == 0 ? m_look.laneAlternate : m_look.lane);
@@ -329,46 +417,50 @@ void TimelineBookView::paintEvent(QPaintEvent* /*event*/) {
                          metrics.elidedText(rows.at(row).name, Qt::ElideRight,
                                             LABELS - 2 * PADDING));
     }
+}
 
-    painter.setPen(m_look.mutedText);
-    if (m_axis) {
-        for (const TimeAxis::Gap& gap : m_axis->gaps()) {
-            const QRectF rect(LABELS + AXIS_LEFT + gap.x, TOP - PADDING, gap.width,
-                              bottom - TOP + PADDING);
-            stripes(painter, rect, m_look.gap);
-            painter.setPen(m_look.mutedText);
-            const QString length = StoryTime::lengthText(gap.days, m_look.style.language);
-            painter.drawText(QRectF(rect.center().x() - LABEL_ROOM / 2.0, TOP - 26.0, LABEL_ROOM,
-                                    metrics.height()),
-                             Qt::AlignCenter, length);
-        }
-        double lastX = -1e9;
-        for (const TimeAxis::Segment& segment : m_axis->segments()) {
-            const double segmentWidth = (segment.to - segment.from) * m_axis->pixelsPerDay();
-            if (segmentWidth < LEAST_SEGMENT) {
-                continue;
-            }
-            const double x = LABELS + AXIS_LEFT + segment.x;
-            painter.setPen(m_look.tick);
-            painter.drawLine(QPointF(x, TOP - 6.0), QPointF(x, bottom));
-            if (x - lastX > LABEL_ROOM) {
-                const StoryTime day = StoryTime::day(static_cast<qint64>(std::ceil(segment.from)));
-                StoryTimeStyle style = m_look.style;
-                style.dates = DateStyle::Words;
-                const QString label = timeline.view().scale == TimelineView::Scale::Days
-                                          ? day.dayText(timeline.dayOne(), style)
-                                          : day.dateText(style);
-                painter.setPen(m_look.mutedText);
-                painter.drawText(QPointF(x + 3.0, TOP - 24.0 + metrics.ascent()), label);
-                lastX = x;
-            }
-        }
-    } else {
-        //: Above the time and the book in the order of the story. In Polish: kolejność
-        //: wydarzeń →
-        painter.drawText(QPointF(LABELS + AXIS_LEFT, TOP - 14.0), tr("order of the events →"));
+void TimelineBookView::paintGaps(QPainter& painter, const TimeAxis& axis,
+                                 const QFontMetricsF& metrics, double bottom) const {
+    for (const TimeAxis::Gap& gap : axis.gaps()) {
+        const QRectF rect(LABELS + AXIS_LEFT + gap.x, TOP - PADDING, gap.width,
+                          bottom - TOP + PADDING);
+        m_look.paintGapStripes(painter, rect);
+        painter.setPen(m_look.mutedText);
+        const QString length = StoryTime::lengthText(gap.days, m_look.style.language);
+        painter.drawText(QRectF(rect.center().x() - HALF_LABEL_ROOM, TOP - GAP_LABEL_ABOVE,
+                                LABEL_ROOM, metrics.height()),
+                         Qt::AlignCenter, length);
     }
+}
 
+void TimelineBookView::paintTicks(QPainter& painter, const TimeAxis& axis,
+                                  const QFontMetricsF& metrics, double bottom) const {
+    const Timeline& timeline = m_document.timeline();
+    double lastX = -std::numeric_limits<double>::infinity();
+    for (const TimeAxis::Segment& segment : axis.segments()) {
+        const double segmentWidth = (segment.to - segment.from) * axis.pixelsPerDay();
+        if (segmentWidth < LEAST_SEGMENT) {
+            continue;
+        }
+        const double x = LABELS + AXIS_LEFT + segment.x;
+        painter.setPen(m_look.tick);
+        painter.drawLine(QPointF(x, TOP - TICK_ABOVE), QPointF(x, bottom));
+        if (x - lastX > LABEL_ROOM) {
+            const StoryTime day = StoryTime::day(static_cast<qint64>(std::ceil(segment.from)));
+            StoryTimeStyle style = m_look.style;
+            style.dates = DateStyle::Words;
+            const QString label = timeline.view().scale == TimelineView::Scale::Days
+                                      ? day.dayText(timeline.dayOne(), style)
+                                      : day.dateText(style);
+            painter.setPen(m_look.mutedText);
+            painter.drawText(QPointF(x + TICK_LABEL_LEFT, TOP - TICK_LABEL_ABOVE + metrics.ascent()),
+                             label);
+            lastX = x;
+        }
+    }
+}
+
+void TimelineBookView::paintReadingPath(QPainter& painter) const {
     // The path of reading: through the main event of each chapter
     QPainterPath path;
     bool started = false;
@@ -377,7 +469,7 @@ void TimelineBookView::paintEvent(QPaintEvent* /*event*/) {
             continue;
         }
         const Mark& mark = m_marks.at(main);
-        const QPointF point((mark.from + mark.to) / 2.0, mark.y);
+        const QPointF point(std::midpoint(mark.from, mark.to), mark.y);
         if (started) {
             path.lineTo(point);
         } else {
@@ -385,48 +477,55 @@ void TimelineBookView::paintEvent(QPaintEvent* /*event*/) {
             started = true;
         }
     }
-    painter.setPen(QPen(m_look.mutedText, 1.2, Qt::DashLine));
+    painter.setPen(QPen(m_look.mutedText, READING_PATH_WIDTH, Qt::DashLine));
     painter.setBrush(Qt::NoBrush);
     painter.drawPath(path);
+}
 
-    const QString selected = m_document.selected();
-    for (const Mark& mark : m_marks) {
-        const TimelineEvent* event = timeline.event(mark.id);
-        const QRectF rect = markRect(mark);
-        const bool bar = mark.to - mark.from > BAR_FROM;
-        if (mark.flashback) {
-            painter.setPen(QPen(m_look.flashback, 2.0));
-            painter.setBrush(Qt::NoBrush);
-            if (bar) {
-                painter.drawRoundedRect(rect.adjusted(-5.0, -5.0, 5.0, 5.0), RING, RING);
-            } else {
-                painter.drawEllipse(QPointF(mark.from, mark.y), RING, RING);
-            }
-        }
-        painter.setOpacity(event != nullptr && TimelineEdits::matches(*event, m_highlight)
-                               ? 1.0
-                               : DIM_OPACITY);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(colorOf(mark.id));
-        if (bar) {
-            painter.drawRoundedRect(rect, BAR / 2.0, BAR / 2.0);
-        } else {
-            painter.drawEllipse(rect);
-        }
-        painter.setOpacity(1.0);
-        if (mark.id == selected && event != nullptr) {
-            painter.setPen(QPen(m_look.selection, 2.0));
-            painter.setBrush(Qt::NoBrush);
-            if (bar) {
-                painter.drawRoundedRect(rect.adjusted(-3.0, -3.0, 3.0, 3.0), 8.0, 8.0);
-            } else {
-                painter.drawEllipse(QPointF(mark.from, mark.y), DOT + 3.0, DOT + 3.0);
-            }
-            painter.setPen(m_look.text);
-            painter.drawText(QPointF(mark.to + 12.0, mark.y - 9.0), event->title);
-        }
+void TimelineBookView::paintMark(QPainter& painter, const Mark& mark) const {
+    const TimelineEvent* event = m_document.timeline().event(mark.id);
+    const QRectF rect = markRect(mark);
+    const bool bar = mark.to - mark.from > BAR_FROM;
+    if (mark.flashback) {
+        painter.setPen(QPen(m_look.flashback, OUTLINE_WIDTH));
+        painter.setBrush(Qt::NoBrush);
+        paintMarkShape(painter, mark,
+                       rect.adjusted(-RING_MARGIN, -RING_MARGIN, RING_MARGIN, RING_MARGIN), RING,
+                       RING);
     }
+    painter.setOpacity(event != nullptr && TimelineEdits::matches(*event, m_highlight)
+                           ? 1.0
+                           : DIM_OPACITY);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(colorOf(mark.id));
+    if (bar) {
+        painter.drawRoundedRect(rect, BAR_CORNER, BAR_CORNER);
+    } else {
+        painter.drawEllipse(rect);
+    }
+    painter.setOpacity(1.0);
+    if (mark.id == m_document.selected() && event != nullptr) {
+        painter.setPen(QPen(m_look.selection, OUTLINE_WIDTH));
+        painter.setBrush(Qt::NoBrush);
+        paintMarkShape(painter, mark,
+                       rect.adjusted(-SELECTION_MARGIN, -SELECTION_MARGIN, SELECTION_MARGIN,
+                                     SELECTION_MARGIN),
+                       SELECTION_CORNER, DOT + SELECTION_MARGIN);
+        painter.setPen(m_look.text);
+        painter.drawText(QPointF(mark.to + TITLE_LEFT, mark.y - TITLE_ABOVE), event->title);
+    }
+}
 
+void TimelineBookView::paintMarkShape(QPainter& painter, const Mark& mark, const QRectF& around,
+                                      double corner, double radius) {
+    if (mark.to - mark.from > BAR_FROM) {
+        painter.drawRoundedRect(around, corner, corner);
+    } else {
+        painter.drawEllipse(QPointF(mark.from, mark.y), radius, radius);
+    }
+}
+
+void TimelineBookView::paintOutside(QPainter& painter) const {
     // The events outside the drawing
     painter.setPen(m_look.mutedText);
     if (!m_unbookedRect.isNull()) {
@@ -435,8 +534,9 @@ void TimelineBookView::paintEvent(QPaintEvent* /*event*/) {
     if (!m_untimedRect.isNull()) {
         painter.drawText(m_untimedRect, Qt::AlignLeft | Qt::AlignVCenter, m_untimedText);
     }
+    const QString selected = m_document.selected();
     for (const Chip& chip : m_chips) {
-        const TimelineEvent* event = timeline.event(chip.id);
+        const TimelineEvent* event = m_document.timeline().event(chip.id);
         if (event == nullptr) {
             continue;
         }
@@ -542,67 +642,73 @@ bool TimelineBookView::event(QEvent* event) {
 }
 
 void TimelineBookView::keyPressEvent(QKeyEvent* event) {
-    const bool control = (event->modifiers() & Qt::ControlModifier) != 0;
-    const QString selected = m_document.selected();
-    switch (event->key()) {
-        case Qt::Key_Left:
-        case Qt::Key_Right:
-            selectAcross(event->key() == Qt::Key_Left ? -1 : 1);
-            return;
-        case Qt::Key_Up:
-        case Qt::Key_Down:
-            selectDown(event->key() == Qt::Key_Up ? -1 : 1);
-            return;
-        case Qt::Key_Home:
-        case Qt::Key_End:
-            selectAcross(event->key() == Qt::Key_Home ? -static_cast<int>(m_marks.size())
-                                                      : static_cast<int>(m_marks.size()));
-            return;
-        case Qt::Key_Escape:
-            m_document.select(QString());
-            return;
-        case Qt::Key_Insert:
-            emit addRequested();
-            return;
-        case Qt::Key_Delete:
-            if (!selected.isEmpty()) {
-                emit deleteRequested();
-            }
-            return;
-        case Qt::Key_Return:
-        case Qt::Key_Enter:
-            if (!selected.isEmpty()) {
-                if (control) {
-                    emit chapterRequested(selected);
-                } else {
-                    emit eventRequested(selected);
-                }
-            }
-            return;
-        case Qt::Key_Z:
-        case Qt::Key_Y:
-            if (control) {
-                const bool undo = event->key() == Qt::Key_Z &&
-                                  !(event->modifiers() & Qt::ShiftModifier);
-                const QString what = undo ? m_document.undoText() : m_document.redoText();
-                if (undo) {
-                    m_document.undo();
-                } else {
-                    m_document.redo();
-                }
-                if (!what.isEmpty()) {
-                    //: In Polish: Cofnięto: %1. / Ponowiono: %1.
-                    emit told(undo ? tr("Undone: %1.").arg(what) : tr("Redone: %1.").arg(what),
-                              false);
-                }
-                return;
-            }
-            break;
-        default:
-            break;
+    const int key = event->key();
+    if (moveSelection(key) || handleKey(key, event->modifiers())) {
+        return;
     }
     QAbstractScrollArea::keyPressEvent(event);
 }
+
+bool TimelineBookView::moveSelection(int key) {
+    switch (key) {
+    case Qt::Key_Left:
+    case Qt::Key_Right:
+        selectAcross(key == Qt::Key_Left ? -1 : 1);
+        return true;
+    case Qt::Key_Up:
+    case Qt::Key_Down:
+        selectDown(key == Qt::Key_Up ? -1 : 1);
+        return true;
+    case Qt::Key_Home:
+    case Qt::Key_End:
+        selectAcross(key == Qt::Key_Home ? -static_cast<int>(m_marks.size())
+                                         : static_cast<int>(m_marks.size()));
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool TimelineBookView::handleKey(int key, Qt::KeyboardModifiers modifiers) {
+    const bool control = (modifiers & Qt::ControlModifier) != 0;
+    const QString selected = m_document.selected();
+    switch (key) {
+    case Qt::Key_Escape:
+        m_document.select(QString());
+        return true;
+    case Qt::Key_Insert:
+        emit addRequested();
+        return true;
+    case Qt::Key_Delete:
+        if (!selected.isEmpty()) {
+            emit deleteRequested();
+        }
+        return true;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        if (selected.isEmpty()) {
+            return true;
+        }
+        if (control) {
+            emit chapterRequested(selected);
+        } else {
+            emit eventRequested(selected);
+        }
+        return true;
+    case Qt::Key_Z:
+    case Qt::Key_Y:
+        if (!control) {
+            return false;
+        }
+        emit told(TimelineEdits::undoOrRedo(
+                      m_document, key == Qt::Key_Y || (modifiers & Qt::ShiftModifier) != 0),
+                  false);
+        return true;
+    default:
+        return false;
+    }
+}
+
 
 void TimelineBookView::mousePressEvent(QMouseEvent* event) {
     setFocus(Qt::MouseFocusReason);

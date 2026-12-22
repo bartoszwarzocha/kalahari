@@ -104,6 +104,19 @@ QString linesName(LineStyle lines) {
     return QStringLiteral("curved");
 }
 
+/// The mode a map opens in: the one of the settings, else @p saved, the one it was left in
+MindMapMode modeToOpen(MindMapMode saved) {
+    switch (MindMapLook::openView()) {
+    case OpenView::Map:
+        return MindMapMode::Map;
+    case OpenView::List:
+        return MindMapMode::List;
+    case OpenView::Last:
+        break;
+    }
+    return saved;
+}
+
 }  // namespace
 
 MindMapEditor::MindMapEditor(const core::WindowEditorContext& context, QWidget* parent)
@@ -145,38 +158,8 @@ MindMapEditor::MindMapEditor(const core::WindowEditorContext& context, QWidget* 
     m_stack->addWidget(m_list);
     layout->addWidget(m_stack, 1);
 
-    // The line under the map: what was done, else what the selection is
-    m_info = new QWidget(this);
-    m_info->setObjectName(QStringLiteral("mindMapInfoLine"));
-    auto* infoRow = new QHBoxLayout(m_info);
-    infoRow->setContentsMargins(BAR_MARGIN * 2, BAR_MARGIN, BAR_MARGIN, BAR_MARGIN);
-    m_infoText = new QLabel(m_info);
-    m_infoText->setWordWrap(true);
-    m_infoText->setTextFormat(Qt::PlainText);
-    infoRow->addWidget(m_infoText, 1);
-    //: The button of the line under a mind map. In Polish: Cofnij
-    m_infoUndo = new QPushButton(tr("Undo"), m_info);
-    m_infoUndo->hide();
-    infoRow->addWidget(m_infoUndo);
+    buildInfoLine();
     layout->addWidget(m_info);
-    m_infoTimer = new QTimer(this);
-    m_infoTimer->setSingleShot(true);
-    m_infoTimer->setInterval(MESSAGE_TIME);
-    connect(m_infoTimer, &QTimer::timeout, this, &MindMapEditor::showHint);
-    connect(m_infoUndo, &QPushButton::clicked, this, [this]() {
-        const QString what = m_document->undoText();
-        m_document->undo();
-        if (what.isEmpty()) {
-            showHint();
-        } else {
-            //: In the line under a mind map; %1 is what was undone: "dodanie węzła". In Polish:
-            //: Cofnięto: %1.
-            tell(tr("Undone: %1.").arg(what), false);
-        }
-        if (m_stack->currentWidget() == m_view) {
-            m_view->setFocus(Qt::OtherFocusReason);
-        }
-    });
 
     connect(m_view, &MindMapView::told, this, &MindMapEditor::tell);
     connect(m_list, &MindMapList::told, this, &MindMapEditor::tell);
@@ -200,6 +183,50 @@ MindMapEditor::MindMapEditor(const core::WindowEditorContext& context, QWidget* 
         tell(tr("The cards could not be changed: %1.").arg(what), false);
     });
 
+    followChanges();
+    syncRelationMap();
+
+    showMode(modeToOpen(m_document->map().mode()), false);
+    updateBar();
+}
+
+void MindMapEditor::buildInfoLine() {
+    // The line under the map: what was done, else what the selection is
+    m_info = new QWidget(this);
+    m_info->setObjectName(QStringLiteral("mindMapInfoLine"));
+    auto* infoRow = new QHBoxLayout(m_info);
+    infoRow->setContentsMargins(BAR_MARGIN * 2, BAR_MARGIN, BAR_MARGIN, BAR_MARGIN);
+    m_infoText = new QLabel(m_info);
+    m_infoText->setWordWrap(true);
+    m_infoText->setTextFormat(Qt::PlainText);
+    infoRow->addWidget(m_infoText, 1);
+    //: The button of the line under a mind map. In Polish: Cofnij
+    m_infoUndo = new QPushButton(tr("Undo"), m_info);
+    m_infoUndo->hide();
+    infoRow->addWidget(m_infoUndo);
+    m_infoTimer = new QTimer(this);
+    m_infoTimer->setSingleShot(true);
+    m_infoTimer->setInterval(MESSAGE_TIME);
+    connect(m_infoTimer, &QTimer::timeout, this, &MindMapEditor::showHint);
+    connect(m_infoUndo, &QPushButton::clicked, this, &MindMapEditor::undoFromInfoLine);
+}
+
+void MindMapEditor::undoFromInfoLine() {
+    const QString what = m_document->undoText();
+    m_document->undo();
+    if (what.isEmpty()) {
+        showHint();
+    } else {
+        //: In the line under a mind map; %1 is what was undone: "dodanie węzła". In Polish:
+        //: Cofnięto: %1.
+        tell(tr("Undone: %1.").arg(what), false);
+    }
+    if (m_stack->currentWidget() == m_view) {
+        m_view->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void MindMapEditor::followChanges() {
     // What the nodes show of the book: read again after its changes, once
     m_bookTimer = new QTimer(this);
     m_bookTimer->setSingleShot(true);
@@ -231,16 +258,6 @@ MindMapEditor::MindMapEditor(const core::WindowEditorContext& context, QWidget* 
             &MindMapEditor::applyLook);
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::editorColorsChanged, this,
             &MindMapEditor::applyLook);
-
-    syncRelationMap();
-
-    // The view it opens on
-    const OpenView open = MindMapLook::openView();
-    const MindMapMode mode = open == OpenView::Map    ? MindMapMode::Map
-                             : open == OpenView::List ? MindMapMode::List
-                                                      : m_document->map().mode();
-    showMode(mode, false);
-    updateBar();
 }
 
 MindMapEditor::~MindMapEditor() {

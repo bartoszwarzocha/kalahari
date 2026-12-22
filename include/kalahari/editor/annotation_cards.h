@@ -213,8 +213,8 @@ private:
     ///        written in the frame (a mark without an id)
     [[nodiscard]] std::vector<AnnotationMark> cardMarks(const QTextBlock& block) const;
 
-    /// @brief Whether a long text is cut short (not shown whole)
-    [[nodiscard]] bool cutsShort(const QString& id) const;
+    /// @brief The lines an annotation's long text shows; 0: it is shown whole
+    [[nodiscard]] int lineLimit(const QString& id) const;
 
     AnnotationCardSettings m_settings;
     bool m_shown = false;

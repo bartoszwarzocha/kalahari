@@ -123,6 +123,35 @@ bool isAddress(QStringView chunk) {
            chunk.startsWith(u"www.", Qt::CaseInsensitive);
 }
 
+/// @brief Where a word starting at @p i ends: letters (with their accents), also joined by
+///        apostrophes and hyphens; its letters counted in @p word
+qsizetype wordEnd(QStringView chunk, qsizetype i, WordSpan& word) {
+    const qsizetype n = chunk.size();
+    qsizetype j = i;
+    while (j < n) {
+        qsizetype size = 0;
+        const char32_t c = codePointAt(chunk, j, &size);
+        qsizetype next = 0;
+        if (QChar::isLetter(c)) {
+            ++word.letters;
+            word.lowercase = word.lowercase || QChar::isLower(c);
+        } else if (!QChar::isMark(c) &&
+                   (!isJoiner(c) || j + size >= n ||
+                    !QChar::isLetter(codePointAt(chunk, j + size, &next)))) {
+            break;  // not an accent, nor an apostrophe or a hyphen before a letter
+        }
+        j += size;
+    }
+    return j;
+}
+
+/// @brief Whether the characters from @p i to @p j touch a digit or an underscore
+bool touchesCode(QStringView chunk, qsizetype i, qsizetype j) {
+    qsizetype size = 0;
+    return (i > 0 && isCodeCharacter(codePointBefore(chunk, i))) ||
+           (j < chunk.size() && isCodeCharacter(codePointAt(chunk, j, &size)));
+}
+
 /// @brief Add the words of a run of text without spaces
 /// @param offset Where the run starts in the text
 void addWords(QStringView chunk, qsizetype offset, QList<WordSpan>& words) {
@@ -134,29 +163,9 @@ void addWords(QStringView chunk, qsizetype offset, QList<WordSpan>& words) {
             i += size;
             continue;
         }
-
-        // Letters (with their accents), also joined by apostrophes and hyphens
         WordSpan word;
-        qsizetype j = i;
-        while (j < n) {
-            const char32_t c = codePointAt(chunk, j, &size);
-            if (QChar::isLetter(c)) {
-                ++word.letters;
-                word.lowercase = word.lowercase || QChar::isLower(c);
-                j += size;
-            } else if (qsizetype next = 0;
-                       QChar::isMark(c) ||
-                       (isJoiner(c) && j + size < n &&
-                        QChar::isLetter(codePointAt(chunk, j + size, &next)))) {
-                j += size;  // an accent, or an apostrophe or a hyphen before a letter
-            } else {
-                break;
-            }
-        }
-
-        const bool touchesCode = (i > 0 && isCodeCharacter(codePointBefore(chunk, i))) ||
-                                 (j < n && isCodeCharacter(codePointAt(chunk, j, &size)));
-        if (!touchesCode) {
+        const qsizetype j = wordEnd(chunk, i, word);
+        if (!touchesCode(chunk, i, j)) {
             word.start = offset + i;
             word.length = j - i;
             words.append(word);
@@ -280,6 +289,14 @@ QString lettersOf(const QString& word) {
     return letters;
 }
 
+/// @brief The cost of a letter changed into another (see the costs above)
+int changeCost(QChar from, QChar to) {
+    if (from == to) {
+        return 0;
+    }
+    return withoutAccent(from) == withoutAccent(to) ? ACCENT_COST : LETTER_COST;
+}
+
 /// @brief How far a suggestion is from the word typed, in any case (see the costs above)
 int distanceBetween(const QString& typed, const QString& suggestion) {
     const QString a = typed.toLower();
@@ -299,13 +316,8 @@ int distanceBetween(const QString& typed, const QString& suggestion) {
     }
     for (qsizetype i = 1; i <= a.size(); ++i) {
         for (qsizetype j = 1; j <= b.size(); ++j) {
-            int change = 0;
-            if (a[i - 1] != b[j - 1]) {
-                change = withoutAccent(a[i - 1]) == withoutAccent(b[j - 1]) ? ACCENT_COST
-                                                                            : LETTER_COST;
-            }
             int best = std::min({cost(i - 1, j) + LETTER_COST, cost(i, j - 1) + LETTER_COST,
-                                 cost(i - 1, j - 1) + change});
+                                 cost(i - 1, j - 1) + changeCost(a[i - 1], b[j - 1])});
             if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
                 best = std::min(best, cost(i - 2, j - 2) + SWAP_COST);
             }
@@ -328,6 +340,43 @@ QStringList inTurns(const QStringList& first, const QStringList& second) {
         }
     }
     return merged;
+}
+
+/// @brief The dictionary's suggestions for a word with a capital first letter, at the start
+///        of a sentence or a name
+///
+/// For it the dictionary offers names and capitalized words first (Kory and Tory for the
+/// Polish "Ktory" typed without its accent) and the words written small only later. Its
+/// suggestions for the word written small go in turns with them, from the list whose first
+/// word is closer to the word typed.
+QStringList capitalizedSuggestions(const QString& asked, const QStringList& found,
+                                   const QStringList& small) {
+    const bool namesFirst =
+        !found.isEmpty() &&
+        (small.isEmpty() || distanceBetween(asked, found.front()) < distanceBetween(asked, small.front()));
+    return namesFirst ? inTurns(found, small) : inTurns(small, found);
+}
+
+/// @brief The writer's own words close to the word typed (the names of the book) put among
+///        the suggestions: before those not closer to it than they are
+void insertOwnWords(QStringList& found, const QString& asked, const QSet<QString>& ownWords,
+                    bool capitalizedWord) {
+    const int farthest = lettersOf(asked).size() <= 4 ? LETTER_COST : 2 * LETTER_COST;
+    QList<std::pair<int, QString>> close;
+    for (const QString& own : ownWords) {
+        const QString offered = capitalizedWord ? capitalized(own) : own;
+        const int distance = distanceBetween(asked, offered);
+        if (distance <= farthest && offered != asked) {
+            close.append({distance, offered});
+        }
+    }
+    std::ranges::sort(close);
+    for (const auto& [distance, own] : std::as_const(close)) {
+        const auto notCloser = std::ranges::find_if(found, [&asked, distance](const QString& offered) {
+            return distanceBetween(asked, offered) >= distance;
+        });
+        found.insert(notCloser, own);
+    }
 }
 
 }  // anonymous namespace
@@ -628,42 +677,11 @@ QStringList SpellCheckService::finishSuggestions(const QString& asked,
                                                  int maxSuggestions) const
 {
     QStringList result;
-    QStringList found = dictionary.found;
     const bool capitalizedWord = isCapitalized(asked);
-
-    // A word with a capital first letter, at the start of a sentence or a name: for it the
-    // dictionary offers names and capitalized words first (Kory and Tory for the Polish
-    // "Ktory" typed without its accent) and the words written small only later. Its
-    // suggestions for the word written small go in turns with them, from the list whose first
-    // word is closer to the word typed.
-    if (capitalizedWord) {
-        const QStringList& small = dictionary.small;
-        const bool namesFirst = !found.isEmpty() &&
-                                (small.isEmpty() || distanceBetween(asked, found.front()) <
-                                                        distanceBetween(asked, small.front()));
-        found = namesFirst ? inTurns(found, small) : inTurns(small, found);
-    }
-
-    // The writer's own words close to the word typed (the names of the book): before the
-    // suggestions not closer to it than they are
-    const int farthest = lettersOf(asked).size() <= 4 ? LETTER_COST : 2 * LETTER_COST;
-    QList<std::pair<int, QString>> ownWords;
-    for (const QString& own : std::as_const(m_ownWords->userWords)) {
-        const QString offered = capitalizedWord ? capitalized(own) : own;
-        const int distance = distanceBetween(asked, offered);
-        if (distance <= farthest && offered != asked) {
-            ownWords.append({distance, offered});
-        }
-    }
-    std::sort(ownWords.begin(), ownWords.end());
-    for (const std::pair<int, QString>& own : std::as_const(ownWords)) {
-        const int distance = own.first;
-        const auto notCloser =
-            std::find_if(found.begin(), found.end(), [&asked, distance](const QString& offered) {
-                return distanceBetween(asked, offered) >= distance;
-            });
-        found.insert(notCloser, own.second);
-    }
+    QStringList found = capitalizedWord
+                            ? capitalizedSuggestions(asked, dictionary.found, dictionary.small)
+                            : dictionary.found;
+    insertOwnWords(found, asked, m_ownWords->userWords, capitalizedWord);
 
     // The word typed without its accents, with them put right, comes first
     const QString typedLetters = lettersOf(asked);

@@ -12,7 +12,7 @@
 #include <kalahari/editor/auto_correct.h>
 #include <kalahari/editor/book_import.h>
 
-#include <QChar>
+#include <QHash>
 #include <QString>
 
 #include <utility>
@@ -24,32 +24,41 @@ namespace kalahari::editor::import_kml {
 // Cleanups (book_import_cleanups.cpp)
 // -----------------------------------------------------------------------------
 
-/// @brief Whether a character is white space at the start of a paragraph
-bool isLeadingSpace(QChar ch);
-
 /// @brief Whether a paragraph has nothing in it but white space
 bool isEmptyParagraph(const ImportBlock& block);
 
-/// @brief Whether a paragraph is a mark of a scene break alone: "* * *", "***", "#", "⁂", "❦"
-///        or the short line the program copies ("───"), with any white space
-///        ("*\u2003*\u2003*" of the export)
-bool isSceneMarker(const ImportBlock& block);
+/// @brief The book's styles of the paragraphs of an imported text and the cleanups of their
+///        text the options ask for
+class TextCleaner {
+public:
+    TextCleaner(const ImportDocument& document, const ImportKmlOptions& options);
 
-/// @brief The runs without the white space at their start
-void removeLeadingSpaces(std::vector<ImportRun>& runs);
+    /// @brief The blocks of a text with the book's styles of their paragraphs and their text
+    ///        cleaned, also in the cells of its tables; its empty paragraphs and scene marks as
+    ///        the options ask
+    std::vector<ImportBlock> cleaned(std::vector<ImportBlock> blocks);
 
-/// @brief The runs with each run of spaces one space
-void removeDoubleSpaces(std::vector<ImportRun>& runs);
+    /// @brief The text of a paragraph with the book's style cleaned, the style of dialogue
+    ///        for a paragraph that starts with a dash
+    void cleanParagraph(ImportBlock& block) const;
 
-/// @brief What autocorrect changes in an imported text: only the typography
-AutoCorrectOptions typographyOptions(AutoCorrectOptions options);
+private:
+    /// The paragraphs of a table cleaned, with those of the tables in its cells
+    void cleanTable(ImportBlock& block);
+    /// The paragraphs of a cell cleaned; its tables added to @p tables to clean
+    void cleanCell(ImportCell& cell, std::vector<ImportBlock*>& tables);
+    /// A block that is not a table: a paragraph cleaned, of the text (@p topLevel, not of a
+    /// cell) also a scene mark as a scene break
+    void cleanTextBlock(ImportBlock& block, bool topLevel);
+    QString bookStyleOf(const ImportBlock& block);
+    [[nodiscard]] bool isCode(const QString& style) const;
+    [[nodiscard]] bool isDialogue(const ImportBlock& block) const;
 
-/// @brief The runs with the quotation marks, apostrophes, dashes and ellipses autocorrect
-///        makes, as if the paragraph were typed; the double quotation marks of another
-///        language (“…”) become those of the book's
-std::vector<ImportRun> withTypography(const std::vector<ImportRun>& runs,
-                                      const AutoCorrectOptions& options,
-                                      const QuoteMarks& marks);
+    const ImportDocument* m_document;   ///< Not null: the document outlives the cleaner
+    const ImportKmlOptions* m_options;  ///< Not null: the options outlive the cleaner
+    AutoCorrectOptions m_typography;    ///< The typography of the cleanups (cleanup.autoCorrect)
+    QHash<QString, QString> m_suggested;  ///< The book's style of each style of the file
+};
 
 // -----------------------------------------------------------------------------
 // Formats (book_import_kml_formats.cpp)

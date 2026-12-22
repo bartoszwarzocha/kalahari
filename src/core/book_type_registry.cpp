@@ -9,6 +9,7 @@
 
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/logger.h>
+#include <kalahari/core/package_json.h>
 #include <kalahari/core/publishing_texts.h>
 
 #include <QDir>
@@ -16,9 +17,8 @@
 #include <QSet>
 
 #include <algorithm>
-#include <cstddef>
+#include <array>
 #include <functional>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -27,16 +27,15 @@ namespace kalahari::core {
 
 namespace {
 
-constexpr BookPlace ALL_PLACES[] = {BookPlace::Front, BookPlace::Main, BookPlace::Back,
-                                    BookPlace::Workshop};
+using package_json::addProblem;
 
 /// Groups are in the main part, so the kinds inside them come mostly from its list
-constexpr BookPlace INSIDE_GROUP_ORDER[] = {BookPlace::Main, BookPlace::Front, BookPlace::Back,
-                                            BookPlace::Workshop};
+constexpr std::array<BookPlace, 4> INSIDE_GROUP_ORDER{BookPlace::Main, BookPlace::Front,
+                                                      BookPlace::Back, BookPlace::Workshop};
 
 /// Kinds of the lists of @p package, each once, in the order of the places in @p order
-template <std::size_t N>
-QStringList listedKinds(const BookTypePackage& package, const BookPlace (&order)[N]) {
+QStringList listedKinds(const BookTypePackage& package,
+                        const std::array<BookPlace, 4>& order) {
     QStringList kinds;
     for (const BookPlace place : order) {
         for (const QString& kindId : package.kindsIn(place)) {
@@ -65,7 +64,7 @@ QList<std::pair<QString, QString>> namedPackages(const BookTypePackage& package)
             named.append({field, reference->packageId});
         }
     };
-    for (const BookPlace place : ALL_PLACES) {
+    for (const BookPlace place : BOOK_PLACES) {
         for (const QString& kindName : package.kindsIn(place)) {
             add(bookPlaceName(place), kindName);
         }
@@ -99,6 +98,52 @@ QList<Style> mergeStyles(const QList<const BookTypePackage*>& lineage,
     return merged;
 }
 
+
+/// The problems of @p package when packages it uses or names kinds of are not @p isValid
+template <typename IsValid>
+QStringList dependencyProblems(const BookTypePackage& package, const IsValid& isValid) {
+    QStringList problems;
+    for (const QString& usedId : package.uses) {
+        if (!isValid(usedId)) {
+            problems << QStringLiteral("uses: package '%1' has problems").arg(usedId);
+        }
+    }
+    for (const auto& [field, packageId] : namedPackages(package)) {
+        if (!isValid(packageId)) {
+            problems << QStringLiteral("%1: package '%2' has problems").arg(field, packageId);
+        }
+    }
+    return problems;
+}
+
+/// Paragraph style @p id of @p styles, or nullptr
+const PackageParagraphStyle* findStyle(const QList<PackageParagraphStyle>& styles,
+                                       const QString& id) {
+    const auto it = std::ranges::find_if(
+        styles, [&id](const PackageParagraphStyle& style) { return style.id == id; });
+    return it == styles.cend() ? nullptr : &*it;
+}
+
+/// The problem of paragraph style @p style (field @p field) whose inheritance among @p styles
+/// goes round in a circle: inheritance has to end, and a replaced style of a used package can
+/// close a circle
+void checkInheritance(const QList<PackageParagraphStyle>& styles,
+                      const PackageParagraphStyle& style, const QString& field,
+                      QStringList& problems) {
+    QStringList chain{style.id};
+    for (const PackageParagraphStyle* current = findStyle(styles, style.id);
+         current != nullptr && !current->baseStyle.isEmpty();
+         current = findStyle(styles, current->baseStyle)) {
+        const bool circle = chain.contains(current->baseStyle);
+        chain << current->baseStyle;
+        if (circle) {
+            addProblem(problems, field + QStringLiteral(".base_style"),
+                       QStringLiteral("inheritance goes round in a circle: %1")
+                           .arg(chain.join(QStringLiteral(" > "))));
+            return;
+        }
+    }
+}
 }  // namespace
 
 QString KindRef::reference() const {
@@ -120,7 +165,7 @@ bool KindRef::offeredIn(BookPlace place) const {
         const QStringList& kinds = package->kindsIn(listed);
         return kinds.contains(kind->id) || kinds.contains(own);
     };
-    const bool listedAnywhere = std::any_of(std::begin(ALL_PLACES), std::end(ALL_PLACES), lists);
+    const bool listedAnywhere = std::ranges::any_of(BOOK_PLACES, lists);
     return !listedAnywhere || lists(place);
 }
 
@@ -143,29 +188,7 @@ void BookTypeRegistry::load(const QStringList& directories) {
         const QFileInfoList folders =
             root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
         for (const QFileInfo& folder : folders) {
-            const QString manifest = QDir(folder.filePath())
-                                         .filePath(QString::fromLatin1(
-                                             BookTypePackage::MANIFEST_FILE));
-            if (!QFileInfo(manifest).isFile()) {
-                continue;  // not a package
-            }
-            QStringList problems;
-            std::optional<BookTypePackage> package =
-                BookTypePackage::read(folder.absoluteFilePath(), problems);
-            if (!package) {
-                for (const QString& message : problems) {
-                    m_problems.append({folder.absoluteFilePath(), message});
-                }
-                continue;
-            }
-            if (const BookTypePackage* first = m_packagesById.value(package->id)) {
-                m_problems.append({package->directory,
-                                   QStringLiteral("id: package '%1' is already loaded from %2")
-                                       .arg(package->id, first->directory)});
-                continue;
-            }
-            m_packages.push_back(std::make_unique<BookTypePackage>(std::move(*package)));
-            m_packagesById.insert(m_packages.back()->id, m_packages.back().get());
+            addPackage(folder);
         }
     }
 
@@ -191,6 +214,31 @@ void BookTypeRegistry::load(const QStringList& directories) {
     }
     logger.info("Book types: {} packages loaded, {} problems", m_packages.size(),
                 m_problems.size());
+}
+
+void BookTypeRegistry::addPackage(const QFileInfo& folder) {
+    const QString manifest =
+        QDir(folder.filePath()).filePath(QString::fromLatin1(BookTypePackage::MANIFEST_FILE));
+    if (!QFileInfo(manifest).isFile()) {
+        return;  // not a package
+    }
+    QStringList problems;
+    std::optional<BookTypePackage> package =
+        BookTypePackage::read(folder.absoluteFilePath(), problems);
+    if (!package) {
+        for (const QString& message : problems) {
+            m_problems.append({.directory = folder.absoluteFilePath(), .message = message});
+        }
+        return;
+    }
+    if (const BookTypePackage* first = m_packagesById.value(package->id)) {
+        m_problems.append({.directory = package->directory,
+                           .message = QStringLiteral("id: package '%1' is already loaded from %2")
+                                          .arg(package->id, first->directory)});
+        return;
+    }
+    m_packages.push_back(std::make_unique<BookTypePackage>(std::move(*package)));
+    m_packagesById.insert(m_packages.back()->id, m_packages.back().get());
 }
 
 bool BookTypeRegistry::validate(const BookTypePackage& package,
@@ -228,31 +276,23 @@ bool BookTypeRegistry::validate(const BookTypePackage& package,
 }
 
 void BookTypeRegistry::dropDependents(QHash<QString, CheckState>& states) {
+    const auto valid = [&states](const QString& id) {
+        return states.value(id) == CheckState::Valid;
+    };
     // A package that names kinds of another one is checked without waiting for it, so that
     // two packages can name each other's kinds. Dropping a package can take down others, so
     // this goes on until nothing changes.
     for (bool dropped = true; dropped;) {
         dropped = false;
         for (const auto& package : m_packages) {
-            if (states.value(package->id) != CheckState::Valid) {
+            if (!valid(package->id)) {
                 continue;
             }
-            QStringList problems;
-            for (const QString& usedId : package->uses) {
-                if (states.value(usedId) != CheckState::Valid) {
-                    problems << QStringLiteral("uses: package '%1' has problems").arg(usedId);
-                }
-            }
-            for (const auto& [field, packageId] : namedPackages(*package)) {
-                if (states.value(packageId) != CheckState::Valid) {
-                    problems
-                        << QStringLiteral("%1: package '%2' has problems").arg(field, packageId);
-                }
+            const QStringList problems = dependencyProblems(*package, valid);
+            for (const QString& message : problems) {
+                m_problems.append({.directory = package->directory, .message = message});
             }
             if (!problems.isEmpty()) {
-                for (const QString& message : problems) {
-                    m_problems.append({package->directory, message});
-                }
                 states.insert(package->id, CheckState::Invalid);
                 dropped = true;
             }
@@ -262,154 +302,153 @@ void BookTypeRegistry::dropDependents(QHash<QString, CheckState>& states) {
 
 QStringList BookTypeRegistry::check(const BookTypePackage& package) const {
     QStringList problems;
-    const auto add = [&problems](const QString& field, const QString& message) {
-        problems << field + QStringLiteral(": ") + message;
-    };
-    // Why a named kind was not found: no such kind, or no such package
-    const auto notFound = [this](const QString& kindName) {
-        const std::optional<KindReference> reference = KindReference::parse(kindName);
-        if (reference && !reference->packageId.isEmpty() &&
-            !m_packagesById.contains(reference->packageId)) {
-            return QStringLiteral("kind '%1' is in package '%2', which is not installed or could "
-                                  "not be loaded")
-                .arg(kindName, reference->packageId);
-        }
-        return QStringLiteral("unknown kind '%1'").arg(kindName);
-    };
+    checkGroups(package, problems);
+    checkPlaceLists(package, problems);
+    checkPrimary(package, problems);
+    checkStart(package, problems);
+    checkStyles(package, problems);
+    return problems;
+}
 
-    // Groups that the package's own kinds can be inside
+QString BookTypeRegistry::kindNotFound(const QString& kindName) const {
+    const std::optional<KindReference> reference = KindReference::parse(kindName);
+    if (reference && !reference->packageId.isEmpty() &&
+        !m_packagesById.contains(reference->packageId)) {
+        return QStringLiteral("kind '%1' is in package '%2', which is not installed or could "
+                              "not be loaded")
+            .arg(kindName, reference->packageId);
+    }
+    return QStringLiteral("unknown kind '%1'").arg(kindName);
+}
+
+void BookTypeRegistry::checkGroups(const BookTypePackage& package, QStringList& problems) const {
     for (const ElementKind& kind : package.kinds) {
+        const QString field = QStringLiteral("kinds.%1.places").arg(kind.id);
         for (const QString& place : kind.places) {
             if (bookPlaceFromName(place)) {
                 continue;
             }
             const KindRef group = findKind(package, place);
-            const QString field = QStringLiteral("kinds.%1.places").arg(kind.id);
             if (!group) {
-                add(field, QStringLiteral("'%1' is neither a place (front, main, back, "
+                addProblem(problems, field,
+                           QStringLiteral("'%1' is neither a place (front, main, back, "
                                           "workshop) nor a kind")
                                .arg(place));
             } else if (group.kind->form != ElementForm::Group) {
-                add(field, QStringLiteral("'%1' is not a group kind, so nothing can be inside it")
+                addProblem(problems, field,
+                           QStringLiteral("'%1' is not a group kind, so nothing can be inside it")
                                .arg(place));
             }
         }
     }
+}
 
-    // Lists of the places
-    for (const BookPlace place : ALL_PLACES) {
+void BookTypeRegistry::checkPlaceLists(const BookTypePackage& package,
+                                       QStringList& problems) const {
+    for (const BookPlace place : BOOK_PLACES) {
         const QString field = bookPlaceName(place);
         QList<const ElementKind*> listed;
         for (const QString& kindId : package.kindsIn(place)) {
             const KindRef entry = findKind(package, kindId);
             if (!entry) {
-                add(field, notFound(kindId));
-                continue;
-            }
-            // "chapter" and "kalahari.base:chapter" can name one kind
-            if (listed.contains(entry.kind)) {
-                add(field,
-                    QStringLiteral("'%1' is a kind that is already in the list").arg(kindId));
-                continue;
-            }
-            listed << entry.kind;
-            if (!entry.kind->allows(place)) {
-                add(field, QStringLiteral("kind '%1' cannot be here; its places are: %2")
-                               .arg(kindId, entry.kind->places.join(QStringLiteral(", "))));
-            }
-            // A kind of a used package may be inside groups which this package replaced
-            for (const QString& groupId : entry.kind->places) {
-                const KindRef group = bookPlaceFromName(groupId) ? KindRef{}
-                                                                 : findKind(package, groupId);
-                if (group && group.kind->form != ElementForm::Group) {
-                    add(field, QStringLiteral("kind '%1' can be inside '%2', which is not a "
-                                              "group kind in this package")
-                                   .arg(kindId, groupId));
-                }
-            }
-            if (entry.kind->form == ElementForm::Group &&
-                kindsInside(package, entry.kind->id).isEmpty()) {
-                add(field, QStringLiteral("no kind of this package can be inside group '%1'")
-                               .arg(kindId));
+                addProblem(problems, field, kindNotFound(kindId));
+            } else if (listed.contains(entry.kind)) {
+                // "chapter" and "kalahari.base:chapter" can name one kind
+                addProblem(problems, field,
+                           QStringLiteral("'%1' is a kind that is already in the list").arg(kindId));
+            } else {
+                listed << entry.kind;
+                checkListedKind(package, place, kindId, *entry.kind, problems);
             }
         }
     }
+}
 
-    // Main text kind
-    if (!package.primaryKind.isEmpty()) {
-        const KindRef primary = findKind(package, package.primaryKind);
-        if (!primary) {
-            add(QStringLiteral("primary"), notFound(package.primaryKind));
-        } else if (primary.kind->form != ElementForm::Text) {
-            add(QStringLiteral("primary"),
-                QStringLiteral("'%1' is not a text kind").arg(package.primaryKind));
-        } else if (!namesKind(package, package.mainKinds, primary.kind)) {
-            add(QStringLiteral("primary"),
-                QStringLiteral("'%1' is not in the list of the main part")
-                    .arg(package.primaryKind));
+void BookTypeRegistry::checkListedKind(const BookTypePackage& package, BookPlace place,
+                                       const QString& kindId, const ElementKind& kind,
+                                       QStringList& problems) const {
+    const QString field = bookPlaceName(place);
+    if (!kind.allows(place)) {
+        addProblem(problems, field,
+                   QStringLiteral("kind '%1' cannot be here; its places are: %2")
+                       .arg(kindId, kind.places.join(QStringLiteral(", "))));
+    }
+    // A kind of a used package may be inside groups which this package replaced
+    for (const QString& groupId : kind.places) {
+        const KindRef group = bookPlaceFromName(groupId) ? KindRef{} : findKind(package, groupId);
+        if (group && group.kind->form != ElementForm::Group) {
+            addProblem(problems, field,
+                       QStringLiteral("kind '%1' can be inside '%2', which is not a group kind "
+                                      "in this package")
+                           .arg(kindId, groupId));
         }
     }
+    if (kind.form == ElementForm::Group && kindsInside(package, kind.id).isEmpty()) {
+        addProblem(problems, field,
+                   QStringLiteral("no kind of this package can be inside group '%1'").arg(kindId));
+    }
+}
 
-    // Elements a new book starts with
-    const QStringList listed = listedKinds(package, ALL_PLACES);
+void BookTypeRegistry::checkPrimary(const BookTypePackage& package, QStringList& problems) const {
+    if (package.primaryKind.isEmpty()) {
+        return;
+    }
+    const QString field = QStringLiteral("primary");
+    const KindRef primary = findKind(package, package.primaryKind);
+    if (!primary) {
+        addProblem(problems, field, kindNotFound(package.primaryKind));
+    } else if (primary.kind->form != ElementForm::Text) {
+        addProblem(problems, field,
+                   QStringLiteral("'%1' is not a text kind").arg(package.primaryKind));
+    } else if (!namesKind(package, package.mainKinds, primary.kind)) {
+        addProblem(problems, field,
+                   QStringLiteral("'%1' is not in the list of the main part")
+                       .arg(package.primaryKind));
+    }
+}
+
+void BookTypeRegistry::checkStart(const BookTypePackage& package, QStringList& problems) const {
+    const QString field = QStringLiteral("start");
+    const QStringList listed = listedKinds(package, BOOK_PLACES);
     QHash<const ElementKind*, int> counts;
     for (const QString& kindId : package.startKinds) {
         const KindRef start = findKind(package, kindId);
         if (!start) {
-            add(QStringLiteral("start"), notFound(kindId));
+            addProblem(problems, field, kindNotFound(kindId));
         } else if (!namesKind(package, listed, start.kind)) {
-            add(QStringLiteral("start"),
-                QStringLiteral("kind '%1' is in none of the lists front, main, back, workshop")
-                    .arg(kindId));
+            addProblem(problems, field,
+                       QStringLiteral("kind '%1' is in none of the lists front, main, back, "
+                                      "workshop")
+                           .arg(kindId));
         } else if (start.kind->form == ElementForm::Group) {
-            add(QStringLiteral("start"),
-                QStringLiteral("'%1' is a group; a group appears with its first element")
-                    .arg(kindId));
+            addProblem(problems, field,
+                       QStringLiteral("'%1' is a group; a group appears with its first element")
+                           .arg(kindId));
         } else if (start.kind->limit > 0 && ++counts[start.kind] == start.kind->limit + 1) {
-            add(QStringLiteral("start"),
-                QStringLiteral("more elements of kind '%1' than its limit of %2")
-                    .arg(kindId)
-                    .arg(start.kind->limit));
+            addProblem(problems, field,
+                       QStringLiteral("more elements of kind '%1' than its limit of %2")
+                           .arg(kindId)
+                           .arg(start.kind->limit));
         }
     }
+}
 
-    // Styles of the package and of the packages it uses
+void BookTypeRegistry::checkStyles(const BookTypePackage& package, QStringList& problems) const {
+    // The styles of the package and of the packages it uses
     const QList<PackageParagraphStyle> paragraphs =
         mergeStyles(lineage(package), &BookTypePackage::paragraphStyles);
-    const auto findParagraph = [&paragraphs](const QString& id) -> const PackageParagraphStyle* {
-        const auto it = std::find_if(paragraphs.cbegin(), paragraphs.cend(),
-                                     [&id](const PackageParagraphStyle& style) {
-                                         return style.id == id;
-                                     });
-        return it == paragraphs.cend() ? nullptr : &*it;
-    };
     for (const PackageParagraphStyle& style : package.paragraphStyles) {
         const QString field = QStringLiteral("paragraph_styles.") + style.id;
-        if (!style.baseStyle.isEmpty() && !findParagraph(style.baseStyle)) {
-            add(field + QStringLiteral(".base_style"),
-                QStringLiteral("unknown paragraph style '%1'").arg(style.baseStyle));
+        if (!style.baseStyle.isEmpty() && findStyle(paragraphs, style.baseStyle) == nullptr) {
+            addProblem(problems, field + QStringLiteral(".base_style"),
+                       QStringLiteral("unknown paragraph style '%1'").arg(style.baseStyle));
         }
-        if (!style.nextStyle.isEmpty() && !findParagraph(style.nextStyle)) {
-            add(field + QStringLiteral(".next_style"),
-                QStringLiteral("unknown paragraph style '%1'").arg(style.nextStyle));
+        if (!style.nextStyle.isEmpty() && findStyle(paragraphs, style.nextStyle) == nullptr) {
+            addProblem(problems, field + QStringLiteral(".next_style"),
+                       QStringLiteral("unknown paragraph style '%1'").arg(style.nextStyle));
         }
-        // Inheritance has to end; a replaced style of a used package can close a circle
-        QStringList chain{style.id};
-        for (const PackageParagraphStyle* current = findParagraph(style.id);
-             current && !current->baseStyle.isEmpty();
-             current = findParagraph(current->baseStyle)) {
-            const bool circle = chain.contains(current->baseStyle);
-            chain << current->baseStyle;
-            if (circle) {
-                add(field + QStringLiteral(".base_style"),
-                    QStringLiteral("inheritance goes round in a circle: %1")
-                        .arg(chain.join(QStringLiteral(" > "))));
-                break;
-            }
-        }
+        checkInheritance(paragraphs, style, field, problems);
     }
-
-    return problems;
 }
 
 // =============================================================================
@@ -537,13 +576,11 @@ QList<StartElement> BookTypeRegistry::startElements(const QString& packageId) co
     for (const QString& kindId : found->startKinds) {
         StartElement element;
         element.kind = findKind(*found, kindId);
-        const auto* place = std::find_if(std::begin(ALL_PLACES), std::end(ALL_PLACES),
-                                         [this, found, &element](BookPlace candidate) {
-                                             return namesKind(*found, found->kindsIn(candidate),
-                                                              element.kind.kind);
-                                         });
-        if (place != std::end(ALL_PLACES)) {
-            element.place = *place;
+        for (const BookPlace place : BOOK_PLACES) {
+            if (namesKind(*found, found->kindsIn(place), element.kind.kind)) {
+                element.place = place;
+                break;
+            }
         }
         elements.append(element);
     }
@@ -553,25 +590,29 @@ QList<StartElement> BookTypeRegistry::startElements(const QString& packageId) co
 QList<KindRef> BookTypeRegistry::allKinds() const {
     QList<KindRef> kinds;
     for (const auto& package : m_packages) {
-        QList<const ElementKind*> order;
-        for (const QString& kindName : listedKinds(*package, ALL_PLACES)) {
-            const KindRef listed = findKind(*package, kindName);
-            if (listed.package == package.get() && !order.contains(listed.kind)) {
-                order << listed.kind;
-            }
-        }
-        for (const ElementKind& kind : package->kinds) {
-            if (!order.contains(&kind)) {
-                order << &kind;
-            }
-        }
-        for (const ElementKind* kind : order) {
+        for (const ElementKind* kind : ownKindOrder(*package)) {
             if (!kind->retired) {
                 kinds.append({package.get(), kind});
             }
         }
     }
     return kinds;
+}
+
+QList<const ElementKind*> BookTypeRegistry::ownKindOrder(const BookTypePackage& package) const {
+    QList<const ElementKind*> order;
+    for (const QString& kindName : listedKinds(package, BOOK_PLACES)) {
+        const KindRef listed = findKind(package, kindName);
+        if (listed.package == &package && !order.contains(listed.kind)) {
+            order << listed.kind;
+        }
+    }
+    for (const ElementKind& kind : package.kinds) {
+        if (!order.contains(&kind)) {
+            order << &kind;
+        }
+    }
+    return order;
 }
 
 QList<PackageParagraphStyle> BookTypeRegistry::paragraphStyles(const QString& packageId) const {

@@ -69,6 +69,36 @@ bool copyDatabase(const QString& projectDir, const QString& to) {
     return true;
 }
 
+
+/// What opening writes into a book that is not read-only, @p project of @p manifestPath: the
+/// cards of its packages, for a computer without them (a card that cannot be written leaves
+/// the book as it was), and the newest version of the type it was opened with in its .klh file
+void updatePackages(const QString& manifestPath, BookProject& project,
+                    const BookTypeRegistry& installed) {
+    auto& logger = Logger::getInstance();
+    const QFileInfo manifestInfo(manifestPath);
+    const PackageCardsUpdate cards =
+        PackageCards::update(manifestInfo.absolutePath(), project, installed);
+    for (const QString& problem : cards.problems) {
+        logger.warn("openProject: {}", problem.toStdString());
+    }
+    BusyPulse::beat();
+
+    std::optional<ProjectType>& named = project.type;
+    if (!named) {
+        return;
+    }
+    const BookTypePackage* type = installed.package(named->id);
+    if (type != nullptr && PackageCards::isNewer(type->version, named->version)) {
+        const QString previous = named->version;
+        named->version = type->version;
+        if (!project.save(manifestPath)) {
+            named->version = previous;
+            logger.warn("openProject: The version of the type cannot be saved in {}",
+                        manifestInfo.fileName().toStdString());
+        }
+    }
+}
 }  // namespace
 
 namespace projects {
@@ -149,41 +179,27 @@ OpenFailure ProjectManager::openFailure(const QString& manifestPath, QStringList
 bool ProjectManager::openProject(const QString& manifestPath, QStringList* problems) {
     auto& logger = Logger::getInstance();
     const QFileInfo manifestInfo(manifestPath);
-
     QStringList found;
-    const auto fail = [this, &logger, &found, problems](OpenFailure failure,
-                                                        const QString& problem) {
-        m_lastOpenFailure = failure;
-        if (!problem.isEmpty()) {
-            found.append(problem);
-        }
-        for (const QString& line : found) {
-            logger.error("openProject: {}", line.toStdString());
-        }
-        if (problems) {
-            problems->append(found);
-        }
-        return false;
-    };
     m_lastOpenFailure = OpenFailure::None;
 
     // The file is read, and the lock of the book looked at, before the open project is
     // closed, so the open project stays open when the book cannot be opened
     if (const OpenFailure failure = openFailure(manifestPath, &found);
         failure != OpenFailure::None) {
-        return fail(failure, QString());
+        return openingFailed(failure, found, problems);
     }
 
     // Close any existing project first
     if (isProjectOpen() && !closeProject(true)) {
-        return fail(OpenFailure::CloseFailed, QStringLiteral("the open project cannot be closed"));
+        found.append(QStringLiteral("the open project cannot be closed"));
+        return openingFailed(OpenFailure::CloseFailed, found, problems);
     }
 
     // Read again: closing saved the open project, which can be this one
     logger.info("Opening project: {}", manifestPath.toStdString());
     std::optional<BookProject> project = BookProject::load(manifestPath, found);
     if (!project) {
-        return fail(OpenFailure::Unreadable, QString());
+        return openingFailed(OpenFailure::Unreadable, found, problems);
     }
     // A spinner that waits for the book turns between the steps of the opening (test of 24.11)
     BusyPulse::beat();
@@ -200,35 +216,16 @@ bool ProjectManager::openProject(const QString& manifestPath, QStringList* probl
         m_projectLock = std::make_unique<ProjectLock>(projectDir);
         if (!m_projectLock->tryAcquire()) {
             m_projectLock.reset();
-            return fail(OpenFailure::OpenElsewhere,
-                        QStringLiteral("%1: the book is open in another program that is running")
-                            .arg(manifestInfo.fileName()));
+            found.append(QStringLiteral("%1: the book is open in another program that is running")
+                             .arg(manifestInfo.fileName()));
+            return openingFailed(OpenFailure::OpenElsewhere, found, problems);
         }
     }
 
-    // OpenSpec #00041: Open project database; of a book open read-only, a copy of it
-    QString databaseDir = projectDir;
-    if (readOnly) {
-        m_databaseCopy = std::make_unique<QTemporaryDir>();
-        if (!m_databaseCopy->isValid() || !copyDatabase(projectDir, m_databaseCopy->path())) {
-            m_databaseCopy.reset();
-            return fail(OpenFailure::Database,
-                        QStringLiteral("project.db: the database of the book cannot be read"));
-        }
-        databaseDir = m_databaseCopy->path();
-    }
-    m_database = std::make_unique<ProjectDatabase>();
-    if (!m_database->open(databaseDir)) {
-        const QString error = m_database->lastError();
-        m_database.reset();
-        m_databaseCopy.reset();
-        if (m_projectLock) {
-            m_projectLock->release();
-            m_projectLock.reset();
-        }
-        return fail(OpenFailure::Database,
-                    QStringLiteral("project.db: the database of the book cannot be opened%1")
-                        .arg(error.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(error)));
+    // OpenSpec #00041: Open project database
+    if (QString problem; !openDatabase(projectDir, readOnly, problem)) {
+        found.append(problem);
+        return openingFailed(OpenFailure::Database, found, problems);
     }
     if (!readOnly) {
         m_backupManager = std::make_unique<BackupManager>(projectDir);
@@ -246,28 +243,7 @@ bool ProjectManager::openProject(const QString& manifestPath, QStringList* probl
                     "or has them without kinds it uses",
                     m_missingPackages.join(QStringLiteral(", ")).toStdString());
     } else {
-        // The cards of its packages, for a computer without them; a card that cannot be
-        // written leaves the book as it was
-        const PackageCardsUpdate cards = PackageCards::update(projectDir, *m_project, installed);
-        for (const QString& problem : cards.problems) {
-            logger.warn("openProject: {}", problem.toStdString());
-        }
-        BusyPulse::beat();
-
-        // The .klh file names the newest version of the type the book was opened with
-        if (std::optional<ProjectType>& named = m_project->type) {
-            const BookTypePackage* type = installed.package(named->id);
-            if (type != nullptr && PackageCards::isNewer(type->version, named->version)) {
-                const QString previous = named->version;
-                named->version = type->version;
-                if (!m_project->save(manifestPath)) {
-                    named->version = previous;
-                    logger.warn("openProject: The version of the type cannot be saved in {}",
-                                manifestInfo.fileName().toStdString());
-                }
-            }
-        }
-
+        updatePackages(manifestPath, *m_project, installed);
         // The materials of a book saved before the kinds of materials get theirs
         convertOldMaterials();
     }
@@ -295,6 +271,45 @@ bool ProjectManager::openProject(const QString& manifestPath, QStringList* probl
     emit projectOpened(toQString(m_projectPath));
 
     return true;
+}
+
+bool ProjectManager::openingFailed(OpenFailure failure, const QStringList& found,
+                                   QStringList* problems) {
+    m_lastOpenFailure = failure;
+    for (const QString& line : found) {
+        Logger::getInstance().error("openProject: {}", line.toStdString());
+    }
+    if (problems != nullptr) {
+        problems->append(found);
+    }
+    return false;
+}
+
+bool ProjectManager::openDatabase(const QString& projectDir, bool readOnly, QString& problem) {
+    QString databaseDir = projectDir;
+    if (readOnly) {
+        m_databaseCopy = std::make_unique<QTemporaryDir>();
+        if (!m_databaseCopy->isValid() || !copyDatabase(projectDir, m_databaseCopy->path())) {
+            m_databaseCopy.reset();
+            problem = QStringLiteral("project.db: the database of the book cannot be read");
+            return false;
+        }
+        databaseDir = m_databaseCopy->path();
+    }
+    m_database = std::make_unique<ProjectDatabase>();
+    if (m_database->open(databaseDir)) {
+        return true;
+    }
+    const QString error = m_database->lastError();
+    m_database.reset();
+    m_databaseCopy.reset();
+    if (m_projectLock) {
+        m_projectLock->release();
+        m_projectLock.reset();
+    }
+    problem = QStringLiteral("project.db: the database of the book cannot be opened%1")
+                  .arg(error.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(error));
+    return false;
 }
 
 bool ProjectManager::closeProject(bool promptSave) {

@@ -6,18 +6,23 @@
 /// @brief Import of a file into a book: the cleanups of the text of its paragraphs (white
 ///        space, scene marks, typography)
 
+#include "kalahari/editor/detail/book_export_internal.h"
 #include "kalahari/editor/detail/book_import_kml_internal.h"
 
+#include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/auto_correct.h>
 #include <kalahari/editor/book_import.h>
+#include <kalahari/editor/paragraph_styles.h>
 
 #include <QChar>
+#include <QLatin1String>
 #include <QRegularExpression>
 #include <QString>
 #include <QStringView>
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -155,15 +160,16 @@ private:
 
 namespace import_kml {
 
+namespace {
+
+/// Whether a character is white space at the start of a paragraph
 bool isLeadingSpace(QChar ch) {
     return QStringView(u" \t\u00A0\u3000").contains(ch);
 }
 
-bool isEmptyParagraph(const ImportBlock& block) {
-    return block.kind == ImportBlock::Kind::Paragraph &&
-           std::ranges::none_of(block.runs, hasContent);
-}
-
+/// Whether a paragraph is a mark of a scene break alone: "* * *", "***", "#", "⁂", "❦" or the
+/// short line the program copies ("───"), with any white space ("*\u2003*\u2003*" of the
+/// export)
 bool isSceneMarker(const ImportBlock& block) {
     if (block.kind != ImportBlock::Kind::Paragraph || block.list >= 0) {
         return false;
@@ -183,6 +189,7 @@ bool isSceneMarker(const ImportBlock& block) {
     return marks.match(text).hasMatch();
 }
 
+/// The runs without the white space at their start
 void removeLeadingSpaces(std::vector<ImportRun>& runs) {
     while (!runs.empty()) {
         ImportRun& run = runs.front();
@@ -205,6 +212,7 @@ void removeLeadingSpaces(std::vector<ImportRun>& runs) {
     }
 }
 
+/// The runs with each run of spaces one space
 void removeDoubleSpaces(std::vector<ImportRun>& runs) {
     bool afterSpace = false;
     for (ImportRun& run : runs) {
@@ -231,6 +239,7 @@ void removeDoubleSpaces(std::vector<ImportRun>& runs) {
     });
 }
 
+/// What autocorrect changes in an imported text: only the typography
 AutoCorrectOptions typographyOptions(AutoCorrectOptions options) {
     options.replacements.clear();
     options.sentenceCapitals = false;
@@ -244,6 +253,9 @@ AutoCorrectOptions typographyOptions(AutoCorrectOptions options) {
     return options;
 }
 
+/// The runs with the quotation marks, apostrophes, dashes and ellipses autocorrect makes, as if
+/// the paragraph were typed; the double quotation marks of another language (“…”) become
+/// those of the book's
 std::vector<ImportRun> withTypography(const std::vector<ImportRun>& runs,
                                       const AutoCorrectOptions& options,
                                       const QuoteMarks& marks) {
@@ -263,6 +275,168 @@ std::vector<ImportRun> withTypography(const std::vector<ImportRun>& runs,
         typed.apply(autoCorrectionAtParagraphEnd(typed.text(), options));
     }
     return typed.runs();
+}
+
+/// A block of a scene break
+ImportBlock sceneBreak() {
+    ImportBlock block;
+    block.kind = ImportBlock::Kind::SceneBreak;
+    return block;
+}
+
+/// Whether empty paragraphs (EmptyParagraphs::SceneBreak) before a block are a scene break: after
+/// another block, not after or before a break
+bool breaksScene(const std::vector<ImportBlock>& before, const ImportBlock& block) {
+    return !before.empty() && before.back().kind != ImportBlock::Kind::SceneBreak &&
+           block.kind != ImportBlock::Kind::SceneBreak &&
+           block.kind != ImportBlock::Kind::PageBreak;
+}
+
+/// The page breaks at the start and the end of a text left out: a text starts on a new page and
+/// the next one too
+void removeOuterPageBreaks(std::vector<ImportBlock>& blocks) {
+    const auto pageBreak = [](const ImportBlock& block) {
+        return block.kind == ImportBlock::Kind::PageBreak;
+    };
+    const auto first = std::ranges::find_if_not(blocks, pageBreak);
+    blocks.erase(blocks.begin(), first);
+    while (!blocks.empty() && pageBreak(blocks.back())) {
+        blocks.pop_back();
+    }
+}
+
+}  // namespace
+
+bool isEmptyParagraph(const ImportBlock& block) {
+    return block.kind == ImportBlock::Kind::Paragraph &&
+           std::ranges::none_of(block.runs, hasContent);
+}
+
+TextCleaner::TextCleaner(const ImportDocument& document, const ImportKmlOptions& options)
+    : m_document(&document),
+      m_options(&options),
+      m_typography(typographyOptions(options.cleanup.autoCorrect)) {}
+
+std::vector<ImportBlock> TextCleaner::cleaned(std::vector<ImportBlock> blocks) {
+    const ImportCleanup& cleanup = m_options->cleanup;
+    std::vector<ImportBlock> result;
+    result.reserve(blocks.size());
+    bool pendingScene = false;  // empty paragraphs before (EmptyParagraphs::SceneBreak)
+    for (ImportBlock& block : blocks) {
+        if (block.kind == ImportBlock::Kind::Table) {
+            cleanTable(block);
+        } else {
+            cleanTextBlock(block, true);
+        }
+        if (cleanup.empty != EmptyParagraphs::Keep && isEmptyParagraph(block)) {
+            pendingScene = pendingScene || cleanup.empty == EmptyParagraphs::SceneBreak;
+            continue;
+        }
+        if (pendingScene && breaksScene(result, block)) {
+            result.push_back(sceneBreak());
+        }
+        pendingScene = false;
+        result.push_back(std::move(block));
+    }
+    removeOuterPageBreaks(result);
+    return result;
+}
+
+void TextCleaner::cleanTable(ImportBlock& block) {
+    // The tables still to clean: those in the cells of a table after it, each one a copy
+    std::vector<ImportBlock*> tables{&block};
+    while (!tables.empty()) {
+        ImportBlock* current = tables.back();
+        tables.pop_back();
+        if (!current->table) {
+            continue;
+        }
+        auto table = std::make_shared<ImportTable>(*current->table);
+        for (ImportRow& row : table->rows) {
+            for (ImportCell& cell : row.cells) {
+                cleanCell(cell, tables);
+            }
+        }
+        current->table = std::move(table);
+    }
+}
+
+void TextCleaner::cleanCell(ImportCell& cell, std::vector<ImportBlock*>& tables) {
+    for (ImportBlock& block : cell.blocks) {
+        if (block.kind == ImportBlock::Kind::Table) {
+            tables.push_back(&block);
+        } else {
+            cleanTextBlock(block, false);
+        }
+    }
+}
+
+void TextCleaner::cleanTextBlock(ImportBlock& block, bool topLevel) {
+    if (block.kind != ImportBlock::Kind::Paragraph) {
+        return;
+    }
+    block.style = bookStyleOf(block);  // from here on the book's
+    if (!isCode(block.style)) {
+        cleanParagraph(block);
+    }
+    if (topLevel && m_options->cleanup.sceneMarkers && isSceneMarker(block)) {
+        block = sceneBreak();
+    }
+}
+
+void TextCleaner::cleanParagraph(ImportBlock& block) const {
+    const ImportCleanup& cleanup = m_options->cleanup;
+    if (cleanup.leadingSpaces) {
+        removeLeadingSpaces(block.runs);
+    }
+    if (cleanup.doubleSpaces) {
+        removeDoubleSpaces(block.runs);
+    }
+    if (cleanup.typography) {
+        block.runs = withTypography(block.runs, m_typography, cleanup.quoteMarks);
+    }
+    if (isDialogue(block)) {
+        block.style = QStringLiteral("dialogue");
+    }
+}
+
+QString TextCleaner::bookStyleOf(const ImportBlock& block) {
+    QString style;
+    const bool chosen = m_options->styles.contains(block.style);
+    if (chosen) {
+        style = m_options->styles.value(block.style);
+    } else if (!block.style.isEmpty()) {
+        auto it = m_suggested.find(block.style);
+        if (it == m_suggested.end()) {
+            it = m_suggested.insert(block.style,
+                                    suggestedBookStyle(*m_document, block.style, m_options->bookStyles));
+        }
+        style = it.value();
+    }
+    if (style.isEmpty()) {
+        style = QStringLiteral("normal");  // a style the book lacks is kept and shown as Normal
+    }
+    // A paragraph that is a heading of its own (its outline level)
+    if (!chosen && block.headingLevel > 0 &&
+        exporting::headingLevelOfStyle(m_options->bookStyles, style) == 0) {
+        style = headingStyleId(block.headingLevel);
+    }
+    return style;
+}
+
+bool TextCleaner::isCode(const QString& style) const {
+    return exporting::isStyleBasedOn(m_options->bookStyles, style, QStringLiteral("code"));
+}
+
+bool TextCleaner::isDialogue(const ImportBlock& block) const {
+    if (!m_options->dialogueStyle || block.style != QLatin1String("normal") || block.list >= 0 ||
+        !m_options->bookStyles.contains(QStringLiteral("dialogue"))) {
+        return false;
+    }
+    // A dash (— or –) at its start, after its white space
+    const QString text = importPlainText(block);
+    const auto* const first = std::ranges::find_if_not(text, isLeadingSpace);
+    return first != text.end() && (*first == core::EM_DASH || *first == core::EN_DASH);
 }
 
 }  // namespace import_kml

@@ -358,9 +358,13 @@ TEST_CASE("Annotation cards: a click on a mark collapses or expands its card",
     SECTION("collapsed to a line with the start of its text, which expands it") {
         setCards(*editor, [](AnnotationCardSettings& cards) { cards.collapsedLine = true; });
         editor->setAnnotationCollapsed(QStringLiteral("c1"), true);
+        editor->setAnnotationCollapsed(QStringLiteral("t1"), true);
         const QRectF line = editor->annotationCardRect(QStringLiteral("c1"));
         REQUIRE_FALSE(line.isEmpty());
         CHECK(line.height() < expanded.height() / 2.0);
+        // Drawn as lines: the arrow, the icon of a comment (a to-do without one), the start of
+        // the text
+        CHECK_FALSE(editor->grab().toImage().isNull());
         click(*editor, line.center());
         CHECK_FALSE(editor->isAnnotationCollapsed(QStringLiteral("c1")));
     }
@@ -700,9 +704,12 @@ TEST_CASE("Annotation cards: long texts cut short, and shown whole", "[editor][a
     CHECK(boxes[0].shownLines == 0);
     CHECK(boxes[0].rect.height() > card.height());
 
-    // In the editor: as the settings say
+    // In the editor: as the settings say, drawn with "Show all"; the card gone to with an
+    // outline
     setCards(*editor, [](AnnotationCardSettings& shown) { shown.longLines = 3; });
     CHECK(editor->annotationCardRect(QStringLiteral("c1")).height() < whole.height());
+    CHECK(editor->goToAnnotation(QStringLiteral("c1")));
+    CHECK_FALSE(editor->grab().toImage().isNull());
 }
 
 TEST_CASE("Annotation cards: as far from the text's right edge as from its left",

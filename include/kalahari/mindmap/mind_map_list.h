@@ -90,6 +90,12 @@ private:
     void editNew(const QString& id);
     void level(bool down);
     void fillMenu(QMenu& menu);
+    /// @brief The keys with Ctrl: false for one the list does not take with it
+    bool handleControlKey(int key, bool shift, const QString& id);
+    /// @brief The other keys of the list: false for one it does not take
+    bool handleKey(int key, Qt::KeyboardModifiers modifiers, const QString& id);
+    /// @brief Undo, or Redo with @p redo, telling what it was
+    void undoOrRedo(bool redo);
     [[nodiscard]] QString selectedId() const;
 
     MindMapDocument& m_document;

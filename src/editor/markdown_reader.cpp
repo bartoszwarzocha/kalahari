@@ -7,6 +7,8 @@
 ///        read itself (footnotes, a YAML header, hard line breaks, underline) marked before it
 
 #include <kalahari/editor/book_import.h>
+
+#include "kalahari/editor/detail/markdown_marks.h"
 #include <kalahari/editor/paragraph_styles.h>
 
 #include <QDir>
@@ -29,201 +31,60 @@ namespace kalahari::editor {
 
 namespace {
 
-/// The marks of what Qt does not read, private characters the text cannot have
-constexpr char16_t MARK_UNDERLINE_START = 0xE000;
-constexpr char16_t MARK_UNDERLINE_END = 0xE001;
-constexpr char16_t MARK_LINE_BREAK = 0xE002;
-constexpr char16_t MARK_SCENE_BREAK = 0xE003;
-constexpr char16_t MARK_NOTE_START = 0xE004;  ///< Followed by the note's index and MARK_NOTE_END
-constexpr char16_t MARK_NOTE_END = 0xE005;
-constexpr char16_t LAST_MARK = 0xE00F;
+using markdown::MARK_LINE_BREAK;
+using markdown::MARK_NOTE_END;
+using markdown::MARK_NOTE_START;
+using markdown::MARK_SCENE_BREAK;
+using markdown::MARK_UNDERLINE_END;
+using markdown::MARK_UNDERLINE_START;
+using markdown::marked;
+using markdown::MarkedMarkdown;
 
-/// The longest YAML header the reader looks for, in lines
-constexpr qsizetype MAX_HEADER_LINES = 50;
-
-/// Whether a line opens or closes a fenced code block (``` or ~~~)
-bool isFence(const QString& line) {
-    static const QRegularExpression fence(QStringLiteral("^ {0,3}(```|~~~)"));
-    return fence.match(line).hasMatch();
+/// The paragraph style of a block of Qt's document: a heading's, code, a quote or Normal
+QString paragraphStyleOf(const QTextBlockFormat& format) {
+    if (const int level = format.headingLevel(); level > 0) {
+        return headingStyleId(level);
+    }
+    if (format.hasProperty(QTextFormat::BlockCodeFence) || format.nonBreakableLines() ||
+        format.hasProperty(QTextFormat::BlockCodeLanguage)) {
+        return QStringLiteral("code");
+    }
+    if (format.intProperty(QTextFormat::BlockQuoteLevel) > 0) {
+        return QStringLiteral("quote");
+    }
+    return QStringLiteral("normal");
 }
 
-/// The value of a line of YAML ("title: Szklane miasto"), without its quotation marks
-QString yamlValue(const QString& line) {
-    QString value = line.section(QLatin1Char(':'), 1).trimmed();
-    if (value.size() >= 2 && (value.startsWith(QLatin1Char('"')) || value.startsWith(QLatin1Char('\''))) &&
-        value.endsWith(value.at(0))) {
-        value = value.mid(1, value.size() - 2);
+/// The alignment of a block of Qt's document of its own: center or right; empty: none
+QString alignmentOf(const QTextBlockFormat& format) {
+    if (!format.hasProperty(QTextFormat::BlockAlignment)) {
+        return {};
     }
-    return value;
+    const Qt::Alignment align = format.alignment();
+    if (align.testFlag(Qt::AlignHCenter)) {
+        return QStringLiteral("center");
+    }
+    return align.testFlag(Qt::AlignRight) ? QStringLiteral("right") : QString();
 }
 
-/// A line with the marks of its spans outside code spans: the references of the footnotes,
-/// <u>, </u> and <br>
-QString markedLine(const QString& line, const QHash<QString, int>& labels, std::vector<QString>& references) {
-    static const QRegularExpression span(
-        QStringLiteral("(`+)|(\\\\.)|\\[\\^([^\\]\\s]+)\\]|<(/?)u>|<br\\s*/?>"), QRegularExpression::CaseInsensitiveOption);
-    QString result;
-    qsizetype from = 0;
-    QString codeTicks;
-    QRegularExpressionMatchIterator it = span.globalMatch(line);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch match = it.next();
-        if (match.capturedStart() < from) {
-            continue;
-        }
-        if (!codeTicks.isEmpty()) {
-            if (match.captured(1) == codeTicks) {
-                codeTicks.clear();
-            }
-            continue;
-        }
-        if (!match.captured(1).isEmpty()) {
-            // A code span opens when its backticks close somewhere after it
-            if (line.indexOf(match.captured(1), match.capturedEnd()) >= 0) {
-                codeTicks = match.captured(1);
-            }
-            continue;
-        }
-        if (!match.captured(2).isEmpty()) {
-            continue;  // an escaped character stays
-        }
-        QString mark;
-        if (!match.captured(3).isEmpty()) {
-            if (!labels.contains(match.captured(3))) {
-                continue;
-            }
-            mark = QChar(MARK_NOTE_START) + QString::number(references.size()) + QChar(MARK_NOTE_END);
-            references.push_back(match.captured(3));
-        } else if (match.captured(0).startsWith(QLatin1String("<u"), Qt::CaseInsensitive) ||
-                   match.captured(0).startsWith(QLatin1String("</u"), Qt::CaseInsensitive)) {
-            mark = QChar(match.captured(4).isEmpty() ? MARK_UNDERLINE_START : MARK_UNDERLINE_END);
-        } else {
-            mark = QChar(MARK_LINE_BREAK);
-        }
-        result += line.mid(from, match.capturedStart() - from) + mark;
-        from = match.capturedEnd();
+/// Whether a paragraph read is the marks of a scene break: the export's no-break space and a
+/// line of asterisks
+bool isSceneBreak(const ImportBlock& paragraph) {
+    if (paragraph.list >= 0 || paragraph.style != QLatin1String("normal")) {
+        return false;
     }
-    return result + line.mid(from);
+    const QString text = importPlainText(paragraph);
+    return text == QString(QChar(MARK_SCENE_BREAK)) ||
+           (!text.isEmpty() && text.trimmed().isEmpty() && text.contains(QChar(QChar::Nbsp)));
 }
 
-/// The Markdown of the file with its marks, its YAML header and the texts of its footnotes
-/// taken out
-struct MarkedMarkdown {
-    QString text;
-    QString title;
-    QString author;
-    QString language;
-    std::vector<QString> notes;  ///< The Markdown of each reference's note, in their order
-    bool html = false;           ///< It has HTML the reader leaves out
-};
-
-MarkedMarkdown marked(const QString& source) {
-    MarkedMarkdown result;
-    QString text = source;
-    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
-    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-    text.removeIf([](QChar ch) { return ch.unicode() >= MARK_UNDERLINE_START && ch.unicode() <= LAST_MARK; });
-    QStringList lines = text.split(QLatin1Char('\n'));
-
-    // The YAML header
-    if (!lines.isEmpty() && lines.front().trimmed() == QLatin1String("---")) {
-        for (qsizetype i = 1; i < lines.size() && i < MAX_HEADER_LINES; ++i) {
-            const QString line = lines[i].trimmed();
-            if (line == QLatin1String("---") || line == QLatin1String("...")) {
-                for (qsizetype k = 1; k < i; ++k) {
-                    const QString key = lines[k].section(QLatin1Char(':'), 0, 0).trimmed().toLower();
-                    if (key == QLatin1String("title")) {
-                        result.title = yamlValue(lines[k]);
-                    } else if (key == QLatin1String("author")) {
-                        result.author = yamlValue(lines[k]);
-                    } else if (key == QLatin1String("lang") || key == QLatin1String("language")) {
-                        result.language = yamlValue(lines[k]).section(QLatin1Char('-'), 0, 0).toLower();
-                    }
-                }
-                lines = lines.mid(i + 1);
-                break;
-            }
-        }
-    }
-
-    // The texts of the footnotes: "[^1]: text" and the indented lines after it
-    static const QRegularExpression definition(QStringLiteral("^ {0,3}\\[\\^([^\\]\\s]+)\\]:\\s?(.*)$"));
-    QHash<QString, QString> definitions;
-    QStringList body;
-    bool fenced = false;
-    for (qsizetype i = 0; i < lines.size(); ++i) {
-        const QString& line = lines[i];
-        if (isFence(line)) {
-            fenced = !fenced;
-        }
-        const QRegularExpressionMatch match = fenced ? QRegularExpressionMatch() : definition.match(line);
-        if (!match.hasMatch()) {
-            body << line;
-            continue;
-        }
-        QStringList note{match.captured(2)};
-        while (i + 1 < lines.size()) {
-            const QString& next = lines[i + 1];
-            const bool indented = next.startsWith(QStringLiteral("    ")) || next.startsWith(QLatin1Char('\t'));
-            const bool blankThenIndented = next.trimmed().isEmpty() && i + 2 < lines.size() &&
-                                           (lines[i + 2].startsWith(QStringLiteral("    ")) ||
-                                            lines[i + 2].startsWith(QLatin1Char('\t')));
-            if (!indented && !blankThenIndented) {
-                break;
-            }
-            note << next.trimmed();
-            ++i;
-        }
-        definitions.insert(match.captured(1), note.join(QLatin1Char('\n')));
-    }
-
-    // The marks
-    QHash<QString, int> labels;
-    for (auto it = definitions.begin(); it != definitions.end(); ++it) {
-        labels.insert(it.key(), 0);
-    }
-    std::vector<QString> references;
-    static const QRegularExpression starBreak(QStringLiteral("^ {0,3}\\*[ \\t]*\\*[ \\t]*\\*[ \\t*]*$"));
-    static const QRegularExpression htmlTag(QStringLiteral("<(?!/?u>|br\\s*/?>|/?sub>|/?sup>|!--)[a-zA-Z/][^>]*>"),
-                                            QRegularExpression::CaseInsensitiveOption);
-    QStringList out;
-    fenced = false;
-    for (qsizetype i = 0; i < body.size(); ++i) {
-        QString line = body[i];
-        if (isFence(line)) {
-            fenced = !fenced;
-            out << line;
-            continue;
-        }
-        if (fenced) {
-            out << line;
-            continue;
-        }
-        if (starBreak.match(line).hasMatch()) {
-            out << QString() << QString(QChar(MARK_SCENE_BREAK)) << QString();
-            continue;
-        }
-        result.html = result.html || htmlTag.match(line).hasMatch();
-        line = markedLine(line, labels, references);
-        // A hard line break: a backslash or two spaces at the end of a line of a paragraph
-        const bool more = i + 1 < body.size() && !body[i + 1].trimmed().isEmpty();
-        if (more && line.endsWith(QLatin1Char('\\')) && !line.endsWith(QStringLiteral("\\\\"))) {
-            line.chop(1);
-            line += QChar(MARK_LINE_BREAK);
-        } else if (more && line.endsWith(QStringLiteral("  ")) && !line.trimmed().isEmpty()) {
-            while (line.endsWith(QLatin1Char(' '))) {
-                line.chop(1);
-            }
-            line += QChar(MARK_LINE_BREAK);
-        }
-        out << line;
-    }
-    result.text = out.join(QLatin1Char('\n'));
-    for (const QString& label : references) {
-        result.notes.push_back(definitions.value(label));
-    }
-    return result;
+/// A run of a kind without text: a line break, a tab
+ImportRun runOf(ImportRun::Kind kind) {
+    ImportRun run;
+    run.kind = kind;
+    return run;
 }
+
 
 /// The reader of a document Qt made of Markdown
 class MarkdownWalker {
@@ -294,23 +155,9 @@ private:
             return;
         }
         ImportBlock paragraph;
-        paragraph.style = QStringLiteral("normal");
-        if (const int level = format.headingLevel(); level > 0) {
-            paragraph.headingLevel = level;
-            paragraph.style = headingStyleId(level);
-        } else if (format.hasProperty(QTextFormat::BlockCodeFence) || format.nonBreakableLines() ||
-                   format.hasProperty(QTextFormat::BlockCodeLanguage)) {
-            paragraph.style = QStringLiteral("code");
-        } else if (format.intProperty(QTextFormat::BlockQuoteLevel) > 0) {
-            paragraph.style = QStringLiteral("quote");
-        }
-        if (const Qt::Alignment align = format.alignment(); format.hasProperty(QTextFormat::BlockAlignment)) {
-            if (align & Qt::AlignHCenter) {
-                paragraph.align = QStringLiteral("center");
-            } else if (align & Qt::AlignRight) {
-                paragraph.align = QStringLiteral("right");
-            }
-        }
+        paragraph.style = paragraphStyleOf(format);
+        paragraph.headingLevel = std::max(0, format.headingLevel());
+        paragraph.align = alignmentOf(format);
         readRuns(block, paragraph, inNote, header);
 
         if (QTextList* list = block.textList(); list && !inNote) {
@@ -319,11 +166,7 @@ private:
             m_lastList = nullptr;
         }
 
-        // The marks of a scene break: the export's no-break space and a line of asterisks
-        const QString text = importPlainText(paragraph);
-        if (paragraph.list < 0 && paragraph.style == QLatin1String("normal") &&
-            (text == QString(QChar(MARK_SCENE_BREAK)) || (!text.isEmpty() && text.trimmed().isEmpty() &&
-                                                          text.contains(QChar(0x00A0))))) {
+        if (isSceneBreak(paragraph)) {
             ImportBlock scene;
             scene.kind = ImportBlock::Kind::SceneBreak;
             blocks.push_back(scene);
@@ -409,81 +252,101 @@ private:
                 continue;
             }
             const QTextCharFormat format = fragment.charFormat();
-            ImportCharFormat look;
-            look.bold = format.fontWeight() >= QFont::Bold && !header && paragraph.headingLevel == 0;
-            // Qt reads _text_ as underline: emphasis, as Markdown has it (the marks are underline)
-            look.italic = format.fontItalic() || format.fontUnderline();
-            look.strike = format.fontStrikeOut();
-            look.superscript = format.verticalAlignment() == QTextCharFormat::AlignSuperScript;
-            look.subscript = format.verticalAlignment() == QTextCharFormat::AlignSubScript;
             const QString link = format.isAnchor() ? format.anchorHref() : QString();
+            if (!format.isImageFormat()) {
+                readText(fragment.text(), paragraph, lookOf(format, paragraph, header), link,
+                         inNote);
+            } else if (!inNote) {
+                addImage(format.toImageFormat(), paragraph, link);
+            }
+        }
+    }
 
-            if (format.isImageFormat()) {
-                if (!inNote) {
-                    addImage(format.toImageFormat(), paragraph, link);
+    /// The formatting of a fragment's text
+    static ImportCharFormat lookOf(const QTextCharFormat& format, const ImportBlock& paragraph,
+                                   bool header) {
+        ImportCharFormat look;
+        look.bold = format.fontWeight() >= QFont::Bold && !header && paragraph.headingLevel == 0;
+        // Qt reads _text_ as underline: emphasis, as Markdown has it (the marks are underline)
+        look.italic = format.fontItalic() || format.fontUnderline();
+        look.strike = format.fontStrikeOut();
+        look.superscript = format.verticalAlignment() == QTextCharFormat::AlignSuperScript;
+        look.subscript = format.verticalAlignment() == QTextCharFormat::AlignSubScript;
+        return look;
+    }
+
+    /// The runs of a fragment's text: its characters, and what its marks and controls say
+    void readText(const QString& text, ImportBlock& paragraph, const ImportCharFormat& look,
+                  const QString& link, bool inNote) {
+        QString characters;
+        const auto flush = [&]() {
+            if (!characters.isEmpty()) {
+                ImportRun run;
+                run.text = characters;
+                run.format = look;
+                run.format.underline = m_underline;
+                run.link = link;
+                paragraph.runs.push_back(std::move(run));
+                characters.clear();
+            }
+        };
+        for (qsizetype i = 0; i < text.size(); ++i) {
+            const QChar ch = text.at(i);
+            if (!isRunMark(ch)) {
+                if (ch.category() != QChar::Other_Control) {
+                    characters += ch;
                 }
                 continue;
             }
-            const QString text = fragment.text();
-            QString characters;
-            const auto flush = [&]() {
-                if (!characters.isEmpty()) {
-                    ImportRun run;
-                    run.text = characters;
-                    run.format = look;
-                    run.format.underline = m_underline;
-                    run.link = link;
-                    paragraph.runs.push_back(std::move(run));
-                    characters.clear();
-                }
-            };
-            for (qsizetype i = 0; i < text.size(); ++i) {
-                const QChar ch = text.at(i);
-                switch (ch.unicode()) {
-                    case MARK_UNDERLINE_START:
-                    case MARK_UNDERLINE_END:
-                        flush();
-                        m_underline = ch.unicode() == MARK_UNDERLINE_START;
-                        break;
-                    case MARK_LINE_BREAK:
-                    case QChar::LineSeparator: {
-                        flush();
-                        ImportRun run;
-                        run.kind = ImportRun::Kind::LineBreak;
-                        paragraph.runs.push_back(run);
-                        // The space Qt makes of the line's end after the mark
-                        if (i + 1 < text.size() && text.at(i + 1) == QLatin1Char(' ')) {
-                            ++i;
-                        }
-                        break;
-                    }
-                    case MARK_NOTE_START: {
-                        flush();
-                        const qsizetype end = text.indexOf(QChar(MARK_NOTE_END), i);
-                        const int reference = end > i ? text.mid(i + 1, end - i - 1).toInt() : -1;
-                        if (reference >= 0 && static_cast<size_t>(reference) < noteOfReference.size() && !inNote) {
-                            ImportRun run;
-                            run.kind = ImportRun::Kind::Note;
-                            run.index = noteOfReference[static_cast<size_t>(reference)];
-                            run.format = look;
-                            paragraph.runs.push_back(run);
-                        }
-                        i = end > i ? end : i;
-                        break;
-                    }
-                    default:
-                        if (ch == QLatin1Char('\t')) {
-                            flush();
-                            ImportRun run;
-                            run.kind = ImportRun::Kind::Tab;
-                            paragraph.runs.push_back(run);
-                        } else if (ch.category() != QChar::Other_Control) {
-                            characters += ch;
-                        }
-                        break;
-                }
-            }
             flush();
+            i = readMark(text, i, paragraph, look, inNote);
+        }
+        flush();
+    }
+
+    /// Whether a character of a fragment's text says something of its runs
+    static bool isRunMark(QChar ch) {
+        switch (ch.unicode()) {
+            case MARK_UNDERLINE_START:
+            case MARK_UNDERLINE_END:
+            case MARK_LINE_BREAK:
+            case QChar::LineSeparator:
+            case MARK_NOTE_START:
+            case u'\t':
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// What the mark at @p i of a fragment's text says (isRunMark())
+    /// @return The last character it takes
+    qsizetype readMark(const QString& text, qsizetype i, ImportBlock& paragraph,
+                       const ImportCharFormat& look, bool inNote) {
+        switch (text.at(i).unicode()) {
+            case MARK_UNDERLINE_START:
+            case MARK_UNDERLINE_END:
+                m_underline = text.at(i).unicode() == MARK_UNDERLINE_START;
+                return i;
+            case MARK_NOTE_START: {
+                const qsizetype end = text.indexOf(QChar(MARK_NOTE_END), i);
+                const int reference = end > i ? text.mid(i + 1, end - i - 1).toInt() : -1;
+                if (reference >= 0 && static_cast<size_t>(reference) < noteOfReference.size() &&
+                    !inNote) {
+                    ImportRun run = runOf(ImportRun::Kind::Note);
+                    run.index = noteOfReference[static_cast<size_t>(reference)];
+                    run.format = look;
+                    paragraph.runs.push_back(run);
+                }
+                return std::max(end, i);
+            }
+            case u'\t':
+                paragraph.runs.push_back(runOf(ImportRun::Kind::Tab));
+                return i;
+            default:
+                // A line break; the space Qt makes of the line's end after the mark
+                paragraph.runs.push_back(runOf(ImportRun::Kind::LineBreak));
+                return i + 1 < text.size() && text.at(i + 1) == QLatin1Char(' ') ? i + 1 : i;
         }
     }
 

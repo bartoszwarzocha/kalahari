@@ -10,7 +10,9 @@
 
 #include "kalahari/editor/detail/book_export_internal.h"
 
+#include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
+#include <kalahari/editor/render_context.h>
 
 #include <QBuffer>
 #include <QByteArray>
@@ -23,8 +25,11 @@
 #include <QtGlobal>
 
 #include <algorithm>
+#include <cstddef>
+#include <iterator>
 #include <map>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {
@@ -41,9 +46,15 @@ constexpr double COMMENT_ICON = 16.0;
 /// The headings deeper than this have their bookmarks closed
 constexpr int OPEN_BOOKMARK_DEPTH = 2;
 
-/// The progress of the parts of the work: the layout, the pages, the update of the file
+/// The share of the layout in the progress of the work, in percent
 constexpr int LAYOUT_SHARE = 50;
+
+/// The share of the pages in the progress of the work, in percent; the update of the file has
+/// the rest
 constexpr int PAGES_SHARE = 45;
+
+/// The digits of an offset in the cross-reference table of PDF
+constexpr int XREF_OFFSET_DIGITS = 10;
 
 /// @brief A text string of PDF: UTF-16BE with its byte order mark, in hex
 QByteArray pdfText(const QString& text) {
@@ -97,69 +108,7 @@ public:
             return false;
         }
         m_previous = found.captured(1).toLongLong();
-        if (!readCrossReferences()) {
-            return false;
-        }
-        const qsizetype trailer = m_file.indexOf("trailer", m_previous);
-        if (trailer < 0) {
-            return false;
-        }
-        const QString dictionary = QString::fromLatin1(m_file.mid(trailer, start - trailer));
-        static const QRegularExpression size(QStringLiteral("/Size\\s+(\\d+)"));
-        static const QRegularExpression root(QStringLiteral("/Root\\s+(\\d+)\\s+\\d+\\s+R"));
-        static const QRegularExpression info(QStringLiteral("/Info\\s+(\\d+)\\s+\\d+\\s+R"));
-        static const QRegularExpression id(QStringLiteral("/ID\\s*\\[[^\\]]*\\]"));
-        const QRegularExpressionMatch sizeMatch = size.match(dictionary);
-        const QRegularExpressionMatch rootMatch = root.match(dictionary);
-        if (!sizeMatch.hasMatch() || !rootMatch.hasMatch()) {
-            return false;
-        }
-        m_size = sizeMatch.captured(1).toInt();
-        m_root = rootMatch.captured(1).toInt();
-        if (const QRegularExpressionMatch infoMatch = info.match(dictionary);
-            infoMatch.hasMatch()) {
-            m_info = infoMatch.captured(1).toInt();
-        }
-        if (const QRegularExpressionMatch idMatch = id.match(dictionary); idMatch.hasMatch()) {
-            m_id = idMatch.captured(0).toLatin1();
-        }
-
-        // The pages in order, each with the array of its annotations
-        const std::optional<QByteArray> catalog = object(m_root);
-        if (!catalog) {
-            return false;
-        }
-        static const QRegularExpression pages(QStringLiteral("/Pages\\s+(\\d+)\\s+\\d+\\s+R"));
-        const QRegularExpressionMatch pagesMatch = pages.match(QString::fromLatin1(*catalog));
-        if (!pagesMatch.hasMatch()) {
-            return false;
-        }
-        m_catalog = *catalog;
-        const std::optional<QByteArray> tree = object(pagesMatch.captured(1).toInt());
-        if (!tree) {
-            return false;
-        }
-        const qsizetype kidsAt = tree->indexOf("/Kids");
-        const qsizetype open = tree->indexOf('[', kidsAt);
-        const qsizetype close = tree->indexOf(']', open);
-        if (kidsAt < 0 || open < 0 || close < 0) {
-            return false;
-        }
-        static const QRegularExpression reference(QStringLiteral("(\\d+)\\s+\\d+\\s+R"));
-        static const QRegularExpression annots(QStringLiteral("/Annots\\s+(\\d+)\\s+\\d+\\s+R"));
-        const QString kids = QString::fromLatin1(tree->mid(open + 1, close - open - 1));
-        for (auto it = reference.globalMatch(kids); it.hasNext();) {
-            const int page = it.next().captured(1).toInt();
-            const std::optional<QByteArray> body = object(page);
-            const QRegularExpressionMatch annotsMatch =
-                body ? annots.match(QString::fromLatin1(*body)) : QRegularExpressionMatch();
-            if (!annotsMatch.hasMatch()) {
-                return false;  // Qt gives each page its array of annotations
-            }
-            m_pages.push_back(page);
-            m_annotationArrays.push_back(annotsMatch.captured(1).toInt());
-        }
-        return !m_pages.empty();
+        return readCrossReferences() && readTrailer(start) && readPages();
     }
 
     /// @brief The pages of the file
@@ -190,32 +139,13 @@ public:
 
     /// @brief Write the update after the file
     bool finish() {
-        std::map<int, QByteArray> replaced;
-        if (!m_catalogEntries.isEmpty()) {
-            const qsizetype end = m_catalog.lastIndexOf(">>");
-            if (end < 0) {
-                return false;
-            }
-            replaced[m_root] = m_catalog.left(end) + m_catalogEntries + ">>";
+        const std::optional<std::map<int, QByteArray>> replaced = replacedObjects();
+        if (!replaced) {
+            return false;
         }
-        for (const auto& [page, annotations] : m_annotations) {
-            const int array = m_annotationArrays[static_cast<size_t>(page)];
-            const std::optional<QByteArray> old = object(array);
-            QByteArray content = old ? *old : QByteArray("[]");
-            const qsizetype close = content.lastIndexOf(']');
-            if (close < 0) {
-                return false;
-            }
-            content.truncate(close);
-            for (const int annotation : annotations) {
-                content += ' ' + QByteArray::number(annotation) + " 0 R";
-            }
-            replaced[array] = content + " ]";
-        }
-        if (replaced.empty() && m_added.empty()) {
+        if (replaced->empty() && m_added.empty()) {
             return true;  // nothing to add
         }
-
         std::map<int, qint64> offsets;
         if (!m_file.endsWith('\n')) {
             m_file += '\n';
@@ -224,40 +154,15 @@ public:
             offsets[number] = m_file.size();
             m_file += QByteArray::number(number) + " 0 obj\n" + body + "\nendobj\n";
         };
-        for (const auto& [number, body] : replaced) {
+        for (const auto& [number, body] : *replaced) {
             write(number, body);
         }
         for (size_t i = 0; i < m_added.size(); ++i) {
             write(m_size + static_cast<int>(i), m_added[i]);
         }
-
-        // The cross-references of the objects written, in runs of consecutive numbers
         const qint64 xref = m_file.size();
-        m_file += "xref\n";
-        for (auto it = offsets.cbegin(); it != offsets.cend();) {
-            auto end = it;
-            int last = it->first;
-            while (std::next(end) != offsets.cend() && std::next(end)->first == last + 1) {
-                ++end;
-                ++last;
-            }
-            m_file += QByteArray::number(it->first) + ' ' +
-                      QByteArray::number(last - it->first + 1) + '\n';
-            for (auto entry = it; entry != std::next(end); ++entry) {
-                m_file += QByteArray::number(entry->second).rightJustified(10, '0') + " 00000 n \n";
-            }
-            it = std::next(end);
-        }
-        m_file += "trailer\n<<\n/Size " + QByteArray::number(nextObject()) + "\n/Root " +
-                  QByteArray::number(m_root) + " 0 R\n";
-        if (m_info > 0) {
-            m_file += "/Info " + QByteArray::number(m_info) + " 0 R\n";
-        }
-        if (!m_id.isEmpty()) {
-            m_file += m_id + '\n';
-        }
-        m_file += "/Prev " + QByteArray::number(m_previous) + "\n>>\nstartxref\n" +
-                  QByteArray::number(xref) + "\n%%EOF\n";
+        writeCrossReferences(offsets);
+        writeTrailer(xref);
         return true;
     }
 
@@ -295,6 +200,136 @@ private:
             }
         }
         return true;
+    }
+
+    /// @brief Read the trailer of the file, which ends at @p end: the objects, the catalog,
+    ///        the information and the identifier
+    bool readTrailer(qsizetype end) {
+        const qsizetype trailer = m_file.indexOf("trailer", m_previous);
+        if (trailer < 0) {
+            return false;
+        }
+        const QString dictionary = QString::fromLatin1(m_file.mid(trailer, end - trailer));
+        static const QRegularExpression size(QStringLiteral("/Size\\s+(\\d+)"));
+        static const QRegularExpression root(QStringLiteral("/Root\\s+(\\d+)\\s+\\d+\\s+R"));
+        static const QRegularExpression info(QStringLiteral("/Info\\s+(\\d+)\\s+\\d+\\s+R"));
+        static const QRegularExpression id(QStringLiteral("/ID\\s*\\[[^\\]]*\\]"));
+        const QRegularExpressionMatch sizeMatch = size.match(dictionary);
+        const QRegularExpressionMatch rootMatch = root.match(dictionary);
+        if (!sizeMatch.hasMatch() || !rootMatch.hasMatch()) {
+            return false;
+        }
+        m_size = sizeMatch.captured(1).toInt();
+        m_root = rootMatch.captured(1).toInt();
+        if (const QRegularExpressionMatch infoMatch = info.match(dictionary);
+            infoMatch.hasMatch()) {
+            m_info = infoMatch.captured(1).toInt();
+        }
+        if (const QRegularExpressionMatch idMatch = id.match(dictionary); idMatch.hasMatch()) {
+            m_id = idMatch.captured(0).toLatin1();
+        }
+        return true;
+    }
+
+    /// @brief Read the pages in order, each with the array of its annotations
+    bool readPages() {
+        const std::optional<QByteArray> catalog = object(m_root);
+        if (!catalog) {
+            return false;
+        }
+        static const QRegularExpression pages(QStringLiteral("/Pages\\s+(\\d+)\\s+\\d+\\s+R"));
+        const QRegularExpressionMatch pagesMatch = pages.match(QString::fromLatin1(*catalog));
+        if (!pagesMatch.hasMatch()) {
+            return false;
+        }
+        m_catalog = *catalog;
+        const std::optional<QByteArray> tree = object(pagesMatch.captured(1).toInt());
+        if (!tree) {
+            return false;
+        }
+        const qsizetype kidsAt = tree->indexOf("/Kids");
+        const qsizetype open = tree->indexOf('[', kidsAt);
+        const qsizetype close = tree->indexOf(']', open);
+        if (kidsAt < 0 || open < 0 || close < 0) {
+            return false;
+        }
+        static const QRegularExpression reference(QStringLiteral("(\\d+)\\s+\\d+\\s+R"));
+        static const QRegularExpression annots(QStringLiteral("/Annots\\s+(\\d+)\\s+\\d+\\s+R"));
+        const QString kids = QString::fromLatin1(tree->mid(open + 1, close - open - 1));
+        for (auto it = reference.globalMatch(kids); it.hasNext();) {
+            const int page = it.next().captured(1).toInt();
+            const std::optional<QByteArray> body = object(page);
+            const QRegularExpressionMatch annotsMatch =
+                body ? annots.match(QString::fromLatin1(*body)) : QRegularExpressionMatch();
+            if (!annotsMatch.hasMatch()) {
+                return false;  // Qt gives each page its array of annotations
+            }
+            m_pages.push_back(page);
+            m_annotationArrays.push_back(annotsMatch.captured(1).toInt());
+        }
+        return !m_pages.empty();
+    }
+
+    /// @brief The objects the update replaces: the catalog with its entries added, the arrays
+    ///        of the annotations of the pages with theirs; std::nullopt: one is not readable
+    [[nodiscard]] std::optional<std::map<int, QByteArray>> replacedObjects() const {
+        std::map<int, QByteArray> replaced;
+        if (!m_catalogEntries.isEmpty()) {
+            const qsizetype end = m_catalog.lastIndexOf(">>");
+            if (end < 0) {
+                return std::nullopt;
+            }
+            replaced[m_root] = m_catalog.left(end) + m_catalogEntries + ">>";
+        }
+        for (const auto& [page, annotations] : m_annotations) {
+            const int array = m_annotationArrays[static_cast<size_t>(page)];
+            const std::optional<QByteArray> old = object(array);
+            QByteArray content = old ? *old : QByteArray("[]");
+            const qsizetype close = content.lastIndexOf(']');
+            if (close < 0) {
+                return std::nullopt;
+            }
+            content.truncate(close);
+            for (const int annotation : annotations) {
+                content += ' ' + QByteArray::number(annotation) + " 0 R";
+            }
+            replaced[array] = content + " ]";
+        }
+        return replaced;
+    }
+
+    /// @brief The cross-references of the objects written, in runs of consecutive numbers
+    void writeCrossReferences(const std::map<int, qint64>& offsets) {
+        m_file += "xref\n";
+        for (auto it = offsets.cbegin(); it != offsets.cend();) {
+            auto end = it;
+            int last = it->first;
+            while (std::next(end) != offsets.cend() && std::next(end)->first == last + 1) {
+                ++end;
+                ++last;
+            }
+            m_file += QByteArray::number(it->first) + ' ' +
+                      QByteArray::number(last - it->first + 1) + '\n';
+            for (auto entry = it; entry != std::next(end); ++entry) {
+                m_file += QByteArray::number(entry->second).rightJustified(XREF_OFFSET_DIGITS, '0') +
+                          " 00000 n \n";
+            }
+            it = std::next(end);
+        }
+    }
+
+    /// @brief The trailer of the update, its cross-reference section at @p xref
+    void writeTrailer(qint64 xref) {
+        m_file += "trailer\n<<\n/Size " + QByteArray::number(nextObject()) + "\n/Root " +
+                  QByteArray::number(m_root) + " 0 R\n";
+        if (m_info > 0) {
+            m_file += "/Info " + QByteArray::number(m_info) + " 0 R\n";
+        }
+        if (!m_id.isEmpty()) {
+            m_file += m_id + '\n';
+        }
+        m_file += "/Prev " + QByteArray::number(m_previous) + "\n>>\nstartxref\n" +
+                  QByteArray::number(xref) + "\n%%EOF\n";
     }
 
     /// @brief The body of an object of the file, between "obj" and "endobj" (not a stream)
@@ -339,101 +374,121 @@ QByteArray pdfRect(const QRectF& rect, double pageHeight) {
            pdfNumber(rect.right()) + ' ' + pdfNumber(pageHeight - rect.top()) + ']';
 }
 
-/// @brief The bookmarks of the headings, a tree by their levels
-void addBookmarks(PdfUpdate& update, const std::vector<PageHeading>& headings, double pageHeight) {
-    struct Node {
-        int object = 0;
-        int parent = -1;  ///< Index of the parent node; -1: the root
-        int depth = 0;
-        std::vector<int> children;
-    };
-    std::vector<Node> nodes;
-    std::vector<int> topLevel;
-    std::vector<std::pair<int, int>> open;  // level, node of the headings above
-    int next = update.nextObject() + 1;     // the root of the outlines first
-    for (const PageHeading& heading : headings) {
-        if (heading.place.page < 0 || heading.place.page >= update.pageCount() ||
-            heading.text.isEmpty()) {
+/// @brief A bookmark of a heading in the tree of the bookmarks
+struct Bookmark {
+    int object = 0;
+    int parent = -1;     ///< Index of the parent bookmark; -1: the root
+    int depth = 0;
+    size_t heading = 0;  ///< Of the headings
+    std::vector<int> children;
+};
+
+/// @brief The bookmarks of the headings on the pages, a tree by their levels; their objects
+///        from @p firstObject
+std::vector<Bookmark> bookmarksOf(const std::vector<PageHeading>& headings, int pageCount,
+                                  int firstObject) {
+    std::vector<Bookmark> bookmarks;
+    std::vector<std::pair<int, int>> open;  // level, bookmark of the headings above
+    int next = firstObject;
+    for (size_t i = 0; i < headings.size(); ++i) {
+        const PageHeading& heading = headings[i];
+        if (heading.place.page < 0 || heading.place.page >= pageCount || heading.text.isEmpty()) {
             continue;
         }
         while (!open.empty() && open.back().first >= heading.level) {
             open.pop_back();
         }
-        Node node;
-        node.object = next++;
-        node.parent = open.empty() ? -1 : open.back().second;
-        node.depth = static_cast<int>(open.size());
-        const int index = static_cast<int>(nodes.size());
-        if (node.parent < 0) {
-            topLevel.push_back(index);
-        } else {
-            nodes[static_cast<size_t>(node.parent)].children.push_back(index);
+        Bookmark bookmark;
+        bookmark.object = next++;
+        bookmark.parent = open.empty() ? -1 : open.back().second;
+        bookmark.depth = static_cast<int>(open.size());
+        bookmark.heading = i;
+        const int index = static_cast<int>(bookmarks.size());
+        if (bookmark.parent >= 0) {
+            bookmarks[static_cast<size_t>(bookmark.parent)].children.push_back(index);
         }
-        nodes.push_back(node);
+        bookmarks.push_back(bookmark);
         open.emplace_back(heading.level, index);
     }
-    if (nodes.empty()) {
+    return bookmarks;
+}
+
+/// @brief The visible descendants of each bookmark: the children of an open one count
+std::vector<int> visibleCounts(const std::vector<Bookmark>& bookmarks) {
+    std::vector<int> visible(bookmarks.size(), 0);
+    for (size_t i = bookmarks.size(); i-- > 0;) {
+        for (const int child : bookmarks[i].children) {
+            const auto at = static_cast<size_t>(child);
+            const bool childOpen = bookmarks[at].depth < OPEN_BOOKMARK_DEPTH;
+            visible[i] += 1 + (childOpen ? visible[at] : 0);
+        }
+    }
+    return visible;
+}
+
+/// @brief A reference to the object of a bookmark
+QByteArray bookmarkReference(const std::vector<Bookmark>& bookmarks, int index) {
+    return QByteArray::number(bookmarks[static_cast<size_t>(index)].object) + " 0 R";
+}
+
+/// @brief The object of the bookmark @p index (its siblings: of its level under its parent)
+QByteArray bookmarkObject(const std::vector<Bookmark>& bookmarks,
+                          const std::vector<int>& siblings, size_t index, int visible,
+                          const QByteArray& parent, const QByteArray& title,
+                          const QByteArray& target) {
+    const Bookmark& bookmark = bookmarks[index];
+    const auto at = std::ranges::find(siblings, static_cast<int>(index));
+    QByteArray body = "<<\n/Title " + title + "\n/Parent " + parent + "\n";
+    if (at != siblings.cbegin()) {
+        body += "/Prev " + bookmarkReference(bookmarks, *std::prev(at)) + '\n';
+    }
+    if (std::next(at) != siblings.cend()) {
+        body += "/Next " + bookmarkReference(bookmarks, *std::next(at)) + '\n';
+    }
+    if (!bookmark.children.empty()) {
+        const int count = bookmark.depth < OPEN_BOOKMARK_DEPTH
+                              ? visible
+                              : -static_cast<int>(bookmark.children.size());
+        body += "/First " + bookmarkReference(bookmarks, bookmark.children.front()) +
+                "\n/Last " + bookmarkReference(bookmarks, bookmark.children.back()) +
+                "\n/Count " + QByteArray::number(count) + '\n';
+    }
+    return body + "/Dest " + target + "\n>>";
+}
+
+/// @brief The bookmarks of the headings, a tree by their levels
+void addBookmarks(PdfUpdate& update, const std::vector<PageHeading>& headings, double pageHeight) {
+    // The root of the outlines first
+    const std::vector<Bookmark> bookmarks =
+        bookmarksOf(headings, update.pageCount(), update.nextObject() + 1);
+    if (bookmarks.empty()) {
         return;
     }
-
-    // The visible descendants of each node: the children of an open one count
-    std::vector<int> visible(nodes.size(), 0);
-    for (size_t i = nodes.size(); i-- > 0;) {
-        for (const int child : nodes[i].children) {
-            const bool childOpen = nodes[static_cast<size_t>(child)].depth < OPEN_BOOKMARK_DEPTH;
-            visible[i] += 1 + (childOpen ? visible[static_cast<size_t>(child)] : 0);
+    std::vector<int> topLevel;
+    for (size_t i = 0; i < bookmarks.size(); ++i) {
+        if (bookmarks[i].parent < 0) {
+            topLevel.push_back(static_cast<int>(i));
         }
     }
+    const std::vector<int> visible = visibleCounts(bookmarks);
     int total = 0;
     for (const int index : topLevel) {
-        total += 1 + (nodes[static_cast<size_t>(index)].depth < OPEN_BOOKMARK_DEPTH
-                          ? visible[static_cast<size_t>(index)]
-                          : 0);
+        const auto at = static_cast<size_t>(index);
+        total += 1 + (bookmarks[at].depth < OPEN_BOOKMARK_DEPTH ? visible[at] : 0);
     }
-    const int root = update.add(
-        "<<\n/Type /Outlines\n/First " +
-        QByteArray::number(nodes[static_cast<size_t>(topLevel.front())].object) + " 0 R\n/Last " +
-        QByteArray::number(nodes[static_cast<size_t>(topLevel.back())].object) + " 0 R\n/Count " +
-        QByteArray::number(total) + "\n>>");
-    size_t heading = 0;
-    for (size_t i = 0; i < nodes.size(); ++i, ++heading) {
-        while (headings[heading].place.page < 0 ||
-               headings[heading].place.page >= update.pageCount() ||
-               headings[heading].text.isEmpty()) {
-            ++heading;
-        }
-        const Node& node = nodes[i];
-        const std::vector<int>& siblings =
-            node.parent < 0 ? topLevel : nodes[static_cast<size_t>(node.parent)].children;
-        const auto at = std::find(siblings.cbegin(), siblings.cend(), static_cast<int>(i));
-        QByteArray body =
-            "<<\n/Title " + pdfText(headings[heading].text) + "\n/Parent " +
-            QByteArray::number(node.parent < 0 ? root
-                                               : nodes[static_cast<size_t>(node.parent)].object) +
-            " 0 R\n";
-        if (at != siblings.cbegin()) {
-            body += "/Prev " +
-                    QByteArray::number(nodes[static_cast<size_t>(*std::prev(at))].object) +
-                    " 0 R\n";
-        }
-        if (std::next(at) != siblings.cend()) {
-            body += "/Next " +
-                    QByteArray::number(nodes[static_cast<size_t>(*std::next(at))].object) +
-                    " 0 R\n";
-        }
-        if (!node.children.empty()) {
-            body += "/First " +
-                    QByteArray::number(nodes[static_cast<size_t>(node.children.front())].object) +
-                    " 0 R\n/Last " +
-                    QByteArray::number(nodes[static_cast<size_t>(node.children.back())].object) +
-                    " 0 R\n/Count " +
-                    QByteArray::number(node.depth < OPEN_BOOKMARK_DEPTH
-                                           ? visible[i]
-                                           : -static_cast<int>(node.children.size())) +
-                    '\n';
-        }
-        body += "/Dest " + destination(update, headings[heading].place, pageHeight) + "\n>>";
-        update.add(body);
+    const int root = update.add("<<\n/Type /Outlines\n/First " +
+                                bookmarkReference(bookmarks, topLevel.front()) + "\n/Last " +
+                                bookmarkReference(bookmarks, topLevel.back()) + "\n/Count " +
+                                QByteArray::number(total) + "\n>>");
+    const QByteArray rootReference = QByteArray::number(root) + " 0 R";
+    for (size_t i = 0; i < bookmarks.size(); ++i) {
+        const Bookmark& bookmark = bookmarks[i];
+        const bool top = bookmark.parent < 0;
+        const PageHeading& heading = headings[bookmark.heading];
+        update.add(bookmarkObject(
+            bookmarks, top ? topLevel : bookmarks[static_cast<size_t>(bookmark.parent)].children,
+            i, visible[i], top ? rootReference : bookmarkReference(bookmarks, bookmark.parent),
+            pdfText(heading.text), destination(update, heading.place, pageHeight)));
     }
     update.addToCatalog("/Outlines " + QByteArray::number(root) + " 0 R\n/PageMode /UseOutlines\n");
 }
@@ -474,6 +529,117 @@ QByteArray commentObject(const BookExport& book, const PageComment& comment, dou
     return body + ">>";
 }
 
+/// @brief A problem of the export that is not one of a file: its line; false
+bool otherProblem(ExportProblem* problem, const QString& line) {
+    problem->kind = ExportProblem::Kind::Other;
+    problem->lines << line;
+    return false;
+}
+
+/// @brief The version of PDF of the file: PDF/A-1b to archive, PDF/X-4 for a print shop (Qt
+///        6.8 and later), PDF 1.6 else
+void setPdfVersion(QPdfWriter& writer, PdfPurpose purpose) {
+    switch (purpose) {
+        case PdfPurpose::Archive:
+            writer.setPdfVersion(QPagedPaintDevice::PdfVersion_A1b);
+            break;
+        case PdfPurpose::PrintShop:
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+            writer.setPdfVersion(QPagedPaintDevice::PdfVersion_X4);
+#endif
+            break;
+        case PdfPurpose::Reading:
+            writer.setPdfVersion(QPagedPaintDevice::PdfVersion_1_6);
+            break;
+    }
+}
+
+/// @brief Draw the pages of the book into @p data with Qt's PDF writer
+/// @return false when the writer cannot start
+bool paintPages(const BookExport& book, const BookPages& pages, QByteArray& data,
+                const ExportProgress& progress) {
+    QBuffer buffer(&data);
+    buffer.open(QIODevice::WriteOnly);
+    QPdfWriter writer(&buffer);
+    writer.setResolution(PDF_RESOLUTION);
+    writer.setCreator(QStringLiteral("Kalahari"));
+    writer.setTitle(book.title);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    writer.setAuthor(book.author);
+    if (book.pdf.grayscale) {
+        writer.setColorModel(QPdfWriter::ColorModel::Grayscale);
+    }
+#endif
+    setPdfVersion(writer, book.pdf.purpose);
+    const QSizeF size = pages.pageSize();
+    QPageLayout layout(QPageSize(size, QPageSize::Point, QString(), QPageSize::ExactMatch),
+                       QPageLayout::Portrait, QMarginsF(), QPageLayout::Point);
+    layout.setMode(QPageLayout::FullPageMode);
+    writer.setPageLayout(layout);
+
+    QPainter painter;
+    if (!painter.begin(&writer)) {
+        return false;
+    }
+    const double scale = static_cast<double>(PDF_RESOLUTION) / POINTS_PER_INCH;
+    const int count = pages.pageCount();
+    for (int page = 0; page < count; ++page) {
+        if (page > 0) {
+            writer.newPage();
+        }
+        painter.save();
+        painter.scale(scale, scale);
+        pages.paint(&painter, page);
+        painter.restore();
+        if (progress) {
+            progress(LAYOUT_SHARE + (PAGES_SHARE * (page + 1) / std::max(1, count)));
+        }
+    }
+    painter.end();
+    return true;
+}
+
+/// @brief The links inside the book: to the headings and to the numbers of the captions
+void addLinks(PdfUpdate& update, const BookPages& pages, double pageHeight, bool archive) {
+    for (const PageLink& link : pages.links()) {
+        if (link.target.page < 0 || link.page >= update.pageCount()) {
+            continue;
+        }
+        QByteArray body = "<<\n/Type /Annot\n/Subtype /Link\n/Rect " +
+                          pdfRect(link.rect, pageHeight) + "\n/Border [0 0 0]\n/Dest " +
+                          destination(update, link.target, pageHeight) + '\n';
+        if (archive) {
+            body += "/F 4\n";
+        }
+        update.annotate(link.page, update.add(body + ">>"));
+    }
+}
+
+/// @brief The annotations of the texts as comments of PDF
+void addComments(PdfUpdate& update, const BookExport& book, const BookPages& pages,
+                 double pageHeight, bool archive) {
+    for (const PageComment& comment : pages.comments()) {
+        if (comment.page >= 0 && comment.page < update.pageCount()) {
+            update.annotate(comment.page,
+                            update.add(commentObject(book, comment, pageHeight, archive)));
+        }
+    }
+}
+
+/// @brief How the reader shows the pages (the first page alone on the right, then the pages
+///        in pairs: PDF 1.4 of PDF/A-1 has the columns, PDF 1.5 the pages), and the language
+void addViewing(PdfUpdate& update, const BookExport& book, bool archive) {
+    if (book.pdf.facingPages) {
+        update.addToCatalog(archive ? QByteArray("/PageLayout /TwoColumnRight\n")
+                                    : QByteArray("/PageLayout /TwoPageRight\n"));
+    }
+    static const QRegularExpression languageTag(
+        QStringLiteral("^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"));
+    if (languageTag.match(book.language).hasMatch()) {
+        update.addToCatalog("/Lang (" + book.language.toLatin1() + ")\n");
+    }
+}
+
 }  // namespace
 
 bool pdfPurposeSupported(PdfPurpose purpose) {
@@ -495,11 +661,10 @@ bool exportPdf(const BookExport& book, const QString& path, const ExportProgress
     const bool printShop = options.purpose == PdfPurpose::PrintShop;
     const bool archive = options.purpose == PdfPurpose::Archive;
     if (!pdfPurposeSupported(options.purpose)) {
-        problem->kind = ExportProblem::Kind::Other;
-        problem->lines << QStringLiteral(
-                              "PDF/X-4 needs Qt 6.8 or later (the program runs with Qt %1)")
-                              .arg(QString::fromLatin1(qVersion()));
-        return false;
+        return otherProblem(problem,
+                            QStringLiteral("PDF/X-4 needs Qt 6.8 or later (the program runs with "
+                                           "Qt %1)")
+                                .arg(QString::fromLatin1(qVersion())));
     }
 
     // The pages, laid out as the page view does: a file for a print shop without links
@@ -509,107 +674,31 @@ bool exportPdf(const BookExport& book, const QString& path, const ExportProgress
             progress(percent * LAYOUT_SHARE / 100);
         }
     });
-
     QByteArray data;
-    {
-        QBuffer buffer(&data);
-        buffer.open(QIODevice::WriteOnly);
-        QPdfWriter writer(&buffer);
-        writer.setResolution(PDF_RESOLUTION);
-        writer.setCreator(QStringLiteral("Kalahari"));
-        writer.setTitle(book.title);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-        writer.setAuthor(book.author);
-        if (options.grayscale) {
-            writer.setColorModel(QPdfWriter::ColorModel::Grayscale);
-        }
-#endif
-        if (archive) {
-            writer.setPdfVersion(QPagedPaintDevice::PdfVersion_A1b);
-        } else if (printShop) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-            writer.setPdfVersion(QPagedPaintDevice::PdfVersion_X4);
-#endif
-        } else {
-            writer.setPdfVersion(QPagedPaintDevice::PdfVersion_1_6);
-        }
-        const QSizeF size = pages.pageSize();
-        QPageLayout layout(QPageSize(size, QPageSize::Point, QString(), QPageSize::ExactMatch),
-                           QPageLayout::Portrait, QMarginsF(), QPageLayout::Point);
-        layout.setMode(QPageLayout::FullPageMode);
-        writer.setPageLayout(layout);
-
-        QPainter painter;
-        if (!painter.begin(&writer)) {
-            problem->kind = ExportProblem::Kind::Other;
-            problem->lines << QStringLiteral("%1: the PDF writer cannot start").arg(path);
-            return false;
-        }
-        const double scale = static_cast<double>(PDF_RESOLUTION) / POINTS_PER_INCH;
-        const int count = pages.pageCount();
-        for (int page = 0; page < count; ++page) {
-            if (page > 0) {
-                writer.newPage();
-            }
-            painter.save();
-            painter.scale(scale, scale);
-            pages.paint(&painter, page);
-            painter.restore();
-            if (progress) {
-                progress(LAYOUT_SHARE + PAGES_SHARE * (page + 1) / std::max(1, count));
-            }
-        }
-        painter.end();
+    if (!paintPages(book, pages, data, progress)) {
+        return otherProblem(problem, QStringLiteral("%1: the PDF writer cannot start").arg(path));
     }
 
     // The bookmarks, the links inside the book, the comments, the pages in pairs, the language
     PdfUpdate update(data);
     if (!update.read() || update.pageCount() != pages.pageCount()) {
-        problem->kind = ExportProblem::Kind::Other;
-        problem->lines << QStringLiteral("%1: the PDF Qt wrote cannot be read").arg(path);
-        return false;
+        return otherProblem(problem,
+                            QStringLiteral("%1: the PDF Qt wrote cannot be read").arg(path));
     }
     const double pageHeight = pages.pageSize().height();
     if (options.bookmarks) {
         addBookmarks(update, pages.headings(), pageHeight);
     }
     if (!printShop) {
-        for (const PageLink& link : pages.links()) {
-            if (link.target.page < 0 || link.page >= update.pageCount()) {
-                continue;
-            }
-            QByteArray body = "<<\n/Type /Annot\n/Subtype /Link\n/Rect " +
-                              pdfRect(link.rect, pageHeight) + "\n/Border [0 0 0]\n/Dest " +
-                              destination(update, link.target, pageHeight) + '\n';
-            if (archive) {
-                body += "/F 4\n";
-            }
-            update.annotate(link.page, update.add(body + ">>"));
-        }
-        if (book.annotationsAsComments) {
-            for (const PageComment& comment : pages.comments()) {
-                if (comment.page >= 0 && comment.page < update.pageCount()) {
-                    update.annotate(comment.page,
-                                    update.add(commentObject(book, comment, pageHeight, archive)));
-                }
-            }
-        }
+        addLinks(update, pages, pageHeight, archive);
     }
-    if (options.facingPages) {
-        // The first page alone on the right, then the pages in pairs (PDF 1.4 of PDF/A-1 has
-        // the columns, PDF 1.5 the pages)
-        update.addToCatalog(archive ? QByteArray("/PageLayout /TwoColumnRight\n")
-                                    : QByteArray("/PageLayout /TwoPageRight\n"));
+    if (!printShop && book.annotationsAsComments) {
+        addComments(update, book, pages, pageHeight, archive);
     }
-    static const QRegularExpression languageTag(
-        QStringLiteral("^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"));
-    if (languageTag.match(book.language).hasMatch()) {
-        update.addToCatalog("/Lang (" + book.language.toLatin1() + ")\n");
-    }
+    addViewing(update, book, archive);
     if (!update.finish()) {
-        problem->kind = ExportProblem::Kind::Other;
-        problem->lines << QStringLiteral("%1: the PDF Qt wrote cannot be updated").arg(path);
-        return false;
+        return otherProblem(problem,
+                            QStringLiteral("%1: the PDF Qt wrote cannot be updated").arg(path));
     }
     if (!exporting::writeExportFile(path, data, problem)) {
         return false;

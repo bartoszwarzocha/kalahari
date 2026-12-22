@@ -8,14 +8,18 @@
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/paragraph_styles.h>
 
+#include <QLatin1Char>
 #include <QRegularExpression>
 #include <QStringDecoder>
+#include <QStringList>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace kalahari::editor {
 
@@ -155,6 +159,45 @@ QRegularExpression titleOf(const QString& word, const QString& numbers) {
 /// The longest line that can be a title
 constexpr qsizetype MAX_TITLE_LENGTH = 100;
 
+/// Whether a line is a title in capitals: no small letter, two letters at least
+bool isCapitalsTitle(const QString& line) {
+    if (std::ranges::any_of(line, [](QChar ch) { return ch.isLower(); })) {
+        return false;
+    }
+    return std::ranges::count_if(line, [](QChar ch) { return ch.isLetter(); }) >= 2;
+}
+
+/// The zero bytes of a text at its even and at its odd positions (UTF-16 has them in the
+/// ASCII characters)
+std::pair<qsizetype, qsizetype> zeroBytesOf(const QByteArray& data) {
+    qsizetype evenZeros = 0;
+    qsizetype oddZeros = 0;
+    for (qsizetype i = 0; i < data.size(); ++i) {
+        if (data.at(i) == '\0') {
+            ++((i % 2 == 0) ? evenZeros : oddZeros);
+        }
+    }
+    return {evenZeros, oddZeros};
+}
+
+/// A text in UTF-16: little endian unless its byte order mark says otherwise; without one big
+/// endian has the zero bytes first
+QString decodeUtf16(const QByteArray& data) {
+    QStringConverter::Encoding utf16 = QStringConverter::Utf16LE;
+    QByteArray bytes = data;
+    if (bytes.startsWith("\xFE\xFF")) {
+        utf16 = QStringConverter::Utf16BE;
+        bytes.remove(0, 2);
+    } else if (bytes.startsWith("\xFF\xFE")) {
+        bytes.remove(0, 2);
+    } else {
+        const auto [evenZeros, oddZeros] = zeroBytesOf(bytes);
+        utf16 = evenZeros > oddZeros ? QStringConverter::Utf16BE : QStringConverter::Utf16LE;
+    }
+    QStringDecoder decoder(utf16, QStringConverter::Flag::Stateless);
+    return decoder.decode(bytes);
+}
+
 bool isTextTitle(const QString& line, const TextReadOptions& options) {
     static const QRegularExpression polish =
         titleOf(QStringLiteral("rozdział"), POLISH_ORDINALS + QStringLiteral("(?:\\s+") + POLISH_ORDINALS +
@@ -165,10 +208,10 @@ bool isTextTitle(const QString& line, const TextReadOptions& options) {
     if (line.size() > MAX_TITLE_LENGTH) {
         return false;
     }
-    for (const QString& name : options.kindTitles) {
-        if (!name.isEmpty() && line.compare(name, Qt::CaseInsensitive) == 0) {
-            return true;
-        }
+    if (std::ranges::any_of(options.kindTitles, [&line](const QString& name) {
+            return !name.isEmpty() && line.compare(name, Qt::CaseInsensitive) == 0;
+        })) {
+        return true;
     }
     switch (options.titles) {
         case TitlePattern::None:
@@ -179,16 +222,8 @@ bool isTextTitle(const QString& line, const TextReadOptions& options) {
             return english.match(line).hasMatch();
         case TitlePattern::Number:
             return number.match(line).hasMatch() && line.compare(QStringLiteral("."), Qt::CaseInsensitive) != 0;
-        case TitlePattern::Capitals: {
-            int letters = 0;
-            for (const QChar ch : line) {
-                if (ch.isLower()) {
-                    return false;
-                }
-                letters += ch.isLetter() ? 1 : 0;
-            }
-            return letters >= 2;
-        }
+        case TitlePattern::Capitals:
+            return isCapitalsTitle(line);
         case TitlePattern::Prefix:
             return !options.prefix.trimmed().isEmpty() &&
                    line.startsWith(options.prefix.trimmed(), Qt::CaseInsensitive);
@@ -255,18 +290,10 @@ TextEncoding detectTextEncoding(const QByteArray& data) {
         return TextEncoding::Utf16;
     }
     // UTF-16 without a byte order mark: the zero bytes of the ASCII characters
-    if (data.size() >= 2) {
-        qsizetype evenZeros = 0;
-        qsizetype oddZeros = 0;
-        for (qsizetype i = 0; i < data.size(); ++i) {
-            if (data.at(i) == '\0') {
-                ++((i % 2 == 0) ? evenZeros : oddZeros);
-            }
-        }
-        const qsizetype half = data.size() / 2;
-        if (evenZeros * 4 > half * 3 || oddZeros * 4 > half * 3) {
-            return TextEncoding::Utf16;
-        }
+    const auto [evenZeros, oddZeros] = zeroBytesOf(data);
+    const qsizetype half = data.size() / 2;
+    if (data.size() >= 2 && (evenZeros * 4 > half * 3 || oddZeros * 4 > half * 3)) {
+        return TextEncoding::Utf16;
     }
     QStringDecoder utf8(QStringConverter::Utf8);
     const QString text = utf8.decode(data);
@@ -299,28 +326,8 @@ QString decodeText(const QByteArray& data, TextEncoding encoding) {
             QStringDecoder decoder(QStringConverter::Utf8, QStringConverter::Flag::Stateless);
             return withLineFeeds(decoder.decode(data.startsWith("\xEF\xBB\xBF") ? data.mid(3) : data));
         }
-        case TextEncoding::Utf16: {
-            QStringConverter::Encoding utf16 = QStringConverter::Utf16LE;
-            QByteArray bytes = data;
-            if (bytes.startsWith("\xFE\xFF")) {
-                utf16 = QStringConverter::Utf16BE;
-                bytes.remove(0, 2);
-            } else if (bytes.startsWith("\xFF\xFE")) {
-                bytes.remove(0, 2);
-            } else {
-                // Without a byte order mark: big endian has the zero bytes first
-                qsizetype evenZeros = 0;
-                qsizetype oddZeros = 0;
-                for (qsizetype i = 0; i < bytes.size(); ++i) {
-                    if (bytes.at(i) == '\0') {
-                        ++((i % 2 == 0) ? evenZeros : oddZeros);
-                    }
-                }
-                utf16 = evenZeros > oddZeros ? QStringConverter::Utf16BE : QStringConverter::Utf16LE;
-            }
-            QStringDecoder decoder(utf16, QStringConverter::Flag::Stateless);
-            return withLineFeeds(decoder.decode(bytes));
-        }
+        case TextEncoding::Utf16:
+            return withLineFeeds(decodeUtf16(data));
         case TextEncoding::Windows1250:
         case TextEncoding::Iso8859_2: {
             QString text;
@@ -359,98 +366,135 @@ bool paragraphsByEmptyLines(const QString& text) {
     return withText > 0 && followed * 2 > withText;
 }
 
-ImportDocument readPlainText(const QString& text, const TextReadOptions& options) {
-    ImportDocument document;
-    const int textLevel = options.parts != PartPattern::None ? 2 : 1;
+namespace {
 
-    int emptyLines = 0;  // before the paragraph that comes next
-    QStringList lines;   // of the paragraph (TextReadOptions::emptyLineParagraphs)
+/// The reader of the lines of a plain text: its paragraphs, the titles of its parts and its
+/// texts, the empty lines and the page breaks
+class PlainTextReader {
+public:
+    explicit PlainTextReader(const TextReadOptions& options)
+        : m_options(options), m_textLevel(options.parts != PartPattern::None ? 2 : 1) {}
 
-    const auto addBlock = [&](ImportBlock block) { document.blocks.push_back(std::move(block)); };
-    // Whether the empty lines before a paragraph start a text; when not, they are empty
-    // paragraphs (but the one that ends a paragraph, and those at the start of the file)
-    const auto startsText = [&]() {
-        const bool starts = !document.blocks.empty() && options.emptyLinesForText > 0 &&
-                            emptyLines >= options.emptyLinesForText;
-        if (!starts && !document.blocks.empty()) {
-            const int empties = options.emptyLineParagraphs ? emptyLines - 1 : emptyLines;
-            for (int i = 0; i < empties; ++i) {
-                addBlock(paragraphOf(QString(), QStringLiteral("normal"), 0));
-            }
-        }
-        emptyLines = 0;
-        return starts;
-    };
-    const auto addParagraph = [&](const QString& paragraph, bool singleLine) {
-        const bool starts = startsText();
-        const QString line = paragraph.trimmed();
-        int level = 0;
-        if (singleLine && !line.isEmpty()) {
-            if (isPartTitle(line, options.parts)) {
-                level = 1;
-            } else if (isTextTitle(line, options)) {
-                level = textLevel;
-            }
-        }
-        ImportBlock block = paragraphOf(level > 0 ? line : paragraph,
-                                        level > 0 ? headingStyleId(level)
-                                                  : QStringLiteral("normal"),
-                                        level);
-        block.startsText = starts;
-        addBlock(std::move(block));
-    };
-    const auto flushLines = [&]() {
-        if (!lines.isEmpty()) {
-            addParagraph(lines.join(QLatin1Char(' ')), lines.size() == 1);
-            lines.clear();
-        }
-    };
-
-    // A form feed is a page break between the lines around it
-    QString pages = text;
-    pages.replace(QChar(0x000C), QStringLiteral("\n\f\n"));
-    for (const QString& line : pages.split(QLatin1Char('\n'))) {
+    /// Read a line of the text (a form feed alone: a page break)
+    void readLine(const QString& line) {
         if (line == QChar(0x000C)) {
             flushLines();
-            emptyLines = 0;
+            m_emptyLines = 0;
             ImportBlock block;
             block.kind = ImportBlock::Kind::PageBreak;
-            addBlock(std::move(block));
+            m_document.blocks.push_back(std::move(block));
         } else if (line.trimmed().isEmpty()) {
             flushLines();
-            ++emptyLines;
-        } else if (options.emptyLineParagraphs) {
-            lines << (lines.isEmpty() ? line : line.trimmed());
+            ++m_emptyLines;
+        } else if (m_options.emptyLineParagraphs) {
+            m_lines << (m_lines.isEmpty() ? line : line.trimmed());
         } else {
             addParagraph(line, true);
         }
     }
-    flushLines();
 
-    // Without the titles of parts the texts' titles are of the first level
-    std::vector<ImportBlock>& blocks = document.blocks;
-    if (std::none_of(blocks.begin(), blocks.end(), [](const ImportBlock& block) { return block.headingLevel == 1; })) {
-        for (ImportBlock& block : blocks) {
-            if (block.headingLevel == 2) {
-                block.headingLevel = 1;
-                block.style = QStringLiteral("heading_1");
+    /// The document read, its last paragraph with it
+    ImportDocument finished() {
+        flushLines();
+        return std::move(m_document);
+    }
+
+private:
+    /// Whether the empty lines before a paragraph start a text; when not, they are empty
+    /// paragraphs (but the one that ends a paragraph, and those at the start of the file)
+    bool startsText() {
+        const bool any = !m_document.blocks.empty();
+        const bool starts = any && m_options.emptyLinesForText > 0 &&
+                            m_emptyLines >= m_options.emptyLinesForText;
+        if (any && !starts) {
+            const int empties = m_options.emptyLineParagraphs ? m_emptyLines - 1 : m_emptyLines;
+            for (int i = 0; i < empties; ++i) {
+                m_document.blocks.push_back(paragraphOf(QString(), QStringLiteral("normal"), 0));
             }
         }
+        m_emptyLines = 0;
+        return starts;
     }
+
+    /// The level of a title of a paragraph of a line; 0: no title
+    [[nodiscard]] int titleLevel(const QString& line) const {
+        if (isPartTitle(line, m_options.parts)) {
+            return 1;
+        }
+        return isTextTitle(line, m_options) ? m_textLevel : 0;
+    }
+
+    void addParagraph(const QString& paragraph, bool singleLine) {
+        const bool starts = startsText();
+        const QString line = paragraph.trimmed();
+        const int level = singleLine && !line.isEmpty() ? titleLevel(line) : 0;
+        ImportBlock block = level > 0 ? paragraphOf(line, headingStyleId(level), level)
+                                      : paragraphOf(paragraph, QStringLiteral("normal"), 0);
+        block.startsText = starts;
+        m_document.blocks.push_back(std::move(block));
+    }
+
+    /// The paragraph of the lines read (TextReadOptions::emptyLineParagraphs)
+    void flushLines() {
+        if (!m_lines.isEmpty()) {
+            addParagraph(m_lines.join(QLatin1Char(' ')), m_lines.size() == 1);
+            m_lines.clear();
+        }
+    }
+
+    TextReadOptions m_options;   ///< How the text is read
+    int m_textLevel;             ///< Of the titles of the texts
+    ImportDocument m_document;   ///< The document read so far
+    int m_emptyLines = 0;        ///< Before the paragraph that comes next
+    QStringList m_lines;         ///< Of the paragraph (TextReadOptions::emptyLineParagraphs)
+};
+
+/// Without the titles of parts the texts' titles are of the first level
+void levelTitlesUp(std::vector<ImportBlock>& blocks) {
+    if (std::ranges::any_of(blocks, [](const ImportBlock& block) { return block.headingLevel == 1; })) {
+        return;
+    }
+    for (ImportBlock& block : blocks) {
+        if (block.headingLevel == 2) {
+            block.headingLevel = 1;
+            block.style = QStringLiteral("heading_1");
+        }
+    }
+}
+
+/// The styles of the paragraphs of a plain text
+std::vector<ImportStyle> plainTextStyles(const std::vector<ImportBlock>& blocks) {
     std::map<QString, int> used;
     for (const ImportBlock& block : blocks) {
         if (block.kind == ImportBlock::Kind::Paragraph) {
             ++used[block.style];
         }
     }
+    std::vector<ImportStyle> styles;
     for (const auto& [key, count] : used) {
         ImportStyle style;
         style.key = key;
         style.name = key;
         style.headingLevel = key.startsWith(QLatin1String("heading_")) ? key.mid(8).toInt() : 0;
         style.paragraphs = count;
-        document.styles.push_back(std::move(style));
+        styles.push_back(std::move(style));
     }
+    return styles;
+}
+
+}  // namespace
+
+ImportDocument readPlainText(const QString& text, const TextReadOptions& options) {
+    PlainTextReader reader(options);
+    // A form feed is a page break between the lines around it
+    QString pages = text;
+    pages.replace(QLatin1Char('\f'), QStringLiteral("\n\f\n"));
+    for (const QString& line : pages.split(QLatin1Char('\n'))) {
+        reader.readLine(line);
+    }
+    ImportDocument document = reader.finished();
+    levelTitlesUp(document.blocks);
+    document.styles = plainTextStyles(document.blocks);
     return document;
 }
 

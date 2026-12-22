@@ -13,14 +13,17 @@ set(KALAHARI_CORE_SOURCES
     editor/kml_format_registry.cpp  # OpenSpec #00043: Shared KML format registry
     editor/annotation.cpp  # Comments, TODOs and notes anchored to the text
     editor/text_link.cpp   # Links in the text: the address on its characters
+    editor/text_highlight.cpp   # The wave under a word with an issue
     editor/paragraph_styles.cpp  # Paragraph styles of a book, editing around the objects of its text
     editor/text_objects.cpp      # The objects of a text: characters, KML elements, scene attributes
     editor/paragraph_format.cpp  # A paragraph's own formatting: indents, spacing, breaks
     editor/character_format.cpp  # The character formatting of Format > Font, Change Case
     editor/text_lists.cpp        # Bulleted and numbered lists
     editor/text_tables.cpp       # Tables: a table of the document, its cells of paragraphs
+    editor/text_tables_kml.cpp   # Tables: their properties in KML
     editor/text_images.cpp       # Images: a picture that is a character of its line
     editor/text_images_kml.cpp   # Images: their properties in KML
+    editor/text_images_drawing.cpp # Images: their pictures as they show and their frames drawn
     editor/text_captions.cpp     # Numbered captions, cross-references and the list of figures
     editor/text_caption_numbers.cpp  # Caption numbers, field texts
     editor/text_fields.cpp       # Fields: the book's title, the page, the words, the date
@@ -29,6 +32,7 @@ set(KALAHARI_CORE_SOURCES
     editor/text_figures.cpp      # The images and tables of a text with their captions
     editor/image_store.cpp       # Images: the files of a book, their sizes and pictures
     editor/table_editing.cpp     # Tables: rows, columns, cells, widths, the header
+    editor/table_cell_split.cpp  # Tables: a cell split into rows and columns
     editor/table_reordering.cpp  # Tables: moving and sorting rows, moving paragraphs
     editor/table_text_conversion.cpp  # Tables: text to a table and back
     editor/text_sorting.cpp      # Sorting rows and paragraphs: text, numbers, dates
@@ -37,6 +41,7 @@ set(KALAHARI_CORE_SOURCES
     editor/kml_document_model_annotations.cpp  # KML reader: the annotations of a chapter
     editor/kml_document_model_paragraphs.cpp   # KML reader: a paragraph as it is read
     editor/kml_document_model_tables.cpp       # KML reader: the tables of a chapter
+    editor/kml_document_filling.cpp            # A document filled from KML as the editor reads it
     editor/clipboard_handler.cpp       # Phase 4.13-4.16: Clipboard operations
     editor/clipboard_kml_html.cpp  # Clipboard: the HTML of KML for other programs
     editor/clipboard_html_notes.cpp  # Clipboard: marks of HTML of other programs, notes of Word and LibreOffice
@@ -61,10 +66,12 @@ set(KALAHARI_CORE_SOURCES
     editor/docx_writer_contents.cpp  # DOCX export: the table of contents, the list of figures, their bookmarks
     editor/docx_writer_package.cpp  # DOCX export: the relationships, settings, content types, properties and files of the package
     editor/markdown_writer.cpp         # Export of a book to Markdown (GitHub Flavored)
+    editor/markdown_images.cpp         # Export to Markdown: the images, referenced or copied
     editor/markdown_text.cpp           # Export to Markdown: the text escaped, links and anchors
     editor/book_import.cpp             # Import of a file into a book: texts, parts, kinds, styles
     editor/auto_correct.cpp            # Autocorrect: the changes of the text as it is typed
     editor/auto_correct_marks.cpp      # Autocorrect: quotation marks and the characters around words
+    editor/auto_correct_words.cpp      # Autocorrect: the changes of a word when what ends it is typed
     editor/auto_link.cpp               # Autocorrect: Internet addresses typed in the text become links
     editor/book_import_kml.cpp         # Import of a file into a book: the KML of a text
     editor/book_import_cleanups.cpp    # Import of a file into a book: cleanups of its paragraphs
@@ -81,6 +88,7 @@ set(KALAHARI_CORE_SOURCES
     editor/docx_reader_images.cpp  # DOCX import: the images of drawings and VML pictures, shapes, text boxes
     editor/docx_reader_tables.cpp  # DOCX import: the tables, their rows, cells and merges
     editor/markdown_reader.cpp         # Import of Markdown
+    editor/markdown_marks.cpp          # Import of Markdown: what Qt does not read, marked before it
     editor/rtf_reader.cpp              # Import of RTF (Scrivener, Word, TextEdit)
     editor/rtf_reader_controls.cpp  # RTF import: the control words and symbols
     editor/rtf_reader_formatting.cpp  # RTF import: the words of the characters, paragraphs, fonts and colors
@@ -132,6 +140,7 @@ set(KALAHARI_CORE_SOURCES
     core/book_type_package.cpp  # Book type packages: kinds, structure and styles as data
     core/package_json.cpp       # The parts of booktype.json that its readers share
     core/card_package.cpp       # The fields of the kinds of cards and the relations of a package
+    core/kind_package.cpp       # A kind of elements of a package: its form, names, places, title
     core/style_package.cpp      # The styles of a package: its styles file and their properties
     core/card_field_set.cpp     # The fields of the cards as a book has them
     core/card_names.cpp         # The names of the cards in the book's dictionary
@@ -765,9 +774,12 @@ set(KALAHARI_SOURCES
     editor/book_editor_annotations.cpp
     editor/book_editor_cards.cpp
     editor/book_editor_checking.cpp
+    editor/book_editor_issue_search.cpp  # BookEditor: going to the next issue of spelling and grammar
+    editor/book_editor_tooltips.cpp  # BookEditor: the tooltips of the text
     editor/book_editor_spelling.cpp
     editor/book_editor_grammar.cpp
     editor/book_editor_cursor.cpp
+    editor/book_editor_page_keys.cpp  # BookEditor: Page Up and Page Down
     editor/book_editor_caret.cpp
     editor/book_editor_text_keys.cpp
     editor/book_editor_editing.cpp
@@ -822,10 +834,12 @@ set(KALAHARI_SOURCES
     editor/kalahari_text_document_layout_tables.cpp  # The layout of tables: columns, rows, cells, headers on each page
     editor/kalahari_text_document_layout_settings.cpp  # The layout: its settings
     editor/kalahari_text_document_layout_on_demand.cpp  # The layout: the layout on demand
+    editor/kalahari_text_document_layout_page_flow.cpp  # The layout: the positions of the blocks, the blocks and lines placed on the pages
     editor/kalahari_text_document_layout_styles.cpp  # The layout: paragraph metrics from styles, numbers on the margin, list markers
     editor/kalahari_text_document_layout_fields.cpp  # The layout: captions, cross-references, the list of figures, fields
     editor/kalahari_text_document_layout_objects.cpp  # The layout: objects of the text and images
     editor/kalahari_text_document_layout_notes.cpp  # The layout of the notes: numbers, under paragraphs, at the bottom of pages
+    editor/kalahari_text_document_layout_note_drawing.cpp  # The layout of the notes: drawn under paragraphs and at the bottom of pages
     editor/kalahari_text_document_layout_note_numbers.cpp  # The layout of the notes: their numbers in the text
     editor/kalahari_text_document_layout_note_rooms.cpp  # The layout of the notes: the room under paragraphs
     editor/kalahari_text_document_layout_floats.cpp  # The images the text flows around
@@ -843,6 +857,8 @@ set(KALAHARI_SOURCES
     editor/editor_render_pipeline_margin_numbers.cpp # Render pipeline: the numbers on the margin
     # The pages of a book use the layout of the editor above, so they are not in kalahari_core
     editor/book_pages.cpp                     # The pages of a book as the page view shows them (PDF, printer)
+    editor/book_pages_items.cpp               # The pages of a book: the documents of the items, their headings
+    editor/book_pages_places.cpp              # The pages of a book: where the headings, images, links are
     editor/book_print.cpp                     # The print of a book: the pages on the sheets, their drawing
     editor/pdf_writer.cpp                     # Export of a book to a PDF document
     editor/editor_benchmark.cpp               # OpenSpec #00043 Phase 11.11: Performance benchmarks

@@ -45,6 +45,10 @@
 #include <utility>
 #include <vector>
 
+class QBrush;
+class QImage;
+class QPainter;
+class QRectF;
 class QTextBlock;
 class QTextCharFormat;
 class QTextDocument;
@@ -370,6 +374,15 @@ QSize shownPixels(const QSize& filePixels, const ImageProperties& image);
 ///        its filter, corrections and transparency, in @p pixels
 /// @param picture The file's picture (all of it), at any size
 QImage shownPicture(const QImage& picture, const ImageProperties& image, const QSize& pixels);
+
+/// @brief Draw the frame of an image in @p box, the room of its picture with its frame and
+///        shadow: the shadow, the paper under the picture and the border lines
+/// @param pixels The pixels of a point
+/// @param textColor The color of a border without its own: of the text
+/// @param paper The paper under the picture, so the shadow shows only beside it
+/// @return The frame's outer edge: @p box less the room of the shadow
+QRectF drawImageFrame(QPainter& painter, const QRectF& box, const ImageProperties& image,
+                      double pixels, const QColor& textColor, const QBrush& paper);
 
 /// @brief A key of what shownPicture() makes of a file's picture (its crop, turn, mirror,
 ///        filter, corrections and transparency): pictures with the same key are the same

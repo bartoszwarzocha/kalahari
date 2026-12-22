@@ -118,7 +118,8 @@ public:
                      const std::map<std::string, QColor>& extraOverrides = {});
 
     /// @brief Apply user color overrides to current theme
-    /// @param overrides Map of color keys to custom colors
+    /// @param overrides Map of color keys to custom colors: the keys of setColorOverride(),
+    ///        without the editor colors; an unknown key is left out
     /// Example: {"primary": "#FF0000", "secondary": "#00FF00"}
     void applyColorOverrides(const std::map<std::string, QColor>& overrides);
 

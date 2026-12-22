@@ -486,66 +486,104 @@ std::vector<CaptionEntry> captionEntries(const QTextDocument& document)
     return entries;
 }
 
+namespace {
+
+/// Reads the captions of KML: the paragraphs with numbers of captions, and their pieces
+class KmlCaptionReader
+{
+public:
+    explicit KmlCaptionReader(const QString& kml) : m_reader(kml) {}
+
+    std::vector<CaptionEntry> read()
+    {
+        while (!m_reader.atEnd()) {
+            m_reader.readNext();
+            if (m_reader.isStartElement()) {
+                start();
+            } else if (m_reader.isEndElement() && isParagraphElement(m_reader.name())) {
+                finishParagraph();
+                m_inParagraph = false;
+            } else if (m_reader.isCharacters() && m_inParagraph) {
+                appendText(m_pieces, plainPart(m_reader.text().toString()));
+            }
+        }
+        finishParagraph();
+        return std::move(m_entries);
+    }
+
+private:
+    /// Whether an element is no part of a caption's text: the writer's comments, the images
+    /// and the notes
+    [[nodiscard]] bool isLeftOut(QStringView name) const
+    {
+        return name == u"annotations" || name == u"img" || name == u"endnote" ||
+               (name == u"footnote" && !isOldFootnote(m_reader.attributes()));
+    }
+
+    void start()
+    {
+        const QStringView name = m_reader.name();
+        if (isLeftOut(name)) {
+            m_reader.skipCurrentElement();
+        } else if (isParagraphElement(name)) {
+            finishParagraph();
+            m_inParagraph = true;
+        } else if (m_inParagraph) {
+            addInline(name);
+        }
+    }
+
+    /// A number of a caption, a cross-reference or a line break in a paragraph
+    void addInline(QStringView name)
+    {
+        if (name == u"caption-number") {
+            if (const std::optional<CaptionNumberField> field =
+                    captionNumberOfKml(m_reader.attributes())) {
+                m_pieces.push_back(numberPiece(field->id));
+                m_numbers.push_back({.id = field->id,
+                                     .label = field->label,
+                                     .pieces = {},
+                                     .position = -1});
+            }
+        } else if (name == u"cross-reference") {
+            if (const std::optional<CrossReference> reference =
+                    crossReferenceOfKml(m_reader.attributes())) {
+                m_pieces.push_back(referencePiece(*reference));
+            }
+        } else if (name == u"br") {
+            appendText(m_pieces, QStringLiteral(" "));
+        } else {
+            return;
+        }
+        m_reader.skipCurrentElement();
+    }
+
+    /// The numbers of the paragraph read are captions with its pieces
+    void finishParagraph()
+    {
+        for (CaptionEntry& entry : m_numbers) {
+            entry.pieces = m_pieces;
+            m_entries.push_back(std::move(entry));
+        }
+        m_numbers.clear();
+        m_pieces.clear();
+    }
+
+    QXmlStreamReader m_reader;
+    std::vector<CaptionEntry> m_entries;
+    std::vector<CaptionPiece> m_pieces;   ///< Of the paragraph read
+    std::vector<CaptionEntry> m_numbers;  ///< Of the paragraph read
+    bool m_inParagraph = false;
+};
+
+}  // namespace
+
 std::vector<CaptionEntry> captionEntriesOfKml(const QString& kml)
 {
-    std::vector<CaptionEntry> entries;
     if (!kml.contains(QLatin1String("<caption-number"))) {
-        return entries;
+        return {};
     }
-    QXmlStreamReader reader(kml);
-    std::vector<CaptionPiece> pieces;
-    std::vector<CaptionEntry> numbers;
-    bool inParagraph = false;
-    const auto finishParagraph = [&]() {
-        for (CaptionEntry& entry : numbers) {
-            entry.pieces = pieces;
-            entries.push_back(std::move(entry));
-        }
-        numbers.clear();
-        pieces.clear();
-    };
-    while (!reader.atEnd()) {
-        reader.readNext();
-        if (reader.isStartElement()) {
-            const QStringView name = reader.name();
-            if (name == u"annotations" || name == u"img" || name == u"endnote" ||
-                (name == u"footnote" && !isOldFootnote(reader.attributes()))) {
-                // The writer's comments, the images and the notes are no part of a caption's
-                // text
-                reader.skipCurrentElement();
-            } else if (isParagraphElement(name)) {
-                finishParagraph();
-                inParagraph = true;
-            } else if (!inParagraph) {
-                continue;
-            } else if (name == u"caption-number") {
-                if (const std::optional<CaptionNumberField> field =
-                        captionNumberOfKml(reader.attributes())) {
-                    pieces.push_back(numberPiece(field->id));
-                    numbers.push_back({field->id, field->label, {}, -1});
-                }
-                reader.skipCurrentElement();
-            } else if (name == u"cross-reference") {
-                if (const std::optional<CrossReference> reference =
-                        crossReferenceOfKml(reader.attributes())) {
-                    pieces.push_back(referencePiece(*reference));
-                }
-                reader.skipCurrentElement();
-            } else if (name == u"br") {
-                appendText(pieces, QStringLiteral(" "));
-                reader.skipCurrentElement();
-            }
-        } else if (reader.isEndElement()) {
-            if (isParagraphElement(reader.name())) {
-                finishParagraph();
-                inParagraph = false;
-            }
-        } else if (reader.isCharacters() && inParagraph) {
-            appendText(pieces, plainPart(reader.text().toString()));
-        }
-    }
-    finishParagraph();
-    return entries;
+    return KmlCaptionReader(kml).read();
 }
 
 QHash<QString, int> crossReferenceCountsOfKml(const QString& kml)

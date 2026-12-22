@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -110,6 +111,162 @@ static bool isDarkBackground(const QColor& bg) {
     return luminance < 128;
 }
 
+namespace {
+
+/// @brief The main colors of a theme, "colors"
+Theme::Colors readColors(const nlohmann::json& colors) {
+    Theme::Colors read;
+    read.primary = parseColor(colors.value("primary", "#000000"));
+    read.secondary = parseColor(colors.value("secondary", "#666666"));
+    read.accent = parseColor(colors.value("accent", "#0078D4"));
+    read.background = parseColor(colors.value("background", "#FFFFFF"));
+    read.text = parseColor(colors.value("text", "#000000"));
+    read.infoHeader = parseColor(colors.value("infoHeader", "#4A7A9E"));
+    read.styleTag = parseColor(colors.value("styleTag", "#2F6FB3"));
+    read.infoBarBorder = parseColor(colors.value("infoBarBorder", "#785E1E"));
+    read.infoBarBackground = parseColor(colors.value("infoBarBackground", "#3E321E"));
+    return read;
+}
+
+/// @brief The colors of the Qt palette of a theme, "palette"; the roles added later have
+///        defaults for a dark or a light window (OpenSpec #00028)
+Theme::Palette readPalette(const nlohmann::json& pal) {
+    Theme::Palette read;
+    read.window = parseColor(pal.value("window", "#ffffff"));
+    read.windowText = parseColor(pal.value("windowText", "#000000"));
+    read.base = parseColor(pal.value("base", "#ffffff"));
+    read.alternateBase = parseColor(pal.value("alternateBase", "#f5f5f5"));
+    read.text = parseColor(pal.value("text", "#000000"));
+    read.button = parseColor(pal.value("button", "#e0e0e0"));
+    read.buttonText = parseColor(pal.value("buttonText", "#000000"));
+    read.highlight = parseColor(pal.value("highlight", "#0078d4"));
+    read.highlightedText = parseColor(pal.value("highlightedText", "#ffffff"));
+    read.light = parseColor(pal.value("light", "#ffffff"));
+    read.midlight = parseColor(pal.value("midlight", "#e0e0e0"));
+    read.mid = parseColor(pal.value("mid", "#a0a0a0"));
+    read.dark = parseColor(pal.value("dark", "#606060"));
+    read.shadow = parseColor(pal.value("shadow", "#000000"));
+    read.link = parseColor(pal.value("link", "#0078d4"));
+    read.linkVisited = parseColor(pal.value("linkVisited", "#551a8b"));
+
+    const bool isDark = isDarkBackground(read.window);
+    read.toolTipBase = parseColor(pal.value("toolTipBase", isDark ? "#3c3c3c" : "#ffffdc"));
+    read.toolTipText = parseColor(pal.value("toolTipText", isDark ? "#e0e0e0" : "#000000"));
+    read.placeholderText =
+        parseColor(pal.value("placeholderText", isDark ? "#808080" : "#a0a0a0"));
+    read.brightText = parseColor(pal.value("brightText", "#ffffff"));
+    return read;
+}
+
+/// @brief The roles of THEME_COLOR_PALETTE (the selection and the links) that palette @p pal
+///        does not list: they are in the theme's color
+std::set<std::string> unlistedThemeColorRoles(const nlohmann::json& pal) {
+    std::set<std::string> roles;
+    for (const char* key : THEME_COLOR_PALETTE) {
+        if (!pal.contains(key)) {
+            roles.insert(key);
+        }
+    }
+    return roles;
+}
+
+// The shades of the background in the palette made from it, as Qt's lighter() and darker()
+// take them: 105 is 5% lighter or darker
+constexpr int SHADE_FAINT = 105;     ///< Alternate rows, and the midlight of a light theme
+constexpr int SHADE_SMALL = 110;     ///< Buttons of a light theme, alternate rows of a dark one
+constexpr int SHADE_MEDIUM = 120;    ///< The most used one: fields, tips, visited links
+constexpr int SHADE_CLEAR = 130;     ///< The mid color
+constexpr int SHADE_STRONG = 140;    ///< Buttons of a dark theme
+constexpr int SHADE_STRONGER = 150;  ///< The midlight of a dark theme
+constexpr int SHADE_DEEP = 160;      ///< The dark color of a light theme
+constexpr int SHADE_DEEPEST = 180;   ///< The light color of a dark theme
+
+/// @brief The Qt palette of a theme without one, made from its main colors @p colors
+///        (backward compatibility)
+Theme::Palette paletteOf(const Theme::Colors& colors) {
+    const bool isDark = isDarkBackground(colors.background);
+    const QColor& background = colors.background;
+    Theme::Palette made;
+    made.window = background;
+    made.windowText = colors.text;
+    made.base = isDark ? background.lighter(SHADE_MEDIUM) : background;
+    made.alternateBase =
+        isDark ? background.lighter(SHADE_SMALL) : background.darker(SHADE_FAINT);
+    made.text = colors.text;
+    made.button = isDark ? background.lighter(SHADE_STRONG) : background.darker(SHADE_SMALL);
+    made.buttonText = colors.text;
+    made.highlight = colors.accent;
+    made.highlightedText = isDark ? QColor("#000000") : QColor("#ffffff");
+    made.light = isDark ? background.lighter(SHADE_DEEPEST) : background.lighter(SHADE_MEDIUM);
+    made.midlight =
+        isDark ? background.lighter(SHADE_STRONGER) : background.darker(SHADE_FAINT);
+    made.mid = isDark ? background.lighter(SHADE_CLEAR) : background.darker(SHADE_CLEAR);
+    made.dark = isDark ? background.darker(SHADE_MEDIUM) : background.darker(SHADE_DEEP);
+    made.shadow = QColor("#000000");
+    made.link = colors.accent;
+    made.linkVisited = colors.accent.darker(SHADE_MEDIUM);
+
+    // Additional QPalette roles (OpenSpec #00028)
+    made.toolTipBase = isDark ? background.lighter(SHADE_MEDIUM) : QColor("#ffffdc");
+    made.toolTipText = colors.text;
+    made.placeholderText = isDark ? QColor("#808080") : QColor("#a0a0a0");
+    made.brightText = QColor("#ffffff");
+    return made;
+}
+
+/// @brief The colors of the log of a theme that has none: for a dark or a light background
+Theme::LogColors defaultLogColors(bool isDark) {
+    Theme::LogColors log;
+    if (isDark) {
+        log.trace = QColor("#FF66FF");    // Magenta
+        log.debug = QColor("#FF66FF");    // Magenta
+        log.info = QColor("#FFFFFF");     // Default text
+        log.warning = QColor("#FFA500");  // Orange
+        log.error = QColor("#FF4444");    // Red
+        log.critical = QColor("#FF4444"); // Red (same as error)
+        log.background = QColor("#252525");
+    } else {
+        log.trace = QColor("#CC00CC");
+        log.debug = QColor("#CC00CC");
+        log.info = QColor("#000000");
+        log.warning = QColor("#FF8C00");
+        log.error = QColor("#CC0000");
+        log.critical = QColor("#CC0000");
+        log.background = QColor("#f5f5f5");
+    }
+    return log;
+}
+
+/// @brief The colors of the log of a theme, "log"; one that it does not list is in @p defaults
+Theme::LogColors readLogColors(const nlohmann::json& log, const Theme::LogColors& defaults) {
+    Theme::LogColors read;
+    read.trace = parseColor(log.value("trace", colorToHex(defaults.trace)));
+    read.debug = parseColor(log.value("debug", colorToHex(defaults.debug)));
+    read.info = parseColor(log.value("info", colorToHex(defaults.info)));
+    read.warning = parseColor(log.value("warning", colorToHex(defaults.warning)));
+    read.error = parseColor(log.value("error", colorToHex(defaults.error)));
+    read.critical = parseColor(log.value("critical", colorToHex(defaults.critical)));
+    read.background = parseColor(log.value("background", colorToHex(defaults.background)));
+    return read;
+}
+
+/// @brief The editor colors of theme file @p json, "editor" (an open-ended list): the ones
+///        that are texts
+std::map<std::string, QColor> editorColors(const nlohmann::json& json) {
+    std::map<std::string, QColor> colors;
+    if (!json.contains("editor") || !json["editor"].is_object()) {
+        return colors;
+    }
+    for (const auto& entry : json["editor"].items()) {
+        if (entry.value().is_string()) {
+            colors[entry.key()] = parseColor(entry.value().get<std::string>());
+        }
+    }
+    return colors;
+}
+
+}  // namespace
+
 // ============================================================================
 // Theme::Palette Implementation
 // ============================================================================
@@ -179,144 +336,31 @@ Theme Theme::fromJson(const nlohmann::json& json) {
     theme.author = json.value("author", "Unknown");
     theme.description = json.value("description", "");
 
-    // Parse main colors
-    if (json.contains("colors") && json["colors"].is_object()) {
-        const auto& colors = json["colors"];
-        theme.colors.primary = parseColor(colors.value("primary", "#000000"));
-        theme.colors.secondary = parseColor(colors.value("secondary", "#666666"));
-        theme.colors.accent = parseColor(colors.value("accent", "#0078D4"));
-        theme.colors.background = parseColor(colors.value("background", "#FFFFFF"));
-        theme.colors.text = parseColor(colors.value("text", "#000000"));
-        theme.colors.infoHeader = parseColor(colors.value("infoHeader", "#4A7A9E"));
-        theme.colors.styleTag = parseColor(colors.value("styleTag", "#2F6FB3"));
-        theme.colors.infoBarBorder = parseColor(colors.value("infoBarBorder", "#785E1E"));
-        theme.colors.infoBarBackground = parseColor(colors.value("infoBarBackground", "#3E321E"));
-    } else {
+    if (!json.contains("colors") || !json["colors"].is_object()) {
         throw std::runtime_error("Theme JSON missing 'colors' object");
     }
+    theme.colors = readColors(json["colors"]);
 
     // Parse Qt Palette colors (optional - auto-generate from main colors if missing)
     if (json.contains("palette") && json["palette"].is_object()) {
-        const auto& pal = json["palette"];
-        theme.palette.window = parseColor(pal.value("window", "#ffffff"));
-        theme.palette.windowText = parseColor(pal.value("windowText", "#000000"));
-        theme.palette.base = parseColor(pal.value("base", "#ffffff"));
-        theme.palette.alternateBase = parseColor(pal.value("alternateBase", "#f5f5f5"));
-        theme.palette.text = parseColor(pal.value("text", "#000000"));
-        theme.palette.button = parseColor(pal.value("button", "#e0e0e0"));
-        theme.palette.buttonText = parseColor(pal.value("buttonText", "#000000"));
-        theme.palette.highlight = parseColor(pal.value("highlight", "#0078d4"));
-        theme.palette.highlightedText = parseColor(pal.value("highlightedText", "#ffffff"));
-        theme.palette.light = parseColor(pal.value("light", "#ffffff"));
-        theme.palette.midlight = parseColor(pal.value("midlight", "#e0e0e0"));
-        theme.palette.mid = parseColor(pal.value("mid", "#a0a0a0"));
-        theme.palette.dark = parseColor(pal.value("dark", "#606060"));
-        theme.palette.shadow = parseColor(pal.value("shadow", "#000000"));
-        theme.palette.link = parseColor(pal.value("link", "#0078d4"));
-        theme.palette.linkVisited = parseColor(pal.value("linkVisited", "#551a8b"));
-
-        // Additional QPalette roles with backward-compatible defaults (OpenSpec #00028)
-        bool isDark = isDarkBackground(theme.palette.window);
-        theme.palette.toolTipBase = parseColor(pal.value("toolTipBase",
-            isDark ? "#3c3c3c" : "#ffffdc"));
-        theme.palette.toolTipText = parseColor(pal.value("toolTipText",
-            isDark ? "#e0e0e0" : "#000000"));
-        theme.palette.placeholderText = parseColor(pal.value("placeholderText",
-            isDark ? "#808080" : "#a0a0a0"));
-        theme.palette.brightText = parseColor(pal.value("brightText", "#ffffff"));
-
+        theme.palette = readPalette(json["palette"]);
         // The selection and the links the file does not list are in the theme's color
-        for (const char* key : THEME_COLOR_PALETTE) {
-            if (!pal.contains(key)) {
-                theme.themeColorPalette.insert(key);
-            }
-        }
-        theme.followThemeColor();
+        theme.themeColorPalette = unlistedThemeColorRoles(json["palette"]);
     } else {
-        // Auto-generate palette from main colors (backward compatibility)
-        bool isDark = isDarkBackground(theme.colors.background);
-
-        theme.palette.window = theme.colors.background;
-        theme.palette.windowText = theme.colors.text;
-        theme.palette.base = isDark
-            ? theme.colors.background.lighter(120)
-            : theme.colors.background;
-        theme.palette.alternateBase = isDark
-            ? theme.colors.background.lighter(110)
-            : theme.colors.background.darker(105);
-        theme.palette.text = theme.colors.text;
-        theme.palette.button = isDark
-            ? theme.colors.background.lighter(140)
-            : theme.colors.background.darker(110);
-        theme.palette.buttonText = theme.colors.text;
-        theme.palette.highlight = theme.colors.accent;
-        theme.palette.highlightedText = isDark ? QColor("#000000") : QColor("#ffffff");
-        theme.palette.light = isDark
-            ? theme.colors.background.lighter(180)
-            : theme.colors.background.lighter(120);
-        theme.palette.midlight = isDark
-            ? theme.colors.background.lighter(150)
-            : theme.colors.background.darker(105);
-        theme.palette.mid = isDark
-            ? theme.colors.background.lighter(130)
-            : theme.colors.background.darker(130);
-        theme.palette.dark = isDark
-            ? theme.colors.background.darker(120)
-            : theme.colors.background.darker(160);
-        theme.palette.shadow = QColor("#000000");
-        theme.palette.link = theme.colors.accent;
-        theme.palette.linkVisited = theme.colors.accent.darker(120);
-
-        // Additional QPalette roles (OpenSpec #00028)
-        theme.palette.toolTipBase = isDark
-            ? theme.colors.background.lighter(120)
-            : QColor("#ffffdc");
-        theme.palette.toolTipText = theme.colors.text;
-        theme.palette.placeholderText = isDark
-            ? QColor("#808080")
-            : QColor("#a0a0a0");
-        theme.palette.brightText = QColor("#ffffff");
-
+        theme.palette = paletteOf(theme.colors);
         // A theme without a palette lists none of the selection and the links: they are in
         // the theme's color too
         theme.themeColorPalette.insert(THEME_COLOR_PALETTE.cbegin(), THEME_COLOR_PALETTE.cend());
-        theme.followThemeColor();
     }
+    theme.followThemeColor();
 
     // Parse log colors (optional, use defaults if missing)
-    if (json.contains("log") && json["log"].is_object()) {
-        const auto& log = json["log"];
-        bool isDark = isDarkBackground(theme.colors.background);
+    const LogColors defaults = defaultLogColors(isDarkBackground(theme.colors.background));
+    theme.log = json.contains("log") && json["log"].is_object()
+                    ? readLogColors(json["log"], defaults)
+                    : defaults;
 
-        // Colors for all log levels
-        theme.log.trace = parseColor(log.value("trace", isDark ? "#FF66FF" : "#CC00CC"));     // Magenta
-        theme.log.debug = parseColor(log.value("debug", isDark ? "#FF66FF" : "#CC00CC"));     // Magenta
-        theme.log.info = parseColor(log.value("info", isDark ? "#FFFFFF" : "#000000"));       // Default text
-        theme.log.warning = parseColor(log.value("warning", isDark ? "#FFA500" : "#FF8C00")); // Orange
-        theme.log.error = parseColor(log.value("error", isDark ? "#FF4444" : "#CC0000"));     // Red
-        theme.log.critical = parseColor(log.value("critical", isDark ? "#FF4444" : "#CC0000")); // Red (same as error)
-        theme.log.background = parseColor(log.value("background", isDark ? "#252525" : "#F5F5F5"));
-    } else {
-        // Default log colors based on theme type
-        bool isDark = isDarkBackground(theme.colors.background);
-        theme.log.trace = isDark ? QColor("#FF66FF") : QColor("#CC00CC");     // Magenta
-        theme.log.debug = isDark ? QColor("#FF66FF") : QColor("#CC00CC");     // Magenta
-        theme.log.info = isDark ? QColor("#FFFFFF") : QColor("#000000");       // Default text
-        theme.log.warning = isDark ? QColor("#FFA500") : QColor("#FF8C00");   // Orange
-        theme.log.error = isDark ? QColor("#FF4444") : QColor("#CC0000");     // Red
-        theme.log.critical = isDark ? QColor("#FF4444") : QColor("#CC0000");  // Red (same as error)
-        theme.log.background = isDark ? QColor("#252525") : QColor("#f5f5f5");
-    }
-
-    // Editor colors (open-ended list)
-    if (json.contains("editor") && json["editor"].is_object()) {
-        for (const auto& entry : json["editor"].items()) {
-            if (entry.value().is_string()) {
-                theme.editor[entry.key()] = parseColor(entry.value().get<std::string>());
-            }
-        }
-    }
-
+    theme.editor = editorColors(json);
     return theme;
 }
 

@@ -14,21 +14,22 @@
 
 #include <QStandardPaths>
 
+#include <array>
 #include <chrono>    // For finalization timing diagnostics
 #include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>  // GetModuleFileNameW
 #else
-#include <algorithm>  // std::remove (pythonXX.zip path processing)
-#include <climits>    // PATH_MAX
-#include <unistd.h>   // readlink
-#include <vector>     // dist-packages paths
+#include <climits>   // PATH_MAX
+#include <unistd.h>  // readlink
 #ifdef __APPLE__
 #include <mach-o/dyld.h>  // _NSGetExecutablePath
 #else
@@ -45,6 +46,54 @@ namespace {
 /// time (e.g. "AssertionError: SRE module mismatch" from the re module).
 constexpr const char* LINKED_PYTHON_VERSION =
     PYBIND11_TOSTRING(PY_MAJOR_VERSION) "." PYBIND11_TOSTRING(PY_MINOR_VERSION);
+
+/// Path @p path as the wide text of Python; on Linux and macOS decoded from the locale
+/// (Py_DecodeLocale()), nullopt when it cannot be
+std::optional<std::wstring> wideText(const std::filesystem::path& path) {
+#ifdef _WIN32
+    return path.wstring();
+#else
+    wchar_t* wide = Py_DecodeLocale(path.c_str(), nullptr);
+    if (wide == nullptr) {
+        return std::nullopt;
+    }
+    std::wstring text(wide);
+    PyMem_RawFree(wide);  // Python docs: must use PyMem_RawFree
+    return text;
+#endif
+}
+
+/// The folders Python looks for modules in, in its order, with what the site module needs; a
+/// folder that is not there is left out, but for the archive of the standard library
+std::vector<std::filesystem::path> moduleSearchPaths(const std::filesystem::path& pythonHome,
+                                                     const std::filesystem::path& pythonLib) {
+#ifdef _WIN32
+    // The standard library (Lib), then its site-packages and the DLLs of Python home
+    std::vector<std::filesystem::path> folders{pythonLib};
+    const std::array ifThere{pythonLib / "site-packages", pythonHome / "DLLs"};
+#else
+    // The archive of the standard library (pythonXX.zip, compiled modules), in sys.path even
+    // if the file does not exist (Python standard), then the standard library (lib/python3.X)
+    std::string zipName = kalahari::core::pathText(pythonLib.filename());  // "python3.13"
+    // Remove dots: python3.13 → python313
+    std::erase(zipName, '.');
+    std::vector<std::filesystem::path> folders{pythonLib.parent_path() / (zipName + ".zip"),
+                                               pythonLib};
+    // site-packages or dist-packages (Debian/Ubuntu convention), then lib-dynload
+    const std::array ifThere{
+        pythonLib / "site-packages",                            // lib/python3.X/site-packages
+        pythonLib.parent_path() / "python3" / "dist-packages",  // Debian: lib/python3/dist-packages
+        // Debian local: /usr/local/lib/python3.X/dist-packages
+        pythonHome / "local" / "lib" / pythonLib.filename() / "dist-packages",
+        pythonLib / "lib-dynload"};
+#endif
+    for (const std::filesystem::path& folder : ifThere) {
+        if (std::filesystem::exists(folder)) {
+            folders.push_back(folder);
+        }
+    }
+    return folders;
+}
 
 } // namespace
 
@@ -104,114 +153,27 @@ void PythonInterpreter::initialize() {
 
         // The compiled modules go to the cache of the user, not next to the modules
         if (const std::filesystem::path compiled = compiledModulesFolder(); !compiled.empty()) {
-#ifdef _WIN32
-            PyConfig_SetString(&config, &config.pycache_prefix, compiled.wstring().c_str());
-#else
-            if (wchar_t* compiledWide = Py_DecodeLocale(compiled.c_str(), nullptr)) {
-                PyConfig_SetString(&config, &config.pycache_prefix, compiledWide);
-                PyMem_RawFree(compiledWide);
+            if (const std::optional<std::wstring> prefix = wideText(compiled)) {
+                PyConfig_SetString(&config, &config.pycache_prefix, prefix->c_str());
             }
-#endif
             Logger::getInstance().info("Python compiled modules: {}", pathText(compiled));
         }
 
-#ifdef _WIN32
-        // Windows uses wchar_t
-        PyConfig_SetString(&config, &config.home, pythonHome.wstring().c_str());
-
-        // Set module search paths explicitly
-        // CRITICAL: Python needs multiple paths for site module to work
-        config.module_search_paths_set = 1;
-
-        // 1. Base stdlib (Lib)
-        PyWideStringList_Append(&config.module_search_paths, pythonLib.wstring().c_str());
-        Logger::getInstance().debug("Added to search path: {}", pathText(pythonLib));
-
-        // 2. site-packages (Lib/site-packages)
-        std::filesystem::path sitePackages = pythonLib / "site-packages";
-        if (std::filesystem::exists(sitePackages)) {
-            PyWideStringList_Append(&config.module_search_paths, sitePackages.wstring().c_str());
-            Logger::getInstance().debug("Added to search path: {}", pathText(sitePackages));
-        }
-
-        // 3. DLLs directory (Python home/DLLs)
-        std::filesystem::path dlls = pythonHome / "DLLs";
-        if (std::filesystem::exists(dlls)) {
-            PyWideStringList_Append(&config.module_search_paths, dlls.wstring().c_str());
-            Logger::getInstance().debug("Added to search path: {}", pathText(dlls));
-        }
-#else
-        // Linux/macOS use UTF-8 → must convert to wchar_t* using Py_DecodeLocale
-        wchar_t* homeWide = Py_DecodeLocale(pythonHome.c_str(), nullptr);
-        wchar_t* libWide = Py_DecodeLocale(pythonLib.c_str(), nullptr);
-
-        if (!homeWide || !libWide) {
-            PyMem_RawFree(homeWide);
-            PyMem_RawFree(libWide);
+        const std::optional<std::wstring> home = wideText(pythonHome);
+        if (!home || !wideText(pythonLib)) {
             throw std::runtime_error("Failed to convert paths to wchar_t (Py_DecodeLocale failed)");
         }
-
-        PyConfig_SetString(&config, &config.home, homeWide);
+        PyConfig_SetString(&config, &config.home, home->c_str());
 
         // Set module search paths explicitly
         // CRITICAL: Python needs multiple paths for site module to work
         config.module_search_paths_set = 1;
-
-        // 1. Python ZIP archive (pythonXX.zip) - contains compiled stdlib modules
-        // This path MUST be in sys.path even if file doesn't exist (Python standard)
-        std::string pythonVersion = pathText(pythonLib.filename()); // e.g., "python3.13"
-        std::string zipName = pythonVersion;
-        // Remove dots: python3.13 → python313
-        zipName.erase(std::remove(zipName.begin(), zipName.end(), '.'), zipName.end());
-        std::filesystem::path pythonZip = pythonLib.parent_path() / (zipName + ".zip");
-
-        wchar_t* zipWide = Py_DecodeLocale(pythonZip.c_str(), nullptr);
-        if (zipWide) {
-            PyWideStringList_Append(&config.module_search_paths, zipWide);
-            Logger::getInstance().debug("Added to search path: {} {}",
-                pathText(pythonZip),
-                std::filesystem::exists(pythonZip) ? "(exists)" : "(virtual path)");
-            PyMem_RawFree(zipWide);
-        }
-
-        // 2. Base stdlib (lib/python3.X)
-        PyWideStringList_Append(&config.module_search_paths, libWide);
-        Logger::getInstance().debug("Added to search path: {}", pathText(pythonLib));
-
-        // 3. site-packages or dist-packages (Debian uses dist-packages)
-        // Try both site-packages and dist-packages (Debian/Ubuntu convention)
-        std::vector<std::filesystem::path> packagePaths = {
-            pythonLib / "site-packages",           // Standard: lib/python3.X/site-packages
-            pythonLib.parent_path() / "python3" / "dist-packages",  // Debian: lib/python3/dist-packages
-            pythonHome / "local" / "lib" / pythonLib.filename() / "dist-packages"  // Debian local: /usr/local/lib/python3.X/dist-packages
-        };
-
-        for (const auto& pkgPath : packagePaths) {
-            if (std::filesystem::exists(pkgPath)) {
-                wchar_t* pkgPathWide = Py_DecodeLocale(pkgPath.c_str(), nullptr);
-                if (pkgPathWide) {
-                    PyWideStringList_Append(&config.module_search_paths, pkgPathWide);
-                    Logger::getInstance().debug("Added to search path: {}", pathText(pkgPath));
-                    PyMem_RawFree(pkgPathWide);
-                }
+        for (const std::filesystem::path& folder : moduleSearchPaths(pythonHome, pythonLib)) {
+            if (const std::optional<std::wstring> wide = wideText(folder)) {
+                PyWideStringList_Append(&config.module_search_paths, wide->c_str());
+                Logger::getInstance().debug("Added to search path: {}", pathText(folder));
             }
         }
-
-        // 4. lib-dynload (lib/python3.X/lib-dynload)
-        std::filesystem::path libDynload = pythonLib / "lib-dynload";
-        if (std::filesystem::exists(libDynload)) {
-            wchar_t* libDynloadWide = Py_DecodeLocale(libDynload.c_str(), nullptr);
-            if (libDynloadWide) {
-                PyWideStringList_Append(&config.module_search_paths, libDynloadWide);
-                Logger::getInstance().debug("Added to search path: {}", pathText(libDynload));
-                PyMem_RawFree(libDynloadWide);
-            }
-        }
-
-        // Clean up allocated wchar_t* (Python docs: must use PyMem_RawFree)
-        PyMem_RawFree(homeWide);
-        PyMem_RawFree(libWide);
-#endif
 
         // Initialize from config
         PyStatus status = Py_InitializeFromConfig(&config);

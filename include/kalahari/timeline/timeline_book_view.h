@@ -21,6 +21,9 @@
 
 #include <optional>
 
+class QFontMetricsF;
+class QPainter;
+
 namespace kalahari::timeline {
 
 class TimelineDocument;
@@ -88,12 +91,37 @@ protected:
 
 private:
     void layout();
+    /// @brief Makes the time axis of the events @p linked: the widest scale at which the whole
+    /// story fits the window; its width with the room after it
+    double fitAxis(const QList<const TimelineEvent*>& linked);
     void layoutChips(double y);
     [[nodiscard]] QString idAt(const QPointF& point) const;
     [[nodiscard]] QRectF markRect(const Mark& mark) const;
     [[nodiscard]] QColor colorOf(const QString& id) const;
+    /// @brief The rows of the chapters: their stripes and their names
+    void paintRows(QPainter& painter, const QFontMetricsF& metrics) const;
+    /// @brief The gaps of @p axis drawn short down to @p bottom, with their lengths
+    void paintGaps(QPainter& painter, const TimeAxis& axis, const QFontMetricsF& metrics,
+                   double bottom) const;
+    /// @brief The ticks of time axis @p axis down to @p bottom, with the days where they fit
+    void paintTicks(QPainter& painter, const TimeAxis& axis, const QFontMetricsF& metrics,
+                    double bottom) const;
+    /// @brief The dashed path of reading: through the main event of each chapter
+    void paintReadingPath(QPainter& painter) const;
+    /// @brief The mark of an event: its ring of a flashback, its dot or bar, its selection
+    void paintMark(QPainter& painter, const Mark& mark) const;
+    /// @brief A frame around @p mark: @p around with @p corner for a bar, else a circle of
+    /// @p radius
+    static void paintMarkShape(QPainter& painter, const Mark& mark, const QRectF& around,
+                               double corner, double radius);
+    /// @brief The events outside the drawing, and the legend
+    void paintOutside(QPainter& painter) const;
     void selectAcross(int direction);
     void selectDown(int direction);
+    /// @brief The keys that move the selection: false for another key
+    bool moveSelection(int key);
+    /// @brief The other keys of the view: false for one it does not take
+    bool handleKey(int key, Qt::KeyboardModifiers modifiers);
 
     TimelineDocument& m_document;
     const TimelineIndex* m_index;

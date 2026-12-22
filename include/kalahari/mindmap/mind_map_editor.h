@@ -87,6 +87,9 @@ protected:
 private:
     void buildCommands(QWidget* bar);
     void buildViewBar(QWidget* bar);
+    void buildInfoLine();
+    void undoFromInfoLine();
+    void followChanges();
     QToolButton* addCommand(QWidget* bar, const char* icon, const QString& name,
                             const QString& keys, const std::function<void()>& run);
     void showMode(MindMapMode mode, bool keep);

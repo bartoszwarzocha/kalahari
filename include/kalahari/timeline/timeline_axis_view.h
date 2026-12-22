@@ -144,8 +144,28 @@ private:
     void paintHeader(QPainter& painter) const;
     void paintTray(QPainter& painter) const;
     void paintLanes(QPainter& painter) const;
+    /// @brief The gaps of the axis drawn short, each with its length down its stripes
+    void paintGaps(QPainter& painter) const;
+    /// @brief The line of each event of several characters through their lanes
+    void paintCharacterLines(QPainter& painter) const;
     void paintHeads(QPainter& painter) const;
     void paintItem(QPainter& painter, const TimelineItem& item, bool tray) const;
+    /// @brief Whether @p item (one of the tray with @p tray) shows the selection
+    [[nodiscard]] bool isSelected(const TimelineItem& item, bool tray) const;
+    /// @brief The card of @p event at @p item: its bar in @p color, its title, time, details
+    /// and chapters
+    void paintCard(QPainter& painter, const TimelineItem& item, const TimelineEvent& event,
+                   const QColor& color, bool tray) const;
+    /// @brief The chips of the chapters that tell @p event, at @p y on card @p rect
+    void paintChapterChips(QPainter& painter, const QRectF& rect, double y,
+                           const TimelineEvent& event) const;
+    /// @brief A chip of @p text at @p x, @p y on card @p rect, dashed and in italics when
+    /// @p off; where the next one starts, @p x when there is no room for it
+    [[nodiscard]] double paintChip(QPainter& painter, const QRectF& rect, double x, double y,
+                                   const QString& text, bool off) const;
+    /// @brief The label of @p event at @p rect: a dot in @p color and its title
+    void paintLabel(QPainter& painter, const QRectF& rect, const TimelineEvent& event,
+                    const QColor& color) const;
     void paintDrag(QPainter& painter) const;
     void paintEmptyHint(QPainter& painter) const;
 
@@ -158,11 +178,30 @@ private:
     void addAt(const QPointF& at);
     void updateDrag(const QPoint& at);
     void finishDrag();
+    /// @brief Puts @p changed, dropped by @p drag, on the lane it was dropped on, and @p lane
+    /// with it; what the result says of the lane, empty when it stays on its lane
+    [[nodiscard]] QString dropOnLane(TimelineEvent& changed, const Drag& drag,
+                                     QString& lane) const;
+    /// @brief When event @p id is now, as the result of a move says it: its place in the order
+    /// of the story when the axis shows it (@p ordered), else its time
+    [[nodiscard]] QString whenOf(const QString& id, bool ordered) const;
     void showMenuAt(const QPoint& at, const TimelineItem* item, bool tray);
+    /// @brief The menu of the selected event, from the keys: at it, else at the lanes
+    void showMenuOfSelected();
+    /// @brief The keys with Ctrl of zoom and of Undo and Redo: false for another key
+    bool handleControlKey(int key, bool shift);
+    /// @brief The keys that move the selection or the selected event: false for another key
+    bool handleMoveKey(int key, bool control);
+    /// @brief The keys of the selected event @p selected: false for another key
+    bool handleSelectedKey(const QKeyEvent& event, const QString& selected, bool control);
     void fillEventMenu(QMenu& menu, const QString& id);
     void tellResult(const QString& message, bool done);
     void zoomTo(int step, double anchorX);
     [[nodiscard]] static bool typed(const QKeyEvent& key);
+    /// @brief Whether the axis takes @p key before the commands of the window
+    [[nodiscard]] static bool ownKey(const QKeyEvent& key);
+    /// @brief The tip at @p at, in the viewport: of an event, or of a gap of the axis
+    [[nodiscard]] QString tipAt(const QPointF& at) const;
 
     TimelineDocument& m_document;
     const TimelineIndex* m_index;

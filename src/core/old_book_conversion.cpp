@@ -40,9 +40,6 @@ constexpr const char* MATTER_SECTIONS = "matter";
 /// Extension of the chapter files
 constexpr const char* CHAPTER_EXTENSION = ".kchapter";
 
-/// The places of the elements of a book, in reading order
-constexpr std::array BOOK_PLACES{BookPlace::Front, BookPlace::Main, BookPlace::Back};
-
 /// A type of the first format whose kind has another id, or is not of a novel's packages
 struct OldType {
     const char* type;     ///< Type of the first format
@@ -279,7 +276,7 @@ private:
             return element->kind == reference;
         };
         qsizetype count = 0;
-        for (const BookPlace place : BOOK_PLACES) {
+        for (const BookPlace place : BOOK_SECTIONS) {
             count += std::ranges::count_if(allElementsIn(m_project.elementsIn(place)), ofKind);
         }
         return count >= kind.kind->limit;

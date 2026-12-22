@@ -30,6 +30,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QFileInfo>
+#include <QImage>
 #include <QJsonDocument>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -340,6 +341,27 @@ TEST_CASE("Mind map view: the keys add, change and delete nodes", "[mindmap][vie
     CHECK(view.zoom() == 1.0);
 }
 
+TEST_CASE("Mind map view: the map drawn on dots, on a grid and on a color of its own",
+          "[mindmap][view][gui]") {
+    OpenMap open;
+    open.add(open.document.map().root(), QStringLiteral("Kompas"));
+    MindMapContent content(nullptr);
+    MindMapView view(open.document, content, nullptr);
+    view.resize(800, 600);
+    MindMapLook look = view.look();
+    QImage previous;
+    for (const MapBackground background :
+         {MapBackground::Dots, MapBackground::Grid, MapBackground::Own, MapBackground::Theme}) {
+        look.background = background;
+        look.ownBackground = QColor(QStringLiteral("#f4ecd8"));
+        view.setLook(look);
+        const QImage drawn = view.grab().toImage();
+        REQUIRE_FALSE(drawn.isNull());
+        CHECK(drawn != previous);
+        previous = drawn;
+    }
+}
+
 TEST_CASE("Mind map view: the mouse drags the nodes and the links between their sockets",
           "[mindmap][view][gui]") {
     OpenMap open;
@@ -488,6 +510,98 @@ TEST_CASE("Mind map list: Tab and Shift+Tab put a node a level down and up",
     CHECK(document.map().node(root)->children.indexOf(compass) == 1);
     QApplication::processEvents();
     CHECK(list.topLevelItem(0)->child(1)->data(0, MindMapList::ID_ROLE).toString() == compass);
+}
+
+TEST_CASE("Mind map list: its rows drawn, and the keys with Ctrl and without",
+          "[mindmap][list][gui]") {
+    OpenMap open;
+    MindMapDocument& document = open.document;
+    const QString root = document.map().root();
+    const QString compass = open.add(root, QStringLiteral("Kompas"));
+    const QString idris = open.add(root, QStringLiteral("Idris"));
+    open.add(compass, QStringLiteral("Mapa"));
+    document.toggleMarker(compass, QString::fromLatin1(MindMapNode::IMPORTANT));
+    document.setNote(idris, QStringLiteral("Spotkanie w porcie"));
+    document.setLink(idris, QStringLiteral("element-1"));
+    document.addLoose(QPointF(400.0, 300.0));
+    MindMapList list(document);
+    list.setElementTitle([](const QString&) { return QStringLiteral("Rozdział 1"); });
+    list.resize(500, 400);
+    QStringList told;
+    QObject::connect(&list, &MindMapList::told,
+                     [&told](const QString& message, bool) { told.append(message); });
+    QStringList opened;
+    QObject::connect(&list, &MindMapList::openElementRequested,
+                     [&opened](const QString& element) { opened.append(element); });
+    QStringList noted;
+    QObject::connect(&list, &MindMapList::noteRequested,
+                     [&noted](const QString& id) { noted.append(id); });
+    QApplication::processEvents();
+    // The main topic, then the heading of the loose nodes and the loose node; the rows with
+    // their markers, the element and the note of a node
+    REQUIRE(list.topLevelItemCount() == 3);
+    CHECK(list.topLevelItem(1)->text(0) == QStringLiteral("Loose nodes"));
+    CHECK_FALSE(list.grab().toImage().isNull());
+
+    // Ctrl+Up and Ctrl+Down say when a node has no place to go
+    document.select(compass);
+    press(&list, Qt::Key_Up, Qt::ControlModifier);
+    CHECK(told.last() == QStringLiteral("It is the first node of this branch already."));
+    document.select(idris);
+    press(&list, Qt::Key_Down, Qt::ControlModifier);
+    CHECK(told.last() == QStringLiteral("It is the last node of this branch already."));
+
+    // Ctrl+Enter opens the element of a node, Alt+Enter its note
+    press(&list, Qt::Key_Return, Qt::ControlModifier);
+    CHECK(opened == QStringList{QStringLiteral("element-1")});
+    press(&list, Qt::Key_Return, Qt::AltModifier);
+    CHECK(noted == QStringList{idris});
+
+    // Ctrl+C copies a branch as an outline, Ctrl+V pastes it under a node; Undo and Redo
+    document.select(compass);
+    press(&list, Qt::Key_C, Qt::ControlModifier);
+    CHECK(told.last().startsWith(QStringLiteral("Copied")));
+    document.select(idris);
+    press(&list, Qt::Key_V, Qt::ControlModifier);
+    CHECK(document.map().node(idris)->children.size() == 1);
+    press(&list, Qt::Key_Z, Qt::ControlModifier);
+    CHECK(document.map().node(idris)->children.isEmpty());
+    CHECK(told.last().startsWith(QStringLiteral("Undone: ")));
+    press(&list, Qt::Key_Y, Qt::ControlModifier);
+    CHECK(document.map().node(idris)->children.size() == 1);
+    CHECK(told.last().startsWith(QStringLiteral("Done again: ")));
+    press(&list, Qt::Key_Z, Qt::ControlModifier);
+    press(&list, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+    CHECK(document.map().node(idris)->children.size() == 1);
+
+    // Space folds a node with children, Insert adds one in it, Enter one after it and
+    // Shift+Enter one before it, Enter on the main topic one in it
+    document.select(compass);
+    press(&list, Qt::Key_Space);
+    CHECK(document.map().node(compass)->collapsed);
+    press(&list, Qt::Key_Space);
+    CHECK_FALSE(document.map().node(compass)->collapsed);
+    press(&list, Qt::Key_Insert);
+    CHECK(document.map().node(compass)->children.size() == 2);
+    document.select(compass);
+    press(&list, Qt::Key_Return);
+    press(&list, Qt::Key_Return, Qt::ShiftModifier);
+    CHECK(document.map().node(root)->children.size() == 4);
+    document.select(root);
+    press(&list, Qt::Key_Enter);
+    CHECK(document.map().node(root)->children.size() == 5);
+
+    // Delete takes a node away, but not the main topic; F2 edits a node's text
+    document.select(idris);
+    press(&list, Qt::Key_Delete);
+    CHECK(document.map().node(idris) == nullptr);
+    document.select(root);
+    press(&list, Qt::Key_Delete);
+    CHECK(told.last().startsWith(QStringLiteral("The main topic stays")));
+    document.select(compass);
+    press(&list, Qt::Key_F2);
+    QApplication::processEvents();
+    CHECK(list.findChild<QLineEdit*>() != nullptr);
 }
 
 TEST_CASE("Mind map module: the program finds its editor, its new files and its settings",

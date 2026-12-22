@@ -9,6 +9,7 @@
 
 #include <kalahari/core/logger.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -53,19 +54,114 @@ EditorBenchmark::EditorBenchmark(BookEditor* editor, QObject* parent)
 // Individual Benchmarks
 // =============================================================================
 
+namespace {
+
+/// The height of a page that holds a whole document: one layout of all of it
+constexpr qreal WHOLE_DOCUMENT_HEIGHT = 100000;
+
+/// The paragraphs of the benchmarks of moving the cursor
+constexpr int NAVIGATION_LINES = 200;
+
+/// The paragraph the cursor starts in when moving it, in the middle of the text
+constexpr int NAVIGATION_START = 100;
+
+/// The offset in its paragraph the cursor starts at when moving it
+constexpr int NAVIGATION_OFFSET = 20;
+
+/// The width of the editor's margins, left out of the width of its text
+constexpr int EDITOR_MARGINS = 40;
+
+/// The moves up and down logged at the start
+constexpr int LOGGED_MOVES = 5;
+
+/// The paragraphs of the benchmark of scrolling
+constexpr int SCROLLING_LINES = 1000;
+
+/// @brief @p count lines of a text, each "Line <its number>: " and @p content
+QString numberedLines(int count, const QString& content)
+{
+    QString text;
+    for (int i = 0; i < count; ++i) {
+        text += QStringLiteral("Line %1: ").arg(i) + content + QLatin1Char('\n');
+    }
+    return text;
+}
+
+/// @brief The lines of a paragraph's layout, @p width wide
+void layOutLines(QTextLayout& layout, qreal width)
+{
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(width);
+    }
+    layout.endLayout();
+}
+
+/// @brief A document laid out now (Qt lays out lazily, while painting): its size, and the
+///        lines of the paragraphs from @p first to @p last that have none yet
+void layOutNow(QTextDocument& document, qreal width, int first, int last)
+{
+    // The size of the pages, and the size of the document: a layout of all of it
+    document.setPageSize(QSizeF(width, WHOLE_DOCUMENT_HEIGHT));
+    if (document.documentLayout() != nullptr) {
+        document.documentLayout()->documentSize();
+    }
+    for (int i = first; i <= last && i < document.blockCount(); ++i) {
+        const QTextBlock block = document.findBlockByNumber(i);
+        if (block.isValid() && (block.layout() != nullptr) && block.layout()->lineCount() == 0) {
+            layOutLines(*block.layout(), width);
+        }
+    }
+}
+
+/// @brief Where the cursor is when moving up and down starts, and the lines of its paragraph
+void logUpDownSetup(const BookEditor& editor)
+{
+    const QTextDocument* doc = editor.textDocument();
+    if (doc == nullptr) {
+        return;
+    }
+    const CursorPosition pos = editor.cursorPosition();
+    const QTextBlock block = doc->findBlockByNumber(NAVIGATION_START);
+    const int lineCount =
+        (block.isValid() && block.layout() != nullptr) ? block.layout()->lineCount() : -1;
+    core::Logger::getInstance().info("Up/Down setup: cursor at ({},{}), block {} lineCount={}",
+                                     pos.paragraph, pos.offset, NAVIGATION_START, lineCount);
+}
+
+/// @brief A step of moving up and down: up, the next time down; the first five logged
+void stepUpDown(BookEditor& editor)
+{
+    static bool goUp = true;
+    static int debugCount = 0;
+    const CursorPosition posBefore = editor.cursorPosition();
+    if (goUp) {
+        editor.moveCursorUp();
+    } else {
+        editor.moveCursorDown();
+    }
+    goUp = !goUp;
+    if (debugCount < LOGGED_MOVES) {
+        const CursorPosition posAfter = editor.cursorPosition();
+        core::Logger::getInstance().info("Up/Down #{}: ({},{}) -> ({},{})", debugCount,
+                                         posBefore.paragraph, posBefore.offset,
+                                         posAfter.paragraph, posAfter.offset);
+        debugCount++;
+    }
+}
+
+}  // namespace
+
 BenchmarkResult EditorBenchmark::benchCursorLeftRight()
 {
     return runBenchmark(
         QStringLiteral("Cursor Left/Right"),
         [this]() {
-            // Setup: Use SAME structure as Up/Down (200 short paragraphs)
+            // Setup: Use SAME structure as Up/Down (short paragraphs)
             // This isolates whether slowness is from movement type or document structure
-            QString text;
-            for (int i = 0; i < 200; ++i) {
-                text += QStringLiteral("Line %1: This is test content for cursor navigation.\n").arg(i);
-            }
-            prepareEditor(text);
-            m_editor->setCursorPosition({100, 20});  // Same as Up/Down benchmark
+            prepareEditor(numberedLines(
+                NAVIGATION_LINES, QStringLiteral("This is test content for cursor navigation.")));
+            m_editor->setCursorPosition({.paragraph = NAVIGATION_START, .offset = NAVIGATION_OFFSET});
         },
         [this]() {
             // Alternate left and right
@@ -88,79 +184,21 @@ BenchmarkResult EditorBenchmark::benchCursorUpDown()
         QStringLiteral("Cursor Up/Down"),
         [this]() {
             // Setup: Create multiple paragraphs
-            QString text;
-            for (int i = 0; i < 200; ++i) {
-                text += QStringLiteral("Line %1: This is test content for up/down navigation.\n").arg(i);
-            }
-            prepareEditor(text);
-
+            prepareEditor(numberedLines(
+                NAVIGATION_LINES, QStringLiteral("This is test content for up/down navigation.")));
             // FORCE layout creation - Qt layouts are lazy, created during paint
             // We need to ensure the document is fully laid out before benchmarking
-            QTextDocument* doc = m_editor->textDocument();
-            if (doc) {
-                // Method 1: Set page size to force layout computation
-                doc->setPageSize(QSizeF(m_editor->width() - 40, 100000));
-
-                // Method 2: Request document size - requires full layout
-                if (doc->documentLayout()) {
-                    doc->documentLayout()->documentSize();
-                }
-
-                // Method 3: Force layout on individual blocks we'll navigate
-                for (int i = 99; i <= 101 && i < doc->blockCount(); ++i) {
-                    QTextBlock block = doc->findBlockByNumber(i);
-                    if (block.isValid() && block.layout()) {
-                        // If layout exists but has no lines, force line creation
-                        if (block.layout()->lineCount() == 0) {
-                            block.layout()->beginLayout();
-                            while (true) {
-                                QTextLine line = block.layout()->createLine();
-                                if (!line.isValid()) break;
-                                line.setLineWidth(m_editor->width() - 40);
-                            }
-                            block.layout()->endLayout();
-                        }
-                    }
-                }
+            if (QTextDocument* doc = m_editor->textDocument()) {
+                layOutNow(*doc, m_editor->width() - EDITOR_MARGINS, NAVIGATION_START - 1,
+                          NAVIGATION_START + 1);
             }
-
-            // Position cursor at paragraph 100
-            m_editor->setCursorPosition({100, 20});
+            m_editor->setCursorPosition({.paragraph = NAVIGATION_START, .offset = NAVIGATION_OFFSET});
             m_editor->repaint();
             QApplication::processEvents();
-
-            // Debug: Log initial state and verify layout
-            auto& logger = core::Logger::getInstance();
-            auto pos = m_editor->cursorPosition();
-            if (doc) {
-                QTextBlock block = doc->findBlockByNumber(100);
-                int lineCount = (block.isValid() && block.layout()) ? block.layout()->lineCount() : -1;
-                logger.info("Up/Down setup: cursor at ({},{}), block 100 lineCount={}",
-                    pos.paragraph, pos.offset, lineCount);
-            }
+            logUpDownSetup(*m_editor);
         },
         [this]() {
-            // Alternate up and down - with position tracking
-            static bool goUp = true;
-            static int debugCount = 0;
-            auto posBefore = m_editor->cursorPosition();
-
-            if (goUp) {
-                m_editor->moveCursorUp();
-            } else {
-                m_editor->moveCursorDown();
-            }
-            goUp = !goUp;
-
-            // Log first few position changes
-            if (debugCount < 5) {
-                auto posAfter = m_editor->cursorPosition();
-                auto& logger = core::Logger::getInstance();
-                logger.info("Up/Down #{}: ({},{}) -> ({},{})",
-                    debugCount, posBefore.paragraph, posBefore.offset,
-                    posAfter.paragraph, posAfter.offset);
-                debugCount++;
-            }
+            stepUpDown(*m_editor);
         },
         [this]() {
             restoreEditor();
@@ -277,11 +315,8 @@ BenchmarkResult EditorBenchmark::benchScrolling()
         QStringLiteral("Scrolling"),
         [this]() {
             // Setup: Create large document
-            QString text;
-            for (int i = 0; i < 1000; ++i) {
-                text += QStringLiteral("Line %1: This is content for scroll benchmarking.\n").arg(i);
-            }
-            prepareEditor(text);
+            prepareEditor(numberedLines(
+                SCROLLING_LINES, QStringLiteral("This is content for scroll benchmarking.")));
             m_editor->setScrollOffset(0);
         },
         [this]() {

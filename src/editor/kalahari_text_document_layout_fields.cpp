@@ -11,7 +11,6 @@
 #include <kalahari/editor/detail/layout_internal.h>
 
 #include <kalahari/editor/block_space.h>
-#include <kalahari/editor/detail/layout_flow_internal.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/tab_guides.h>
@@ -477,8 +476,7 @@ const KalahariTextDocumentLayout::FigureListPlacement&
 KalahariTextDocumentLayout::figureListPlacement() const {
     std::vector<FigureListRow> rows = captionNumbers().figureList();
     const QString signature = figureListSignature(rows);
-    const qreal documentWidth = document()->textWidth();
-    const qreal width = documentWidth > 0 ? documentWidth : UNWRAPPED_LINE_WIDTH;
+    const qreal width = wrapWidth();
     const QFont font = document()->defaultFont();
     const qreal lineHeight = m_estimatedLineHeight;
     const qreal spacing = paragraphSpacing();

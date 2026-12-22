@@ -35,6 +35,28 @@ QString message(const char* source) {
     return QCoreApplication::translate("kalahari::core::SvgConverter", source);
 }
 
+/// @brief The opacity of drawable element @p element (1.0 without one, or with one that is not
+///        a number), which loses it
+double takeOpacity(QDomElement& element) {
+    if (!element.hasAttribute("opacity")) {
+        return 1.0;
+    }
+    bool ok = false;
+    const double opacity = element.attribute("opacity").toDouble(&ok);
+    element.removeAttribute("opacity");
+    return ok ? opacity : 1.0;
+}
+
+/// @brief Whether drawable element @p element, a @p tagName, is filled with a color of the
+///        icon: one with a fill of its own that is not "none", and one without a fill of its
+///        own nor an inherited "none" that is a path with data or another shape
+bool takesColor(const QDomElement& element, const QString& tagName) {
+    if (element.hasAttribute("fill")) {
+        return element.attribute("fill") != "none";
+    }
+    return !inheritsNoFill(element) && (element.hasAttribute("d") || tagName != "path");
+}
+
 } // anonymous namespace
 
 // ============================================================================
@@ -141,36 +163,10 @@ QString SvgConverter::replaceColorPlaceholders(const QString& svgXml) {
                 continue;
             }
 
-            // Get opacity (default 1.0)
-            double opacity = 1.0;
-            bool hadOpacity = element.hasAttribute("opacity");
-            if (hadOpacity) {
-                bool ok;
-                opacity = element.attribute("opacity").toDouble(&ok);
-                if (!ok) {
-                    opacity = 1.0;
-                }
-                // Remove opacity attribute after reading (it's encoded in color choice)
-                element.removeAttribute("opacity");
-            }
-
-            // Determine color based on opacity
-            QString colorPlaceholder = (opacity <= 0.5) ? "{COLOR_SECONDARY}" : "{COLOR_PRIMARY}";
-
-            // Case 1: Replace existing fill attribute
-            if (element.hasAttribute("fill") && element.attribute("fill") != "none") {
-                element.setAttribute("fill", colorPlaceholder);
-            }
-            // Case 2: Add fill if missing (and not fill="none", also not one inherited)
-            else if (!element.hasAttribute("fill") && inheritsNoFill(element)) {
-                // Stays invisible
-            }
-            else if (!element.hasAttribute("fill") && element.hasAttribute("d")) {
-                // Only add fill to <path> with data
-                element.setAttribute("fill", colorPlaceholder);
-            }
-            else if (!element.hasAttribute("fill") && tagName != "path") {
-                // Add fill to other drawable elements without fill
+            // The opacity is encoded in the choice of the color
+            const QString colorPlaceholder =
+                takeOpacity(element) <= 0.5 ? "{COLOR_SECONDARY}" : "{COLOR_PRIMARY}";
+            if (takesColor(element, tagName)) {
                 element.setAttribute("fill", colorPlaceholder);
             }
         }

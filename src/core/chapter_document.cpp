@@ -486,23 +486,28 @@ private:
                 }
                 return;
             }
-            if (isListElement(reader.name())) {
-                text = withoutIndentation(text);
-                if (first || !text.isEmpty()) {
-                    add(text);
-                }
+            const bool beforeList = isListElement(reader.name());
+            addTextBefore(text, first, beforeList);
+            if (beforeList) {
                 addList(reader);
             } else {
-                // A paragraph inside the item: the item's own text when it has none yet
-                if (!first || !text.trimmed().isEmpty()) {
-                    text = withoutIndentation(text);
-                    if (first || !text.isEmpty()) {
-                        add(text);
-                    }
-                }
                 addParagraph(reader);
             }
             first = false;
+        }
+    }
+
+    /// Add the text of a list item before a list or a paragraph inside it (@p beforeList):
+    /// the item's own paragraph when it is the @p first text, else the text between them
+    void addTextBefore(const QString& text, bool first, bool beforeList)
+    {
+        // A paragraph inside the item is the item's own text when it has none yet
+        if (!beforeList && first && text.trimmed().isEmpty()) {
+            return;
+        }
+        const QString own = withoutIndentation(text);
+        if (first || !own.isEmpty()) {
+            add(own);
         }
     }
 
@@ -516,20 +521,13 @@ private:
         while (depth > 0 && !reader.atEnd()) {
             switch (reader.readNext()) {
             case QXmlStreamReader::StartElement:
-                if (stopAtBlocks && depth == 1 &&
-                    (isParagraphElement(reader.name()) || isListElement(reader.name()))) {
+                if (stopAtBlocks && depth == 1 && isBlockElement(reader.name())) {
                     return false;
                 }
-                // The old footnote on a range of the text keeps its text; a note's own text is
-                // not the text of its paragraph
-                if (editor::KmlFormatRegistry::isInlineTextTag(reader.name().toString()) ||
-                    (reader.name() == u"footnote" && editor::isOldFootnote(reader.attributes()))) {
+                if (isTextElement(reader)) {
                     ++depth;
                 } else {
-                    if (reader.name() == u"br") {
-                        text += QChar(QChar::LineSeparator);  // a line break in the paragraph
-                    }
-                    reader.skipCurrentElement();  // with everything inside it
+                    skipElement(reader, text);
                 }
                 break;
             case QXmlStreamReader::EndElement:
@@ -543,6 +541,31 @@ private:
             }
         }
         return true;
+    }
+
+    /// Whether element @p name is a paragraph or a list
+    static bool isBlockElement(QStringView name)
+    {
+        return isParagraphElement(name) || isListElement(name);
+    }
+
+    /// Whether the element the reader is on is part of the text of its paragraph: a formatting
+    /// tag, or the old footnote on a range of the text, which keeps its text (a note's own text
+    /// is not the text of its paragraph)
+    static bool isTextElement(const QXmlStreamReader& reader)
+    {
+        return editor::KmlFormatRegistry::isInlineTextTag(reader.name().toString()) ||
+               (reader.name() == u"footnote" && editor::isOldFootnote(reader.attributes()));
+    }
+
+    /// Skip the element the reader is on with everything inside it; a line break, <br/>, is a
+    /// line break in the paragraph's @p text
+    static void skipElement(QXmlStreamReader& reader, QString& text)
+    {
+        if (reader.name() == u"br") {
+            text += QChar(QChar::LineSeparator);
+        }
+        reader.skipCurrentElement();
     }
 
     QString& m_result;

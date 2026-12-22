@@ -17,6 +17,7 @@
 #include <QXmlStreamAttributes>
 
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::editor::KmlFormatRegistry {
 
@@ -250,39 +251,45 @@ QString formatToCloseTags(const QTextCharFormat& format)
     return tags;
 }
 
+namespace {
+
+/// A number of an attribute; none when there is no attribute or no number
+std::optional<qreal> numberAttribute(const QXmlStreamAttributes& attrs, const QString& name)
+{
+    if (!attrs.hasAttribute(name)) {
+        return std::nullopt;
+    }
+    bool ok = false;
+    const qreal number = attrs.value(name).toDouble(&ok);
+    return ok ? std::optional(number) : std::nullopt;
+}
+
+/// A color of an attribute; not valid when there is no attribute or no color
+QColor colorAttribute(const QXmlStreamAttributes& attrs, const QString& name)
+{
+    return attrs.hasAttribute(name) ? QColor(attrs.value(name).toString()) : QColor();
+}
+
+}  // namespace
+
 void applyInlineStyleAttributes(const QXmlStreamAttributes& attrs,
                                 QTextCharFormat& format)
 {
-    // Font family
     if (attrs.hasAttribute(QStringLiteral("font"))) {
         format.setFontFamilies({attrs.value(QStringLiteral("font")).toString()});
     }
-
-    // Font size (point size)
-    if (attrs.hasAttribute(QStringLiteral("size"))) {
-        bool ok = false;
-        const qreal size = attrs.value(QStringLiteral("size")).toDouble(&ok);
-        if (ok && size > 0) {
-            format.setFontPointSize(size);
-        }
+    // In points
+    if (const std::optional<qreal> size = numberAttribute(attrs, QStringLiteral("size"));
+        size && *size > 0) {
+        format.setFontPointSize(*size);
     }
-
-    // Text color
-    if (attrs.hasAttribute(QStringLiteral("color"))) {
-        const QColor color(attrs.value(QStringLiteral("color")).toString());
-        if (color.isValid()) {
-            format.setForeground(QBrush(color));
-        }
+    if (const QColor color = colorAttribute(attrs, QStringLiteral("color")); color.isValid()) {
+        format.setForeground(QBrush(color));
     }
-
-    // Background color
-    if (attrs.hasAttribute(QStringLiteral("bg"))) {
-        const QColor bgColor(attrs.value(QStringLiteral("bg")).toString());
-        if (bgColor.isValid()) {
-            format.setBackground(QBrush(bgColor));
-        }
+    if (const QColor background = colorAttribute(attrs, QStringLiteral("bg"));
+        background.isValid()) {
+        format.setBackground(QBrush(background));
     }
-
     // Small or all capitals
     const QStringView caps = attrs.value(QStringLiteral("caps"));
     if (caps == u"small") {
@@ -290,15 +297,11 @@ void applyInlineStyleAttributes(const QXmlStreamAttributes& attrs,
     } else if (caps == u"all") {
         format.setFontCapitalization(QFont::AllUppercase);
     }
-
     // Letter spacing in points
-    if (attrs.hasAttribute(QStringLiteral("spacing"))) {
-        bool ok = false;
-        const qreal spacing = attrs.value(QStringLiteral("spacing")).toDouble(&ok);
-        if (ok && spacing != 0.0) {
-            format.setProperty(KmlPropLetterSpacing,
-                               std::clamp(spacing, MIN_LETTER_SPACING, MAX_LETTER_SPACING));
-        }
+    if (const std::optional<qreal> spacing = numberAttribute(attrs, QStringLiteral("spacing"));
+        spacing && *spacing != 0.0) {
+        format.setProperty(KmlPropLetterSpacing,
+                           std::clamp(*spacing, MIN_LETTER_SPACING, MAX_LETTER_SPACING));
     }
 }
 

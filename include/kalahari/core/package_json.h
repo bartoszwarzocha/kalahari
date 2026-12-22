@@ -4,7 +4,7 @@
 
 /// @file package_json.h
 /// @brief Reading the JSON of a package of book types: what each part of booktype.json shares –
-/// the files, the problems found, the keys, the ids and the texts by language
+/// the files, the problems found, the keys, the ids, the icons and the texts by language
 
 #ifndef KALAHARI_CORE_PACKAGE_JSON_H
 #define KALAHARI_CORE_PACKAGE_JSON_H
@@ -57,6 +57,15 @@ void checkKeys(const QJsonObject& object, const QString& field,
 [[nodiscard]] QStringList readIdList(const QJsonValue& value, const QString& field,
                                      bool (*isValid)(const QString&), const QString& what,
                                      bool unique, QStringList& problems);
+
+/// @brief An icon id, @p value; none for none (a value that is not one is a problem)
+[[nodiscard]] QString readIcon(const QJsonValue& value, const QString& field,
+                               QStringList& problems);
+
+/// @brief Whether @p value names a file of the package in @p directory: a relative path inside
+/// its folder, with @p suffix, that exists (a problem when it does not)
+bool checkPackageFile(const QString& directory, const QJsonValue& value, const QString& suffix,
+                      const QString& field, QStringList& problems);
 
 }  // namespace kalahari::core::package_json
 

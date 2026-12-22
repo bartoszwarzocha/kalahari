@@ -431,6 +431,53 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
         CHECK(kmlOf(*editor) == GRID_KML.toStdString());
     }
 
+    SECTION("split into two rows: the other cells of its row span them") {
+        editor->setCursorPosition({5, 1});  // b2
+        editor->splitTableCells(1, 2, false, false);
+        const QTextTable* table = firstTable(*editor);
+        CHECK(table->rows() == 4);
+        CHECK(table->cellAt(1, 0).rowSpan() == 2);
+        CHECK(table->cellAt(1, 2).rowSpan() == 2);
+        CHECK(table->cellAt(1, 1).rowSpan() == 1);
+        CHECK(table->cellAt(2, 1).rowSpan() == 1);
+        editor->undo();
+        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+    }
+
+    SECTION("a cell of the header split into two rows: the header has both") {
+        editor->setCursorPosition({1, 0});  // a1
+        editor->setTableHeader(true);
+        editor->setCursorPosition({1, 0});
+        editor->splitTableCells(1, 2, false, false);
+        const QTextTable* table = firstTable(*editor);
+        CHECK(table->rows() == 4);
+        CHECK(table->format().headerRowCount() == 2);
+    }
+
+    SECTION("three cells merged first and split into two: the rest of the paragraphs in the "
+            "last") {
+        select(*editor, {1, 0}, {3, 1});  // a1 to c1
+        editor->splitTableCells(2, 1, true, true);
+        CHECK(textOf(*editor).find("0,0:a1|0,2:b1|0,2:c1|1,0:a2") != std::string::npos);
+    }
+
+    SECTION("a cell of three rows split into two: the first new cell spans two") {
+        select(*editor, {1, 0}, {7, 1});  // a1 to a3
+        editor->mergeTableCells();
+        editor->setCursorPosition({1, 0});
+        editor->splitTableCells(1, 2, false, false);
+        const QTextTable* table = firstTable(*editor);
+        CHECK(table->rows() == 3);
+        CHECK(table->cellAt(0, 0).rowSpan() == 2);
+        CHECK(table->cellAt(2, 0).rowSpan() == 1);
+    }
+
+    SECTION("split into one cell: nothing changes") {
+        editor->setCursorPosition({5, 1});  // b2
+        editor->splitTableCells(1, 1, false, false);
+        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+    }
+
     SECTION("merged first and split again, the paragraphs one to a cell") {
         select(*editor, {1, 0}, {2, 1});  // a1 and b1
         CHECK(editor->splitCellParagraphs(true) == 2);

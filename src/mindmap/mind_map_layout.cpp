@@ -187,47 +187,72 @@ private:
         }
     }
 
+    /// The edges of a set of places
+    struct Edges {
+        double top = std::numeric_limits<double>::max();         ///< The top of the highest
+        double right = std::numeric_limits<double>::lowest();    ///< The right of the rightmost
+        double left = std::numeric_limits<double>::max();        ///< The left of the leftmost
+        double bottom = std::numeric_limits<double>::lowest();   ///< The bottom of the lowest
+    };
+
+    /// The edges of the places so far
+    [[nodiscard]] Edges edges() const {
+        Edges edges;
+        for (const MindMapPlace& place : std::as_const(m_places)) {
+            edges.top = std::min(edges.top, place.centre.y() - (place.size.height() / 2));
+            edges.right = std::max(edges.right, place.centre.x() + (place.size.width() / 2));
+            edges.left = std::min(edges.left, place.centre.x() - (place.size.width() / 2));
+            edges.bottom = std::max(edges.bottom, place.centre.y() + (place.size.height() / 2));
+        }
+        return edges;
+    }
+
+    /// The bottom of the lowest node of @p branch placed, @p bottom at least
+    [[nodiscard]] double bottomOf(const QStringList& branch, double bottom) const {
+        for (const QString& id : branch) {
+            if (m_places.contains(id)) {
+                const MindMapPlace& place = m_places.value(id);
+                bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2));
+            }
+        }
+        return bottom;
+    }
+
+    /// Loose node @p loose stacked under the tree: its top at @p top, from @p left
+    void stack(const QString& loose, double left, double top, bool downwards) {
+        if (downwards) {
+            down(loose, left + (branchWidth(loose) / 2), top, 1);
+        } else {
+            side(loose, QPointF(left + (size(loose).width() / 2), top + (branchHeight(loose) / 2)),
+                 1, 1);
+        }
+    }
+
+    /// Loose node @p loose at its place; without one, above the tree (@p edges) on the right
+    void placeAtOwn(const QString& loose, const Edges& edges, bool downwards) {
+        const std::optional<QPointF> own = m_map.node(loose)->loosePlace;
+        const QPointF at = own ? QPointF(own->x() * m_options.placeScale.x(),
+                                         own->y() * m_options.placeScale.y())
+                               : QPointF(edges.right - (size(loose).width() / 2),
+                                         edges.top - LOOSE_ABOVE);
+        if (downwards) {
+            down(loose, at.x(), at.y() - (size(loose).height() / 2), 1);
+        } else {
+            side(loose, at, 1, 1);
+        }
+    }
+
     /// The loose nodes at their places; without one, above the tree on the right; stacked
     /// under the tree when the options say so
     void placeLoose(bool downwards) {
-        double top = std::numeric_limits<double>::max();
-        double right = std::numeric_limits<double>::lowest();
-        double left = std::numeric_limits<double>::max();
-        double bottom = std::numeric_limits<double>::lowest();
-        for (const MindMapPlace& place : std::as_const(m_places)) {
-            top = std::min(top, place.centre.y() - (place.size.height() / 2));
-            right = std::max(right, place.centre.x() + (place.size.width() / 2));
-            left = std::min(left, place.centre.x() - (place.size.width() / 2));
-            bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2));
-        }
+        Edges edges = this->edges();
         for (const QString& loose : m_map.looseNodes()) {
             const QStringList branch = QStringList{loose} + m_map.descendantsOf(loose);
             if (m_options.stackLoose) {
-                const double y = bottom + (LOOSE_BELOW * m_options.gaps);
-                if (downwards) {
-                    down(loose, left + (branchWidth(loose) / 2), y, 1);
-                } else {
-                    side(loose,
-                         QPointF(left + (size(loose).width() / 2), y + (branchHeight(loose) / 2)),
-                         1, 1);
-                }
-                for (const QString& id : branch) {
-                    if (m_places.contains(id)) {
-                        const MindMapPlace& place = m_places.value(id);
-                        bottom = std::max(bottom, place.centre.y() + (place.size.height() / 2));
-                    }
-                }
+                stack(loose, edges.left, edges.bottom + (LOOSE_BELOW * m_options.gaps), downwards);
+                edges.bottom = bottomOf(branch, edges.bottom);
             } else {
-                const std::optional<QPointF> own = m_map.node(loose)->loosePlace;
-                const QPointF at = own ? QPointF(own->x() * m_options.placeScale.x(),
-                                                 own->y() * m_options.placeScale.y())
-                                       : QPointF(right - (size(loose).width() / 2),
-                                                 top - LOOSE_ABOVE);
-                if (downwards) {
-                    down(loose, at.x(), at.y() - (size(loose).height() / 2), 1);
-                } else {
-                    side(loose, at, 1, 1);
-                }
+                placeAtOwn(loose, edges, downwards);
             }
             for (const QString& id : branch) {
                 if (m_places.contains(id)) {

@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/text_lists.h>
 
+#include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
 
 #include <QStringList>
@@ -301,59 +302,74 @@ QString listNumberText(int number, ListNumberFormat format) {
     return QString::number(number);
 }
 
+namespace {
+
+/// @brief A number a list can count to; none for another
+std::optional<int> listNumberInRange(qint64 number) {
+    if (number < MIN_LIST_NUMBER || number > MAX_LIST_NUMBER) {
+        return std::nullopt;
+    }
+    return static_cast<int>(number);
+}
+
+/// @brief The number written in letters (a ... z, aa ... zz: the same letter again and again),
+///        in small letters; none for another text
+std::optional<qint64> alphaNumberOf(const QString& written) {
+    const QChar letter = written.front();
+    if (letter < QLatin1Char('a') || letter > QLatin1Char('z') ||
+        written.count(letter) != written.size()) {
+        return std::nullopt;
+    }
+    return (static_cast<qint64>(written.size() - 1) * ALPHABET_LETTERS) + (letter.unicode() - u'a') + 1;
+}
+
+/// @brief The number written in Roman numerals, in small letters, read from the largest
+///        numerals down; only a number written as it is written back is one
+std::optional<qint64> romanNumberOf(const QString& written) {
+    qint64 value = 0;
+    qsizetype at = 0;
+    for (const RomanNumeral& numeral : ROMAN_NUMERALS) {
+        const QLatin1String part(numeral.lower);
+        while (written.mid(at).startsWith(part) && value <= MAX_LIST_NUMBER) {
+            value += numeral.value;
+            at += part.size();
+        }
+    }
+    if (at != written.size() || value < 1 ||
+        listNumberText(static_cast<int>(std::min<qint64>(value, MAX_LIST_NUMBER)),
+                       ListNumberFormat::LowerRoman) != written) {
+        return std::nullopt;
+    }
+    return value;
+}
+
+}  // namespace
+
 std::optional<int> listNumberFromText(const QString& text, ListNumberFormat format) {
     const QString written = text.trimmed().toLower();
     if (written.isEmpty()) {
         return std::nullopt;
     }
-    const auto inRange = [](qint64 number) -> std::optional<int> {
-        if (number < MIN_LIST_NUMBER || number > MAX_LIST_NUMBER) {
-            return std::nullopt;
-        }
-        return static_cast<int>(number);
-    };
     bool digits = false;
     const qint64 number = written.toLongLong(&digits);
     if (digits) {
-        return inRange(number);
+        return listNumberInRange(number);
     }
+    std::optional<qint64> value;
     switch (format) {
         case ListNumberFormat::LowerAlpha:
-        case ListNumberFormat::UpperAlpha: {
-            // a ... z, aa ... zz: the same letter again and again
-            const QChar letter = written.front();
-            if (letter < QLatin1Char('a') || letter > QLatin1Char('z') ||
-                written.count(letter) != written.size()) {
-                return std::nullopt;
-            }
-            return inRange(static_cast<qint64>(written.size() - 1) * ALPHABET_LETTERS +
-                           (letter.unicode() - u'a') + 1);
-        }
+        case ListNumberFormat::UpperAlpha:
+            value = alphaNumberOf(written);
+            break;
         case ListNumberFormat::LowerRoman:
-        case ListNumberFormat::UpperRoman: {
-            // Read from the largest numerals down; only a number written as it is written
-            // back is one
-            qint64 value = 0;
-            qsizetype at = 0;
-            for (const RomanNumeral& numeral : ROMAN_NUMERALS) {
-                const QLatin1String part(numeral.lower);
-                while (written.mid(at).startsWith(part) && value <= MAX_LIST_NUMBER) {
-                    value += numeral.value;
-                    at += part.size();
-                }
-            }
-            if (at != written.size() || value < 1 ||
-                listNumberText(static_cast<int>(std::min<qint64>(value, MAX_LIST_NUMBER)),
-                               ListNumberFormat::LowerRoman) != written) {
-                return std::nullopt;
-            }
-            return inRange(value);
-        }
+        case ListNumberFormat::UpperRoman:
+            value = romanNumberOf(written);
+            break;
         case ListNumberFormat::Decimal:
         case ListNumberFormat::Bullet:
             break;
     }
-    return std::nullopt;
+    return value ? listNumberInRange(*value) : std::nullopt;
 }
 
 QString listMarkerText(const ListLevel& level, int number) {
@@ -579,100 +595,123 @@ QString kmlListElementOf(const ListLevel& level) {
     return level.isBullet() ? QStringLiteral("ul") : QStringLiteral("ol");
 }
 
+namespace {
+
+/// @brief The numbering of a numbered level read from KML (@p type: its format's code)
+void readNumbering(ListLevel& format, const QXmlStreamAttributes& attributes, const QString& type,
+                   int level) {
+    const std::optional<ListNumberFormat> numberFormat = formatOfCode(type);
+    format.format = numberFormat.has_value() && *numberFormat != ListNumberFormat::Bullet
+                        ? *numberFormat
+                        : ListNumberFormat::Decimal;
+    if (attributes.hasAttribute(QStringLiteral("suffix"))) {
+        format.suffix = attributeOf(attributes, "suffix");
+    }
+    bool ok = false;
+    const int start = attributeOf(attributes, "start").trimmed().toInt(&ok);
+    if (ok) {
+        format.start = std::clamp(start, MIN_LIST_NUMBER, MAX_LIST_NUMBER);
+    }
+    format.prefix = attributeOf(attributes, "prefix");
+    const int shown = attributeOf(attributes, "show-levels").trimmed().toInt(&ok);
+    format.shownLevels = ok ? std::clamp(shown, 0, std::clamp(level, 0, LIST_LEVELS - 1)) : 0;
+}
+
+/// @brief The bullet of a bulleted level read from KML (@p type: its name, or the bullet)
+void readBullet(ListLevel& format, const QString& type) {
+    format.format = ListNumberFormat::Bullet;
+    format.suffix.clear();
+    format.bullet = QString(QChar(BULLET_DISC));
+    const QString name = type.toLower();
+    const auto known = std::ranges::find_if(
+        BULLET_NAMES, [&name](const BulletName& bullet) { return name == QLatin1String(bullet.name); });
+    if (known != BULLET_NAMES.end()) {
+        format.bullet = QString(QChar(known->bullet));
+    } else if (!type.isEmpty()) {
+        format.bullet = firstCharacter(type);
+    }
+}
+
+/// @brief An indent of a level read from KML; @p fallback for none
+qreal indentOfKml(const QXmlStreamAttributes& attributes, const char* name, qreal fallback) {
+    bool ok = false;
+    const qreal value = attributeOf(attributes, name).trimmed().toDouble(&ok);
+    return ok && std::isfinite(value) ? std::clamp(value, 0.0, MAX_PARAGRAPH_INDENT) : fallback;
+}
+
+}  // namespace
+
 ListLevel listLevelFromKml(bool numbered, const QXmlStreamAttributes& attributes, int level) {
     ListLevel format;
     setDefaultIndents(format, level);
     const QString type = attributeOf(attributes, "type").trimmed();
     if (numbered) {
-        const std::optional<ListNumberFormat> numberFormat = formatOfCode(type);
-        format.format = numberFormat.has_value() && *numberFormat != ListNumberFormat::Bullet
-                            ? *numberFormat
-                            : ListNumberFormat::Decimal;
-        if (attributes.hasAttribute(QStringLiteral("suffix"))) {
-            format.suffix = attributeOf(attributes, "suffix");
-        }
-        bool ok = false;
-        const int start = attributeOf(attributes, "start").trimmed().toInt(&ok);
-        if (ok) {
-            format.start = std::clamp(start, MIN_LIST_NUMBER, MAX_LIST_NUMBER);
-        }
-        format.prefix = attributeOf(attributes, "prefix");
-        const int shown = attributeOf(attributes, "show-levels").trimmed().toInt(&ok);
-        format.shownLevels = ok ? std::clamp(shown, 0, std::clamp(level, 0, LIST_LEVELS - 1)) : 0;
+        readNumbering(format, attributes, type, level);
     } else {
-        format.format = ListNumberFormat::Bullet;
-        format.suffix.clear();
-        format.bullet = QString(QChar(BULLET_DISC));
-        const QString name = type.toLower();
-        const auto known = std::find_if(BULLET_NAMES.begin(), BULLET_NAMES.end(),
-                                        [&name](const BulletName& bullet) {
-                                            return name == QLatin1String(bullet.name);
-                                        });
-        if (known != BULLET_NAMES.end()) {
-            format.bullet = QString(QChar(known->bullet));
-        } else if (!type.isEmpty()) {
-            format.bullet = firstCharacter(type);
-        }
+        readBullet(format, type);
     }
-    const auto indent = [&attributes](const char* name, qreal fallback) {
-        bool ok = false;
-        const qreal value = attributeOf(attributes, name).trimmed().toDouble(&ok);
-        return ok && std::isfinite(value) ? std::clamp(value, 0.0, MAX_PARAGRAPH_INDENT) : fallback;
-    };
-    format.markerIndent = indent("marker-indent", format.markerIndent);
-    format.textIndent = indent("text-indent", format.textIndent);
+    format.markerIndent = indentOfKml(attributes, "marker-indent", format.markerIndent);
+    format.textIndent = indentOfKml(attributes, "text-indent", format.textIndent);
     format.alignment = alignmentOfCode(attributeOf(attributes, "marker-align").trimmed().toLower());
     return format;
 }
 
-QString listLevelToKml(const ListLevel& level, int levelIndex) {
-    const auto attribute = [](const char* name, const QString& value) {
-        QString escaped = value;
-        escaped.replace(QLatin1Char('&'), QStringLiteral("&amp;"))
-            .replace(QLatin1Char('<'), QStringLiteral("&lt;"))
-            .replace(QLatin1Char('>'), QStringLiteral("&gt;"))
-            .replace(QLatin1Char('"'), QStringLiteral("&quot;"));
-        return QLatin1Char(' ') + QLatin1String(name) + QStringLiteral("=\"") + escaped +
-               QLatin1Char('"');
-    };
-    QString attributes;
-    if (level.isBullet()) {
-        const auto known = std::find_if(BULLET_NAMES.begin(), BULLET_NAMES.end(),
-                                        [&level](const BulletName& bullet) {
-                                            return level.bullet == QString(QChar(bullet.bullet));
-                                        });
-        if (known == BULLET_NAMES.end()) {
-            attributes += attribute("type", level.bullet);
-        } else if (known->bullet != BULLET_DISC) {
-            attributes += attribute("type", QLatin1String(known->name));
-        }
-    } else {
-        if (level.format != ListNumberFormat::Decimal) {
-            attributes += attribute("type", formatCode(level.format));
-        }
-        if (level.suffix != QLatin1String(".")) {
-            attributes += attribute("suffix", level.suffix);
-        }
-        if (level.start != 1) {
-            attributes += attribute("start", QString::number(level.start));
-        }
-        if (!level.prefix.isEmpty()) {
-            attributes += attribute("prefix", level.prefix);
-        }
-        if (level.shownLevels > 0) {
-            attributes += attribute("show-levels", QString::number(level.shownLevels));
-        }
+namespace {
+
+/// @brief An attribute of KML with a space before it
+QString kmlAttribute(const char* name, const QString& value) {
+    return QLatin1Char(' ') + QLatin1String(name) + QStringLiteral("=\"") +
+           KmlFormatRegistry::escapeXmlAttribute(value) + QLatin1Char('"');
+}
+
+/// @brief The attributes of a bulleted level: its bullet, but the disc
+QString bulletAttributes(const ListLevel& level) {
+    const auto known = std::ranges::find_if(BULLET_NAMES, [&level](const BulletName& bullet) {
+        return level.bullet == QString(QChar(bullet.bullet));
+    });
+    if (known == BULLET_NAMES.end()) {
+        return kmlAttribute("type", level.bullet);
     }
+    return known->bullet != BULLET_DISC ? kmlAttribute("type", QLatin1String(known->name))
+                                        : QString();
+}
+
+/// @brief The attributes of a numbered level: its format, suffix, start, prefix and the
+///        levels it shows, but the default ones
+QString numberingAttributes(const ListLevel& level) {
+    QString attributes;
+    if (level.format != ListNumberFormat::Decimal) {
+        attributes += kmlAttribute("type", formatCode(level.format));
+    }
+    if (level.suffix != QLatin1String(".")) {
+        attributes += kmlAttribute("suffix", level.suffix);
+    }
+    if (level.start != 1) {
+        attributes += kmlAttribute("start", QString::number(level.start));
+    }
+    if (!level.prefix.isEmpty()) {
+        attributes += kmlAttribute("prefix", level.prefix);
+    }
+    if (level.shownLevels > 0) {
+        attributes += kmlAttribute("show-levels", QString::number(level.shownLevels));
+    }
+    return attributes;
+}
+
+}  // namespace
+
+QString listLevelToKml(const ListLevel& level, int levelIndex) {
+    QString attributes = level.isBullet() ? bulletAttributes(level) : numberingAttributes(level);
     ListLevel defaults;
     setDefaultIndents(defaults, levelIndex);
     if (kmlNumber(level.markerIndent) != kmlNumber(defaults.markerIndent)) {
-        attributes += attribute("marker-indent", kmlNumber(level.markerIndent));
+        attributes += kmlAttribute("marker-indent", kmlNumber(level.markerIndent));
     }
     if (kmlNumber(level.textIndent) != kmlNumber(defaults.textIndent)) {
-        attributes += attribute("text-indent", kmlNumber(level.textIndent));
+        attributes += kmlAttribute("text-indent", kmlNumber(level.textIndent));
     }
     if (level.alignment != ListMarkerAlignment::Left) {
-        attributes += attribute("marker-align", alignmentCode(level.alignment));
+        attributes += kmlAttribute("marker-align", alignmentCode(level.alignment));
     }
     return attributes;
 }

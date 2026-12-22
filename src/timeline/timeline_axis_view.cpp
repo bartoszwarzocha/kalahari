@@ -9,6 +9,7 @@
 
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
+#include <kalahari/timeline/timeline_scene.h>
 
 #include <QFocusEvent>
 #include <QHelpEvent>
@@ -345,54 +346,62 @@ bool TimelineAxisView::typed(const QKeyEvent& key) {
            !text.at(0).isSpace();
 }
 
-bool TimelineAxisView::event(QEvent* event) {
-    if (event->type() == QEvent::ShortcutOverride && !isEditing()) {
-        // The keys of the axis go to it before the commands of the window: Delete, Ctrl+Z...
-        auto* key = static_cast<QKeyEvent*>(event);
-        const Qt::KeyboardModifiers modifiers =
-            key->modifiers() & ~(Qt::KeypadModifier | Qt::ShiftModifier);
-        const int code = key->key();
-        const bool plain = modifiers == Qt::NoModifier;
-        const bool control = modifiers == Qt::ControlModifier;
-        const bool own =
-            (plain && (code == Qt::Key_Delete || code == Qt::Key_F2 || code == Qt::Key_Return ||
-                       code == Qt::Key_Enter || code == Qt::Key_Insert || code == Qt::Key_Home ||
-                       code == Qt::Key_End || code == Qt::Key_Escape || code == Qt::Key_Left ||
-                       code == Qt::Key_Right || code == Qt::Key_Up || code == Qt::Key_Down ||
-                       code == Qt::Key_F10 || typed(*key))) ||
-            (control && (code == Qt::Key_Z || code == Qt::Key_Y || code == Qt::Key_Plus ||
-                         code == Qt::Key_Equal || code == Qt::Key_Minus || code == Qt::Key_0 ||
-                         code == Qt::Key_Return || code == Qt::Key_Enter ||
-                         code == Qt::Key_Left || code == Qt::Key_Right || code == Qt::Key_Up ||
-                         code == Qt::Key_Down)) ||
-            (modifiers == Qt::AltModifier && (code == Qt::Key_Return || code == Qt::Key_Enter));
-        if (own) {
-            event->accept();
-            return true;
+bool TimelineAxisView::ownKey(const QKeyEvent& key) {
+    const Qt::KeyboardModifiers modifiers =
+        key.modifiers() & ~(Qt::KeypadModifier | Qt::ShiftModifier);
+    const int code = key.key();
+    const bool enter = code == Qt::Key_Return || code == Qt::Key_Enter;
+    const bool arrow = code == Qt::Key_Left || code == Qt::Key_Right || code == Qt::Key_Up ||
+                       code == Qt::Key_Down;
+    if (modifiers == Qt::NoModifier) {
+        return enter || arrow || code == Qt::Key_Delete || code == Qt::Key_F2 ||
+               code == Qt::Key_Insert || code == Qt::Key_Home || code == Qt::Key_End ||
+               code == Qt::Key_Escape || code == Qt::Key_F10 || typed(key);
+    }
+    if (modifiers == Qt::ControlModifier) {
+        return enter || arrow || code == Qt::Key_Z || code == Qt::Key_Y ||
+               code == Qt::Key_Plus || code == Qt::Key_Equal || code == Qt::Key_Minus ||
+               code == Qt::Key_0;
+    }
+    return modifiers == Qt::AltModifier && enter;
+}
+
+QString TimelineAxisView::tipAt(const QPointF& at) const {
+    bool tray = false;
+    const TimelineItem* item = itemAt(at, &tray);
+    if (const TimelineEvent* shown =
+            item != nullptr ? m_document.timeline().event(item->id) : nullptr) {
+        QString tip = shown->title + QStringLiteral(" – ") + m_scene->whenOf(*shown);
+        if (!shown->description.isEmpty()) {
+            tip += QStringLiteral("\n") + shown->description;
         }
+        return tip;
+    }
+    if (at.y() >= TimelineScene::AXIS_HEIGHT || at.x() < TimelineScene::HEAD_WIDTH) {
+        return {};
+    }
+    // The gap of the axis at the point
+    const double x = at.x() - TimelineScene::HEAD_WIDTH + horizontalScrollBar()->value();
+    QString tip;
+    for (const TimelineGapMark& gap : m_scene->gaps()) {
+        if (x >= gap.x && x <= gap.x + gap.width) {
+            //: In Polish: Przerwa bez wydarzeń: %1
+            tip = tr("A gap without events: %1").arg(gap.length);
+        }
+    }
+    return tip;
+}
+
+bool TimelineAxisView::event(QEvent* event) {
+    if (event->type() == QEvent::ShortcutOverride && !isEditing() &&
+        ownKey(*static_cast<QKeyEvent*>(event))) {
+        // The keys of the axis go to it before the commands of the window: Delete, Ctrl+Z...
+        event->accept();
+        return true;
     }
     if (event->type() == QEvent::ToolTip) {
         const auto* help = static_cast<QHelpEvent*>(event);
-        const QPointF at = viewport()->mapFrom(this, help->pos());
-        bool tray = false;
-        const TimelineItem* item = itemAt(at, &tray);
-        const TimelineEvent* shown =
-            item != nullptr ? m_document.timeline().event(item->id) : nullptr;
-        QString tip;
-        if (shown != nullptr) {
-            tip = shown->title + QStringLiteral(" – ") + m_scene->whenOf(*shown);
-            if (!shown->description.isEmpty()) {
-                tip += QStringLiteral("\n") + shown->description;
-            }
-        } else if (at.y() < TimelineScene::AXIS_HEIGHT && at.x() >= TimelineScene::HEAD_WIDTH) {
-            const double x = at.x() - TimelineScene::HEAD_WIDTH + horizontalScrollBar()->value();
-            for (const TimelineGapMark& gap : m_scene->gaps()) {
-                if (x >= gap.x && x <= gap.x + gap.width) {
-                    //: In Polish: Przerwa bez wydarzeń: %1
-                    tip = tr("A gap without events: %1").arg(gap.length);
-                }
-            }
-        }
+        const QString tip = tipAt(viewport()->mapFrom(this, help->pos()));
         if (tip.isEmpty()) {
             QToolTip::hideText();
             event->ignore();

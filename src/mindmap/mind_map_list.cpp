@@ -8,6 +8,7 @@
 #include <kalahari/mindmap/mind_map_list.h>
 
 #include <kalahari/mindmap/mind_map_document.h>
+#include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_menus.h>
 #include <kalahari/mindmap/mind_map_scene.h>
 
@@ -39,6 +40,8 @@ constexpr double MARKER_GAP = 4.0;
 constexpr double SIGN_PIXELS = 9.5;
 constexpr double POINTS_PER_PIXEL = 0.75;
 constexpr double ICON = 12.0;
+constexpr double HALF_ICON = ICON / 2.0;
+constexpr double ICON_GAP = 3.0;  ///< Between an icon and its text
 constexpr double DIMMED = 0.35;
 constexpr double ROOT_CORNER = 2.0;
 
@@ -64,13 +67,7 @@ public:
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         if (node == nullptr) {
-            // The heading of the loose nodes
-            QFont font = item.font;
-            font.setWeight(QFont::DemiBold);
-            painter->setFont(font);
-            painter->setPen(look.mutedText);
-            painter->drawText(item.rect.adjusted(static_cast<int>(PAD), 0, 0, 0),
-                              Qt::AlignLeft | Qt::AlignBottom, item.text);
+            paintLooseHeading(*painter, item, look);
             painter->restore();
             return;
         }
@@ -81,35 +78,8 @@ public:
             painter->setOpacity(DIMMED);
         }
         const QRectF row(item.rect);
-        const double middle = row.center().y();
         const bool root = id == map.root();
-
-        // The bullet: a square for the main topic
-        const QRectF bullet(row.left() + PAD, middle - BULLET / 2.0, BULLET, BULLET);
-        painter->setPen(Qt::NoPen);
-        if (root) {
-            painter->setBrush(look.text);
-            painter->drawRoundedRect(bullet, ROOT_CORNER, ROOT_CORNER);
-        } else {
-            painter->setBrush(MindMapScene::branchColorOf(map, look, id));
-            painter->drawEllipse(bullet);
-        }
-
-        // The markers
-        QFont sign = item.font;
-        sign.setPointSizeF(SIGN_PIXELS * POINTS_PER_PIXEL);
-        sign.setWeight(QFont::Bold);
-        double x = bullet.right() + GAP;
-        for (const QString& marker : node->markers) {
-            const QRectF circle(x, middle - MARKER / 2.0, MARKER, MARKER);
-            painter->setPen(Qt::NoPen);
-            painter->setBrush(look.markerColor(marker));
-            painter->drawEllipse(circle);
-            painter->setFont(sign);
-            painter->setPen(look.markerText);
-            painter->drawText(circle, Qt::AlignCenter, markerSign(marker));
-            x += MARKER + MARKER_GAP;
-        }
+        double x = paintBullet(*painter, item, look, map, *node);
 
         // The text, then what the node is about and its note
         const bool selected = (item.state & QStyle::State_Selected) != 0;
@@ -126,8 +96,8 @@ public:
         small.setPointSizeF(item.font.pointSizeF() * 0.92);
         const QFontMetricsF smallMetrics(small);
         const double extras =
-            (about.isEmpty() ? 0.0 : ICON + 3.0 + smallMetrics.horizontalAdvance(about) + GAP) +
-            (noted.isEmpty() ? 0.0 : ICON + 3.0 + smallMetrics.horizontalAdvance(noted) + GAP);
+            (about.isEmpty() ? 0.0 : ICON + ICON_GAP + smallMetrics.horizontalAdvance(about) + GAP) +
+            (noted.isEmpty() ? 0.0 : ICON + ICON_GAP + smallMetrics.horizontalAdvance(noted) + GAP);
         const double room = std::max(0.0, row.right() - PAD - x - extras);
         const QFontMetricsF metrics(font);
         const QString shown = metrics.elidedText(QString(text).replace(QLatin1Char('\n'),
@@ -140,23 +110,10 @@ public:
         x += metrics.horizontalAdvance(shown) + GAP;
         painter->setFont(small);
         if (!about.isEmpty()) {
-            MindMapMenus::paintLinkIcon(*painter, QRectF(x, middle - ICON / 2.0, ICON, ICON),
-                                        muted);
-            x += ICON + 3.0;
-            painter->setPen(muted);
-            const double width = smallMetrics.horizontalAdvance(about);
-            painter->drawText(QRectF(x, row.top(), width + 1.0, row.height()),
-                              Qt::AlignLeft | Qt::AlignVCenter, about);
-            x += width + GAP;
+            x = paintExtra(*painter, &MindMapMenus::paintLinkIcon, row, x, about, muted);
         }
         if (!noted.isEmpty()) {
-            MindMapMenus::paintNoteIcon(*painter, QRectF(x, middle - ICON / 2.0, ICON, ICON),
-                                        muted);
-            x += ICON + 3.0;
-            painter->setPen(muted);
-            painter->drawText(QRectF(x, row.top(), smallMetrics.horizontalAdvance(noted) + 1.0,
-                                     row.height()),
-                              Qt::AlignLeft | Qt::AlignVCenter, noted);
+            paintExtra(*painter, &MindMapMenus::paintNoteIcon, row, x, noted, muted);
         }
         painter->restore();
     }
@@ -213,6 +170,67 @@ public:
     }
 
 private:
+    /// The heading of the loose nodes in @p item
+    static void paintLooseHeading(QPainter& painter, const QStyleOptionViewItem& item,
+                                  const MindMapLook& look) {
+        QFont font = item.font;
+        font.setWeight(QFont::DemiBold);
+        painter.setFont(font);
+        painter.setPen(look.mutedText);
+        painter.drawText(item.rect.adjusted(static_cast<int>(PAD), 0, 0, 0),
+                         Qt::AlignLeft | Qt::AlignBottom, item.text);
+    }
+
+    /// The bullet of @p node in row @p item (a square for the main topic), then its markers;
+    /// where its text starts
+    static double paintBullet(QPainter& painter, const QStyleOptionViewItem& item,
+                              const MindMapLook& look, const MindMap& map,
+                              const MindMapNode& node) {
+        const QRectF row(item.rect);
+        const double middle = row.center().y();
+        const QRectF bullet(row.left() + PAD, middle - (BULLET / 2.0), BULLET, BULLET);
+        painter.setPen(Qt::NoPen);
+        if (node.id == map.root()) {
+            painter.setBrush(look.text);
+            painter.drawRoundedRect(bullet, ROOT_CORNER, ROOT_CORNER);
+        } else {
+            painter.setBrush(MindMapScene::branchColorOf(map, look, node.id));
+            painter.drawEllipse(bullet);
+        }
+
+        QFont sign = item.font;
+        sign.setPointSizeF(SIGN_PIXELS * POINTS_PER_PIXEL);
+        sign.setWeight(QFont::Bold);
+        double x = bullet.right() + GAP;
+        for (const QString& marker : node.markers) {
+            const QRectF circle(x, middle - (MARKER / 2.0), MARKER, MARKER);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(look.markerColor(marker));
+            painter.drawEllipse(circle);
+            painter.setFont(sign);
+            painter.setPen(look.markerText);
+            painter.drawText(circle, Qt::AlignCenter, markerSign(marker));
+            x += MARKER + MARKER_GAP;
+        }
+        return x;
+    }
+
+    /// @p text of a row (@p row) after its icon (@p paintIcon), from @p x, in the painter's
+    /// font; where what follows starts
+    static double paintExtra(QPainter& painter,
+                             void (*paintIcon)(QPainter&, const QRectF&, const QColor&),
+                             const QRectF& row, double x, const QString& text,
+                             const QColor& color) {
+        const double middle = row.center().y();
+        paintIcon(painter, QRectF(x, middle - HALF_ICON, ICON, ICON), color);
+        x += ICON + ICON_GAP;
+        painter.setPen(color);
+        const double width = QFontMetricsF(painter.font()).horizontalAdvance(text);
+        painter.drawText(QRectF(x, row.top(), width + 1.0, row.height()),
+                         Qt::AlignLeft | Qt::AlignVCenter, text);
+        return x + width + GAP;
+    }
+
     MindMapList& m_list;
     mutable QString m_pending;
     mutable QString m_pendingId;
@@ -498,75 +516,121 @@ void MindMapList::keyPressEvent(QKeyEvent* event) {
     const QString id = selectedId();
     const int key = event->key();
     const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
-    const bool control = (modifiers & Qt::ControlModifier) != 0;
     const bool shift = (modifiers & Qt::ShiftModifier) != 0;
-    const bool alt = (modifiers & Qt::AltModifier) != 0;
-    const bool enter = key == Qt::Key_Return || key == Qt::Key_Enter;
-    QString message;
-
     if ((key == Qt::Key_F10 && shift) || key == Qt::Key_Menu) {
         QMenu menu(this);
         fillMenu(menu);
         const QRect row = visualItemRect(currentItem());
         menu.exec(viewport()->mapToGlobal(row.isValid() ? row.center() : QPoint()));
-    } else if (control && (key == Qt::Key_Y || (key == Qt::Key_Z && shift))) {
-        const QString what = m_document.redoText();
-        m_document.redo();
-        if (!what.isEmpty()) {
-            emit told(tr("Done again: %1.").arg(what), false);
-        }
-    } else if (control && key == Qt::Key_Z) {
-        const QString what = m_document.undoText();
-        m_document.undo();
-        if (!what.isEmpty()) {
-            emit told(tr("Undone: %1.").arg(what), false);
-        }
-    } else if (control && (key == Qt::Key_Up || key == Qt::Key_Down)) {
+        return;
+    }
+    const bool control = (modifiers & Qt::ControlModifier) != 0;
+    if (control && handleControlKey(key, shift, id)) {
+        return;
+    }
+    if (!handleKey(key, modifiers, id)) {
+        QTreeWidget::keyPressEvent(event);
+    }
+}
+
+bool MindMapList::handleControlKey(int key, bool shift, const QString& id) {
+    switch (key) {
+    case Qt::Key_Y:
+        undoOrRedo(true);
+        return true;
+    case Qt::Key_Z:
+        undoOrRedo(shift);
+        return true;
+    case Qt::Key_Up:
+    case Qt::Key_Down:
         if (!m_document.moveAmongSiblings(id, key == Qt::Key_Up ? -1 : 1)) {
             emit told(key == Qt::Key_Up ? tr("It is the first node of this branch already.")
                                         : tr("It is the last node of this branch already."),
                       false);
         }
-    } else if (key == Qt::Key_Tab && !shift) {
-        level(true);
-    } else if (key == Qt::Key_Backtab) {
-        level(false);
-    } else if (key == Qt::Key_Insert) {
-        addChild();
-    } else if (enter && control) {
-        const MindMapNode* node = m_document.map().node(id);
-        if (node != nullptr && !node->link.isEmpty()) {
+        return true;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        if (const MindMapNode* node = m_document.map().node(id);
+            node != nullptr && !node->link.isEmpty()) {
             emit openElementRequested(node->link);
         }
-    } else if (enter && alt) {
-        emit noteRequested(id);
-    } else if (enter) {
-        if (id == m_document.map().root()) {
-            addChild();
-        } else {
-            addSibling(shift);
-        }
-    } else if (key == Qt::Key_Space && !control && !alt) {
-        const MindMapNode* node = m_document.map().node(id);
-        if (node != nullptr && !node->children.isEmpty()) {
-            m_document.toggleCollapsed(id);
-        }
-    } else if (key == Qt::Key_Delete) {
-        const bool removed = MindMapMenus::remove(m_document, id, &message);
-        if (!message.isEmpty()) {
-            emit told(message, removed);
-        }
-    } else if (control && key == Qt::Key_C) {
+        return true;
+    case Qt::Key_C:
         emit told(MindMapMenus::copy(m_document, id), false);
-    } else if (control && key == Qt::Key_V) {
+        return true;
+    case Qt::Key_V: {
+        QString message;
         MindMapMenus::paste(m_document, id, &message);
         if (!message.isEmpty()) {
             emit told(message, true);
         }
-    } else if (key == Qt::Key_F2) {
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+bool MindMapList::handleKey(int key, Qt::KeyboardModifiers modifiers, const QString& id) {
+    const bool shift = (modifiers & Qt::ShiftModifier) != 0;
+    switch (key) {
+    case Qt::Key_Tab:
+        if (shift) {
+            return false;
+        }
+        level(true);
+        return true;
+    case Qt::Key_Backtab:
+        level(false);
+        return true;
+    case Qt::Key_Insert:
+        addChild();
+        return true;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+        if ((modifiers & Qt::AltModifier) != 0) {
+            emit noteRequested(id);
+        } else if (id == m_document.map().root()) {
+            addChild();
+        } else {
+            addSibling(shift);
+        }
+        return true;
+    case Qt::Key_Space:
+        if ((modifiers & (Qt::ControlModifier | Qt::AltModifier)) != 0) {
+            return false;
+        }
+        if (const MindMapNode* node = m_document.map().node(id);
+            node != nullptr && !node->children.isEmpty()) {
+            m_document.toggleCollapsed(id);
+        }
+        return true;
+    case Qt::Key_Delete: {
+        QString message;
+        const bool removed = MindMapMenus::remove(m_document, id, &message);
+        if (!message.isEmpty()) {
+            emit told(message, removed);
+        }
+        return true;
+    }
+    case Qt::Key_F2:
         startEditing(id);
+        return true;
+    default:
+        return false;
+    }
+}
+
+void MindMapList::undoOrRedo(bool redo) {
+    const QString what = redo ? m_document.redoText() : m_document.undoText();
+    if (redo) {
+        m_document.redo();
     } else {
-        QTreeWidget::keyPressEvent(event);
+        m_document.undo();
+    }
+    if (!what.isEmpty()) {
+        emit told(redo ? tr("Done again: %1.").arg(what) : tr("Undone: %1.").arg(what), false);
     }
 }
 

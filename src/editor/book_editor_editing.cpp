@@ -55,6 +55,86 @@ QString& killedText() {
     return text;
 }
 
+/// @brief Enter at an object: before it an empty paragraph goes before it, and the cursor
+///        stays at the object; after it a new paragraph follows it
+void insertParagraphAtObject(QTextCursor& cursor) {
+    const bool beforeObject = cursor.atBlockStart();
+    leaveObject(cursor);
+    if (beforeObject) {
+        cursor.movePosition(QTextCursor::NextBlock);
+    }
+}
+
+/// @brief Enter in a paragraph's text. At the end of a paragraph the new one is in the style
+///        that follows its style (a heading is followed by the text); a paragraph split in two
+///        keeps its style. A list item is followed by the next item, which does not keep its
+///        number of its own; the new paragraph does not start a new page.
+void splitParagraph(QTextCursor& cursor, const ParagraphStyleSet& styles) {
+    const bool atParagraphEnd = cursor.atBlockEnd();
+    const QString style = paragraphStyleOf(cursor.blockFormat());
+    const std::optional<ListItem> item = listItemOf(cursor.blockFormat());
+    insertParagraphKeepingAnnotations(cursor);
+    QTextBlockFormat format = cursor.blockFormat();
+    if (const QString next = styles.nextStyleOf(style); atParagraphEnd && next != style) {
+        format = paragraphBlockFormat();
+        setParagraphStyle(format, next);
+        if (item) {
+            setListItem(format, *item);
+        }
+    }
+    format.clearProperty(LIST_VALUE_PROPERTY);
+    format.clearProperty(PARAGRAPH_PAGE_BREAK_BEFORE_PROPERTY);
+    if (format != cursor.blockFormat()) {
+        cursor.setBlockFormat(format);
+    }
+}
+
+/// @brief Delete or Backspace at a paragraph, in an object or next to one
+class KeyAtObject {
+public:
+    KeyAtObject(const QTextBlock& block, int offset, bool backward)
+        : m_block(block),
+          m_inObject(blockObject(block) != TextObject::None),
+          m_emptyParagraph(!m_inObject && block.length() == 1),
+          m_atBreak(backward ? offset == 0 : offset >= block.length() - 1),
+          m_neighbour(backward ? block.previous() : block.next()),
+          m_besideObject(m_atBreak && blockObject(m_neighbour) != TextObject::None) {}
+
+    /// @brief The block over the paragraph break in the key's direction
+    [[nodiscard]] const QTextBlock& neighbour() const { return m_neighbour; }
+
+    /// @brief An object and text do not join: the key goes over the break to the text
+    [[nodiscard]] bool goesOverBreak() const {
+        return m_inObject && m_atBreak && !m_besideObject && m_neighbour.length() > 1;
+    }
+
+    /// @brief The block the key removes: the empty paragraph (not the object next to it), the
+    ///        object, the object next to the cursor or an empty paragraph next to the object;
+    ///        none when the key does nothing of this kind
+    [[nodiscard]] QTextBlock removed() const {
+        if ((m_emptyParagraph && m_besideObject) || (m_inObject && !m_atBreak)) {
+            return m_block;
+        }
+        if (m_besideObject || (m_inObject && m_atBreak && m_neighbour.length() == 1)) {
+            return m_neighbour;
+        }
+        return {};
+    }
+
+    /// @brief The key removes the empty paragraph the cursor is in
+    [[nodiscard]] bool removesOwnParagraph() const {
+        return m_emptyParagraph && removed() == m_block;
+    }
+
+private:
+    QTextBlock m_block;     ///< The paragraph of the cursor
+    bool m_inObject;        ///< It is an object
+    bool m_emptyParagraph;  ///< It is an empty paragraph
+    bool m_atBreak;         ///< The paragraph break is next to the cursor in the key's direction
+    QTextBlock m_neighbour;  ///< The block over that break
+    bool m_besideObject;     ///< That block is an object
+};
+
 }  // anonymous namespace
 
 // =============================================================================
@@ -367,36 +447,9 @@ void BookEditor::insertNewline()
     cursor.beginEditBlock();
     removeKeepingAnnotations(cursor);
     if (isAtObject(cursor)) {
-        // Before an object an empty paragraph goes before it, and the cursor stays at the
-        // object; after one a new paragraph follows it
-        const bool beforeObject = cursor.atBlockStart();
-        leaveObject(cursor);
-        if (beforeObject) {
-            cursor.movePosition(QTextCursor::NextBlock);
-        }
+        insertParagraphAtObject(cursor);
     } else {
-        // At the end of a paragraph the new one is in the style that follows its style (a
-        // heading is followed by the text); a paragraph split in two keeps its style. A list
-        // item is followed by the next item, which does not keep its number of its own; the
-        // new paragraph does not start a new page.
-        const bool atParagraphEnd = cursor.atBlockEnd();
-        const QString style = paragraphStyleOf(cursor.blockFormat());
-        std::optional<ListItem> item = listItemOf(cursor.blockFormat());
-        insertParagraphKeepingAnnotations(cursor);
-        QTextBlockFormat format = cursor.blockFormat();
-        if (const QString next = m_paragraphStyles.nextStyleOf(style);
-            atParagraphEnd && next != style) {
-            format = paragraphBlockFormat();
-            setParagraphStyle(format, next);
-            if (item) {
-                setListItem(format, *item);
-            }
-        }
-        format.clearProperty(LIST_VALUE_PROPERTY);
-        format.clearProperty(PARAGRAPH_PAGE_BREAK_BEFORE_PROPERTY);
-        if (format != cursor.blockFormat()) {
-            cursor.setBlockFormat(format);
-        }
+        splitParagraph(cursor, m_paragraphStyles);
     }
     cursor.endEditBlock();
 
@@ -570,27 +623,15 @@ bool BookEditor::deleteAtObject(bool backward)
     if (!block.isValid()) {
         return false;
     }
-    const bool inObject = blockObject(block) != TextObject::None;
-    const bool emptyParagraph = !inObject && block.length() == 1;
-    // The paragraph break is next to the cursor in the key's direction
-    const bool atBreak = backward ? m_cursorPosition.offset == 0
-                                  : m_cursorPosition.offset >= block.length() - 1;
-    const QTextBlock neighbour = backward ? block.previous() : block.next();
-    const bool besideObject = atBreak && blockObject(neighbour) != TextObject::None;
-
-    QTextBlock removed;
-    if ((emptyParagraph && besideObject) || (inObject && !atBreak)) {
-        removed = block;  // the empty paragraph (not the object next to it), or the object
-    } else if (besideObject) {
-        removed = neighbour;  // the object next to the cursor
-    } else if (inObject && atBreak && neighbour.isValid()) {
-        if (neighbour.length() > 1) {
-            // An object and text do not join: the cursor goes over the break to the text
-            setCursorPosition({neighbour.blockNumber(), backward ? neighbour.length() - 1 : 0});
-            return true;
-        }
-        removed = neighbour;  // an empty paragraph
-    } else {
+    const KeyAtObject key(block, m_cursorPosition.offset, backward);
+    if (key.goesOverBreak()) {
+        const QTextBlock& text = key.neighbour();
+        setCursorPosition(
+            {.paragraph = text.blockNumber(), .offset = backward ? text.length() - 1 : 0});
+        return true;
+    }
+    const QTextBlock removed = key.removed();
+    if (!removed.isValid()) {
         return false;
     }
 
@@ -598,7 +639,7 @@ bool BookEditor::deleteAtObject(bool backward)
     const int position = block.position() + m_cursorPosition.offset;
     const int removedNumber = removed.blockNumber();
     const bool removedAfter = removed.position() > block.position();
-    const bool removedOwnParagraph = removed == block && emptyParagraph;
+    const bool removedOwnParagraph = key.removesOwnParagraph();
     QTextCursor cursor(m_textBuffer.get());
     removeBlock(cursor, removed);
     if (removedAfter) {

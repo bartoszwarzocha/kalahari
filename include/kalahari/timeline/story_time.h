@@ -147,6 +147,9 @@ struct StoryTime {
     /// @brief Julian day of day @p number of the story (not 0)
     [[nodiscard]] static qint64 dayOfNumber(int number, qint64 dayOne);
 
+    /// @brief A number of a day of the story with a true minus sign: "3", "−2"
+    [[nodiscard]] static QString dayNumberText(int number);
+
     /// @brief How long @p days is, roughly, for a gap without events: "3 dni", "≈ 2 tyg.",
     /// "≈ 5 mies.", "≈ 3 lata"
     [[nodiscard]] static QString lengthText(double days, TimeLanguage language);

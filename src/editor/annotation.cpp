@@ -199,26 +199,62 @@ void insertLines(QTextCursor& cursor, const QString& text, const QTextCharFormat
     cursor.endEditBlock();
 }
 
-/// @brief Take every annotation off the text of a document
-void stripAnnotations(QTextDocument& document) {
+/// @brief The pieces of a document whose formats @p change changes: its paragraphs' own
+///        formats and its fragments', with their new formats
+///
+/// @p change gives the new format of a paragraph (true) or of a fragment (false) from its
+/// format.
+template <typename Change>
+std::vector<FormatPiece> reformattedPieces(const QTextDocument& document, Change change) {
     std::vector<FormatPiece> pieces;
     for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
-        QTextCharFormat paragraph = block.charFormat();
-        if (!annotationsOf(paragraph).isEmpty()) {
-            setAnnotations(paragraph, {});
+        if (const QTextCharFormat paragraph = change(block.charFormat(), true);
+            paragraph != block.charFormat()) {
             pieces.push_back({block.position(), -1, paragraph});
         }
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
-            QTextCharFormat format = fragment.charFormat();
-            if (!annotationsOf(format).isEmpty()) {
-                setAnnotations(format, {});
+            if (const QTextCharFormat format = change(fragment.charFormat(), false);
+                format != fragment.charFormat()) {
                 pieces.push_back(
                     {fragment.position(), fragment.position() + fragment.length(), format});
             }
         }
     }
-    applyPieces(document, pieces);
+    return pieces;
+}
+
+/// @brief Take every annotation off the text of a document
+void stripAnnotations(QTextDocument& document) {
+    applyPieces(document, reformattedPieces(document, [](QTextCharFormat format, bool) {
+                    if (!annotationsOf(format).isEmpty()) {
+                        setAnnotations(format, {});
+                    }
+                    return format;
+                }));
+}
+
+/// @brief Where an annotation on a piece is: the place of a point (the start of a paragraph,
+///        after a character), the characters of a fragment; none for a fragment on the format
+///        of a paragraph
+std::optional<std::pair<int, int>> placeOnPiece(const FormatPiece& piece,
+                                                const Annotation& annotation) {
+    if (piece.isParagraph()) {
+        return annotation.point ? std::optional(std::pair(piece.start, piece.start))
+                                : std::nullopt;
+    }
+    return annotation.point ? std::pair(piece.end, piece.end) : std::pair(piece.start, piece.end);
+}
+
+/// @brief Where the character before a place in a paragraph starts: both halves of a
+///        surrogate pair
+int characterStartBefore(const QTextDocument& document, const QTextBlock& block, int position) {
+    int start = position - 1;
+    if (start > block.position() && document.characterAt(start).isLowSurrogate() &&
+        document.characterAt(start - 1).isHighSurrogate()) {
+        --start;
+    }
+    return start;
 }
 
 /// @brief The property of a document that keeps no annotations (see keepsAnnotations())
@@ -296,41 +332,50 @@ AnnotationList withAnnotation(AnnotationList list, const Annotation& annotation)
 // Annotations in a document
 // =============================================================================
 
-std::vector<AnnotationPlace> annotationsIn(const QTextDocument& document) {
-    std::vector<AnnotationPlace> places;
-    QHash<QString, size_t> placeOf;  // id -> index in places
-    auto note = [&places, &placeOf](const Annotation& annotation, int start, int end) {
-        const auto it = placeOf.constFind(annotation.id);
-        if (it == placeOf.cend()) {
-            placeOf.insert(annotation.id, places.size());
-            places.push_back({annotation, start, end});
-        } else {
-            AnnotationPlace& place = places[*it];
-            place.start = std::min(place.start, start);
-            place.end = std::max(place.end, end);
-        }
-    };
+namespace {
 
+/// @brief The places of annotations, each from where it starts to where it ends
+class AnnotationPlaces {
+public:
+    /// @brief An annotation from @p start to @p end: its place, or a part of it
+    void add(const Annotation& annotation, int start, int end) {
+        const auto it = m_placeOf.constFind(annotation.id);
+        if (it == m_placeOf.cend()) {
+            m_placeOf.insert(annotation.id, m_places.size());
+            m_places.push_back({.annotation = annotation, .start = start, .end = end});
+            return;
+        }
+        AnnotationPlace& place = m_places[*it];
+        place.start = std::min(place.start, start);
+        place.end = std::max(place.end, end);
+    }
+
+    /// @brief The places in the order of their ends (then their starts)
+    std::vector<AnnotationPlace> sorted() && {
+        std::ranges::stable_sort(m_places, [](const AnnotationPlace& a, const AnnotationPlace& b) {
+            return a.end != b.end ? a.end < b.end : a.start < b.start;
+        });
+        return std::move(m_places);
+    }
+
+private:
+    std::vector<AnnotationPlace> m_places;
+    QHash<QString, size_t> m_placeOf;  ///< An annotation: the index of its place
+};
+
+}  // namespace
+
+std::vector<AnnotationPlace> annotationsIn(const QTextDocument& document) {
+    AnnotationPlaces places;
     for (const FormatPiece& piece :
          annotatedPieces(document, 0, document.characterCount() - 1, true)) {
         for (const Annotation& annotation : annotationsOf(piece.format)) {
-            if (piece.isParagraph()) {
-                if (annotation.point) {  // the paragraph's start
-                    note(annotation, piece.start, piece.start);
-                }
-            } else if (annotation.point) {  // after the piece's last character
-                note(annotation, piece.end, piece.end);
-            } else {
-                note(annotation, piece.start, piece.end);
+            if (const auto place = placeOnPiece(piece, annotation)) {
+                places.add(annotation, place->first, place->second);
             }
         }
     }
-
-    std::stable_sort(places.begin(), places.end(),
-                     [](const AnnotationPlace& a, const AnnotationPlace& b) {
-                         return a.end != b.end ? a.end < b.end : a.start < b.start;
-                     });
-    return places;
+    return std::move(places).sorted();
 }
 
 std::optional<AnnotationPlace> findAnnotation(const QTextDocument& document, const QString& id) {
@@ -536,41 +581,51 @@ AnnotationList enclosingFragments(const QTextDocument& document, int from, int t
     return common.value_or(AnnotationList());
 }
 
+namespace {
+
+/// @brief The fragments of annotations a removal from @p from to @p to takes whole: no
+///        character of them stays
+///
+/// The characters of a fragment follow one another, so the nearest characters on both sides
+/// of the text that goes tell.
+std::vector<AnnotationPlace> fragmentsGoing(const QTextDocument& document, int from, int to,
+                                            const std::vector<AnnotationPlace>& fragments) {
+    std::vector<AnnotationPlace> going;
+    if (fragments.empty()) {
+        return going;
+    }
+    const AnnotationList before = annotationsOf(textFormatBefore(document, from));
+    const AnnotationList after = annotationsOf(textFormatFrom(document, to));
+    for (const AnnotationPlace& place : fragments) {
+        if (!hasFragment(before, place.annotation.id) && !hasFragment(after, place.annotation.id)) {
+            going.push_back(place);
+        }
+    }
+    return going;
+}
+
+}  // namespace
+
 AnnotationList annotationsLeavingWith(const QTextDocument& document, int from, int to) {
     if (from >= to) {
         return {};
     }
 
-    // The annotations on the text that goes, with where they end
+    // The annotations on the text that goes, with where they end: the points on a character
+    // that goes or on a paragraph that starts inside (it merges into the one before it)
     std::vector<AnnotationPlace> leaving;
     std::vector<AnnotationPlace> fragments;  // annotations on a fragment with characters going
     for (const FormatPiece& piece : annotatedPieces(document, from, to, false)) {
         for (const Annotation& annotation : annotationsOf(piece.format)) {
-            if (piece.isParagraph()) {
-                // A paragraph that starts inside merges into the one before it
-                if (annotation.point) {
-                    leaving.push_back({annotation, piece.start, piece.start});
-                }
-            } else if (annotation.point) {  // on a character that goes
-                leaving.push_back({annotation, piece.end, piece.end});
-            } else {
-                fragments.push_back({annotation, piece.start, piece.end});
+            if (const auto place = placeOnPiece(piece, annotation)) {
+                (annotation.point ? leaving : fragments)
+                    .push_back(
+                        {.annotation = annotation, .start = place->first, .end = place->second});
             }
         }
     }
-
-    // A fragment goes when no character of it stays. Its characters follow one another,
-    // so the nearest characters on both sides of the text that goes tell.
-    if (!fragments.empty()) {
-        const AnnotationList before = annotationsOf(textFormatBefore(document, from));
-        const AnnotationList after = annotationsOf(textFormatFrom(document, to));
-        for (const AnnotationPlace& place : fragments) {
-            if (!hasFragment(before, place.annotation.id) &&
-                !hasFragment(after, place.annotation.id)) {
-                leaving.push_back(place);
-            }
-        }
-    }
+    const std::vector<AnnotationPlace> going = fragmentsGoing(document, from, to, fragments);
+    leaving.insert(leaving.end(), going.begin(), going.end());
 
     std::stable_sort(leaving.begin(), leaving.end(),
                      [](const AnnotationPlace& a, const AnnotationPlace& b) { return a.end < b.end; });
@@ -589,15 +644,11 @@ void anchorToPlace(QTextDocument& document, int position, const AnnotationList& 
     const QTextBlock block = document.findBlock(position);
     FormatPiece piece;
     if (position > block.position()) {
-        // The character before the place: both halves of a surrogate pair
-        int start = position - 1;
-        if (start > block.position() && document.characterAt(start).isLowSurrogate() &&
-            document.characterAt(start - 1).isHighSurrogate()) {
-            --start;
-        }
-        piece = {start, position, characterFormat(document, position - 1)};
+        // The character before the place
+        piece = {.start = characterStartBefore(document, block, position), .end = position,
+                 .format = characterFormat(document, position - 1)};
     } else {
-        piece = {block.position(), -1, block.charFormat()};
+        piece = {.start = block.position(), .end = -1, .format = block.charFormat()};
     }
     AnnotationList list = annotationsOf(piece.format);
     for (Annotation annotation : annotations) {
@@ -691,42 +742,52 @@ void insertParagraphKeepingAnnotations(QTextCursor& cursor) {
     cursor.endEditBlock();
 }
 
+namespace {
+
+/// @brief What QTextCursor deletes forward: the character after the cursor, with its
+///        combining marks, or the paragraph break; none at the end of the text
+std::optional<int> deletedEnd(const QTextBlock& block, int position) {
+    const int blockEnd = block.position() + block.length() - 1;
+    if (position < blockEnd) {
+        QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, block.text());
+        finder.setPosition(position - block.position());
+        const qsizetype next = finder.toNextBoundary();
+        return next < 0 ? blockEnd : block.position() + static_cast<int>(next);
+    }
+    if (block.next().isValid()) {
+        return position + 1;
+    }
+    return std::nullopt;
+}
+
+/// @brief What QTextCursor deletes: a character (both halves of a surrogate pair) before the
+///        cursor; the character after it, with its combining marks; or the paragraph break.
+///        None: nothing, at the start or the end of the text
+std::optional<std::pair<int, int>> deletedSpan(const QTextCursor& cursor, bool backward) {
+    const int position = cursor.position();
+    if (!backward) {
+        const std::optional<int> end = deletedEnd(cursor.block(), position);
+        return end ? std::optional(std::pair(position, *end)) : std::nullopt;
+    }
+    if (position == 0) {
+        return std::nullopt;
+    }
+    return std::pair(characterStartBefore(*cursor.document(), cursor.block(), position), position);
+}
+
+}  // namespace
+
 void deleteCharacterKeepingAnnotations(QTextCursor& cursor, bool backward) {
     if (cursor.hasSelection()) {
         removeKeepingAnnotations(cursor);
         return;
     }
-
-    // What QTextCursor deletes: a character (both halves of a surrogate pair) before the
-    // cursor; the character after it, with its combining marks; or the paragraph break
-    QTextDocument& document = *cursor.document();
-    const int position = cursor.position();
-    int from = position;
-    int to = position;
-    const QTextBlock block = cursor.block();
-    if (backward) {
-        if (position == 0) {
-            return;
-        }
-        from = position - 1;
-        if (from > block.position() && document.characterAt(from).isLowSurrogate() &&
-            document.characterAt(from - 1).isHighSurrogate()) {
-            --from;
-        }
-    } else {
-        const int blockEnd = block.position() + block.length() - 1;
-        if (position < blockEnd) {
-            QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, block.text());
-            finder.setPosition(position - block.position());
-            const qsizetype next = finder.toNextBoundary();
-            to = next < 0 ? blockEnd : block.position() + static_cast<int>(next);
-        } else if (block.next().isValid()) {
-            to = position + 1;
-        } else {
-            return;  // the end of the text
-        }
+    const std::optional<std::pair<int, int>> span = deletedSpan(cursor, backward);
+    if (!span) {
+        return;
     }
-
+    const auto [from, to] = *span;
+    QTextDocument& document = *cursor.document();
     const AnnotationList staying = annotationsLeavingWith(document, from, to);
     if (staying.isEmpty()) {
         if (backward) {
@@ -759,16 +820,13 @@ QTextCharFormat withRenamedAnnotations(QTextCharFormat format, const QHash<QStri
     return format;
 }
 
-void prepareForInsertion(QTextDocument& content, const QTextDocument& document,
-                         const AnnotationList& fragments) {
-    // A plain text file keeps no annotations: the text goes into it without them
-    if (!keepsAnnotations(document)) {
-        stripAnnotations(content);
-        return;
-    }
+namespace {
 
-    // Annotations the document already has come in as copies, unless the text goes into
-    // them: then it simply joins them
+/// @brief The annotations of a text going into a document that come in as copies, with
+///        their new ids: those the document has already, but the ones the text goes into
+QHash<QString, QString> copiedAnnotationIds(const QTextDocument& content,
+                                            const QTextDocument& document,
+                                            const AnnotationList& fragments) {
     const QSet<QString> taken = annotationIdsIn(document);
     QHash<QString, QString> newIds;
     for (const QString& id : annotationIdsIn(content)) {
@@ -776,32 +834,45 @@ void prepareForInsertion(QTextDocument& content, const QTextDocument& document,
             newIds.insert(id, newAnnotationId());
         }
     }
+    return newIds;
+}
 
-    std::vector<FormatPiece> pieces;
-    for (QTextBlock block = content.begin(); block.isValid(); block = block.next()) {
-        QTextCharFormat paragraph = withRenamedAnnotations(block.charFormat(), newIds);
-        AnnotationList points = annotationsOf(paragraph);
-        points.removeIf([](const Annotation& a) { return !a.point; });
-        setAnnotations(paragraph, points);
-        if (paragraph != block.charFormat()) {
-            pieces.push_back({block.position(), -1, paragraph});
-        }
-
-        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const QTextFragment fragment = it.fragment();
-            QTextCharFormat format = withRenamedAnnotations(fragment.charFormat(), newIds);
-            AnnotationList annotations = annotationsOf(format);
-            for (const Annotation& annotation : fragments) {
-                annotations = withAnnotation(annotations, annotation);
-            }
-            setAnnotations(format, annotations);
-            if (format != fragment.charFormat()) {
-                pieces.push_back(
-                    {fragment.position(), fragment.position() + fragment.length(), format});
-            }
+/// @brief The format of a paragraph or of a fragment of a text going into a document: its
+///        annotations copied (@p newIds), a paragraph's points alone, and a fragment in the
+///        @p fragments it goes into
+QTextCharFormat insertedFormat(const QTextCharFormat& source, bool paragraph,
+                               const QHash<QString, QString>& newIds,
+                               const AnnotationList& fragments) {
+    QTextCharFormat format = withRenamedAnnotations(source, newIds);
+    AnnotationList annotations = annotationsOf(format);
+    if (paragraph) {
+        annotations.removeIf([](const Annotation& a) { return !a.point; });
+    } else {
+        for (const Annotation& annotation : fragments) {
+            annotations = withAnnotation(annotations, annotation);
         }
     }
-    applyPieces(content, pieces);
+    setAnnotations(format, annotations);
+    return format;
+}
+
+}  // namespace
+
+void prepareForInsertion(QTextDocument& content, const QTextDocument& document,
+                         const AnnotationList& fragments) {
+    // A plain text file keeps no annotations: the text goes into it without them
+    if (!keepsAnnotations(document)) {
+        stripAnnotations(content);
+        return;
+    }
+    // Annotations the document already has come in as copies, unless the text goes into
+    // them: then it simply joins them
+    const QHash<QString, QString> newIds = copiedAnnotationIds(content, document, fragments);
+    applyPieces(content, reformattedPieces(content, [&newIds, &fragments](
+                                                        const QTextCharFormat& format,
+                                                        bool paragraph) {
+                    return insertedFormat(format, paragraph, newIds, fragments);
+                }));
 }
 
 bool keepsAnnotations(const QTextDocument& document) {

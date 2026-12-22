@@ -163,6 +163,38 @@ void forgetModules(const std::filesystem::path& folder, const std::string& modul
     }
 }
 
+/// Remove the folder of an extracted plugin from sys.path (the GIL is held)
+void forgetPath(const std::filesystem::path& folder) {
+    const py::list path = py::module_::import("sys").attr("path");
+    const std::string folderText = pathText(folder);
+    for (size_t i = 0; i < py::len(path); ++i) {
+        if (std::string(py::str(path[i])) == folderText) {
+            path.attr("pop")(i);
+            Logger::getInstance().debug("PluginManager: Removed from sys.path: {}", folderText);
+            return;
+        }
+    }
+}
+
+/// Call on_deactivate() of the object of a plugin, if it has one (the GIL is held)
+void deactivate(const py::object& object) {
+    if (object.ptr() != nullptr && py::hasattr(object, "on_deactivate")) {
+        Logger::getInstance().debug("PluginManager: Calling on_deactivate()");
+        object.attr("on_deactivate")();
+        Logger::getInstance().debug("PluginManager: on_deactivate() completed");
+    }
+}
+
+/// Let go of the Python objects of @p instance without touching them: there is no interpreter
+/// to release them in
+void releaseWithoutInterpreter(PluginInstance& instance) {
+    if (instance.instance) {
+        instance.instance->release();
+    }
+    if (instance.module) {
+        instance.module->release();
+    }
+}
 }  // namespace
 
 PluginManager& PluginManager::getInstance() {
@@ -182,7 +214,7 @@ PluginManager::PluginManager() {
 PluginManager::~PluginManager() {
     try {
         if (Py_IsInitialized() != 0) {
-            py::gil_scoped_acquire gil;
+            const py::gil_scoped_acquire gil;
             m_loaded_plugins.clear();
             return;
         }
@@ -829,7 +861,7 @@ bool PluginManager::loadPlugin(const std::string& pluginId) {
 
         // Step 3: All Python operations in single GIL block
         {
-            py::gil_scoped_acquire gil;
+            const py::gil_scoped_acquire gil;
 
             // Add extracted directory to Python sys.path (the plugin's other modules)
             py::module_ sys = py::module_::import("sys");
@@ -970,12 +1002,7 @@ void PluginManager::unloadPlugin(const std::string& pluginId) {
     // Without an interpreter (Python did not start, or it is gone) there is nothing of Python
     // to release, and taking its lock would crash
     if (Py_IsInitialized() == 0) {
-        if (instance.instance) {
-            instance.instance->release();
-        }
-        if (instance.module) {
-            instance.module->release();
-        }
+        releaseWithoutInterpreter(instance);
         Logger::getInstance().info("PluginManager: Plugin '{}' unloaded", pluginId);
         notifyChanged(pluginId);
         return;
@@ -989,47 +1016,25 @@ void PluginManager::unloadPlugin(const std::string& pluginId) {
 
         // All Python operations in single GIL block
         {
-            py::gil_scoped_acquire gil;
-
-            // Step 1: Call on_deactivate() if exists
-            if (instance.instance && instance.instance->ptr() != nullptr) {
-                if (py::hasattr(*instance.instance, "on_deactivate")) {
-                    Logger::getInstance().debug("PluginManager: Calling on_deactivate()");
-                    instance.instance->attr("on_deactivate")();
-                    Logger::getInstance().debug("PluginManager: on_deactivate() completed");
-                }
+            const py::gil_scoped_acquire gil;
+            if (instance.instance) {
+                deactivate(*instance.instance);
             }
-
-            // Step 2: Remove from sys.path (if archive is valid)
+            // Its folder leaves sys.path and its modules sys.modules, so a new version is
+            // imported anew
             if (has_valid_archive) {
-                py::module_ sys = py::module_::import("sys");
-                py::list path = sys.attr("path");
-
-                // Find and remove the path
-                std::string path_str = pathText(extracted_path);
-                for (size_t i = 0; i < py::len(path); ++i) {
-                    std::string item = py::str(path[i]);
-                    if (item == path_str) {
-                        path.attr("pop")(i);
-                        Logger::getInstance().debug("PluginManager: Removed from sys.path: {}", path_str);
-                        break;
-                    }
-                }
-            }
-
-            // Step 3: Its modules leave sys.modules, so a new version is imported anew
-            if (has_valid_archive) {
+                forgetPath(extracted_path);
                 forgetModules(extracted_path, instance.moduleName);
             }
 
-            // Step 4: Clear Python objects (will decrement refcount)
+            // Clear Python objects (will decrement refcount)
             // Must be done inside GIL block for safe reference counting
             instance.instance.reset();
             instance.module.reset();
         }
         // GIL released here
 
-        // Step 4: Archive destructor will clean up temp files automatically (no GIL needed)
+        // Archive destructor will clean up temp files automatically (no GIL needed)
 
         Logger::getInstance().info("PluginManager: Plugin '{}' unloaded successfully", pluginId);
 

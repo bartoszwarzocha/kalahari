@@ -10,11 +10,13 @@
 #define KALAHARI_EDITOR_DETAIL_TABLE_EDITING_INTERNAL_H
 
 #include <kalahari/editor/table_editing.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <QTextTableCell>
 
 #include <vector>
 
+class QTextBlockFormat;
 class QTextCursor;
 class QTextTable;
 
@@ -37,6 +39,19 @@ void appendParagraphs(QTextCursor& cursor, const std::vector<CopiedParagraph>& p
 /// off again, in its own formats.
 /// @return The number of the paragraph before it
 int removeTableFrame(QTextCursor& cursor, QTextTable& table);
+
+/// @brief Widths in percent closer than this are the same edge
+inline constexpr double WIDTH_EPSILON = 0.01;
+
+/// @brief Give a new cell an empty paragraph of the format (in a header row of its style:
+///        cellParagraphFormat()), without the formatting of the cell it was copied from, and
+///        the properties
+void prepareNewCell(QTextCursor& cursor, const QTextTableCell& cell,
+                    const QTextBlockFormat& paragraphFormat, bool headerRow,
+                    const TableCellProperties& properties);
+
+/// @brief The left edge of each column and the right one of the last, in percent
+std::vector<double> edgesOf(const std::vector<double>& widths);
 
 }  // namespace kalahari::editor::table_editing
 

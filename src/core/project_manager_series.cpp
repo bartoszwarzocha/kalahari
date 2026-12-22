@@ -106,7 +106,7 @@ QSet<QString> linkTargetsOf(const BookProject& project, qsizetype index) {
     for (const ProjectElement* element : allElementsOf(project.books.at(index))) {
         targets.insert(element->id);
     }
-    for (const BookPlace place : {BookPlace::Front, BookPlace::Main, BookPlace::Back}) {
+    for (const BookPlace place : BOOK_SECTIONS) {
         targets.insert(project.sectionLink(place, index));
     }
     return targets;

@@ -103,6 +103,21 @@ std::optional<QString> fill(const Marker& marker, const KindWords& words) {
     return marker.capital ? capitalized(text) : text;
 }
 
+/// The problem of the form or the choice of texts that marker @p marker, {@p inside}, names,
+/// if it has one
+void addSpecProblem(const Marker& marker, const QString& inside, QStringList& problems) {
+    if (marker.spec.contains(QLatin1Char('='))) {
+        if (!isWholeChoice(choiceTexts(marker.spec), marker.spec)) {
+            problems << QStringLiteral("'{%1}' needs the text of each gender, "
+                                       "m=...|f=...|n=...|p=..., or of each number, "
+                                       "s=...|p=...")
+                            .arg(inside);
+        }
+    } else if (!marker.spec.isEmpty() && !KindWords::formNames().contains(marker.spec)) {
+        problems << QStringLiteral("'{%1}': '%2' is not a form").arg(inside, marker.spec);
+    }
+}
+
 }  // namespace
 
 QString KindWords::form(const QString& name) const {
@@ -205,16 +220,7 @@ QStringList wordMarkerProblems(const QString& text, QStringList* nouns) {
         if (nouns && !nouns->contains(marker->noun)) {
             *nouns << marker->noun;
         }
-        if (marker->spec.contains(QLatin1Char('='))) {
-            if (!isWholeChoice(choiceTexts(marker->spec), marker->spec)) {
-                problems << QStringLiteral("'{%1}' needs the text of each gender, "
-                                           "m=...|f=...|n=...|p=..., or of each number, "
-                                           "s=...|p=...")
-                                .arg(inside);
-            }
-        } else if (!marker->spec.isEmpty() && !KindWords::formNames().contains(marker->spec)) {
-            problems << QStringLiteral("'{%1}': '%2' is not a form").arg(inside, marker->spec);
-        }
+        addSpecProblem(*marker, inside, problems);
     }
     if (text.indexOf(QLatin1Char('{'), from) >= 0) {
         problems << QStringLiteral("'{' without '}'");

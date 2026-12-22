@@ -38797,6 +38797,7 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
     </message>
     <message>
         <source>Moved %1: %2.</source>
+        <extracomment>In Polish: Przesunięto „%1”: %2.</extracomment>
         <translation>Przesunięto %1: %2.</translation>
     </message>
     <message>
@@ -38843,6 +38844,24 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
         <source>“%1”</source>
         <extracomment>A title in quotes. In Polish: „%1”</extracomment>
         <translation>„%1”</translation>
+    </message>
+    <message>
+        <source>There is nothing more to undo.</source>
+        <extracomment>In Polish: Nie ma już czego cofnąć. / Cofnięto: %1.</extracomment>
+        <translation>Nie ma już czego cofnąć.</translation>
+    </message>
+    <message>
+        <source>Undone: %1.</source>
+        <translation>Cofnięto: %1.</translation>
+    </message>
+    <message>
+        <source>There is nothing to redo.</source>
+        <extracomment>In Polish: Nie ma czego ponowić. / Ponowiono: %1.</extracomment>
+        <translation>Nie ma czego ponowić.</translation>
+    </message>
+    <message>
+        <source>Redone: %1.</source>
+        <translation>Ponowiono: %1.</translation>
     </message>
 </context>
 <context>
@@ -40953,24 +40972,6 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
         <translation>To już skrajne pasmo.</translation>
     </message>
     <message>
-        <source>There is nothing more to undo.</source>
-        <extracomment>In Polish: Nie ma już czego cofnąć. / Cofnięto: %1.</extracomment>
-        <translation>Nie ma już czego cofnąć.</translation>
-    </message>
-    <message>
-        <source>Undone: %1.</source>
-        <translation>Cofnięto: %1.</translation>
-    </message>
-    <message>
-        <source>There is nothing to redo.</source>
-        <extracomment>In Polish: Nie ma czego ponowić. / Ponowiono: %1.</extracomment>
-        <translation>Nie ma czego ponowić.</translation>
-    </message>
-    <message>
-        <source>Redone: %1.</source>
-        <translation>Ponowiono: %1.</translation>
-    </message>
-    <message>
         <source>%1. in the order</source>
         <extracomment>Where a dragged event goes in the order of the story. In Polish: %1. w kolejności</extracomment>
         <translation>%1. w kolejności</translation>
@@ -41093,23 +41094,9 @@ In Polish: pasmo „%1”</extracomment>
         <extracomment>Above the time and the book in the order of the story. In Polish: kolejność wydarzeń →</extracomment>
         <translation>kolejność wydarzeń →</translation>
     </message>
-    <message>
-        <source>Undone: %1.</source>
-        <extracomment>In Polish: Cofnięto: %1. / Ponowiono: %1.</extracomment>
-        <translation>Cofnięto: %1.</translation>
-    </message>
-    <message>
-        <source>Redone: %1.</source>
-        <translation>Ponowiono: %1.</translation>
-    </message>
 </context>
 <context>
     <name>kalahari::timeline::TimelineEditor</name>
-    <message>
-        <source>Undone: %1.</source>
-        <extracomment>In Polish: Cofnięto: %1.</extracomment>
-        <translation>Cofnięto: %1.</translation>
-    </message>
     <message>
         <source>The timeline could not be saved: %1</source>
         <extracomment>In Polish: Nie udało się zapisać osi czasu: %1</extracomment>
@@ -41186,6 +41173,7 @@ In Polish: pasmo „%1”</extracomment>
     </message>
     <message>
         <source>Day One and Threads…</source>
+        <extracomment>The button of the bar of a timeline. In Polish: Dzień 1 i wątki…</extracomment>
         <translation>Dzień 1 i wątki…</translation>
     </message>
     <message>
@@ -41346,11 +41334,6 @@ The button of the bar under a timeline. In Polish: Cofnij</extracomment>
         <source>Later in the Order</source>
         <extracomment>In Polish: Później w kolejności / Później</extracomment>
         <translation>Później w kolejności</translation>
-    </message>
-    <message>
-        <source>Redone: %1.</source>
-        <extracomment>In Polish: Ponowiono: %1.</extracomment>
-        <translation>Ponowiono: %1.</translation>
     </message>
 </context>
 <context>
@@ -41532,24 +41515,6 @@ The button of the bar under a timeline. In Polish: Cofnij</extracomment>
         <source>changing the place of %1</source>
         <extracomment>What Undo undoes in a timeline. In Polish: zmiana miejsca „%1”</extracomment>
         <translation>zmiana miejsca %1</translation>
-    </message>
-    <message>
-        <source>There is nothing more to undo.</source>
-        <extracomment>In Polish: Nie ma już czego cofnąć. / Cofnięto: %1.</extracomment>
-        <translation>Nie ma już czego cofnąć.</translation>
-    </message>
-    <message>
-        <source>Undone: %1.</source>
-        <translation>Cofnięto: %1.</translation>
-    </message>
-    <message>
-        <source>There is nothing to redo.</source>
-        <extracomment>In Polish: Nie ma czego ponowić. / Ponowiono: %1.</extracomment>
-        <translation>Nie ma czego ponowić.</translation>
-    </message>
-    <message>
-        <source>Redone: %1.</source>
-        <translation>Ponowiono: %1.</translation>
     </message>
     <message>
         <source>Event…</source>

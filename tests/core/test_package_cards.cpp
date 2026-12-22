@@ -384,6 +384,64 @@ TEST_CASE("Package cards: a card is read as it is written", "[core][package_card
     CHECK(PackageCard().iconFile("template.novel", "twotone").isEmpty());
 }
 
+TEST_CASE("Package cards: a card that cannot be written says why, the old card stays",
+          "[core][package_cards]") {
+    const Installed installed;
+    const BookTypePackage* novel = ProjectManager::installedBookTypes().package(
+        "kalahari.novel");
+    REQUIRE(novel != nullptr);
+    QTemporaryDir dir;
+    REQUIRE(dir.isValid());
+    const QString card = dir.filePath("card");
+    QString problem;
+
+    // A file where the new card is made
+    writeFile(dir.filePath(".card.new"), "x");
+    CHECK_FALSE(PackageCards::write(*novel, card, &problem));
+    CHECK(problem.endsWith(QStringLiteral("the folder cannot be made")));
+    REQUIRE(QFile::remove(dir.filePath(".card.new")));
+
+    // A file where the old card steps aside: the old card stays, the new one goes
+    REQUIRE(PackageCards::write(*novel, card, &problem));
+    writeFile(dir.filePath(".card.old"), "x");
+    CHECK_FALSE(PackageCards::write(*novel, card, &problem));
+    CHECK(problem.endsWith(QStringLiteral("cannot be replaced")));
+    CHECK(PackageCard::read(card).has_value());
+    CHECK_FALSE(QFileInfo::exists(dir.filePath(".card.new")));
+
+    // A package of an id that a card cannot have: the card written cannot be read
+    BookTypePackage odd = *novel;
+    odd.id = QStringLiteral("Not an id");
+    CHECK_FALSE(PackageCards::write(odd, dir.filePath("odd"), &problem));
+    CHECK(problem.endsWith(QStringLiteral("the card cannot be read")));
+
+    // An icon that the program does not have stays out of the card's folder
+    BookTypePackage plain = *novel;
+    plain.icon = QStringLiteral("template.missing");
+    REQUIRE(PackageCards::write(plain, dir.filePath("plain"), &problem));
+    const std::optional<PackageCard> written = PackageCard::read(dir.filePath("plain"));
+    REQUIRE(written.has_value());
+    CHECK(written->icon == QStringLiteral("template.missing"));
+    CHECK(written->iconFile("template.missing", "twotone").isEmpty());
+
+    // The program without the packages of a book: its cards stay as they are
+    auto& pm = kalahari::test::book();
+    REQUIRE(pm.createProject({.parentDir = dir.path(),
+                              .title = "Bez typu",
+                              .author = "Anna",
+                              .language = "pl",
+                              .typeId = "kalahari.novel"}));
+    REQUIRE(pm.project() != nullptr);
+    const QStringList before = cardsOf(pm.getProjectPath());
+    const PackageCardsUpdate update =
+        PackageCards::update(pm.getProjectPath(), *pm.project(), BookTypeRegistry{});
+    CHECK(update.made.isEmpty());
+    CHECK(update.refreshed.isEmpty());
+    CHECK(update.problems.isEmpty());
+    CHECK(cardsOf(pm.getProjectPath()) == before);
+    REQUIRE(pm.closeProject(false));
+}
+
 TEST_CASE("Package cards: a book whose type the program does not have opens read-only",
           "[core][package_cards]") {
     const Installed installed;

@@ -16,6 +16,7 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QFont>
+#include <QHash>
 #include <QList>
 #include <QRectF>
 #include <QString>
@@ -162,6 +163,19 @@ public:
 
 private:
     void layoutLanes();
+    /// @brief The lanes of @p kind, and the lane of the events without one
+    void addLanes(TimelineView::Lanes kind);
+    /// @brief The lanes of the cards of the characters (@p characters), else of the places,
+    /// then of the names without a card that the events give
+    void addCardLanes(bool characters, const QString& kindName);
+    /// @brief The names of the characters (@p characters), else of the places, that the events
+    /// give without a card or a lane, in the order of the story
+    [[nodiscard]] QStringList namesWithoutCard(bool characters) const;
+    /// @brief The items of the events on the axis, by the lanes they are on
+    [[nodiscard]] QHash<QString, QList<TimelineItem>> itemsByLane() const;
+    /// @brief Places @p items of a lane at @p top, in rows where they do not overlap, and adds
+    /// them to the items; the height of the lane
+    double placeItems(QList<TimelineItem>& items, double top);
     void layoutTicks();
     void layoutTray(double trayWidth);
     [[nodiscard]] double widthOf(const TimelineEvent& event, double span) const;

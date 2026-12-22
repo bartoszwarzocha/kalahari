@@ -25,6 +25,42 @@ namespace {
 
 const QString DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
 
+// The values of the badges of each kind, rising
+/// All the words written
+constexpr std::array<int, BADGE_LEVELS> WORDS_BADGES{10000, 50000, 100000, 500000};
+/// The writing days
+constexpr std::array<int, BADGE_LEVELS> WRITING_DAYS_BADGES{7, 30, 100, 365};
+/// The days in a row
+constexpr std::array<int, BADGE_LEVELS> STREAK_BADGES{7, 30, 60, 100};
+/// The days with the daily goal
+constexpr std::array<int, BADGE_LEVELS> DAILY_GOALS_BADGES{10, 50, 100, 250};
+/// The weeks with the weekly goal
+constexpr std::array<int, BADGE_LEVELS> WEEKLY_GOALS_BADGES{4, 12, 26, 52};
+/// The weeks written mostly in the morning, or in the evening and at night
+constexpr std::array<int, BADGE_LEVELS> TIME_OF_DAY_BADGES{1, 4, 12, 26};
+/// The finished books
+constexpr std::array<int, BADGE_LEVELS> FINISHED_BOOKS_BADGES{1, 3, 5, 10};
+/// The length of the book reached, in percent
+constexpr std::array<int, BADGE_LEVELS> BOOK_GOAL_BADGES{25, 50, 75, 100};
+/// The deadlines kept
+constexpr std::array<int, BADGE_LEVELS> DEADLINES_BADGES{1, 2, 3, 5};
+/// The weeks in a row with the weekly goal, in the book
+constexpr std::array<int, BADGE_LEVELS> STEADY_PACE_BADGES{2, 4, 8, 12};
+/// The writing days of the month with the daily goal, in percent
+constexpr std::array<int, BADGE_LEVELS> MONTH_GOAL_DAYS_BADGES{50, 75, 90, 100};
+/// The words of the month against its plan, in percent
+constexpr std::array<int, BADGE_LEVELS> MONTH_WORDS_BADGES{50, 75, 100, 125};
+
+// The times of the day of EarlyBird and NightOwl: hours of the day
+constexpr int MORNING_FROM = 5;     ///< The morning starts
+constexpr int AFTERNOON_FROM = 12;  ///< The afternoon starts
+constexpr int EVENING_FROM = 18;    ///< The evening starts
+constexpr int NIGHT_UNTIL = 4;      ///< The night ends
+
+constexpr int MINUTES_PER_HOUR = 60;          ///< Minutes in an hour
+constexpr qint64 TO_SUNDAY = 6;               ///< Days from a Monday to the Sunday of its week
+constexpr qint64 MOST_WORDS = 2'000'000'000;  ///< The most words a total of a badge holds
+
 /// The names of the kinds in the records, in the order of BadgeKind
 const std::array<const char*, 15> BADGE_IDS{
     "words",      "writingDays",  "streak",    "dailyGoals",    "weeklyGoals",
@@ -76,6 +112,50 @@ int weeksWithGoal(const AwardsInput& input, const WritingStatistics& statistics,
     return longestRun ? best : count;
 }
 
+/// The words written at the times of the day
+struct DayTimes {
+    qint64 mornings = 0;    ///< From 5 to 12
+    qint64 afternoons = 0;  ///< From 12 to 18
+    qint64 nights = 0;      ///< From 18 to 4
+
+    /// Add @p words written in hour @p hour
+    void add(int hour, qint64 words)
+    {
+        if (hour >= MORNING_FROM && hour < AFTERNOON_FROM) {
+            mornings += words;
+        } else if (hour >= AFTERNOON_FROM && hour < EVENING_FROM) {
+            afternoons += words;
+        } else if (hour >= EVENING_FROM || hour < NIGHT_UNTIL) {
+            nights += words;
+        }
+    }
+
+    /// Whether the words were written mostly in the morning (@p morning) or in the evening and
+    /// at night
+    [[nodiscard]] bool mostly(bool morning) const
+    {
+        return morning ? (mornings > afternoons && mornings > nights)
+                       : (nights > mornings && nights > afternoons);
+    }
+};
+
+/// The words of the week of Monday @p monday by the times of the day they were written at
+DayTimes dayTimesOfWeek(const WritingStatistics& statistics, const QDate& monday)
+{
+    DayTimes times;
+    for (QDate day = monday; day <= monday.addDays(TO_SUNDAY); day = day.addDays(1)) {
+        const auto entries = statistics.record().find(day);
+        if (entries == statistics.record().cend()) {
+            continue;
+        }
+        for (const WritingActivity& entry : *entries) {
+            times.add(entry.slot * ACTIVITY_SLOT_MINUTES / MINUTES_PER_HOUR,
+                      statistics.counted(entry).written);
+        }
+    }
+    return times;
+}
+
 /// The weeks over, from the week of @p from, whose words were written mostly at a time of
 /// the day: in the morning (@p morning) or in the evening and at night
 int weeksWrittenMostly(const WritingStatistics& statistics, const QDate& from,
@@ -86,28 +166,7 @@ int weeksWrittenMostly(const WritingStatistics& statistics, const QDate& from,
     }
     int weeks = 0;
     for (QDate monday = mondayOf(from); monday.addDays(6) < today; monday = monday.addDays(7)) {
-        qint64 mornings = 0;
-        qint64 afternoons = 0;
-        qint64 nights = 0;
-        for (QDate day = monday; day <= monday.addDays(6); day = day.addDays(1)) {
-            const auto entries = statistics.record().find(day);
-            if (entries == statistics.record().cend()) {
-                continue;
-            }
-            for (const WritingActivity& entry : *entries) {
-                const int words = statistics.counted(entry).written;
-                const int hour = entry.slot * ACTIVITY_SLOT_MINUTES / 60;
-                if (hour >= 5 && hour < 12) {
-                    mornings += words;
-                } else if (hour >= 12 && hour < 18) {
-                    afternoons += words;
-                } else if (hour >= 18 || hour < 4) {
-                    nights += words;
-                }
-            }
-        }
-        if (morning ? (mornings > afternoons && mornings > nights)
-                    : (nights > mornings && nights > afternoons)) {
+        if (dayTimesOfWeek(statistics, monday).mostly(morning)) {
             ++weeks;
         }
     }
@@ -146,6 +205,132 @@ QList<EarnedBadge> badgesFromJson(const QJsonArray& array)
                        QString()});
     }
     return badges;
+}
+
+/// The writing days from @p from to @p to: the days with at least @p minimumWords (1 at least)
+/// counted; none when @p from is not a day
+int writingDaysIn(const WritingStatistics& statistics, const QDate& from, const QDate& to,
+                  int minimumWords)
+{
+    int days = 0;
+    if (!from.isValid()) {
+        return days;
+    }
+    for (QDate day = from; day <= to; day = day.addDays(1)) {
+        if (countedOn(statistics, day) >= std::max(1, minimumWords)) {
+            ++days;
+        }
+    }
+    return days;
+}
+
+/// The days from @p from to @p to with their daily goal reached; none when @p from is not a day
+int dailyGoalsReached(const AwardsInput& input, const QDate& from, const QDate& to)
+{
+    int days = 0;
+    if (!from.isValid()) {
+        return days;
+    }
+    for (QDate day = from; day <= to; day = day.addDays(1)) {
+        const int goal = input.dailyGoalOf(day);
+        if (goal > 0 && countedOn(input.goals, day) >= goal) {
+            ++days;
+        }
+    }
+    return days;
+}
+
+/// The writing days of the month from @p first to @p last, so far (@p asOf), with the daily
+/// goal reached; today counts once it is reached
+BadgeProgress monthGoalDays(const AwardsInput& input, const QDate& first, const QDate& last,
+                            const QDate& asOf)
+{
+    BadgeProgress goalDays;
+    goalDays.kind = BadgeKind::MonthGoalDays;
+    goalDays.thresholds = MONTH_GOAL_DAYS_BADGES;
+    for (QDate day = first; day <= std::min(last, asOf); day = day.addDays(1)) {
+        const int goal = input.dailyGoalOf(day);
+        const bool reached = goal > 0 && countedOn(input.goals, day) >= goal;
+        if (goal > 0 && (reached || day != asOf)) {
+            ++goalDays.total;
+            goalDays.done += reached ? 1 : 0;
+        }
+    }
+    goalDays.value = percentOf(goalDays.done, goalDays.total);
+    goalDays.available = goalDays.total > 0;
+    return goalDays;
+}
+
+/// The words of the month from @p first to @p last, so far (@p asOf), against its plan: the
+/// daily goal of each of its days
+BadgeProgress monthWords(const AwardsInput& input, const QDate& first, const QDate& last,
+                         const QDate& asOf)
+{
+    BadgeProgress words;
+    words.kind = BadgeKind::MonthWords;
+    words.thresholds = MONTH_WORDS_BADGES;
+    qint64 plan = 0;
+    for (QDate day = first; day <= last; day = day.addDays(1)) {
+        plan += input.dailyGoalOf(day);
+    }
+    words.done = countedIn(input.goals, first, std::min(last, asOf));
+    words.total = static_cast<int>(std::min(plan, MOST_WORDS));
+    words.value = percentOf(words.done, plan);
+    words.available = plan > 0;
+    return words;
+}
+
+/// The weeks of the month from @p first to @p last (weeksOfMonth()), so far (@p asOf), with the
+/// weekly goal reached
+BadgeProgress monthWeeks(const AwardsInput& input, const QDate& first, const QDate& last,
+                         const QDate& asOf)
+{
+    BadgeProgress weeks;
+    weeks.kind = BadgeKind::MonthWeeks;
+    const QList<QDate> mondays = weeksOfMonth(first);
+    for (const QDate& monday : mondays) {
+        if (monday > std::min(last, asOf)) {
+            continue;
+        }
+        const int goal = input.weeklyGoalOf(monday);
+        if (goal > 0 &&
+            countedIn(input.goals, monday, std::min(monday.addDays(TO_SUNDAY), asOf)) >= goal) {
+            ++weeks.value;
+        }
+    }
+    weeks.done = weeks.value;
+    weeks.total = static_cast<int>(mondays.size());
+    weeks.thresholds = {1, 2, 3, weeks.total};
+    return weeks;
+}
+
+/// The days of a challenge in a row from @p start to @p end, of those since it started: the
+/// run may have begun before it
+int daysInRowSince(const WritingStatistics& goals, const QDate& start, const QDate& end)
+{
+    if (end < start) {
+        return 0;
+    }
+    int since = 0;
+    for (QDate day = start; day <= end; day = day.addDays(1)) {
+        since += goals.countsToStreak(day) ? 1 : 0;
+    }
+    return std::min(goals.streak(end), since);
+}
+
+/// What challenge @p challenge has reached up to @p end, as its kind counts
+int challengeValue(const WritingChallenge& challenge, const WritingStatistics& goals,
+                   const QDate& end)
+{
+    switch (challenge.kind) {
+    case ChallengeKind::DaysInRow:
+        return daysInRowSince(goals, challenge.start, end);
+    case ChallengeKind::WritingDays:
+        return writingDaysIn(goals, challenge.start, end, goals.rules().streakMinimumWords);
+    case ChallengeKind::Words:
+        break;
+    }
+    return countedIn(goals, challenge.start, end);
 }
 
 }  // namespace
@@ -270,59 +455,8 @@ QList<BadgeProgress> monthBadgeProgress(const AwardsInput& input, const QDate& m
 {
     const QDate first(month.year(), month.month(), 1);
     const QDate last = first.addMonths(1).addDays(-1);
-    const bool over = asOf > last;
-    const QDate end = over ? last : asOf;
-
-    // The writing days of the month so far with the daily goal reached; today counts once
-    // it is reached
-    BadgeProgress goalDays;
-    goalDays.kind = BadgeKind::MonthGoalDays;
-    goalDays.thresholds = {50, 75, 90, 100};
-    for (QDate day = first; day <= end; day = day.addDays(1)) {
-        const int goal = input.dailyGoalOf(day);
-        if (goal <= 0) {
-            continue;
-        }
-        const bool reached = countedOn(input.goals, day) >= goal;
-        if (day == asOf && !over && !reached) {
-            continue;
-        }
-        ++goalDays.total;
-        goalDays.done += reached ? 1 : 0;
-    }
-    goalDays.value = percentOf(goalDays.done, goalDays.total);
-    goalDays.available = goalDays.total > 0;
-
-    // The words of the month against its plan: the daily goal of each of its days
-    BadgeProgress words;
-    words.kind = BadgeKind::MonthWords;
-    words.thresholds = {50, 75, 100, 125};
-    qint64 plan = 0;
-    for (QDate day = first; day <= last; day = day.addDays(1)) {
-        plan += input.dailyGoalOf(day);
-    }
-    words.done = countedIn(input.goals, first, end);
-    words.total = int(std::min<qint64>(plan, 2'000'000'000));
-    words.value = percentOf(words.done, plan);
-    words.available = plan > 0;
-
-    // The weeks of the month with the weekly goal
-    BadgeProgress weeks;
-    weeks.kind = BadgeKind::MonthWeeks;
-    const QList<QDate> mondays = weeksOfMonth(first);
-    for (const QDate& monday : mondays) {
-        if (monday > end) {
-            continue;
-        }
-        const int goal = input.weeklyGoalOf(monday);
-        if (goal > 0 && countedIn(input.goals, monday, std::min(monday.addDays(6), asOf)) >= goal) {
-            ++weeks.value;
-        }
-    }
-    weeks.done = weeks.value;
-    weeks.total = int(mondays.size());
-    weeks.thresholds = {1, 2, 3, int(mondays.size())};
-    return {goalDays, words, weeks};
+    return {monthGoalDays(input, first, last, asOf), monthWords(input, first, last, asOf),
+            monthWeeks(input, first, last, asOf)};
 }
 
 QList<BadgeProgress> badgeProgress(const AwardsInput& input)
@@ -342,40 +476,24 @@ QList<BadgeProgress> badgeProgress(const AwardsInput& input)
     // The writer's own
     const QDate first = input.journal.firstDay();
     const QDate goalsFirst = input.goals.firstDay();
-    int words = 0;
-    int writingDays = 0;
-    if (first.isValid() && first <= today) {
-        words = input.journal.period(first, today).written;
-        for (QDate day = first; day <= today; day = day.addDays(1)) {
-            if (countedOn(input.journal, day) >= std::max(1, rules.streakMinimumWords)) {
-                ++writingDays;
-            }
-        }
-    }
-    int dailyGoals = 0;
-    if (goalsFirst.isValid()) {
-        for (QDate day = goalsFirst; day <= today; day = day.addDays(1)) {
-            const int goal = input.dailyGoalOf(day);
-            if (goal > 0 && countedOn(input.goals, day) >= goal) {
-                ++dailyGoals;
-            }
-        }
-    }
-    add(BadgeKind::Words, words, {10000, 50000, 100000, 500000});
-    add(BadgeKind::WritingDays, writingDays, {7, 30, 100, 365});
-    add(BadgeKind::Streak, longestStreak(input.journal, first, today), {7, 30, 60, 100});
-    add(BadgeKind::DailyGoals, dailyGoals, {10, 50, 100, 250});
+    const bool wrote = first.isValid() && first <= today;
+    add(BadgeKind::Words, wrote ? input.journal.period(first, today).written : 0, WORDS_BADGES);
+    add(BadgeKind::WritingDays,
+        writingDaysIn(input.journal, first, today, rules.streakMinimumWords),
+        WRITING_DAYS_BADGES);
+    add(BadgeKind::Streak, longestStreak(input.journal, first, today), STREAK_BADGES);
+    add(BadgeKind::DailyGoals, dailyGoalsReached(input, goalsFirst, today), DAILY_GOALS_BADGES);
     add(BadgeKind::WeeklyGoals, weeksWithGoal(input, input.goals, goalsFirst, today, false),
-        {4, 12, 26, 52});
+        WEEKLY_GOALS_BADGES);
     add(BadgeKind::EarlyBird, weeksWrittenMostly(input.journal, first, today, true),
-        {1, 4, 12, 26});
+        TIME_OF_DAY_BADGES);
     add(BadgeKind::NightOwl, weeksWrittenMostly(input.journal, first, today, false),
-        {1, 4, 12, 26});
-    add(BadgeKind::FinishedBooks, input.finishedBooks, {1, 3, 5, 10});
+        TIME_OF_DAY_BADGES);
+    add(BadgeKind::FinishedBooks, input.finishedBooks, FINISHED_BOOKS_BADGES);
 
     // The open book's
     BadgeProgress* bookGoal = add(BadgeKind::BookGoal, percentOf(input.bookWords, input.bookTarget),
-                                  {25, 50, 75, 100});
+                                  BOOK_GOAL_BADGES);
     bookGoal->done = input.bookWords;
     bookGoal->total = input.bookTarget;
     bookGoal->available = input.hasBook && input.bookTarget > 0;
@@ -386,11 +504,11 @@ QList<BadgeProgress> badgeProgress(const AwardsInput& input)
     done->done = input.chaptersDone;
     done->total = input.chapters;
     done->available = input.hasBook && input.chapters > 0;
-    add(BadgeKind::Deadlines, input.deadlinesKept, {1, 2, 3, 5})->available = input.hasBook;
+    add(BadgeKind::Deadlines, input.deadlinesKept, DEADLINES_BADGES)->available = input.hasBook;
     const QDate bookFrom = input.bookSince.isValid() ? input.bookSince : input.book.firstDay();
     add(BadgeKind::SteadyPace,
         input.hasBook ? weeksWithGoal(input, input.book, bookFrom, today, true) : 0,
-        {2, 4, 8, 12})
+        STEADY_PACE_BADGES)
         ->available = input.hasBook;
 
     // The month's
@@ -466,29 +584,7 @@ ChallengeProgress challengeProgress(const WritingChallenge& challenge,
                                     const WritingStatistics& goals, const QDate& today)
 {
     ChallengeProgress progress;
-    const QDate end = std::min(challenge.end, today);
-    switch (challenge.kind) {
-    case ChallengeKind::Words:
-        progress.value = countedIn(goals, challenge.start, end);
-        break;
-    case ChallengeKind::DaysInRow: {
-        // The days in a row, of those since the challenge started: the run may have begun
-        // before it
-        int since = 0;
-        for (QDate day = challenge.start; day <= end; day = day.addDays(1)) {
-            since += goals.countsToStreak(day) ? 1 : 0;
-        }
-        progress.value = end >= challenge.start ? std::min(goals.streak(end), since) : 0;
-        break;
-    }
-    case ChallengeKind::WritingDays:
-        for (QDate day = challenge.start; day <= end; day = day.addDays(1)) {
-            if (countedOn(goals, day) >= std::max(1, goals.rules().streakMinimumWords)) {
-                ++progress.value;
-            }
-        }
-        break;
-    }
+    progress.value = challengeValue(challenge, goals, std::min(challenge.end, today));
     progress.done = challenge.done.isValid() ||
                     (challenge.target > 0 && progress.value >= challenge.target);
     progress.over = !progress.done && today > challenge.end;

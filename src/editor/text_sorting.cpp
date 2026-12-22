@@ -135,6 +135,105 @@ std::optional<QDate> firstDateIn(const QString& text, const QLocale& locale)
     return best.date;
 }
 
+namespace {
+
+/// The value of a key of a row from its text
+SortValue sortValueOf(const QString& text, SortType type, const QLocale& locale)
+{
+    switch (type) {
+    case SortType::Text:
+        return text;
+    case SortType::Numbers:
+        if (const std::optional<double> number = firstNumberIn(text)) {
+            return *number;
+        }
+        break;
+    case SortType::Dates:
+        if (const std::optional<QDate> date = firstDateIn(text, locale)) {
+            return *date;
+        }
+        break;
+    }
+    return {};
+}
+
+/// The values of each key of each row, read once
+std::vector<std::vector<SortValue>> sortValues(const std::vector<QStringList>& rows,
+                                               const std::vector<SortKey>& keys,
+                                               const QLocale& locale)
+{
+    std::vector<std::vector<SortValue>> values(rows.size());
+    for (size_t row = 0; row < rows.size(); ++row) {
+        for (const SortKey& key : keys) {
+            const QString text = key.column >= 0 && key.column < rows[row].size()
+                                     ? rows[row][key.column].trimmed()
+                                     : QString();
+            values[row].push_back(sortValueOf(text, key.type, locale));
+        }
+    }
+    return values;
+}
+
+/// Before (below 0), after (above 0) or as (0): two values of a key, of one kind
+int compareValues(const SortValue& left, const SortValue& right, const QCollator& collator)
+{
+    if (const auto* text = std::get_if<QString>(&left)) {
+        return collator.compare(*text, std::get<QString>(right));
+    }
+    if (const auto* number = std::get_if<double>(&left)) {
+        const double other = std::get<double>(right);
+        return *number < other ? -1 : static_cast<int>(*number > other);
+    }
+    const auto& date = std::get<QDate>(left);
+    const auto& other = std::get<QDate>(right);
+    return date < other ? -1 : static_cast<int>(date > other);
+}
+
+/// Whether a row goes before another: by the values of their keys, in the keys' order
+class RowOrder {
+public:
+    RowOrder(const std::vector<SortKey>& keys, const std::vector<std::vector<SortValue>>& values,
+             const QCollator& collator)
+        : m_keys(&keys), m_values(&values), m_collator(&collator)
+    {
+    }
+
+    bool operator()(int a, int b) const
+    {
+        for (size_t k = 0; k < m_keys->size(); ++k) {
+            if (const std::optional<bool> before = beforeBy(k, a, b)) {
+                return *before;
+            }
+        }
+        return false;
+    }
+
+private:
+    /// Whether row @p a goes before @p b by a key; none: they are the same by it
+    [[nodiscard]] std::optional<bool> beforeBy(size_t key, int a, int b) const
+    {
+        const SortValue& left = (*m_values)[static_cast<size_t>(a)][key];
+        const SortValue& right = (*m_values)[static_cast<size_t>(b)][key];
+        const bool leftNone = std::holds_alternative<std::monostate>(left);
+        const bool rightNone = std::holds_alternative<std::monostate>(right);
+        if (leftNone || rightNone) {
+            // A row without a value after the others
+            return leftNone != rightNone ? std::optional(rightNone) : std::nullopt;
+        }
+        const int result = compareValues(left, right, *m_collator);
+        if (result == 0) {
+            return std::nullopt;
+        }
+        return (*m_keys)[key].descending ? result > 0 : result < 0;
+    }
+
+    const std::vector<SortKey>* m_keys;                  ///< Not null: the keys outlive the order
+    const std::vector<std::vector<SortValue>>* m_values;  ///< Not null: each row's values
+    const QCollator* m_collator;                         ///< Not null: compares the texts
+};
+
+}  // anonymous namespace
+
 std::vector<int> sortedOrder(const std::vector<QStringList>& rows, const SortOptions& options)
 {
     std::vector<int> order(rows.size());
@@ -142,70 +241,15 @@ std::vector<int> sortedOrder(const std::vector<QStringList>& rows, const SortOpt
     if (options.keys.empty()) {
         return order;
     }
-    const QLocale locale = options.language.isEmpty()
-                               ? QLocale()
-                               : QLocale(QString(options.language).replace(QLatin1Char('-'), QLatin1Char('_')));
+    const QLocale locale =
+        options.language.isEmpty()
+            ? QLocale()
+            : QLocale(QString(options.language).replace(QLatin1Char('-'), QLatin1Char('_')));
     QCollator collator(locale);
     collator.setCaseSensitivity(options.caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive);
     collator.setIgnorePunctuation(false);
-
-    // The values of each key of each row, read once
-    std::vector<std::vector<SortValue>> values(rows.size());
-    for (size_t row = 0; row < rows.size(); ++row) {
-        for (const SortKey& key : options.keys) {
-            const QString text = key.column >= 0 && key.column < rows[row].size()
-                                     ? rows[row][key.column].trimmed()
-                                     : QString();
-            SortValue value;
-            switch (key.type) {
-            case SortType::Text:
-                value = text;
-                break;
-            case SortType::Numbers:
-                if (const std::optional<double> number = firstNumberIn(text)) {
-                    value = *number;
-                }
-                break;
-            case SortType::Dates:
-                if (const std::optional<QDate> date = firstDateIn(text, locale)) {
-                    value = *date;
-                }
-                break;
-            }
-            values[row].push_back(std::move(value));
-        }
-    }
-
-    const auto compare = [&](int a, int b) {
-        for (size_t k = 0; k < options.keys.size(); ++k) {
-            const SortValue& left = values[static_cast<size_t>(a)][k];
-            const SortValue& right = values[static_cast<size_t>(b)][k];
-            const bool leftNone = std::holds_alternative<std::monostate>(left);
-            const bool rightNone = std::holds_alternative<std::monostate>(right);
-            if (leftNone || rightNone) {
-                if (leftNone != rightNone) {
-                    return rightNone;  // a row without a value after the others
-                }
-                continue;
-            }
-            int result = 0;
-            if (const auto* text = std::get_if<QString>(&left)) {
-                result = collator.compare(*text, std::get<QString>(right));
-            } else if (const auto* number = std::get_if<double>(&left)) {
-                const double other = std::get<double>(right);
-                result = *number < other ? -1 : (*number > other ? 1 : 0);
-            } else {
-                const QDate& date = std::get<QDate>(left);
-                const QDate& other = std::get<QDate>(right);
-                result = date < other ? -1 : (date > other ? 1 : 0);
-            }
-            if (result != 0) {
-                return options.keys[k].descending ? result > 0 : result < 0;
-            }
-        }
-        return false;
-    };
-    std::stable_sort(order.begin(), order.end(), compare);
+    const std::vector<std::vector<SortValue>> values = sortValues(rows, options.keys, locale);
+    std::ranges::stable_sort(order, RowOrder(options.keys, values, collator));
     return order;
 }
 

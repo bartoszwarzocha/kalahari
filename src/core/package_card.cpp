@@ -125,6 +125,117 @@ bool renameFolder(const QString& from, const QString& to) {
     return QDir().rename(from, to);
 }
 
+/// The packages that book @p project names, and the packages they use, whose kinds it can take
+/// later
+QStringList packagesOf(const BookProject& project, const BookTypeRegistry& installed) {
+    QStringList ids = project.packageIds();
+    for (qsizetype i = 0; i < ids.size(); ++i) {
+        const BookTypePackage* package = installed.package(ids.at(i));
+        if (package == nullptr) {
+            continue;
+        }
+        for (const QString& used : package->uses) {
+            if (!ids.contains(used)) {
+                ids.append(used);
+            }
+        }
+    }
+    return ids;
+}
+
+/// Make folder @p fresh in @p parent, which is made when missing, and leave it empty; false,
+/// with the @p problem, when that fails
+bool makeEmptyFolder(const QDir& parent, const QString& fresh, QString& problem) {
+    if (!QDir().mkpath(parent.absolutePath())) {
+        problem = QStringLiteral("%1: the folder cannot be made")
+                      .arg(QDir::toNativeSeparators(parent.absolutePath()));
+        return false;
+    }
+    if (QFileInfo::exists(fresh) && !QDir(fresh).removeRecursively()) {
+        problem = QStringLiteral("%1: cannot be removed").arg(QDir::toNativeSeparators(fresh));
+        return false;
+    }
+    if (!QDir().mkpath(fresh)) {
+        problem = QStringLiteral("%1: the folder cannot be made")
+                      .arg(QDir::toNativeSeparators(fresh));
+        return false;
+    }
+    return true;
+}
+
+/// Copy the icons that @p card names into its @p folder, in each theme of the program, as the
+/// program has them; false, with the @p problem, when that fails
+bool copyIcons(const PackageCard& card, const QString& folder, QString& problem) {
+    const IconRegistry& icons = IconRegistry::getInstance();
+    for (const QString& iconId : iconsOf(card)) {
+        for (const QString& theme : IconRegistry::iconThemes()) {
+            const QString source = icons.svgFileOf(iconId, theme);
+            if (source.isEmpty()) {
+                continue;  // the program has no such icon in this theme
+            }
+            const QString to =
+                QDir(folder).filePath(QStringLiteral("%1/%2/%3.svg")
+                                          .arg(QLatin1String(PackageCard::ICONS_FOLDER), theme,
+                                               iconId));
+            if (!QDir().mkpath(QFileInfo(to).absolutePath()) || !QFile::copy(source, to)) {
+                problem = QStringLiteral("%1: cannot be copied to %2")
+                              .arg(QDir::toNativeSeparators(source), QDir::toNativeSeparators(to));
+                return false;
+            }
+            // A file of the program's folder can be read-only; its copy belongs to the book
+            QFile::setPermissions(to, QFile::permissions(to) | QFileDevice::WriteOwner);
+        }
+    }
+    return true;
+}
+
+/// Write the card of @p package into the empty @p folder, with its icons (copyIcons()), and
+/// read it as the book will read it; false, with the @p problem, when that fails
+bool writeCard(const BookTypePackage& package, const QString& folder, QString& problem) {
+    const PackageCard card = PackageCard::of(package);
+    const QString cardFile = QDir(folder).filePath(QString::fromLatin1(PackageCard::FILE_NAME));
+    QSaveFile file(cardFile);
+    if (!file.open(QIODevice::WriteOnly) ||
+        file.write(QJsonDocument(card.toJson()).toJson(QJsonDocument::Indented)) < 0 ||
+        !file.commit()) {
+        problem = QStringLiteral("%1: cannot be written").arg(QDir::toNativeSeparators(cardFile));
+        return false;
+    }
+    if (!copyIcons(card, folder, problem)) {
+        return false;
+    }
+    const std::optional<PackageCard> written = PackageCard::read(folder);
+    if (!written || written->id != package.id || written->version != package.version) {
+        problem = QStringLiteral("%1: the card cannot be read")
+                      .arg(QDir::toNativeSeparators(cardFile));
+        return false;
+    }
+    return true;
+}
+
+/// Put the new card in folder @p fresh in the place of @p destination; the old card there
+/// steps aside to @p old until the new one is in its place. False, with the @p problem, when
+/// that fails
+bool replaceCard(const QString& fresh, const QString& destination, const QString& old,
+                 QString& problem) {
+    const bool hadCard = QFileInfo::exists(destination);
+    if (hadCard && !renameFolder(destination, old)) {
+        problem = QStringLiteral("%1: cannot be replaced")
+                      .arg(QDir::toNativeSeparators(destination));
+        return false;
+    }
+    if (!QDir().rename(fresh, destination)) {
+        if (hadCard) {
+            QDir().rename(old, destination);
+        }
+        problem = QStringLiteral("%1: cannot be written").arg(QDir::toNativeSeparators(destination));
+        return false;
+    }
+    if (hadCard) {
+        QDir(old).removeRecursively();
+    }
+    return true;
+}
 }  // namespace
 
 // =============================================================================
@@ -286,91 +397,22 @@ bool PackageCards::isNewer(const QString& version, const QString& than) {
 
 bool PackageCards::write(const BookTypePackage& package, const QString& destination,
                          QString* problem) {
-    const auto fail = [problem](const QString& what) {
-        if (problem) {
-            *problem = what;
-        }
-        return false;
-    };
-
     // The new card is complete before it takes the place of the old one
     const QFileInfo target(destination);
     const QDir parent = target.dir();
     const QString fresh = parent.filePath(QStringLiteral(".%1.new").arg(target.fileName()));
     const QString old = parent.filePath(QStringLiteral(".%1.old").arg(target.fileName()));
-    if (!QDir().mkpath(parent.absolutePath())) {
-        return fail(QStringLiteral("%1: the folder cannot be made")
-                        .arg(QDir::toNativeSeparators(parent.absolutePath())));
-    }
-    if (QFileInfo::exists(fresh) && !QDir(fresh).removeRecursively()) {
-        return fail(QStringLiteral("%1: cannot be removed").arg(QDir::toNativeSeparators(fresh)));
-    }
-    if (!QDir().mkpath(fresh)) {
-        return fail(QStringLiteral("%1: the folder cannot be made")
-                        .arg(QDir::toNativeSeparators(fresh)));
-    }
-
-    const PackageCard card = PackageCard::of(package);
-    const QString cardFile = QDir(fresh).filePath(QString::fromLatin1(PackageCard::FILE_NAME));
-    QSaveFile file(cardFile);
-    if (!file.open(QIODevice::WriteOnly) ||
-        file.write(QJsonDocument(card.toJson()).toJson(QJsonDocument::Indented)) < 0 ||
-        !file.commit()) {
+    QString failure;
+    const bool written = makeEmptyFolder(parent, fresh, failure) &&
+                         writeCard(package, fresh, failure) &&
+                         replaceCard(fresh, destination, old, failure);
+    if (!written) {
         QDir(fresh).removeRecursively();
-        return fail(QStringLiteral("%1: cannot be written")
-                        .arg(QDir::toNativeSeparators(cardFile)));
-    }
-
-    // The icons in each theme of the program, as the program has them
-    const IconRegistry& icons = IconRegistry::getInstance();
-    for (const QString& iconId : iconsOf(card)) {
-        for (const QString& theme : IconRegistry::iconThemes()) {
-            const QString source = icons.svgFileOf(iconId, theme);
-            if (source.isEmpty()) {
-                continue;  // the program has no such icon in this theme
-            }
-            const QString to =
-                QDir(fresh).filePath(QStringLiteral("%1/%2/%3.svg")
-                                         .arg(QLatin1String(PackageCard::ICONS_FOLDER), theme,
-                                              iconId));
-            if (!QDir().mkpath(QFileInfo(to).absolutePath()) || !QFile::copy(source, to)) {
-                QDir(fresh).removeRecursively();
-                return fail(QStringLiteral("%1: cannot be copied to %2")
-                                .arg(QDir::toNativeSeparators(source),
-                                     QDir::toNativeSeparators(to)));
-            }
-            // A file of the program's folder can be read-only; its copy belongs to the book
-            QFile::setPermissions(to, QFile::permissions(to) | QFileDevice::WriteOwner);
+        if (problem != nullptr) {
+            *problem = failure;
         }
     }
-
-    // The card is read as the book will read it
-    const std::optional<PackageCard> written = PackageCard::read(fresh);
-    if (!written || written->id != package.id || written->version != package.version) {
-        QDir(fresh).removeRecursively();
-        return fail(QStringLiteral("%1: the card cannot be read")
-                        .arg(QDir::toNativeSeparators(cardFile)));
-    }
-
-    // The old card steps aside until the new one is in its place
-    const bool hadCard = target.exists();
-    if (hadCard && !renameFolder(destination, old)) {
-        QDir(fresh).removeRecursively();
-        return fail(QStringLiteral("%1: cannot be replaced")
-                        .arg(QDir::toNativeSeparators(destination)));
-    }
-    if (!QDir().rename(fresh, destination)) {
-        if (hadCard) {
-            QDir().rename(old, destination);
-        }
-        QDir(fresh).removeRecursively();
-        return fail(QStringLiteral("%1: cannot be written")
-                        .arg(QDir::toNativeSeparators(destination)));
-    }
-    if (hadCard) {
-        QDir(old).removeRecursively();
-    }
-    return true;
+    return written;
 }
 
 PackageCardsUpdate PackageCards::update(const QString& projectDir, const BookProject& project,
@@ -378,19 +420,7 @@ PackageCardsUpdate PackageCards::update(const QString& projectDir, const BookPro
     auto& logger = Logger::getInstance();
     PackageCardsUpdate result;
 
-    // The packages the book names, and the packages they use, whose kinds it can take later
-    QStringList ids = project.packageIds();
-    for (qsizetype i = 0; i < ids.size(); ++i) {
-        if (const BookTypePackage* package = installed.package(ids.at(i))) {
-            for (const QString& used : package->uses) {
-                if (!ids.contains(used)) {
-                    ids.append(used);
-                }
-            }
-        }
-    }
-
-    for (const QString& id : ids) {
+    for (const QString& id : packagesOf(project, installed)) {
         const BookTypePackage* package = installed.package(id);
         if (package == nullptr) {
             continue;  // the book keeps the card it has
