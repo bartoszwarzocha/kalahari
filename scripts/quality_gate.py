@@ -183,6 +183,22 @@ def merge_base(base: str) -> str:
     return git("merge-base", "HEAD", base).strip()
 
 
+# The changed lines: one way of comparing for the gate, its coverage (diff-cover), clang-tidy in
+# the CI (.github/workflows/ci-linux.yml) and the list of new SonarQube issues
+# (scripts/sonar_new_issues.py). The histogram algorithm: on a file most of which went to other
+# files, git's default one gives up on the shortest difference and shows lines that stayed as
+# added (tests/scripts/test_quality_gate.py keeps the others to it)
+DIFF_ALGORITHM = "--diff-algorithm=histogram"
+
+
+def changed_lines_diff(base_commit: str, staged: bool) -> str:
+    """The diff (-U0) of what the branch changes since base_commit: in the index (staged) or
+    the working tree."""
+    where = ["--cached"] if staged else []
+    return git("diff", *where, "-U0", "--no-renames", "--no-color", "--no-ext-diff",
+               DIFF_ALGORITHM, base_commit)
+
+
 def parse_diff(diff: str) -> Dict[str, Set[int]]:
     """{path: numbers of the lines the diff adds or changes} of a diff made with -U0."""
     lines: Dict[str, Set[int]] = {}
@@ -212,7 +228,7 @@ def read_change(base_commit: str, staged: bool) -> Change:
             change.modified.add(path)
         elif kind == "D":
             change.deleted.add(path)
-    change.lines = parse_diff(git("diff", *where, "-U0", "--no-renames", "--no-color", base_commit))
+    change.lines = parse_diff(changed_lines_diff(base_commit, staged))
     if not staged:
         add_untracked(change)
     return change
@@ -688,9 +704,13 @@ def check_coverage(report: Path, base_commit: str) -> List[Finding]:
                         "diff-cover")]
     if not report.is_file():
         return [Finding(RULE_COVERAGE, str(report), "coverage report not found")]
-    command = [tool, str(report), f"--compare-branch={base_commit}",
-               f"--fail-under={MIN_COVERAGE_PERCENT}"]
-    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    with tempfile.TemporaryDirectory() as folder:
+        diff = Path(folder) / "changes.diff"
+        diff.write_text(changed_lines_diff(base_commit, staged=False), encoding=ENCODING)
+        command = [tool, str(report), f"--diff-file={diff}",
+                   f"--fail-under={MIN_COVERAGE_PERCENT}"]
+        result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True,
+                                check=False)
     print(result.stdout.strip())
     if result.returncode == 0:
         return []

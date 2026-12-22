@@ -4,6 +4,9 @@ Every change to `main` passes the same checks, so that no pull request adds a So
 issue, untested lines, duplicated code, or code that breaks the architecture of
 [`ARCHITECTURE.md`](ARCHITECTURE.md). The checks run on the lines and files a branch adds or
 changes since its merge base with `main`; old code is held by a ratchet that only goes down.
+The changed lines are those of `git diff --diff-algorithm=histogram`, the same for the gate,
+its coverage, clang-tidy in the CI and `scripts/sonar_new_issues.py`: git's default algorithm
+shows lines that stayed as added in a file most of which went to other files.
 
 ## Where it runs
 

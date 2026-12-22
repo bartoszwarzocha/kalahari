@@ -1,9 +1,18 @@
 # The spell check's suggestions in a file of their own
 
-**Status:** Draft
+**Status:** Approved
 **Author:** thread "Uprościć zawiłe funkcje (stary dług SQ)", 2026-12-22
 **Mockup:** none
-**Review:** <filled in by the review: verdict, who reviewed, date, link>
+**Review:** approved by the thread of the quality gates (not the author), 2026-12-22,
+[thread](https://claude.ai/code/project/chan_01DwhKYSCXto9UcW9aFD3UW4?thread=cmsg_01DwhKYSCXto9UcW9aFD3UW4WJNzx6WaY3gXkAdwtSDSz9).
+Every point of the list in `README.md` holds for the design and for the code of 4cce62dc:
+one owner (`SpellCheckService`), module `editor` with `core` only, the existing split and
+`detail/` header reused, the files under the limits (lizard: 348 lines of code and
+complexity 84 in the new file, 330 and 108 left in `spell_check_service.cpp`), no function
+over a limit, no finding of clang-tidy 22.1.8 with the whole SonarQube profile on the changed
+lines, and the new file's lines 93 % covered by `test_spell_check_service.cpp` alone (gcov).
+Written after the code, before the gate reached its branch. Two moved lines (167 and 186 of
+the new file) are longer than the 100 columns of `.clang-format`, as they were before.
 
 ## 1. Goal
 

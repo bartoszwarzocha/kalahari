@@ -286,8 +286,9 @@ jobs:
         # The checks are those the SonarQube profile counts; in the tests it does not count
         # the magic numbers and the optional access checked by REQUIRE (sonar-project.properties),
         # and the analysis on Windows does not get the chained comparisons that Catch2's
-        # CHECK(a == b) gives on Linux (.clang-tidy)
-        git diff -U0 "origin/${{ github.base_ref }}...HEAD" -- '*.cpp' '*.h' \
+        # CHECK(a == b) gives on Linux (.clang-tidy).
+        # The changed lines are compared as by the gate (DIFF_ALGORITHM of scripts/quality_gate.py)
+        git diff -U0 --diff-algorithm=histogram "origin/${{ github.base_ref }}...HEAD" -- '*.cpp' '*.h' \
           | python3 .github/scripts/drop_hunks_without_code.py \
           | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 --clang-tidy clang-tidy \
               --shard "${{ matrix.shard }}/4" \

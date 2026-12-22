@@ -393,6 +393,14 @@ class ClangTidyIgnoreTests(unittest.TestCase):
         self.assertEqual(chosen, [c, b])
         self.assertEqual(owner, {h1: c, h2: c, h3: b})
 
+    def test_every_list_of_changed_lines_compares_as_the_gate(self):
+        for path in (".github/workflows/ci-linux.yml", "scripts/sonar_new_issues.py"):
+            text = (gate.REPO_ROOT / path).read_text(encoding="utf-8")
+            diffs = [line for line in text.splitlines() if "diff" in line and "-U0" in line]
+            self.assertTrue(diffs, path)
+            for line in diffs:
+                self.assertIn(gate.DIFF_ALGORITHM, line, path)
+
     def test_shard_argument(self):
         self.assertEqual(clang_tidy_changed.shard_argument("2/4"), (2, 4))
         for wrong in ("0/4", "5/4", "1", "a/b", "1/0"):

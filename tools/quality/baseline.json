@@ -1408,12 +1408,6 @@
     "function-ccn": 12
    }
   },
-  "src/core/plugin_api.cpp": {
-   "kalahari::core::jsonOf( const py :: handle & value)": {
-    "function-ccn": 12,
-    "function-cognitive": 16
-   }
-  },
   "src/core/plugin_manager.cpp": {
    "kalahari::core::PluginManager::loadPlugin( const std :: string & pluginId)": {
     "function-ccn": 15
@@ -1768,9 +1762,6 @@
    "kalahari::editor::bookStyleOf( const ImportStyle & style , const ParagraphStyleSet & book)": {
     "function-ccn": 11
    },
-   "kalahari::editor::resolveChanges( std :: vector<ImportBlock> & blocks , ImportRevision dropped)": {
-    "function-cognitive": 16
-   },
    "kalahari::editor::splitAt( const ImportDocument & document , const SplitOptions & options , bool pageBreaks)": {
     "function-ccn": 11
    },
@@ -1967,23 +1958,6 @@
     "function-ccn": 13
    }
   },
-  "src/editor/kml_document_model.cpp": {
-   "kalahari::editor::KmlDocumentModel::parseInListItem( QXmlStreamReader & reader , Paragraph && text , bool first , const ListItem & place , ListReading & list)": {
-    "function-ccn": 12
-   }
-  },
-  "src/editor/kml_document_model_tables.cpp": {
-   "kalahari::editor::KmlDocumentModel::flattenInnerTable( QXmlStreamReader & reader , const TableCellPlace & place)": {
-    "function-ccn": 11
-   },
-   "kalahari::editor::KmlDocumentModel::parseTableRow( QXmlStreamReader & reader , TableReading & table)": {
-    "function-ccn": 11
-   },
-   "kalahari::editor::KmlDocumentModel::parseTableRows( QXmlStreamReader & reader , TableReading & table)": {
-    "function-ccn": 11,
-    "function-cognitive": 16
-   }
-  },
   "src/editor/kml_format_registry.cpp": {
    "kalahari::editor::KmlFormatRegistry::applyTagFormat( const QString & tag , const QTextCharFormat & base)": {
     "function-ccn": 16
@@ -2116,9 +2090,6 @@
   "src/editor/table_cell_split.cpp": {
    "kalahari::editor::CellSplit::run( bool distribute , const QTextBlockFormat & paragraphFormat)": {
     "function-ccn": 11
-   },
-   "kalahari::editor::splitTableCell( QTextCursor & cursor , QTextTable & table , int row , int column , int rows , int columns , bool distribute , const QTextBlockFormat & paragraphFormat)": {
-    "function-parameters": 8
    }
   },
   "src/editor/table_editing.cpp": {
@@ -2192,9 +2163,6 @@
    }
   },
   "src/gui/book_import_coordinator.cpp": {
-   "kalahari::gui::BookImportCoordinator::importChosen( const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
-    "function-parameters": 8
-   },
    "kalahari::gui::BookImportCoordinator::importInto( core :: ProjectManager & book , const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
     "function-parameters": 9
    },
