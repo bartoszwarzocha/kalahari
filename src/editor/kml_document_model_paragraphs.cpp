@@ -32,7 +32,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
-#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -251,15 +250,13 @@ bool KmlDocumentModel::parseInlineContent(QXmlStreamReader& reader,
                                           const QString& endTag,
                                           bool stopAtBlocks)
 {
-    // The elements open in it, the innermost last; the first is the content's own
+    // The elements open in it, the innermost last; the first is the content's own. Those still
+    // open at the end of the document end with it.
     std::vector<InlineElement> open{{.tag = endTag, .format = format}};
-    while (!reader.atEnd()) {
-        if (reader.isEndElement()) {
+    while (!open.empty()) {
+        if (reader.atEnd() || reader.isEndElement()) {
             endInlineElement(reader, para, open.back());
             open.pop_back();
-            if (open.empty()) {
-                return true;
-            }
         } else if (reader.isCharacters()) {
             appendText(para, reader.text().toString(), open.back().format);
             reader.readNext();
@@ -271,10 +268,6 @@ bool KmlDocumentModel::parseInlineContent(QXmlStreamReader& reader,
                        parseInlineElement(reader, para, open.back().format)) {
             open.push_back(std::move(*inner));
         }
-    }
-    // The elements still open end with the document
-    for (const InlineElement& element : std::views::reverse(open)) {
-        endInlineElement(reader, para, element);
     }
     return true;
 }

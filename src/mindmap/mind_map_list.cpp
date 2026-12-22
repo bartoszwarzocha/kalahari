@@ -24,7 +24,9 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <ranges>
 #include <utility>
+#include <vector>
 
 namespace kalahari::mindmap {
 
@@ -356,22 +358,36 @@ void MindMapList::rebuild() {
 }
 
 void MindMapList::addBranch(QTreeWidgetItem* parent, const QString& id) {
-    const MindMapNode* node = m_document.map().node(id);
-    if (node == nullptr) {
-        return;
+    const MindMap& map = m_document.map();
+    // The nodes still to add, the next one last, each with the row it goes under; the rows of
+    // the open nodes open once they all exist
+    std::vector<std::pair<QTreeWidgetItem*, QString>> waiting{{parent, id}};
+    QList<QTreeWidgetItem*> open;
+    while (!waiting.empty()) {
+        const auto [above, next] = waiting.back();
+        waiting.pop_back();
+        const MindMapNode* node = map.node(next);
+        if (node == nullptr) {
+            continue;
+        }
+        auto* item = above != nullptr ? new QTreeWidgetItem(above) : new QTreeWidgetItem(this);
+        item->setText(0, m_document.shownText(*node));
+        item->setData(0, ID_ROLE, next);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable);
+        if (!node->note.isEmpty()) {
+            item->setToolTip(0, node->note);
+        }
+        m_items.insert(next, item);
+        if (!node->collapsed) {
+            open.append(item);
+        }
+        for (const QString& child : std::views::reverse(node->children)) {
+            waiting.emplace_back(item, child);
+        }
     }
-    auto* item = parent != nullptr ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(this);
-    item->setText(0, m_document.shownText(*node));
-    item->setData(0, ID_ROLE, id);
-    item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable);
-    if (!node->note.isEmpty()) {
-        item->setToolTip(0, node->note);
+    for (QTreeWidgetItem* item : std::as_const(open)) {
+        item->setExpanded(true);
     }
-    m_items.insert(id, item);
-    for (const QString& child : node->children) {
-        addBranch(item, child);
-    }
-    item->setExpanded(!node->collapsed);
 }
 
 void MindMapList::showSelected() {

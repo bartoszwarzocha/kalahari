@@ -10,6 +10,7 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 
@@ -117,15 +118,16 @@ void ElementChoiceDialog::addBooks(const core::BookProject& project) {
 
 void ElementChoiceDialog::addElements(QTreeWidgetItem* parent,
                                       const QList<core::ProjectElement>& elements) {
-    for (const core::ProjectElement& element : elements) {
-        auto* item = new QTreeWidgetItem(parent);
+    core::walkElementTree(elements, parent, [this](const core::ProjectElement& element,
+                                                   QTreeWidgetItem* into) {
+        auto* item = new QTreeWidgetItem(into);
         item->setText(0, element.title);
         item->setData(0, ID_ROLE, element.id);
         item->setIcon(0, NavigatorPanel::iconOf(m_book, element, core::IconContext::TreeView));
         const bool choosable = !m_excluded.contains(element.id);
         item->setFlags(choosable ? Qt::ItemIsEnabled | Qt::ItemIsSelectable : Qt::NoItemFlags);
-        addElements(item, element.elements);
-    }
+        return item;
+    });
 }
 
 void ElementChoiceDialog::applyFilter(const QString& text) {

@@ -135,7 +135,7 @@ KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, T
     const QString tag = reader.name().toString();
     if (const TextObject object = textObjectOfElement(tag); object != TextObject::None) {
         appendObjectBlock(reader, object);
-    } else if (tag == QStringLiteral("ol") || tag == QStringLiteral("ul")) {
+    } else if (isListElement(tag)) {
         return BlockStep::into(openList(reader, text));
     } else if (tag == QStringLiteral("table")) {
         return BlockStep::into(openTable(reader, text));
@@ -187,12 +187,16 @@ void KmlDocumentModel::clear()
 
 bool KmlDocumentModel::isBlockElement(QStringView tag)
 {
-    if (tag == QStringLiteral("p") || tag == QStringLiteral("paragraph") ||
-        tag == QStringLiteral("ol") || tag == QStringLiteral("ul") ||
+    if (tag == QStringLiteral("p") || tag == QStringLiteral("paragraph") || isListElement(tag) ||
         tag == QStringLiteral("table")) {
         return true;
     }
     return headingLevelOfElement(tag) > 0 || textObjectOfElement(tag.toString()) != TextObject::None;
+}
+
+bool KmlDocumentModel::isListElement(QStringView tag)
+{
+    return tag == QStringLiteral("ol") || tag == QStringLiteral("ul");
 }
 
 bool KmlDocumentModel::parseSection(QStringView tag, QXmlStreamReader& reader)
@@ -283,7 +287,7 @@ KmlDocumentModel::BlockStep KmlDocumentModel::readIn(QXmlStreamReader& reader, T
     if (child == QStringLiteral("li")) {
         return BlockStep::into(openItem(reader, text.lists.back(), element.level));
     }
-    if (child == QStringLiteral("ol") || child == QStringLiteral("ul")) {
+    if (isListElement(child)) {
         return BlockStep::into(openListLevel(reader, text.lists.back(), element.level + 1));
     }
     skipElement(reader);
@@ -382,11 +386,9 @@ KmlDocumentModel::BlockStep KmlDocumentModel::readBlockInItem(QXmlStreamReader& 
     ListReading& list = text.lists.back();
     Paragraph& before = item.paragraph;
     const QString child = reader.name().toString();
-    const bool nested = child == QStringLiteral("ol") || child == QStringLiteral("ul");
-    const bool first = !item.afterBlock;
-    item.afterBlock = true;
-    if (!nested && child != QStringLiteral("table") && first && before.text.trimmed().isEmpty() &&
-        before.formats.empty()) {
+    const bool first = !std::exchange(item.afterBlock, true);
+    const bool paragraph = !isListElement(child) && child != QStringLiteral("table");
+    if (paragraph && first && before.text.trimmed().isEmpty() && before.formats.empty()) {
         // A paragraph inside the item: the item's own text when it has none yet
         before.text.clear();
         parseItemParagraph(reader, std::move(before), child, list);
@@ -396,15 +398,24 @@ KmlDocumentModel::BlockStep KmlDocumentModel::readBlockInItem(QXmlStreamReader& 
     if (first || !before.text.isEmpty() || !before.startAnnotations.isEmpty()) {
         appendListParagraph(std::move(before), list);
     }
-    if (nested) {
-        return BlockStep::into(openListLevel(reader, list, item.place.level + 1));
+    return readBlockAfterItemText(reader, text, item.place, child);
+}
+
+KmlDocumentModel::BlockStep KmlDocumentModel::readBlockAfterItemText(QXmlStreamReader& reader,
+                                                                     TextReading& text,
+                                                                     const ListItem& place,
+                                                                     const QString& tag)
+{
+    ListReading& list = text.lists.back();
+    if (isListElement(tag)) {
+        return BlockStep::into(openListLevel(reader, list, place.level + 1));
     }
-    if (child == QStringLiteral("table")) {
+    if (tag == QStringLiteral("table")) {
         return BlockStep::into(openTable(reader, text));  // after the item's paragraph
     }
     Paragraph para;
-    para.list = withoutNumber(item.place, list.definition);
-    parseItemParagraph(reader, std::move(para), child, list);
+    para.list = withoutNumber(place, list.definition);
+    parseItemParagraph(reader, std::move(para), tag, list);
     return {};
 }
 

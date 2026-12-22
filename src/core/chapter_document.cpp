@@ -21,6 +21,7 @@
 #include <QXmlStreamReader>
 
 #include <optional>
+#include <vector>
 
 namespace kalahari::core {
 
@@ -457,23 +458,49 @@ public:
     /// Add the items of the list element the reader is on, and of the lists inside them
     void addList(QXmlStreamReader& reader)
     {
-        while (reader.readNextStartElement()) {
-            if (reader.name() == u"li") {
-                addItem(reader);
-            } else if (isListElement(reader.name())) {
-                addList(reader);
+        // The lists and items being read, the innermost last
+        std::vector<OpenElement> open{{.item = false}};
+        while (!open.empty()) {
+            OpenElement& here = open.back();
+            const Next next = here.item ? nextInItem(reader, here.first) : nextInList(reader);
+            if (next == Next::End) {
+                open.pop_back();
             } else {
-                reader.skipCurrentElement();
+                open.push_back({.item = next == Next::Item});
             }
         }
     }
 
 private:
-    /// Add a list item: its own paragraph, the paragraphs and lists inside it, and a
-    /// paragraph for its text after them (as KmlDocumentModel reads a list item)
-    void addItem(QXmlStreamReader& reader)
+    /// A list or a list item being read
+    struct OpenElement {
+        bool item = false;  ///< Whether it is a list item
+        bool first = true;  ///< An item: whether its own paragraph is still to come
+    };
+
+    /// What comes next in a list or a list item
+    enum class Next { Item, List, End };
+
+    /// Read a list up to its next item or list, skipping anything else, or up to its end
+    static Next nextInList(QXmlStreamReader& reader)
     {
-        bool first = true;
+        while (reader.readNextStartElement()) {
+            if (reader.name() == u"li") {
+                return Next::Item;
+            }
+            if (isListElement(reader.name())) {
+                return Next::List;
+            }
+            reader.skipCurrentElement();
+        }
+        return Next::End;
+    }
+
+    /// Read a list item up to a list inside it or up to its end: add its own paragraph
+    /// (@p first: still to come), the paragraphs inside it, and a paragraph for its text
+    /// after them (as KmlDocumentModel reads a list item)
+    Next nextInItem(QXmlStreamReader& reader, bool& first)
+    {
         for (;;) {
             QString text;
             const bool ended = appendText(reader, text, true);
@@ -484,16 +511,15 @@ private:
                 if (first || !text.trimmed().isEmpty()) {
                     add(text);
                 }
-                return;
+                return Next::End;
             }
             const bool beforeList = isListElement(reader.name());
             addTextBefore(text, first, beforeList);
-            if (beforeList) {
-                addList(reader);
-            } else {
-                addParagraph(reader);
-            }
             first = false;
+            if (beforeList) {
+                return Next::List;
+            }
+            addParagraph(reader);
         }
     }
 

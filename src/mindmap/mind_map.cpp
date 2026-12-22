@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 
 namespace kalahari::mindmap {
 
@@ -93,9 +94,14 @@ QStringList MindMap::descendantsOf(const QString& id) const {
     if (parent == nullptr) {
         return ids;
     }
-    for (const QString& child : parent->children) {
-        ids.append(child);
-        ids.append(descendantsOf(child));
+    // The nodes still to come, the next one last; each comes before those inside it
+    QStringList waiting(parent->children.crbegin(), parent->children.crend());
+    while (!waiting.isEmpty()) {
+        const QString next = waiting.takeLast();
+        ids.append(next);
+        if (const MindMapNode* inside = node(next)) {
+            std::ranges::reverse_copy(inside->children, std::back_inserter(waiting));
+        }
     }
     return ids;
 }

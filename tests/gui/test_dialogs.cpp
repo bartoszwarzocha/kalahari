@@ -14,6 +14,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
 #include "kalahari/gui/dialogs/delete_dialogs.h"
+#include "kalahari/gui/dialogs/element_choice_dialog.h"
 #include "kalahari/gui/dialogs/file_preview_dialog.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/move_element_dialog.h"
@@ -23,6 +24,7 @@
 #include "kalahari/gui/section_words.h"
 #include "kalahari/gui/widgets/element_place_picker.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
+#include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -1307,4 +1309,40 @@ TEST_CASE("New Book: on a small screen the buttons stay in view and the details 
     QApplication::processEvents();
     CHECK(area->viewport()->rect().contains(
         QRect(location->mapTo(area->viewport(), QPoint(0, 0)), location->size())));
+}
+
+TEST_CASE("Element choice: the elements of the book inside their groups, in their order",
+          "[gui][dialogs]") {
+    kalahari::test::OpenNovel novel(QStringLiteral("Rain"));
+    const QString part =
+        novel.pm.addElement(novel.pm.partKind(), QStringLiteral("Part One"), BookPlace::Main);
+    REQUIRE_FALSE(part.isEmpty());
+    for (const QString& title : {QStringLiteral("The Flood"), QStringLiteral("The Calm")}) {
+        REQUIRE_FALSE(novel.pm
+                          .addElement(novel.pm.chapterKindFor(BookPlace::Main, part), title,
+                                      BookPlace::Main, part)
+                          .isEmpty());
+    }
+
+    // The chapter of the novel cannot be chosen (as a map cannot be the element of its node)
+    const ElementChoiceDialog dialog(novel.pm, QStringLiteral("Element of the Node"), QString(),
+                                     QString(), {novel.chapterId});
+    const auto* tree = dialog.findChild<QTreeWidget*>(QStringLiteral("elementChoiceTree"));
+    REQUIRE(tree != nullptr);
+    const auto itemOf = [tree](const QString& title) -> QTreeWidgetItem* {
+        const QList<QTreeWidgetItem*> found =
+            tree->findItems(title, Qt::MatchExactly | Qt::MatchRecursive);
+        return found.isEmpty() ? nullptr : found.constFirst();
+    };
+    QTreeWidgetItem* partItem = itemOf(QStringLiteral("Part One"));
+    REQUIRE(partItem != nullptr);
+    REQUIRE(partItem->childCount() == 2);
+    CHECK(partItem->child(0)->text(0) == QStringLiteral("The Flood"));
+    CHECK(partItem->child(1)->text(0) == QStringLiteral("The Calm"));
+    CHECK(partItem->child(1)->flags().testFlag(Qt::ItemIsSelectable));
+    CHECK(partItem->parent() != nullptr);  // the node of the book
+    const QTreeWidgetItem* storm = itemOf(QStringLiteral("The Storm"));
+    REQUIRE(storm != nullptr);
+    CHECK(storm->parent() == partItem->parent());
+    CHECK(storm->flags() == Qt::NoItemFlags);
 }

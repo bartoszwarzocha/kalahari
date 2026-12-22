@@ -9,6 +9,7 @@
 
 #include <QLayout>
 #include <QLayoutItem>
+#include <QList>
 #include <QScreen>
 #include <QSize>
 #include <QWidget>
@@ -20,20 +21,27 @@ void clearLayout(QLayout* layout) {
         return;
     }
 
-    while (QLayoutItem* item = layout->takeAt(0)) {
-        // If item has a widget, hide it and schedule it for deletion. Hidden at once:
-        // inside a modal dialog the deletion waits until the dialog closes, and a
-        // visible widget taken out of its layout stays drawn in the top-left corner
-        if (QWidget* widget = item->widget()) {
-            widget->hide();
-            widget->deleteLater();
+    // The layouts being emptied, the innermost last; a nested one goes once it is empty
+    QList<QLayout*> emptying{layout};
+    while (!emptying.isEmpty()) {
+        QLayoutItem* item = emptying.constLast()->takeAt(0);
+        if (item == nullptr) {
+            QLayout* empty = emptying.takeLast();
+            if (empty != layout) {
+                delete empty;
+            }
+        } else if (QLayout* nested = item->layout()) {
+            emptying.append(nested);
+        } else {
+            // A widget is hidden at once and deleted later: inside a modal dialog the deletion
+            // waits until the dialog closes, and a visible widget taken out of its layout stays
+            // drawn in the top-left corner. The item goes at once (spacers too)
+            if (QWidget* widget = item->widget()) {
+                widget->hide();
+                widget->deleteLater();
+            }
+            delete item;
         }
-        // If item has a nested layout, recursively clear it
-        else if (QLayout* childLayout = item->layout()) {
-            clearLayout(childLayout);
-        }
-        // Delete the item itself (handles spacers too)
-        delete item;
     }
 }
 

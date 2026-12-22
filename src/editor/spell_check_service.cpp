@@ -549,7 +549,7 @@ void SpellCheckService::findSuggestions(const QString& word, int maxSuggestions,
     }
     const QString folder = folderOf(m_dictionary);
     if (folder.isEmpty()) {
-        onSuggestionsFound(m_dictionary, asked, {});
+        answerWaiting(asked, {});
         return;
     }
 
@@ -611,10 +611,9 @@ std::optional<QStringList> SpellCheckService::knownSuggestions(const QString& wo
 void SpellCheckService::onSuggestionsFound(const QString& dictionary, const QString& asked,
                                            const DictionarySuggestions& found)
 {
-    QList<WaitingForSuggestions> waiting = m_waitingForSuggestions.take(asked);
     // Found with another dictionary than the one in use now: asked again with this one
     if (dictionary != m_dictionary) {
-        for (WaitingForSuggestions& each : waiting) {
+        for (WaitingForSuggestions& each : m_waitingForSuggestions.take(asked)) {
             if (!each.context.isNull()) {
                 findSuggestions(asked, each.maxSuggestions, each.context.data(),
                                 std::move(each.done));
@@ -622,8 +621,14 @@ void SpellCheckService::onSuggestionsFound(const QString& dictionary, const QStr
         }
         return;
     }
+    answerWaiting(asked, found);
+}
+
+void SpellCheckService::answerWaiting(const QString& asked, const DictionarySuggestions& found)
+{
+    const QList<WaitingForSuggestions> waiting = m_waitingForSuggestions.take(asked);
     keepSuggestions(asked, found);
-    for (const WaitingForSuggestions& each : std::as_const(waiting)) {
+    for (const WaitingForSuggestions& each : waiting) {
         if (!each.context.isNull()) {
             each.done(finishSuggestions(asked, found, each.maxSuggestions));
         }

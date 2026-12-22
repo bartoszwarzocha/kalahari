@@ -75,6 +75,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QNetworkProxy>
+#include <QPair>
 #include <QPlainTextEdit>
 #include <QSet>
 #include <QSpinBox>
@@ -164,6 +165,30 @@ int accessKeyMarks(const QString& text) {
     return marks;
 }
 
+/// What is wrong with the access key of an item of a menu with the text @p text: an empty text
+/// when nothing. @p keylessLabels: the labels of the items without one; @p owners: the access
+/// keys of the items of the menu so far, each with its item, which gets the item's
+QString accessKeyProblem(const QString& text, const QStringList& keylessLabels,
+                         QHash<QChar, QString>& owners) {
+    const QChar key = accessKeyOf(text);
+    if (keylessLabels.contains(withoutAccessKey(text.section(QLatin1Char('\t'), 0, 0)))) {
+        return accessKeyMarks(text) != 0
+                   ? QStringLiteral("an access key it should not have (") + text + QLatin1Char(')')
+                   : QString();
+    }
+    if (accessKeyMarks(text) != 1 || key.isNull()) {
+        return QStringLiteral("not one access key (") + text + QLatin1Char(')');
+    }
+    if (key.unicode() >= 0x80 || !key.isLetterOrNumber()) {
+        return QStringLiteral("not a Latin letter or digit (") + text + QLatin1Char(')');
+    }
+    if (owners.contains(key)) {
+        return QString(key) + QStringLiteral(" also in ") + owners.value(key);
+    }
+    owners.insert(key, withoutAccessKey(text));
+    return {};
+}
+
 /// What is wrong with the access keys of the items of a menu, and of its submenus: an item
 /// without one or with more than one, a key that is no Latin letter or digit, a key another
 /// item of the menu has. The items @p keyless (their menu texts) have none, with a key or
@@ -175,31 +200,22 @@ void collectProblems(const QList<test::MenuItem>& items, const QString& where,
     for (const QString& text : keyless) {
         keylessLabels << withoutAccessKey(text);
     }
-    QHash<QChar, QString> owners;
-    for (const test::MenuItem& item : items) {
-        if (item.separator || item.widget) {
-            continue;
-        }
-        const QString name = where + QStringLiteral(" › ") + withoutAccessKey(item.text);
-        const QChar key = accessKeyOf(item.text);
-        if (keylessLabels.contains(withoutAccessKey(item.text.section(QLatin1Char('\t'), 0, 0)))) {
-            if (accessKeyMarks(item.text) != 0) {
-                problems << name + QStringLiteral(": an access key it should not have (") +
-                                item.text + QLatin1Char(')');
+    // The menus still to look at, each with where it is: the menu, then its submenus
+    QList<QPair<QString, const QList<test::MenuItem>*>> menus{{where, &items}};
+    while (!menus.isEmpty()) {
+        const auto [menuWhere, menu] = menus.takeLast();
+        QHash<QChar, QString> owners;
+        for (const test::MenuItem& item : *menu) {
+            if (item.separator || item.widget) {
+                continue;
             }
-        } else if (accessKeyMarks(item.text) != 1 || key.isNull()) {
-            problems << name + QStringLiteral(": not one access key (") + item.text +
-                            QLatin1Char(')');
-        } else if (key.unicode() >= 0x80 || !key.isLetterOrNumber()) {
-            problems << name + QStringLiteral(": not a Latin letter or digit (") + item.text +
-                            QLatin1Char(')');
-        } else if (owners.contains(key)) {
-            problems << name + QStringLiteral(": ") + key + QStringLiteral(" also in ") +
-                            owners.value(key);
-        } else {
-            owners.insert(key, withoutAccessKey(item.text));
+            const QString name = menuWhere + QStringLiteral(" › ") + withoutAccessKey(item.text);
+            if (const QString problem = accessKeyProblem(item.text, keylessLabels, owners);
+                !problem.isEmpty()) {
+                problems << name + QStringLiteral(": ") + problem;
+            }
+            menus.append({name, &item.items});
         }
-        collectProblems(item.items, name, keyless, problems);
     }
 }
 
@@ -209,9 +225,14 @@ constexpr int PASTE_SPECIAL = 1 + 5;
 /// The items of a menu and of its submenus
 int itemCount(const QList<test::MenuItem>& items) {
     int count = 0;
-    for (const test::MenuItem& item : items) {
-        if (!item.separator) {
-            count += 1 + itemCount(item.items);
+    // The menus still to count
+    QList<const QList<test::MenuItem>*> menus{&items};
+    while (!menus.isEmpty()) {
+        for (const test::MenuItem& item : *menus.takeLast()) {
+            if (!item.separator) {
+                ++count;
+                menus.append(&item.items);
+            }
         }
     }
     return count;

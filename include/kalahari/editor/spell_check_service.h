@@ -289,9 +289,14 @@ private:
                                                 const DictionarySuggestions& found,
                                                 int maxSuggestions) const;
 
-    /// @brief The thread found the suggestions of a word: those waiting for them get them
+    /// @brief The thread found the suggestions of a word with @p dictionary: those waiting for
+    ///        them get them, or ask again when the dictionary in use is another one now
     void onSuggestionsFound(const QString& dictionary, const QString& asked,
                             const DictionarySuggestions& found);
+
+    /// @brief Give those waiting for the suggestions of a word with the dictionary in use
+    ///        what it suggests, and keep it
+    void answerWaiting(const QString& asked, const DictionarySuggestions& found);
 
     /// @brief Keep what the dictionary suggested for a word for the next question about it
     ///        (an answer with none is not kept)

@@ -309,6 +309,9 @@ private:
     /// @brief Whether an element at the top level of KML is a paragraph or an object
     static bool isBlockElement(QStringView tag);
 
+    /// @brief Whether an element is a list: <ol> or <ul>
+    static bool isListElement(QStringView tag);
+
     /// @brief Read the text's level: the elements of the root element
     /// @param reader XML reader positioned at the root element's start; on return it is
     ///               positioned at its end element
@@ -402,9 +405,14 @@ private:
     ///        paragraph
     static ItemElement openItem(QXmlStreamReader& reader, const ListReading& list, int level);
 
-    /// @brief Read a paragraph, a list or a table inside a list item, after the item's text
-    ///        before it
+    /// @brief Read a paragraph, a list or a table inside a list item: a first paragraph is the
+    ///        item's own text when it has none, else the item's text before it ends
     BlockStep readBlockInItem(QXmlStreamReader& reader, TextReading& text, ItemElement& item);
+
+    /// @brief Read a paragraph, a list or a table @p tag inside a list item at @p place, after
+    ///        the item's own text
+    BlockStep readBlockAfterItemText(QXmlStreamReader& reader, TextReading& text,
+                                     const ListItem& place, const QString& tag);
 
     /// @brief End the list open: the items read before the element of a deeper level take
     ///        its format, and the next list may go on with its number

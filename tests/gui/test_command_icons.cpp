@@ -38,11 +38,16 @@ namespace {
 /// The submenus in @p menu and in its submenus, each with its path in the menus
 void collectSubmenus(const QMenu* menu, const QString& path,
                      QList<QPair<QString, const QAction*>>& found) {
-    for (const QAction* item : menu->actions()) {
-        if (const QMenu* submenu = item->menu()) {
-            const QString inner = path + QStringLiteral(" > ") + item->text();
-            found.append({inner, item});
-            collectSubmenus(submenu, inner, found);
+    // The menus still to look in, each with its path
+    QList<QPair<QString, const QMenu*>> waiting{{path, menu}};
+    while (!waiting.isEmpty()) {
+        const auto [menuPath, inside] = waiting.takeLast();
+        for (const QAction* item : inside->actions()) {
+            if (const QMenu* submenu = item->menu()) {
+                const QString inner = menuPath + QStringLiteral(" > ") + item->text();
+                found.append({inner, item});
+                waiting.append({inner, submenu});
+            }
         }
     }
 }

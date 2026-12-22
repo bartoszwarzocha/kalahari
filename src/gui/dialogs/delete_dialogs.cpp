@@ -10,6 +10,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
@@ -82,14 +83,6 @@ QString listText(const QTreeWidget* list) {
     return lines.join(QLatin1Char('\n'));
 }
 
-/// @p element and the elements inside it, at any depth, in reading order
-void appendAll(const core::ProjectElement& element, QList<const core::ProjectElement*>& all) {
-    all.append(&element);
-    for (const core::ProjectElement& inner : element.elements) {
-        appendAll(inner, all);
-    }
-}
-
 /// The words of the kind of @p elements when they all have the same one, else the word
 /// "element"; none without elements
 core::KindWords wordsOfAll(const core::BookTypeRegistry& registry,
@@ -142,9 +135,9 @@ DeleteFromBookDialog::DeleteFromBookDialog(const Content& content,
     const core::ProjectElement& element = m_content.element;
 
     // The elements inside it, and the elements whose files can go, named by their kind
-    QList<const core::ProjectElement*> all;
-    appendAll(element, all);
-    const QList<const core::ProjectElement*> inside = all.mid(1);
+    const QList<const core::ProjectElement*> inside = core::allElementsIn(element.elements);
+    QList<const core::ProjectElement*> all{&element};
+    all.append(inside);
     QList<const core::ProjectElement*> owners;
     std::copy_if(all.cbegin(), all.cend(), std::back_inserter(owners),
                  [this](const core::ProjectElement* each) {

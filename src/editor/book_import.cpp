@@ -21,6 +21,8 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <ranges>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -50,84 +52,109 @@ bool hasContent(const ImportBlock& block) {
     });
 }
 
-/// The runs of the blocks without those of one side of the tracked changes
-void resolveChanges(std::vector<ImportBlock>& blocks, ImportRevision dropped) {
-    std::vector<ImportBlock> kept;
-    kept.reserve(blocks.size());
-    for (ImportBlock& block : blocks) {
-        std::erase_if(block.runs, [dropped](const ImportRun& run) { return run.revision == dropped; });
-        for (ImportRun& run : block.runs) {
-            run.revision = ImportRevision::None;
-        }
-        if (block.table) {
-            auto table = std::make_shared<ImportTable>(*block.table);
-            for (ImportRow& row : table->rows) {
+/// Change @p blocks and each list of blocks in the cells of their tables with @p change, a list
+/// before the lists in its tables; the tables are copies first, as the document they came from
+/// may share them
+void changeImportLists(std::vector<ImportBlock>& blocks,
+                       const std::function<void(std::vector<ImportBlock>&)>& change) {
+    std::vector<std::vector<ImportBlock>*> lists{&blocks};
+    while (!lists.empty()) {
+        std::vector<ImportBlock>& list = *lists.back();
+        lists.pop_back();
+        change(list);
+        for (ImportBlock& block : list) {
+            if (!block.table) {
+                continue;
+            }
+            block.table = std::make_shared<ImportTable>(*block.table);
+            for (ImportRow& row : block.table->rows) {
                 for (ImportCell& cell : row.cells) {
-                    resolveChanges(cell.blocks, dropped);
-                }
-            }
-            block.table = std::move(table);
-        }
-        const bool gone = block.revision == dropped && block.kind == ImportBlock::Kind::Paragraph &&
-                          !hasContent(block);
-        block.revision = ImportRevision::None;
-        if (!gone) {
-            kept.push_back(std::move(block));
-        }
-    }
-    blocks = std::move(kept);
-}
-
-/// The notes a block refers to, in its runs and its table's cells
-void notesOf(const ImportBlock& block, std::vector<int>& notes) {
-    for (const ImportRun& run : block.runs) {
-        if (run.kind == ImportRun::Kind::Note && run.index >= 0) {
-            notes.push_back(run.index);
-        }
-    }
-    if (block.table) {
-        for (const ImportRow& row : block.table->rows) {
-            for (const ImportCell& cell : row.cells) {
-                for (const ImportBlock& inner : cell.blocks) {
-                    notesOf(inner, notes);
+                    lists.push_back(&cell.blocks);
                 }
             }
         }
     }
 }
 
-/// The text of a block for the word count: its paragraphs one per line
-void appendText(const ImportBlock& block, QString& text) {
-    if (block.kind == ImportBlock::Kind::Paragraph) {
-        text += importPlainText(block) + QLatin1Char('\n');
-    } else if (block.table) {
-        for (const ImportRow& row : block.table->rows) {
-            for (const ImportCell& cell : row.cells) {
-                for (const ImportBlock& inner : cell.blocks) {
-                    appendText(inner, text);
+/// Visit @p blocks in reading order, the blocks in the cells of a table after the table's block
+void forEachImportBlock(std::span<const ImportBlock> blocks,
+                        const std::function<void(const ImportBlock&)>& visit) {
+    // The blocks still to visit, the next one last
+    std::vector<const ImportBlock*> waiting;
+    const auto wait = [&waiting](std::span<const ImportBlock> list) {
+        for (const ImportBlock& block : std::views::reverse(list)) {
+            waiting.push_back(&block);
+        }
+    };
+    wait(blocks);
+    while (!waiting.empty()) {
+        const ImportBlock& block = *waiting.back();
+        waiting.pop_back();
+        visit(block);
+        if (block.table) {
+            for (const ImportRow& row : std::views::reverse(block.table->rows)) {
+                for (const ImportCell& cell : std::views::reverse(row.cells)) {
+                    wait(cell.blocks);
                 }
             }
         }
     }
+}
+
+/// The runs of the blocks, also those in tables, without those of one side of the tracked
+/// changes; a paragraph of that side goes when nothing of it is left
+void resolveChanges(std::vector<ImportBlock>& blocks, ImportRevision dropped) {
+    changeImportLists(blocks, [dropped](std::vector<ImportBlock>& list) {
+        std::vector<ImportBlock> kept;
+        kept.reserve(list.size());
+        for (ImportBlock& block : list) {
+            std::erase_if(block.runs,
+                          [dropped](const ImportRun& run) { return run.revision == dropped; });
+            for (ImportRun& run : block.runs) {
+                run.revision = ImportRevision::None;
+            }
+            const bool gone = block.revision == dropped &&
+                              block.kind == ImportBlock::Kind::Paragraph && !hasContent(block);
+            block.revision = ImportRevision::None;
+            if (!gone) {
+                kept.push_back(std::move(block));
+            }
+        }
+        list = std::move(kept);
+    });
+}
+
+/// The text of blocks for the word count: their paragraphs one per line, also those in tables
+QString textOf(std::span<const ImportBlock> blocks) {
+    QString text;
+    forEachImportBlock(blocks, [&text](const ImportBlock& block) {
+        if (block.kind == ImportBlock::Kind::Paragraph) {
+            text += importPlainText(block) + QLatin1Char('\n');
+        }
+    });
+    return text;
 }
 
 /// The words of blocks [from, to) of a document, with those of their notes
 int wordsOf(const ImportDocument& document, size_t from, size_t to) {
-    QString text;
+    const std::span<const ImportBlock> all(document.blocks);
+    const size_t end = std::min(to, all.size());
+    const size_t start = std::min(from, end);
+    const std::span<const ImportBlock> blocks = all.subspan(start, end - start);
     std::vector<int> notes;
-    for (size_t i = from; i < to && i < document.blocks.size(); ++i) {
-        appendText(document.blocks[i], text);
-        notesOf(document.blocks[i], notes);
-    }
+    forEachImportBlock(blocks, [&notes](const ImportBlock& block) {
+        for (const ImportRun& run : block.runs) {
+            if (run.kind == ImportRun::Kind::Note && run.index >= 0) {
+                notes.push_back(run.index);
+            }
+        }
+    });
     const core::WordCountRules rules;
-    core::TextCounts counts = core::countText(text, rules);
+    core::TextCounts counts = core::countText(textOf(blocks), rules);
     for (const int note : notes) {
         if (note < static_cast<int>(document.notes.size())) {
-            QString noteText;
-            for (const ImportBlock& paragraph : document.notes[static_cast<size_t>(note)].paragraphs) {
-                appendText(paragraph, noteText);
-            }
-            core::addNoteCounts(counts, noteText, rules);
+            core::addNoteCounts(counts, textOf(document.notes[static_cast<size_t>(note)].paragraphs),
+                                rules);
         }
     }
     return counts.words;
@@ -671,23 +698,9 @@ void shiftImportBlock(ImportBlock& block, const ImportOffsets& offsets) {
 
 void changeImportBlocks(std::vector<ImportBlock>& blocks,
                         const std::function<void(ImportBlock&)>& change) {
-    std::vector<std::vector<ImportBlock>*> lists{&blocks};
-    while (!lists.empty()) {
-        std::vector<ImportBlock>& list = *lists.back();
-        lists.pop_back();
-        for (ImportBlock& block : list) {
-            change(block);
-            if (!block.table) {
-                continue;
-            }
-            block.table = std::make_shared<ImportTable>(*block.table);
-            for (ImportRow& row : block.table->rows) {
-                for (ImportCell& cell : row.cells) {
-                    lists.push_back(&cell.blocks);
-                }
-            }
-        }
-    }
+    changeImportLists(blocks, [&change](std::vector<ImportBlock>& list) {
+        std::ranges::for_each(list, change);
+    });
 }
 
 }  // namespace kalahari::editor

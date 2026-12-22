@@ -317,25 +317,7 @@ nlohmann::json jsonOf(const py::handle& value) {
     if (py::isinstance<py::str>(value)) {
         return value.cast<std::string>();
     }
-    if (py::isinstance<py::list>(value) || py::isinstance<py::tuple>(value)) {
-        nlohmann::json array = nlohmann::json::array();
-        for (py::handle item : value) {
-            array.push_back(jsonOf(item));
-        }
-        return array;
-    }
-    if (py::isinstance<py::dict>(value)) {
-        nlohmann::json object = nlohmann::json::object();
-        for (auto [key, item] : py::reinterpret_borrow<py::dict>(value)) {
-            if (!py::isinstance<py::str>(key)) {
-                throw py::type_error("the keys of a dict are str");
-            }
-            object[key.cast<std::string>()] = jsonOf(item);
-        }
-        return object;
-    }
-    throw py::type_error("not a None, bool, int, float, str, list or dict: " +
-                         std::string(py::repr(value)));
+    throw py::type_error("not a None, bool, int, float or str: " + std::string(py::repr(value)));
 }
 
 py::object pythonOf(const nlohmann::json& value) {
@@ -350,20 +332,6 @@ py::object pythonOf(const nlohmann::json& value) {
             return py::float_(value.get<double>());
         case nlohmann::json::value_t::string:
             return py::str(value.get<std::string>());
-        case nlohmann::json::value_t::array: {
-            py::list list;
-            for (const nlohmann::json& item : value) {
-                list.append(pythonOf(item));
-            }
-            return list;
-        }
-        case nlohmann::json::value_t::object: {
-            py::dict dict;
-            for (const auto& [key, item] : value.items()) {
-                dict[py::str(key)] = pythonOf(item);
-            }
-            return dict;
-        }
         default:
             return py::none();
     }

@@ -12,6 +12,10 @@
 #include <kalahari/core/project_database.h>
 
 #include <QFontDatabase>
+#include <QList>
+#include <QSet>
+
+#include <ranges>
 
 namespace kalahari::editor {
 
@@ -134,8 +138,7 @@ ResolvedParagraphStyle StyleResolver::resolveParagraphStyle(const QString& style
     }
 
     // Resolve with inheritance
-    QSet<QString> visited;
-    ResolvedParagraphStyle resolved = resolveWithInheritance(styleId, visited);
+    ResolvedParagraphStyle resolved = resolveWithInheritance(styleId);
 
     // Cache the result
     m_paragraphCache.insert(styleId, resolved);
@@ -156,8 +159,7 @@ ResolvedCharacterStyle StyleResolver::resolveCharacterStyle(const QString& style
     }
 
     // Resolve with inheritance
-    QSet<QString> visited;
-    ResolvedCharacterStyle resolved = resolveCharWithInheritance(styleId, visited);
+    ResolvedCharacterStyle resolved = resolveCharWithInheritance(styleId);
 
     // Cache the result
     m_characterCache.insert(styleId, resolved);
@@ -246,57 +248,42 @@ void StyleResolver::reloadFromDatabase()
 // Internal Resolution Methods
 // =============================================================================
 
-ResolvedParagraphStyle StyleResolver::resolveWithInheritance(
-    const QString& styleId,
-    QSet<QString>& visited) const
+ResolvedParagraphStyle StyleResolver::resolveWithInheritance(const QString& styleId) const
 {
-    // Circular inheritance detection
-    if (visited.contains(styleId)) {
-        core::Logger::getInstance().warn(
-            "Circular style inheritance detected for: {}", styleId.toStdString());
-        return defaultParagraphStyle();
-    }
-    visited.insert(styleId);
-
     // Ensure styles are loaded
     ensureStylesLoaded();
 
-    // Find the style definition
-    const core::ParagraphStyle* style = findParagraphStyle(styleId);
-    if (!style) {
-        core::Logger::getInstance().debug(
-            "Paragraph style not found: {}, using default", styleId.toStdString());
-        return defaultParagraphStyle();
+    // The style and the styles it is based on, the first base last: the chain ends at a style
+    // without a base, at a base that is not found, or where the bases go round in a circle
+    QList<const core::ParagraphStyle*> chain;
+    QSet<QString> visited;
+    for (QString id = styleId; !id.isEmpty();) {
+        if (visited.contains(id)) {
+            core::Logger::getInstance().warn("Circular style inheritance detected for: {}",
+                                             id.toStdString());
+            break;
+        }
+        visited.insert(id);
+        const core::ParagraphStyle* style = findParagraphStyle(id);
+        if (style == nullptr) {
+            core::Logger::getInstance().debug("Paragraph style not found: {}, using default",
+                                              id.toStdString());
+            break;
+        }
+        chain.append(style);
+        id = style->baseStyle;
     }
 
-    // Start with base style (if any) or default
-    ResolvedParagraphStyle resolved;
-    if (!style->baseStyle.isEmpty()) {
-        // Recursively resolve base style
-        resolved = resolveWithInheritance(style->baseStyle, visited);
-    } else {
-        // Start with default
-        resolved = defaultParagraphStyle();
+    // The default, then each style's properties on top of those of its base
+    ResolvedParagraphStyle resolved = defaultParagraphStyle();
+    for (const core::ParagraphStyle* style : std::views::reverse(chain)) {
+        mergeStyles(resolved, *style);
     }
-
-    // Apply this style's properties on top
-    mergeStyles(resolved, *style);
-
     return resolved;
 }
 
-ResolvedCharacterStyle StyleResolver::resolveCharWithInheritance(
-    const QString& styleId,
-    QSet<QString>& visited) const
+ResolvedCharacterStyle StyleResolver::resolveCharWithInheritance(const QString& styleId) const
 {
-    // Circular inheritance detection
-    if (visited.contains(styleId)) {
-        core::Logger::getInstance().warn(
-            "Circular character style inheritance detected for: {}", styleId.toStdString());
-        return defaultCharacterStyle();
-    }
-    visited.insert(styleId);
-
     // Ensure styles are loaded
     ensureStylesLoaded();
 

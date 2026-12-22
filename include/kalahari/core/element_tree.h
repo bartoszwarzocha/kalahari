@@ -13,6 +13,10 @@
 
 #include <QList>
 
+#include <ranges>
+#include <utility>
+#include <vector>
+
 namespace kalahari::core {
 
 /// @brief @p elements and every element inside them, at any depth
@@ -48,6 +52,31 @@ namespace kalahari::core {
 ///
 /// The elements may change, but not the lists they are in: the pointers are to the lists.
 [[nodiscard]] QList<ProjectElement*> allElementsOf(BookProject& project);
+
+/// @brief Visit @p elements and every element inside them, at any depth, in the order of
+///        allElementsIn(), each with the value that the visit of the element holding it gave
+///
+/// For what mirrors the tree of the elements, such as the items of a tree view or the rows of
+/// a list with their depth.
+/// @param top The value of the elements of @p elements
+/// @param visit Called as `visit(element, value)` with the value of the element that holds
+///        it; what it returns is the value of the elements inside it
+template <typename Value, typename Visit>
+void walkElementTree(const QList<ProjectElement>& elements, const Value& top, Visit visit) {
+    // The elements still to visit, each with its value, the next one last
+    std::vector<std::pair<const ProjectElement*, Value>> waiting;
+    const auto wait = [&waiting](const QList<ProjectElement>& list, const Value& value) {
+        for (const ProjectElement& element : std::views::reverse(list)) {
+            waiting.emplace_back(&element, value);
+        }
+    };
+    wait(elements, top);
+    while (!waiting.empty()) {
+        const auto [element, value] = waiting.back();
+        waiting.pop_back();
+        wait(element->elements, visit(*element, value));
+    }
+}
 
 } // namespace kalahari::core
 

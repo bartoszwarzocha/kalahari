@@ -115,10 +115,10 @@ TEST_CASE("Import into a book: the texts at the place and at their kinds' places
     REQUIRE(mainBefore.size() == 1);
 
     ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
-    part.texts = {text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
-                       QStringLiteral("<kml><p>Raz.</p></kml>")),
-                  text(Novel::kind("chapter"), QStringLiteral("Rozdział 2"),
-                       QStringLiteral("<kml><p>Dwa.</p></kml>"))};
+    part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
+                              QStringLiteral("<kml><p>Raz.</p></kml>")));
+    part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 2"),
+                              QStringLiteral("<kml><p>Dwa.</p></kml>")));
     const std::vector<ImportedText> texts{
         text(Novel::kind("prologue"), QStringLiteral("Prolog"),
              QStringLiteral("<kml><p>Noc.</p></kml>")),
@@ -180,8 +180,8 @@ TEST_CASE("Import into a book: the texts as other files of the book", "[import][
     Novel novel;
     core::ProjectManager& book = novel.book();
     ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
-    part.texts = {text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
-                       QStringLiteral("<kml><p>Raz.</p></kml>"))};
+    part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
+                              QStringLiteral("<kml><p>Raz.</p></kml>")));
     const std::vector<ImportedText> texts{
         part, text(Novel::kind("prologue"), QStringLiteral("Prolog"),
                    QStringLiteral("<kml><p>Noc.</p></kml>"))};
@@ -261,7 +261,7 @@ TEST_CASE("Import into a book: the statuses, the notes and the versions of the t
         {.kml = QStringLiteral("<kml><p>Nowszy.</p></kml>"),
          .name = QStringLiteral("Po redakcji"),
          .created = QDateTime(QDate(2025, 10, 28), QTime(17, 0), QTimeZone::utc())}};
-    part.texts = {chapter};
+    part.texts.push_back(chapter);
 
     ImportPlace place;
     place.at = {.place = core::BookPlace::Main, .groupId = QString(), .index = 1};

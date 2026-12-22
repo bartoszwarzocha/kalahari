@@ -11,6 +11,7 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/chapter_versions.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -27,20 +28,18 @@ namespace {
 
 /// The text elements of a list and the groups in it, in reading order (with @p spreads the
 /// spreads among them)
-void collectTexts(const core::ProjectManager& projects,
-                  const QList<core::ProjectElement>& elements, core::BookPlace place,
+void collectTexts(const QList<core::ProjectElement>& elements, core::BookPlace place,
                   const core::KindRef& mainKind, bool spreads,
                   std::vector<BookTextElement>& texts) {
-    for (const core::ProjectElement& element : elements) {
-        if (!element.file.isEmpty() &&
-            core::ProjectManager::formOf(element) == core::ElementForm::Text) {
+    for (const core::ProjectElement* element : core::allElementsIn(elements)) {
+        if (!element->file.isEmpty() &&
+            core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
             const bool chapter = place == core::BookPlace::Main && mainKind &&
-                                 core::ProjectManager::kindOf(element).kind == mainKind.kind;
-            texts.push_back({.element=&element, .place=place, .chapter=chapter, .spread=false});
-        } else if (spreads && core::ProjectManager::isSpread(element)) {
-            texts.push_back({.element=&element, .place=place, .chapter=false, .spread=true});
+                                 core::ProjectManager::kindOf(*element).kind == mainKind.kind;
+            texts.push_back({.element=element, .place=place, .chapter=chapter, .spread=false});
+        } else if (spreads && core::ProjectManager::isSpread(*element)) {
+            texts.push_back({.element=element, .place=place, .chapter=false, .spread=true});
         }
-        collectTexts(projects, element.elements, place, mainKind, spreads, texts);
     }
 }
 
@@ -57,9 +56,9 @@ std::vector<BookTextElement> bookTextElements(const core::ProjectManager& book,
         return texts;
     }
     const core::KindRef mainKind = book.mainTextKind();
-    collectTexts(book, opened->frontElements, core::BookPlace::Front, mainKind, spreads, texts);
-    collectTexts(book, opened->mainElements, core::BookPlace::Main, mainKind, spreads, texts);
-    collectTexts(book, opened->backElements, core::BookPlace::Back, mainKind, spreads, texts);
+    collectTexts(opened->frontElements, core::BookPlace::Front, mainKind, spreads, texts);
+    collectTexts(opened->mainElements, core::BookPlace::Main, mainKind, spreads, texts);
+    collectTexts(opened->backElements, core::BookPlace::Back, mainKind, spreads, texts);
     return texts;
 }
 

@@ -17,11 +17,11 @@ class QWidget;
 
 namespace kalahari::gui::utils {
 
-/// @brief Recursively clear a layout and delete all items
+/// @brief Clear a layout and delete all its items, also those of the layouts inside it
 ///
 /// Properly handles:
-/// - Widgets (deleted via deleteLater())
-/// - Nested layouts (recursively cleared)
+/// - Widgets (hidden at once and deleted via deleteLater())
+/// - Nested layouts (cleared, then deleted)
 /// - Spacer items
 ///
 /// This function is safer than the common pattern of just checking

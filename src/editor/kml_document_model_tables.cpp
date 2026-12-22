@@ -262,7 +262,7 @@ KmlDocumentModel::BlockStep KmlDocumentModel::readBlockInCell(QXmlStreamReader& 
                                                               TextReading& text)
 {
     const QStringView child = reader.name();
-    if (child == QStringLiteral("ol") || child == QStringLiteral("ul")) {
+    if (isListElement(child)) {
         return BlockStep::into(openList(reader, text));
     }
     if (child == QStringLiteral("table")) {

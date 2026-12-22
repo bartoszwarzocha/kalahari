@@ -83,6 +83,7 @@ protected:
 
 private:
     void rebuild();
+    /// The rows of node @p id and of the nodes inside it, under @p parent (nullptr: at the top)
     void addBranch(QTreeWidgetItem* parent, const QString& id);
     void showSelected();
     void addChild();

@@ -18,7 +18,6 @@
 #include <QFont>
 #include <QHash>
 #include <QObject>
-#include <QSet>
 #include <QString>
 #include <QTextBlockFormat>
 #include <QTextCharFormat>
@@ -202,21 +201,16 @@ private:
     // Internal Resolution Methods
     // =========================================================================
 
-    /// @brief Resolve paragraph style with inheritance chain
+    /// @brief Resolve paragraph style with inheritance chain: the default style, then the
+    ///        styles of the chain of bases from the first one, up to the style itself
     /// @param styleId Style ID to resolve
-    /// @param visited Set of already-visited styles (for circular detection)
-    /// @return Resolved style
-    ResolvedParagraphStyle resolveWithInheritance(
-        const QString& styleId,
-        QSet<QString>& visited) const;
+    /// @return Resolved style; a base not found or a circle in the bases ends the chain there
+    ResolvedParagraphStyle resolveWithInheritance(const QString& styleId) const;
 
-    /// @brief Resolve character style with inheritance chain
+    /// @brief Resolve character style: the default style with the style's properties
     /// @param styleId Style ID to resolve
-    /// @param visited Set of already-visited styles (for circular detection)
     /// @return Resolved style
-    ResolvedCharacterStyle resolveCharWithInheritance(
-        const QString& styleId,
-        QSet<QString>& visited) const;
+    ResolvedCharacterStyle resolveCharWithInheritance(const QString& styleId) const;
 
     /// @brief Merge child style properties onto base style
     /// @param base Base style to modify (resolved parent)

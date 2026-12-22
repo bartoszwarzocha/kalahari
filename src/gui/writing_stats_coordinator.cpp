@@ -9,6 +9,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -58,13 +59,12 @@ namespace kalahari::gui {
 namespace {
 
 /// @brief The groups and texts of @p elements and of their groups, in reading order
-void addParts(const QList<core::ProjectElement>& elements, int depth,
-              QList<dialogs::BookPart>& parts)
+void addParts(const QList<core::ProjectElement>& elements, QList<dialogs::BookPart>& parts)
 {
-    for (const core::ProjectElement& element : elements) {
+    core::walkElementTree(elements, 0, [&parts](const core::ProjectElement& element, int depth) {
         parts.append({element.id, element.title, depth});
-        addParts(element.elements, depth + 1, parts);
-    }
+        return depth + 1;
+    });
 }
 
 /// @brief The words of the texts of the main parts of all the books of the series open in
@@ -120,9 +120,9 @@ WritingGoalsTab::BookSource bookSource(core::ProjectManager& projects)
     source.parts = [&projects]() {
         QList<dialogs::BookPart> parts;
         if (const core::ProjectBook* book = projects.book()) {
-            addParts(book->frontElements, 0, parts);
-            addParts(book->mainElements, 0, parts);
-            addParts(book->backElements, 0, parts);
+            addParts(book->frontElements, parts);
+            addParts(book->mainElements, parts);
+            addParts(book->backElements, parts);
         }
         return parts;
     };

@@ -21,6 +21,8 @@
 #include <optional>
 #include <tuple>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace kalahari::core {
 
@@ -42,20 +44,41 @@ template <typename Project>
 using ElementList = std::conditional_t<std::is_const_v<Project>, const QList<ProjectElement>,
                                        QList<ProjectElement>>;
 
+/// Where an element is in a list of elements, at any depth
+template <typename List>
+struct PlaceInList {
+    List* list = nullptr;  ///< The list that holds it; nullptr: it is not there
+    QString groupId;       ///< The group of that list; empty: the list looked in
+    qsizetype index = -1;  ///< Its index in that list
+};
+
+/// Where element @p id is in @p list, at any depth
+template <typename List>
+PlaceInList<List> placeInList(List& list, const QString& id) {
+    // The lists still to look in, each with its group
+    std::vector<std::pair<List*, QString>> waiting{{&list, QString()}};
+    while (!waiting.empty()) {
+        const auto [inside, groupId] = waiting.back();
+        waiting.pop_back();
+        for (qsizetype i = 0; i < inside->size(); ++i) {
+            auto& element = (*inside)[i];
+            if (element.id == id) {
+                return {.list = inside, .groupId = groupId, .index = i};
+            }
+            waiting.emplace_back(&element.elements, element.id);
+        }
+    }
+    return {};
+}
+
 /// The list in @p list, at any depth, that holds element @p id; @p index gets its index
 template <typename List>
 List* findInList(List& list, const QString& id, qsizetype& index) {
-    for (qsizetype i = 0; i < list.size(); ++i) {
-        auto& element = list[i];
-        if (element.id == id) {
-            index = i;
-            return &list;
-        }
-        if (List* inside = findInList(element.elements, id, index)) {
-            return inside;
-        }
+    const PlaceInList<List> found = placeInList(list, id);
+    if (found.list != nullptr) {
+        index = found.index;
     }
-    return nullptr;
+    return found.list;
 }
 
 /// The list in @p project that holds element @p id, or the files of a book outside its text
@@ -75,22 +98,15 @@ ElementList<Project>* findList(Project& project, const QString& id, qsizetype& i
     return findInList(project.workshop.elements, id, index);
 }
 
-/// The place of element @p id in @p list of group @p groupId, at any depth: @p place gets its
-/// group and index
-bool findPlaceIn(const QList<ProjectElement>& list, const QString& id, const QString& groupId,
-                 ElementPlace& place) {
-    for (qsizetype i = 0; i < list.size(); ++i) {
-        const ProjectElement& element = list.at(i);
-        if (element.id == id) {
-            place.groupId = groupId;
-            place.index = i;
-            return true;
-        }
-        if (findPlaceIn(element.elements, id, element.id, place)) {
-            return true;
-        }
+/// The place of element @p id in @p list, at any depth: @p place gets its group and index
+bool findPlaceIn(const QList<ProjectElement>& list, const QString& id, ElementPlace& place) {
+    const PlaceInList<const QList<ProjectElement>> found = placeInList(list, id);
+    if (found.list == nullptr) {
+        return false;
     }
-    return false;
+    place.groupId = found.groupId;
+    place.index = found.index;
+    return true;
 }
 
 }  // namespace
@@ -247,16 +263,30 @@ bool ProjectElement::isRotation(int degrees) {
 }
 
 bool ProjectElement::operator==(const ProjectElement& other) const {
-    const auto fieldsOf = [](const ProjectElement& element) {
+    // Its own fields, without the elements inside it
+    const auto ownFieldsOf = [](const ProjectElement& element) {
         return std::tie(element.id, element.kind, element.title, element.file, element.url,
-                        element.status, element.firstPage, element.elements,
-                        element.description, element.fields, element.links, element.rotation,
-                        element.cover, element.clipping, element.card, element.plot,
-                        element.source, element.bookmarks, element.highlights,
-                        element.lastPage, element.quote, element.publishing, element.spread,
-                        element.bookId, element.viewExtra, element.extra);
+                        element.status, element.firstPage, element.description,
+                        element.fields, element.links, element.rotation, element.cover,
+                        element.clipping, element.card, element.plot, element.source,
+                        element.bookmarks, element.highlights, element.lastPage, element.quote,
+                        element.publishing, element.spread, element.bookId, element.viewExtra,
+                        element.extra);
     };
-    return fieldsOf(*this) == fieldsOf(other);
+    // The elements still to compare, each with its pair, at any depth
+    std::vector<std::pair<const ProjectElement*, const ProjectElement*>> waiting{{this, &other}};
+    while (!waiting.empty()) {
+        const auto [element, paired] = waiting.back();
+        waiting.pop_back();
+        if (ownFieldsOf(*element) != ownFieldsOf(*paired) ||
+            element->elements.size() != paired->elements.size()) {
+            return false;
+        }
+        for (qsizetype i = 0; i < element->elements.size(); ++i) {
+            waiting.emplace_back(&element->elements.at(i), &paired->elements.at(i));
+        }
+    }
+    return true;
 }
 
 // =============================================================================
@@ -368,13 +398,13 @@ std::optional<ElementPlace> BookProject::placeOf(const QString& elementId) const
     for (const ProjectBook& book : books) {
         for (const BookPart& part : BOOK_PARTS) {
             found.place = part.place;
-            if (findPlaceIn(book.*part.elements, elementId, QString(), found)) {
+            if (findPlaceIn(book.*part.elements, elementId, found)) {
                 return found;
             }
         }
     }
     found.place = BookPlace::Workshop;
-    if (findPlaceIn(workshop.elements, elementId, QString(), found)) {
+    if (findPlaceIn(workshop.elements, elementId, found)) {
         return found;
     }
     return std::nullopt;

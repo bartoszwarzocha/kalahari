@@ -712,6 +712,10 @@ TEST_CASE("ChapterDocument migration helpers", "[core][chapter_document]") {
             "  <li><p>Sól</p></li>\n</ol><p>Koniec</p></kml>");
 
         CHECK(plain == "Rozdział\nWstęp\nWoda\nbukłaki\ni reszta\nSól\nKoniec");
+        // A list straight inside a list is a deeper level; anything else in a list is no text
+        CHECK(ChapterDocument::kmlToPlainText("<kml><ul><ul><li>głębiej</li></ul><li>dalej</li>"
+                                              "<note>nie</note></ul></kml>") ==
+              "głębiej\ndalej");
         ChapterDocument doc;
         doc.setKml("<kml><h2>Dwa słowa</h2><ul><li>trzy</li><li>cztery</li></ul></kml>");
         CHECK(doc.wordCount() == 4);

@@ -85,11 +85,12 @@ struct ApiExportFormat {
 /// outside kalahari_core.
 void definePluginApi(PyObject* module);
 
-/// @brief A value of Python as JSON: None, bool, int, float, str, and lists and dicts (with
-///        str keys) of them; raises TypeError for anything else
+/// @brief A value of a setting of a plugin, from Python, as JSON: None, bool, int, float or
+///        str (a setting holds no lists or dicts); raises TypeError for anything else
 [[nodiscard]] nlohmann::json jsonOf(const pybind11::handle& value);
 
-/// @brief A JSON value as a value of Python
+/// @brief A JSON value of a setting of a plugin as a value of Python: a bool, an int, a float
+///        or a str; None for anything else
 [[nodiscard]] pybind11::object pythonOf(const nlohmann::json& value);
 
 /// @brief The version of the API of the plugins: the "api_version" a manifest asks for
