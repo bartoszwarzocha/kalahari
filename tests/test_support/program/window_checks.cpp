@@ -19,6 +19,7 @@
 #include <QRadioButton>
 #include <QStyle>
 #include <QStyleOptionButton>
+#include <QStyleOptionToolButton>
 #include <QToolButton>
 #include <QWidget>
 
@@ -58,6 +59,53 @@ int widthInsideFrameOf(const QPushButton& button) {
     return button.width() - 2 * frame;
 }
 
+/// The pixels between the icon and the text of a tool button (QToolButton::sizeHint())
+constexpr int TOOL_ICON_SPACE = 4;
+
+/// How @p button shows its text and its icon: its own choice, or that of the style
+Qt::ToolButtonStyle shownStyleOf(const QToolButton& button) {
+    return button.toolButtonStyle() == Qt::ToolButtonFollowStyle
+               ? static_cast<Qt::ToolButtonStyle>(
+                     button.style()->styleHint(QStyle::SH_ToolButtonStyle, nullptr, &button))
+               : button.toolButtonStyle();
+}
+
+/// The room that the text and the icon of @p button need where they show, as Qt lays them
+/// out (QCommonStyle, CE_ToolButtonLabel); none for a button that shows its icon only
+std::optional<int> neededInsideToolButton(const QToolButton& button) {
+    const int text = button.fontMetrics().horizontalAdvance(shownText(button));
+    const int icon = button.icon().isNull() ? 0 : button.iconSize().width();
+    switch (shownStyleOf(button)) {
+    case Qt::ToolButtonTextOnly:
+        return text;
+    case Qt::ToolButtonTextBesideIcon:
+        return icon > 0 ? icon + TOOL_ICON_SPACE + text : text;
+    case Qt::ToolButtonTextUnderIcon:
+        return std::max(icon, text);
+    case Qt::ToolButtonIconOnly:
+    case Qt::ToolButtonFollowStyle:
+        break;
+    }
+    return std::nullopt;
+}
+
+/// The width inside the frame of @p button where its text and its icon show: without the
+/// arrow of its menu when the arrow has a part of its own (QCommonStyle, CC_ToolButton)
+int widthInsideFrameOf(const QToolButton& button) {
+    QStyleOptionToolButton option;
+    option.initFrom(&button);
+    option.subControls = QStyle::SC_ToolButton;
+    if (button.popupMode() == QToolButton::MenuButtonPopup) {
+        option.features |= QStyleOptionToolButton::MenuButtonPopup;
+        option.subControls |= QStyle::SC_ToolButtonMenu;
+    }
+    const QStyle* style = button.style();
+    const int frame = style->pixelMetric(QStyle::PM_DefaultFrameWidth, &option, &button);
+    return style->subControlRect(QStyle::CC_ToolButton, &option, QStyle::SC_ToolButton, &button)
+               .width() -
+           2 * frame;
+}
+
 /// What of the text of @p widget does not show: "needs 120x18, has 100x18"; none when it
 /// shows whole or the widget has no text of its own
 std::optional<QString> cutTextOf(const QWidget& widget) {
@@ -71,9 +119,15 @@ std::optional<QString> cutTextOf(const QWidget& widget) {
     } else if (const auto* button = qobject_cast<const QPushButton*>(&widget)) {
         needed = {neededInsidePushButton(*button), 0};
         has = {widthInsideFrameOf(*button), 0};
+    } else if (const auto* tool = qobject_cast<const QToolButton*>(&widget)) {
+        const std::optional<int> inside = neededInsideToolButton(*tool);
+        if (!inside) {
+            return std::nullopt;
+        }
+        needed = {*inside, 0};
+        has = {widthInsideFrameOf(*tool), 0};
     } else if (qobject_cast<const QCheckBox*>(&widget) != nullptr ||
-               qobject_cast<const QRadioButton*>(&widget) != nullptr ||
-               qobject_cast<const QToolButton*>(&widget) != nullptr) {
+               qobject_cast<const QRadioButton*>(&widget) != nullptr) {
         needed = widget.sizeHint();
     } else {
         return std::nullopt;

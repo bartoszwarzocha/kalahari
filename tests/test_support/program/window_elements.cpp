@@ -15,6 +15,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QRegularExpression>
+#include <QTabBar>
 #include <QTextDocumentFragment>
 #include <QWidget>
 
@@ -156,7 +157,9 @@ bool scrolls(const QWidget& widget, const QWidget& window) {
     for (const QWidget* each = widget.parentWidget(); each != nullptr && each != &window;
          each = each->parentWidget()) {
         const auto* area = qobject_cast<const QAbstractScrollArea*>(each->parentWidget());
-        if (area != nullptr && area->viewport() == each) {
+        const auto* tabs = qobject_cast<const QTabBar*>(each);
+        if ((area != nullptr && area->viewport() == each) ||
+            (tabs != nullptr && tabs->usesScrollButtons())) {
             return true;
         }
     }

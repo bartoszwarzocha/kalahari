@@ -14,3 +14,63 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
+
+# Contrast (WCAG 2.1, 1.4.3: 4.5:1 for text)
+* | Light, * | contrast | * | * | #a0a0a0 on * | Light theme: hints and the texts of empty fields (placeholderText #a0a0a0, Light.json:32) are too faint on every background: 2.1 to 2.6:1
+* | Dark, * | contrast | * | * | #808080 on * | Dark theme: hints and the texts of empty fields (placeholderText #808080, Dark.json:32) are too faint on every background: 1.7 to 3.6:1
+* | Light, * | contrast | *SettingsDialog | QLabel * | #6b6b6b on #e8e8e8* | The notes of Settings > Editor > Auto-correct lie on a background that SettingsPage::noteColor() does not make them readable on: it counts the window and a group (settings_page.cpp:540); 4.3:1
+* | Dark, * | contrast | *SettingsDialog | QLabel * | #929292 on #595959* | The same notes of Settings > Editor > Auto-correct in the dark theme: 2.3:1
+* | Light, * | contrast | *AboutDialog | QLabel * | #767676 on #f0f0f0* | The company line of About: its color is made readable on the color of the window (about_dialog.cpp:328), but it lies on #f0f0f0: 4.0:1
+
+# Screen readers: Qt names an element by its accessibleName, the text of a button, or a label
+# beside it among its siblings (QAccessibleWidget::text, QAccessibleButton::text); a tooltip
+# is only its description
+* | * | screen reader | *MainWindow | QToolButton #materialList* | * | The buttons of the bar of the lists of materials show an icon only and have no name
+* | * | screen reader | *MainWindow | QToolButton #recentBookRemove | * | The button that removes a book from the recent books shows an icon only and has no name
+* | * | screen reader | *MainWindow | QToolButton tooltip * | * | The buttons of the titles of the panels (Float, Close), of the Navigator (Expand All, Collapse All, Add...) and of the bar of messages (Dismiss) show an icon only and have no name
+* | * | screen reader | *MainWindow | QLineEdit * | * | The filter of the Navigator has no label and no name
+* | * | screen reader | *MainWindow | QSpinBox #formatFontSize | * | The size of the font on the toolbar has no label and no name
+* | * | screen reader | *MainWindow | QTreeWidget * | * | The lists of the book dictionary and the tree of the Navigator have no label and no name
+* | * | screen reader | *SettingsDialog | QTreeWidget (1) | * | The tree of the pages of Settings has no label and no name
+* | * | screen reader | *SettingsDialog | QListWidget #captionLabels | * | The list of the labels of captions has no label and no name
+* | * | screen reader | *SettingsDialog | QLineEdit (1) | * | A field of a folder in Settings: its label is not beside it among its siblings, so Qt does not find it
+* | * | screen reader | *SettingsDialog | QSpinBox (1) | * | A number field in Settings: its label is not beside it among its siblings, so Qt does not find it
+* | * | screen reader | *SettingsDialog | QPushButton tooltip * | * | The buttons that choose a color show the color only and have no name
+* | * | screen reader | *AboutDialog | QTextEdit * | * | The texts of About (the license, the credits) have no label and no name
+* | * | screen reader | *AddToBookDialog | * | * | The tree of the place of the chapter and its buttons Up and Down (icons only) have no name
+* | * | screen reader | *ImportBookDialog | * | * | The tree of the place of the chapter and its buttons Up and Down (icons only) have no name
+* | * | screen reader | *MoveElementDialog | * | * | The tree of the place of the element and its buttons Up and Down (icons only) have no name
+* | * | screen reader | *NewFileDialog | * | * | The list of the kinds, the tree of the place of the element and its buttons Up and Down (icons only) have no name
+* | * | screen reader | *ExportBookDialog | QLineEdit * | * | The fields of the folder and of the ISBN: their labels are not beside them among their siblings, so Qt does not find them
+* | * | screen reader | *ExportArchiveDialog | QLineEdit * | * | The field of the folder: its label is not beside it among its siblings, so Qt does not find it
+* | * | screen reader | *ImportArchiveDialog | QLineEdit * | * | The fields of the archive and of the folder: their labels are not beside them among their siblings, so Qt does not find them
+* | * | screen reader | *JoinBookDialog | QLineEdit * | * | The field of the book: its label is not beside it among its siblings, so Qt does not find it
+* | * | screen reader | *PrintBookDialog | QSpinBox (1) | * | A number field of Print: its label is not beside it among its siblings, so Qt does not find it
+* | * | screen reader | *BulletsNumberingDialog | QListWidget (1) | * | The list of the kinds of lists has no label and no name
+* | * | screen reader | *DateTimeDialog | QListWidget (1) | * | The list of the forms of the date has no label and no name
+* | * | screen reader | *GoToDialog | QListWidget (1) | * | The list of the kinds of places has no label and no name
+* | * | screen reader | *InsertCrossReferenceDialog | QListWidget (1) | * | The list of the kinds of references has no label and no name
+* | * | screen reader | *NewItemDialog | QListWidget (1) | * | The list of the kinds of books has no label and no name
+* | * | screen reader | *PasteSpecialDialog | QListWidget (1) | * | The list of the forms of the paste has no label and no name
+* | * | screen reader | *PortraitDialog | QListWidget #portrait* | * | The lists of the groups and of the portraits have no label and no name
+* | * | screen reader | *ToolbarManagerDialog | * | * | The tree of the commands and the list of the toolbar have no label and no name
+* | * | screen reader | *PlanPeriodsDialog | QTableWidget #planPeriods | * | The table of the periods has no label and no name
+* | * | screen reader | *TimelinePropertiesDialog | QTableWidget #timelineThreads | * | The table of the threads has no label and no name
+
+# Access keys: two texts of one view with the same key
+* | *, en | access keys | *SettingsDialog | &Counted: / Cutting to the &clippings is not deleting | * | Settings > Statistics and Goals > Counting: C twice
+* | *, en | access keys | *SettingsDialog | &Fill under the lines: / &Fill under the lines: | * | Settings > Statistics and Goals > Colors: one label with its key for two graphs (StatsColorsPage::addFill(), stats_pages.cpp:636)
+* | *, pl | access keys | *SettingsDialog | &Wypełnienie pod liniami: / &Wypełnienie pod liniami: | * | The same label of Statistics and Goals > Colors in Polish
+* | *, pl | access keys | *SettingsDialog | &Zmień... / Przywróć domyślne &znaki | * | Settings > Editor > Quick Insert in Polish: Z twice
+* | *, en | access keys | *InsertClippingDialog | Show &inserted too / &Insert | * | Insert Clipping: I twice
+* | *, en | access keys | *NewFileDialog | &Main Section / Te&mplate: | * | Add (an element): M twice
+
+# Texts cut off (the fonts of the system: Linux only checked)
+Linux | *, en | *cut text | *SpecialCharacterDialog | QPushButton "Remove from Favorites" | * | Special Character: the button is narrower than its text
+Linux | *, en | *cut text | *VersionHistoryDialog | QPushButton "Insert Selected Fragment" | * | Version History: the button is narrower than its text
+Linux | * | small screen: cut text | *ExportArchiveDialog | QCheckBox * | * | Export Archive on a small screen: its rows are squeezed (the check boxes lower than their text) instead of scrolling
+Linux | * | small screen | *MainWindow |  | * | The book window needs more height than a small screen has (1366x768 at 150%)
+
+# Other
+* | * | window for a moment | QCheckBox |  | * | New Style shows a check box as a window of its own for a moment (style_dialog.cpp:185)
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:41)

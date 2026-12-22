@@ -42,7 +42,8 @@ namespace kalahari::test {
 [[nodiscard]] QString pathOf(const QWidget& widget, const QWidget& window);
 
 /// @brief Whether @p widget is in the scrolled contents of a list or a scroll area of
-///        @p window: it may be out of sight, the writer scrolls to it
+///        @p window, or on a tab of a bar that scrolls its tabs: it may be out of sight,
+///        the writer scrolls to it
 [[nodiscard]] bool scrolls(const QWidget& widget, const QWidget& window);
 
 }  // namespace kalahari::test
