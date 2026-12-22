@@ -17,10 +17,12 @@ class QAction;
 class QGraphicsPixmapItem;
 class QGraphicsScene;
 class QGraphicsView;
+class QKeyEvent;
 class QLabel;
 class QPushButton;
 class QStackedWidget;
 class QToolBar;
+class QWheelEvent;
 
 namespace kalahari::core {
 class ProjectManager;
@@ -120,6 +122,14 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief Ctrl with @p wheel zooms in or out
+    /// @return Whether the wheel zoomed: not without Ctrl, which moves the picture
+    bool zoomByWheel(const QWheelEvent& wheel);
+
+    /// @brief L and R turn the picture, N shows its negative; not with Ctrl
+    /// @return Whether @p key did one of them
+    bool turnByKey(const QKeyEvent& key);
+
     /// @brief Turn by @p degrees more, show it and save the turn
     void turn(int degrees);
 

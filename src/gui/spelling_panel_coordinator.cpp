@@ -532,9 +532,9 @@ QString SpellingPanelCoordinator::progressText(const Checking& checking,
     }
     const QHash<QString, core::KindWords> nouns = {{QStringLiteral("kind"), kind}};
     if (checking.grammarListed && !checking.wholeGrammar) {
+        //: In Polish: Sprawdzono pisownię w {kind:m=całym|f=całej|n=całym|p=całych}
+        //: {kind:locative}, a gramatykę tylko wokół widocznego fragmentu.
         return checking.spellingListed
-                   //: In Polish: Sprawdzono pisownię w {kind:m=całym|f=całej|n=całym|p=całych}
-                   //: {kind:locative}, a gramatykę tylko wokół widocznego fragmentu.
                    ? core::fillWords(tr("The spelling of the whole {kind} is checked, the "
                                         "grammar only around the part in view."),
                                      nouns)

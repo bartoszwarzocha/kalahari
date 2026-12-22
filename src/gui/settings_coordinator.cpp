@@ -43,6 +43,12 @@ QList<SettingsCoordinator*>& liveCoordinators() {
     return coordinators;
 }
 
+/// Whether one of @p changedKeys starts with @p prefix
+bool anyStartsWith(const QStringList& changedKeys, const QString& prefix) {
+    return std::ranges::any_of(changedKeys,
+                               [&prefix](const QString& key) { return key.startsWith(prefix); });
+}
+
 }  // namespace
 
 SettingsCoordinator::SettingsCoordinator(const core::ProjectManager& book,
@@ -164,8 +170,7 @@ void SettingsCoordinator::onApplySettings(const QStringList& changedKeys) {
     logger.info("SettingsCoordinator: Reacting to {} applied settings", changedKeys.size());
 
     const auto changed = [&changedKeys](const QString& prefix) {
-        return std::any_of(changedKeys.cbegin(), changedKeys.cend(),
-                           [&prefix](const QString& key) { return key.startsWith(prefix); });
+        return anyStartsWith(changedKeys, prefix);
     };
 
     if (changed(QStringLiteral("ui.language"))) {
@@ -188,8 +193,7 @@ void SettingsCoordinator::onApplySettings(const QStringList& changedKeys) {
 void SettingsCoordinator::applyInWindow(const QStringList& changedKeys) {
     auto& logger = core::Logger::getInstance();
     const auto changed = [&changedKeys](const QString& prefix) {
-        return std::any_of(changedKeys.cbegin(), changedKeys.cend(),
-                           [&prefix](const QString& key) { return key.startsWith(prefix); });
+        return anyStartsWith(changedKeys, prefix);
     };
 
     // Log panel: buffer size and colors (theme switch or per-theme log colors, not the editor
@@ -223,24 +227,29 @@ void SettingsCoordinator::applyInWindow(const QStringList& changedKeys) {
          changed(QString::fromLatin1(core::CardColors::NAVIGATOR_DOT_SETTING)))) {
         navigatorPanel->onSettingsChanged();
     }
+    applyToLayout(changedKeys);
 
+    // The editors follow the editor settings by themselves (EditorPanel)
+}
+
+void SettingsCoordinator::applyToLayout(const QStringList& changedKeys) {
     // The Paragraph and Styles panel moved to its other place: it shows there, in front
-    if (changed(QString::fromLatin1(DockCoordinator::PARAGRAPH_PLACE_KEY))) {
+    if (anyStartsWith(changedKeys, QString::fromLatin1(DockCoordinator::PARAGRAPH_PLACE_KEY))) {
         m_dockCoordinator->placeParagraphPanel(true);
     }
 
     // The tabs of the panels: what they show, their rows, their side
-    if (changed(QStringLiteral("panels.tab")) && m_dockCoordinator->panelTabs() != nullptr) {
+    if (anyStartsWith(changedKeys, QStringLiteral("panels.tab")) &&
+        m_dockCoordinator->panelTabs() != nullptr) {
         m_dockCoordinator->panelTabs()->applySettings();
     }
 
     // The tabs in the middle of the window: one row or more
     auto* centralTabs = qobject_cast<CentralTabs*>(m_dockCoordinator->centralTabs());
-    if (changed(QString::fromLatin1(CentralTabs::ROWS_KEY)) && centralTabs != nullptr) {
+    if (anyStartsWith(changedKeys, QString::fromLatin1(CentralTabs::ROWS_KEY)) &&
+        centralTabs != nullptr) {
         centralTabs->applySettings();
     }
-
-    // The editors follow the editor settings by themselves (EditorPanel)
 }
 
 } // namespace kalahari::gui

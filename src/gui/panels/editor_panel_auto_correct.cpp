@@ -147,7 +147,7 @@ void EditorPanel::learnAutoCorrectException(editor::LearnedException list,
         case editor::LearnedException::None:
             return;
     }
-    nlohmann::json words = settings.get<nlohmann::json>(key);
+    auto words = settings.get<nlohmann::json>(key);
     if (!words.is_array()) {
         words = nlohmann::json::array();
     }

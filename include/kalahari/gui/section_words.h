@@ -50,6 +50,11 @@ public:
     /// @brief The name of @p place (Front, Main or Back) of a book without sections, for the
     /// group of its kinds: "Beginning of the Book", "Content", "End of the Book"
     static QString groupName(core::BookPlace place);
+
+private:
+    /// @brief The words for @p place (Front, Main or Back) of a book with the set of names
+    /// @p set; those of the first set for a set this version does not know
+    static SectionWords forSet(const QString& set, core::BookPlace place);
 };
 
 } // namespace gui

@@ -37,6 +37,30 @@ QList<CommandRegistry*>& liveRegistries() {
     return registries;
 }
 
+/// Command @p commandId failed with @p result: @p errorHandler, when there is one, gets
+/// @p message
+CommandExecutionResult failure(const CommandErrorHandler& errorHandler,
+                               const std::string& commandId, const std::string& message,
+                               CommandExecutionResult result) {
+    if (errorHandler) {
+        errorHandler(commandId, message);
+    }
+    return result;
+}
+
+/// The keys the user gave registered commands (those of @p defaults) in @p custom, and the
+/// first command by id with them
+std::map<KeyboardShortcut, std::string> userKeysOf(const CommandRegistry::ShortcutMap& defaults,
+                                                   const CommandRegistry::ShortcutMap& custom) {
+    std::map<KeyboardShortcut, std::string> userKeys;
+    for (const auto& [id, keys] : custom) {
+        if (!keys.isEmpty() && defaults.contains(id)) {
+            userKeys.emplace(keys, id);
+        }
+    }
+    return userKeys;
+}
+
 }  // namespace
 
 CommandRegistry::CommandRegistry(QObject* parent) : QObject(parent) {
@@ -193,26 +217,20 @@ CommandExecutionResult CommandRegistry::executeCommand(const std::string& comman
 
     // 1. Check if command exists
     if (!commandFound) {
-        if (errorHandler) {
-            errorHandler(commandId, "Command not found");
-        }
-        return CommandExecutionResult::CommandNotFound;
+        return failure(errorHandler, commandId, "Command not found",
+                       CommandExecutionResult::CommandNotFound);
     }
 
     // 2. Check if command has execute callback
     if (!canExec) {
-        if (errorHandler) {
-            errorHandler(commandId, "Command has no execute callback");
-        }
-        return CommandExecutionResult::NoExecuteCallback;
+        return failure(errorHandler, commandId, "Command has no execute callback",
+                       CommandExecutionResult::NoExecuteCallback);
     }
 
     // 3. Check if command is enabled
     if (!isEnabled) {
-        if (errorHandler) {
-            errorHandler(commandId, "Command is disabled");
-        }
-        return CommandExecutionResult::CommandDisabled;
+        return failure(errorHandler, commandId, "Command is disabled",
+                       CommandExecutionResult::CommandDisabled);
     }
 
     // 4. Execute with exception handling (outside lock)
@@ -220,15 +238,11 @@ CommandExecutionResult CommandRegistry::executeCommand(const std::string& comman
         cmdCopy.execute();
         return CommandExecutionResult::Success;
     } catch (const std::exception& e) {
-        if (errorHandler) {
-            errorHandler(commandId, std::string("Execution failed: ") + e.what());
-        }
-        return CommandExecutionResult::ExecutionFailed;
+        return failure(errorHandler, commandId, std::string("Execution failed: ") + e.what(),
+                       CommandExecutionResult::ExecutionFailed);
     } catch (...) {
-        if (errorHandler) {
-            errorHandler(commandId, "Execution failed: Unknown exception");
-        }
-        return CommandExecutionResult::ExecutionFailed;
+        return failure(errorHandler, commandId, "Execution failed: Unknown exception",
+                       CommandExecutionResult::ExecutionFailed);
     }
 }
 
@@ -498,14 +512,7 @@ CommandRegistry::ShortcutMap CommandRegistry::defaultShortcuts() const {
 
 CommandRegistry::ShortcutMap CommandRegistry::resolveShortcuts(const ShortcutMap& defaults,
                                                                const ShortcutMap& custom) {
-    // The keys the user gave registered commands, and the first command by id with them
-    std::map<KeyboardShortcut, std::string> userKeys;
-    for (const auto& [id, keys] : custom) {
-        if (!keys.isEmpty() && defaults.count(id) > 0) {
-            userKeys.emplace(keys, id);
-        }
-    }
-
+    const std::map<KeyboardShortcut, std::string> userKeys = userKeysOf(defaults, custom);
     ShortcutMap resolved;
     for (const auto& [id, programKeys] : defaults) {
         const auto own = custom.find(id);

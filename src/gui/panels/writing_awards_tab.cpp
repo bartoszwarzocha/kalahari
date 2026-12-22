@@ -236,26 +236,7 @@ public:
             }
             const core::BadgeProgress progress = tracker.progressOf(kind);
             for (int level = 0; level < core::BADGE_LEVELS; ++level, ++row) {
-                QListWidgetItem* item = this->item(row);
-                if (item == nullptr) {
-                    item = new QListWidgetItem(this);
-                }
-                const std::optional<core::EarnedBadge> won = tracker.earned(kind, level);
-                const int times = group == core::BadgeGroup::Month ? tracker.monthsWon(kind, level)
-                                                                    : 0;
-                const QString name = badge_painter::name(kind);
-                const QString threshold = badge_painter::thresholdText(progress, level);
-                const QString tip = badge_painter::toolTip(progress, level, won, times);
-                // The text is what the screen readers say and what typing looks for
-                item->setText(name + QStringLiteral(" – ") + threshold);
-                item->setData(KindRole, int(kind));
-                item->setData(LevelRole, level);
-                item->setData(WonRole, won.has_value());
-                item->setData(ShareRole, won ? 1.0 : progress.share(level));
-                item->setData(NameRole, name);
-                item->setData(SmallRole, threshold);
-                item->setToolTip(tip);
-                item->setData(Qt::AccessibleDescriptionRole, tip);
+                showBadge(itemOfRow(row), tracker, progress, level, group);
             }
         }
         while (count() > row) {
@@ -290,6 +271,36 @@ protected:
     }
 
 private:
+    /// @brief The item of @p row, a new one after the last
+    QListWidgetItem* itemOfRow(int row)
+    {
+        QListWidgetItem* item = this->item(row);
+        return item != nullptr ? item : new QListWidgetItem(this);
+    }
+
+    /// @brief Badge @p level of the kind of @p progress in @p item, as @p tracker has it; a badge
+    ///        of a month says how many months won it
+    static void showBadge(QListWidgetItem* item, const WritingAwardsTracker& tracker,
+                          const core::BadgeProgress& progress, int level, core::BadgeGroup group)
+    {
+        const core::BadgeKind kind = progress.kind;
+        const std::optional<core::EarnedBadge> won = tracker.earned(kind, level);
+        const int times = group == core::BadgeGroup::Month ? tracker.monthsWon(kind, level) : 0;
+        const QString name = badge_painter::name(kind);
+        const QString threshold = badge_painter::thresholdText(progress, level);
+        const QString tip = badge_painter::toolTip(progress, level, won, times);
+        // The text is what the screen readers say and what typing looks for
+        item->setText(name + QStringLiteral(" – ") + threshold);
+        item->setData(KindRole, static_cast<int>(kind));
+        item->setData(LevelRole, level);
+        item->setData(WonRole, won.has_value());
+        item->setData(ShareRole, won ? 1.0 : progress.share(level));
+        item->setData(NameRole, name);
+        item->setData(SmallRole, threshold);
+        item->setToolTip(tip);
+        item->setData(Qt::AccessibleDescriptionRole, tip);
+    }
+
     void updateCell()
     {
         setGridSize(BadgeDelegate::cellSize(font()) + QSize(2 * spacing(), 2 * spacing()));

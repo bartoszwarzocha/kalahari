@@ -240,7 +240,10 @@ void KalahariStyle::drawPrimitive(PrimitiveElement element,
         QProxyStyle::drawPrimitive(element, option, painter, widget);
         return;
     }
+    drawCheckBox(option, painter);
+}
 
+void KalahariStyle::drawCheckBox(const QStyleOption* option, QPainter* painter) {
     const QPalette::ColorGroup group =
         (option->state & State_Enabled) ? QPalette::Active : QPalette::Disabled;
     const QPalette& palette = option->palette;

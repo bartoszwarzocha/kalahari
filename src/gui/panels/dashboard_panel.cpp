@@ -962,14 +962,14 @@ void DashboardPanel::applyThemeColors()
     styleFileCards(theme, textColor, mutedOnCard);
 
     // No items labels
-    QString noItemsStyle = QString("color: %1;").arg(mutedColor);
-    QList<QLabel*> noItemsLabels = findChildren<QLabel*>("noItemsLabel");
+    const QString noItemsStyle = QString("color: %1;").arg(mutedColor);
+    const QList<QLabel*> noItemsLabels = findChildren<QLabel*>("noItemsLabel");
     for (auto* label : noItemsLabels) {
         label->setStyleSheet(noItemsStyle);
     }
 
     // Checkbox text - only its color, Qt draws the indicator
-    if (m_autoLoadLabel) {
+    if (m_autoLoadLabel != nullptr) {
         m_autoLoadLabel->setStyleSheet(QString("color: %1;").arg(textColor));
     }
     refreshIcons();

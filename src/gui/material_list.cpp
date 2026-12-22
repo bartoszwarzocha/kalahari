@@ -108,6 +108,25 @@ void setListSetting(const QString& list, const char* name, const json& value) {
     settings.set<json>(MaterialList::LISTS_SETTING, lists);
 }
 
+/// The columns that the settings @p kept of a list name, in their order, each once and only
+/// those of @p columns; none when they name none
+QStringList keptColumns(const json& kept, const QList<MaterialColumn>& columns) {
+    QStringList shown;
+    if (!kept.contains("columns") || !kept.at("columns").is_array()) {
+        return shown;
+    }
+    for (const json& id : kept.at("columns")) {
+        const QString name = id.is_string() ? QString::fromStdString(id.get<std::string>())
+                                            : QString();
+        const bool known =
+            std::ranges::any_of(columns, [&name](const MaterialColumn& c) { return c.id == name; });
+        if (known && !shown.contains(name)) {
+            shown << name;
+        }
+    }
+    return shown;
+}
+
 } // namespace
 
 namespace material_list {
@@ -487,21 +506,9 @@ Qt::SortOrder MaterialList::firstSortOrderOf(const QString& list) {
 
 QStringList MaterialList::shownColumns(const core::ProjectManager& book, const QString& list) {
     const QList<MaterialColumn> columns = columnsOf(book, list);
-    const json kept = listSettings(list);
-    QStringList shown;
-    if (kept.contains("columns") && kept.at("columns").is_array()) {
-        for (const json& id : kept.at("columns")) {
-            const QString name = id.is_string() ? QString::fromStdString(id.get<std::string>())
-                                                : QString();
-            const bool known = std::any_of(columns.cbegin(), columns.cend(),
-                                           [&name](const MaterialColumn& c) { return c.id == name; });
-            if (known && !shown.contains(name)) {
-                shown << name;
-            }
-        }
-        if (!shown.isEmpty()) {
-            return shown;
-        }
+    QStringList shown = keptColumns(listSettings(list), columns);
+    if (!shown.isEmpty()) {
+        return shown;
     }
     for (const MaterialColumn& column : columns) {
         if (column.shown) {

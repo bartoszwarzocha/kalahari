@@ -31,9 +31,12 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDoubleSpinBox>
 #include <QFont>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QMenu>
 #include <QPushButton>
@@ -284,6 +287,131 @@ TEST_CASE("Style window: both variants change one style, bold labels mark its ow
     CHECK_FALSE(dialog.resetButton(Variant::Short)->isEnabled());
     CHECK_FALSE(dialog.isMarkedOwn(QStringLiteral("bold")));
     CHECK(dialog.alignmentButton(Qt::AlignJustify)->isChecked());
+}
+
+TEST_CASE("Style window: the fields of the tab Font, with their lists and keys",
+          "[gui][styles][dialogs]") {
+    const KeptVariant kept;
+    KeptVariant::set("tabs");
+    StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
+                       QStringLiteral("Novel"), false);
+    const auto value = [&dialog](const char* name) {
+        return dialog.draft().value(QString::fromLatin1(name));
+    };
+
+    // The font: a row of its list, or its name typed in any letters
+    QListWidget* families = dialog.familyList();
+    REQUIRE(families->count() > 1);
+    families->setCurrentRow(0);
+    CHECK(value("fontFamily").toString() == families->item(0)->text());
+    const QString last = families->item(families->count() - 1)->text();
+    dialog.familyField()->selectAll();
+    typeIn(dialog.familyField(), last.toLower());
+    CHECK(value("fontFamily").toString() == last);
+    CHECK(families->currentItem()->text() == last);
+    CHECK(dialog.familyField()->text() == last);
+    // A name the list does not have stays as it is typed
+    dialog.familyField()->selectAll();
+    typeIn(dialog.familyField(), QStringLiteral("Qq"));
+    CHECK(value("fontFamily").toString() == QStringLiteral("Qq"));
+
+    // The typeface: its row, or its name typed
+    dialog.typefaceList()->setCurrentRow(1);
+    CHECK(value("italic").toBool());
+    CHECK_FALSE(value("bold").toBool());
+    dialog.typefaceField()->selectAll();
+    typeIn(dialog.typefaceField(), QStringLiteral("bold"));
+    CHECK(value("bold").toBool());
+    CHECK_FALSE(value("italic").toBool());
+    CHECK(dialog.typefaceList()->currentRow() == 2);
+
+    // The size: its row, or a number typed; the underline
+    const QList<qreal>& sizes = FontDialog::offeredSizes();
+    REQUIRE(sizes.size() > 10);
+    dialog.sizeList()->setCurrentRow(2);
+    CHECK(value("fontSize").toDouble() == sizes.at(2));
+    dialog.sizeField()->selectAll();
+    typeIn(dialog.sizeField(), QStringLiteral("17"));
+    CHECK(value("fontSize").toDouble() == 17.0);
+    dialog.underlineBox()->click();
+    CHECK(value("underline").toBool());
+
+    // Up and Down in a field move in its list, Page Up and Page Down by what it shows; with a
+    // modifier, or another key, the field keeps the key
+    dialog.sizeList()->setCurrentRow(2);
+    pressKey(dialog.sizeField(), Qt::Key_Down);
+    CHECK(dialog.sizeList()->currentRow() == 3);
+    CHECK(value("fontSize").toDouble() == sizes.at(3));
+    pressKey(dialog.sizeField(), Qt::Key_PageDown);
+    CHECK(dialog.sizeList()->currentRow() > 3);
+    pressKey(dialog.sizeField(), Qt::Key_PageUp);
+    CHECK(dialog.sizeList()->currentRow() == 3);
+    pressKey(dialog.sizeField(), Qt::Key_Up);
+    CHECK(dialog.sizeList()->currentRow() == 2);
+    QKeyEvent withAlt(QEvent::KeyPress, Qt::Key_Down, Qt::AltModifier);
+    QCoreApplication::sendEvent(dialog.sizeField(), &withAlt);
+    pressKey(dialog.sizeField(), Qt::Key_Home);
+    CHECK(dialog.sizeList()->currentRow() == 2);
+    pressKey(dialog.typefaceField(), Qt::Key_Up);
+    CHECK(dialog.typefaceList()->currentRow() == 1);
+    CHECK(value("italic").toBool());
+    families->setCurrentRow(0);
+    pressKey(dialog.familyField(), Qt::Key_Down);
+    CHECK(families->currentRow() == 1);
+    CHECK(value("fontFamily").toString() == families->item(1)->text());
+}
+
+TEST_CASE("Style window: the fields of the tab Indents and Spacing",
+          "[gui][styles][dialogs]") {
+    const KeptVariant kept;
+    KeptVariant::set("tabs");
+    StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
+                       QStringLiteral("Novel"), false);
+    const auto value = [&dialog](const char* name) {
+        return dialog.draft().value(QString::fromLatin1(name)).toDouble();
+    };
+    const auto choose = [](QComboBox* box, int row) {
+        box->setCurrentIndex(row);
+        emit box->activated(row);
+    };
+
+    // The right indent; the special one of the first line, by its value
+    dialog.rightField()->setStoredValue(12.0);
+    CHECK(value("rightMargin") == 12.0);
+    choose(dialog.specialBox(), StyleDialog::FirstLine);
+    CHECK(value("firstLineIndent") > 0.0);
+    dialog.specialField()->setStoredValue(20.0);
+    CHECK(value("firstLineIndent") == 20.0);
+    choose(dialog.specialBox(), StyleDialog::Hanging);
+    CHECK(value("firstLineIndent") == -20.0);
+    CHECK(dialog.specialBox()->currentIndex() == StyleDialog::Hanging);
+    dialog.specialField()->setStoredValue(10.0);
+    CHECK(value("firstLineIndent") == -10.0);
+    choose(dialog.specialBox(), StyleDialog::NoSpecial);
+    CHECK(value("firstLineIndent") == 0.0);
+    CHECK(dialog.specialBox()->currentIndex() == StyleDialog::NoSpecial);
+    // Without a special indent its value changes nothing
+    dialog.specialField()->setStoredValue(15.0);
+    CHECK(value("firstLineIndent") == 0.0);
+
+    // The space before and after
+    dialog.beforeField()->setValue(6.0);
+    CHECK(value("spaceBefore") == 6.0);
+    dialog.afterField()->setValue(8.0);
+    CHECK(value("spaceAfter") == 8.0);
+
+    // The line spacing: a row, or a multiple of its own, which Multiple keeps
+    choose(dialog.lineSpacingBox(), StyleDialog::Multiple);
+    CHECK(value("lineHeight") == 1.15);
+    dialog.lineSpacingField()->setValue(1.3);
+    CHECK(value("lineHeight") == 1.3);
+    choose(dialog.lineSpacingBox(), StyleDialog::Multiple);
+    CHECK(value("lineHeight") == 1.3);
+    choose(dialog.lineSpacingBox(), StyleDialog::Single);
+    CHECK(value("lineHeight") == 1.0);
+    // Another row's multiple is not one of its own
+    dialog.lineSpacingField()->setValue(1.7);
+    CHECK(value("lineHeight") == 1.0);
 }
 
 TEST_CASE("Style window: a name the book has, or none, cannot be saved",

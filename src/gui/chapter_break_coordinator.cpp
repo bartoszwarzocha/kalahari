@@ -258,7 +258,13 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
     }
     logger.info("ChapterBreakCoordinator: '{}' split, its text from the cursor in '{}' ({})",
                 element.title.toStdString(), title.toStdString(), addedId.toStdString());
+    showBreak(text, element, addedId, title);
+    return addedId;
+}
 
+void ChapterBreakCoordinator::showBreak(editor::BookEditor* text,
+                                        const core::ProjectElement& element,
+                                        const QString& addedId, const QString& title) {
     // The new text opens, with the cursor at its start: where the cursor was
     if (m_navigator != nullptr) {
         m_navigator->showAdded(addedId, title);
@@ -267,7 +273,11 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
 
     // It can be undone while neither text changes
     if (added != nullptr) {
-        m_undo = Step{elementId, element.title, addedId, text, added};
+        m_undo = Step{.elementId = element.id,
+                      .title = element.title,
+                      .addedId = addedId,
+                      .text = text,
+                      .added = added};
         for (editor::BookEditor* each : {text, added}) {
             m_undoWatch.append(connect(each, &editor::BookEditor::contentChanged, this,
                                        &ChapterBreakCoordinator::forgetUndo));
@@ -286,7 +296,6 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
     } else {
         say(message);
     }
-    return addedId;
 }
 
 // =============================================================================

@@ -157,46 +157,90 @@ void BookOutputDialog::addTextsTab(const QString& title, const QString& note, bo
         tr("&Text in front: \"%1\"").arg(literal(m_book.frontTitle)), contentBox);
     m_setButton = new QRadioButton(contentBox);
     showBookCounts();
-    int row = 0;
     const bool series = m_book.volumes.size() > 1;
+    int row = compact ? addCompactChoice(content, series) : addWideChoice(content, series);
+    addTextList(contentBox, compact, series);
     if (compact) {
-        // One under another, the text in front first; the chosen texts with the button of
-        // their list and how many are chosen
-        content->addWidget(m_frontButton, row++, 0, 1, 2);
-        content->addWidget(m_bookButton, row++, 0, 1, 2);
-        auto* chosenLine = new QHBoxLayout();
-        chosenLine->setSpacing(fontMetrics().averageCharWidth() * 2);
-        chosenLine->addWidget(m_chosenButton);
-        //: Beside the chosen texts in the window of the print: opens their list. In Polish:
-        //: W&ybierz teksty...
-        m_chooseTextsButton = new QPushButton(tr("Choose Te&xts..."), contentBox);
-        m_chooseTextsButton->setAutoDefault(false);
-        chosenLine->addWidget(m_chooseTextsButton);
-        m_chosenCount = newRemark(contentBox, QString());
-        chosenLine->addWidget(m_chosenCount);
-        chosenLine->addStretch();
-        content->addLayout(chosenLine, row++, 0, 1, 2);
-        content->addWidget(m_setButton, row++, 0, 1, 2);
-        if (series) {
-            content->addWidget(newVolumeRow(contentBox), row++, 0, 1, 2);
-        }
+        m_chosenWindow->contentLayout()->addWidget(m_chosenBox, 1);
+        connect(m_chooseTextsButton, &QPushButton::clicked, this, &BookOutputDialog::chooseTexts);
     } else {
-        // A series: the volume whose texts go, over them
-        if (series) {
-            content->addWidget(newVolumeRow(contentBox), row++, 0, 1, 2);
+        content->addWidget(m_chosenBox, row++, 0, 1, 2);
+    }
+    content->addWidget(newRemark(contentBox, note), row++, 0, 1, 2);
+    endTab(content);
+    connect(m_textList, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem*, int column) {
+        if (column == 0) {
+            dropFailure();
+            updateFields();
         }
-        // The book and the chosen texts side by side; the text in front, whose title may be
-        // long, under them
-        auto* bookOrChosen = new QHBoxLayout();
-        bookOrChosen->setSpacing(fontMetrics().averageCharWidth() * 3);
-        bookOrChosen->addWidget(m_bookButton);
-        bookOrChosen->addWidget(m_chosenButton);
-        bookOrChosen->addWidget(m_setButton);
-        bookOrChosen->addStretch();
-        content->addLayout(bookOrChosen, row++, 0, 1, 2);
-        content->addWidget(m_frontButton, row++, 0, 1, 2);
+    });
+    for (QRadioButton* button : {m_bookButton, m_chosenButton, m_frontButton, m_setButton}) {
+        connect(button, &QRadioButton::toggled, this, [this](bool on) {
+            if (on) {
+                followContentChoice();
+            }
+        });
     }
 
+    // Without a book only the text in front; without a text in front, only the book
+    m_bookButton->setVisible(!m_book.title.isEmpty());
+    m_chosenButton->setVisible(!m_book.title.isEmpty());
+    m_chosenBox->setVisible(!m_book.title.isEmpty());
+    if (compact) {
+        m_chooseTextsButton->setVisible(!m_book.title.isEmpty());
+    }
+    m_frontButton->setVisible(!m_book.frontTitle.isEmpty());
+}
+
+int BookOutputDialog::addCompactChoice(QGridLayout* content, bool series)
+{
+    QWidget* contentBox = content->parentWidget();
+    int row = 0;
+    // One under another, the text in front first; the chosen texts with the button of their
+    // list and how many are chosen
+    content->addWidget(m_frontButton, row++, 0, 1, 2);
+    content->addWidget(m_bookButton, row++, 0, 1, 2);
+    auto* chosenLine = new QHBoxLayout();
+    chosenLine->setSpacing(fontMetrics().averageCharWidth() * 2);
+    chosenLine->addWidget(m_chosenButton);
+    //: Beside the chosen texts in the window of the print: opens their list. In Polish:
+    //: W&ybierz teksty...
+    m_chooseTextsButton = new QPushButton(tr("Choose Te&xts..."), contentBox);
+    m_chooseTextsButton->setAutoDefault(false);
+    chosenLine->addWidget(m_chooseTextsButton);
+    m_chosenCount = newRemark(contentBox, QString());
+    chosenLine->addWidget(m_chosenCount);
+    chosenLine->addStretch();
+    content->addLayout(chosenLine, row++, 0, 1, 2);
+    content->addWidget(m_setButton, row++, 0, 1, 2);
+    if (series) {
+        content->addWidget(newVolumeRow(contentBox), row++, 0, 1, 2);
+    }
+    return row;
+}
+
+int BookOutputDialog::addWideChoice(QGridLayout* content, bool series)
+{
+    int row = 0;
+    // A series: the volume whose texts go, over them
+    if (series) {
+        content->addWidget(newVolumeRow(content->parentWidget()), row++, 0, 1, 2);
+    }
+    // The book and the chosen texts side by side; the text in front, whose title may be long,
+    // under them
+    auto* bookOrChosen = new QHBoxLayout();
+    bookOrChosen->setSpacing(fontMetrics().averageCharWidth() * 3);
+    bookOrChosen->addWidget(m_bookButton);
+    bookOrChosen->addWidget(m_chosenButton);
+    bookOrChosen->addWidget(m_setButton);
+    bookOrChosen->addStretch();
+    content->addLayout(bookOrChosen, row++, 0, 1, 2);
+    content->addWidget(m_frontButton, row++, 0, 1, 2);
+    return row;
+}
+
+void BookOutputDialog::addTextList(QWidget* contentBox, bool compact, bool series)
+{
     // The list of the texts, with their sections and groups, and its buttons at its side. On
     // a tab it stays in its place and works with Chosen texts; in a section it is in the small
     // window of Choose Texts...
@@ -239,39 +283,9 @@ void BookOutputDialog::addTextsTab(const QString& title, const QString& note, bo
     buttons->addWidget(m_chosenNote);
     buttons->addStretch();
     chosenLayout->addLayout(buttons, 0, 1);
-    if (compact) {
-        m_chosenWindow->contentLayout()->addWidget(m_chosenBox, 1);
-        connect(m_chooseTextsButton, &QPushButton::clicked, this, &BookOutputDialog::chooseTexts);
-    } else {
-        content->addWidget(m_chosenBox, row++, 0, 1, 2);
-    }
-    content->addWidget(newRemark(contentBox, note), row++, 0, 1, 2);
-    endTab(content);
     connect(allButton, &QPushButton::clicked, this, &BookOutputDialog::checkAll);
     connect(noneButton, &QPushButton::clicked, this, &BookOutputDialog::checkNone);
     connect(finalButton, &QPushButton::clicked, this, &BookOutputDialog::checkFinal);
-    connect(m_textList, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem*, int column) {
-        if (column == 0) {
-            dropFailure();
-            updateFields();
-        }
-    });
-    for (QRadioButton* button : {m_bookButton, m_chosenButton, m_frontButton, m_setButton}) {
-        connect(button, &QRadioButton::toggled, this, [this](bool on) {
-            if (on) {
-                followContentChoice();
-            }
-        });
-    }
-
-    // Without a book only the text in front; without a text in front, only the book
-    m_bookButton->setVisible(!m_book.title.isEmpty());
-    m_chosenButton->setVisible(!m_book.title.isEmpty());
-    m_chosenBox->setVisible(!m_book.title.isEmpty());
-    if (compact) {
-        m_chooseTextsButton->setVisible(!m_book.title.isEmpty());
-    }
-    m_frontButton->setVisible(!m_book.frontTitle.isEmpty());
 }
 
 void BookOutputDialog::chooseTexts()
@@ -400,9 +414,29 @@ void BookOutputDialog::bookChanged()
     // The base shows nothing of the book but its texts
 }
 
+void BookOutputDialog::showTextRow(QTreeWidgetItem* item, const Row& each) const
+{
+    item->setText(0, each.title);
+    if (!each.iconId.isEmpty()) {
+        item->setIcon(0, core::ArtProvider::getInstance().getIcon(each.iconId,
+                                                                  core::IconContext::TreeView));
+    }
+    item->setData(0, ID_ROLE, each.id);
+    item->setData(0, STATUS_ROLE, each.status);
+    if (!each.status.isEmpty()) {
+        item->setText(1, AddToBookDialog::statusName(each.status));
+        item->setForeground(1, m_textList->palette().brush(QPalette::PlaceholderText));
+    }
+    Qt::ItemFlags flags = Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable;
+    if (!each.leaf) {
+        flags |= Qt::ItemIsAutoTristate;
+    }
+    item->setFlags(flags);
+    item->setCheckState(0, Qt::Checked);
+}
+
 void BookOutputDialog::fillTextList()
 {
-    auto& artProvider = core::ArtProvider::getInstance();
     QList<QTreeWidgetItem*> parents;
     for (const Row& each : std::as_const(m_book.rows)) {
         while (!parents.isEmpty() && parents.size() > each.level) {
@@ -410,22 +444,7 @@ void BookOutputDialog::fillTextList()
         }
         auto* item = parents.isEmpty() ? new QTreeWidgetItem(m_textList)
                                        : new QTreeWidgetItem(parents.last());
-        item->setText(0, each.title);
-        if (!each.iconId.isEmpty()) {
-            item->setIcon(0, artProvider.getIcon(each.iconId, core::IconContext::TreeView));
-        }
-        item->setData(0, ID_ROLE, each.id);
-        item->setData(0, STATUS_ROLE, each.status);
-        if (!each.status.isEmpty()) {
-            item->setText(1, AddToBookDialog::statusName(each.status));
-            item->setForeground(1, m_textList->palette().brush(QPalette::PlaceholderText));
-        }
-        Qt::ItemFlags flags = Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable;
-        if (!each.leaf) {
-            flags |= Qt::ItemIsAutoTristate;
-        }
-        item->setFlags(flags);
-        item->setCheckState(0, Qt::Checked);
+        showTextRow(item, each);
         if (!each.leaf) {
             while (parents.size() < each.level + 1) {
                 parents.append(item);

@@ -473,13 +473,12 @@ QTreeWidgetItem* ElementPlacePicker::sectionRow(const PickerSection& section)
     row->setIcon(0, core::ArtProvider::getInstance().getIcon(sectionIconId(section.place),
                                                              core::IconContext::TreeView));
     row->setForeground(0, m_list->palette().brush(QPalette::PlaceholderText));
-    const auto first = std::find_if(m_places.cbegin(), m_places.cend(),
-                                    [&section](const core::ElementPlace& place) {
-                                        return place.place == section.place;
-                                    });
+    const auto first = std::ranges::find_if(
+        std::as_const(m_places),
+        [&section](const core::ElementPlace& place) { return place.place == section.place; });
     row->setData(0, PLACE_ROLE,
                  first != m_places.cend() ? static_cast<qlonglong>(first - m_places.cbegin())
-                                          : qlonglong(-1));
+                                          : static_cast<qlonglong>(-1));
     row->setFlags(Qt::ItemIsEnabled);
     return row;
 }

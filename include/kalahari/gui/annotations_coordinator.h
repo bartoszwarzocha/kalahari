@@ -238,6 +238,11 @@ private:
     /// @brief The book's chapters in order, with their annotations
     std::vector<ChapterAnnotations> bookAnnotations();
 
+    /// @brief The panel lists the annotations of the book (its scope Book and @p bookOpen), or
+    ///        else those of @p editor, the text of tab @p current (none without it)
+    void showEntries(const EditorPanel* current, const editor::BookEditor* editor,
+                     bool bookOpen);
+
     /// @brief The annotations of a chapter: from its editor when it is open, else its file
     editor::AnnotationList chapterAnnotations(const QString& elementId);
 

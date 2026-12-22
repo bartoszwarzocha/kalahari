@@ -35,6 +35,7 @@
 #include <QHeaderView>
 #include <QImageReader>
 #include <QLabel>
+#include <QLatin1String>
 #include <QLineEdit>
 #include <QPixmap>
 #include <QProgressBar>

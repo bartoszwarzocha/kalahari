@@ -198,6 +198,10 @@ private:
     /// @param toolbarId ID of toolbar to display
     void populateCurrentToolbar(const QString& toolbarId);
 
+    /// @brief Show command @p cmdId in @p item of the current toolbar: its name and icon, or
+    ///        its ID when the program has no such command
+    void showCommand(QListWidgetItem* item, const QString& cmdId) const;
+
     /// @brief Filter available commands based on category and search
     void filterAvailableCommands();
 

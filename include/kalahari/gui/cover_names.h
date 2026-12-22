@@ -116,6 +116,11 @@ public:
     /// @brief How an opinion is printed on the cover: its words in quotes, then a dash, its
     /// author and who the author is
     static QString printedOpinion(const QString& text, const core::CoverData& cover);
+
+private:
+    /// @brief Title of a new material of @p part, with %1 for its number: "Opinion %1"; empty
+    /// for an unknown part
+    static QString newTitlePattern(const QString& part);
 };
 
 } // namespace gui

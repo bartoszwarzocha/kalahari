@@ -103,6 +103,23 @@ class BookImportCoordinator : public QObject {
                                   QStringList* details);
 
    private:
+    /// @brief Import the texts of the checked @p rows as @p choice says: into a new book, or
+    ///        into the book of the window, which then shows them (ImportBookDialog::Importer)
+    bool importChosen(const dialogs::ImportBookDialog::Choice& choice,
+                      const std::vector<ImportFile>& files, const std::vector<ImportRow>& rows,
+                      const ImportKinds& kinds, const dialogs::ArchiveDialog::Progress& progress,
+                      dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
+                      QStringList* details);
+
+    /// @brief Undo Import: what @p outcome added goes from the book of the window
+    bool undoImport(const dialogs::ImportBookDialog::Outcome& outcome);
+
+    /// @brief Show in Navigator: the first element that @p outcome added
+    void showImported(const dialogs::ImportBookDialog::Outcome& outcome) const;
+
+    /// @brief Open First Text: the first text that @p outcome added
+    void openFirstImported(const dialogs::ImportBookDialog::Outcome& outcome) const;
+
     core::ProjectManager& m_book;  ///< The book of its window
     CommandRegistry& m_commands;   ///< The commands of its window
     Window m_window;

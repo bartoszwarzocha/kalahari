@@ -1007,13 +1007,7 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
     pageLayout()->addStretch();
 }
 
-void EditorPagesPage::addMarginNumbersGroup() {
-    // Only on the screen. View > Margin Numbering and the Views toolbar change the same settings
-    addNote(pageLayout(), tr("The numbering buttons on the Views toolbar and the commands of "
-                             "View > Margin Numbering change the same settings as the fields "
-                             "below."));
-    QFormLayout* numbers = addGroup(tr("Margin Numbering"));
-    numbers->parentWidget()->setObjectName(QStringLiteral("marginNumbersGroup"));
+QComboBox* EditorPagesPage::addNumberingChoice(QFormLayout* numbers) {
     QComboBox* const mode = addChoice(
         numbers, tr("Number:"),
         {{tr("None"), QLatin1String(editor::MARGIN_NUMBERING_NONE), QString()},
@@ -1023,9 +1017,6 @@ void EditorPagesPage::addMarginNumbersGroup() {
     mode->setObjectName(QStringLiteral("marginNumbersMode"));
 
     auto& settings = core::SettingsManager::getInstance();
-    const auto chosen = [mode]() {
-        return editor::marginNumberingFromName(mode->currentData().toString());
-    };
     Binding modeBinding;
     modeBinding.key = []() { return std::string("editor.marginNumbers.mode"); };
     modeBinding.stored = [&settings]() {
@@ -1048,6 +1039,22 @@ void EditorPagesPage::addMarginNumbersGroup() {
         settings.set<std::string>("editor.marginNumbers.mode", value.get<std::string>());
     };
     bindCustom(std::move(modeBinding));
+    return mode;
+}
+
+void EditorPagesPage::addMarginNumbersGroup() {
+    // Only on the screen. View > Margin Numbering and the Views toolbar change the same settings
+    addNote(pageLayout(), tr("The numbering buttons on the Views toolbar and the commands of "
+                             "View > Margin Numbering change the same settings as the fields "
+                             "below."));
+    QFormLayout* numbers = addGroup(tr("Margin Numbering"));
+    numbers->parentWidget()->setObjectName(QStringLiteral("marginNumbersGroup"));
+    QComboBox* const mode = addNumberingChoice(numbers);
+
+    auto& settings = core::SettingsManager::getInstance();
+    const auto chosen = [mode]() {
+        return editor::marginNumberingFromName(mode->currentData().toString());
+    };
 
     // The fields of the look, which the button Restore Defaults shows again
     std::vector<Binding*> look;

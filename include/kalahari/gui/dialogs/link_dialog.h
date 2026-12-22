@@ -128,6 +128,10 @@ private:
     /// @brief Show only the items whose titles have @p text, and those above them
     void filter(const QString& text);
 
+    /// @brief Show only the items whose titles have @p wanted, those above them and those
+    ///        inside them
+    void showMatching(const QString& wanted);
+
     /// @brief The right side: the link of @p item, or why there is none to set
     void showLink(QTreeWidgetItem* item);
 

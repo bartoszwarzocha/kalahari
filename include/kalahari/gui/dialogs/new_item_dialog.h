@@ -189,8 +189,16 @@ private:
     /// names it, or says what to change when it is not.
     void validateInput();
 
+    /// @brief The folder line: where the book of @p location will be, or what to change
+    /// @return Whether that folder can hold a new book: new or empty, or no folder yet
+    bool showBookFolder(const QString& location);
+
     /// @brief Load default values from SettingsManager
     void loadDefaults();
+
+    /// @brief The sections of a new book from the settings: the writer's last choice for a
+    /// template that shows them, none for the others, and the own names typed
+    void loadSectionDefaults();
 
     /// @brief Fill the Sections field: the sets of names in the language of the book, own
     /// names and no sections; keeps the chosen item
