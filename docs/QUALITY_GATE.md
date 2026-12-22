@@ -15,6 +15,9 @@ changes since its merge base with `main`; old code is held by a ratchet that onl
 | SonarQube Cloud | every pull request and `main` | its own analysis and quality gate (below) |
 | Local SonarQube (Windows) | at the end of a stage, until the clean-up of the old issues ends | `.claude/rules/workflow.md` |
 
+The hook needs lizard in the Python that runs it; in a cloud session the SessionStart hook
+(`.claude/hooks/session_start.py`) installs it. Without lizard the hook only warns.
+
 By hand (Python 3.9+):
 
 ```bash

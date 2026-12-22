@@ -12,6 +12,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -355,7 +356,8 @@ class ClangTidyIgnoreTests(unittest.TestCase):
                   "[readability-magic-numbers,-warnings-as-errors]\n")
         ignores = [("tests/*", "readability-magic-numbers")]
         kept, dropped = clang_tidy_changed.counted(output, root, ignores)
-        self.assertEqual([block.splitlines()[0].split(":")[1] for block in kept], ["11", "3"])
+        lines = [re.search(r":(\d+):\d+: ", block).group(1) for block in kept]   # C:\ on Windows
+        self.assertEqual(lines, ["11", "3"])
         self.assertEqual(len(dropped), 1)
         self.assertEqual(len(clang_tidy_changed.counted(output, root)[0]), 3)
 
