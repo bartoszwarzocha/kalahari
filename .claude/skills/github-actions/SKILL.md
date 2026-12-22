@@ -11,8 +11,10 @@ description: Kalahari CI/CD on GitHub Actions (Windows/Linux/macOS workflows, vc
 .github/workflows/
 ├── ci-windows.yml    # windows-latest: MSVC + vcpkg (submodule) + Ninja, Debug+Release, 120 min, vcpkg binary cache
 ├── ci-linux.yml      # ubuntu-24.04: GCC + system packages from apt (NO vcpkg)
-│                     #   job "build": Release, 30 min
-│                     #   job "analysis": sanitizers, coverage and clang-tidy, 90 min
+│                     #   job "build": Release, 100 min
+│                     #   job "quality": the quality gate (pull requests), 20 min
+│                     #   job "clang-tidy": the changed lines, 4 jobs in parallel (pull requests), 150 min
+│                     #   job "analysis": sanitizers, coverage, SonarQube Cloud, 240 min
 └── ci-macos.yml      # macos-15 + Xcode 16 (pinned): Clang + vcpkg (submodule) + Ninja, Debug+Release, 90 min
 ```
 

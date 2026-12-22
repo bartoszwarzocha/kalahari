@@ -19,7 +19,11 @@ Usage (.github/workflows/ci-linux.yml):
         | python3 .github/scripts/drop_hunks_without_code.py \\
         | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 \\
             --checks "$(python3 scripts/quality_gate.py --clang-tidy-checks)" \\
-            --ignore 'tests/*:readability-magic-numbers'
+            --ignore 'tests/*:readability-magic-numbers' --shard 1/4
+
+With --shard I/N it checks only every N-th of those units, from the I-th on (in the order
+of their paths), so that N jobs share the work; every changed header still gets exactly one
+unit, in the shard of that unit.
 
 --checks gives clang-tidy's --checks (the rules of the SonarQube profile); the options of the
 checks stay those of .clang-tidy. --ignore GLOB:CHECK does not count a finding of the check in
@@ -42,6 +46,7 @@ import fnmatch
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -93,20 +98,56 @@ def names(path: str) -> List[str]:
 def read_dependencies(build: Path, objects: Dict[str, str]) -> Dict[str, Set[str]]:
     """{source key: keys of the headers it includes}, from Ninja's dependency log."""
     ninja = shutil.which("ninja")
+    if not ninja:
+        return {}
     deps = subprocess.run([ninja, "-C", str(build), "-t", "deps"], capture_output=True,
-                          text=True, check=False).stdout if ninja else ""
+                          text=True, check=False).stdout
     headers_of: Dict[str, Set[str]] = {}
     current = None
     for line in deps.splitlines():
-        if line and not line.startswith((" ", "\t")) and ": #deps" in line:
-            output = line.split(": #deps", 1)[0]
-            current = objects.get(key(build / output)) if "(VALID)" in line else None
+        if ": #deps" in line and not line[:1].isspace():
+            output, _, state = line.partition(": #deps")
+            current = objects.get(key(build / output)) if "(VALID)" in state else None
             if current is not None:
                 headers_of.setdefault(current, set())
         elif current is not None and line.strip():
-            header = Path(line.strip())
-            headers_of[current].add(key(header if header.is_absolute() else build / header))
+            headers_of[current].add(key(build / line.strip()))   # an absolute path stays
     return headers_of
+
+
+def preprocessor_arguments(entry: Dict) -> List[str]:
+    """The compiler's arguments of a compilation database entry without its output (-o, -c),
+    with -M: the make rule of the files the unit includes, on stdout (GCC and Clang)."""
+    arguments = iter(entry.get("arguments") or shlex.split(entry["command"]))
+    kept: List[str] = []
+    for argument in arguments:
+        if argument == "-o":
+            next(arguments, None)
+        elif argument != "-c":
+            kept.append(argument)
+    return kept + ["-M"]
+
+
+def rule_prerequisites(rule: str) -> List[str]:
+    """The prerequisites of a make rule written by -M (lines joined by backslashes)."""
+    return shlex.split(rule.replace("\\\n", " ").partition(":")[2])
+
+
+def included_files(entry: Dict) -> Set[str]:
+    """Keys of the files a unit includes, from the compiler; none when the compiler cannot read
+    the unit (a source that the build generates and has not made)."""
+    directory = Path(entry["directory"])
+    result = subprocess.run(preprocessor_arguments(entry), cwd=directory, capture_output=True,
+                            text=True, check=False)
+    if result.returncode != 0:
+        return set()
+    return {key(directory / name) for name in rule_prerequisites(result.stdout)}
+
+
+def scan_dependencies(entries: Dict[str, Dict], jobs: int) -> Dict[str, Set[str]]:
+    """{source key: keys of the files it includes} of the given units, from the compiler."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        return dict(zip(entries, pool.map(included_files, entries.values())))
 
 
 def in_project(path: str, root: Path) -> bool:
@@ -155,7 +196,82 @@ def counted(output: str, root: Path,
     return kept, dropped
 
 
-def main() -> int:
+def shard_argument(text: str) -> Tuple[int, int]:
+    """--shard I/N: (I, N) with 1 <= I <= N."""
+    index, _, count = text.partition("/")
+    if not (index.isdigit() and count.isdigit() and 1 <= int(index) <= int(count)):
+        raise argparse.ArgumentTypeError(f"not I/N with 1 <= I <= N: {text}")
+    return int(index), int(count)
+
+
+def shard_of(units: List[str], shard: Tuple[int, int]) -> List[str]:
+    """The units of shard (I, N): every N-th unit in the order of their paths, from the I-th on."""
+    index, count = shard
+    return sorted(units)[index - 1::count]
+
+
+class Database:
+    """The compilation database: its units, their entries and the units of the objects."""
+
+    def __init__(self, build: Path):
+        self.units: Dict[str, Path] = {}       # source key -> source path
+        self.entries: Dict[str, Dict] = {}     # source key -> its first entry
+        self.objects: Dict[str, str] = {}      # object key -> source key
+        text = (build / "compile_commands.json").read_text(encoding="utf-8")
+        for entry in json.loads(text):
+            source = Path(entry["directory"]) / entry["file"]
+            self.units.setdefault(key(source), source)
+            self.entries.setdefault(key(source), entry)
+            if "output" in entry:
+                self.objects[key(Path(entry["directory"]) / entry["output"])] = key(source)
+
+
+def dependencies(build: Path, database: Database, jobs: int) -> Dict[str, Set[str]]:
+    """{source key: keys of the files it includes}: Ninja's dependency log of the units the
+    build has compiled, the compiler for the others (a build of the generated files only)."""
+    headers_of = read_dependencies(build, database.objects)
+    unknown = {unit: entry for unit, entry in database.entries.items() if unit not in headers_of}
+    if unknown:
+        started = time.monotonic()
+        headers_of.update(scan_dependencies(unknown, jobs))
+        print(f"clang-tidy: the includes of {len(unknown)} translation units the build has not "
+              f"compiled, from the compiler ({time.monotonic() - started:.0f} s)", flush=True)
+    return headers_of
+
+
+def choose_units(units: Dict[str, Path], headers_of: Dict[str, Set[str]],
+                 changed: Dict[str, str]) -> Tuple[List[str], Dict[str, str]]:
+    """The units to check and {header key: the unit that checks it}: every changed source of
+    the database; each changed header in the first changed source that includes it, else in
+    the unit that includes the most of the headers left."""
+    chosen = sorted(unit for unit in units if unit in changed)
+    owner: Dict[str, str] = {}
+    headers = {path for path in changed if path.endswith(HEADER_SUFFIXES)}
+    for unit in chosen:
+        for header in sorted((headers_of.get(unit, set()) & headers) - owner.keys()):
+            owner[header] = unit
+    left = headers - owner.keys()
+    for unit in sorted(units, key=lambda unit: (-len(headers_of.get(unit, set()) & left), unit)):
+        covered = headers_of.get(unit, set()) & left
+        if not covered:
+            break
+        chosen.append(unit)
+        owner.update(dict.fromkeys(covered, unit))
+        left -= covered
+    return chosen, owner
+
+
+def report_unchecked(units: Dict[str, Path], changed: Dict[str, str],
+                     owner: Dict[str, str]) -> None:
+    for path in sorted(path for path in changed
+                       if path.endswith(HEADER_SUFFIXES) and path not in owner):
+        print(f"clang-tidy: no translation unit includes {changed[path]} - not checked")
+    for path in sorted(changed[path] for path in changed
+                       if path.endswith(SOURCE_SUFFIXES) and path not in units):
+        print(f"clang-tidy: {path} is not in the compilation database - not checked")
+
+
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("-p", dest="build", required=True, help="build folder")
     parser.add_argument("-j", dest="jobs", type=int, default=os.cpu_count() or 4)
@@ -165,9 +281,76 @@ def main() -> int:
     parser.add_argument("--checks", default=None, help="clang-tidy's --checks")
     parser.add_argument("--ignore", action="append", default=[], metavar="GLOB:CHECK",
                         help="a check whose findings do not count in the files of the glob")
-    args = parser.parse_args()
-    ignores = [tuple(item.rsplit(":", 1)) for item in args.ignore]
+    parser.add_argument("--shard", type=shard_argument, default=(1, 1), metavar="I/N",
+                        help="check only the I-th of N shares of the units")
+    return parser.parse_args()
 
+
+class Checker:
+    """Runs clang-tidy on units and judges what it reports."""
+
+    def __init__(self, args: argparse.Namespace, root: Path, build: Path, units: Dict[str, Path]):
+        self.args = args
+        self.root = root
+        self.build = build
+        self.units = units
+        self.ignores = [tuple(item.rsplit(":", 1)) for item in args.ignore]
+        self.clang_tidy = args.clang_tidy or shutil.which("clang-tidy") or "clang-tidy"
+
+    def run(self, unit: str, line_filter: str) -> Tuple[int, str]:
+        command = [self.clang_tidy, "-p", str(self.build), "-quiet",
+                   f"-line-filter={line_filter}"]
+        if self.args.checks:
+            command.append(f"--checks={self.args.checks}")
+        command += [f"--extra-arg={extra}" for extra in self.args.extra_arg]
+        result = subprocess.run(command + [str(self.units[unit])], capture_output=True,
+                                text=True, check=False)
+        return result.returncode, result.stdout + result.stderr
+
+    def judge(self, returncode: int, output: str) -> bool:
+        """Prints what a unit's run reports; whether it fails the check."""
+        kept, dropped = counted(output, self.root, self.ignores)
+        for line in dropped:
+            print("clang-tidy: not counted (outside the project's code, or ignored there): "
+                  f"{line}", flush=True)
+        if kept:
+            print("\n".join(kept), flush=True)
+        # 1 with findings: they are judged above; any other failure is clang-tidy's own
+        broken = returncode not in (0, 1) or (returncode == 1 and not kept and not dropped)
+        if broken:
+            print(output.strip(), flush=True)
+            print(f"clang-tidy: exit status {returncode}", flush=True)
+        return bool(kept) or broken
+
+    def check(self, filters: Dict[str, str]) -> bool:
+        """Checks the units of {unit: its line filter}; whether any of them fails."""
+        failed = False
+        started = time.monotonic()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.args.jobs) as pool:
+            futures = [pool.submit(self.run, unit, filters[unit]) for unit in sorted(filters)]
+            for done, future in enumerate(concurrent.futures.as_completed(futures), start=1):
+                failed = self.judge(*future.result()) or failed
+                if done % 25 == 0 or done == len(futures):
+                    minutes = (time.monotonic() - started) / 60
+                    print(f"clang-tidy: {done}/{len(futures)} units, {minutes:.0f} min",
+                          flush=True)
+        return failed
+
+
+def line_filters(chosen: List[str], owner: Dict[str, str], changed: Dict[str, str],
+                 ranges: Dict[str, List[Tuple[int, int]]]) -> Dict[str, str]:
+    """{unit: clang-tidy's -line-filter}: the changed lines of the unit and of its headers."""
+    filters = {}
+    for unit in chosen:
+        files = [changed[unit]] if unit in changed else []
+        files += sorted(changed[header] for header, checker in owner.items() if checker == unit)
+        filters[unit] = json.dumps([{"name": name, "lines": [list(span) for span in ranges[path]]}
+                                    for path in files for name in names(path)])
+    return filters
+
+
+def main() -> int:
+    args = parse_arguments()
     root = Path.cwd()
     build = (root / args.build).resolve()
     ranges = changed_lines(sys.stdin.read())
@@ -175,85 +358,22 @@ def main() -> int:
         print("clang-tidy: no changed C++ line to check")
         return 0
 
-    database = json.loads((build / "compile_commands.json").read_text(encoding="utf-8"))
-    units: Dict[str, Path] = {}          # source key -> source path
-    objects: Dict[str, str] = {}         # object key -> source key
-    for entry in database:
-        source = Path(entry["file"])
-        if not source.is_absolute():
-            source = Path(entry["directory"]) / source
-        units.setdefault(key(source), source)
-        if "output" in entry:
-            objects[key(Path(entry["directory"]) / entry["output"])] = key(source)
-    headers_of = read_dependencies(build, objects)
-
+    database = Database(build)
     changed = {key(root / path): path for path in ranges}
-    chosen = sorted(unit for unit in units if unit in changed)
-    owner: Dict[str, str] = {}           # header key -> the unit that checks it
-    headers = {path for path in changed if path.endswith(HEADER_SUFFIXES)}
-    for unit in chosen:
-        for header in sorted((headers_of.get(unit, set()) & headers) - owner.keys()):
-            owner[header] = unit
-    left = headers - owner.keys()
-    for unit in sorted(units, key=lambda unit: (-len(headers_of.get(unit, set()) & left), unit)):
-        if not left:
-            break
-        covered = headers_of.get(unit, set()) & left
-        if covered:
-            if unit not in chosen:
-                chosen.append(unit)
-            for header in covered:
-                owner[header] = unit
-            left -= covered
-    for header in sorted(left):
-        print(f"clang-tidy: no translation unit includes {changed[header]} - not checked")
-    for path in sorted(changed[path] for path in changed
-                       if path.endswith(SOURCE_SUFFIXES) and path not in units):
-        print(f"clang-tidy: {path} is not in the compilation database - not checked")
-    if not chosen:
+    has_headers = any(path.endswith(HEADER_SUFFIXES) for path in changed)
+    headers_of = dependencies(build, database, args.jobs) if has_headers else {}
+    chosen, owner = choose_units(database.units, headers_of, changed)
+    report_unchecked(database.units, changed, owner)
+    shard = shard_of(chosen, args.shard)
+    if args.shard != (1, 1):
+        print(f"clang-tidy: shard {args.shard[0]}/{args.shard[1]}: {len(shard)} of {len(chosen)} "
+              "translation units", flush=True)
+    if not shard:
         return 0
-
-    def line_filter(unit: str) -> str:
-        files = [changed[unit]] if unit in changed else []
-        files += sorted(changed[header] for header, checker in owner.items() if checker == unit)
-        return json.dumps([{"name": name, "lines": [list(span) for span in ranges[path]]}
-                           for path in files for name in names(path)])
-
-    clang_tidy = args.clang_tidy or shutil.which("clang-tidy") or "clang-tidy"
-    print(f"clang-tidy: {len(chosen)} translation units for {len(ranges)} changed files",
+    print(f"clang-tidy: {len(shard)} translation units for {len(ranges)} changed files",
           flush=True)
-
-    def run(unit: str) -> Tuple[int, str]:
-        command = [clang_tidy, "-p", str(build), "-quiet", f"-line-filter={line_filter(unit)}"]
-        if args.checks:
-            command.append(f"--checks={args.checks}")
-        command += [f"--extra-arg={extra}" for extra in args.extra_arg]
-        result = subprocess.run(command + [str(units[unit])], capture_output=True, text=True,
-                                check=False)
-        return result.returncode, result.stdout + result.stderr
-
-    failed = False
-    started = time.monotonic()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(run, unit) for unit in sorted(chosen)]
-        for done, future in enumerate(concurrent.futures.as_completed(futures), start=1):
-            returncode, output = future.result()
-            kept, dropped = counted(output, root, ignores)
-            for line in dropped:
-                print("clang-tidy: not counted (outside the project's code, or ignored there): "
-                      f"{line}", flush=True)
-            if kept:
-                print("\n".join(kept), flush=True)
-            # 1 with findings: they are judged above; any other failure is clang-tidy's own
-            broken = returncode not in (0, 1) or (returncode == 1 and not kept and not dropped)
-            if broken:
-                print(output.strip(), flush=True)
-                print(f"clang-tidy: exit status {returncode}", flush=True)
-            failed = failed or bool(kept) or broken
-            if done % 25 == 0 or done == len(futures):
-                minutes = (time.monotonic() - started) / 60
-                print(f"clang-tidy: {done}/{len(futures)} units, {minutes:.0f} min", flush=True)
-    return 1 if failed else 0
+    checker = Checker(args, root, build, database.units)
+    return 1 if checker.check(line_filters(shard, owner, changed, ranges)) else 0
 
 
 if __name__ == "__main__":

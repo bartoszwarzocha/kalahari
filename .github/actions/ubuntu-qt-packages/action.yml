@@ -1,0 +1,27 @@
+name: Packages of a build with Ubuntu's Qt
+description: >-
+  The apt packages of a build of Kalahari with Ubuntu 24.04's own Qt 6.4, the oldest
+  supported version (the jobs of ci-linux.yml that need no Qt of their own)
+runs:
+  using: composite
+  steps:
+  - name: Install dependencies from apt
+    shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    run: |
+      # The archive mirror sometimes stops answering: each update attempt has a time limit
+      # and apt retries a download that stalls for 30 s. No limit on the whole step: a slow
+      # but working mirror can take over 20 minutes to deliver the packages
+      for attempt in 1 2 3; do
+        sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && break
+        if [ "$attempt" = 3 ]; then exit 1; fi
+        sleep 15
+      done
+      sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
+        build-essential g++ cmake ninja-build pkg-config \
+        qt6-base-dev qt6-svg-dev qt6-tools-dev qt6-l10n-tools \
+        libgl1-mesa-dev libxkbcommon-dev \
+        libspdlog-dev nlohmann-json3-dev libzip-dev zipcmp zipmerge ziptool \
+        libcurl4-openssl-dev libhunspell-dev catch2 \
+        python3-dev pybind11-dev libssl-dev

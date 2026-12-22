@@ -608,7 +608,7 @@ def clang_tidy_step(args, build_dir: Path, report: Path) -> Optional[str]:
 
 
 def ci_coverage_report(target_dir: Path) -> Optional[Path]:
-    """Line coverage of the analysed commit from the CI job "Sanitizers, Coverage & clang-tidy".
+    """Line coverage of the analysed commit from the CI job "Sanitizers & Coverage".
 
     The job (.github/workflows/ci-linux.yml) runs the tests with gcov and uploads the
     "coverage-report" artifact with sonarqube.xml (SonarQube generic coverage format,

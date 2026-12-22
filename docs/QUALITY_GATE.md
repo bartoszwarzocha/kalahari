@@ -11,7 +11,8 @@ changes since its merge base with `main`; old code is held by a ratchet that onl
 |-------|------|------|
 | Pre-commit hook (`.claude/hooks/pre_commit_check.py`) | every `git commit` of Claude Code | `scripts/quality_gate.py --staged --no-duplication` (the working tree when the command stages files itself: `git add … && git commit`, `git commit -a`); a failure denies the commit with the report |
 | CI job **Quality gate** (`ci-linux.yml`) | every pull request, in minutes, before any build | the tests of the script, then `scripts/quality_gate.py` with the duplication check |
-| CI job **Sanitizers, Coverage & clang-tidy** | every pull request | coverage of the changed lines (`--coverage-only`), clang-tidy with the checks of the SonarQube profile on the changed lines, the analysis of SonarQube Cloud |
+| CI job **Sanitizers & Coverage** | every pull request | coverage of the changed lines (`--coverage-only`), the analysis of SonarQube Cloud |
+| CI jobs **clang-tidy (1/4)** to **(4/4)** | every pull request, in parallel | clang-tidy with the checks of the SonarQube profile on the changed lines, a quarter of the translation units each |
 | SonarQube Cloud | every pull request and `main` | its own analysis and quality gate (below) |
 | Local SonarQube (Windows) | at the end of a stage, until the clean-up of the old issues ends | `.claude/rules/workflow.md` |
 
@@ -66,6 +67,14 @@ checks stay in `.clang-tidy`. In `tests/` the CI does not count `readability-mag
 `bugprone-unchecked-optional-access` (excluded in `sonar-project.properties`) and
 `bugprone-chained-comparison` (every Catch2 `CHECK(a == b)` on Linux; not reported by the
 analysis on Windows). clang-tidy 22.1.8 from PyPI is the LLVM release of the local analysis.
+
+The four clang-tidy jobs do not compile the program: they configure it, generate Qt's sources
+(the `*_autogen` targets, with `CMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF`) and read the includes of
+each translation unit from the compiler (`-M`). On 2026-12-22 this gave the same 831 units
+for the changes of the clean-up branch as a full build (Ninja's dependency log), the same
+includes for all 1137 units of the project, and the same 58 findings on seven whole files.
+Each job takes every fourth unit (`--shard I/4` of `.github/scripts/clang_tidy_changed.py`),
+after every changed header has its unit, so the four share the units without overlap.
 
 ## The ratchet
 
@@ -161,7 +170,8 @@ gate "Kalahari" and make it the default, then save a token as the repository sec
 ## Required checks of `main`
 
 The rule set of `main` requires these checks to pass before a pull request can be merged:
-**Quality gate**, **Sanitizers, Coverage & clang-tidy**, **Linux Build & Test (Release)**,
+**Quality gate**, **Sanitizers & Coverage**, **clang-tidy (1/4)**, **clang-tidy (2/4)**,
+**clang-tidy (3/4)**, **clang-tidy (4/4)**, **Linux Build & Test (Release)**,
 **PDFium archives (SHA-512 and attestation)**, **Windows Build & Test (Debug)**,
 **Windows Build & Test (Release)**, **macOS Build & Test (Debug)**,
 **macOS Build & Test (Release)**, and the check of SonarQube Cloud (once it reports).

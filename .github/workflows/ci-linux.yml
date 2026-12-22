@@ -220,21 +220,25 @@ jobs:
     - name: Quality gate
       run: python scripts/quality_gate.py --base "origin/${{ github.base_ref }}"
 
-  # Debug build with AddressSanitizer + UndefinedBehaviorSanitizer, libstdc++ assertions
-  # (out-of-range iterators and indices, ABI-compatible with system Qt) and line coverage.
-  # On pull requests also the coverage of the changed lines (at least 90 %) and clang-tidy
-  # with the rules of the SonarQube profile on the changed lines; then the analysis of
-  # SonarQube Cloud, once the repository has the secret SONAR_TOKEN (docs/QUALITY_GATE.md)
-  analysis:
-    name: Sanitizers, Coverage & clang-tidy
+  # clang-tidy with the rules of the SonarQube profile on the changed lines of a pull request,
+  # in four jobs that share the translation units (--shard of clang_tidy_changed.py; the four
+  # are the matrix and the 4 of the name and of --shard). clang-tidy needs no compiled code:
+  # the compilation database, the sources that Qt generates (moc, uic) and the build
+  # information, and the includes of each unit, which the script asks the compiler for (-M).
+  # 2026-12-22: the same units and the same findings as after a full build.
+  # A unit takes about 16 s on the runner's 4 cores with this profile (311 units of an earlier
+  # profile in 73 minutes, this one 16 % slower in a container): 208 units, the share of a
+  # pull request that changes 1158 files, about 60 minutes with the setup
+  clang-tidy:
+    name: clang-tidy (${{ matrix.shard }}/4)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-    # Setup and build ~50 min, tests under the sanitizers ~27 min, coverage ~5 min; clang-tidy
-    # of a pull request that changes hundreds of files (a clean-up of the whole code) takes two
-    # hours or more on the runner's 4 cores (344 translation units: not done after 82 minutes);
-    # GitHub stops any job at 360
-    timeout-minutes: 350
+    timeout-minutes: 150
+
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+      fail-fast: false
 
     steps:
     - name: Checkout code
@@ -248,29 +252,80 @@ jobs:
         python-version: '3.11'
 
     # clang-tidy 22.1.8 from PyPI: the version of the SonarQube analysis (its wheel brings
-    # clang's own headers); diff-cover for the coverage of the changed lines
-    - name: Install Python dependencies
-      run: pip install jinja2 gcovr diff-cover==12.0.0 clang-tidy==22.1.8
+    # clang's own headers)
+    - name: Install clang-tidy
+      run: pip install clang-tidy==22.1.8
 
     - name: Install dependencies from apt
-      env:
-        DEBIAN_FRONTEND: noninteractive
+      uses: ./.github/actions/ubuntu-qt-packages
+
+    - name: Configure CMake (Debug)
+      # CMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF: the targets that generate Qt's sources do not wait
+      # for the libraries their targets link
       run: |
-        # The archive mirror sometimes stops answering: each update attempt has a time limit
-        # and apt retries a download that stalls for 30 s. No limit on the whole step: a slow
-        # but working mirror can take over 20 minutes to deliver the packages
-        for attempt in 1 2 3; do
-          sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && break
-          if [ "$attempt" = 3 ]; then exit 1; fi
-          sleep 15
-        done
-        sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
-          build-essential g++ cmake ninja-build pkg-config \
-          qt6-base-dev qt6-svg-dev qt6-tools-dev qt6-l10n-tools \
-          libgl1-mesa-dev libxkbcommon-dev \
-          libspdlog-dev nlohmann-json3-dev libzip-dev zipcmp zipmerge ziptool \
-          libcurl4-openssl-dev libhunspell-dev catch2 \
-          python3-dev pybind11-dev libssl-dev
+        cmake -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Debug \
+          -DUSE_SYSTEM_PACKAGES=ON \
+          -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+          -DCMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF
+
+    - name: Generate Qt's sources
+      # The *_autogen target of every target (moc, uic, the build information); nothing compiled
+      run: |
+        cmake --build build --parallel --target \
+          $(ninja -C build -t targets all | sed -n 's/^\([^/: ]*_autogen\): phony$/\1/p')
+
+    - name: clang-tidy on changed lines
+      run: |
+        # Hunks that add only // comments, blank lines or the #include of a header (a licence
+        # header in every file, includes put in order) cannot get a finding, but would make
+        # clang-tidy analyse their whole files.
+        # A changed header is checked once, in a translation unit that includes it (with that
+        # unit's include folders).
+        # The checks are those the SonarQube profile counts; in the tests it does not count
+        # the magic numbers and the optional access checked by REQUIRE (sonar-project.properties),
+        # and the analysis on Windows does not get the chained comparisons that Catch2's
+        # CHECK(a == b) gives on Linux (.clang-tidy)
+        git diff -U0 "origin/${{ github.base_ref }}...HEAD" -- '*.cpp' '*.h' \
+          | python3 .github/scripts/drop_hunks_without_code.py \
+          | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 --clang-tidy clang-tidy \
+              --shard "${{ matrix.shard }}/4" \
+              --checks "$(python3 scripts/quality_gate.py --clang-tidy-checks)" \
+              --ignore 'tests/*:readability-magic-numbers' \
+              --ignore 'tests/*:bugprone-unchecked-optional-access' \
+              --ignore 'tests/*:bugprone-chained-comparison'
+
+  # Debug build with AddressSanitizer + UndefinedBehaviorSanitizer, libstdc++ assertions
+  # (out-of-range iterators and indices, ABI-compatible with system Qt) and line coverage.
+  # On pull requests also the coverage of the changed lines (at least 90 %); then the analysis
+  # of SonarQube Cloud, once the repository has the secret SONAR_TOKEN (docs/QUALITY_GATE.md)
+  analysis:
+    name: Sanitizers & Coverage
+    runs-on: ubuntu-24.04
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    # Setup and build 61 min, tests under the sanitizers 38 min, coverage 6 min (2026-11-25);
+    # the time of the analysis of SonarQube Cloud is not measured yet
+    timeout-minutes: 240
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # clang-tidy needs the base branch to compute the diff
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    # diff-cover for the coverage of the changed lines
+    - name: Install Python dependencies
+      run: pip install jinja2 gcovr diff-cover==12.0.0
+
+    - name: Install dependencies from apt
+      uses: ./.github/actions/ubuntu-qt-packages
 
     - name: Configure CMake (Debug, ASan + UBSan, coverage)
       run: |
@@ -286,7 +341,6 @@ jobs:
           -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
     - name: Build
-      # Full build: clang-tidy needs the generated sources of every target
       run: cmake --build build --parallel
 
     - name: Run tests under sanitizers
@@ -335,26 +389,6 @@ jobs:
       run: |
         python scripts/quality_gate.py --base "origin/${{ github.base_ref }}" \
           --coverage-xml build/coverage/cobertura.xml --coverage-only
-
-    - name: clang-tidy on changed lines
-      if: github.event_name == 'pull_request'
-      run: |
-        # Hunks that add only // comments, blank lines or the #include of a header (a licence
-        # header in every file, includes put in order) cannot get a finding, but would make
-        # clang-tidy analyse their whole files.
-        # A changed header is checked once, in a translation unit that includes it (with that
-        # unit's include folders).
-        # The checks are those the SonarQube profile counts; in the tests it does not count
-        # the magic numbers and the optional access checked by REQUIRE (sonar-project.properties),
-        # and the analysis on Windows does not get the chained comparisons that Catch2's
-        # CHECK(a == b) gives on Linux (.clang-tidy)
-        git diff -U0 "origin/${{ github.base_ref }}...HEAD" -- '*.cpp' '*.h' \
-          | python3 .github/scripts/drop_hunks_without_code.py \
-          | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 --clang-tidy clang-tidy \
-              --checks "$(python3 scripts/quality_gate.py --clang-tidy-checks)" \
-              --ignore 'tests/*:readability-magic-numbers' \
-              --ignore 'tests/*:bugprone-unchecked-optional-access' \
-              --ignore 'tests/*:bugprone-chained-comparison'
 
     # SonarQube Cloud (docs/QUALITY_GATE.md): its own analysis of C++ from the compilation
     # database of this build, with the coverage above; the result goes to the pull request

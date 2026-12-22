@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Tests of scripts/quality_gate.py (the quality gate, docs/QUALITY_GATE.md) and of the part of
-.github/scripts/clang_tidy_changed.py that the gate adds (--ignore). Plain unittest, run by
+.github/scripts/clang_tidy_changed.py that the gate adds (--ignore, --shard). Plain unittest, run by
 CTest (scripts.quality_gate) and by the quality job of the CI. The tests that measure code
 need lizard (pip install lizard==1.26.2) and are skipped without it; the ones that build a
 repository need git.
@@ -360,6 +360,44 @@ class ClangTidyIgnoreTests(unittest.TestCase):
         self.assertEqual(lines, ["11", "3"])
         self.assertEqual(len(dropped), 1)
         self.assertEqual(len(clang_tidy_changed.counted(output, root)[0]), 3)
+
+    def test_shards_share_the_units(self):
+        units = [f"src/unit_{index:02}.cpp" for index in range(10)]
+        shards = [clang_tidy_changed.shard_of(list(reversed(units)), (index, 4))
+                  for index in range(1, 5)]
+        self.assertEqual([len(shard) for shard in shards], [3, 3, 2, 2])
+        self.assertEqual(sorted(unit for shard in shards for unit in shard), units)
+        self.assertEqual(clang_tidy_changed.shard_of(units, (1, 1)), units)
+
+    def test_the_preprocessor_reads_a_unit_without_compiling_it(self):
+        # as CMake writes it in compile_commands.json
+        command = {"command": '/usr/bin/c++ -DBUILD=\\"Debug\\" -I"/a b" -o a.cpp.o -c src/a.cpp'}
+        self.assertEqual(clang_tidy_changed.preprocessor_arguments(command),
+                         ["/usr/bin/c++", '-DBUILD="Debug"', "-I/a b", "src/a.cpp", "-M"])
+        arguments = {"arguments": ["cc", "-c", "a.cpp", "-o", "a.o"], "command": "unused"}
+        self.assertEqual(clang_tidy_changed.preprocessor_arguments(arguments),
+                         ["cc", "a.cpp", "-M"])
+        rule = "a.o: /src/a.cpp /include/a\\ b.h \\\n /include/c.h\n"
+        self.assertEqual(clang_tidy_changed.rule_prerequisites(rule),
+                         ["/src/a.cpp", "/include/a b.h", "/include/c.h"])
+
+    def test_each_changed_header_is_checked_in_one_unit(self):
+        key = clang_tidy_changed.key
+        units = {key(Path(name)): Path(name) for name in ("/r/a.cpp", "/r/b.cpp", "/r/c.cpp")}
+        a, b, c = sorted(units)
+        h1, h2, h3 = (key(Path(name)) for name in ("/r/h1.h", "/r/h2.h", "/r/h3.h"))
+        headers_of = {a: {h1}, b: {h2, h3}, c: {h1, h2}}
+        changed = {c: "c.cpp", h1: "h1.h", h2: "h2.h", h3: "h3.h"}
+        chosen, owner = clang_tidy_changed.choose_units(units, headers_of, changed)
+        # the changed source checks its headers; the unit with the most of the rest the others
+        self.assertEqual(chosen, [c, b])
+        self.assertEqual(owner, {h1: c, h2: c, h3: b})
+
+    def test_shard_argument(self):
+        self.assertEqual(clang_tidy_changed.shard_argument("2/4"), (2, 4))
+        for wrong in ("0/4", "5/4", "1", "a/b", "1/0"):
+            with self.assertRaises(clang_tidy_changed.argparse.ArgumentTypeError, msg=wrong):
+                clang_tidy_changed.shard_argument(wrong)
 
 
 @needs_lizard
