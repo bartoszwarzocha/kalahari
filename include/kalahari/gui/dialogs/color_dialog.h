@@ -182,6 +182,12 @@ private:
     /// fields and the lists
     void updateViews();
 
+    /// @brief The shade nearest to the lightness of the color (an index of the shades)
+    [[nodiscard]] int nearestShade() const;
+
+    /// @brief Select the swatch of the color in each list that has it
+    void selectSwatches();
+
     QList<ColorPalette> m_palettes;
     QColor m_initial;
     QColor m_color;

@@ -103,6 +103,16 @@ private:
     /// in its last one; in the volume the list shows
     [[nodiscard]] QList<PlaceOption> edgeOptions() const;
 
+    /// @brief The places at the start (@p start) or the end of a part of the book: of the
+    ///        part, and of its first or last group the element can be in
+    [[nodiscard]] QList<PlaceOption> edgeOptionsIn(const PickerSection& section,
+                                                   bool start) const;
+
+    /// @brief The first group of a part the element can be in (@p start), or the last one;
+    ///        nullptr: none
+    [[nodiscard]] const core::ProjectElement* edgeGroupIn(const PickerSection& section,
+                                                          bool start) const;
+
     /// @brief The list of the volumes above the book, for a series
     void addVolumeBox();
 

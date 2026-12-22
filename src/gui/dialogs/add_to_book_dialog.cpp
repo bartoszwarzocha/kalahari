@@ -52,6 +52,45 @@ int indexOf(const QList<NewElementChoice>& choices,
     return found != choices.cend() ? static_cast<int>(found - choices.cbegin()) : -1;
 }
 
+/// The text kinds that @p projects has a place for in @p place, in group @p groupId (none: in
+/// the part itself), each added once to @p choices with the place it takes there
+void addKindsIn(const core::ProjectManager& projects, core::BookPlace place,
+                const QString& groupId, QList<NewElementChoice>& choices) {
+    for (const core::KindRef& kind : projects.textKindsFor(place, groupId)) {
+        const auto same = [&kind](const NewElementChoice& choice) {
+            return choice.kind.kind == kind.kind;
+        };
+        if (std::ranges::none_of(choices, same)) {
+            choices.append({.kind = kind,
+                            .title = QString(),
+                            .place = projects.newPlaceOf(kind, place, groupId)});
+        }
+    }
+}
+
+/// Each text kind the book of @p projects, of @p project, has a place for, once, in reading
+/// order, with the place it takes in the first part of the book or group that can have it
+QList<NewElementChoice> textChoicesOf(const core::ProjectManager& projects,
+                                      const core::BookProject& project) {
+    QList<NewElementChoice> choices;
+    const std::function<void(core::BookPlace, const QList<core::ProjectElement>&)> addGroups =
+        [&projects, &choices, &addGroups](core::BookPlace place,
+                                          const QList<core::ProjectElement>& elements) {
+            for (const core::ProjectElement& element : elements) {
+                if (core::ProjectManager::formOf(element) == core::ElementForm::Group) {
+                    addKindsIn(projects, place, element.id, choices);
+                    addGroups(place, element.elements);
+                }
+            }
+        };
+    for (const core::BookPlace place :
+         {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+        addKindsIn(projects, place, QString(), choices);
+        addGroups(place, project.elementsIn(place, projects.currentBookIndex()));
+    }
+    return choices;
+}
+
 } // anonymous namespace
 
 AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& projects,
@@ -63,35 +102,11 @@ AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& proj
         return book;
     }
 
-    // Each text kind the book has a place for, once, in reading order, with the place it takes
-    // in the first part of the book or group that can have it
-    const auto addKinds = [&projects, &book](core::BookPlace place, const QString& groupId) {
-        for (const core::KindRef& kind : projects.textKindsFor(place, groupId)) {
-            const auto same = [&kind](const NewElementChoice& choice) {
-                return choice.kind.kind == kind.kind;
-            };
-            if (std::none_of(book.choices.cbegin(), book.choices.cend(), same)) {
-                book.choices.append({kind, QString(), projects.newPlaceOf(kind, place, groupId)});
-            }
-        }
-    };
-    const std::function<void(core::BookPlace, const QList<core::ProjectElement>&)> addGroups =
-        [&addKinds, &addGroups](core::BookPlace place,
-                                const QList<core::ProjectElement>& elements) {
-            for (const core::ProjectElement& element : elements) {
-                if (core::ProjectManager::formOf(element) == core::ElementForm::Group) {
-                    addKinds(place, element.id);
-                    addGroups(place, element.elements);
-                }
-            }
-        };
+    book.choices = textChoicesOf(projects, *project);
     for (const core::BookPlace place :
          {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
         const QList<core::ProjectElement>& elements =
             project->elementsIn(place, projects.currentBookIndex());
-        addKinds(place, QString());
-        addGroups(place, elements);
-
         // A book without sections has no rows of its parts
         book.sections.append({place,
                               projectBook->partsLayer ? projectBook->sectionName(place)

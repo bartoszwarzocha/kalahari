@@ -484,7 +484,11 @@ void AnnotationsCoordinator::refresh() {
     }
     m_panel->setKindNames(inFront, bookTexts, bookOpen);
     m_stale = false;
+    showEntries(current, editor, bookOpen);
+}
 
+void AnnotationsCoordinator::showEntries(const EditorPanel* current,
+                                         const editor::BookEditor* editor, bool bookOpen) {
     std::vector<AnnotationEntry> entries;
     const auto addEntries = [&entries](const QString& elementId, const QString& title,
                                        int chapterOrder, const editor::AnnotationList& list) {

@@ -23,6 +23,7 @@
 #include <QTextDocumentFragment>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace kalahari::gui {
@@ -130,17 +131,8 @@ void MaterialDownloader::fetch(const QString& elementId, const QUrl& url, bool p
             return;
         }
         data->append(reply->readAll());
-        Result taken = result;
-        if (!result.picture && (hasTitleEnd(*data) || data->size() >= MAXIMUM_PAGE)) {
-            taken.title = pageTitle(*data, reply->header(QNetworkRequest::ContentTypeHeader)
-                                               .toString()
-                                               .toLatin1());
-            end(taken);
-        } else if (result.picture && data->size() > MAXIMUM_PICTURE) {
-            //: %1: the most, e.g. 50 MB. In Polish: Obraz jest większy niż %1.
-            taken.error = tr("The picture is larger than %1.")
-                              .arg(QLocale().formattedDataSize(MAXIMUM_PICTURE, 0));
-            end(taken);
+        if (const std::optional<Result> taken = partialResult(result, *data, *reply)) {
+            end(*taken);
         }
     };
     connect(reply, &QNetworkReply::readyRead, this, take);
@@ -159,19 +151,42 @@ void MaterialDownloader::fetch(const QString& elementId, const QUrl& url, bool p
         if (*done) {
             return;
         }
-        Result taken = result;
-        if (!result.picture) {
-            taken.title = pageTitle(
-                *data, reply->header(QNetworkRequest::ContentTypeHeader).toString().toLatin1());
-        } else if (const QString suffix = pictureSuffix(*data); !suffix.isEmpty()) {
-            taken.data = *data;
-            taken.fileName = fileNameOfAddress(result.url, suffix);
-        } else {
-            //: In Polish: Pod tym adresem nie ma obrazu, który program zna.
-            taken.error = tr("There is no picture the program knows at this address.");
-        }
-        end(taken);
+        end(wholeResult(result, *data, *reply));
     });
+}
+
+std::optional<MaterialDownloader::Result> MaterialDownloader::partialResult(
+    const Result& result, const QByteArray& data, const QNetworkReply& reply) {
+    Result taken = result;
+    if (!result.picture && (hasTitleEnd(data) || data.size() >= MAXIMUM_PAGE)) {
+        taken.title = pageTitle(
+            data, reply.header(QNetworkRequest::ContentTypeHeader).toString().toLatin1());
+        return taken;
+    }
+    if (result.picture && data.size() > MAXIMUM_PICTURE) {
+        //: %1: the most, e.g. 50 MB. In Polish: Obraz jest większy niż %1.
+        taken.error = tr("The picture is larger than %1.")
+                          .arg(QLocale().formattedDataSize(MAXIMUM_PICTURE, 0));
+        return taken;
+    }
+    return std::nullopt;
+}
+
+MaterialDownloader::Result MaterialDownloader::wholeResult(const Result& result,
+                                                           const QByteArray& data,
+                                                           const QNetworkReply& reply) {
+    Result taken = result;
+    if (!result.picture) {
+        taken.title = pageTitle(
+            data, reply.header(QNetworkRequest::ContentTypeHeader).toString().toLatin1());
+    } else if (const QString suffix = pictureSuffix(data); !suffix.isEmpty()) {
+        taken.data = data;
+        taken.fileName = fileNameOfAddress(result.url, suffix);
+    } else {
+        //: In Polish: Pod tym adresem nie ma obrazu, który program zna.
+        taken.error = tr("There is no picture the program knows at this address.");
+    }
+    return taken;
 }
 
 QString MaterialDownloader::pageTitle(const QByteArray& html, const QByteArray& contentType) {

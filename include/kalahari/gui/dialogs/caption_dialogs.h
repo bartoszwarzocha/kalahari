@@ -69,6 +69,10 @@ public:
     [[nodiscard]] QStringList labels() const { return m_labels; }
 
 private:
+    /// @brief The heading of the window, for a new image or the caption of a table or an
+    ///        image, and its gear to the settings of tables or images
+    void showHeading();
+
     /// @brief Fill the list of labels, with @p current chosen
     void showLabels(const QString& current);
 

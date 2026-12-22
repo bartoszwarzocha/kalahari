@@ -265,6 +265,24 @@ private slots:
     void showPage();
 
 private:
+    /// @brief The choices of the content one under another, the text in front first, from the
+    ///        top of tab @p content, with the volumes under them in a @p series
+    /// @return The row of @p content under them
+    int addCompactChoice(QGridLayout* content, bool series);
+
+    /// @brief The choices of the content side by side, the text in front under them, from the
+    ///        top of tab @p content, with the volumes over them in a @p series
+    /// @return The row of @p content under them
+    int addWideChoice(QGridLayout* content, bool series);
+
+    /// @brief The list of the texts with its buttons, for tab @p contentBox or, when
+    ///        @p compact, for the small window of Choose Texts...; as high for each volume of a
+    ///        @p series
+    void addTextList(QWidget* contentBox, bool compact, bool series);
+
+    /// @brief Row @p each of the book in @p item of the list of the texts, checked
+    void showTextRow(QTreeWidgetItem* item, const Row& each) const;
+
     /// @brief The rows of the book in the list of the texts, with their check boxes: the
     ///        sections and the groups with the texts under them, all checked
     void fillTextList();

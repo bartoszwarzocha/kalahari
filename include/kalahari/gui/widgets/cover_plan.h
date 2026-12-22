@@ -27,6 +27,7 @@ class QCheckBox;
 class QComboBox;
 class QFormLayout;
 class QHBoxLayout;
+class QKeyEvent;
 class QLabel;
 class QPushButton;
 class QSpinBox;
@@ -401,6 +402,18 @@ private:
     void choose(const QString& id, bool focus);
     /// @brief The card beside @p card in @p direction (Qt::Key_Left...); nullptr: none
     CoverPlanCard* neighbour(const CoverPlanCard* card, int key) const;
+    /// @brief The card in @p row, or the last, of the nearest column with cards on the side
+    ///        @p step (-1: left, 1: right) of column @p columnIndex; nullptr: none
+    [[nodiscard]] CoverPlanCard* sideNeighbour(int columnIndex, int row, int step) const;
+    /// @brief A key pressed on a card, a spread of the endpapers or a button of a material
+    /// @return It did what the key does
+    bool keyPressOn(QObject* watched, const QKeyEvent& key);
+    /// @brief Enter opens the card, the menu key its menu, the arrows go to its neighbours
+    bool cardKeyPress(CoverPlanCard* card, const QKeyEvent& key);
+    /// @brief The arrows go between the two spreads, Enter to the fill of @p spread
+    bool spreadKeyPress(const EndpaperSpread* spread, const QKeyEvent& key);
+    /// @brief Enter opens the material of the button, the menu key its menu
+    bool buttonKeyPress(const QToolButton* button, const QKeyEvent& key);
     [[nodiscard]] QImage pictureOf(const QString& id, const QSize& size) const;
     [[nodiscard]] QString pictureTitleOf(const QString& id) const;
 

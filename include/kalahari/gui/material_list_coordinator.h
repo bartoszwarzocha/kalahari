@@ -13,6 +13,7 @@
 #include <QString>
 
 #include <functional>
+#include <optional>
 
 class QStatusBar;
 class QTabWidget;
@@ -27,6 +28,7 @@ namespace kalahari::gui {
 
 class MaterialListPanel;
 class NavigatorCoordinator;
+struct AddTarget;
 
 /// @brief Opens the lists of the materials (MaterialListPanel) on tabs in the middle of the
 /// window and does what their commands ask
@@ -115,6 +117,8 @@ private slots:
 private:
     void refreshNow();
     void connectList(MaterialListPanel* panel);
+    /// @brief Bring the Properties panel to the front; @p keys: with the keys in its first field
+    void showProperties(bool keys) const;
     void updateTab(MaterialListPanel* panel);
     /// @brief The list in front is filled again if it missed a change
     void onCurrentTabChanged();
@@ -125,6 +129,11 @@ private:
     /// @param coverPart A material of the cover: the part chosen at the start
     /// @return The material added; empty: none
     QString add(MaterialListPanel* panel, const QString& list, const QString& coverPart = {});
+    /// @brief What add() asks the Navigator for: the kinds of @p list that can be added, the
+    /// first one chosen for a list of one kind, and the part @p coverPart of a material of the
+    /// cover; none when no kind can be added
+    [[nodiscard]] std::optional<AddTarget> addTargetOf(const QString& list,
+                                                       const QString& coverPart) const;
     /// @brief Add a picture from the disk to the materials of the cover of @p panel and fill
     /// the endpaper of @p side with it
     void addEndpaperPicture(MaterialListPanel* panel, const QString& side);

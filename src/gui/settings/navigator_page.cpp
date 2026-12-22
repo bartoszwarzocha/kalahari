@@ -274,7 +274,6 @@ void NavigatorPage::createLists()
 
 void NavigatorPage::createKinds()
 {
-    auto& settings = core::SettingsManager::getInstance();
     // The kinds of materials the Navigator shows, in every book
     //: The group of Settings > Navigator that hides kinds of materials. In Polish: Typy
     //: materiałów w Nawigatorze
@@ -310,7 +309,12 @@ void NavigatorPage::createKinds()
         kindsLabel->setBuddy(m_kindBoxes.constFirst());
     }
     kinds->addRow(kindsLabel, kindChoices);
+    bindHiddenKinds();
+}
 
+void NavigatorPage::bindHiddenKinds()
+{
+    auto& settings = core::SettingsManager::getInstance();
     Binding hidden;
     hidden.key = []() { return std::string(MaterialList::HIDDEN_SETTING); };
     // In the order of the boxes, so that the same kinds are the same value
@@ -378,7 +382,12 @@ void NavigatorPage::createCover()
         settings.set<std::string>(core::CoverMaterial::UNIT_SETTING, value.get<std::string>());
     };
     bindCustom(std::move(unit));
+    addCoverTargets(cover);
+    addEndpapers();
+}
 
+void NavigatorPage::addCoverTargets(QFormLayout* cover)
+{
     // The targets of the unit chosen; those of the other unit wait on their page. The unit is
     // said above them, so that the page fits a narrow window
     auto* targetsLabel = new QLabel();
@@ -386,34 +395,7 @@ void NavigatorPage::createCover()
     cover->addRow(targetsLabel);
     auto* targets = new QStackedWidget();
     for (const bool words : {false, true}) {
-        auto* unitPage = new QWidget();
-        auto* grid = new QGridLayout(unitPage);
-        grid->setContentsMargins(0, 0, 0, 0);
-        grid->setHorizontalSpacing(TARGET_SPACING);
-        grid->setVerticalSpacing(4);
-        int row = 0;
-        for (const char* part : {core::CoverMaterial::BLURB, core::CoverMaterial::TAGLINE,
-                                 core::CoverMaterial::OPINION, core::CoverMaterial::BIO}) {
-            const QString partName = CoverNames::partName(QString::fromLatin1(part));
-            auto* label = new QLabel(partName);
-            auto* spin = new QSpinBox();
-            spin->setRange(1, MAXIMUM_TARGET);
-            spin->setObjectName(QStringLiteral("navigatorCoverTarget_%1_%2")
-                                    .arg(QString::fromLatin1(part),
-                                         words ? QStringLiteral("words")
-                                               : QStringLiteral("characters")));
-            //: The accessible name of a target: %1 the kind of text, %2 the unit. In Polish:
-            //: %1, %2
-            spin->setAccessibleName(tr("%1, %2").arg(partName, CoverNames::unitName(words)));
-            label->setBuddy(spin);
-            grid->addWidget(label, row, 0);
-            grid->addWidget(spin, row, 1);
-            bind(spin, core::CoverMaterial::targetSettingOf(QString::fromLatin1(part), words));
-            (words ? m_wordTargets : m_characterTargets) << spin;
-            ++row;
-        }
-        grid->setColumnStretch(2, 1);
-        targets->addWidget(unitPage);
+        targets->addWidget(newCoverTargetPage(words));
     }
     cover->addRow(targets);
     //: In Polish: Każdy materiał może mieć własną docelową długość na swojej karcie. Wydawnictwa
@@ -431,7 +413,42 @@ void NavigatorPage::createCover()
     };
     connect(m_coverUnit, &QComboBox::currentIndexChanged, this, showUnit);
     whenLoaded(showUnit);
+}
 
+QWidget* NavigatorPage::newCoverTargetPage(bool words)
+{
+    auto* unitPage = new QWidget();
+    auto* grid = new QGridLayout(unitPage);
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(TARGET_SPACING);
+    grid->setVerticalSpacing(4);
+    int row = 0;
+    for (const char* part : {core::CoverMaterial::BLURB, core::CoverMaterial::TAGLINE,
+                             core::CoverMaterial::OPINION, core::CoverMaterial::BIO}) {
+        const QString partName = CoverNames::partName(QString::fromLatin1(part));
+        auto* label = new QLabel(partName);
+        auto* spin = new QSpinBox();
+        spin->setRange(1, MAXIMUM_TARGET);
+        spin->setObjectName(
+            QStringLiteral("navigatorCoverTarget_%1_%2")
+                .arg(QString::fromLatin1(part),
+                     words ? QStringLiteral("words") : QStringLiteral("characters")));
+        //: The accessible name of a target: %1 the kind of text, %2 the unit. In Polish:
+        //: %1, %2
+        spin->setAccessibleName(tr("%1, %2").arg(partName, CoverNames::unitName(words)));
+        label->setBuddy(spin);
+        grid->addWidget(label, row, 0);
+        grid->addWidget(spin, row, 1);
+        bind(spin, core::CoverMaterial::targetSettingOf(QString::fromLatin1(part), words));
+        (words ? m_wordTargets : m_characterTargets) << spin;
+        ++row;
+    }
+    grid->setColumnStretch(2, 1);
+    return unitPage;
+}
+
+void NavigatorPage::addEndpapers()
+{
     // The colors a new pattern of an endpaper takes, and the paper of an endpaper without a
     // fill (each book keeps the colors of its patterns)
     //: The group of Settings > Navigator of the colors of the endpapers of the plan of the

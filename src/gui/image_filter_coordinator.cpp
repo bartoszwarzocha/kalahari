@@ -121,6 +121,48 @@ bool ImageFilterCoordinator::confirm(int count, const QString& filterName) const
         tr("&Change"), dialogs::MessageDialog::Kind::Question);
 }
 
+/// @brief The texts a change of the filter changes, and their images that change
+struct ImageFilterCoordinator::Targets {
+    /// @brief A text not open that changes: its text before and after
+    struct Closed {
+        QString id;
+        QString kml;       ///< Its text before
+        QString filtered;  ///< Its text with the filter
+        int images = 0;    ///< Its images that change
+    };
+
+    editor::ImageFilter filter = editor::ImageFilter::None;  ///< The filter they get
+    int threshold = 0;                                       ///< Its threshold
+    QList<editor::BookEditor*> editors;                      ///< The open texts that change
+    QList<Closed> closed;                                    ///< The texts not open that change
+    int count = 0;                                           ///< All the images that change
+
+    /// @brief The open text in @p editor, when it can change and has images to change
+    void addOpen(editor::BookEditor* editor)
+    {
+        if (editor->textDocument() == nullptr || editor->isReadOnly()) {
+            return;
+        }
+        const auto images = static_cast<int>(
+            editor::imagesWithOtherFilter(*editor->textDocument(), filter, threshold).size());
+        if (images > 0) {
+            editors.append(editor);
+            count += images;
+        }
+    }
+
+    /// @brief The text @p id not open, @p kml as kept, when it has images to change
+    void addClosed(const QString& id, const QString& kml)
+    {
+        Closed text{.id = id, .kml = kml, .filtered = QString(), .images = 0};
+        text.filtered = editor::withImageFilterKml(text.kml, filter, threshold, &text.images);
+        if (text.images > 0) {
+            count += text.images;
+            closed.append(std::move(text));
+        }
+    }
+};
+
 int ImageFilterCoordinator::applyToBook(editor::BookEditor& text, int position)
 {
     const std::optional<editor::ImageProperties> image =
@@ -129,106 +171,17 @@ int ImageFilterCoordinator::applyToBook(editor::BookEditor& text, int position)
     if (!image || text.isReadOnly()) {
         return -1;
     }
-    const editor::ImageFilter filter = image->filter;
-    const int threshold = image->threshold;
-    const QString name = filterName(filter);
-
-    // The texts: the open ones as their editors have them, the others as kept; a file outside
-    // the book alone
-    auto& projects = m_book;
-    QHash<QString, editor::BookEditor*> open;
-    QString textId;
-    for (const auto& [elementId, editor] : openEditors()) {
-        if (!elementId.isEmpty()) {
-            open.insert(elementId, editor);
-        }
-        if (editor == &text) {
-            textId = elementId;
-        }
-    }
-    const bool inBook = projects.canChange() && !textId.isEmpty();
-    // A text not open that changes: its text before and after
-    struct Closed {
-        QString id;
-        QString kml;
-        QString filtered;
-        int images = 0;
-    };
-    QList<editor::BookEditor*> editors;
-    QList<Closed> closed;
-    int count = 0;
-    if (inBook) {
-        for (const QString& id : projects.textElementIds()) {
-            if (editor::BookEditor* editor = open.value(id, nullptr)) {
-                if (editor->textDocument() != nullptr && !editor->isReadOnly()) {
-                    const auto images = static_cast<int>(
-                        editor::imagesWithOtherFilter(*editor->textDocument(), filter, threshold).size());
-                    if (images > 0) {
-                        editors.append(editor);
-                        count += images;
-                    }
-                }
-                continue;
-            }
-            Closed chapter{id, projects.chapterText(id), QString(), 0};
-            chapter.filtered =
-                editor::withImageFilterKml(chapter.kml, filter, threshold, &chapter.images);
-            if (chapter.images > 0) {
-                count += chapter.images;
-                closed.append(std::move(chapter));
-            }
-        }
-    } else if (text.textDocument() != nullptr) {
-        count = static_cast<int>(
-            editor::imagesWithOtherFilter(*text.textDocument(), filter, threshold).size());
-        if (count > 0) {
-            editors.append(&text);
-        }
-    }
-    if (count == 0) {
+    const QString name = filterName(image->filter);
+    const Targets targets = targetsOf(text, image->filter, image->threshold);
+    if (targets.count == 0) {
         //: In Polish: Wszystkie obrazy mają już filtr „%1”.
         say(tr("Every image already has the filter \"%1\".").arg(name));
         return 0;
     }
-    if (!confirm(count, name)) {
+    if (!confirm(targets.count, name)) {
         return 0;
     }
-
-    // The change, kept so that it can be undone
-    forgetUndo();
-    Step step;
-    step.filterName = name;
-    int changed = 0;
-    for (editor::BookEditor* editor : std::as_const(editors)) {
-        const int images = editor->setAllImagesFilter(filter, threshold);
-        if (images > 0) {
-            step.editors.append(editor);
-            changed += images;
-        }
-    }
-    const std::vector<QString> dirty = projects.getDirtyElements();
-    for (const Closed& chapter : std::as_const(closed)) {
-        // Saved at once, unless the text has other changes not saved yet
-        const bool clean = std::find(dirty.cbegin(), dirty.cend(), chapter.id) == dirty.cend();
-        projects.setChapterContent(chapter.id, chapter.filtered);
-        const bool saved = clean && projects.saveChapterContent(chapter.id);
-        if (clean && !saved) {
-            core::Logger::getInstance().warn(
-                "ImageFilterCoordinator: the text of {} with its images filtered could not be "
-                "saved",
-                chapter.id.toStdString());
-        }
-        step.savedTexts.append({chapter.id, chapter.kml, saved});
-        changed += chapter.images;
-    }
-    m_undo = step;
-    // Changed again or closed, a text cannot go back to the filters before
-    for (editor::BookEditor* editor : std::as_const(step.editors)) {
-        m_undoWatch.append(connect(editor, &editor::BookEditor::contentChanged, this,
-                                   &ImageFilterCoordinator::forgetUndo));
-        m_undoWatch.append(
-            connect(editor, &QObject::destroyed, this, &ImageFilterCoordinator::forgetUndo));
-    }
+    const int changed = change(targets, name);
 
     //: In Polish: Filtr „%1” ma teraz %n obraz / mają teraz %n obrazy / ma teraz %n obrazów.
     const QString message = tr("%n images have the filter \"%1\" now.", nullptr, changed).arg(name);
@@ -239,6 +192,74 @@ int ImageFilterCoordinator::applyToBook(editor::BookEditor& text, int position)
                      [this]() { undo(); });
     } else {
         say(message);
+    }
+    return changed;
+}
+
+ImageFilterCoordinator::Targets ImageFilterCoordinator::targetsOf(editor::BookEditor& text,
+                                                                  editor::ImageFilter filter,
+                                                                  int threshold) const
+{
+    // The texts: the open ones as their editors have them, the others as kept; a file outside
+    // the book alone
+    QHash<QString, editor::BookEditor*> open;
+    for (const auto& [elementId, editor] : openEditors()) {
+        if (!elementId.isEmpty()) {
+            open.insert(elementId, editor);
+        }
+    }
+    Targets targets{
+        .filter = filter, .threshold = threshold, .editors = {}, .closed = {}, .count = 0};
+    if (!m_book.canChange() || open.key(&text).isEmpty()) {
+        targets.addOpen(&text);
+        return targets;
+    }
+    for (const QString& id : m_book.textElementIds()) {
+        if (editor::BookEditor* editor = open.value(id, nullptr)) {
+            targets.addOpen(editor);
+        } else {
+            targets.addClosed(id, m_book.chapterText(id));
+        }
+    }
+    return targets;
+}
+
+int ImageFilterCoordinator::change(const Targets& targets, const QString& name)
+{
+    // The change, kept so that it can be undone
+    forgetUndo();
+    Step step;
+    step.filterName = name;
+    int changed = 0;
+    for (editor::BookEditor* editor : targets.editors) {
+        const int images = editor->setAllImagesFilter(targets.filter, targets.threshold);
+        if (images > 0) {
+            step.editors.append(editor);
+            changed += images;
+        }
+    }
+    const std::vector<QString> dirty = m_book.getDirtyElements();
+    for (const Targets::Closed& chapter : targets.closed) {
+        // Saved at once, unless the text has other changes not saved yet
+        const bool clean = std::ranges::find(dirty, chapter.id) == dirty.cend();
+        m_book.setChapterContent(chapter.id, chapter.filtered);
+        const bool saved = clean && m_book.saveChapterContent(chapter.id);
+        if (clean && !saved) {
+            core::Logger::getInstance().warn(
+                "ImageFilterCoordinator: the text of {} with its images filtered could not be "
+                "saved",
+                chapter.id.toStdString());
+        }
+        step.savedTexts.append({.elementId = chapter.id, .kml = chapter.kml, .saved = saved});
+        changed += chapter.images;
+    }
+    m_undo = step;
+    // Changed again or closed, a text cannot go back to the filters before
+    for (editor::BookEditor* editor : std::as_const(step.editors)) {
+        m_undoWatch.append(connect(editor, &editor::BookEditor::contentChanged, this,
+                                   &ImageFilterCoordinator::forgetUndo));
+        m_undoWatch.append(
+            connect(editor, &QObject::destroyed, this, &ImageFilterCoordinator::forgetUndo));
     }
     return changed;
 }

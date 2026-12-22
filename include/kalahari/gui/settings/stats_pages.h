@@ -16,16 +16,21 @@
 #include "kalahari/gui/settings/settings_page.h"
 
 #include <string>
+#include <vector>
 
 class QCheckBox;
+class QColor;
 class QComboBox;
 class QFormLayout;
 class QGroupBox;
 class QLabel;
 class QLayout;
+class QSpinBox;
 class QToolButton;
 
 namespace kalahari::gui {
+
+class ColorConfigWidget;
 
 /// @brief What the pages of the statistics share: options with notes and the advanced settings
 class StatsSettingsPage : public SettingsPage {
@@ -95,6 +100,21 @@ public:
 private:
     /// @brief The group of the colors of one theme
     void addTheme(const QString& themeName);
+
+    /// @brief The title of the group of the theme @p themeName
+    [[nodiscard]] static QString themeTitle(const QString& themeName);
+
+    /// @brief The labels of the colors, in the order of StatsColors::keys()
+    [[nodiscard]] static std::vector<QString> colorLabels();
+
+    /// @brief Add the field of the color @p key of the theme @p name to @p form, bound to its
+    ///        setting; the theme's own color @p themeColor is not kept
+    ColorConfigWidget* addColor(QFormLayout* form, const QString& label, const std::string& name,
+                                const std::string& key, const QColor& themeColor);
+
+    /// @brief Add the field of the fill under the lines of the theme @p name to @p form, bound
+    ///        to its setting; @p defaultFill is not kept
+    QSpinBox* addFill(QFormLayout* form, const std::string& name, int defaultFill);
 };
 
 }  // namespace kalahari::gui

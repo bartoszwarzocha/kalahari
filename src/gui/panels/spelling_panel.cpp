@@ -158,32 +158,13 @@ SpellingPanel::SpellingPanel(QWidget* parent)
     });
     connect(m_list, &SpellingIssueList::suggestionChosen, this,
             &SpellingPanel::onSuggestionChosen);
-    // Copies of the issues: what a receiver does may change the list. Nothing in a text only
-    // read, where these buttons are greyed out
-    connect(m_list, &SpellingIssueList::ignoreWordClicked, this, [this](const QString& key) {
-        if (const SpellingPanelIssue* issue = shownIssue(key); issue != nullptr && !m_readOnly) {
-            const SpellingPanelIssue copy = *issue;
-            emit ignoreWordRequested(copy);
-        }
-    });
+    forwardRequest(&SpellingIssueList::ignoreWordClicked, &SpellingPanel::ignoreWordRequested);
     connect(m_list, &SpellingIssueList::addToDictionaryClicked, this,
             [this](const QString& key, bool toBook) {
-                if (const SpellingPanelIssue* issue = shownIssue(key);
-                    issue != nullptr && !m_readOnly) {
-                    const SpellingPanelIssue copy = *issue;
-                    if (toBook) {
-                        emit addToBookDictionaryRequested(copy);
-                    } else {
-                        emit addToDictionaryRequested(copy);
-                    }
-                }
+                forward(key, toBook ? &SpellingPanel::addToBookDictionaryRequested
+                                    : &SpellingPanel::addToDictionaryRequested);
             });
-    connect(m_list, &SpellingIssueList::ignoreRuleClicked, this, [this](const QString& key) {
-        if (const SpellingPanelIssue* issue = shownIssue(key); issue != nullptr && !m_readOnly) {
-            const SpellingPanelIssue copy = *issue;
-            emit ignoreRuleRequested(copy);
-        }
-    });
+    forwardRequest(&SpellingIssueList::ignoreRuleClicked, &SpellingPanel::ignoreRuleRequested);
     forwardRequest(&SpellingIssueList::addNameClicked, &SpellingPanel::addNameRequested);
     forwardRequest(&SpellingIssueList::editRuleClicked, &SpellingPanel::editRuleRequested);
 
@@ -447,8 +428,6 @@ void SpellingPanel::keyPressEvent(QKeyEvent* event) {
         QWidget::keyPressEvent(event);
         return;
     }
-    const int count = m_list->count();
-    const int selected = m_list->selectedIndex();
     switch (event->key()) {
     case Qt::Key_Escape:
         emit editorFocusRequested();
@@ -460,23 +439,16 @@ void SpellingPanel::keyPressEvent(QKeyEvent* event) {
         step(1);
         break;
     case Qt::Key_Home:
-        if (count > 0 && selected != 0) {
-            selectAndReport(0);
-        }
+        goToCard(0);
         break;
     case Qt::Key_End:
-        if (count > 0 && selected != count - 1) {
-            selectAndReport(count - 1);
-        }
+        goToCard(m_list->count() - 1);
         break;
     case Qt::Key_PageUp:
-    case Qt::Key_PageDown: {
-        const int target = m_list->pageStepFrom(selected, event->key() == Qt::Key_PageUp ? -1 : 1);
-        if (target >= 0 && target != selected) {
-            selectAndReport(target);
-        }
+    case Qt::Key_PageDown:
+        goToCard(m_list->pageStepFrom(m_list->selectedIndex(),
+                                      event->key() == Qt::Key_PageUp ? -1 : 1));
         break;
-    }
     case Qt::Key_Return:
     case Qt::Key_Enter: {
         // The button with the keys (Tab), else the first suggestion
@@ -496,6 +468,12 @@ void SpellingPanel::keyPressEvent(QKeyEvent* event) {
         break;
     }
     event->accept();
+}
+
+void SpellingPanel::goToCard(int index) {
+    if (index >= 0 && index < m_list->count() && index != m_list->selectedIndex()) {
+        selectAndReport(index);
+    }
 }
 
 void SpellingPanel::contextMenuEvent(QContextMenuEvent* event) {
@@ -528,12 +506,17 @@ void SpellingPanel::contextMenuEvent(QContextMenuEvent* event) {
 void SpellingPanel::forwardRequest(
     void (SpellingIssueList::*clicked)(const QString&),
     void (SpellingPanel::*request)(const kalahari::gui::SpellingPanelIssue&)) {
-    connect(m_list, clicked, this, [this, request](const QString& key) {
-        if (const SpellingPanelIssue* issue = shownIssue(key); issue != nullptr && !m_readOnly) {
-            const SpellingPanelIssue copy = *issue;
-            (this->*request)(copy);
-        }
-    });
+    connect(m_list, clicked, this, [this, request](const QString& key) { forward(key, request); });
+}
+
+void SpellingPanel::forward(
+    const QString& key, void (SpellingPanel::*request)(const kalahari::gui::SpellingPanelIssue&)) {
+    // A copy of the issue: what a receiver does may change the list. Nothing in a text only
+    // read, where the buttons are greyed out
+    if (const SpellingPanelIssue* issue = shownIssue(key); issue != nullptr && !m_readOnly) {
+        const SpellingPanelIssue copy = *issue;
+        (this->*request)(copy);
+    }
 }
 
 void SpellingPanel::rebuild() {

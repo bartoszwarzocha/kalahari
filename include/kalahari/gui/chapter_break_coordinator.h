@@ -24,6 +24,7 @@ class QWidget;
 
 namespace kalahari::core {
 class ProjectManager;
+struct ProjectElement;
 } // namespace kalahari::core
 
 namespace kalahari::editor {
@@ -122,6 +123,12 @@ private:
         editor::BookEditor* text = nullptr;
         editor::BookEditor* added = nullptr;
     };
+
+    /// @brief After @p text of @p element was split: new text @p addedId, titled @p title,
+    ///        opens with the cursor at its start; the break can be undone while neither text
+    ///        changes; the notice of the new text, or the status bar, says where the text went
+    void showBreak(editor::BookEditor* text, const core::ProjectElement& element,
+                   const QString& addedId, const QString& title);
 
     /// @brief The tab of an editor of the book
     [[nodiscard]] EditorPanel* panelOf(const editor::BookEditor* text) const;

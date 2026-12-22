@@ -284,6 +284,9 @@ public:
     explicit EditorPagesPage(Part part = Part::Pages, QWidget* parent = nullptr);
 
 private:
+    /// @brief What the margin numbering counts, in @p numbers: none, lines or paragraphs
+    [[nodiscard]] QComboBox* addNumberingChoice(QFormLayout* numbers);
+
     /// @brief The groups of the margin numbering: the working numbers on the left margin
     void addMarginNumbersGroup();
 };
@@ -433,6 +436,9 @@ private:
     CommandRegistry& m_commands;  ///< The commands of its window
     void createSources();
     void createItems();
+
+    /// @brief The note on Insert > Quick Insert..., with the keys the command has now
+    void addCommandNote(QFormLayout* form);
 
     /// @brief The fragments and characters as the list has them
     [[nodiscard]] QList<editor::QuickInsertItem> listedItems() const;
@@ -631,7 +637,16 @@ private:
     void createAdding();
     void createLists();
     void createKinds();
+    /// @brief The hidden kinds of materials follow the boxes of the kinds
+    /// (MaterialList::HIDDEN_SETTING)
+    void bindHiddenKinds();
     void createCover();
+    /// @brief The target lengths of the texts of the cover in the unit chosen, in @p cover
+    void addCoverTargets(QFormLayout* cover);
+    /// @brief The target lengths of the texts of the cover in words (@p words) or characters
+    [[nodiscard]] QWidget* newCoverTargetPage(bool words);
+    /// @brief The colors of a new pattern of an endpaper and of an endpaper without a fill
+    void addEndpapers();
     /// @brief The texts for publishers: the target lengths of the texts without a template,
     /// the standard pages of a synopsis and the parts of the set of a new book
     /// (core::PublishingTexts)

@@ -24,6 +24,7 @@ class QAbstractButton;
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
+class QGridLayout;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
@@ -275,6 +276,23 @@ private:
     QWidget* createColumnTab();
     QWidget* createCellTab();
     QWidget* createBordersTab();
+
+    /// @brief The Height group of the Row tab: automatic, or at least a length
+    QGroupBox* createHeightGroup(QWidget* tab);
+
+    /// @brief The On the pages group of the Row tab: a header row, and a row split by pages
+    QGroupBox* createPagesGroup(QWidget* tab);
+
+    /// @brief The row shown, for its fields to change: none while the program sets the
+    ///        fields, or in a table without rows
+    [[nodiscard]] editor::TableRowProperties* changedRow();
+
+    /// @brief The style, the width and the color of the lines, beside the preview of the
+    ///        borders (the Borders tab)
+    QGridLayout* createLineGrid(QWidget* tab);
+
+    /// @brief The tiles and the fields of the Borders tab change the borders
+    void connectBorders();
 
     /// @brief The width of the table in points, as the layout makes it: never wider than
     ///        the text

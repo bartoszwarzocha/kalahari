@@ -17,6 +17,7 @@ class QAction;
 class QKeyEvent;
 class QMainWindow;
 class QMenuBar;
+class QMouseEvent;
 class QPoint;
 class QWidget;
 
@@ -71,6 +72,17 @@ private:
 
     /// @brief The window carries the menu commands with keys while the menu bar is hidden
     void carryShortcuts();
+
+    /// @brief Whether the keys about to be pressed are the access key of a menu that opens
+    ///        it: they reach the window, and the menus are hidden
+    void noteAccessKey(const QObject* watched, const QKeyEvent* key);
+
+    /// @brief A key press: the access key of a menu opens it, Esc that reaches the window
+    ///        turns the layout off; true when it did either
+    bool keyPressed(const QObject* watched, const QKeyEvent* key);
+
+    /// @brief The mouse moved or pressed over a widget of the window: the menus follow it
+    void mouseMoved(QObject* watched, const QMouseEvent* mouse);
 
     /// @brief Show the menus at the top edge, hide them away from it
     /// @param pos The mouse in the window (moved or pressed)

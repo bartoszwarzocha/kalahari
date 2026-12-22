@@ -47,6 +47,7 @@ namespace {
 
 constexpr int MINIMUM_WIDTH = 700;          ///< The description and two templates in a row
 constexpr QSize DEFAULT_SIZE{850, 620};     ///< The templates and the details, under the heading
+constexpr int FOLDER_ICON_SIZE = 16;        ///< The warning beside the folder line
 
 /// The writer's last choice in the Sections field for a template that shows sections
 constexpr const char* SECTIONS_SETTING = "project.sectionSet";
@@ -346,7 +347,7 @@ QWidget* NewItemDialog::createDetailsGroup() {
         QHBoxLayout* folderLayout = new QHBoxLayout(folderLine);
         folderLayout->setContentsMargins(0, 0, 0, 0);
         m_folderIcon = new QLabel(folderLine);
-        m_folderIcon->setFixedSize(16, 16);
+        m_folderIcon->setFixedSize(FOLDER_ICON_SIZE, FOLDER_ICON_SIZE);
         folderLayout->addWidget(m_folderIcon, 0, Qt::AlignTop);
         m_folderLabel = new QLabel(folderLine);
         m_folderLabel->setObjectName(QStringLiteral("newBookFolderLabel"));
@@ -489,35 +490,9 @@ void NewItemDialog::validateInput() {
         if (location.isEmpty()) {
             valid = false;
         }
-
-        const bool subfolder = m_subfolderCheck->isChecked();
-        const QString folder =
-            location.isEmpty() ? QString()
-                               : kalahari::core::ProjectManager::newProjectFolder(
-                                     location, m_nameEdit->text(), subfolder);
-        QString folderName = QFileInfo(folder).fileName();
-        if (folderName.isEmpty()) {
-            folderName = QDir::toNativeSeparators(folder);  // a drive or the root
-        }
-        QString warningIcon;
-        if (folder.isEmpty()) {
-            m_folderLabel->clear();
-        } else if (kalahari::core::ProjectManager::canHoldNewProject(folder)) {
-            m_folderLabel->setText(tr("The book will be created in the folder '%1'.")
-                                       .arg(folderName));
-        } else {
+        if (!showBookFolder(location)) {
             valid = false;
-            warningIcon = QStringLiteral("common.warning");
-            m_folderLabel->setText(
-                subfolder ? tr("The folder '%1' is already in this location and is not empty. "
-                               "Change the title or the location.").arg(folderName)
-                          : tr("The folder '%1' is not empty. Choose another folder or create "
-                               "a subfolder with the book name.").arg(folderName));
         }
-        m_folderIcon->setPixmap(
-            warningIcon.isEmpty()
-                ? QPixmap()
-                : kalahari::core::ArtProvider::getInstance().getIcon(warningIcon).pixmap(16, 16));
     }
 
     // Template must be selected
@@ -526,6 +501,40 @@ void NewItemDialog::validateInput() {
     }
 
     acceptButton()->setEnabled(valid);
+}
+
+bool NewItemDialog::showBookFolder(const QString& location) {
+    const bool subfolder = m_subfolderCheck->isChecked();
+    const QString folder =
+        location.isEmpty() ? QString()
+                           : kalahari::core::ProjectManager::newProjectFolder(
+                                 location, m_nameEdit->text(), subfolder);
+    QString folderName = QFileInfo(folder).fileName();
+    if (folderName.isEmpty()) {
+        folderName = QDir::toNativeSeparators(folder);  // a drive or the root
+    }
+    bool usable = true;
+    QString warningIcon;
+    if (folder.isEmpty()) {
+        m_folderLabel->clear();
+    } else if (kalahari::core::ProjectManager::canHoldNewProject(folder)) {
+        m_folderLabel->setText(tr("The book will be created in the folder '%1'.")
+                                   .arg(folderName));
+    } else {
+        usable = false;
+        warningIcon = QStringLiteral("common.warning");
+        m_folderLabel->setText(
+            subfolder ? tr("The folder '%1' is already in this location and is not empty. "
+                           "Change the title or the location.").arg(folderName)
+                      : tr("The folder '%1' is not empty. Choose another folder or create "
+                           "a subfolder with the book name.").arg(folderName));
+    }
+    m_folderIcon->setPixmap(
+        warningIcon.isEmpty()
+            ? QPixmap()
+            : kalahari::core::ArtProvider::getInstance().getIcon(warningIcon).pixmap(
+                  FOLDER_ICON_SIZE, FOLDER_ICON_SIZE));
+    return usable;
 }
 
 void NewItemDialog::loadDefaults() {
@@ -555,26 +564,30 @@ void NewItemDialog::loadDefaults() {
         m_locationEdit->setText(QDir::toNativeSeparators(
             ProgramFolders::startFolder(ProgramFolders::Operation::NewBook)));
 
-        // Sections: the writer's last choice for a template that shows them, none for the
-        // others
-        populateSections();
-        m_sectionsShown = QString::fromStdString(settings.get<std::string>(SECTIONS_SETTING));
-        if (m_sectionsCombo->findData(m_sectionsShown) < 0) {
-            m_sectionsShown = kalahari::core::ProjectBook::sectionNameSets().first().id;
+        loadSectionDefaults();
+    }
+}
+
+void NewItemDialog::loadSectionDefaults() {
+    auto& settings = kalahari::core::SettingsManager::getInstance();
+    // Sections: the writer's last choice for a template that shows them, none for the others
+    populateSections();
+    m_sectionsShown = QString::fromStdString(settings.get<std::string>(SECTIONS_SETTING));
+    if (m_sectionsCombo->findData(m_sectionsShown) < 0) {
+        m_sectionsShown = kalahari::core::ProjectBook::sectionNameSets().first().id;
+    }
+    m_sectionsHidden = QString::fromLatin1(SectionsComboBox::NO_SECTIONS);
+    m_namesSet = SectionsComboBox::isNameSet(m_sectionsShown)
+                     ? m_sectionsShown
+                     : kalahari::core::ProjectBook::sectionNameSets().first().id;
+    if (m_sectionsShown == QLatin1String(kalahari::core::ProjectBook::CUSTOM_SECTIONS)) {
+        QStringList names;
+        for (const std::string& name :
+             settings.get<std::vector<std::string>>(SECTION_NAMES_SETTING)) {
+            names << QString::fromStdString(name);
         }
-        m_sectionsHidden = QString::fromLatin1(SectionsComboBox::NO_SECTIONS);
-        m_namesSet = SectionsComboBox::isNameSet(m_sectionsShown)
-                         ? m_sectionsShown
-                         : kalahari::core::ProjectBook::sectionNameSets().first().id;
-        if (m_sectionsShown == QLatin1String(kalahari::core::ProjectBook::CUSTOM_SECTIONS)) {
-            QStringList names;
-            for (const std::string& name :
-                 settings.get<std::vector<std::string>>(SECTION_NAMES_SETTING)) {
-                names << QString::fromStdString(name);
-            }
-            m_sectionNames->setNames(names);
-            m_sectionNamesTyped = true;
-        }
+        m_sectionNames->setNames(names);
+        m_sectionNamesTyped = true;
     }
 }
 

@@ -87,8 +87,16 @@ private:
     /// @brief Fill the list: the styles of the type, then the book's own; the selection stays
     void fillList();
 
+    /// @brief The headings and the styles of @p set in the list: the styles of the type, then
+    ///        the book's own
+    void listStyles(const editor::ParagraphStyleSet& set);
+
     /// @brief Show the style selected: its name and kind, preview, settings and use
     void showStyle();
+
+    /// @brief Show @p style of @p set: its name and kind, preview, settings and use, and what
+    ///        its buttons do
+    void showDetails(const editor::ParagraphStyleSet& set, const editor::ParagraphStyle& style);
 
     /// @brief The settings of a style in words, a line for each part
     [[nodiscard]] QString settingsText(const editor::ParagraphStyleSet& set,

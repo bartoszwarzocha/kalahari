@@ -14,6 +14,8 @@
 
 #include <memory>
 
+class QByteArray;
+class QDeadlineTimer;
 class QLocalServer;
 class QLocalSocket;
 class QLockFile;
@@ -83,6 +85,22 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// @brief How far a later start got in reaching the program that runs
+    enum class Reach {
+        First,   ///< That program has ended: this start holds the lock now
+        NotYet,  ///< That program does not answer yet
+        Asked    ///< That program has the request
+    };
+
+    /// @brief Hand @p path over to the program that holds the lock, trying for @p timeoutMs
+    /// @return Whether that program took it; false when this start is the first one after all
+    ///         or that program did not answer, which leaves this start on its own
+    bool sendRequest(const QString& path, int timeoutMs);
+
+    /// @brief Connect @p socket to the program that runs and send it @p request, unless done
+    ///        already; a try that fails waits a little, within @p deadline
+    Reach reach(QLocalSocket& socket, const QByteArray& request, const QDeadlineTimer& deadline);
+
     /// @brief Read the request of a later start, answer it and pass it on
     void readRequest(QLocalSocket* socket);
 

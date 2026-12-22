@@ -30,6 +30,7 @@
 
 #include <QHash>
 #include <QPointer>
+#include <QSet>
 #include <QTabWidget>
 #include <QTextBlock>
 #include <QTextDocument>
@@ -84,6 +85,46 @@ void setDefaultLabel(dialogs::InsertCaptionDialog::Data& data) {
     const QString newImageLabel = settingsNewImageOptions().captionLabel;
     data.caption.label =
         data.labels.contains(newImageLabel) ? newImageLabel : data.labels.value(0);
+}
+
+/// The numbers of the captions of the texts so far, by label: through the book, and anew in
+/// each chapter and in the back part
+struct CaptionCounts {
+    QHash<QString, int> inBook;
+    QHash<QString, int> inScope;
+};
+
+/// The numbers a text goes on from, for every label the book counts, into @p context
+void countBefore(editor::CaptionContext& context, const CaptionCounts& counts) {
+    QSet<QString> labels(context.numbering.keyBegin(), context.numbering.keyEnd());
+    for (auto it = counts.inBook.cbegin(); it != counts.inBook.cend(); ++it) {
+        labels.insert(it.key());
+    }
+    for (const QString& label : labels) {
+        context.counted.insert(label, context.numberingOf(label).perChapter
+                                          ? counts.inScope.value(label)
+                                          : counts.inBook.value(label));
+    }
+}
+
+/// Count the captions of @p text into @p counts; with @p list, the text is another one than
+/// that of @p context, and its captions go to the list, with their numbers
+void countCaptions(const editor::CaptionContext& context, CaptionCounts& counts,
+                   const CaptionCoordinator::BookText& text, std::vector<editor::BookCaption>* list) {
+    for (const editor::CaptionEntry& entry : text.entries) {
+        const int ownInBook = ++counts.inBook[entry.label];
+        const int ownInScope = ++counts.inScope[entry.label];
+        if (list == nullptr) {
+            continue;  // the text numbers its own captions
+        }
+        const editor::CaptionNumbering numbering = context.numberingOf(entry.label);
+        list->push_back({.id = entry.id,
+                         .label = entry.label,
+                         .number = editor::captionNumberText(
+                             numbering.perChapter ? ownInScope : ownInBook, numbering, text.chapter),
+                         .pieces = entry.pieces,
+                         .elementId = text.elementId});
+    }
 }
 
 }  // namespace
@@ -265,41 +306,21 @@ editor::CaptionContext CaptionCoordinator::contextAt(const std::vector<BookText>
 
     // The numbers of the book in its order: through the book, or anew in each chapter and in
     // the back part
-    QHash<QString, int> inBook;
-    QHash<QString, int> inScope;
+    CaptionCounts counts;
     for (int i = 0; i < static_cast<int>(texts.size()); ++i) {
         const BookText& text = texts[static_cast<size_t>(i)];
         if (text.chapterStart || text.backStart) {
-            inScope.clear();
+            counts.inScope.clear();
         }
+        std::vector<editor::BookCaption>* list = &context.after;
         if (i == index) {
             // Where the text goes on from, for every label the book counts
-            QSet<QString> labels(context.numbering.keyBegin(), context.numbering.keyEnd());
-            for (auto it = inBook.cbegin(); it != inBook.cend(); ++it) {
-                labels.insert(it.key());
-            }
-            for (const QString& label : labels) {
-                context.counted.insert(label, context.numberingOf(label).perChapter
-                                                  ? inScope.value(label)
-                                                  : inBook.value(label));
-            }
+            countBefore(context, counts);
+            list = nullptr;
+        } else if (i < index) {
+            list = &context.before;
         }
-        for (const editor::CaptionEntry& entry : text.entries) {
-            const int ownInBook = ++inBook[entry.label];
-            const int ownInScope = ++inScope[entry.label];
-            if (i == index) {
-                continue;  // the text numbers its own captions
-            }
-            const editor::CaptionNumbering numbering = context.numberingOf(entry.label);
-            editor::BookCaption caption;
-            caption.id = entry.id;
-            caption.label = entry.label;
-            caption.number = editor::captionNumberText(numbering.perChapter ? ownInScope : ownInBook,
-                                                       numbering, text.chapter);
-            caption.pieces = entry.pieces;
-            caption.elementId = text.elementId;
-            (i < index ? context.before : context.after).push_back(std::move(caption));
-        }
+        countCaptions(context, counts, text, list);
     }
     return context;
 }

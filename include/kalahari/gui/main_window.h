@@ -332,6 +332,12 @@ private:
     void joinBookWindows();
     /// @brief No longer one of the book windows of the program
     void leaveBookWindows();
+    /// @brief When the window goes: the coordinators no longer reach it, and those that follow
+    /// the keys, the texts and the checking go before the widgets
+    void stopCoordinators();
+    /// @brief When the window goes: its parts go while the book and the commands they use are
+    /// still there; its layout and the tab bars of the docked panels stay with it
+    void deleteParts();
 
     // =========================================================================
     // The settings and Help (main_window.cpp)

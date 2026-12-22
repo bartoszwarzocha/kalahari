@@ -8,6 +8,7 @@
 #include <kalahari/gui/book_import_texts.h>
 
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
@@ -21,8 +22,10 @@
 
 #include <algorithm>
 #include <array>
-#include <functional>
+#include <cstddef>
 #include <optional>
+#include <ranges>
+#include <vector>
 
 namespace kalahari::gui {
 
@@ -112,76 +115,182 @@ core::KindRef workshopKind(const core::ProjectManager& book, const QString& id) 
     return found != kinds.end() ? *found : core::KindRef();
 }
 
+/// Whether an imported text is a part, with texts in it
+bool isGroup(const ImportedText& text) {
+    return text.kind && text.kind.kind->form == core::ElementForm::Group;
+}
+
+/// Where in a list an imported text of a kind (not empty) goes: at the start, the end or anywhere
+core::KindPosition positionOf(const ImportedText& text) {
+    return isGroup(text) ? core::KindPosition::Any : text.kind.kind->position;
+}
+
+/// Where a text of a kind (not empty) goes when the writer put it at @p at: there, or at the place of its kind
+/// when it has a place of its own or the writer's place cannot have it; none: the book has no place for it
+std::optional<core::ElementPlace> placeOfText(const core::ProjectManager& book, const ImportedText& text,
+                                              const core::ElementPlace& at) {
+    if (offeredAt(book, text.kind, at.place, at.groupId) &&
+        (positionOf(text) == core::KindPosition::Any || !at.groupId.isEmpty())) {
+        return at;
+    }
+    return placeOfKind(book, text.kind, at.place);
+}
+
+/// Add a text, or a part without the texts in it, at @p place, with its details: its id; empty when the book
+/// did not take it
+QString addElementOf(core::ProjectManager& book, const ImportedText& text, const core::ElementPlace& place) {
+    const bool group = isGroup(text);
+    const std::optional<QString> content = group ? std::nullopt : std::optional<QString>(text.kml);
+    const QString id = book.addElement(text.kind, text.title, place.place, place.groupId, place.index,
+                                       {.text = content, .status = group ? QString() : text.status});
+    if (id.isEmpty()) {
+        core::Logger::getInstance().warn("Import: '{}' could not be added to the book", text.title.toStdString());
+        return id;
+    }
+    addDetails(book, id, text);
+    return id;
+}
+
+/// Whether the next text goes after one put at @p place in the list of @p at: a text of the start (a prologue)
+/// put before the place moves the place on, one of the end (an epilogue) put at it does not
+bool movesOn(const core::ElementPlace& place, const core::ElementPlace& at, core::KindPosition position) {
+    return place.index < at.index || (place.index == at.index && position != core::KindPosition::End);
+}
+
+/// The texts and every text in their parts, depth first: each part before the texts in it, which come before its
+/// next sibling
+QList<const ImportedText*> allTextsIn(const std::vector<ImportedText>& texts) {
+    QList<const ImportedText*> all;
+    // The texts still to take, the next one last
+    QList<const ImportedText*> waiting;
+    const auto wait = [&waiting](const std::vector<ImportedText>& list) {
+        for (const ImportedText& text : std::views::reverse(list)) {
+            waiting.append(&text);
+        }
+    };
+    wait(texts);
+    while (!waiting.isEmpty()) {
+        const ImportedText* text = waiting.takeLast();
+        all.append(text);
+        wait(text->texts);
+    }
+    return all;
+}
+
+/// Add a text, or a part without the texts in it, at @p at, which moves on after it; @p top and @p added as in
+/// addTexts()
+/// @return The start of the list of the element added, where the texts of a part go; none: the book did not take it
+std::optional<core::ElementPlace> addImportedText(core::ProjectManager& book, const ImportedText& text,
+                                                  core::ElementPlace& at, bool top, QStringList* added) {
+    if (!text.kind) {
+        return std::nullopt;
+    }
+    // A kind with a place of its own, or one the writer's place cannot have, goes to its place
+    const std::optional<core::ElementPlace> place = placeOfText(book, text, at);
+    if (!place) {
+        return std::nullopt;
+    }
+    const QString id = addElementOf(book, text, *place);
+    if (id.isEmpty()) {
+        return std::nullopt;
+    }
+    const bool sameList = place->place == at.place && place->groupId == at.groupId;
+    if (added != nullptr && (top || !sameList)) {
+        added->append(id);
+    }
+    if (sameList && movesOn(*place, at, positionOf(text))) {
+        ++at.index;
+    }
+    return core::ElementPlace{.place = place->place, .groupId = id, .index = 0};
+}
+
+/// Imported texts of one list being added to the book: the next of them and where it goes
+struct TextsAdding {
+    const std::vector<ImportedText>* texts = nullptr;
+    std::size_t next = 0;
+    core::ElementPlace at;
+    bool top = false;  ///< Texts of the import itself, not of a part it adds
+};
+
 /// Add the texts to a list of the book from a place on
 /// @param top Texts of the import itself, not of a part it adds: each one is in @p added; of a
 ///        part only those that go out of it (a prologue) are, as the part takes the others with it
-bool addTexts(core::ProjectManager& book, const std::vector<ImportedText>& texts, core::ElementPlace at, bool top,
-              QStringList* added) {
-    for (const ImportedText& text : texts) {
-        if (!text.kind) {
+bool addTexts(core::ProjectManager& book, const std::vector<ImportedText>& texts, const core::ElementPlace& at,
+              bool top, QStringList* added) {
+    // In their order, each after the one before; the texts of a part in it, right after it
+    std::vector<TextsAdding> lists{{.texts = &texts, .next = 0, .at = at, .top = top}};
+    while (!lists.empty()) {
+        TextsAdding& list = lists.back();
+        if (list.next == list.texts->size()) {
+            lists.pop_back();
+            continue;
+        }
+        const ImportedText& text = list.texts->at(list.next++);
+        const std::optional<core::ElementPlace> inside = addImportedText(book, text, list.at, list.top, added);
+        if (!inside) {
             return false;
         }
-        const bool group = text.kind.kind->form == core::ElementForm::Group;
-        // A kind with a place of its own, or one the writer's place cannot have, goes to its place
-        core::ElementPlace place = at;
-        const core::KindPosition position = group ? core::KindPosition::Any : text.kind.kind->position;
-        if (!offeredAt(book, text.kind, at.place, at.groupId) ||
-            (position != core::KindPosition::Any && at.groupId.isEmpty())) {
-            const std::optional<core::ElementPlace> other = placeOfKind(book, text.kind, at.place);
-            if (!other) {
-                return false;
-            }
-            place = *other;
-        }
-        const std::optional<QString> content = group ? std::nullopt : std::optional<QString>(text.kml);
-        const QString id = book.addElement(text.kind, text.title, place.place, place.groupId, place.index,
-                                           {.text = content, .status = group ? QString() : text.status});
-        if (id.isEmpty()) {
-            core::Logger::getInstance().warn("Import: '{}' could not be added to the book", text.title.toStdString());
-            return false;
-        }
-        addDetails(book, id, text);
-        const bool sameList = place.place == at.place && place.groupId == at.groupId;
-        if (added && (top || !sameList)) {
-            added->append(id);
-        }
-        // The next text goes after it; a text of the start (a prologue) put before the place moves
-        // the place on, one of the end (an epilogue) put at it does not
-        if (sameList && (place.index < at.index || (place.index == at.index && position != core::KindPosition::End))) {
-            ++at.index;
-        }
-        if (group && !addTexts(book, text.texts, {place.place, id, 0}, false, added)) {
-            return false;
+        if (isGroup(text)) {
+            lists.push_back({.texts = &text.texts, .next = 0, .at = *inside, .top = false});
         }
     }
     return true;
 }
 
-/// Add the texts, those of the parts too, as files of the book outside its text
-bool addFiles(core::ProjectManager& book, const std::vector<ImportedText>& texts, QStringList* added) {
-    for (const ImportedText& text : texts) {
-        if (text.kind && text.kind.kind->form == core::ElementForm::Group) {
-            if (!addFiles(book, text.texts, added)) {
-                return false;
-            }
-            continue;
-        }
-        const QString id = book.addBookFile(text.title);
-        if (id.isEmpty()) {
+/// Add a text (not a part) as a file of the book outside its text
+bool addFile(core::ProjectManager& book, const ImportedText& text, QStringList* added) {
+    const QString id = book.addBookFile(text.title);
+    if (id.isEmpty()) {
+        return false;
+    }
+    if (added != nullptr) {
+        added->append(id);
+    }
+    if (!text.kml.isEmpty()) {
+        book.setChapterContent(id, text.kml);
+        if (!book.saveChapterContent(id)) {
             return false;
         }
-        if (added) {
-            added->append(id);
+    }
+    addDetails(book, id, text);
+    return true;
+}
+
+/// Add the texts, those of the parts too, as files of the book outside its text
+bool addFiles(core::ProjectManager& book, const std::vector<ImportedText>& texts, QStringList* added) {
+    return std::ranges::all_of(allTextsIn(texts), [&book, added](const ImportedText* text) {
+        return isGroup(*text) || addFile(book, *text, added);
+    });
+}
+
+/// The kinds of the texts, those in the parts too
+QSet<const core::ElementKind*> kindsOf(const std::vector<ImportedText>& texts) {
+    QSet<const core::ElementKind*> kinds;
+    for (const ImportedText* text : allTextsIn(texts)) {
+        if (text->kind) {
+            kinds.insert(text->kind.kind);
         }
-        if (!text.kml.isEmpty()) {
-            book.setChapterContent(id, text.kml);
-            if (!book.saveChapterContent(id)) {
-                return false;
+    }
+    return kinds;
+}
+
+/// The texts at the start of a new book that the import replaces: those of the kinds @p imported, and the
+/// empty texts of the main kind
+QStringList newBookStart(const core::ProjectManager& book, const core::ProjectBook& first,
+                         const QSet<const core::ElementKind*>& imported) {
+    const core::KindRef main = book.mainTextKind();
+    QStringList start;
+    for (const QList<core::ProjectElement>* elements :
+         {&first.frontElements, &first.mainElements, &first.backElements}) {
+        for (const core::ProjectElement& element : *elements) {
+            const core::KindRef kind = core::ProjectManager::kindOf(element);
+            if (kind && kind.kind->form == core::ElementForm::Text &&
+                (imported.contains(kind.kind) || (sameKind(kind, main) && withoutText(book.chapterText(element.id))))) {
+                start << element.id;
             }
         }
-        addDetails(book, id, text);
     }
-    return true;
+    return start;
 }
 
 }  // namespace
@@ -309,30 +418,7 @@ void clearNewBookStart(core::ProjectManager& book, const std::vector<ImportedTex
     if (!first) {
         return;
     }
-    QSet<const core::ElementKind*> imported;
-    const std::function<void(const std::vector<ImportedText>&)> collect = [&](const std::vector<ImportedText>& list) {
-        for (const ImportedText& text : list) {
-            if (text.kind) {
-                imported.insert(text.kind.kind);
-            }
-            collect(text.texts);
-        }
-    };
-    collect(texts);
-    const core::KindRef main = book.mainTextKind();
-    QStringList start;
-    for (const QList<core::ProjectElement>* elements : {&first->frontElements, &first->mainElements, &first->backElements}) {
-        for (const core::ProjectElement& element : *elements) {
-            const core::KindRef kind = core::ProjectManager::kindOf(element);
-            if (!kind || kind.kind->form != core::ElementForm::Text) {
-                continue;
-            }
-            if (imported.contains(kind.kind) || (sameKind(kind, main) && withoutText(book.chapterText(element.id)))) {
-                start << element.id;
-            }
-        }
-    }
-    for (const QString& id : std::as_const(start)) {
+    for (const QString& id : newBookStart(book, *first, kindsOf(texts))) {
         book.discardChapterContent(id);
         if (const std::optional<core::ProjectElement> element = book.removeElement(id)) {
             for (const QString& file : book.filesOf(*element)) {

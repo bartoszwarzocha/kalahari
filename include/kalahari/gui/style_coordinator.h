@@ -21,6 +21,7 @@
 #include <functional>
 #include <optional>
 #include <utility>
+#include <vector>
 
 class QStatusBar;
 class QTabWidget;
@@ -232,6 +233,16 @@ private:
     ///         keep the entries
     int change(const QString& text, const QList<core::BookParagraphStyle>& entries,
                const std::optional<std::pair<QString, QString>>& replace);
+
+    /// @brief The paragraphs of a style moved to another in the texts of the book: (from, to)
+    /// @return The number of the paragraphs moved
+    int moveParagraphs(Step& step, const std::pair<QString, QString>& replace);
+
+    /// @brief The paragraphs of a style moved to another in a text not open: in its file,
+    ///        unless it has other changes not saved yet (@p dirty)
+    /// @return The number of the paragraphs moved
+    int moveInClosedText(Step& step, const QString& id, const std::pair<QString, QString>& replace,
+                         const std::vector<QString>& dirty);
 
     /// @brief The editors of the open texts of the book, by element
     [[nodiscard]] QHash<QString, editor::BookEditor*> openEditors() const;

@@ -162,6 +162,19 @@ QHBoxLayout* navigationRow(QLabel* name, QPushButton* previous, QPushButton* nex
     return row;
 }
 
+/// How far a click is from a line of the preview: along the line, its distance across it;
+/// beyond the line's ends, farther than a click reaches
+qreal clickDistance(const QLineF& segment, const QPointF& point)
+{
+    const QRectF box = QRectF(segment.p1(), segment.p2()).normalized();
+    if (segment.dx() == 0.0) {
+        const bool along = point.y() >= box.top() && point.y() <= box.bottom();
+        return along ? std::abs(point.x() - segment.x1()) : BORDERS_CLICK_DISTANCE;
+    }
+    const bool along = point.x() >= box.left() && point.x() <= box.right();
+    return along ? std::abs(point.y() - segment.y1()) : BORDERS_CLICK_DISTANCE;
+}
+
 } // namespace
 
 // =============================================================================
@@ -320,32 +333,29 @@ protected:
         if (event->button() != Qt::LeftButton || !lineClicked) {
             return;
         }
-        // The nearest line, if near enough
-        const QPointF point = event->position();
+        if (const std::optional<editor::TableBorderLine> clicked = lineAt(event->position())) {
+            lineClicked(*clicked);
+        }
+    }
+
+private:
+    /// The nearest line to a point, if near enough
+    [[nodiscard]] std::optional<editor::TableBorderLine> lineAt(const QPointF& point) const
+    {
         qreal nearest = BORDERS_CLICK_DISTANCE;
         std::optional<editor::TableBorderLine> clicked;
         for (const editor::TableBorderLine line : BORDER_LINES) {
             for (const QLineF& segment : segments(line)) {
-                const QRectF box = QRectF(segment.p1(), segment.p2()).normalized();
-                const qreal distance = segment.dx() == 0.0
-                                           ? (point.y() >= box.top() && point.y() <= box.bottom()
-                                                  ? std::abs(point.x() - segment.x1())
-                                                  : BORDERS_CLICK_DISTANCE)
-                                           : (point.x() >= box.left() && point.x() <= box.right()
-                                                  ? std::abs(point.y() - segment.y1())
-                                                  : BORDERS_CLICK_DISTANCE);
+                const qreal distance = clickDistance(segment, point);
                 if (distance < nearest) {
                     nearest = distance;
                     clicked = line;
                 }
             }
         }
-        if (clicked) {
-            lineClicked(*clicked);
-        }
+        return clicked;
     }
 
-private:
     /// The table drawn: within the widget, with room for the widest line
     [[nodiscard]] QRectF table() const { return QRectF(rect()).adjusted(8.5, 8.5, -8.5, -8.5); }
 
@@ -799,7 +809,14 @@ QWidget* TablePropertiesDialog::createRowTab()
     connect(m_previousRow, &QPushButton::clicked, this, [this]() { showRow(m_row - 1); });
     connect(m_nextRow, &QPushButton::clicked, this, [this]() { showRow(m_row + 1); });
     layout->addLayout(navigationRow(m_rowName, m_previousRow, m_nextRow));
+    layout->addWidget(createHeightGroup(tab));
+    layout->addWidget(createPagesGroup(tab));
+    layout->addStretch(1);
+    return tab;
+}
 
+QGroupBox* TablePropertiesDialog::createHeightGroup(QWidget* tab)
+{
     // The height: of its text, or at least a length
     auto* heightGroup = new QGroupBox(tr("Height"), tab);
     auto* heightLayout = new QGridLayout(heightGroup);
@@ -812,31 +829,30 @@ QWidget* TablePropertiesDialog::createRowTab()
     heightLayout->addWidget(m_minHeight, 1, 0);
     heightLayout->addWidget(m_height, 1, 1);
     heightLayout->setColumnStretch(2, 1);
-    layout->addWidget(heightGroup);
+    connect(m_minHeight, &QRadioButton::toggled, this, [this](bool checked) {
+        m_height->setEnabled(checked);
+        if (editor::TableRowProperties* const row = changedRow(); row != nullptr) {
+            row->minHeight = checked ? m_height->storedValue() : 0.0;
+        }
+    });
+    connect(m_height, &QDoubleSpinBox::valueChanged, this, [this]() {
+        editor::TableRowProperties* const row = changedRow();
+        if (row != nullptr && m_minHeight->isChecked()) {
+            row->minHeight = m_height->storedValue();
+        }
+    });
+    return heightGroup;
+}
 
+QGroupBox* TablePropertiesDialog::createPagesGroup(QWidget* tab)
+{
     auto* pagesGroup = new QGroupBox(tr("On the pages"), tab);
     auto* pagesLayout = new QVBoxLayout(pagesGroup);
     m_headerRow = new QCheckBox(tr("Repeat as &header row at the top of each page"), pagesGroup);
     m_allowSplit = new QCheckBox(tr("Allow the row to &split across pages"), pagesGroup);
     pagesLayout->addWidget(m_headerRow);
     pagesLayout->addWidget(m_allowSplit);
-    layout->addWidget(pagesGroup);
-    layout->addStretch(1);
 
-    const auto row = [this]() -> editor::TableRowProperties& {
-        return m_data.rows[static_cast<size_t>(m_row)];
-    };
-    connect(m_minHeight, &QRadioButton::toggled, this, [this, row](bool checked) {
-        m_height->setEnabled(checked);
-        if (!m_updating && !m_data.rows.empty()) {
-            row().minHeight = checked ? m_height->storedValue() : 0.0;
-        }
-    });
-    connect(m_height, &QDoubleSpinBox::valueChanged, this, [this, row]() {
-        if (!m_updating && !m_data.rows.empty() && m_minHeight->isChecked()) {
-            row().minHeight = m_height->storedValue();
-        }
-    });
     // The header rows are the first ones: a row joins them or leaves with those after it
     connect(m_headerRow, &QCheckBox::toggled, this, [this](bool checked) {
         if (!m_updating) {
@@ -844,12 +860,20 @@ QWidget* TablePropertiesDialog::createRowTab()
             updateRowTab();
         }
     });
-    connect(m_allowSplit, &QCheckBox::toggled, this, [this, row](bool checked) {
-        if (!m_updating && !m_data.rows.empty()) {
-            row().allowSplit = checked;
+    connect(m_allowSplit, &QCheckBox::toggled, this, [this](bool checked) {
+        if (editor::TableRowProperties* const row = changedRow(); row != nullptr) {
+            row->allowSplit = checked;
         }
     });
-    return tab;
+    return pagesGroup;
+}
+
+editor::TableRowProperties* TablePropertiesDialog::changedRow()
+{
+    if (m_updating || m_data.rows.empty()) {
+        return nullptr;
+    }
+    return &m_data.rows[static_cast<size_t>(m_row)];
 }
 
 QWidget* TablePropertiesDialog::createColumnTab()
@@ -960,7 +984,6 @@ QWidget* TablePropertiesDialog::createBordersTab()
 {
     auto* tab = new QWidget(m_tabs);
     auto* layout = new QVBoxLayout(tab);
-    editor::TableBorders& borders = m_data.table.borders;
 
     // The lines: tiles of the usual ones and Custom, above the lines one by one (in one group, so
     // that the window fits a small screen with a Mac's larger controls too)
@@ -1009,8 +1032,16 @@ QWidget* TablePropertiesDialog::createBordersTab()
     linesLayout->setColumnStretch(3, 1);
     linesGroupLayout->addLayout(linesLayout);
     layout->addWidget(linesGroup);
+    layout->addLayout(createLineGrid(tab));
+    layout->addStretch(1);
+    connectBorders();
+    return tab;
+}
 
+QGridLayout* TablePropertiesDialog::createLineGrid(QWidget* tab)
+{
     // The style, the width and the color of the lines
+    const editor::TableBorders& borders = m_data.table.borders;
     auto* lineGrid = new QGridLayout();
     m_lineStyle = new QComboBox(tab);
     m_lineStyle->addItems({tr("Solid line"), tr("Dashed line"), tr("Dotted line"), tr("Double line")});
@@ -1055,9 +1086,11 @@ QWidget* TablePropertiesDialog::createBordersTab()
     };
     lineGrid->addWidget(m_bordersPreview, 0, 2, 3, 1, Qt::AlignRight | Qt::AlignTop);
     lineGrid->setColumnStretch(1, 1);
-    layout->addLayout(lineGrid);
-    layout->addStretch(1);
+    return lineGrid;
+}
 
+void TablePropertiesDialog::connectBorders()
+{
     connect(m_setting, &QButtonGroup::idClicked, this, [this](int setting) {
         if (setting != SettingCustom) {
             m_data.table.borders.lines = setting == SettingNone  ? editor::BORDER_NONE
@@ -1081,7 +1114,6 @@ QWidget* TablePropertiesDialog::createBordersTab()
         m_data.table.borders.color = chosen;
         updateBorders();
     });
-    return tab;
 }
 
 double TablePropertiesDialog::tableWidth() const

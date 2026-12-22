@@ -315,8 +315,24 @@ private:
     /// @brief The open texts of the book: their elements and editors
     [[nodiscard]] QHash<QString, editor::BookEditor*> openEditors() const;
 
+    /// @brief The search, the matches chosen and the keys of the panel
+    void connectPanel();
+
     /// @brief The tab of an editor
     [[nodiscard]] EditorPanel* panelOf(const editor::BookEditor* editor) const;
+
+    /// @brief The editor of a text in front of its window, the text opened when it is not;
+    ///        nullptr when it cannot be opened
+    editor::BookEditor* editorInFront(const QString& elementId);
+
+    /// @brief Show a match of found() in the editor of its text; false when it has no such
+    ///        match, or the editor does not find it (the text changed)
+    bool showMatch(editor::BookEditor* editor, int text, int match) const;
+
+    /// @brief Show a match of a text changed since it was searched: the text searched again,
+    ///        the match of the same index (its last one when it has fewer now); false when
+    ///        it has none
+    bool showChangedMatch(editor::BookEditor* editor, const QString& elementId, int match);
 
     /// @brief The paragraphs of a text as they are now: of its editor, else as the book keeps it
     const std::vector<editor::SearchableParagraph>& paragraphsOf(const QString& elementId,
@@ -325,6 +341,16 @@ private:
     /// @brief The matches of a text as it is now
     [[nodiscard]] TextMatches searchText(const QString& elementId, const QString& title,
                                          editor::BookEditor* editor);
+
+    /// @brief The numbers of the notes of a text, from the notes before it: of its editor,
+    ///        else as the book has them
+    [[nodiscard]] editor::FootnoteContext footnoteContextOf(const QString& elementId,
+                                                            editor::BookEditor* editor) const;
+
+    /// @brief The names of the notes of a text with their numbers ("footnote 2"), by their ids
+    [[nodiscard]] static QHash<QString, QString>
+    noteNamesOf(const std::vector<editor::SearchableParagraph>& paragraphs,
+                const editor::FootnoteContext& context);
 
     /// @brief The panel in front with name @p text as whole words in any letters, all its
     ///        forms too when @p allForms, the keys in its field, the search

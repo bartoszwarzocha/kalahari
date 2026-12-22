@@ -24,6 +24,7 @@ class ProjectManager;
 }  // namespace kalahari::core
 namespace kalahari::gui {
 class CommandRegistry;
+class EditorPanel;
 }  // namespace kalahari::gui
 
 namespace kalahari::editor {
@@ -160,8 +161,25 @@ private:
     /// @brief The book's dictionary changed: its chapters are checked again
     void onBookDictionaryChanged();
 
+    /// @brief Give the editor of @p panel its dictionaries and the marks of the book's rules
+    ///        (@p rulesMarked): whether it shows a chapter of the book
+    bool updateEditor(EditorPanel& panel, bool rulesMarked);
+
     /// @brief Do what the context menu of an editor asks of the book's dictionary
     void connectEditor(editor::BookEditor* bookEditor) const;
+
+    /// @brief The handler of the next issue (the Spelling and Grammar panel) shows it in
+    ///        @p bookEditor (@p found: one was found), as the setting says: whether it did
+    bool showInHandler(editor::BookEditor* bookEditor, bool found) const;
+
+    /// @brief How the search for the next issue in @p bookEditor ended (@p found: an issue is
+    ///        selected), for @p spelling and @p grammar checked: the handler shows it, else its
+    ///        context menu; the status bar says when none was found
+    void showSearchResult(editor::BookEditor* bookEditor, bool found, bool spelling,
+                          bool grammar);
+
+    /// @brief The message of no issue found, for @p spelling and @p grammar checked
+    [[nodiscard]] static QString noIssuesText(bool spelling, bool grammar);
 
     /// @brief Change the book's dictionary; the status bar says when it cannot be changed
     bool changeBookDictionary(const std::function<void(core::BookDictionary&)>& change);

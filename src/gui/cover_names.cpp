@@ -10,12 +10,13 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
+#include "kalahari/core/element_tree.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
 
 #include <QLocale>
 
-#include <functional>
+#include <algorithm>
 
 namespace kalahari::gui {
 
@@ -112,47 +113,54 @@ QString CoverNames::groupName(const QString& part) {
     return tr("Other");
 }
 
-QString CoverNames::newTitle(const core::ProjectManager& book, const QString& part) {
-    QString title;
+QString CoverNames::newTitlePattern(const QString& part) {
     if (part == QLatin1String(CoverMaterial::BLURB)) {
         //: The title of a new description for the cover; %1 its number. In Polish: Opis %1
-        title = tr("Description %1");
-    } else if (part == QLatin1String(CoverMaterial::TAGLINE)) {
+        return tr("Description %1");
+    }
+    if (part == QLatin1String(CoverMaterial::TAGLINE)) {
         //: The title of a new tagline; %1 its number. In Polish: Hasło %1
-        title = tr("Tagline %1");
-    } else if (part == QLatin1String(CoverMaterial::OPINION)) {
+        return tr("Tagline %1");
+    }
+    if (part == QLatin1String(CoverMaterial::OPINION)) {
         //: The title of a new opinion; %1 its number. In Polish: Opinia %1
-        title = tr("Opinion %1");
-    } else if (part == QLatin1String(CoverMaterial::BIO)) {
+        return tr("Opinion %1");
+    }
+    if (part == QLatin1String(CoverMaterial::BIO)) {
         //: The title of a new author bio; %1 its number. In Polish: Notka %1
-        title = tr("Bio %1");
-    } else if (part == QLatin1String(CoverMaterial::DESIGN)) {
+        return tr("Bio %1");
+    }
+    if (part == QLatin1String(CoverMaterial::DESIGN)) {
         //: The title of a new design of the cover; %1 its number. In Polish: Projekt %1
-        title = tr("Design %1");
-    } else if (part == QLatin1String(CoverMaterial::AUTHOR_PHOTO)) {
+        return tr("Design %1");
+    }
+    if (part == QLatin1String(CoverMaterial::AUTHOR_PHOTO)) {
         //: The title of a new photo of the author; %1 its number. In Polish: Zdjęcie autora %1
-        title = tr("Author photo %1");
-    } else if (part == QLatin1String(CoverMaterial::REFERENCE)) {
+        return tr("Author photo %1");
+    }
+    if (part == QLatin1String(CoverMaterial::REFERENCE)) {
         //: The title of a new reference picture; %1 its number. In Polish: Ilustracja %1
-        title = tr("Illustration %1");
-    } else if (part == QLatin1String(CoverMaterial::NOTE)) {
+        return tr("Illustration %1");
+    }
+    if (part == QLatin1String(CoverMaterial::NOTE)) {
         //: The title of a new note about the cover; %1 its number. In Polish: Notatka %1
-        title = tr("Note %1");
-    } else {
+        return tr("Note %1");
+    }
+    return {};
+}
+
+QString CoverNames::newTitle(const core::ProjectManager& book, const QString& part) {
+    const QString title = newTitlePattern(part);
+    if (title.isEmpty()) {
         return {};
     }
     int count = 0;
     if (const core::BookProject* project = book.project()) {
-        const std::function<void(const QList<core::ProjectElement>&)> countIn =
-            [&](const QList<core::ProjectElement>& elements) {
-                for (const core::ProjectElement& element : elements) {
-                    if (element.cover.part == part && isCoverMaterial(element)) {
-                        ++count;
-                    }
-                    countIn(element.elements);
-                }
-            };
-        countIn(project->workshop.elements);
+        count = static_cast<int>(std::ranges::count_if(
+            core::allElementsIn(project->workshop.elements),
+            [&part](const core::ProjectElement* element) {
+                return element->cover.part == part && isCoverMaterial(*element);
+            }));
     }
     return title.arg(count + 1);
 }

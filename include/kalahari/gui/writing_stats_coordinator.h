@@ -10,7 +10,9 @@
 #ifndef KALAHARI_GUI_WRITING_STATS_COORDINATOR_H
 #define KALAHARI_GUI_WRITING_STATS_COORDINATOR_H
 
+#include <QDate>
 #include <QDateTime>
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -22,6 +24,7 @@ class QWidget;
 
 namespace kalahari::core {
 class ProjectManager;
+struct EarnedBadge;
 }  // namespace kalahari::core
 namespace kalahari::gui {
 
@@ -37,6 +40,7 @@ class WritingGoalsTab;
 class WritingScheduleTab;
 class WritingStatsBar;
 class WritingStatsModel;
+class WritingStatsPanel;
 
 /// @brief The statistics and goals of writing in the main window
 ///
@@ -147,8 +151,18 @@ private:
     /// @brief The model has the goals and the texts of the current volume of a series (or of
     ///        the one book): a book opened, another volume current, elements moved
     void showVolume();
+    /// @brief The bar of the statistics on top of the middle of the window, and its buttons
+    void createBar();
+    /// @brief The Statistics panel: the statistics, the titles of the book, its buttons
+    void connectPanel(WritingStatsPanel* panel);
     /// @brief The messages of the tracker, as the settings say
     void connectMessages();
+    /// @brief The message of the daily goal reached, with what is left to the weekly one
+    void showDailyGoal(int words, int goal);
+    /// @brief The message of a deadline coming: when, and the words written of the target
+    void showDeadline(const QString& name, const QDate& date, int days, int words, int target);
+    /// @brief The message of the badges won: the highest of them named
+    void showBadges(const QList<core::EarnedBadge>& badges);
     /// @brief The day in the Statistics panel, in front (a daily goal reached, when the
     ///        settings say so)
     void showDayInPanel();

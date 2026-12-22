@@ -104,12 +104,11 @@ QString fileNameOfAddress(const QUrl& url, const QString& suffix) {
     return chosen.isEmpty() ? name : name + QLatin1Char('.') + chosen;
 }
 
-IncomingMaterials IncomingMaterials::of(const QMimeData* data) {
-    IncomingMaterials incoming;
-    if (data == nullptr) {
-        return incoming;
-    }
-    for (const QUrl& url : data->urls()) {
+namespace {
+
+/// The files and the web addresses of @p urls, in @p incoming
+void addUrls(IncomingMaterials& incoming, const QList<QUrl>& urls) {
+    for (const QUrl& url : urls) {
         if (url.isLocalFile()) {
             const QFileInfo file(url.toLocalFile());
             if (file.isFile()) {
@@ -119,19 +118,14 @@ IncomingMaterials IncomingMaterials::of(const QMimeData* data) {
             incoming.addresses << address;
         }
     }
-    if (incoming.hasMaterials()) {
-        return incoming;
-    }
-    if (data->hasImage()) {
-        incoming.picture = qvariant_cast<QImage>(data->imageData());
-        if (!incoming.picture.isNull()) {
-            return incoming;
-        }
-    }
-    QString text = data->text().trimmed();
+}
+
+/// What @p copied text gives, in @p incoming: a web address, the path of a file, else the text
+void addText(IncomingMaterials& incoming, const QString& copied) {
+    QString text = copied.trimmed();
     if (const QUrl address = webAddress(text); !address.isEmpty()) {
         incoming.addresses << address;
-        return incoming;
+        return;
     }
     // A path copied as text, in quotes
     if (text.size() > 1 && text.startsWith(QLatin1Char('"')) && text.endsWith(QLatin1Char('"'))) {
@@ -141,9 +135,29 @@ IncomingMaterials IncomingMaterials::of(const QMimeData* data) {
     if (!text.isEmpty() && !text.contains(QLatin1Char('\n')) && file.isAbsolute() &&
         file.isFile()) {
         incoming.files << file.absoluteFilePath();
+        return;
+    }
+    incoming.text = copied;
+}
+
+} // namespace
+
+IncomingMaterials IncomingMaterials::of(const QMimeData* data) {
+    IncomingMaterials incoming;
+    if (data == nullptr) {
         return incoming;
     }
-    incoming.text = data->text();
+    addUrls(incoming, data->urls());
+    if (incoming.hasMaterials()) {
+        return incoming;
+    }
+    if (data->hasImage()) {
+        incoming.picture = qvariant_cast<QImage>(data->imageData());
+        if (!incoming.picture.isNull()) {
+            return incoming;
+        }
+    }
+    addText(incoming, data->text());
     return incoming;
 }
 

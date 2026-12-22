@@ -287,7 +287,10 @@ void PanelTabs::refresh() {
             groups.insert(dock, docks);
         }
     }
+    showGroups(groups);
+}
 
+void PanelTabs::showGroups(const QHash<const QDockWidget*, QList<QDockWidget*>>& groups) {
     const bool refill = std::exchange(m_refill, false);
     for (Panel& panel : m_panels) {
         if (panel.dock.isNull()) {

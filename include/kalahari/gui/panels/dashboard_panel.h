@@ -26,6 +26,10 @@ class QEvent;
 class QFrame;
 class QObject;
 
+namespace kalahari::core {
+struct Theme;
+}  // namespace kalahari::core
+
 namespace kalahari::gui {
 class CommandRegistry;
 }  // namespace kalahari::gui
@@ -119,6 +123,17 @@ private:
     /// @brief Apply theme colors to all widgets
     void applyThemeColors();
 
+    /// @brief The frames of the icons without a background: the icons have the theme's colors
+    void styleIconFrames();
+
+    /// @brief The borders and the texts of the cards of the recent books, in the theme's
+    ///        colors
+    void styleFileCards(const core::Theme& theme, const QString& textColor,
+                        const QString& mutedOnCard);
+
+    /// @brief The icons of the columns and of the cards in the theme's colors
+    void refreshIcons();
+
     /// @brief Create the header section
     /// @param parent Parent widget
     /// @return Header widget
@@ -155,6 +170,12 @@ private:
     /// @brief Reorganize layout for single/dual column mode
     /// @param singleColumn True for single column (narrow), false for dual column (wide)
     void reorganizeLayout(bool singleColumn);
+
+    /// @brief One column under the other: a narrow panel
+    void showOneColumn();
+
+    /// @brief The columns side by side: a wide panel
+    void showTwoColumns();
 
     /// @brief Update column visibility based on settings
     /// Reads dashboard.showKalahariNews and dashboard.showRecentFiles from SettingsManager

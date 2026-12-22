@@ -16,6 +16,7 @@
 /// - Category listing (getCategories)
 /// - Action availability (unimplemented commands are disabled, and say they are in
 ///   preparation)
+/// - The text of a keyboard shortcut (KeyboardShortcut::toString())
 
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
@@ -23,6 +24,7 @@
 #include "kalahari/gui/menu_builder.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAction>
@@ -32,6 +34,7 @@
 #include <QMenuBar>
 #include <QMouseEvent>
 #include <QStatusBar>
+#include <QString>
 
 #include <string>
 #include <vector>
@@ -300,6 +303,52 @@ TEST_CASE("CommandRegistry utility methods", "[gui][command][registry][utility]"
     }
 
     registry.clear();
+}
+
+// =============================================================================
+// The text of a shortcut
+// =============================================================================
+
+TEST_CASE("Keyboard shortcut: its text names the keys as menus show them",
+          "[gui][command][shortcuts]") {
+    struct Named {
+        int key;
+        const char* text;
+    };
+    const std::vector<Named> keys{{.key = Qt::Key_F1, .text = "F1"},
+                                  {.key = Qt::Key_F12, .text = "F12"},
+                                  {.key = Qt::Key_Return, .text = "Enter"},
+                                  {.key = Qt::Key_Enter, .text = "Enter"},
+                                  {.key = Qt::Key_Escape, .text = "Esc"},
+                                  {.key = Qt::Key_Tab, .text = "Tab"},
+                                  {.key = Qt::Key_Backspace, .text = "Backspace"},
+                                  {.key = Qt::Key_Delete, .text = "Delete"},
+                                  {.key = Qt::Key_Insert, .text = "Insert"},
+                                  {.key = Qt::Key_Home, .text = "Home"},
+                                  {.key = Qt::Key_End, .text = "End"},
+                                  {.key = Qt::Key_PageUp, .text = "PageUp"},
+                                  {.key = Qt::Key_PageDown, .text = "PageDown"},
+                                  {.key = Qt::Key_Up, .text = "Up"},
+                                  {.key = Qt::Key_Down, .text = "Down"},
+                                  {.key = Qt::Key_Left, .text = "Left"},
+                                  {.key = Qt::Key_Right, .text = "Right"},
+                                  {.key = Qt::Key_Space, .text = " "},
+                                  {.key = Qt::Key_A, .text = "A"},
+                                  {.key = 'a', .text = "A"},
+                                  {.key = Qt::Key_AsciiTilde, .text = "~"}};
+    for (const Named& named : keys) {
+        INFO("key " << named.key);
+        CHECK(KeyboardShortcut(named.key).toString() == QString::fromLatin1(named.text));
+    }
+
+    // A key without a name of its own: its number
+    CHECK(KeyboardShortcut(Qt::Key_Menu).toString() ==
+          QStringLiteral("Key%1").arg(static_cast<int>(Qt::Key_Menu)));
+    // The modifiers before the key, always in the same order; none without a key
+    CHECK(KeyboardShortcut(Qt::Key_S, Qt::MetaModifier | Qt::ShiftModifier | Qt::AltModifier |
+                                          Qt::ControlModifier)
+              .toString() == QStringLiteral("Ctrl+Alt+Shift+Meta+S"));
+    CHECK(KeyboardShortcut().toString().isEmpty());
 }
 
 // =============================================================================

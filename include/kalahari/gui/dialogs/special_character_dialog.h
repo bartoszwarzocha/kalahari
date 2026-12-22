@@ -182,8 +182,25 @@ private:
     void fillCharacters();
     void fillList(const QList<char32_t>& characters);
 
+    /// @brief Fill the grid, the groups beside it and the characters used last; @p nothing
+    ///        says why the grid is empty
+    void fillGrid(const QList<char32_t>& characters, const QString& nothing);
+
+    /// @brief The star of a line of the list: a favorite or not
+    static void showStar(QTreeWidgetItem* item, bool favorite);
+
     /// @brief Show the character selected: in the grid or the list, its details, the buttons
     void showCurrent();
+
+    /// @brief The line of the list with the character, or nullptr
+    [[nodiscard]] QTreeWidgetItem* listItemOf(char32_t code) const;
+
+    /// @brief The details of the grid view: the character, its name, code, keys, auto-correct
+    ///        and whether the font has it
+    void showDetails(const SpecialCharacter& character);
+
+    /// @brief The buttons and the actions of the character selected; @p any: one is selected
+    void updateCharacterButtons(bool any);
 
     /// @brief A character chosen in a grid or the list
     void onCharacterChosen(char32_t code);

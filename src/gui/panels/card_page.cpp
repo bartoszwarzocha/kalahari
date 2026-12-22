@@ -1024,19 +1024,27 @@ bool CardPage::eventFilter(QObject* watched, QEvent* event) {
     }
     // A field naming a card: its list at a click or with Alt+Down
     if (auto* line = qobject_cast<QLineEdit*>(watched);
-        line != nullptr && line->completer() != nullptr && m_fieldOf.contains(watched)) {
-        if (event->type() == QEvent::MouseButtonRelease &&
-            static_cast<const QMouseEvent*>(event)->button() == Qt::LeftButton) {
-            showAllCards(line);
-        } else if (event->type() == QEvent::KeyPress) {
-            const auto* key = static_cast<const QKeyEvent*>(event);
-            if (key->key() == Qt::Key_Down && key->modifiers() == Qt::AltModifier) {
-                showAllCards(line);
-                return true;
-            }
-        }
+        line != nullptr && line->completer() != nullptr && m_fieldOf.contains(watched) &&
+        openCardList(line, event)) {
+        return true;
     }
     return QWidget::eventFilter(watched, event);
+}
+
+bool CardPage::openCardList(QLineEdit* line, const QEvent* event) {
+    if (event->type() == QEvent::MouseButtonRelease &&
+        static_cast<const QMouseEvent*>(event)->button() == Qt::LeftButton) {
+        showAllCards(line);
+        return false;
+    }
+    if (event->type() == QEvent::KeyPress) {
+        const auto* key = static_cast<const QKeyEvent*>(event);
+        if (key->key() == Qt::Key_Down && key->modifiers() == Qt::AltModifier) {
+            showAllCards(line);
+            return true;
+        }
+    }
+    return false;
 }
 
 void CardPage::showAllCards(QLineEdit* line) {

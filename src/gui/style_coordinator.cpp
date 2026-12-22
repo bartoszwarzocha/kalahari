@@ -50,6 +50,21 @@ QString normalId() {
     return QString::fromLatin1(editor::NORMAL_STYLE_ID);
 }
 
+/// The id of a new style: one made of its name, unlike those of the book and of the draft's
+/// styles; a style for paragraphs from another book keeps their id when no style has it
+QString newStyleId(const StyleDraft& draft, const QList<core::BookParagraphStyle>& entries) {
+    QStringList taken;
+    for (const editor::ParagraphStyle& style : draft.styles().styles()) {
+        taken.append(style.id);
+    }
+    for (const core::BookParagraphStyle& entry : entries) {
+        taken.append(entry.id);
+    }
+    return !draft.id().isEmpty() && !taken.contains(draft.id())
+               ? draft.id()
+               : editor::paragraphStyleIdFor(draft.name(), taken);
+}
+
 }  // namespace
 
 StyleCoordinator::StyleCoordinator(core::ProjectManager& book, CommandRegistry& commands,
@@ -430,20 +445,7 @@ QString StyleCoordinator::saveDraft(const StyleDraft& draft) {
         return QString();
     }
     const QList<core::BookParagraphStyle> now = entries();
-    QString id = draft.id();
-    if (draft.kind() == StyleDraft::Kind::New) {
-        QStringList taken;
-        for (const editor::ParagraphStyle& style : draft.styles().styles()) {
-            taken.append(style.id);
-        }
-        for (const core::BookParagraphStyle& entry : now) {
-            taken.append(entry.id);
-        }
-        // A style for paragraphs from another book keeps their id
-        id = !draft.id().isEmpty() && !taken.contains(draft.id())
-                 ? draft.id()
-                 : editor::paragraphStyleIdFor(draft.name(), taken);
-    }
+    const QString id = draft.kind() == StyleDraft::Kind::New ? newStyleId(draft, now) : draft.id();
 
     QList<core::BookParagraphStyle> next;
     if (std::optional<core::BookParagraphStyle> entry = draft.entry(id)) {
@@ -501,41 +503,7 @@ int StyleCoordinator::change(const QString& text, const QList<core::BookParagrap
         return -1;
     }
 
-    int moved = 0;
-    if (replace) {
-        const QHash<QString, editor::BookEditor*> open = openEditors();
-        const std::vector<QString> dirty = projects.getDirtyElements();
-        for (const QString& id : projects.textElementIds()) {
-            if (editor::BookEditor* editor = open.value(id, nullptr)) {
-                // An open text: one step of its undo history, saved with the rest of it
-                const int count = editor->replaceParagraphStyle(replace->first, replace->second);
-                if (count > 0) {
-                    step.editors.append(editor);
-                    moved += count;
-                }
-                continue;
-            }
-            // A text not open: its file, unless it has other changes not saved yet
-            const QString kml = projects.chapterText(id);
-            int count = 0;
-            const QString changed =
-                editor::replaceParagraphStyleInKml(kml, replace->first, replace->second, &count);
-            if (count == 0) {
-                continue;
-            }
-            const bool clean = std::find(dirty.cbegin(), dirty.cend(), id) == dirty.cend();
-            projects.setChapterContent(id, changed);
-            const bool saved = clean && projects.saveChapterContent(id);
-            if (clean && !saved) {
-                core::Logger::getInstance().warn(
-                    "StyleCoordinator: the text of {} with the paragraphs of style {} moved "
-                    "could not be saved",
-                    id.toStdString(), replace->first.toStdString());
-            }
-            step.savedTexts.append({id, kml, saved});
-            moved += count;
-        }
-    }
+    const int moved = replace ? moveParagraphs(step, *replace) : 0;
 
     // A later change of a text it changed makes it final
     m_undo = step;
@@ -549,6 +517,49 @@ int StyleCoordinator::change(const QString& text, const QList<core::BookParagrap
     emit undoChanged();
     updateCommandStates();
     return moved;
+}
+
+int StyleCoordinator::moveParagraphs(Step& step, const std::pair<QString, QString>& replace) {
+    const QHash<QString, editor::BookEditor*> open = openEditors();
+    const std::vector<QString> dirty = m_book.getDirtyElements();
+    int moved = 0;
+    for (const QString& id : m_book.textElementIds()) {
+        if (editor::BookEditor* editor = open.value(id, nullptr); editor != nullptr) {
+            // An open text: one step of its undo history, saved with the rest of it
+            const int count = editor->replaceParagraphStyle(replace.first, replace.second);
+            if (count > 0) {
+                step.editors.append(editor);
+                moved += count;
+            }
+        } else {
+            moved += moveInClosedText(step, id, replace, dirty);
+        }
+    }
+    return moved;
+}
+
+int StyleCoordinator::moveInClosedText(Step& step, const QString& id,
+                                       const std::pair<QString, QString>& replace,
+                                       const std::vector<QString>& dirty) {
+    // Its file, unless it has other changes not saved yet
+    const QString kml = m_book.chapterText(id);
+    int count = 0;
+    const QString changed =
+        editor::replaceParagraphStyleInKml(kml, replace.first, replace.second, &count);
+    if (count == 0) {
+        return 0;
+    }
+    const bool clean = std::ranges::find(dirty, id) == dirty.cend();
+    m_book.setChapterContent(id, changed);
+    const bool saved = clean && m_book.saveChapterContent(id);
+    if (clean && !saved) {
+        core::Logger::getInstance().warn(
+            "StyleCoordinator: the text of {} with the paragraphs of style {} moved could not be "
+            "saved",
+            id.toStdString(), replace.first.toStdString());
+    }
+    step.savedTexts.append({.elementId = id, .kml = kml, .saved = saved});
+    return count;
 }
 
 // =============================================================================

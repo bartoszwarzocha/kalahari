@@ -152,6 +152,13 @@ private:
     /// @brief List the versions that the list shows now (automaticBox())
     void fillList(const QString& versionFile);
 
+    /// @brief The row of @p version in the list: its icon, its title and its details
+    void addVersionItem(const core::ChapterVersion& version);
+
+    /// @brief The row of the version kept in .kml file @p versionFile; -1 when the list does
+    ///        not show it
+    [[nodiscard]] int rowOf(const QString& versionFile) const;
+
     /// @brief Show the version chosen in the preview, with the line over it
     void showSelected();
 

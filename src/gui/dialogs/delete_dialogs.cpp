@@ -153,25 +153,7 @@ DeleteFromBookDialog::DeleteFromBookDialog(const Content& content,
     m_childWords = wordsOfAll(registry, inside);
     m_ownerWords = wordsOfAll(registry, owners);
 
-    // What goes from the book with it
-    const auto count = static_cast<int>(inside.size());
-    if (count == 1) {
-        //: %1: the title of the element inside. In Polish: Razem z
-        //: {kind:m=nim|f=nią|n=nim|p=nimi} z książki {child:s=zniknie|p=znikną} {child} „%1”.
-        m_description = named(tr("Together with {kind:s=it|p=them}, the {child} \"%1\" will be "
-                                 "deleted from the book."))
-                            .arg(inside.first()->title);
-    } else if (count > 1) {
-        //: In Polish, with the form of {child} for the number: Razem z
-        //: {kind:m=nim|f=nią|n=nim|p=nimi} z książki znikną %n {child:plural} (2-4), zniknie
-        //: %n {child:genitivePlural} (5 and more)
-        m_description = named(tr("Together with {kind:s=it|p=them}, %n {child:plural} will be "
-                                 "deleted from the book.",
-                                 nullptr, count));
-    } else if (core::BookProject::formOf(registry, element) == core::ElementForm::Group) {
-        //: In Polish: {Kind} {kind:s=jest|p=są} pust{kind:m=y|f=a|n=e|p=e}.
-        m_description = named(tr("The {kind} {kind:s=is|p=are} empty."));
-    }
+    m_description = contentDescription(inside);
     //: %1: the title of the element. In Polish: Usunąć {kind:accusative} „%1” z książki?
     m_title = named(tr("Delete the {kind} \"%1\" from the book?")).arg(element.title);
     setHeading(m_title, m_description);
@@ -217,38 +199,7 @@ DeleteFromBookDialog::DeleteFromBookDialog(const Content& content,
 
     // The files: they stay unless the writer deletes them too
     const auto files = static_cast<int>(m_content.files.size());
-    m_deleteFilesBox = new QCheckBox(this);
-    if (files == 1 && !element.hasKind()) {
-        // A file of the book outside its text is no element with a file: it is the file
-        m_deleteFilesBox->setText(
-            m_content.trash
-                //: A file kept with the book, outside its text. In Polish: Usuń &też plik z
-                //: folderu książki – trafi do Kosza
-                ? named(tr("&Also delete the file from the book's folder – it goes to the {bin}"))
-                //: A drive without a Trash. In Polish: Usuń &też plik z folderu książki –
-                //: zniknie na zawsze
-                : tr("&Also delete the file from the book's folder – it will be gone for good"));
-    } else if (files == 1) {
-        m_deleteFilesBox->setText(
-            m_content.trash
-                //: In Polish: Usuń &też plik {owner:genitive} – trafi do Kosza
-                ? named(tr("&Also delete the file of the {owner} – it goes to the {bin}"))
-                //: A drive without a Trash. In Polish: Usuń &też plik {owner:genitive} –
-                //: zniknie na zawsze
-                : named(tr("&Also delete the file of the {owner} – it will be gone for good")));
-    } else {
-        m_deleteFilesBox->setText(
-            m_content.trash
-                //: %1: the number of files. In Polish: Usuń &też pliki {owner:genitivePlural}
-                //: (%1) – trafią do Kosza
-                ? named(tr("&Also delete the files of the {owner:plural} (%1) – they go to the "
-                           "{bin}"))
-                      .arg(files)
-                //: In Polish: Usuń &też pliki {owner:genitivePlural} (%1) – znikną na zawsze
-                : named(tr("&Also delete the files of the {owner:plural} (%1) – they will be "
-                           "gone for good"))
-                      .arg(files));
-    }
+    m_deleteFilesBox = new QCheckBox(deleteFilesText(), this);
     m_deleteFilesBox->setVisible(files > 0);
     contentLayout()->addWidget(m_deleteFilesBox);
     connect(m_deleteFilesBox, &QCheckBox::toggled, this, &DeleteFromBookDialog::updateFilesNote);
@@ -354,23 +305,89 @@ void DeleteFromBookDialog::updateFilesNote()
     m_filesPages->setCurrentIndex(deleting ? 1 : 0);
 }
 
+QString DeleteFromBookDialog::contentDescription(
+    const QList<const core::ProjectElement*>& inside) const
+{
+    // What goes from the book with it
+    const auto count = static_cast<int>(inside.size());
+    if (count == 1) {
+        //: %1: the title of the element inside. In Polish: Razem z
+        //: {kind:m=nim|f=nią|n=nim|p=nimi} z książki {child:s=zniknie|p=znikną} {child} „%1”.
+        return named(tr("Together with {kind:s=it|p=them}, the {child} \"%1\" will be deleted "
+                        "from the book."))
+            .arg(inside.first()->title);
+    }
+    if (count > 1) {
+        //: In Polish, with the form of {child} for the number: Razem z
+        //: {kind:m=nim|f=nią|n=nim|p=nimi} z książki znikną %n {child:plural} (2-4), zniknie
+        //: %n {child:genitivePlural} (5 and more)
+        return named(tr("Together with {kind:s=it|p=them}, %n {child:plural} will be deleted "
+                        "from the book.",
+                        nullptr, count));
+    }
+    if (core::BookProject::formOf(*m_registry, m_content.element) == core::ElementForm::Group) {
+        //: In Polish: {Kind} {kind:s=jest|p=są} pust{kind:m=y|f=a|n=e|p=e}.
+        return named(tr("The {kind} {kind:s=is|p=are} empty."));
+    }
+    return {};
+}
+
+QString DeleteFromBookDialog::deleteFilesText() const
+{
+    const auto files = static_cast<int>(m_content.files.size());
+    if (files == 1 && !m_content.element.hasKind()) {
+        // A file of the book outside its text is no element with a file: it is the file
+        return m_content.trash
+                   //: A file kept with the book, outside its text. In Polish: Usuń &też plik z
+                   //: folderu książki – trafi do Kosza
+                   ? named(tr("&Also delete the file from the book's folder – it goes to the {bin}"))
+                   //: A drive without a Trash. In Polish: Usuń &też plik z folderu książki –
+                   //: zniknie na zawsze
+                   : tr("&Also delete the file from the book's folder – it will be gone for good");
+    }
+    if (files == 1) {
+        return m_content.trash
+                   //: In Polish: Usuń &też plik {owner:genitive} – trafi do Kosza
+                   ? named(tr("&Also delete the file of the {owner} – it goes to the {bin}"))
+                   //: A drive without a Trash. In Polish: Usuń &też plik {owner:genitive} –
+                   //: zniknie na zawsze
+                   : named(tr("&Also delete the file of the {owner} – it will be gone for good"));
+    }
+    return m_content.trash
+               //: %1: the number of files. In Polish: Usuń &też pliki {owner:genitivePlural}
+               //: (%1) – trafią do Kosza
+               ? named(tr("&Also delete the files of the {owner:plural} (%1) – they go to the "
+                          "{bin}"))
+                     .arg(files)
+               //: In Polish: Usuń &też pliki {owner:genitivePlural} (%1) – znikną na zawsze
+               : named(tr("&Also delete the files of the {owner:plural} (%1) – they will be gone "
+                          "for good"))
+                     .arg(files);
+}
+
 QString DeleteFromBookDialog::filesText(bool stay) const
+{
+    return named(stay ? keptFilesText() : goneFilesText());
+}
+
+QString DeleteFromBookDialog::goneFilesText() const
 {
     const bool one = m_content.files.size() == 1;
     // A file of the book outside its text is the file itself, not the file of an element
     const bool itself = one && !m_content.element.hasKind();
-    QString text;
-    if (!stay && m_content.trash && itself) {
+    if (itself && m_content.trash) {
         //: A file kept with the book, outside its text. In Polish: Plik trafi do systemowego
         //: Kosza. Przywrócisz go z Kosza, ale już nie z programu.
-        text = tr("The file goes to the system's {bin}. You can restore it from the {bin}, but "
+        return tr("The file goes to the system's {bin}. You can restore it from the {bin}, but "
                   "not from the program.");
-    } else if (!stay && itself) {
+    }
+    if (itself) {
         //: In Polish: Plik zniknie na zawsze: z tego folderu nie da się przenieść pliku do
         //: Kosza.
-        text = tr("The file will be gone for good: files in this folder cannot go to the {bin}.");
-    } else if (!stay && m_content.trash) {
-        text = one
+        return tr("The file will be gone for good: files in this folder cannot go to the {bin}.");
+    }
+    if (m_content.trash) {
+        return one
                    //: In Polish: Plik {owner:genitive} trafi do systemowego Kosza. Przywrócisz go
                    //: z Kosza, ale już nie z programu.
                    ? tr("The file of the {owner} goes to the system's {bin}. You can restore it "
@@ -379,18 +396,23 @@ QString DeleteFromBookDialog::filesText(bool stay) const
                    //: Przywrócisz je z Kosza, ale już nie z programu.
                    : tr("The files of the {owner:plural} go to the system's {bin}. You can "
                         "restore them from the {bin}, but not from the program.");
-    } else if (!stay) {
-        text = one
-                   //: In Polish: Plik {owner:genitive} zniknie na zawsze: z tego folderu nie da
-                   //: się przenieść pliku do Kosza.
-                   ? tr("The file of the {owner} will be gone for good: files in this folder "
-                        "cannot go to the {bin}.")
-                   //: In Polish: Pliki {owner:genitivePlural} znikną na zawsze: z tego folderu
-                   //: nie da się przenieść plików do Kosza.
-                   : tr("The files of the {owner:plural} will be gone for good: files in this "
-                        "folder cannot go to the {bin}.");
-    } else if (m_content.unassigned) {
-        text = one
+    }
+    return one
+               //: In Polish: Plik {owner:genitive} zniknie na zawsze: z tego folderu nie da
+               //: się przenieść pliku do Kosza.
+               ? tr("The file of the {owner} will be gone for good: files in this folder cannot "
+                    "go to the {bin}.")
+               //: In Polish: Pliki {owner:genitivePlural} znikną na zawsze: z tego folderu
+               //: nie da się przenieść plików do Kosza.
+               : tr("The files of the {owner:plural} will be gone for good: files in this "
+                    "folder cannot go to the {bin}.");
+}
+
+QString DeleteFromBookDialog::keptFilesText() const
+{
+    const bool one = m_content.files.size() == 1;
+    if (m_content.unassigned) {
+        return one
                    //: In Polish: Plik zostanie w folderze książki. Znajdziesz go w Nawigatorze,
                    //: w węźle „Pliki bez przydziału”, skąd możesz go dodać z powrotem do
                    //: książki albo usunąć.
@@ -403,12 +425,10 @@ QString DeleteFromBookDialog::filesText(bool stay) const
                    : tr("The files stay in the book's folder. You will find them in the "
                         "Navigator, under \"Unassigned Files\", where you can add them back to "
                         "the book or delete them.");
-    } else {
-        // Files outside the folders of the book and the Workshop, which the Navigator does not
-        // list
-        text = one ? tr("The file stays in its folder.") : tr("The files stay in their folders.");
     }
-    return named(text);
+    // Files outside the folders of the book and the Workshop, which the Navigator does not
+    // list
+    return one ? tr("The file stays in its folder.") : tr("The files stay in their folders.");
 }
 
 QString DeleteFromBookDialog::named(const QString& text) const

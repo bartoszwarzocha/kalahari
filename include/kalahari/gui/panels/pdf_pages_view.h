@@ -250,6 +250,15 @@ private:
     /// the search, the hit gone to and the selection
     void paintMarks(QPainter& painter, int page, const QRect& rect) const;
 
+    /// @brief Draw the highlights over page @p page
+    void paintHighlights(QPainter& painter, int page) const;
+
+    /// @brief Draw the hits of the search and the hit gone to over page @p page
+    void paintSearchHits(QPainter& painter, int page) const;
+
+    /// @brief Draw the selection over page @p page, at @p rect of the viewport
+    void paintSelection(QPainter& painter, int page, const QRect& rect) const;
+
     /// @brief One page or one spread at a time: past the end of the row, the wheel turned by
     /// @p delta goes to the next row; false when it scrolls the row
     bool wheelToNextRow(int delta);

@@ -122,6 +122,11 @@ signals:
     void bookDictionaryRequested();
 
 private:
+    /// @brief Refresh in this window the places of the panels and the tabs that the settings
+    ///        @p changedKeys affect: the place of the Paragraph and Styles panel, the tabs of the
+    ///        panels and those in the middle of the window
+    void applyToLayout(const QStringList& changedKeys);
+
     QMainWindow* m_mainWindow;
     DockCoordinator* m_dockCoordinator;
     QStatusBar* m_statusBar;

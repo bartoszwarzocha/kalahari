@@ -200,6 +200,17 @@ GradientSlider* gradientSlider(QSlider* slider)
     return static_cast<GradientSlider*>(slider);
 }
 
+/// @brief The swatch of @p color in @p list, or nullptr
+QListWidgetItem* swatchOf(const QListWidget* list, const QColor& color)
+{
+    for (int i = 0; i < list->count(); ++i) {
+        if (list->item(i)->data(Qt::UserRole).value<QColor>() == color) {
+            return list->item(i);
+        }
+    }
+    return nullptr;
+}
+
 } // anonymous namespace
 
 ColorDialog::ColorDialog(const QColor& initial, const QString& description, QWidget* parent)
@@ -727,14 +738,7 @@ void ColorDialog::updateViews()
             : QString());
 
     // The shades of the color, from light to dark; the one of its lightness is marked
-    int nearest = 0;
-    for (int i = 0; i < SHADES; ++i) {
-        const int lightness = SHADE_LIGHTNESS.at(static_cast<size_t>(i));
-        if (std::abs(lightness - m_lightness) <
-            std::abs(SHADE_LIGHTNESS.at(static_cast<size_t>(nearest)) - m_lightness)) {
-            nearest = i;
-        }
-    }
+    const int nearest = nearestShade();
     for (int i = 0; i < SHADES; ++i) {
         const QColor shade =
             colorFromHsl(m_hue, m_saturation, SHADE_LIGHTNESS.at(static_cast<size_t>(i)));
@@ -775,28 +779,40 @@ void ColorDialog::updateViews()
     m_blueSpin->setValue(m_color.blue());
     acceptButton()->setEnabled(true);
 
-    // Select the swatch of the color, if a list has it. Otherwise nothing is selected,
-    // but the list keeps a current item, so getting the focus does not pick a color.
-    for (QListWidget* list : {m_paletteList, m_recentList, m_myList}) {
-        QListWidgetItem* match = nullptr;
-        for (int i = 0; i < list->count() && !match; ++i) {
-            if (list->item(i)->data(Qt::UserRole).value<QColor>() == m_color) {
-                match = list->item(i);
-            }
-        }
-        if (match) {
-            list->setCurrentItem(match);
-        } else {
-            list->clearSelection();
-            if (!list->currentItem() && list->count() > 0) {
-                list->selectionModel()->setCurrentIndex(list->model()->index(0, 0),
-                                                        QItemSelectionModel::NoUpdate);
-            }
-        }
-    }
+    selectSwatches();
     m_removeButton->setEnabled(!m_myList->selectedItems().isEmpty());
 
     m_updating = false;
+}
+
+int ColorDialog::nearestShade() const
+{
+    int nearest = 0;
+    for (int i = 0; i < SHADES; ++i) {
+        const int lightness = SHADE_LIGHTNESS.at(static_cast<size_t>(i));
+        if (std::abs(lightness - m_lightness) <
+            std::abs(SHADE_LIGHTNESS.at(static_cast<size_t>(nearest)) - m_lightness)) {
+            nearest = i;
+        }
+    }
+    return nearest;
+}
+
+void ColorDialog::selectSwatches()
+{
+    // Select the swatch of the color, if a list has it. Otherwise nothing is selected,
+    // but the list keeps a current item, so getting the focus does not pick a color.
+    for (QListWidget* list : {m_paletteList, m_recentList, m_myList}) {
+        if (QListWidgetItem* const match = swatchOf(list, m_color); match != nullptr) {
+            list->setCurrentItem(match);
+            continue;
+        }
+        list->clearSelection();
+        if (list->currentItem() == nullptr && list->count() > 0) {
+            list->selectionModel()->setCurrentIndex(list->model()->index(0, 0),
+                                                    QItemSelectionModel::NoUpdate);
+        }
+    }
 }
 
 } // namespace kalahari::gui::dialogs

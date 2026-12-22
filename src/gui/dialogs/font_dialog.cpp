@@ -75,6 +75,17 @@ constexpr qreal SUBSCRIPT_DROP = 0.2;
 /// @brief The letter spacing a change from Normal starts with, in points, as in Word
 constexpr double FIRST_SPACING = 1.0;
 
+/// @brief The rows of the box of the letter spacing: Normal, Expanded, Condensed
+constexpr int NORMAL_ROW = 0;
+constexpr int EXPANDED_ROW = 1;
+constexpr int CONDENSED_ROW = 2;
+
+/// @brief The step of the field of the letter spacing, in points
+constexpr double SPACING_STEP = 0.1;
+
+/// @brief The row of the effects and of the preview in the tab of the font
+constexpr int EFFECTS_ROW = 5;
+
 /// @brief The lengths of the samples: at most this many characters of the selection
 constexpr int SAMPLE_LENGTH = 40;
 
@@ -98,6 +109,42 @@ Qt::CheckState stateOf(std::optional<bool> checked)
         return Qt::PartiallyChecked;
     }
     return *checked ? Qt::Checked : Qt::Unchecked;
+}
+
+/// @brief Whether the selection has @p value of a part of the format: none when it has several
+template <typename T>
+std::optional<bool> sameAs(const std::optional<T>& part, T value)
+{
+    if (!part) {
+        return std::nullopt;
+    }
+    return *part == value;
+}
+
+/// @brief The rows a key moves by in a list of fonts, styles or sizes; 0: it does not move
+int listStep(int key)
+{
+    switch (key) {
+        case Qt::Key_Up:
+            return -1;
+        case Qt::Key_Down:
+            return 1;
+        case Qt::Key_PageUp:
+            return -LIST_ROWS;
+        case Qt::Key_PageDown:
+            return LIST_ROWS;
+        default:
+            return 0;
+    }
+}
+
+/// @brief The row of the letter spacing @p spacing in the box of the spacing
+int spacingRow(double spacing)
+{
+    if (spacing > 0) {
+        return EXPANDED_ROW;
+    }
+    return spacing < 0 ? CONDENSED_ROW : NORMAL_ROW;
 }
 
 /// @brief Calls a function with each new state of a checkbox (Qt 6.7 renamed the signal)
@@ -262,42 +309,59 @@ QWidget* FontDialog::createFontTab()
     auto* grid = new QGridLayout(tab);
     grid->setHorizontalSpacing(COLUMN_SPACING);
     grid->setVerticalSpacing(FIELD_SPACING);
-
-    // A field over its list: what is typed is found in the list, a row of the list goes in
-    // the field
-    const auto fieldWithList = [this, tab, grid](const QString& label, int column,
-                                                QLineEdit*& field, QListWidget*& list) {
-        auto* title = new QLabel(label, tab);
-        field = new QLineEdit(tab);
-        list = new QListWidget(tab);
-        title->setBuddy(field);
-        list->setFocusPolicy(Qt::ClickFocus);
-        grid->addWidget(title, 0, column);
-        auto* box = new QVBoxLayout();
-        box->setSpacing(0);
-        box->addWidget(field);
-        box->addWidget(list);
-        grid->addLayout(box, 1, column);
-        // The arrows in the field move in the list, as in Word
-        field->installEventFilter(this);
-        connect(field, &QLineEdit::textEdited, this,
-                [this, list](const QString& typed) { findInList(list, typed); });
-    };
-
-    fieldWithList(tr("Fo&nt"), 0, m_familyField, m_familyList);
-    fieldWithList(tr("St&yle"), 1, m_styleField, m_styleList);
-    fieldWithList(tr("&Size"), 2, m_sizeField, m_sizeList);
+    addFieldWithList(grid, tr("Fo&nt"), 0, m_familyField, m_familyList);
+    addFieldWithList(grid, tr("St&yle"), 1, m_styleField, m_styleList);
+    addFieldWithList(grid, tr("&Size"), 2, m_sizeField, m_sizeList);
     grid->setColumnStretch(0, 3);
     grid->setColumnStretch(1, 2);
     grid->setColumnStretch(2, 1);
+    fillFamilies();
+    fillStyles();
+    fillSizes();
 
+    // Each list shows a few rows; its width is the column's, not the width of its longest
+    // item, so that a long name of a font does not widen the window
+    for (QListWidget* list : {m_familyList, m_styleList, m_sizeList}) {
+        list->setFixedHeight((list->sizeHintForRow(0) * LIST_ROWS) + (list->frameWidth() * 2));
+        list->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    }
+    m_familyList->setMinimumWidth(FAMILY_LIST_WIDTH);
+    m_styleList->setMinimumWidth(STYLE_LIST_WIDTH);
+    m_sizeList->setMinimumWidth(SIZE_LIST_WIDTH);
+
+    addColors(grid);
+    addEffects(grid);
+    return tab;
+}
+
+void FontDialog::addFieldWithList(QGridLayout* grid, const QString& label, int column,
+                                  QLineEdit*& field, QListWidget*& list)
+{
+    // A field over its list: what is typed is found in the list, a row of the list goes in
+    // the field
+    QWidget* tab = grid->parentWidget();
+    auto* title = new QLabel(label, tab);
+    field = new QLineEdit(tab);
+    list = new QListWidget(tab);
+    title->setBuddy(field);
+    list->setFocusPolicy(Qt::ClickFocus);
+    grid->addWidget(title, 0, column);
+    auto* box = new QVBoxLayout();
+    box->setSpacing(0);
+    box->addWidget(field);
+    box->addWidget(list);
+    grid->addLayout(box, 1, column);
+    // The arrows in the field move in the list, as in Word
+    field->installEventFilter(this);
+    connect(field, &QLineEdit::textEdited, this,
+            [this, list](const QString& typed) { findInList(list, typed); });
+}
+
+void FontDialog::fillFamilies()
+{
     // The fonts of the system
     QStringList families = QFontDatabase::families();
-    families.erase(std::remove_if(families.begin(), families.end(),
-                                  [](const QString& family) {
-                                      return QFontDatabase::isPrivateFamily(family);
-                                  }),
-                   families.end());
+    families.removeIf([](const QString& family) { return QFontDatabase::isPrivateFamily(family); });
     m_familyList->addItems(families);
     if (m_format.family) {
         m_familyField->setText(*m_format.family);
@@ -312,14 +376,26 @@ QWidget* FontDialog::createFontTab()
         updatePreviews();
     });
     connect(m_familyField, &QLineEdit::textEdited, this, [this](const QString& typed) {
-        const QString family = typed.trimmed();
-        const QList<QListWidgetItem*> same = m_familyList->findItems(family, Qt::MatchFixedString);
-        m_format.family = !same.isEmpty()   ? same.first()->text()
-                          : family.isEmpty() ? m_shown.family
-                                             : std::optional<QString>(family);
+        m_format.family = typedFamily(typed);
         updatePreviews();
     });
+}
 
+std::optional<QString> FontDialog::typedFamily(const QString& typed) const
+{
+    QString family = typed.trimmed();
+    const QList<QListWidgetItem*> same = m_familyList->findItems(family, Qt::MatchFixedString);
+    if (!same.isEmpty()) {
+        return same.first()->text();
+    }
+    if (family.isEmpty()) {
+        return m_shown.family;
+    }
+    return family;
+}
+
+void FontDialog::fillStyles()
+{
     // The styles: regular, italic, bold and both
     m_styleList->addItems({tr("Regular"), tr("Italic"), tr("Bold"), tr("Bold Italic")});
     if (m_format.bold && m_format.italic) {
@@ -329,34 +405,38 @@ QWidget* FontDialog::createFontTab()
         m_updating = false;
         m_styleField->setText(m_styleList->item(row)->text());
     }
-    const auto chooseStyle = [this](int row) {
-        if (m_updating || row < 0) {
-            return;
-        }
-        m_format.bold = row == Bold || row == BoldItalic;
-        m_format.italic = row == Italic || row == BoldItalic;
-        updatePreviews();
-    };
-    connect(m_styleList, &QListWidget::currentRowChanged, this, [this, chooseStyle](int row) {
+    connect(m_styleList, &QListWidget::currentRowChanged, this, [this](int row) {
         if (!m_updating && row >= 0) {
             m_styleField->setText(m_styleList->item(row)->text());
         }
         chooseStyle(row);
     });
-    connect(m_styleField, &QLineEdit::textEdited, this, [this, chooseStyle](const QString& typed) {
+    connect(m_styleField, &QLineEdit::textEdited, this, [this](const QString& typed) {
         const QList<QListWidgetItem*> same =
             m_styleList->findItems(typed.trimmed(), Qt::MatchFixedString);
         if (!same.isEmpty()) {
             chooseStyle(m_styleList->row(same.first()));
         }
     });
+}
 
+void FontDialog::chooseStyle(int row)
+{
+    if (m_updating || row < 0) {
+        return;
+    }
+    m_format.bold = row == Bold || row == BoldItalic;
+    m_format.italic = row == Italic || row == BoldItalic;
+    updatePreviews();
+}
+
+void FontDialog::fillSizes()
+{
     // The sizes, or any other typed
     for (const qreal size : offeredSizes()) {
         m_sizeList->addItem(pointsText(size));
     }
-    auto* sizeValidator =
-        new QDoubleValidator(MIN_SIZE, MAX_SIZE, 1, m_sizeField);
+    auto* sizeValidator = new QDoubleValidator(MIN_SIZE, MAX_SIZE, 1, m_sizeField);
     sizeValidator->setNotation(QDoubleValidator::StandardNotation);
     m_sizeField->setValidator(sizeValidator);
     if (m_format.size) {
@@ -372,26 +452,25 @@ QWidget* FontDialog::createFontTab()
         updatePreviews();
     });
     connect(m_sizeField, &QLineEdit::textEdited, this, [this](const QString& typed) {
-        bool ok = false;
-        const double size = QLocale().toDouble(typed.trimmed(), &ok);
-        m_format.size = ok && size >= MIN_SIZE &&
-                                size <= MAX_SIZE
-                            ? std::optional<qreal>(size)
-                            : m_shown.size;
+        m_format.size = typedSize(typed);
         updatePreviews();
     });
+}
 
-    // Each list shows a few rows; its width is the column's, not the width of its longest
-    // item, so that a long name of a font does not widen the window
-    for (QListWidget* list : {m_familyList, m_styleList, m_sizeList}) {
-        list->setFixedHeight(list->sizeHintForRow(0) * LIST_ROWS + list->frameWidth() * 2);
-        list->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+std::optional<qreal> FontDialog::typedSize(const QString& typed) const
+{
+    bool ok = false;
+    const double size = QLocale().toDouble(typed.trimmed(), &ok);
+    if (ok && size >= MIN_SIZE && size <= MAX_SIZE) {
+        return size;
     }
-    m_familyList->setMinimumWidth(FAMILY_LIST_WIDTH);
-    m_styleList->setMinimumWidth(STYLE_LIST_WIDTH);
-    m_sizeList->setMinimumWidth(SIZE_LIST_WIDTH);
+    return m_shown.size;
+}
 
+void FontDialog::addColors(QGridLayout* grid)
+{
     // The colors, as the submenus of the Format menu give them
+    QWidget* tab = grid->parentWidget();
     auto* colorLabel = new QLabel(tr("Font &color"), tab);
     auto* highlightLabel = new QLabel(tr("&Highlight color"), tab);
     m_colorButton = new QPushButton(tab);
@@ -424,28 +503,22 @@ QWidget* FontDialog::createFontTab()
     highlightRow->addWidget(m_highlightButton, 1);
     highlightRow->addStretch(1);
     grid->addLayout(highlightRow, 3, 1, 1, 2);
+}
 
+void FontDialog::addEffects(QGridLayout* grid)
+{
     // The effects, in two columns, and the preview
+    QWidget* tab = grid->parentWidget();
     auto* effectsLabel = new QLabel(tr("Effects"), tab);
     auto* previewLabel = new QLabel(tr("Preview"), tab);
     m_underline = createEffect(tr("&Underline"), m_format.underline);
     m_strikethrough = createEffect(tr("Stri&kethrough"), m_format.strikethrough);
-    const auto position = m_format.position;
-    m_superscript = createEffect(
-        tr("Su&perscript"),
-        position ? std::optional<bool>(*position == QTextCharFormat::AlignSuperScript)
-                 : std::nullopt);
-    m_subscript = createEffect(
-        tr("Subscrip&t"),
-        position ? std::optional<bool>(*position == QTextCharFormat::AlignSubScript)
-                 : std::nullopt);
-    const auto capitals = m_format.capitals;
-    m_smallCaps = createEffect(
-        tr("S&mall caps"),
-        capitals ? std::optional<bool>(*capitals == QFont::SmallCaps) : std::nullopt);
-    m_allCaps = createEffect(
-        tr("&All caps"),
-        capitals ? std::optional<bool>(*capitals == QFont::AllUppercase) : std::nullopt);
+    m_superscript = createEffect(tr("Su&perscript"),
+                                 sameAs(m_format.position, QTextCharFormat::AlignSuperScript));
+    m_subscript = createEffect(tr("Subscrip&t"),
+                               sameAs(m_format.position, QTextCharFormat::AlignSubScript));
+    m_smallCaps = createEffect(tr("S&mall caps"), sameAs(m_format.capitals, QFont::SmallCaps));
+    m_allCaps = createEffect(tr("&All caps"), sameAs(m_format.capitals, QFont::AllUppercase));
     auto* effects = new QGridLayout();
     effects->setHorizontalSpacing(COLUMN_SPACING);
     effects->setVerticalSpacing(FIELD_SPACING);
@@ -459,9 +532,13 @@ QWidget* FontDialog::createFontTab()
     m_preview = new FontPreview(tab);
     grid->addWidget(effectsLabel, 4, 0);
     grid->addWidget(previewLabel, 4, 1, 1, 2);
-    grid->addLayout(effects, 5, 0);
-    grid->addWidget(m_preview, 5, 1, 1, 2);
+    grid->addLayout(effects, EFFECTS_ROW, 0);
+    grid->addWidget(m_preview, EFFECTS_ROW, 1, 1, 2);
+    connectEffects();
+}
 
+void FontDialog::connectEffects()
+{
     onCheckStateChanged(m_underline, this, [this](Qt::CheckState state) {
         if (state != Qt::PartiallyChecked) {
             m_format.underline = state == Qt::Checked;
@@ -475,25 +552,26 @@ QWidget* FontDialog::createFontTab()
         }
     });
     // An index takes the other off, as a kind of capitals does
-    const auto exclusive = [this](QCheckBox* box, QCheckBox* other) {
-        onCheckStateChanged(box, this, [this, other](Qt::CheckState state) {
-            if (m_updating) {
-                return;
-            }
-            if (state == Qt::Checked && other->checkState() != Qt::Unchecked) {
-                m_updating = true;
-                other->setTristate(false);
-                other->setCheckState(Qt::Unchecked);
-                m_updating = false;
-            }
-            readEffects();
-        });
-    };
-    exclusive(m_superscript, m_subscript);
-    exclusive(m_subscript, m_superscript);
-    exclusive(m_smallCaps, m_allCaps);
-    exclusive(m_allCaps, m_smallCaps);
-    return tab;
+    connectExclusive(m_superscript, m_subscript);
+    connectExclusive(m_subscript, m_superscript);
+    connectExclusive(m_smallCaps, m_allCaps);
+    connectExclusive(m_allCaps, m_smallCaps);
+}
+
+void FontDialog::connectExclusive(QCheckBox* box, QCheckBox* other)
+{
+    onCheckStateChanged(box, this, [this, other](Qt::CheckState state) {
+        if (m_updating) {
+            return;
+        }
+        if (state == Qt::Checked && other->checkState() != Qt::Unchecked) {
+            m_updating = true;
+            other->setTristate(false);
+            other->setCheckState(Qt::Unchecked);
+            m_updating = false;
+        }
+        readEffects();
+    });
 }
 
 QWidget* FontDialog::createAdvancedTab()
@@ -501,7 +579,36 @@ QWidget* FontDialog::createAdvancedTab()
     auto* tab = new QWidget(m_tabs);
     auto* column = new QVBoxLayout(tab);
     column->setSpacing(FIELD_SPACING);
+    column->addWidget(createSpacingGroup(tab));
+    column->addWidget(new QLabel(tr("Preview"), tab));
+    m_advancedPreview = new FontPreview(tab);
+    column->addWidget(m_advancedPreview);
+    column->addStretch(1);
 
+    // The spacing of the text: none, more or less; a selection with more than one: empty
+    m_updating = true;
+    if (m_format.letterSpacing) {
+        const double spacing = *m_format.letterSpacing;
+        m_spacingBox->setCurrentIndex(spacingRow(spacing));
+        setSpacingRange(spacing < 0);
+        m_spacingField->setValue(std::abs(spacing));
+        m_spacingField->setEnabled(spacing != 0.0);
+    } else {
+        m_spacingBox->setCurrentIndex(-1);
+        m_spacingField->setEnabled(false);
+    }
+    m_updating = false;
+    connect(m_spacingBox, &QComboBox::currentIndexChanged, this, &FontDialog::chooseSpacing);
+    connect(m_spacingField, &QDoubleSpinBox::valueChanged, this, [this]() {
+        if (!m_updating) {
+            readSpacing();
+        }
+    });
+    return tab;
+}
+
+QGroupBox* FontDialog::createSpacingGroup(QWidget* tab)
+{
     auto* group = new QGroupBox(tr("Character spacing"), tab);
     auto* rows = new QVBoxLayout(group);
     auto* row = new QHBoxLayout();
@@ -513,7 +620,7 @@ QWidget* FontDialog::createAdvancedTab()
     auto* byLabel = new QLabel(tr("&by"), group);
     m_spacingField = new QDoubleSpinBox(group);
     m_spacingField->setDecimals(1);
-    m_spacingField->setSingleStep(0.1);
+    m_spacingField->setSingleStep(SPACING_STEP);
     //: The unit of the letter spacing, points. In Polish: pt
     m_spacingField->setSuffix(tr(" pt"));
     byLabel->setBuddy(m_spacingField);
@@ -528,50 +635,31 @@ QWidget* FontDialog::createAdvancedTab()
     note->setWordWrap(true);
     note->setForegroundRole(QPalette::PlaceholderText);
     rows->addWidget(note);
-    column->addWidget(group);
+    return group;
+}
 
-    column->addWidget(new QLabel(tr("Preview"), tab));
-    m_advancedPreview = new FontPreview(tab);
-    column->addWidget(m_advancedPreview);
-    column->addStretch(1);
+void FontDialog::setSpacingRange(bool condensed)
+{
+    m_spacingField->setRange(0.0, condensed ? -editor::MIN_LETTER_SPACING
+                                            : editor::MAX_LETTER_SPACING);
+}
 
-    // The spacing of the text: none, more or less; a selection with more than one: empty
+void FontDialog::chooseSpacing(int index)
+{
+    if (m_updating) {
+        return;
+    }
     m_updating = true;
-    if (!m_format.letterSpacing) {
-        m_spacingBox->setCurrentIndex(-1);
-        m_spacingField->setEnabled(false);
-    } else {
-        const double spacing = *m_format.letterSpacing;
-        m_spacingBox->setCurrentIndex(spacing > 0 ? 1 : spacing < 0 ? 2 : 0);
-        m_spacingField->setRange(0.0, spacing < 0 ? -editor::MIN_LETTER_SPACING
-                                                  : editor::MAX_LETTER_SPACING);
-        m_spacingField->setValue(std::abs(spacing));
-        m_spacingField->setEnabled(spacing != 0.0);
+    m_spacingField->setEnabled(index > NORMAL_ROW);
+    setSpacingRange(index == CONDENSED_ROW);
+    if (index > NORMAL_ROW && m_spacingField->value() == 0.0) {
+        m_spacingField->setValue(FIRST_SPACING);
+    }
+    if (index == NORMAL_ROW) {
+        m_spacingField->setValue(0.0);
     }
     m_updating = false;
-    connect(m_spacingBox, &QComboBox::currentIndexChanged, this, [this](int index) {
-        if (m_updating) {
-            return;
-        }
-        m_updating = true;
-        m_spacingField->setEnabled(index > 0);
-        m_spacingField->setRange(0.0, index == 2 ? -editor::MIN_LETTER_SPACING
-                                                 : editor::MAX_LETTER_SPACING);
-        if (index > 0 && m_spacingField->value() == 0.0) {
-            m_spacingField->setValue(FIRST_SPACING);
-        }
-        if (index == 0) {
-            m_spacingField->setValue(0.0);
-        }
-        m_updating = false;
-        readSpacing();
-    });
-    connect(m_spacingField, &QDoubleSpinBox::valueChanged, this, [this]() {
-        if (!m_updating) {
-            readSpacing();
-        }
-    });
-    return tab;
+    readSpacing();
 }
 
 QCheckBox* FontDialog::createEffect(const QString& text, std::optional<bool> checked)
@@ -587,34 +675,41 @@ QCheckBox* FontDialog::createEffect(const QString& text, std::optional<bool> che
 bool FontDialog::eventFilter(QObject* watched, QEvent* event)
 {
     // Up and Down in a field move in its list, Page Up and Page Down by its page
-    if (event->type() == QEvent::KeyPress) {
-        QListWidget* list = watched == m_familyField ? m_familyList
-                            : watched == m_styleField ? m_styleList
-                            : watched == m_sizeField  ? m_sizeList
-                                                      : nullptr;
-        auto* key = static_cast<QKeyEvent*>(event);
-        if (list != nullptr && list->count() > 0 && key->modifiers() == Qt::NoModifier) {
-            int step = 0;
-            switch (key->key()) {
-                case Qt::Key_Up: step = -1; break;
-                case Qt::Key_Down: step = 1; break;
-                case Qt::Key_PageUp: step = -LIST_ROWS; break;
-                case Qt::Key_PageDown: step = LIST_ROWS; break;
-                default: break;
-            }
-            if (step != 0) {
-                const int row = list->currentRow() < 0
-                                    ? (step > 0 ? 0 : list->count() - 1)
-                                    : std::clamp(list->currentRow() + step, 0, list->count() - 1);
-                list->setCurrentRow(row);
-                if (auto* field = qobject_cast<QLineEdit*>(watched)) {
-                    field->selectAll();
-                }
-                return true;
-            }
-        }
+    if (event->type() == QEvent::KeyPress &&
+        moveInList(watched, *static_cast<QKeyEvent*>(event))) {
+        return true;
     }
     return KalahariDialog::eventFilter(watched, event);
+}
+
+QListWidget* FontDialog::listOf(const QObject* field) const
+{
+    if (field == m_familyField) {
+        return m_familyList;
+    }
+    if (field == m_styleField) {
+        return m_styleList;
+    }
+    return field == m_sizeField ? m_sizeList : nullptr;
+}
+
+bool FontDialog::moveInList(QObject* field, const QKeyEvent& key) const
+{
+    QListWidget* list = listOf(field);
+    const int step = listStep(key.key());
+    if (list == nullptr || list->count() == 0 || key.modifiers() != Qt::NoModifier || step == 0) {
+        return false;
+    }
+    const int last = list->count() - 1;
+    if (list->currentRow() < 0) {
+        list->setCurrentRow(step > 0 ? 0 : last);
+    } else {
+        list->setCurrentRow(std::clamp(list->currentRow() + step, 0, last));
+    }
+    if (auto* edit = qobject_cast<QLineEdit*>(field)) {
+        edit->selectAll();
+    }
+    return true;
 }
 
 void FontDialog::findInList(QListWidget* list, const QString& text)
@@ -661,13 +756,13 @@ void FontDialog::readEffects()
 void FontDialog::readSpacing()
 {
     switch (m_spacingBox->currentIndex()) {
-        case 0:
+        case NORMAL_ROW:
             m_format.letterSpacing = 0.0;
             break;
-        case 1:
+        case EXPANDED_ROW:
             m_format.letterSpacing = m_spacingField->value();
             break;
-        case 2:
+        case CONDENSED_ROW:
             m_format.letterSpacing = -m_spacingField->value();
             break;
         default:

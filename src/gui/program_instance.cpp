@@ -21,10 +21,11 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLockFile>
-#include <QThread>
 
 #include <algorithm>
+#include <chrono>
 #include <memory>
+#include <thread>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -139,6 +140,12 @@ bool ProgramInstance::handOver(const QString& path, int timeoutMs)
     // window to the front
     AllowSetForegroundWindow(ASFW_ANY);
 #endif
+    return sendRequest(path, timeoutMs);
+}
+
+bool ProgramInstance::sendRequest(const QString& path, int timeoutMs)
+{
+    auto& logger = core::Logger::getInstance();
 
     // Another start holds the lock: it takes the request once its window can, also when it is
     // still starting. When it ends meanwhile, this start is the first one.
@@ -149,21 +156,12 @@ bool ProgramInstance::handOver(const QString& path, int timeoutMs)
     const QDeadlineTimer deadline(timeoutMs);
     QLocalSocket socket;
     while (!deadline.hasExpired()) {
-        if (socket.state() != QLocalSocket::ConnectedState) {
-            if (m_lock->tryLock(0)) {
-                logger.info("ProgramInstance: the program that ran has ended, so this start is "
-                            "the first one");
-                return false;
-            }
-            socket.connectToServer(serverName(m_key));
-            if (!socket.waitForConnected(std::min(STEP_MS, remainingMs(deadline)))) {
-                socket.abort();
-                QThread::msleep(static_cast<unsigned long>(std::min(STEP_MS / 2,
-                                                                    remainingMs(deadline))));
-                continue;
-            }
-            socket.write(request);
-            socket.waitForBytesWritten(remainingMs(deadline));
+        const Reach reached = reach(socket, request, deadline);
+        if (reached == Reach::First) {
+            return false;
+        }
+        if (reached == Reach::NotYet) {
+            continue;
         }
         if (!socket.canReadLine()) {
             socket.waitForReadyRead(std::min(STEP_MS, remainingMs(deadline)));
@@ -180,6 +178,29 @@ bool ProgramInstance::handOver(const QString& path, int timeoutMs)
     logger.warn("ProgramInstance: the program that runs did not answer, so this start runs on "
                 "its own");
     return false;
+}
+
+ProgramInstance::Reach ProgramInstance::reach(QLocalSocket& socket, const QByteArray& request,
+                                              const QDeadlineTimer& deadline)
+{
+    if (socket.state() == QLocalSocket::ConnectedState) {
+        return Reach::Asked;
+    }
+    if (m_lock->tryLock(0)) {
+        core::Logger::getInstance().info("ProgramInstance: the program that ran has ended, so "
+                                         "this start is the first one");
+        return Reach::First;
+    }
+    socket.connectToServer(serverName(m_key));
+    if (!socket.waitForConnected(std::min(STEP_MS, remainingMs(deadline)))) {
+        socket.abort();
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(std::min(STEP_MS / 2, remainingMs(deadline))));
+        return Reach::NotYet;
+    }
+    socket.write(request);
+    socket.waitForBytesWritten(remainingMs(deadline));
+    return Reach::Asked;
 }
 
 bool ProgramInstance::listen()

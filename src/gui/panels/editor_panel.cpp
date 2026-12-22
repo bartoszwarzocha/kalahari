@@ -15,7 +15,6 @@
 #include "kalahari/core/text_statistics.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/annotation.h"
-#include "kalahari/editor/auto_correct.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/character_format.h"
 #include "kalahari/editor/clipboard_handler.h"
@@ -56,9 +55,6 @@
 #include "kalahari/gui/utils/language_names.h"
 #include "kalahari/gui/utils/program_folders.h"
 
-#include <nlohmann/json.hpp>
-#include <nlohmann/json_fwd.hpp>
-
 #include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
@@ -76,7 +72,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <initializer_list>
 #include <optional>
@@ -154,28 +149,6 @@ void applyFieldLook(editor::EditorAppearance& appearance, const QPalette& palett
     appearance.marginNumbers.numbering = editor::MarginNumbering::None;
     appearance.textFrameBorder.show = false;
     appearance.annotationCards.show = false;
-}
-
-/// @brief The languages with lists of abbreviations of their own in the settings
-/// (editor.autoCorrect.abbreviations.pl); another language has the English one
-constexpr std::array<const char*, 2> ABBREVIATION_LANGUAGES = {"pl", "en"};
-
-/// @brief The key of the abbreviations of a language
-std::string abbreviationsKey(const QString& language) {
-    return "editor.autoCorrect.abbreviations." + language.toStdString();
-}
-
-/// @brief The texts of a list of the settings
-QStringList textsOf(const nlohmann::json& list) {
-    QStringList texts;
-    if (list.is_array()) {
-        for (const nlohmann::json& item : list) {
-            if (item.is_string()) {
-                texts << QString::fromStdString(item.get<std::string>());
-            }
-        }
-    }
-    return texts;
 }
 
 /// @brief How long a message of autocorrect stays in the status bar (ms)
@@ -469,53 +442,6 @@ editor::ParagraphStyleSet EditorPanel::paragraphStyles() const {
                    : editor::ParagraphStyleSet::fromPackage(baseStyles(), programLanguage());
 }
 
-void EditorPanel::learnAutoCorrectException(editor::LearnedException list,
-                                            const QString& exception) {
-    auto& settings = core::SettingsManager::getInstance();
-    if (exception.isEmpty() || !settings.get<bool>("editor.autoCorrect.learnExceptions")) {
-        return;
-    }
-    std::string key;
-    QString message;
-    switch (list) {
-        case editor::LearnedException::Abbreviation: {
-            // The list of the text's language, the one autocorrect looked at
-            const QString language = editor::abbreviationsLanguage(
-                textLanguage(), m_bookEditor->autoCorrect().languageAbbreviations);
-            if (language.isEmpty()) {
-                return;
-            }
-            key = abbreviationsKey(language);
-            //: %1 is an abbreviation with its period, as "godz."
-            message = tr("After “%1” auto-correct no longer starts a sentence with a capital: "
-                         "it is among the exceptions now.")
-                          .arg(exception);
-            break;
-        }
-        case editor::LearnedException::TwoCapitals:
-            key = "editor.autoCorrect.twoCapitalsExceptions";
-            //: %1 is a word with two capitals at its start, as "PCs"
-            message = tr("Auto-correct no longer changes “%1”: it is among the exceptions now.")
-                          .arg(exception);
-            break;
-        case editor::LearnedException::None:
-            return;
-    }
-    nlohmann::json words = settings.get<nlohmann::json>(key);
-    if (!words.is_array()) {
-        words = nlohmann::json::array();
-    }
-    const Qt::CaseSensitivity sensitivity = list == editor::LearnedException::Abbreviation
-                                                ? Qt::CaseInsensitive
-                                                : Qt::CaseSensitive;
-    if (textsOf(words).contains(exception, sensitivity)) {
-        return;
-    }
-    words.push_back(exception.toStdString());
-    settings.set<nlohmann::json>(key, words);
-    showStatusMessage(message);
-}
-
 void EditorPanel::showStatusMessage(const QString& message) {
     // The status bar of the main window; a panel outside one (a test) shows nothing
     if (auto* mainWindow = qobject_cast<QMainWindow*>(window())) {
@@ -753,62 +679,8 @@ void EditorPanel::applySettings() {
 
     m_bookEditor->setAppearance(appearance);
 
-    // Autocorrect: what is changed in the text as it is typed; nothing while it is off as a
-    // whole (Tools > Auto-correct as You Type), each replacement keeping its choice
-    const bool autoCorrecting = settings.get<bool>("editor.autoCorrect.enabled");
-    const auto replaces = [&settings, autoCorrecting](const char* key) {
-        return autoCorrecting && settings.get<bool>(key);
-    };
-    editor::AutoCorrectOptions autoCorrect;
-    autoCorrect.quotes = replaces("editor.autoCorrect.quotes");
-    autoCorrect.apostrophe = replaces("editor.autoCorrect.apostrophe");
-    autoCorrect.dialogueDash = replaces("editor.autoCorrect.dialogueDash");
-    autoCorrect.dash = settings.get<std::string>("editor.autoCorrect.dialogueDashType") == "enDash"
-                           ? editor::DialogueDash::En
-                           : editor::DialogueDash::Em;
-    autoCorrect.ellipsis = replaces("editor.autoCorrect.ellipsis");
-    autoCorrect.dashBetweenWords = replaces("editor.autoCorrect.dashBetweenWords");
-    autoCorrect.wordDash =
-        settings.get<std::string>("editor.autoCorrect.dashBetweenWordsType") == "emDash"
-            ? editor::DialogueDash::Em
-            : editor::DialogueDash::En;
-    autoCorrect.dialogueDashInDialogue = settings.get<bool>("editor.autoCorrect.dashInDialogue");
-    autoCorrect.doubleHyphen = replaces("editor.autoCorrect.doubleHyphen");
-    if (replaces("editor.autoCorrect.replacementTable")) {
-        // The pairs turned on; a pair without "enabled" is on
-        const auto pairs = settings.get<nlohmann::json>("editor.autoCorrect.replacements");
-        if (pairs.is_array()) {
-            for (const nlohmann::json& pair : pairs) {
-                if (!pair.is_object() || !pair.value("enabled", true) ||
-                    !pair.value("from", nlohmann::json()).is_string() ||
-                    !pair.value("to", nlohmann::json()).is_string()) {
-                    continue;
-                }
-                const QString from =
-                    QString::fromStdString(pair.at("from").get<std::string>()).trimmed();
-                if (!from.isEmpty()) {
-                    autoCorrect.replacements.push_back(
-                        {from, QString::fromStdString(pair.at("to").get<std::string>())});
-                }
-            }
-        }
-    }
-    autoCorrect.sentenceCapitals = replaces("editor.autoCorrect.sentenceCapitals");
-    for (const char* language : ABBREVIATION_LANGUAGES) {
-        const QString code = QString::fromLatin1(language);
-        autoCorrect.languageAbbreviations[code] =
-            textsOf(settings.get<nlohmann::json>(abbreviationsKey(code)));
-    }
-    autoCorrect.twoInitialCapitals = replaces("editor.autoCorrect.twoInitialCapitals");
-    autoCorrect.twoCapitalsExceptions =
-        textsOf(settings.get<nlohmann::json>("editor.autoCorrect.twoCapitalsExceptions"));
-    autoCorrect.capsLock = replaces("editor.autoCorrect.capsLock");
-    autoCorrect.sceneBreak = replaces("editor.autoCorrect.sceneBreak");
-    autoCorrect.horizontalRule = replaces("editor.autoCorrect.horizontalRule");
-    autoCorrect.bulletedLists = replaces("editor.autoCorrect.bulletedLists");
-    autoCorrect.numberedLists = replaces("editor.autoCorrect.numberedLists");
-    autoCorrect.links = replaces("editor.autoCorrect.links");
-    m_bookEditor->setAutoCorrect(autoCorrect);
+    // Autocorrect: what is changed in the text as it is typed
+    m_bookEditor->setAutoCorrect(autoCorrectSettings());
 
     // The characters that open quick insert (Settings > Editor > Quick Insert)
     m_quickInsert->setTriggers(quickInsertTriggers());

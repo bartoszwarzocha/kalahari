@@ -41,6 +41,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 
@@ -56,6 +57,7 @@ constexpr int WAVE_WIDTH = 26;        ///< The underlines of the legend
 constexpr int WAVE_HEIGHT = 8;
 constexpr qint64 MEGABYTE = 1'000'000;
 constexpr qint64 TOTAL_ROUNDING = 10'000'000;  ///< "About 300 MB": to tens of megabytes
+constexpr int PERCENT = 100;          ///< The bar of a download: how much of it, in percent
 
 /// @brief Megabytes, rounded
 qint64 megabytes(qint64 bytes) {
@@ -146,6 +148,11 @@ QTextEdit* underlineSample(const QString& marked, QWidget* parent) {
                      &QAbstractTextDocumentLayout::documentSizeChanged, sample, fit);
     fit();
     return sample;
+}
+
+/// @brief Whether @p step downloads a component (Java, LanguageTool)
+bool isDownload(GrammarSetup::Step step) {
+    return step == GrammarSetup::Step::Java || step == GrammarSetup::Step::LanguageTool;
 }
 
 }  // namespace
@@ -524,80 +531,82 @@ void GrammarSetupDialog::updateSteps() {
         return;
     }
     const bool failed = m_page == Page::Failed;
-    const auto current = static_cast<std::size_t>(m_setup->step());
     for (std::size_t index = 0; index < m_steps.size(); ++index) {
-        StepRow& row = m_steps.at(index);
-        const auto step = static_cast<GrammarSetup::Step>(index);
-        const bool download = step == GrammarSetup::Step::Java ||
-                              step == GrammarSetup::Step::LanguageTool;
-        const bool done = m_setup->isDone(step);
-        const bool active = !done && index == current && (m_setup->isRunning() || failed);
-        const qint64 received = megabytes(m_setup->received(step));
-        const qint64 total = megabytes(m_setup->total(step));
-
-        QString value;
-        QString icon;
-        if (done) {
-            value = tr("done");
-            icon = QStringLiteral("common.check");
-        } else if (active && failed) {
-            value = download && received > 0
-                        ? tr("stopped at %1 of %2 MB").arg(received).arg(total)
-                        : tr("failed");
-            icon = QStringLiteral("common.error");
-        } else if (active) {
-            value = download ? tr("%1 of %2 MB").arg(received).arg(total) : tr("in progress...");
-            icon = QStringLiteral("common.arrowForward");
-        } else {
-            value = tr("waiting");
-        }
-        row.value->setText(value);
-        setIcon(row.icon, icon);
-        // The steps not reached yet are greyed out
-        row.title->setEnabled(done || active);
-        row.value->setEnabled(done || active);
-
-        // A bar for the step being done: how much is downloaded, or that it goes on
-        const bool bar = active && !failed;
-        row.bar->setVisible(bar);
-        if (bar && download) {
-            const qint64 bytes = m_setup->total(step);
-            row.bar->setRange(0, 100);
-            row.bar->setValue(
-                bytes > 0 ? static_cast<int>(std::min<qint64>(
-                                100, m_setup->received(step) * 100 / bytes))
-                          : 0);
-        } else if (bar) {
-            row.bar->setRange(0, 0);
-        }
+        updateStep(index, failed);
     }
-
-    if (!failed) {
-        return;
+    if (failed) {
+        showFailure();
     }
+}
+
+void GrammarSetupDialog::updateStep(std::size_t index, bool failed) {
+    StepRow& row = m_steps.at(index);
+    const auto step = static_cast<GrammarSetup::Step>(index);
+    const bool done = m_setup->isDone(step);
+    const bool active = !done && index == static_cast<std::size_t>(m_setup->step()) &&
+                        (m_setup->isRunning() || failed);
+
+    const auto [value, icon] = stepState(index, done, active, failed);
+    row.value->setText(value);
+    setIcon(row.icon, icon);
+    // The steps not reached yet are greyed out
+    row.title->setEnabled(done || active);
+    row.value->setEnabled(done || active);
+
+    // A bar for the step being done: how much is downloaded, or that it goes on
+    const bool bar = active && !failed;
+    row.bar->setVisible(bar);
+    if (bar && isDownload(step)) {
+        const qint64 bytes = m_setup->total(step);
+        row.bar->setRange(0, PERCENT);
+        row.bar->setValue(bytes > 0 ? static_cast<int>(std::min<qint64>(
+                                          PERCENT, m_setup->received(step) * PERCENT / bytes))
+                                    : 0);
+    } else if (bar) {
+        row.bar->setRange(0, 0);
+    }
+}
+
+std::pair<QString, QString> GrammarSetupDialog::stepState(std::size_t index, bool done,
+                                                          bool active, bool failed) const {
+    if (done) {
+        return {tr("done"), QStringLiteral("common.check")};
+    }
+    if (!active) {
+        return {tr("waiting"), QString()};
+    }
+    const auto step = static_cast<GrammarSetup::Step>(index);
+    const bool download = isDownload(step);
+    const qint64 received = megabytes(m_setup->received(step));
+    const qint64 total = megabytes(m_setup->total(step));
+    if (failed) {
+        return {download && received > 0 ? tr("stopped at %1 of %2 MB").arg(received).arg(total)
+                                         : tr("failed"),
+                QStringLiteral("common.error")};
+    }
+    return {download ? tr("%1 of %2 MB").arg(received).arg(total) : tr("in progress..."),
+            QStringLiteral("common.arrowForward")};
+}
+
+void GrammarSetupDialog::showFailure() {
     m_failure->setText(message());
-    QString hint;
-    switch (m_setup->failure()) {
-    case GrammarSetup::Failure::NoInternet:
-        hint = tr("Check the connection to the internet and click Try Again.");
-        if (m_setup->step() == GrammarSetup::Step::LanguageTool &&
-            m_setup->isDone(GrammarSetup::Step::Java)) {
-            hint += QLatin1Char(' ') + tr("Java is downloaded already, so the program "
-                                          "downloads only LanguageTool.");
-        }
-        break;
-    case GrammarSetup::Failure::ServerDown:
-    case GrammarSetup::Failure::Damaged:
-    case GrammarSetup::Failure::NoRoom:
-    case GrammarSetup::Failure::NoFolder:
-    case GrammarSetup::Failure::NotUnpacked:
-    case GrammarSetup::Failure::NotStarted:
-    case GrammarSetup::Failure::None:
-        break;
-    }
+    const QString hint = failureHint();
     m_hint->setText(hint);
     m_hint->setVisible(!hint.isEmpty());
     m_details->setPlainText(details());
+}
+
+QString GrammarSetupDialog::failureHint() const {
+    if (m_setup->failure() != GrammarSetup::Failure::NoInternet) {
+        return {};
+    }
+    QString hint = tr("Check the connection to the internet and click Try Again.");
+    if (m_setup->step() == GrammarSetup::Step::LanguageTool &&
+        m_setup->isDone(GrammarSetup::Step::Java)) {
+        hint += QLatin1Char(' ') + tr("Java is downloaded already, so the program "
+                                      "downloads only LanguageTool.");
+    }
+    return hint;
 }
 
 QString GrammarSetupDialog::message() const {
@@ -648,8 +657,7 @@ QString GrammarSetupDialog::details() const {
     if (!m_setup->errorUrl().isEmpty()) {
         lines.append(m_setup->errorUrl().toString());
         const GrammarSetup::Step step = m_setup->step();
-        if ((step == GrammarSetup::Step::Java || step == GrammarSetup::Step::LanguageTool) &&
-            m_setup->received(step) > 0) {
+        if (isDownload(step) && m_setup->received(step) > 0) {
             lines.append(tr("Downloaded %1 of %2 MB.")
                              .arg(megabytes(m_setup->received(step)))
                              .arg(megabytes(m_setup->total(step))));

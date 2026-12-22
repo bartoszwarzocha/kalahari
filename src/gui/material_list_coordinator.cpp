@@ -273,15 +273,11 @@ void MaterialListCoordinator::connectList(MaterialListPanel* panel) {
     // chosen in the Navigator
     connect(panel, &MaterialListPanel::materialChosen, this, [this](const QString& elementId) {
         m_navigator->onRequestProperties(elementId);
-        if (m_showProperties) {
-            m_showProperties(false);
-        }
+        showProperties(false);
     });
     connect(panel, &MaterialListPanel::endpaperChosen, this, [this](const QString& side) {
         m_navigator->onRequestEndpaperProperties(side);
-        if (m_showProperties) {
-            m_showProperties(false);
-        }
+        showProperties(false);
     });
     connect(panel, &MaterialListPanel::requestEndpaperPicture, this,
             [this, panel = QPointer<MaterialListPanel>(panel)](const QString& side) {
@@ -291,9 +287,7 @@ void MaterialListCoordinator::connectList(MaterialListPanel* panel) {
             });
     connect(panel, &MaterialListPanel::requestProperties, this, [this](const QString& elementId) {
         m_navigator->onRequestProperties(elementId);
-        if (m_showProperties) {
-            m_showProperties(true);
-        }
+        showProperties(true);
     });
     connect(panel, &MaterialListPanel::requestEdit, this, &MaterialListCoordinator::edit);
     connect(panel, &MaterialListPanel::requestOpen, this, &MaterialListCoordinator::open);
@@ -333,6 +327,12 @@ void MaterialListCoordinator::connectList(MaterialListPanel* panel) {
             &MaterialListCoordinator::clippingOriginRequested);
     connect(panel, &MaterialListPanel::message, this,
             [this](const QString& text) { m_statusBar->showMessage(text, MESSAGE_TIMEOUT); });
+}
+
+void MaterialListCoordinator::showProperties(bool keys) const {
+    if (m_showProperties) {
+        m_showProperties(keys);
+    }
 }
 
 void MaterialListCoordinator::updateTab(MaterialListPanel* panel) {
@@ -413,32 +413,12 @@ QString MaterialListCoordinator::add(MaterialListPanel* panel, const QString& li
     if (!pm.canChange()) {
         return {};
     }
-    // The small window of the kind of the list, or the Add Element window with the kinds of
-    // all of them; the list of the sources has those that can be a source, a publication
-    // chosen
-    AddTarget target;
-    target.scope = AddTarget::Scope::Workshop;
-    const bool sources = list == QLatin1String(MaterialList::SOURCES);
-    for (const QString& kindName : MaterialList::addKindsOf(m_book, list)) {
-        const std::optional<core::KindReference> reference = core::KindReference::parse(kindName);
-        const core::KindRef kind = reference ? core::ProjectManager::installedBookTypes().findKind(
-                                                   reference->packageId, reference->kindId)
-                                             : core::KindRef{};
-        if (core::ProjectManager::canAdd(kind)) {
-            target.kinds.append(kind);
-        }
-    }
-    if (target.kinds.isEmpty()) {
+    const std::optional<AddTarget> target = addTargetOf(list, coverPart);
+    if (!target) {
         return {};
     }
-    if (!list.isEmpty()) {
-        target.kind = target.kinds.constFirst();
-        target.byName = !sources;
-    }
-    // The part of a material of the cover asked for
-    target.coverPart = coverPart;
     const QSet<QString> before = workshopIds(m_book);
-    m_navigator->onRequestAdd(target);
+    m_navigator->onRequestAdd(*target);
 
     // The new material is chosen in the list; a working note opens in the editor, which keeps
     // the keys
@@ -453,6 +433,7 @@ QString MaterialListCoordinator::add(MaterialListPanel* panel, const QString& li
         return {};
     }
     // A material added to the sources is one: its kind and its title in its description
+    const bool sources = list == QLatin1String(MaterialList::SOURCES);
     if (const core::ProjectElement* element = pm.findElement(added);
         sources && element != nullptr && element->source.isEmpty()) {
         core::SourceDescription source;
@@ -473,6 +454,34 @@ QString MaterialListCoordinator::add(MaterialListPanel* panel, const QString& li
         panel->focusList();
     }
     return added;
+}
+
+std::optional<AddTarget> MaterialListCoordinator::addTargetOf(const QString& list,
+                                                              const QString& coverPart) const {
+    // The small window of the kind of the list, or the Add Element window with the kinds of
+    // all of them; the list of the sources has those that can be a source, a publication
+    // chosen
+    AddTarget target;
+    target.scope = AddTarget::Scope::Workshop;
+    for (const QString& kindName : MaterialList::addKindsOf(m_book, list)) {
+        const std::optional<core::KindReference> reference = core::KindReference::parse(kindName);
+        const core::KindRef kind = reference ? core::ProjectManager::installedBookTypes().findKind(
+                                                   reference->packageId, reference->kindId)
+                                             : core::KindRef{};
+        if (core::ProjectManager::canAdd(kind)) {
+            target.kinds.append(kind);
+        }
+    }
+    if (target.kinds.isEmpty()) {
+        return std::nullopt;
+    }
+    if (!list.isEmpty()) {
+        target.kind = target.kinds.constFirst();
+        target.byName = list != QLatin1String(MaterialList::SOURCES);
+    }
+    // The part of a material of the cover asked for
+    target.coverPart = coverPart;
+    return target;
 }
 
 void MaterialListCoordinator::addEndpaperPicture(MaterialListPanel* panel, const QString& side) {

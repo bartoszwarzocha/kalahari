@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <utility>
 
 namespace kalahari::gui::dialogs {
@@ -58,6 +59,27 @@ QVariantMap lookOf(const editor::ParagraphStyleSet& set, const QString& id) {
         look.insert(name, value.isValid() ? value : StyleDraft::defaultValue(name));
     }
     return look;
+}
+
+/// Setting @p name of the look of a style
+QVariant settingOf(const QVariantMap& look, const char* name) {
+    return look.value(QLatin1String(name));
+}
+
+/// Setting @p name of the look of a style, in words
+QString phraseOf(const QVariantMap& look, const char* name) {
+    return StyleDraft::phrase(QLatin1String(name), settingOf(look, name));
+}
+
+/// In words, those of settings @p names of the look of a style that are on
+QStringList phrasesOfOn(const QVariantMap& look, std::initializer_list<const char*> names) {
+    QStringList phrases;
+    for (const char* name : names) {
+        if (settingOf(look, name).toBool()) {
+            phrases.append(phraseOf(look, name));
+        }
+    }
+    return phrases;
 }
 
 }  // namespace
@@ -190,7 +212,23 @@ void ManageStylesDialog::fillList() {
     const editor::ParagraphStyleSet set = m_styles.styles();
     QSignalBlocker blocker(m_list);
     m_list->clear();
+    listStyles(set);
 
+    // The style selected stays; a deleted one gives its place to the one after it
+    selectStyle(selected);
+    if (m_list->currentItem() == nullptr) {
+        for (int row = std::clamp(selectedRow, 0, m_list->count() - 1); row >= 0; --row) {
+            if ((m_list->item(row)->flags() & Qt::ItemIsSelectable) != 0) {
+                m_list->setCurrentRow(row);
+                break;
+            }
+        }
+    }
+    blocker.unblock();
+    showStyle();
+}
+
+void ManageStylesDialog::listStyles(const editor::ParagraphStyleSet& set) {
     QFont headingFont = m_list->font();
     headingFont.setBold(true);
     const qreal listPoints = headingFont.pointSizeF() > 0 ? headingFont.pointSizeF()
@@ -228,19 +266,6 @@ void ManageStylesDialog::fillList() {
             }
         }
     }
-
-    // The style selected stays; a deleted one gives its place to the one after it
-    selectStyle(selected);
-    if (m_list->currentItem() == nullptr) {
-        for (int row = std::clamp(selectedRow, 0, m_list->count() - 1); row >= 0; --row) {
-            if ((m_list->item(row)->flags() & Qt::ItemIsSelectable) != 0) {
-                m_list->setCurrentRow(row);
-                break;
-            }
-        }
-    }
-    blocker.unblock();
-    showStyle();
 }
 
 void ManageStylesDialog::showStyle() {
@@ -256,57 +281,7 @@ void ManageStylesDialog::showStyle() {
             button->setEnabled(false);
         }
     } else {
-        m_name->setText(style->name);
-        switch (style->origin) {
-            case editor::StyleOrigin::Own:
-                //: In Polish: własny styl tej książki
-                m_kind->setText(tr("a style of this book's own"));
-                break;
-            case editor::StyleOrigin::Changed:
-                //: In Polish: styl typu „%1”, zmieniony w tej książce
-                m_kind->setText(tr("a style of the type \"%1\", changed in this book")
-                                    .arg(m_styles.typeName()));
-                break;
-            case editor::StyleOrigin::Type:
-                //: In Polish: styl typu „%1”
-                m_kind->setText(tr("a style of the type \"%1\"").arg(m_styles.typeName()));
-                break;
-        }
-        m_preview->showStyle(lookOf(set, normalId()), lookOf(set, id),
-                             lookOf(set, style->nextStyle.isEmpty() ? id : style->nextStyle));
-        m_settings->setText(settingsText(set, *style));
-
-        const StyleCoordinator::Usage used = m_usageOf.value(id);
-        m_usage->setText(
-            used.paragraphs == 0
-                //: In Polish: Nie używa go żaden akapit.
-                ? tr("No paragraph uses it.")
-                //: In Polish: Używa go %n akapit %1. / Używają go %n akapity %1. / Używa go %n
-                //: akapitów %1.
-                : tr("%n paragraph(s) %1 use it.", nullptr, used.paragraphs)
-                      //: Part of how many paragraphs use a style. In Polish: w %n tekście / w %n
-                      //: tekstach / w %n tekstach
-                      .arg(tr("in %n text(s)", nullptr, used.texts)));
-
-        const bool canChange = m_styles.whyNotChange().isEmpty();
-        m_modifyButton->setEnabled(canChange);
-        const QString whyNotDelete = m_styles.whyNotDelete(id);
-        m_deleteButton->setEnabled(canChange && whyNotDelete.isEmpty());
-        m_deleteButton->setToolTip(whyNotDelete.isEmpty()
-                                       //: In Polish: Usuń styl „%1” (Delete)
-                                       ? tr("Delete the style \"%1\" (Delete)").arg(style->name)
-                                       : whyNotDelete);
-        const QString whyNotReset = m_styles.whyNotReset(id);
-        m_resetButton->setEnabled(canChange && whyNotReset.isEmpty());
-        m_resetButton->setToolTip(whyNotReset.isEmpty()
-                                      //: In Polish: Styl „%1” taki jak w typie „%2”
-                                      ? tr("The style \"%1\" as the type \"%2\" has it")
-                                            .arg(style->name, m_styles.typeName())
-                                      : whyNotReset);
-        //: In Polish: Nowy styl na podstawie „%1” (Insert)
-        m_newButton->setToolTip(tr("A new style based on \"%1\" (Insert)").arg(style->name));
-        //: In Polish: Zmień styl „%1” (Enter, F2)
-        m_modifyButton->setToolTip(tr("Modify the style \"%1\" (Enter, F2)").arg(style->name));
+        showDetails(set, *style);
     }
     m_newButton->setEnabled(m_styles.whyNotChange().isEmpty());
 
@@ -317,13 +292,67 @@ void ManageStylesDialog::showStyle() {
     m_undoHint->setVisible(canUndo);
 }
 
+void ManageStylesDialog::showDetails(const editor::ParagraphStyleSet& set,
+                                     const editor::ParagraphStyle& style) {
+    const QString& id = style.id;
+    m_name->setText(style.name);
+    switch (style.origin) {
+        case editor::StyleOrigin::Own:
+            //: In Polish: własny styl tej książki
+            m_kind->setText(tr("a style of this book's own"));
+            break;
+        case editor::StyleOrigin::Changed:
+            //: In Polish: styl typu „%1”, zmieniony w tej książce
+            m_kind->setText(tr("a style of the type \"%1\", changed in this book")
+                                .arg(m_styles.typeName()));
+            break;
+        case editor::StyleOrigin::Type:
+            //: In Polish: styl typu „%1”
+            m_kind->setText(tr("a style of the type \"%1\"").arg(m_styles.typeName()));
+            break;
+    }
+    m_preview->showStyle(lookOf(set, normalId()), lookOf(set, id),
+                         lookOf(set, style.nextStyle.isEmpty() ? id : style.nextStyle));
+    m_settings->setText(settingsText(set, style));
+
+    const StyleCoordinator::Usage used = m_usageOf.value(id);
+    m_usage->setText(
+        used.paragraphs == 0
+            //: In Polish: Nie używa go żaden akapit.
+            ? tr("No paragraph uses it.")
+            //: In Polish: Używa go %n akapit %1. / Używają go %n akapity %1. / Używa go %n
+            //: akapitów %1.
+            : tr("%n paragraph(s) %1 use it.", nullptr, used.paragraphs)
+                  //: Part of how many paragraphs use a style. In Polish: w %n tekście / w %n
+                  //: tekstach / w %n tekstach
+                  .arg(tr("in %n text(s)", nullptr, used.texts)));
+
+    const bool canChange = m_styles.whyNotChange().isEmpty();
+    m_modifyButton->setEnabled(canChange);
+    const QString whyNotDelete = m_styles.whyNotDelete(id);
+    m_deleteButton->setEnabled(canChange && whyNotDelete.isEmpty());
+    m_deleteButton->setToolTip(whyNotDelete.isEmpty()
+                                   //: In Polish: Usuń styl „%1” (Delete)
+                                   ? tr("Delete the style \"%1\" (Delete)").arg(style.name)
+                                   : whyNotDelete);
+    const QString whyNotReset = m_styles.whyNotReset(id);
+    m_resetButton->setEnabled(canChange && whyNotReset.isEmpty());
+    m_resetButton->setToolTip(whyNotReset.isEmpty()
+                                  //: In Polish: Styl „%1” taki jak w typie „%2”
+                                  ? tr(R"(The style "%1" as the type "%2" has it)")
+                                        .arg(style.name, m_styles.typeName())
+                                  : whyNotReset);
+    //: In Polish: Nowy styl na podstawie „%1” (Insert)
+    m_newButton->setToolTip(tr("A new style based on \"%1\" (Insert)").arg(style.name));
+    //: In Polish: Zmień styl „%1” (Enter, F2)
+    m_modifyButton->setToolTip(tr("Modify the style \"%1\" (Enter, F2)").arg(style.name));
+}
+
 QString ManageStylesDialog::settingsText(const editor::ParagraphStyleSet& set,
                                          const editor::ParagraphStyle& style) const {
     const QVariantMap look = lookOf(set, style.id);
-    const auto value = [&look](const char* name) { return look.value(QLatin1String(name)); };
-    const auto phrase = [&value](const char* name) {
-        return StyleDraft::phrase(QLatin1String(name), value(name));
-    };
+    const auto value = [&look](const char* name) { return settingOf(look, name); };
+    const auto phrase = [&look](const char* name) { return phraseOf(look, name); };
     const auto nameOf = [&set](const QString& id) {
         const editor::ParagraphStyle* found = set.find(id);
         //: A name of a style in quotes. In Polish: „%1”
@@ -341,11 +370,7 @@ QString ManageStylesDialog::settingsText(const editor::ParagraphStyleSet& set,
 
     QStringList font = {QStringLiteral("%1 %2 pt").arg(
         value("fontFamily").toString(), QLocale().toString(value("fontSize").toDouble(), 'g', 4))};
-    for (const char* name : {"bold", "italic", "underline"}) {
-        if (value(name).toBool()) {
-            font.append(phrase(name));
-        }
-    }
+    font.append(phrasesOfOn(look, {"bold", "italic", "underline"}));
     //: In Polish: Czcionka
     rows.append({tr("Font"), font.join(separator)});
 
@@ -362,12 +387,7 @@ QString ManageStylesDialog::settingsText(const editor::ParagraphStyleSet& set,
                                             phrase("lineHeight")}
                                     .join(separator)});
 
-    QStringList breaks;
-    for (const char* name : {"keepWithNext", "keepTogether", "pageBreakBefore"}) {
-        if (value(name).toBool()) {
-            breaks.append(phrase(name));
-        }
-    }
+    QStringList breaks = phrasesOfOn(look, {"keepWithNext", "keepTogether", "pageBreakBefore"});
     if (!value("widowControl").toBool()) {
         breaks.append(phrase("widowControl"));
     }

@@ -172,9 +172,23 @@ private:
     /// @brief Whether the element can be inside @p element, a group
     [[nodiscard]] bool canBeInside(const core::ProjectElement& element) const;
 
+    /// @brief What the chosen place changes in @p section, before (@p before) and after
+    /// (@p after) the element is put there: see warnings()
+    [[nodiscard]] QStringList warningsIn(const PickerSection& section,
+                                         const QList<core::ProjectElement>& before,
+                                         const QList<core::ProjectElement>& after) const;
+
+    /// @brief The row of @p section, which puts the element first in it; nullptr for a part
+    /// of the book without a row
+    QTreeWidgetItem* sectionRow(const PickerSection& section);
+
     /// @brief Show the book with the element at its place, the place's option, the buttons
     /// and the warnings
     void showPlace();
+
+    /// @brief Show the chosen place outside the list: the place's option, the buttons and the
+    /// warnings
+    void showChosenPlace();
 
     /// @brief Rows of @p elements of group @p groupId in @p part of the book, and the row of
     /// the element at its place

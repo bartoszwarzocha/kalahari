@@ -12,10 +12,14 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/book_import.h"
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/gui/book_import_plan.h"
 #include "kalahari/gui/book_import_texts.h"
 #include "kalahari/gui/book_styles.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/archive_dialogs.h"
+#include "kalahari/gui/dialogs/import_book_dialog.h"
 #include "kalahari/gui/section_words.h"
 #include "kalahari/gui/utils/program_folders.h"
 
@@ -23,6 +27,8 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -83,6 +89,52 @@ QString firstTextOf(const core::ProjectManager& book, const QStringList& added) 
     return QString();
 }
 
+/// Add the new styles @p made to @p book, as @p outcome says; false, with @p problem and
+/// @p details, when they cannot be saved
+bool addNewStyles(core::ProjectManager& book, const QList<core::BookParagraphStyle>& made,
+                  dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
+                  QStringList* details) {
+    QList<core::BookParagraphStyle> entries = book.paragraphStyles();
+    entries += made;
+    if (!book.setParagraphStyles(entries)) {
+        //: In Polish: Kalahari nie może dodać nowych stylów do książki.
+        *problem = BookImportCoordinator::tr("Kalahari cannot add the new styles to the book.");
+        *details << QStringLiteral("Import: the new styles could not be saved");
+        return false;
+    }
+    for (const core::BookParagraphStyle& style : made) {
+        outcome->added.styles << style.id;
+    }
+    outcome->styles = static_cast<int>(made.size());
+    return true;
+}
+
+/// How the texts of each of @p files are written: as @p kml says, with the styles @p styles of
+/// the book and @p mapping of the styles of the files; the images of each file go to the
+/// book's folder of images, and their sources to @p images
+std::vector<editor::ImportKmlOptions> fileOptions(const core::ProjectManager& book,
+                                                  const editor::ImportKmlOptions& kml,
+                                                  const std::vector<ImportFile>& files,
+                                                  const editor::ParagraphStyleSet& styles,
+                                                  const QHash<QString, QString>& mapping,
+                                                  const dialogs::ArchiveDialog::Progress& progress,
+                                                  QStringList* images) {
+    std::vector<editor::ImportKmlOptions> options;
+    for (size_t i = 0; i < files.size(); ++i) {
+        editor::ImportKmlOptions each = kml;
+        each.bookStyles = styles;
+        if (files[i].isRead()) {
+            each.imageSources = saveImportedImages(book, *files[i].document, images);
+            each.styles = fileMapping(*files[i].document, mapping);
+        }
+        options.push_back(std::move(each));
+        if (progress) {
+            progress(static_cast<int>(FILES_PROGRESS * (i + 1) / std::max<size_t>(1, files.size())));
+        }
+    }
+    return options;
+}
+
 /// Add the texts to @p book: the new styles of the mapping, the images of the files, then the
 /// texts at @p place; with @p newBook, in place of the elements a new book starts with
 bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choice& choice,
@@ -98,35 +150,15 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
     editor::ParagraphStyleSet styles = choice.kml.bookStyles;
     const QList<core::BookParagraphStyle> made = newBookStyles(files, &mapping, styles);
     if (!made.isEmpty()) {
-        QList<core::BookParagraphStyle> entries = book.paragraphStyles();
-        entries += made;
-        if (!book.setParagraphStyles(entries)) {
-            //: In Polish: Kalahari nie może dodać nowych stylów do książki.
-            *problem = BookImportCoordinator::tr("Kalahari cannot add the new styles to the book.");
-            *details << QStringLiteral("Import: the new styles could not be saved");
+        if (!addNewStyles(book, made, outcome, problem, details)) {
             return false;
         }
-        for (const core::BookParagraphStyle& style : made) {
-            added.styles << style.id;
-        }
-        outcome->styles = static_cast<int>(made.size());
         styles = bookParagraphStyles(book);
     }
 
     // The images of each file in the book's folder of images, and how its texts are written
-    std::vector<editor::ImportKmlOptions> options;
-    for (size_t i = 0; i < files.size(); ++i) {
-        editor::ImportKmlOptions each = choice.kml;
-        each.bookStyles = styles;
-        if (files[i].isRead()) {
-            each.imageSources = saveImportedImages(book, *files[i].document, &added.images);
-            each.styles = fileMapping(*files[i].document, mapping);
-        }
-        options.push_back(std::move(each));
-        if (progress) {
-            progress(static_cast<int>(FILES_PROGRESS * (i + 1) / std::max<size_t>(1, files.size())));
-        }
-    }
+    const std::vector<editor::ImportKmlOptions> options =
+        fileOptions(book, choice.kml, files, styles, mapping, progress, &added.images);
     outcome->images = static_cast<int>(added.images.size());
 
     const std::vector<ImportedText> texts =
@@ -233,41 +265,10 @@ void BookImportCoordinator::importFormat(ImportFormat format) {
 void BookImportCoordinator::importFiles(ImportFormat format, const QStringList& files,
                                         const QString& plugin) {
     dialogs::ImportBookDialog::Actions actions;
-    actions.import = [this](const dialogs::ImportBookDialog::Choice& choice,
-                            const std::vector<ImportFile>& read, const std::vector<ImportRow>& rows,
-                            const ImportKinds& kinds,
-                            const dialogs::ArchiveDialog::Progress& progress,
-                            dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
-                            QStringList* details) {
-        if (choice.target == dialogs::ImportBookDialog::Target::NewBook) {
-            return importIntoNewBook(choice, read, rows, kinds, progress, outcome, problem, details);
-        }
-        const bool done = importInto(m_book, choice, read, rows, kinds, progress, outcome, problem,
-                                     details);
-        if (done && m_window.refresh) {
-            m_window.refresh();
-        }
-        return done;
-    };
-    actions.undo = [this](const dialogs::ImportBookDialog::Outcome& outcome) {
-        const bool undone = removeImported(m_book, outcome.added);
-        core::Logger::getInstance().info("Import: undone{}",
-                                         undone ? "" : ", but not every file was deleted");
-        if (m_window.refresh) {
-            m_window.refresh();
-        }
-        return undone;
-    };
-    actions.showInNavigator = [this](const dialogs::ImportBookDialog::Outcome& outcome) {
-        if (m_window.showElement && !outcome.added.elements.isEmpty()) {
-            m_window.showElement(outcome.added.elements.front());
-        }
-    };
-    actions.openFirstText = [this](const dialogs::ImportBookDialog::Outcome& outcome) {
-        if (m_window.openElement && !outcome.firstText.isEmpty()) {
-            m_window.openElement(outcome.firstText);
-        }
-    };
+    actions.import = std::bind_front(&BookImportCoordinator::importChosen, this);
+    actions.undo = std::bind_front(&BookImportCoordinator::undoImport, this);
+    actions.showInNavigator = std::bind_front(&BookImportCoordinator::showImported, this);
+    actions.openFirstText = std::bind_front(&BookImportCoordinator::openFirstImported, this);
     std::unique_ptr<dialogs::ImportBookDialog> dialog =
         format == ImportFormat::Plugin
             ? std::make_unique<dialogs::ImportBookDialog>(dialogBook(),
@@ -284,6 +285,47 @@ void BookImportCoordinator::importFiles(ImportFormat format, const QStringList& 
     const QString made = dialog->outcome().bookFile;
     if (!made.isEmpty() && m_window.openBook) {
         m_window.openBook(made);
+    }
+}
+
+bool BookImportCoordinator::importChosen(const dialogs::ImportBookDialog::Choice& choice,
+                                         const std::vector<ImportFile>& files,
+                                         const std::vector<ImportRow>& rows,
+                                         const ImportKinds& kinds,
+                                         const dialogs::ArchiveDialog::Progress& progress,
+                                         dialogs::ImportBookDialog::Outcome* outcome,
+                                         QString* problem, QStringList* details) {
+    if (choice.target == dialogs::ImportBookDialog::Target::NewBook) {
+        return importIntoNewBook(choice, files, rows, kinds, progress, outcome, problem, details);
+    }
+    const bool done =
+        importInto(m_book, choice, files, rows, kinds, progress, outcome, problem, details);
+    if (done && m_window.refresh) {
+        m_window.refresh();
+    }
+    return done;
+}
+
+bool BookImportCoordinator::undoImport(const dialogs::ImportBookDialog::Outcome& outcome) {
+    const bool undone = removeImported(m_book, outcome.added);
+    core::Logger::getInstance().info("Import: undone{}",
+                                     undone ? "" : ", but not every file was deleted");
+    if (m_window.refresh) {
+        m_window.refresh();
+    }
+    return undone;
+}
+
+void BookImportCoordinator::showImported(const dialogs::ImportBookDialog::Outcome& outcome) const {
+    if (m_window.showElement && !outcome.added.elements.isEmpty()) {
+        m_window.showElement(outcome.added.elements.front());
+    }
+}
+
+void BookImportCoordinator::openFirstImported(
+    const dialogs::ImportBookDialog::Outcome& outcome) const {
+    if (m_window.openElement && !outcome.firstText.isEmpty()) {
+        m_window.openElement(outcome.firstText);
     }
 }
 

@@ -83,6 +83,25 @@ QString shownText(const QString& text) {
     return shown;
 }
 
+/// @brief The sources whose boxes are checked, in the order of the page
+json checkedSources(const std::array<QCheckBox*, SOURCES.size()>& boxes) {
+    json value = json::array();
+    for (int row = 0; row < SOURCE_ROWS; ++row) {
+        if (boxes.at(row)->isChecked()) {
+            value.push_back(SOURCES.at(row));
+        }
+    }
+    return value;
+}
+
+/// @brief The box of each source checked when the value has the source
+void checkSources(const std::array<QCheckBox*, SOURCES.size()>& boxes, const json& value) {
+    const json shown = sourcesValue(value);
+    for (int row = 0; row < SOURCE_ROWS; ++row) {
+        boxes.at(row)->setChecked(std::ranges::find(shown, SOURCES.at(row)) != shown.end());
+    }
+}
+
 }  // namespace
 
 EditorQuickInsertPage::EditorQuickInsertPage(CommandRegistry& commands, QWidget* parent)
@@ -154,22 +173,8 @@ void EditorQuickInsertPage::createSources() {
         sources.stored = [key]() {
             return sourcesValue(core::SettingsManager::getInstance().get<json>(key));
         };
-        sources.shown = [columnBoxes]() {
-            json value = json::array();
-            for (int row = 0; row < SOURCE_ROWS; ++row) {
-                if (columnBoxes.at(row)->isChecked()) {
-                    value.push_back(SOURCES.at(row));
-                }
-            }
-            return value;
-        };
-        sources.show = [columnBoxes](const json& value) {
-            const json shown = sourcesValue(value);
-            for (int row = 0; row < SOURCE_ROWS; ++row) {
-                columnBoxes.at(row)->setChecked(
-                    std::find(shown.begin(), shown.end(), SOURCES.at(row)) != shown.end());
-            }
-        };
+        sources.shown = [columnBoxes]() { return checkedSources(columnBoxes); };
+        sources.show = [columnBoxes](const json& value) { checkSources(columnBoxes, value); };
         sources.store = [key](const json& value) {
             core::SettingsManager::getInstance().set<json>(key, value);
         };
@@ -180,7 +185,10 @@ void EditorQuickInsertPage::createSources() {
     const auto syncSources = [enabled, grid]() { grid->setEnabled(enabled->isChecked()); };
     connect(enabled, &QCheckBox::toggled, this, syncSources);
     whenLoaded(syncSources);
+    addCommandNote(form);
+}
 
+void EditorQuickInsertPage::addCommandNote(QFormLayout* form) {
     // With the keys the command has now (the user may change them)
     QLabel* commandNote = addNote(form, QString());
     const auto showCommandKeys = [this, commandNote]() {

@@ -128,6 +128,127 @@ json colorValue(const QColor& color) {
     return json(color.name().toStdString());
 }
 
+/// The value a control shows, and how it shows a value (SettingsPage::Binding)
+struct FieldFunctions {
+    std::function<json()> shown;
+    std::function<void(const json&)> show;
+};
+
+/// The functions of a check box
+FieldFunctions checkBoxFunctions(QCheckBox* box) {
+    return {.shown = [box]() { return json(box->isChecked()); },
+            .show = [box](const json& value) {
+                box->setChecked(value.is_boolean() && value.get<bool>());
+            }};
+}
+
+/// The functions of a font combo box: a font missing on this system is shown as its substitute,
+/// so the stored name is kept until the user picks another font
+FieldFunctions fontsFunctions(QFontComboBox* fonts) {
+    auto names = std::make_shared<std::pair<QString, QString>>();  // stored, shown
+    return {.shown =
+                [fonts, names]() {
+                    const QString family = fonts->currentFont().family();
+                    return json((family == names->second ? names->first : family).toStdString());
+                },
+            .show =
+                [fonts, names](const json& value) {
+                    names->first =
+                        QString::fromStdString(value.is_string() ? value.get<std::string>() : "");
+                    fonts->setCurrentFont(QFont(names->first));
+                    names->second = fonts->currentFont().family();
+                }};
+}
+
+/// The functions of a combo box: its item data compared with the stored value @p like
+FieldFunctions comboFunctions(QComboBox* combo, const json& like) {
+    return {.shown = [combo, like]() { return comboValue(combo->currentData(), like); },
+            .show = [combo](const json& value) {
+                combo->setCurrentIndex(std::max(0, comboIndexOf(combo, value)));
+            }};
+}
+
+/// The functions of a spin box, @p scale shown per stored unit
+FieldFunctions spinFunctions(QSpinBox* spin, double scale, const json& like) {
+    return {.shown = [spin, scale, like]() { return spinValue(spin->value(), scale, like); },
+            .show = [spin, scale](const json& value) {
+                if (value.is_number()) {
+                    spin->setValue(static_cast<int>(std::lround(value.get<double>() * scale)));
+                }
+            }};
+}
+
+/// The functions of a length: compared and written in the stored unit, whatever unit it is
+/// shown in
+FieldFunctions lengthFunctions(LengthSpinBox* length, const json& like) {
+    return {.shown = [length, like]() { return spinValue(length->storedValue(), 1.0, like); },
+            .show = [length](const json& value) {
+                if (value.is_number()) {
+                    length->setStoredValue(value.get<double>());
+                }
+            }};
+}
+
+/// The functions of a spin box of fractions, @p scale shown per stored unit
+FieldFunctions doubleSpinFunctions(QDoubleSpinBox* doubleSpin, double scale) {
+    return {.shown = [doubleSpin, scale]() { return json(doubleSpin->value() / scale); },
+            .show = [doubleSpin, scale](const json& value) {
+                if (value.is_number()) {
+                    doubleSpin->setValue(value.get<double>() * scale);
+                }
+            }};
+}
+
+/// The functions of a line edit
+FieldFunctions lineFunctions(QLineEdit* line) {
+    return {.shown = [line]() { return json(line->text().toStdString()); },
+            .show = [line](const json& value) {
+                line->setText(
+                    QString::fromStdString(value.is_string() ? value.get<std::string>() : ""));
+            }};
+}
+
+/// The functions of a color
+FieldFunctions colorFunctions(ColorConfigWidget* color) {
+    return {.shown = [color]() { return colorValue(color->color()); },
+            .show = [color](const json& value) {
+                if (value.is_string()) {
+                    color->setColor(QColor(QString::fromStdString(value.get<std::string>())));
+                }
+            }};
+}
+
+/// The functions of @p field, of any control SettingsPage::bind() takes; @p like: the stored
+/// value, whose type decides the type written back
+FieldFunctions fieldFunctions(QWidget* field, double scale, const json& like) {
+    if (auto* box = qobject_cast<QCheckBox*>(field)) {
+        return checkBoxFunctions(box);
+    }
+    if (auto* fonts = qobject_cast<QFontComboBox*>(field)) {
+        return fontsFunctions(fonts);
+    }
+    if (auto* combo = qobject_cast<QComboBox*>(field)) {
+        return comboFunctions(combo, like);
+    }
+    if (auto* spin = qobject_cast<QSpinBox*>(field)) {
+        return spinFunctions(spin, scale, like);
+    }
+    if (auto* length = qobject_cast<LengthSpinBox*>(field)) {
+        return lengthFunctions(length, like);
+    }
+    if (auto* doubleSpin = qobject_cast<QDoubleSpinBox*>(field)) {
+        return doubleSpinFunctions(doubleSpin, scale);
+    }
+    if (auto* line = qobject_cast<QLineEdit*>(field)) {
+        return lineFunctions(line);
+    }
+    if (auto* color = qobject_cast<ColorConfigWidget*>(field)) {
+        return colorFunctions(color);
+    }
+    Q_ASSERT_X(false, "SettingsPage::bind", "unsupported control");
+    return {.shown = []() { return json(); }, .show = [](const json&) {}};
+}
+
 /// The style of the notes (see SettingsPage::noteColor()); greyed out with their group as the
 /// theme greys out the texts of its controls (Theme::Palette::toQPalette): half transparent
 /// over the background. A color name drops the transparency, and a disabled note came out
@@ -238,70 +359,9 @@ SettingsPage::Binding& SettingsPage::bind(QWidget* field, const std::string& key
     binding.store = [&settings, key](const json& value) { settings.set<json>(key, value); };
 
     // The stored value's type decides the type written back (int, double, string)
-    const json like = settings.get<json>(key, json());
-
-    if (auto* box = qobject_cast<QCheckBox*>(field)) {
-        binding.shown = [box]() { return json(box->isChecked()); };
-        binding.show = [box](const json& value) {
-            box->setChecked(value.is_boolean() && value.get<bool>());
-        };
-    } else if (auto* fonts = qobject_cast<QFontComboBox*>(field)) {
-        // A font missing on this system is shown as its substitute: keep the stored name
-        // until the user picks another font
-        auto names = std::make_shared<std::pair<QString, QString>>();  // stored, shown
-        binding.shown = [fonts, names]() {
-            const QString family = fonts->currentFont().family();
-            return json((family == names->second ? names->first : family).toStdString());
-        };
-        binding.show = [fonts, names](const json& value) {
-            names->first = QString::fromStdString(value.is_string() ? value.get<std::string>() : "");
-            fonts->setCurrentFont(QFont(names->first));
-            names->second = fonts->currentFont().family();
-        };
-    } else if (auto* combo = qobject_cast<QComboBox*>(field)) {
-        binding.shown = [combo, like]() { return comboValue(combo->currentData(), like); };
-        binding.show = [combo](const json& value) {
-            combo->setCurrentIndex(std::max(0, comboIndexOf(combo, value)));
-        };
-    } else if (auto* spin = qobject_cast<QSpinBox*>(field)) {
-        binding.shown = [spin, scale, like]() { return spinValue(spin->value(), scale, like); };
-        binding.show = [spin, scale](const json& value) {
-            if (value.is_number()) {
-                spin->setValue(static_cast<int>(std::lround(value.get<double>() * scale)));
-            }
-        };
-    } else if (auto* length = qobject_cast<LengthSpinBox*>(field)) {
-        // Compared and written in the stored unit, whatever unit it is shown in
-        binding.shown = [length, like]() { return spinValue(length->storedValue(), 1.0, like); };
-        binding.show = [length](const json& value) {
-            if (value.is_number()) {
-                length->setStoredValue(value.get<double>());
-            }
-        };
-    } else if (auto* doubleSpin = qobject_cast<QDoubleSpinBox*>(field)) {
-        binding.shown = [doubleSpin, scale]() { return json(doubleSpin->value() / scale); };
-        binding.show = [doubleSpin, scale](const json& value) {
-            if (value.is_number()) {
-                doubleSpin->setValue(value.get<double>() * scale);
-            }
-        };
-    } else if (auto* line = qobject_cast<QLineEdit*>(field)) {
-        binding.shown = [line]() { return json(line->text().toStdString()); };
-        binding.show = [line](const json& value) {
-            line->setText(QString::fromStdString(value.is_string() ? value.get<std::string>() : ""));
-        };
-    } else if (auto* color = qobject_cast<ColorConfigWidget*>(field)) {
-        binding.shown = [color]() { return json(color->color().name().toStdString()); };
-        binding.show = [color](const json& value) {
-            if (value.is_string()) {
-                color->setColor(QColor(QString::fromStdString(value.get<std::string>())));
-            }
-        };
-    } else {
-        Q_ASSERT_X(false, "SettingsPage::bind", "unsupported control");
-        binding.shown = []() { return json(); };
-        binding.show = [](const json&) {};
-    }
+    FieldFunctions functions = fieldFunctions(field, scale, settings.get<json>(key, json()));
+    binding.shown = std::move(functions.shown);
+    binding.show = std::move(functions.show);
 
     if (core::settings_schema::requiresRestart(key)) {
         const QString tip = field->toolTip();

@@ -92,6 +92,102 @@ QFont styleFont(const QFont& base, const editor::ParagraphStyleSet& styles, cons
     return font;
 }
 
+/// @brief A style in the list of the panel
+struct ListedStyle {
+    QString id;
+    QString name;
+    editor::StyleOrigin origin = editor::StyleOrigin::Type;
+    bool missing = false;  ///< Of paragraphs from another book that this book does not have
+};
+
+/// @brief The ids of the styles of the paragraphs of @p text that its book does not have, in
+///        their order
+QStringList missingStyleIds(const editor::BookEditor& text) {
+    QStringList missing;
+    const editor::ParagraphStyleSet& set = text.paragraphStyles();
+    const QHash<QString, int> counts = text.paragraphStyleCounts();
+    for (auto it = counts.cbegin(); it != counts.cend(); ++it) {
+        if (!it.key().isEmpty() && !set.contains(it.key())) {
+            missing.append(it.key());
+        }
+    }
+    missing.sort();
+    return missing;
+}
+
+/// @brief The styles of @p text, as Format > Text Style lists them, tagged as the book has
+///        them; none without a text
+QList<ListedStyle> listedStyles(const editor::BookEditor* text) {
+    QList<ListedStyle> styles;
+    if (text == nullptr) {
+        return styles;
+    }
+    for (const editor::ParagraphStyle& style : text->paragraphStyles().styles()) {
+        styles.append({.id = style.id,
+                       .name = style.name.isEmpty() ? style.id : style.name,
+                       .origin = style.origin});
+    }
+    // Then the styles of paragraphs from another book that this book does not have, by
+    // their ids: they look as Normal until the book has them
+    for (const QString& id : missingStyleIds(*text)) {
+        styles.append({.id = id, .name = id, .origin = editor::StyleOrigin::Type, .missing = true});
+    }
+    return styles;
+}
+
+/// @brief Whether @p item shows @p style
+bool showsStyle(const QListWidgetItem& item, const ListedStyle& style) {
+    return item.data(Qt::UserRole).toString() == style.id && item.text() == style.name &&
+           item.data(StyleTagDelegate::ORIGIN_ROLE).toInt() == static_cast<int>(style.origin) &&
+           item.data(StyleTagDelegate::MISSING_ROLE).toBool() == style.missing;
+}
+
+/// @brief Whether @p list shows @p styles, in their order
+bool listsStyles(const QListWidget& list, const QList<ListedStyle>& styles) {
+    if (list.count() != styles.size()) {
+        return false;
+    }
+    for (int i = 0; i < styles.size(); ++i) {
+        if (!showsStyle(*list.item(i), styles.at(i))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// @brief @p list with an item for each of @p styles, tagged
+void fillStyleList(QListWidget* list, const QList<ListedStyle>& styles) {
+    list->clear();
+    for (const ListedStyle& style : styles) {
+        auto* item = new QListWidgetItem(style.name, list);
+        item->setData(Qt::UserRole, style.id);
+        if (style.missing) {
+            StyleTagDelegate::tagMissing(item);
+        } else {
+            StyleTagDelegate::tagItem(item, style.origin);
+        }
+    }
+}
+
+/// @brief Select the item of style @p id in @p list, in view; none for an empty @p id or a
+///        style not listed
+void selectStyle(QListWidget* list, const QString& id) {
+    QListWidgetItem* found = nullptr;
+    for (int i = 0; !id.isEmpty() && i < list->count(); ++i) {
+        if (list->item(i)->data(Qt::UserRole).toString() == id) {
+            found = list->item(i);
+            break;
+        }
+    }
+    if (found != nullptr) {
+        list->setCurrentItem(found);
+        list->scrollToItem(found);
+    } else {
+        list->clearSelection();
+        list->setCurrentItem(nullptr);
+    }
+}
+
 }  // namespace
 
 ParagraphPanel::ParagraphPanel(CommandRegistry& commands, QWidget* parent)
@@ -516,75 +612,23 @@ void ParagraphPanel::showStyles() {
     const editor::BookEditor* text = m_editor;
     m_updating = true;
 
-    // The styles of the text, as Format > Text Style lists them, tagged as the book has them;
-    // built again when they change
-    struct Listed {
-        QString id;
-        QString name;
-        editor::StyleOrigin origin = editor::StyleOrigin::Type;
-        bool missing = false;
-    };
-    QList<Listed> styles;
-    if (text != nullptr) {
-        const editor::ParagraphStyleSet& set = text->paragraphStyles();
-        for (const editor::ParagraphStyle& style : set.styles()) {
-            styles.append({style.id, style.name.isEmpty() ? style.id : style.name, style.origin});
-        }
-        // Then the styles of paragraphs from another book that this book does not have, by
-        // their ids: they look as Normal until the book has them
-        QStringList missing;
-        const QHash<QString, int> counts = text->paragraphStyleCounts();
-        for (auto it = counts.cbegin(); it != counts.cend(); ++it) {
-            if (!it.key().isEmpty() && !set.contains(it.key())) {
-                missing.append(it.key());
-            }
-        }
-        missing.sort();
-        for (const QString& id : missing) {
-            styles.append({id, id, editor::StyleOrigin::Type, true});
-        }
-    }
-    bool same = m_styleList->count() == styles.size();
-    for (int i = 0; same && i < styles.size(); ++i) {
-        const QListWidgetItem* item = m_styleList->item(i);
-        same = item->data(Qt::UserRole).toString() == styles.at(i).id &&
-               item->text() == styles.at(i).name &&
-               item->data(StyleTagDelegate::ORIGIN_ROLE).toInt() ==
-                   static_cast<int>(styles.at(i).origin) &&
-               item->data(StyleTagDelegate::MISSING_ROLE).toBool() == styles.at(i).missing;
-    }
-    if (!same) {
-        m_styleList->clear();
-        for (const Listed& style : styles) {
-            auto* item = new QListWidgetItem(style.name, m_styleList);
-            item->setData(Qt::UserRole, style.id);
-            if (style.missing) {
-                StyleTagDelegate::tagMissing(item);
-            } else {
-                StyleTagDelegate::tagItem(item, style.origin);
-            }
-        }
+    // The styles of the text, built again when they change
+    const QList<ListedStyle> styles = listedStyles(text);
+    if (!listsStyles(*m_styleList, styles)) {
+        fillStyleList(m_styleList, styles);
         showStyleLook();
     }
 
     // The style of the paragraphs selected; none when they differ, at an object, without a
     // text
-    const QString current = text != nullptr ? text->selectedParagraphStyle() : QString();
-    QListWidgetItem* currentItem = nullptr;
-    for (int i = 0; i < m_styleList->count(); ++i) {
-        if (!current.isEmpty() && m_styleList->item(i)->data(Qt::UserRole).toString() == current) {
-            currentItem = m_styleList->item(i);
-            break;
-        }
-    }
-    if (currentItem != nullptr) {
-        m_styleList->setCurrentItem(currentItem);
-        m_styleList->scrollToItem(currentItem);
-    } else {
-        m_styleList->clearSelection();
-        m_styleList->setCurrentItem(nullptr);
-    }
+    selectStyle(m_styleList, text != nullptr ? text->selectedParagraphStyle() : QString());
+    enableStyleList();
+    m_updating = false;
+    updateStyleActions();
+}
 
+void ParagraphPanel::enableStyleList() {
+    const editor::BookEditor* text = m_editor;
     // A book open read-only, or an object at the cursor, takes no style
     const bool readOnly = text != nullptr && text->isReadOnly();
     const bool atObject = text != nullptr && !text->hasSelection() &&
@@ -599,8 +643,6 @@ void ParagraphPanel::showStyles() {
             tr("A click on a style gives it to the paragraph at the cursor or to the selected "
                "paragraphs"));
     }
-    m_updating = false;
-    updateStyleActions();
 }
 
 void ParagraphPanel::setStyleCoordinator(StyleCoordinator* styles) {

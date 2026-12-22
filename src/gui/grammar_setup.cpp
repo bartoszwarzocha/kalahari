@@ -9,6 +9,7 @@
 #include "kalahari/gui/grammar_setup.h"
 
 #include "kalahari/core/logger.h"
+#include "kalahari/core/zip_handles.h"
 #include "kalahari/editor/grammar_check_service.h"
 #include "kalahari/gui/grammar_components.h"
 #include "kalahari/gui/language_tool_server.h"
@@ -65,7 +66,7 @@ constexpr const char* TRIAL_TEXT = "Test.";
 constexpr const char* TRIAL_FALLBACK_LANGUAGE = "en-US";
 
 /// @brief The bits of a Unix mode in the external attributes of a zip entry
-constexpr int UNIX_MODE_SHIFT = 16;
+constexpr zip_uint32_t UNIX_MODE_SHIFT = 16;
 constexpr zip_uint32_t UNIX_TYPE_MASK = 0170000;
 constexpr zip_uint32_t UNIX_SYMLINK = 0120000;
 constexpr zip_uint32_t UNIX_EXECUTABLE = 0100;
@@ -115,99 +116,125 @@ bool safeEntry(const QString& name) {
     return !parts.contains(QStringLiteral(".."));
 }
 
+/// @brief The text of libzip's error @p error
+QString zipErrorText(int error) {
+    zip_error_t zipError;
+    zip_error_init_with_code(&zipError, error);
+    const QString text = QString::fromUtf8(zip_error_strerror(&zipError));
+    zip_error_fini(&zipError);
+    return text;
+}
+
+/// @brief The Unix mode of the entry @p index of @p zip; 0 for an entry made on another system
+zip_uint32_t unixModeOf(zip_t* zip, zip_uint64_t index) {
+    zip_uint8_t system = 0;
+    zip_uint32_t attributes = 0;
+    zip_file_get_external_attributes(zip, index, 0, &system, &attributes);
+    return system == ZIP_OPSYS_UNIX ? attributes >> UNIX_MODE_SHIFT : 0;
+}
+
+/// @brief A zip file being unpacked into a folder
+struct ZipUnpacking {
+    core::ZipArchive zip;
+    QString archive;  ///< Its path, for the errors
+    QString target;   ///< The folder
+    const std::atomic_bool* cancel = nullptr;
+    QByteArray buffer = QByteArray(UNPACK_CHUNK, Qt::Uninitialized);
+};
+
+/// @brief Copy the data of @p entry, named @p name, into @p file
+UnpackResult copyEntry(ZipUnpacking& unpacking, zip_file_t& entry, QFile& file,
+                       const QString& name) {
+    QByteArray& buffer = unpacking.buffer;
+    zip_int64_t read = 0;
+    while ((read = zip_fread(&entry, buffer.data(), static_cast<zip_uint64_t>(buffer.size()))) >
+           0) {
+        if (file.write(buffer.constData(), read) != read) {
+            return writeFailed(unpacking.target, file);
+        }
+        if (*unpacking.cancel) {
+            return cancelled();
+        }
+    }
+    if (read < 0) {
+        return failed(GrammarSetup::Failure::NotUnpacked,
+                      name + QStringLiteral(": ") + QString::fromUtf8(zip_file_strerror(&entry)));
+    }
+    return {};
+}
+
+/// @brief Write the file of the entry @p index, named @p name, to @p path, executable where
+///        its Unix @p mode says so
+UnpackResult writeEntry(ZipUnpacking& unpacking, zip_uint64_t index, const QString& name,
+                        const QString& path, zip_uint32_t mode) {
+    QDir().mkpath(QFileInfo(path).path());
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return writeFailed(unpacking.target, file);
+    }
+    const core::ZipFile entry(zip_fopen_index(unpacking.zip.get(), index, 0));
+    if (entry == nullptr) {
+        return failed(GrammarSetup::Failure::NotUnpacked,
+                      unpacking.archive + QStringLiteral(": ") +
+                          QString::fromUtf8(zip_strerror(unpacking.zip.get())));
+    }
+    UnpackResult result = copyEntry(unpacking, *entry, file, name);
+    if (result.failure == GrammarSetup::Failure::None && !result.cancelled && !file.flush()) {
+        result = writeFailed(unpacking.target, file);
+    }
+    file.close();
+    if (!result.cancelled && (mode & UNIX_EXECUTABLE) != 0) {
+        file.setPermissions(file.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser |
+                            QFileDevice::ExeGroup | QFileDevice::ExeOther);
+    }
+    return result;
+}
+
+/// @brief Unpack the entry @p index: a folder, a file; no link
+UnpackResult unpackEntry(ZipUnpacking& unpacking, zip_uint64_t index) {
+    QString name = QString::fromUtf8(zip_get_name(unpacking.zip.get(), index, ZIP_FL_ENC_GUESS));
+    name.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    if (!safeEntry(name)) {
+        return failed(GrammarSetup::Failure::NotUnpacked,
+                      unpacking.archive + QStringLiteral(": ") + name);
+    }
+    const QString path = QDir(unpacking.target).filePath(name);
+    if (name.endsWith(QLatin1Char('/'))) {
+        QDir().mkpath(path);
+        return {};
+    }
+    const zip_uint32_t mode = unixModeOf(unpacking.zip.get(), index);
+    if ((mode & UNIX_TYPE_MASK) == UNIX_SYMLINK) {
+        return {};  // no links: nothing points out of the folder
+    }
+    return writeEntry(unpacking, index, name, path, mode);
+}
+
 /// @brief Unpack a zip file into a folder
 UnpackResult extractZip(const QString& archive, const QString& target,
                         const std::atomic_bool& cancel) {
     // libzip takes the names in UTF-8, also on Windows
     int error = 0;
-    zip_t* zip = zip_open(archive.toUtf8().constData(), ZIP_RDONLY, &error);
-    if (zip == nullptr) {
-        zip_error_t zipError;
-        zip_error_init_with_code(&zipError, error);
-        const QString text = QString::fromUtf8(zip_error_strerror(&zipError));
-        zip_error_fini(&zipError);
-        return failed(GrammarSetup::Failure::NotUnpacked, archive + QStringLiteral(": ") + text);
+    ZipUnpacking unpacking{
+        .zip = core::ZipArchive(zip_open(archive.toUtf8().constData(), ZIP_RDONLY, &error)),
+        .archive = archive,
+        .target = target,
+        .cancel = &cancel};
+    if (unpacking.zip == nullptr) {
+        return failed(GrammarSetup::Failure::NotUnpacked,
+                      archive + QStringLiteral(": ") + zipErrorText(error));
     }
-
-    const QDir root(target);
-    QByteArray buffer(UNPACK_CHUNK, Qt::Uninitialized);
-    const zip_int64_t count = zip_get_num_entries(zip, 0);
-    UnpackResult result;
-    for (zip_int64_t index = 0; index < count && result.failure == GrammarSetup::Failure::None;
-         ++index) {
+    const zip_int64_t count = zip_get_num_entries(unpacking.zip.get(), 0);
+    for (zip_int64_t index = 0; index < count; ++index) {
         if (cancel) {
-            result = cancelled();
-            break;
+            return cancelled();
         }
-        QString name = QString::fromUtf8(zip_get_name(zip, index, ZIP_FL_ENC_GUESS));
-        name.replace(QLatin1Char('\\'), QLatin1Char('/'));
-        if (!safeEntry(name)) {
-            result = failed(GrammarSetup::Failure::NotUnpacked,
-                            archive + QStringLiteral(": ") + name);
-            break;
-        }
-        const QString path = root.filePath(name);
-        if (name.endsWith(QLatin1Char('/'))) {
-            QDir().mkpath(path);
-            continue;
-        }
-
-        zip_uint8_t system = 0;
-        zip_uint32_t attributes = 0;
-        zip_file_get_external_attributes(zip, static_cast<zip_uint64_t>(index), 0, &system,
-                                         &attributes);
-        const zip_uint32_t mode = system == ZIP_OPSYS_UNIX ? attributes >> UNIX_MODE_SHIFT : 0;
-        if ((mode & UNIX_TYPE_MASK) == UNIX_SYMLINK) {
-            continue;  // no links: nothing points out of the folder
-        }
-
-        QDir().mkpath(QFileInfo(path).path());
-        QFile file(path);
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-            result = writeFailed(target, file);
-            break;
-        }
-        zip_file_t* entry = zip_fopen_index(zip, static_cast<zip_uint64_t>(index), 0);
-        if (entry == nullptr) {
-            result = failed(GrammarSetup::Failure::NotUnpacked,
-                            archive + QStringLiteral(": ") +
-                                QString::fromUtf8(zip_strerror(zip)));
-            break;
-        }
-        zip_int64_t read = 0;
-        while ((read = zip_fread(entry, buffer.data(), static_cast<zip_uint64_t>(buffer.size()))) >
-               0) {
-            if (file.write(buffer.constData(), read) != read) {
-                result = writeFailed(target, file);
-                break;
-            }
-            if (cancel) {
-                result = cancelled();
-                break;
-            }
-        }
-        if (read < 0 && result.failure == GrammarSetup::Failure::None && !result.cancelled) {
-            result = failed(GrammarSetup::Failure::NotUnpacked,
-                            name + QStringLiteral(": ") +
-                                QString::fromUtf8(zip_file_strerror(entry)));
-        }
-        zip_fclose(entry);
-        if (result.failure == GrammarSetup::Failure::None && !result.cancelled &&
-            !file.flush()) {
-            result = writeFailed(target, file);
-        }
-        file.close();
-        if (result.cancelled) {
-            break;
-        }
-        if ((mode & UNIX_EXECUTABLE) != 0) {
-            file.setPermissions(file.permissions() | QFileDevice::ExeOwner |
-                                QFileDevice::ExeUser | QFileDevice::ExeGroup |
-                                QFileDevice::ExeOther);
+        UnpackResult result = unpackEntry(unpacking, static_cast<zip_uint64_t>(index));
+        if (result.failure != GrammarSetup::Failure::None || result.cancelled) {
+            return result;
         }
     }
-    zip_close(zip);
-    return result;
+    return {};
 }
 
 /// @brief Unpack a tar.gz file into a folder (the tar of the system: Linux, macOS)

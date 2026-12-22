@@ -492,7 +492,6 @@ void VersionHistoryDialog::fillList(const QString& versionFile) {
     }
     const int oldRow = m_list->currentRow();
 
-    auto& art = core::ArtProvider::getInstance();
     {
         const QSignalBlocker blocker(m_list);
         m_list->clear();
@@ -500,32 +499,12 @@ void VersionHistoryDialog::fillList(const QString& versionFile) {
             if (version.isAutomatic() && !m_automaticBox->isChecked()) {
                 continue;
             }
-            const bool named = !version.name.trimmed().isEmpty();
-            const QString title = versionTitle(version, m_text.kind);
-            QStringList details{versionTime(version.created), versionWords(version)};
-            if (named) {
-                details << inLine(versionOrigin(version, m_text.kind));
-            }
-            const QString detailsLine = details.join(QStringLiteral(" · "));
-            auto* item = new QListWidgetItem(
-                art.getIcon(versionIconId(version.origin), core::IconContext::TreeView),
-                title + QStringLiteral(", ") + detailsLine, m_list);
-            item->setData(FILE_ROLE, version.file);
-            item->setData(TITLE_ROLE, title);
-            item->setData(DETAILS_ROLE, detailsLine);
-            item->setData(NAMED_ROLE, named);
-            item->setToolTip(title + QLatin1Char('\n') + detailsLine);
+            addVersionItem(version);
         }
     }
 
     // The version chosen before, else the one in its row (after a delete), else the newest
-    int row = -1;
-    for (int i = 0; i < m_list->count(); ++i) {
-        if (m_list->item(i)->data(FILE_ROLE).toString() == wanted) {
-            row = i;
-            break;
-        }
-    }
+    int row = rowOf(wanted);
     if (row < 0 && m_list->count() > 0) {
         row = std::clamp(oldRow, 0, m_list->count() - 1);
     }
@@ -537,14 +516,41 @@ void VersionHistoryDialog::fillList(const QString& versionFile) {
     }
 }
 
-bool VersionHistoryDialog::selectVersion(const QString& versionFile) {
+void VersionHistoryDialog::addVersionItem(const core::ChapterVersion& version) {
+    const bool named = !version.name.trimmed().isEmpty();
+    const QString title = versionTitle(version, m_text.kind);
+    QStringList details{versionTime(version.created), versionWords(version)};
+    if (named) {
+        details << inLine(versionOrigin(version, m_text.kind));
+    }
+    const QString detailsLine = details.join(QStringLiteral(" · "));
+    auto* item = new QListWidgetItem(
+        core::ArtProvider::getInstance().getIcon(versionIconId(version.origin),
+                                                 core::IconContext::TreeView),
+        title + QStringLiteral(", ") + detailsLine, m_list);
+    item->setData(FILE_ROLE, version.file);
+    item->setData(TITLE_ROLE, title);
+    item->setData(DETAILS_ROLE, detailsLine);
+    item->setData(NAMED_ROLE, named);
+    item->setToolTip(title + QLatin1Char('\n') + detailsLine);
+}
+
+int VersionHistoryDialog::rowOf(const QString& versionFile) const {
     for (int i = 0; i < m_list->count(); ++i) {
         if (m_list->item(i)->data(FILE_ROLE).toString() == versionFile) {
-            m_list->setCurrentRow(i);
-            return true;
+            return i;
         }
     }
-    return false;
+    return -1;
+}
+
+bool VersionHistoryDialog::selectVersion(const QString& versionFile) {
+    const int row = rowOf(versionFile);
+    if (row < 0) {
+        return false;
+    }
+    m_list->setCurrentRow(row);
+    return true;
 }
 
 std::optional<core::ChapterVersion> VersionHistoryDialog::selectedVersion() const {

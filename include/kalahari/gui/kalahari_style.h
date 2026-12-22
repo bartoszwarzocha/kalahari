@@ -79,6 +79,11 @@ public:
                        QPainter* painter,
                        const QWidget* widget = nullptr) const override;
 
+private:
+    /// @brief Draw the check box of @p option: its frame from the text color and, when it is
+    ///        checked or partly checked, the highlight with a check mark or a dash
+    static void drawCheckBox(const QStyleOption* option, QPainter* painter);
+
 private slots:
     /// @brief Slot called when ArtProvider resources change
     ///

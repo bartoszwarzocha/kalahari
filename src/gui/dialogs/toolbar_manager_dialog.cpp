@@ -481,7 +481,6 @@ void ToolbarManagerDialog::populateCurrentToolbar(const QString& toolbarId) {
     }
 
     const QStringList& commands = m_pendingChanges[toolbarId];
-    auto& registry = m_toolbarManager->commands();
     auto& art = kalahari::core::ArtProvider::getInstance();
 
     for (const QString& cmdId : commands) {
@@ -502,24 +501,28 @@ void ToolbarManagerDialog::populateCurrentToolbar(const QString& toolbarId) {
             // Special widgets - use ArtProvider directly (no Command exists)
             item->setIcon(art.getIcon("format.font", kalahari::core::IconContext::Menu));
         } else {
-            // Get shared QAction from CommandRegistry (OpenSpec #00040 - Phase 3)
-            QAction* action = registry.getAction(cmdId);
-            if (action) {
-                item->setText(kalahari::gui::withoutAccessKey(action->text()));
-                item->setData(Qt::UserRole, cmdId);
-
-                if (!action->icon().isNull()) {
-                    item->setIcon(action->icon());
-                }
-            } else {
-                // Command not found - show ID
-                item->setText(cmdId + tr(" (not found)"));
-                item->setData(Qt::UserRole, cmdId);
-                item->setForeground(palette().color(QPalette::Highlight));
-            }
+            showCommand(item, cmdId);
         }
 
         m_currentToolbar->addItem(item);
+    }
+}
+
+void ToolbarManagerDialog::showCommand(QListWidgetItem* item, const QString& cmdId) const {
+    // Get shared QAction from CommandRegistry (OpenSpec #00040 - Phase 3)
+    const QAction* action = m_toolbarManager->commands().getAction(cmdId);
+    if (action != nullptr) {
+        item->setText(kalahari::gui::withoutAccessKey(action->text()));
+        item->setData(Qt::UserRole, cmdId);
+
+        if (!action->icon().isNull()) {
+            item->setIcon(action->icon());
+        }
+    } else {
+        // Command not found - show ID
+        item->setText(cmdId + tr(" (not found)"));
+        item->setData(Qt::UserRole, cmdId);
+        item->setForeground(palette().color(QPalette::Highlight));
     }
 }
 

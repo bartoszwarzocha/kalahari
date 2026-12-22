@@ -41,6 +41,7 @@ class GrammarCheckService;
 namespace gui {
 
 class GrammarCoordinator;
+class GrammarSetup;
 
 /// @brief Settings > Editor > Grammar
 ///
@@ -135,8 +136,31 @@ private:
     /// @brief The advanced settings, under their button
     void createAdvanced();
 
+    struct CardContent;
+
     /// @brief The card, the switch and the groups for what the page shows
     void updateCard();
+
+    /// @brief The card of the components chosen when no preparation goes on: not prepared,
+    ///        missing, ready, or the server in the internet (@p remote)
+    /// @param external The LanguageTool server is started outside the program
+    [[nodiscard]] Card readinessCard(bool remote, bool external) const;
+
+    /// @brief What the card m_card says, of @p setup while it prepares; @p external: the
+    ///        LanguageTool server is started outside the program
+    [[nodiscard]] CardContent cardContent(const GrammarSetup* setup, bool external);
+
+    /// @brief What the card says when nothing is prepared: what is left to download
+    [[nodiscard]] static CardContent notPreparedContent();
+
+    /// @brief What the card says while @p setup prepares: the step and how far it is
+    [[nodiscard]] static CardContent preparingContent(const GrammarSetup& setup);
+
+    /// @brief What the card says when it is ready: where it works, the components' versions
+    [[nodiscard]] CardContent readyContent(bool external);
+
+    /// @brief What the card says when the server is in the internet: where the text goes
+    [[nodiscard]] CardContent remoteContent() const;
 
     /// @brief What the java program in the field is
     void updateJavaStatus();

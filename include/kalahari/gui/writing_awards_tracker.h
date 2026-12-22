@@ -138,8 +138,45 @@ private:
     /// @brief The book finished and the deadlines kept, when they are
     void keepBookFacts();
 
+    /// @brief The open book among the books finished, once it has its length
+    void keepBookFinished();
+
+    /// @brief The deadlines of the open book kept today, among those kept
+    /// @return Some were kept just now
+    bool keepDeadlines();
+
+    /// @brief The words that the part of @p deadline has now; the whole book's: @p bookWords
+    [[nodiscard]] int wordsOf(const core::WritingDeadline& deadline, int bookWords) const;
+
+    /// @brief Keep the badges of the open book in its project.db
+    void saveBookBadges();
+
+    /// @brief A badge of @p kind won now counts (not the month's share, not a book read-only)
+    [[nodiscard]] bool wonNowCounts(core::BadgeKind kind, const core::AwardsInput& data) const;
+
+    /// @brief The scope a badge of @p group won @p today is kept in
+    [[nodiscard]] QString scopeOf(core::BadgeGroup group, const QDate& today) const;
+
+    /// @brief The badges won with the progress counted now and not kept yet
+    [[nodiscard]] QList<core::EarnedBadge> wonNow(const core::AwardsInput& data) const;
+
+    /// @brief The badges of the month before, once it is over, not kept yet
+    [[nodiscard]] QList<core::EarnedBadge> wonLastMonth(const core::AwardsInput& data) const;
+
+    /// @brief Keep the badges @p won (in the journal or in the book) and say so
+    void keepWon(const QList<core::EarnedBadge>& won);
+
+    /// @brief Keep the challenges done by @p today and say so
+    void keepChallengesDone(const QDate& today);
+
     /// @brief The daily and weekly goals reached and the deadlines coming, once
     void checkGoals();
+
+    /// @brief Say the daily and weekly goals reached just now (not at the @p firstCheck)
+    void checkGoalsReached(const QDate& today, bool firstCheck);
+
+    /// @brief Say the deadlines of the book coming within the days set, once a day
+    void sayDeadlinesComing(const QDate& today);
 
     WritingStatsModel* m_model = nullptr;
     BookSource m_source;

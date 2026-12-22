@@ -31,6 +31,8 @@
 #include <QScopedValueRollback>
 #include <QTextEdit>
 
+#include <array>
+
 namespace kalahari::gui {
 
 namespace {
@@ -183,6 +185,149 @@ const char* menuContextOf(const QMenu* menu) {
     return nullptr;
 }
 
+/// On Linux the keys a field keeps from the window's shortcuts, as on Windows: the keys Qt's
+/// line takes only there, and undo and redo with the keys of Windows
+bool keepsOnLinux(const TextField& field, QWidget* widget, QKeyEvent* event,
+                  QKeyCombination keys) {
+    // Qt's line takes these on Linux (Ctrl+E: the end of the line, Ctrl+U: deleting it);
+    // on Windows they are the window's (Ctrl+E centers the paragraph, Ctrl+U underlines).
+    // A text does not take Ctrl+E or Ctrl+U, and the frame of an annotation keeps every
+    // key itself, so the texts are left as they are
+    if (field.kind == TextField::Kind::Line && WidgetKeys::linuxOnlyKeys().contains(keys) &&
+        widgetKeeps(widget, event)) {
+        event->ignore();
+        return true;
+    }
+
+    // Undo and redo with the keys of Windows: the field's when it can be edited
+    const bool undoKeys = WidgetKeys::windowsUndoKeys().contains(keys) ||
+                          WidgetKeys::windowsRedoKeys().contains(keys);
+    if (undoKeys && field.kind != TextField::Kind::Label && field.editable) {
+        event->accept();
+        return true;
+    }
+    return false;
+}
+
+/// Undo and redo with the keys of Windows in a line or a text, on Linux, where Qt's fields
+/// do not take them; false for other keys or another widget
+bool undoInField(const TextField& field, QKeyEvent* event, QKeyCombination keys) {
+    if (field.kind != TextField::Kind::Line && field.kind != TextField::Kind::Text) {
+        return false;
+    }
+    const bool undo = WidgetKeys::windowsUndoKeys().contains(keys);
+    if (!undo && !WidgetKeys::windowsRedoKeys().contains(keys)) {
+        return false;
+    }
+    if (field.editable) {
+        undoOrRedo(field.widget, !undo);
+        event->accept();
+    } else {
+        // As on Windows: a read-only line takes the key and does nothing, a read-only
+        // text passes it on
+        event->setAccepted(field.kind == TextField::Kind::Line);
+    }
+    return true;
+}
+
+/// An arrow over the selection of a line moves the cursor from where it is, not from the
+/// edge of the selection: the selection goes first
+void deselectBeforeArrow(const TextField& field, QKeyCombination keys) {
+    if (field.kind != TextField::Kind::Line ||
+        (keys != QKeyCombination(NONE, Qt::Key_Left) &&
+         keys != QKeyCombination(NONE, Qt::Key_Right))) {
+        return;
+    }
+    auto* line = static_cast<QLineEdit*>(field.widget);
+    if (line->hasSelectedText() && !completesInline(line)) {
+        line->deselect();
+    }
+}
+
+/// An item of the context menu of Qt's fields whose words get another access key or keys:
+/// where Qt's English words have no access key (Delete, Select All) or one another item
+/// has (a number field's Select All and Step up share S, its Step down and Delete D),
+/// those of the fields of Windows; the translation has its own
+struct QtMenuItem {
+    const char* context = nullptr;  ///< Qt's context of the words; none for the menu's
+    const char* text = nullptr;     ///< Qt's words
+    QKeyCombination keys;           ///< Shown; none for an item without keys or with its own
+    const char* english = nullptr;  ///< Qt's English words with another access key
+};
+
+constexpr std::array QT_MENU_ITEMS{
+    QtMenuItem{.context = nullptr,
+               .text = "&Undo",
+               .keys = QKeyCombination(CTRL, Qt::Key_Z),
+               .english = nullptr},
+    QtMenuItem{.context = nullptr,
+               .text = "&Redo",
+               .keys = QKeyCombination(CTRL, Qt::Key_Y),
+               .english = nullptr},
+    QtMenuItem{.context = nullptr,
+               .text = "Cu&t",
+               .keys = QKeyCombination(CTRL, Qt::Key_X),
+               .english = nullptr},
+    QtMenuItem{.context = nullptr,
+               .text = "&Copy",
+               .keys = QKeyCombination(CTRL, Qt::Key_C),
+               .english = nullptr},
+    QtMenuItem{.context = nullptr,
+               .text = "&Paste",
+               .keys = QKeyCombination(CTRL, Qt::Key_V),
+               .english = nullptr},
+    QtMenuItem{
+        .context = nullptr, .text = "Delete", .keys = QKeyCombination(), .english = "&Delete"},
+    QtMenuItem{.context = nullptr,
+               .text = "Select All",
+               .keys = QKeyCombination(CTRL, Qt::Key_A),
+               .english = "Select &All"},
+    QtMenuItem{.context = "QAbstractSpinBox",
+               .text = "&Select All",
+               .keys = QKeyCombination(CTRL, Qt::Key_A),
+               .english = "Select &All"},
+    QtMenuItem{.context = "QAbstractSpinBox",
+               .text = "Step &down",
+               .keys = QKeyCombination(),
+               .english = "Step d&own"}};
+
+/// Qt's words of an item in the language of the program
+QString qtWordsOf(const QtMenuItem& item, const char* menuContext) {
+    return QCoreApplication::translate(item.context != nullptr ? item.context : menuContext,
+                                       item.text);
+}
+
+/// Whether Qt has no words of the item in the language of the program, and the item has
+/// English words with another access key
+bool inEnglish(const QtMenuItem& item, const char* menuContext) {
+    return item.english != nullptr && qtWordsOf(item, menuContext) == QLatin1String(item.text);
+}
+
+/// The item of a menu's words (without its keys), or nullptr
+const QtMenuItem* qtMenuItemOf(const QString& label, const char* menuContext) {
+    for (const QtMenuItem& item : QT_MENU_ITEMS) {
+        if (label == qtWordsOf(item, menuContext) ||
+            (inEnglish(item, menuContext) && label == QLatin1String(item.english))) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
+
+/// The text of an action of the item: the words with their access key and the keys
+QString qtMenuText(const QString& text, const QtMenuItem& item, const char* menuContext,
+                   bool showShortcuts) {
+    // Shown again, the menu keeps its texts
+    const QString label = text.section(QLatin1Char('\t'), 0, 0);
+    QString newText = inEnglish(item, menuContext) ? QString::fromLatin1(item.english) : label;
+    if (showShortcuts && item.keys != QKeyCombination()) {
+        newText += QLatin1Char('\t') + ShortcutRules::keysText(item.keys);
+    } else {
+        newText += text.mid(label.size());
+    }
+    return newText;
+}
+
 }  // namespace
 
 WidgetKeys::WidgetKeys(ShortcutPlatform platform, QObject* parent)
@@ -262,25 +407,8 @@ bool WidgetKeys::shortcutOverride(QWidget* widget, QKeyEvent* event) {
     }
     const QKeyCombination keys = ShortcutRules::keysOf(event);
 
-    if (m_linux) {
-        // Qt's line takes these on Linux (Ctrl+E: the end of the line, Ctrl+U: deleting it);
-        // on Windows they are the window's (Ctrl+E centers the paragraph, Ctrl+U underlines).
-        // A text does not take Ctrl+E or Ctrl+U, and the frame of an annotation keeps every
-        // key itself, so the texts are left as they are
-        if (field.kind == TextField::Kind::Line && linuxOnlyKeys().contains(keys) &&
-            widgetKeeps(widget, event)) {
-            event->ignore();
-            return true;
-        }
-
-        // Undo and redo with the keys of Windows: the field's when it can be edited
-        if (windowsUndoKeys().contains(keys) || windowsRedoKeys().contains(keys)) {
-            if (field.kind != TextField::Kind::Label && field.editable) {
-                event->accept();
-                return true;
-            }
-            return false;
-        }
+    if (m_linux && keepsOnLinux(field, widget, event, keys)) {
+        return true;
     }
 
     // Copying and selecting all are the field's, also in a read-only one: Qt leaves them to
@@ -321,32 +449,10 @@ bool WidgetKeys::keyPress(QWidget* widget, QKeyEvent* event) {
         return true;
     }
 
-    if (field.kind == TextField::Kind::Line || field.kind == TextField::Kind::Text) {
-        const bool undo = windowsUndoKeys().contains(keys);
-        if (undo || windowsRedoKeys().contains(keys)) {
-            if (field.editable) {
-                undoOrRedo(field.widget, !undo);
-                event->accept();
-            } else {
-                // As on Windows: a read-only line takes the key and does nothing, a read-only
-                // text passes it on
-                event->setAccepted(field.kind == TextField::Kind::Line);
-            }
-            return true;
-        }
+    if (undoInField(field, event, keys)) {
+        return true;
     }
-
-    // An arrow over a selection moves the cursor from where it is, not from the edge of the
-    // selection
-    if (field.kind == TextField::Kind::Line &&
-        (keys == QKeyCombination(NONE, Qt::Key_Left) ||
-         keys == QKeyCombination(NONE, Qt::Key_Right))) {
-        auto* line = static_cast<QLineEdit*>(field.widget);
-        if (line->hasSelectedText() && !completesInline(line)) {
-            line->deselect();
-        }
-        return false;
-    }
+    deselectBeforeArrow(field, keys);
 
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         return passEnterOn(widget, event);
@@ -420,48 +526,16 @@ void WidgetKeys::showKeys(QMenu* menu) {
     }
     const bool showShortcuts =
         !QCoreApplication::testAttribute(Qt::AA_DontShowShortcutsInContextMenus);
-
-    // Where Qt's English words have no access key (Delete, Select All) or one another item
-    // has (a number field's Select All and Step up share S, its Step down and Delete D),
-    // those of the fields of Windows; the translation has its own
-    struct Item {
-        const char* context;  ///< Qt's context of the words; none for the menu's
-        const char* text;
-        QKeyCombination keys;  ///< Shown; none for an item without keys or with its own
-        const char* english;   ///< Qt's English words with another access key
-    };
-    static const Item items[] = {
-        {nullptr, "&Undo", QKeyCombination(CTRL, Qt::Key_Z), nullptr},
-        {nullptr, "&Redo", QKeyCombination(CTRL, Qt::Key_Y), nullptr},
-        {nullptr, "Cu&t", QKeyCombination(CTRL, Qt::Key_X), nullptr},
-        {nullptr, "&Copy", QKeyCombination(CTRL, Qt::Key_C), nullptr},
-        {nullptr, "&Paste", QKeyCombination(CTRL, Qt::Key_V), nullptr},
-        {nullptr, "Delete", QKeyCombination(), "&Delete"},
-        {nullptr, "Select All", QKeyCombination(CTRL, Qt::Key_A), "Select &All"},
-        {"QAbstractSpinBox", "&Select All", QKeyCombination(CTRL, Qt::Key_A), "Select &All"},
-        {"QAbstractSpinBox", "Step &down", QKeyCombination(), "Step d&own"}};
     for (QAction* action : menu->actions()) {
         const QString text = action->text();
-        const QString label = text.section(QLatin1Char('\t'), 0, 0);
-        for (const Item& item : items) {
-            const char* itemContext = item.context != nullptr ? item.context : context;
-            const QString words = QCoreApplication::translate(itemContext, item.text);
-            const bool english = item.english != nullptr && words == QLatin1String(item.text);
-            if (label != words && !(english && label == QLatin1String(item.english))) {
-                continue;
-            }
-
-            // Shown again, the menu keeps its texts
-            QString newText = english ? QString::fromLatin1(item.english) : label;
-            if (showShortcuts && item.keys != QKeyCombination()) {
-                newText += QLatin1Char('\t') + ShortcutRules::keysText(item.keys);
-            } else {
-                newText += text.mid(label.size());
-            }
-            if (newText != text) {
-                action->setText(newText);
-            }
-            break;
+        const QtMenuItem* const item =
+            qtMenuItemOf(text.section(QLatin1Char('\t'), 0, 0), context);
+        if (item == nullptr) {
+            continue;
+        }
+        if (const QString newText = qtMenuText(text, *item, context, showShortcuts);
+            newText != text) {
+            action->setText(newText);
         }
     }
 }

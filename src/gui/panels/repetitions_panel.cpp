@@ -77,6 +77,14 @@ double layOut(QTextLayout& layout, double width) {
     return height;
 }
 
+/// The keys of a list of the panel: Enter and Esc, and Delete on a card, without modifiers
+bool isListKey(const QKeyEvent* key, bool cards) {
+    const bool plain =
+        key->modifiers() == Qt::NoModifier || key->modifiers() == Qt::KeypadModifier;
+    return plain && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter ||
+                     key->key() == Qt::Key_Escape || (cards && key->key() == Qt::Key_Delete));
+}
+
 }  // namespace
 
 /// @brief Paints the cards of the words too close: the word with the line about it, the text
@@ -369,6 +377,11 @@ RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
     m_tabs->addTab(makePage(m_frequentSummaryLabel, m_frequentStack, m_frequentEmpty, m_wordList),
                    tr("Most Frequent"));
 
+    connectLists();
+    updateParts();
+}
+
+void RepetitionsPanel::connectLists() {
     connect(m_tabs, &QTabWidget::currentChanged, this, [this]() {
         if (!m_updating) {
             emit pageChanged(page());
@@ -382,7 +395,7 @@ RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
     connect(m_cardList, &QListWidget::itemDoubleClicked, this,
             [this](QListWidgetItem* item) { emit cardActivated(m_cardList->row(item)); });
     connect(m_cardList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
-        if (QListWidgetItem* item = m_cardList->itemAt(pos)) {
+        if (QListWidgetItem* item = m_cardList->itemAt(pos); item != nullptr) {
             m_cardList->setCurrentItem(item);
         }
         showCardMenu(m_cardList->viewport()->mapToGlobal(pos));
@@ -397,8 +410,6 @@ RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
     });
     m_cardList->installEventFilter(this);
     m_wordList->installEventFilter(this);
-
-    updateParts();
 }
 
 void RepetitionsPanel::setScope(Scope scope) {
@@ -537,31 +548,14 @@ bool RepetitionsPanel::eventFilter(QObject* watched, QEvent* event) {
         return QWidget::eventFilter(watched, event);
     }
     const bool cards = watched == m_cardList;
-    if (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress) {
-        auto* key = static_cast<QKeyEvent*>(event);
-        const bool plain = key->modifiers() == Qt::NoModifier ||
-                           key->modifiers() == Qt::KeypadModifier;
-        const bool ours = plain && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter ||
-                                    key->key() == Qt::Key_Escape ||
-                                    (cards && key->key() == Qt::Key_Delete));
-        if (!ours) {
-            return QWidget::eventFilter(watched, event);
-        }
+    const bool keys =
+        event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress;
+    if (keys && isListKey(static_cast<QKeyEvent*>(event), cards)) {
         // The panel's keys, before the window's shortcuts (Edit > Delete has Delete)
         if (event->type() == QEvent::ShortcutOverride) {
             event->accept();
-            return true;
-        }
-        if (key->key() == Qt::Key_Escape) {
-            emit editorFocusRequested();
-        } else if (cards && currentCard() >= 0) {
-            if (key->key() == Qt::Key_Delete) {
-                emit skipWordRequested(currentCard());
-            } else {
-                emit cardActivated(currentCard());
-            }
-        } else if (!cards && currentWord() >= 0) {
-            emit wordActivated(currentWord());
+        } else {
+            pressListKey(static_cast<QKeyEvent*>(event)->key(), cards);
         }
         return true;
     }
@@ -570,6 +564,20 @@ bool RepetitionsPanel::eventFilter(QObject* watched, QEvent* event) {
         m_cardList->viewport()->update();
     }
     return QWidget::eventFilter(watched, event);
+}
+
+void RepetitionsPanel::pressListKey(int key, bool cards) {
+    if (key == Qt::Key_Escape) {
+        emit editorFocusRequested();
+    } else if (cards && currentCard() >= 0) {
+        if (key == Qt::Key_Delete) {
+            emit skipWordRequested(currentCard());
+        } else {
+            emit cardActivated(currentCard());
+        }
+    } else if (!cards && currentWord() >= 0) {
+        emit wordActivated(currentWord());
+    }
 }
 
 void RepetitionsPanel::changeEvent(QEvent* event) {

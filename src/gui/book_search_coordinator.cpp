@@ -118,6 +118,32 @@ SearchPanelHit shownSearchHit(const QString& line, int offset, int length, const
     return {context, start, length, note};
 }
 
+namespace {
+
+/// @brief The line of a note's text around a match in the note; the match alone when the
+///        paragraph has the note no more
+SearchPanelHit noteSearchHit(const editor::SearchableParagraph& paragraph,
+                             const editor::SearchMatch& match, const QString& noteName) {
+    const auto length = static_cast<int>(match.length);
+    const auto note = std::ranges::find(paragraph.notes, match.noteId, &editor::SearchableNote::id);
+    if (note == paragraph.notes.cend()) {
+        return {.context = match.matchedText, .start = 0, .length = length, .note = QString()};
+    }
+    // The line of the note's text the match is in
+    const int lineStart =
+        match.noteOffset > 0
+            ? static_cast<int>(note->text.lastIndexOf(u'\n', match.noteOffset - 1)) + 1
+            : 0;
+    qsizetype lineEnd = note->text.indexOf(u'\n', match.noteOffset);
+    if (lineEnd < 0) {
+        lineEnd = note->text.size();
+    }
+    return shownSearchHit(note->text.mid(lineStart, lineEnd - lineStart),
+                          match.noteOffset - lineStart, length, noteName);
+}
+
+}  // namespace
+
 // =============================================================================
 // Construction
 // =============================================================================
@@ -150,29 +176,7 @@ BookSearchCoordinator::BookSearchCoordinator(core::ProjectManager& book, Command
     m_published.start();
 
     if (m_panel != nullptr) {
-        connect(m_panel, &SearchPanel::searchRequested, this, &BookSearchCoordinator::search);
-        // Chosen with the keys staying in the panel: an open text shows it
-        connect(m_panel, &SearchPanel::hitChosen, this, [this](int text, int match) {
-            if (text >= 0 && text < static_cast<int>(m_found.size()) &&
-                openEditors().contains(m_found[static_cast<size_t>(text)].elementId)) {
-                goToMatch(text, match, false);
-            }
-        });
-        connect(m_panel, &SearchPanel::hitActivated, this,
-                [this](int text, int match, bool keys) { goToMatch(text, match, keys); });
-        connect(m_panel, &SearchPanel::replaceAllRequested, this,
-                [this]() { replaceAllInBook(); });
-        connect(m_panel, &SearchPanel::editorFocusRequested, this, [this]() {
-            if (m_centralTabs == nullptr) {
-                return;
-            }
-            if (auto* front =
-                    qobject_cast<EditorPanel*>(DocumentWindows::of(*m_centralTabs).frontPage());
-                front != nullptr && front->getBookEditor() != nullptr) {
-                front->getBookEditor()->window()->activateWindow();
-                front->getBookEditor()->setFocus(Qt::OtherFocusReason);
-            }
-        });
+        connectPanel();
         updateMarkColor();
         publish();
     }
@@ -214,6 +218,31 @@ BookSearchCoordinator::BookSearchCoordinator(core::ProjectManager& book, Command
             &BookSearchCoordinator::updateMarkColor);
     connect(&themes, &core::ThemeManager::editorColorsChanged, this,
             &BookSearchCoordinator::updateMarkColor);
+}
+
+void BookSearchCoordinator::connectPanel() {
+    connect(m_panel, &SearchPanel::searchRequested, this, &BookSearchCoordinator::search);
+    // Chosen with the keys staying in the panel: an open text shows it
+    connect(m_panel, &SearchPanel::hitChosen, this, [this](int text, int match) {
+        if (text >= 0 && std::cmp_less(text, m_found.size()) &&
+            openEditors().contains(m_found[static_cast<size_t>(text)].elementId)) {
+            goToMatch(text, match, false);
+        }
+    });
+    connect(m_panel, &SearchPanel::hitActivated, this,
+            [this](int text, int match, bool keys) { goToMatch(text, match, keys); });
+    connect(m_panel, &SearchPanel::replaceAllRequested, this, [this]() { replaceAllInBook(); });
+    connect(m_panel, &SearchPanel::editorFocusRequested, this, [this]() {
+        if (m_centralTabs == nullptr) {
+            return;
+        }
+        if (auto* front =
+                qobject_cast<EditorPanel*>(DocumentWindows::of(*m_centralTabs).frontPage());
+            front != nullptr && front->getBookEditor() != nullptr) {
+            front->getBookEditor()->window()->activateWindow();
+            front->getBookEditor()->setFocus(Qt::OtherFocusReason);
+        }
+    });
 }
 
 void BookSearchCoordinator::connectCommands() {
@@ -455,25 +484,7 @@ BookSearchCoordinator::TextMatches BookSearchCoordinator::searchText(const QStri
     QHash<QString, QString> noteNames;
     if (std::any_of(result.matches.cbegin(), result.matches.cend(),
                     [](const editor::SearchMatch& match) { return match.inNote(); })) {
-        const editor::FootnoteContext context =
-            editor != nullptr ? editor->footnoteContext()
-                              : (m_noteContexts ? m_noteContexts(elementId)
-                                                : editor::FootnoteContext{});
-        int footnotes = context.footnotesBefore;
-        int endnotes = context.endnotesBefore;
-        for (const editor::SearchableParagraph& paragraph : paragraphs) {
-            for (const editor::SearchableNote& note : paragraph.notes) {
-                if (note.kind == editor::NoteKind::Endnote) {
-                    //: A match in an endnote in the Search panel. In Polish: przypis końcowy %1
-                    noteNames.insert(note.id, tr("endnote %1").arg(editor::noteNumberText(
-                                                  ++endnotes, context.endnoteFormat)));
-                } else {
-                    //: A match in a footnote in the Search panel. In Polish: przypis dolny %1
-                    noteNames.insert(note.id, tr("footnote %1").arg(editor::noteNumberText(
-                                                  ++footnotes, context.footnoteFormat)));
-                }
-            }
-        }
+        noteNames = noteNamesOf(paragraphs, footnoteContextOf(elementId, editor));
     }
 
     // The lines around the first matches
@@ -491,27 +502,39 @@ BookSearchCoordinator::TextMatches BookSearchCoordinator::searchText(const QStri
             result.hits.append(shownSearchHit(paragraph.text, match.paragraphOffset, length));
             continue;
         }
-        const auto note = std::find_if(
-            paragraph.notes.cbegin(), paragraph.notes.cend(),
-            [&match](const editor::SearchableNote& found) { return found.id == match.noteId; });
-        if (note == paragraph.notes.cend()) {
-            result.hits.append(SearchPanelHit{match.matchedText, 0, length, QString()});
-            continue;
-        }
-        // The line of the note's text the match is in
-        const int lineStart =
-            match.noteOffset > 0
-                ? static_cast<int>(note->text.lastIndexOf(u'\n', match.noteOffset - 1)) + 1
-                : 0;
-        qsizetype lineEnd = note->text.indexOf(u'\n', match.noteOffset);
-        if (lineEnd < 0) {
-            lineEnd = note->text.size();
-        }
-        result.hits.append(shownSearchHit(note->text.mid(lineStart, lineEnd - lineStart),
-                                          match.noteOffset - lineStart, length,
-                                          noteNames.value(match.noteId)));
+        result.hits.append(noteSearchHit(paragraph, match, noteNames.value(match.noteId)));
     }
     return result;
+}
+
+editor::FootnoteContext BookSearchCoordinator::footnoteContextOf(const QString& elementId,
+                                                                 editor::BookEditor* editor) const {
+    if (editor != nullptr) {
+        return editor->footnoteContext();
+    }
+    return m_noteContexts ? m_noteContexts(elementId) : editor::FootnoteContext{};
+}
+
+QHash<QString, QString> BookSearchCoordinator::noteNamesOf(
+    const std::vector<editor::SearchableParagraph>& paragraphs,
+    const editor::FootnoteContext& context) {
+    QHash<QString, QString> noteNames;
+    int footnotes = context.footnotesBefore;
+    int endnotes = context.endnotesBefore;
+    for (const editor::SearchableParagraph& paragraph : paragraphs) {
+        for (const editor::SearchableNote& note : paragraph.notes) {
+            if (note.kind == editor::NoteKind::Endnote) {
+                //: A match in an endnote in the Search panel. In Polish: przypis końcowy %1
+                noteNames.insert(note.id, tr("endnote %1").arg(editor::noteNumberText(
+                                              ++endnotes, context.endnoteFormat)));
+            } else {
+                //: A match in a footnote in the Search panel. In Polish: przypis dolny %1
+                noteNames.insert(note.id, tr("footnote %1").arg(editor::noteNumberText(
+                                              ++footnotes, context.footnoteFormat)));
+            }
+        }
+    }
+    return noteNames;
 }
 
 void BookSearchCoordinator::refreshChanged() {
@@ -692,48 +715,15 @@ bool BookSearchCoordinator::goToMatch(int text, int match, bool keys) {
         m_panel != nullptr && m_panel->isAncestorOf(QApplication::focusWidget());
 
     // The text in front, opened if it is not
-    editor::BookEditor* editor = openEditors().value(elementId, nullptr);
-    if (editor == nullptr && m_openChapter) {
-        m_openChapter(elementId);
-        editor = openEditors().value(elementId, nullptr);
-    } else if (editor != nullptr && m_centralTabs != nullptr) {
-        if (EditorPanel* panel = panelOf(editor)) {
-            DocumentWindows::of(*m_centralTabs).showPage(panel);
-        }
-    }
+    editor::BookEditor* editor = editorInFront(elementId);
     if (editor == nullptr) {
         return false;
     }
     follow(editor, elementId);
 
     // A text changed since it was searched: its matches as they are now
-    auto showMatch = [&]() {
-        const TextMatches& found = m_found[static_cast<size_t>(text)];
-        return match >= 0 && match < static_cast<int>(found.matches.size()) &&
-               editor->goToSearchMatch(found.matches[static_cast<size_t>(match)]);
-    };
-    if (!showMatch()) {
-        finishSearch();  // refreshChanged() waits for the search otherwise
-        m_changed.insert(elementId);
-        m_read[elementId].current = false;
-        refreshChanged();
-        const auto it = std::find_if(m_found.cbegin(), m_found.cend(),
-                                     [&elementId](const TextMatches& found) {
-                                         return found.elementId == elementId;
-                                     });
-        if (it == m_found.cend()) {
-            //: In Polish: Tekst zmienił się i nie ma już tego trafienia.
-            say(tr("The text changed and does not have this match any more."));
-            return false;
-        }
-        text = static_cast<int>(it - m_found.cbegin());
-        match = std::min(match, static_cast<int>(it->matches.size()) - 1);
-        if (m_panel != nullptr) {
-            m_panel->setCurrentHit({text, match});
-        }
-        if (!showMatch()) {
-            return false;
-        }
+    if (!showMatch(editor, text, match) && !showChangedMatch(editor, elementId, match)) {
+        return false;
     }
 
     if (keys) {
@@ -746,6 +736,46 @@ bool BookSearchCoordinator::goToMatch(int text, int match, bool keys) {
         (last != nullptr ? last : m_panel)->setFocus(Qt::OtherFocusReason);
     }
     return true;
+}
+
+editor::BookEditor* BookSearchCoordinator::editorInFront(const QString& elementId) {
+    editor::BookEditor* editor = openEditors().value(elementId, nullptr);
+    if (editor == nullptr && m_openChapter) {
+        m_openChapter(elementId);
+        return openEditors().value(elementId, nullptr);
+    }
+    if (editor != nullptr && m_centralTabs != nullptr) {
+        if (EditorPanel* const panel = panelOf(editor); panel != nullptr) {
+            DocumentWindows::of(*m_centralTabs).showPage(panel);
+        }
+    }
+    return editor;
+}
+
+bool BookSearchCoordinator::showMatch(editor::BookEditor* editor, int text, int match) const {
+    const TextMatches& found = m_found[static_cast<size_t>(text)];
+    return match >= 0 && std::cmp_less(match, found.matches.size()) &&
+           editor->goToSearchMatch(found.matches[static_cast<size_t>(match)]);
+}
+
+bool BookSearchCoordinator::showChangedMatch(editor::BookEditor* editor,
+                                             const QString& elementId, int match) {
+    finishSearch();  // refreshChanged() waits for the search otherwise
+    m_changed.insert(elementId);
+    m_read[elementId].current = false;
+    refreshChanged();
+    const auto it = std::ranges::find(m_found, elementId, &TextMatches::elementId);
+    if (it == m_found.end()) {
+        //: In Polish: Tekst zmienił się i nie ma już tego trafienia.
+        say(tr("The text changed and does not have this match any more."));
+        return false;
+    }
+    const auto text = static_cast<int>(it - m_found.begin());
+    match = std::min(match, static_cast<int>(it->matches.size()) - 1);
+    if (m_panel != nullptr) {
+        m_panel->setCurrentHit({.text = text, .hit = match});
+    }
+    return showMatch(editor, text, match);
 }
 
 // =============================================================================

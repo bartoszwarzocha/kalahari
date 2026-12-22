@@ -13,6 +13,7 @@
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/dialogs/color_dialog.h"
 #include "kalahari/gui/material_file.h"
+#include "kalahari/gui/utils/key_modifiers.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
 #include <QApplication>
@@ -44,6 +45,28 @@ using core::CoverParts;
 
 /// Lines of the text of a card at most; the rest is cut
 constexpr int CARD_LINES = 6;
+
+/// @brief A key without modifiers (but the keypad's)
+bool isPlain(const QKeyEvent& key) {
+    return utils::modifiersWithoutKeypad(key) == Qt::NoModifier;
+}
+
+/// @brief Enter or Return
+bool isEnter(const QKeyEvent& key) {
+    return key.key() == Qt::Key_Return || key.key() == Qt::Key_Enter;
+}
+
+/// @brief The key of the context menu, or Shift+F10
+bool isMenuKey(const QKeyEvent& key) {
+    return key.key() == Qt::Key_Menu ||
+           (key.key() == Qt::Key_F10 && key.modifiers() == Qt::ShiftModifier);
+}
+
+/// @brief An arrow key
+bool isArrow(const QKeyEvent& key) {
+    return key.key() == Qt::Key_Up || key.key() == Qt::Key_Down || key.key() == Qt::Key_Left ||
+           key.key() == Qt::Key_Right;
+}
 
 } // namespace
 
@@ -362,82 +385,105 @@ CoverPlanCard* CoverPlan::neighbour(const CoverPlanCard* card, int key) const {
     case Qt::Key_Down:
         return row + 1 < column.size() ? column.at(row + 1) : nullptr;
     case Qt::Key_Left:
-    case Qt::Key_Right: {
-        const int step = key == Qt::Key_Left ? -1 : 1;
-        for (int c = columnIndex + step; c >= 0 && c < m_columns.size(); c += step) {
-            const QList<CoverPlanCard*>& next = m_columns.at(c);
-            if (!next.isEmpty()) {
-                return next.at(std::min(row, static_cast<int>(next.size()) - 1));
-            }
-        }
-        return nullptr;
-    }
+        return sideNeighbour(columnIndex, row, -1);
+    case Qt::Key_Right:
+        return sideNeighbour(columnIndex, row, 1);
     default:
         return nullptr;
     }
 }
 
-bool CoverPlan::eventFilter(QObject* watched, QEvent* event) {
-    if (event->type() != QEvent::KeyPress) {
-        return QWidget::eventFilter(watched, event);
+CoverPlanCard* CoverPlan::sideNeighbour(int columnIndex, int row, int step) const {
+    // The nearest column on that side with cards: its card in the same row, or its last
+    for (int c = columnIndex + step; c >= 0 && c < m_columns.size(); c += step) {
+        const QList<CoverPlanCard*>& next = m_columns.at(c);
+        if (!next.isEmpty()) {
+            return next.at(std::min(row, static_cast<int>(next.size()) - 1));
+        }
     }
-    auto* key = static_cast<QKeyEvent*>(event);
-    const bool plain = key->modifiers() == Qt::NoModifier || key->modifiers() == Qt::KeypadModifier;
-    const bool enter = key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter;
-    const bool menu = key->key() == Qt::Key_Menu ||
-                      (key->key() == Qt::Key_F10 && key->modifiers() == Qt::ShiftModifier);
-    const bool arrow = key->key() == Qt::Key_Up || key->key() == Qt::Key_Down ||
-                       key->key() == Qt::Key_Left || key->key() == Qt::Key_Right;
-    if (auto* card = qobject_cast<CoverPlanCard*>(watched)) {
-        if (enter && plain) {
-            emit activated(card->id());
-            return true;
-        }
-        if (menu) {
-            emit menuRequested(card->id(), card->mapToGlobal(card->rect().center()));
-            return true;
-        }
-        if (plain) {
-            if (CoverPlanCard* next = neighbour(card, key->key())) {
-                choose(next->id(), true);
-                return true;
-            }
-            if (arrow) {
-                return true;
-            }
-        }
-    } else if (auto* spread = qobject_cast<EndpaperSpread*>(watched)) {
-        // The arrows go between the two spreads, Enter to the fill of the one with the keys
-        const QString side = spread == controlsOf(QString::fromLatin1(FRONT_ENDPAPER)).spread
-                                 ? QString::fromLatin1(FRONT_ENDPAPER)
-                                 : QString::fromLatin1(BACK_ENDPAPER);
-        if (plain && arrow) {
-            const bool forward = key->key() == Qt::Key_Down || key->key() == Qt::Key_Right;
-            chooseEndpaper(QString::fromLatin1(forward ? BACK_ENDPAPER : FRONT_ENDPAPER), true);
-            return true;
-        }
-        if (plain && enter) {
-            chooseEndpaper(side, false);
-            QWidget* field = controlsOf(side).fill;
-            if (!field->isEnabled() && controlsOf(side).same != nullptr) {
-                field = controlsOf(side).same;
-            }
-            field->setFocus(Qt::OtherFocusReason);
-            return true;
-        }
-    } else if (auto* button = qobject_cast<QToolButton*>(watched)) {
-        const QString id = button->property("materialId").toString();
-        if (enter && plain && !id.isEmpty()) {
-            emit activated(id);
-            return true;
-        }
-        if (menu && !id.isEmpty()) {
-            choose(id, false);
-            emit menuRequested(id, button->mapToGlobal(button->rect().center()));
-            return true;
-        }
+    return nullptr;
+}
+
+bool CoverPlan::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::KeyPress && keyPressOn(watched, *static_cast<QKeyEvent*>(event))) {
+        return true;
     }
     return QWidget::eventFilter(watched, event);
+}
+
+bool CoverPlan::keyPressOn(QObject* watched, const QKeyEvent& key) {
+    if (auto* card = qobject_cast<CoverPlanCard*>(watched)) {
+        return cardKeyPress(card, key);
+    }
+    if (const auto* spread = qobject_cast<EndpaperSpread*>(watched)) {
+        return spreadKeyPress(spread, key);
+    }
+    if (const auto* button = qobject_cast<QToolButton*>(watched)) {
+        return buttonKeyPress(button, key);
+    }
+    return false;
+}
+
+bool CoverPlan::cardKeyPress(CoverPlanCard* card, const QKeyEvent& key) {
+    const bool plain = isPlain(key);
+    if (isEnter(key) && plain) {
+        emit activated(card->id());
+        return true;
+    }
+    if (isMenuKey(key)) {
+        emit menuRequested(card->id(), card->mapToGlobal(card->rect().center()));
+        return true;
+    }
+    if (!plain) {
+        return false;
+    }
+    if (CoverPlanCard* next = neighbour(card, key.key())) {
+        choose(next->id(), true);
+        return true;
+    }
+    return isArrow(key);
+}
+
+bool CoverPlan::spreadKeyPress(const EndpaperSpread* spread, const QKeyEvent& key) {
+    // The arrows go between the two spreads, Enter to the fill of the one with the keys
+    if (!isPlain(key)) {
+        return false;
+    }
+    if (isArrow(key)) {
+        const bool forward = key.key() == Qt::Key_Down || key.key() == Qt::Key_Right;
+        chooseEndpaper(QString::fromLatin1(forward ? BACK_ENDPAPER : FRONT_ENDPAPER), true);
+        return true;
+    }
+    if (!isEnter(key)) {
+        return false;
+    }
+    const QString side = spread == controlsOf(QString::fromLatin1(FRONT_ENDPAPER)).spread
+                             ? QString::fromLatin1(FRONT_ENDPAPER)
+                             : QString::fromLatin1(BACK_ENDPAPER);
+    chooseEndpaper(side, false);
+    QWidget* field = controlsOf(side).fill;
+    if (!field->isEnabled() && controlsOf(side).same != nullptr) {
+        field = controlsOf(side).same;
+    }
+    field->setFocus(Qt::OtherFocusReason);
+    return true;
+}
+
+bool CoverPlan::buttonKeyPress(const QToolButton* button, const QKeyEvent& key) {
+    const QString id = button->property("materialId").toString();
+    if (id.isEmpty()) {
+        return false;
+    }
+    if (isEnter(key) && isPlain(key)) {
+        emit activated(id);
+        return true;
+    }
+    if (isMenuKey(key)) {
+        choose(id, false);
+        emit menuRequested(id, button->mapToGlobal(button->rect().center()));
+        return true;
+    }
+    return false;
 }
 
 void CoverPlan::changeEvent(QEvent* event) {

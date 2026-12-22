@@ -44,6 +44,8 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStatusBar>
+#include <QString>
+#include <QStringList>
 #include <QTreeWidget>
 
 #include <algorithm>
@@ -282,6 +284,40 @@ TEST_CASE("Special character window: the list, the same search and character",
     // Back to the grid: the same character
     dialog->setView(SpecialCharacterDialog::View::Grid);
     CHECK(dialog->currentCharacter() == U'←');
+}
+
+TEST_CASE("Special character window: the arrows, Home and End press the groups near",
+          "[gui][special-characters][dialog]") {
+    auto dialog = newDialog();
+    dialog->show();
+    dialog->setView(SpecialCharacterDialog::View::List);
+    QList<QAbstractButton*> groups;
+    for (QAbstractButton* button : dialog->findChildren<QAbstractButton*>()) {
+        if (button->property("groupId").isValid()) {
+            groups << button;
+        }
+    }
+    REQUIRE(groups.size() > 3);
+    CHECK(groups.at(0)->text() == QStringLiteral("All"));
+    CHECK(groups.at(1)->text() == QStringLiteral("Favorites"));
+    QStringList pressed;
+    for (QAbstractButton* button : groups) {
+        QObject::connect(button, &QAbstractButton::clicked,
+                         [&pressed, button]() { pressed << button->text(); });
+    }
+
+    // Left and Right press the next one, not beyond the first and the last; Home and End
+    // the first and the last one; another key none
+    press(groups.at(0), Qt::Key_Right);
+    press(groups.at(1), Qt::Key_Left);
+    press(groups.at(0), Qt::Key_Left);
+    press(groups.at(0), Qt::Key_End);
+    press(groups.last(), Qt::Key_Right);
+    press(groups.last(), Qt::Key_Home);
+    press(groups.at(0), Qt::Key_Up);
+    const QString last = groups.last()->text();
+    CHECK(pressed == QStringList{QStringLiteral("Favorites"), QStringLiteral("All"),
+                                 QStringLiteral("All"), last, last, QStringLiteral("All")});
 }
 
 TEST_CASE("Special character window: the favorites", "[gui][special-characters][dialog]") {

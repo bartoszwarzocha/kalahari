@@ -167,6 +167,14 @@ private:
                             const std::vector<Command>& commands,
                             CommandRegistry& registry);
 
+    /// @brief Add the top-level menu @p topLevel ("FILE") to @p menuBar, with its translated
+    ///        title and its object name ("FILEMenu"), and keep it for getMenu()
+    QMenu* addTopMenu(QMenuBar* menuBar, const std::string& topLevel);
+
+    /// @brief Add @p commands of a top-level menu to it in their menuOrder, in the submenus of
+    ///        their menu paths, with the separators they ask for
+    void fillMenu(QMenu* topMenu, std::vector<Command> commands, CommandRegistry& registry);
+
     /// @brief Get or create submenu at path
     ///
     /// Returns existing submenu or creates new one if needed, with its translated title and

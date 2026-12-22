@@ -4,7 +4,8 @@
 
 /// @file test_endpaper_spreads.cpp
 /// @brief The spreads of the endpapers on the plan of the cover: painted with their fills,
-///        chosen with the keys and the mouse, their pictures and colors chosen beside them
+///        chosen with the keys and the mouse, their pictures and colors chosen beside them;
+///        the keys of the cards and of the designs on the plan
 
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
@@ -25,9 +26,11 @@
 #include <QDir>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLatin1String>
 #include <QList>
 #include <QMouseEvent>
 #include <QPalette>
+#include <QPoint>
 #include <QPointF>
 #include <QPushButton>
 #include <QSet>
@@ -50,7 +53,10 @@ namespace gui = kalahari::gui;
 namespace test = kalahari::test;
 
 using core::Endpaper;
+using core::CoverMaterial;
 using gui::CoverPlan;
+using gui::CoverPlanCard;
+using gui::CoverPlanItem;
 using gui::CoverPlanPicture;
 using gui::EndpaperSpread;
 
@@ -66,13 +72,36 @@ QString back() {
     return QString::fromLatin1(CoverPlan::BACK_ENDPAPER);
 }
 
-/// Press and release @p key on @p widget
-void press(QWidget* widget, Qt::Key key) {
+/// Press and release @p key, with @p modifiers, on @p widget
+void press(QWidget* widget, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
     REQUIRE(widget != nullptr);
-    QKeyEvent down(QEvent::KeyPress, key, Qt::NoModifier);
+    QKeyEvent down(QEvent::KeyPress, key, modifiers);
     QApplication::sendEvent(widget, &down);
-    QKeyEvent up(QEvent::KeyRelease, key, Qt::NoModifier);
+    QKeyEvent up(QEvent::KeyRelease, key, modifiers);
     QApplication::sendEvent(widget, &up);
+}
+
+/// A material of the cover on the plan: @p part at @p place, titled @p id
+CoverPlanItem coverItem(const QString& id, const char* part, const char* place) {
+    CoverPlanItem item;
+    item.id = id;
+    item.part = QString::fromLatin1(part);
+    item.place = QString::fromLatin1(place);
+    item.title = id;
+    if (item.part != QLatin1String(CoverMaterial::DESIGN)) {
+        item.text = QStringLiteral("Text of ") + id;
+    }
+    return item;
+}
+
+/// The card of material @p id on @p plan; nullptr: none
+CoverPlanCard* cardOf(const CoverPlan& plan, const QString& id) {
+    for (CoverPlanCard* card : plan.findChildren<CoverPlanCard*>()) {
+        if (card->id() == id) {
+            return card;
+        }
+    }
+    return nullptr;
 }
 
 /// @p spread as it is painted
@@ -390,4 +419,81 @@ TEST_CASE("Cover plan: the pictures and the colors of an endpaper are chosen bes
     plan.setParts(parts);
     chooseData(plan.fillBox(front()), QString::fromLatin1(Endpaper::COLOR));
     CHECK(QColor(plan.parts().front.color) == CoverPlan::colorOf(Endpaper{}));
+}
+
+TEST_CASE("Cover plan: the arrows go between the cards, Enter and the menu key act on them",
+          "[gui][cover]") {
+    gui::registerAllIcons();
+    CoverPlan plan;
+    plan.setItems({coverItem(QStringLiteral("first"), CoverMaterial::BLURB, CoverMaterial::BACK),
+                   coverItem(QStringLiteral("second"), CoverMaterial::BLURB, CoverMaterial::BACK),
+                   coverItem(QStringLiteral("tagline"), CoverMaterial::TAGLINE,
+                             CoverMaterial::FRONT),
+                   coverItem(QStringLiteral("design"), CoverMaterial::DESIGN,
+                             CoverMaterial::WHOLE)});
+    plan.resize(1000, 720);
+    plan.show();
+    QStringList activated;
+    QStringList menus;
+    QObject::connect(&plan, &CoverPlan::activated,
+                     [&activated](const QString& id) { activated << id; });
+    QObject::connect(&plan, &CoverPlan::menuRequested,
+                     [&menus](const QString& id, const QPoint&) { menus << id; });
+    CoverPlanCard* first = cardOf(plan, QStringLiteral("first"));
+    CoverPlanCard* second = cardOf(plan, QStringLiteral("second"));
+    CoverPlanCard* tagline = cardOf(plan, QStringLiteral("tagline"));
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+    REQUIRE(tagline != nullptr);
+    CHECK(cardOf(plan, QStringLiteral("design")) == nullptr);
+
+    // Up and Down in the column; at its end the card stays chosen
+    press(first, Qt::Key_Down);
+    CHECK(plan.current() == QStringLiteral("second"));
+    press(second, Qt::Key_Down);
+    CHECK(plan.current() == QStringLiteral("second"));
+    press(second, Qt::Key_Up);
+    CHECK(plan.current() == QStringLiteral("first"));
+    press(first, Qt::Key_Up);
+    CHECK(plan.current() == QStringLiteral("first"));
+
+    // Left and Right: the nearest column with cards (over the empty spine), its card in the
+    // same row or its last one; none beyond the empty flaps
+    press(second, Qt::Key_Right);
+    CHECK(plan.current() == QStringLiteral("tagline"));
+    press(tagline, Qt::Key_Right);
+    CHECK(plan.current() == QStringLiteral("tagline"));
+    press(tagline, Qt::Key_Left);
+    CHECK(plan.current() == QStringLiteral("first"));
+    press(first, Qt::Key_Left);
+    CHECK(plan.current() == QStringLiteral("first"));
+    // With a modifier the arrows are not the plan's
+    press(first, Qt::Key_Down, Qt::ControlModifier);
+    CHECK(plan.current() == QStringLiteral("first"));
+
+    // Enter opens the material, the menu key and Shift+F10 its menu
+    press(first, Qt::Key_Return);
+    press(first, Qt::Key_Return, Qt::ControlModifier);
+    CHECK(activated == QStringList{QStringLiteral("first")});
+    press(first, Qt::Key_Menu);
+    press(first, Qt::Key_F10, Qt::ShiftModifier);
+    CHECK(menus == QStringList{QStringLiteral("first"), QStringLiteral("first")});
+
+    // The button of a design above the plan: the same keys
+    QToolButton* design = nullptr;
+    for (QToolButton* button : plan.findChildren<QToolButton*>()) {
+        if (button->property("materialId").toString() == QStringLiteral("design")) {
+            design = button;
+        }
+    }
+    REQUIRE(design != nullptr);
+    press(design, Qt::Key_Enter);
+    CHECK(activated == QStringList{QStringLiteral("first"), QStringLiteral("design")});
+    press(design, Qt::Key_Menu);
+    CHECK(menus.size() == 3);
+    CHECK(menus.last() == QStringLiteral("design"));
+    CHECK(plan.current() == QStringLiteral("design"));
+    press(design, Qt::Key_A);
+    CHECK(activated.size() == 2);
+    CHECK(menus.size() == 3);
 }

@@ -10,6 +10,7 @@
 
 #include "kalahari/gui/widgets/panel_tab_bar.h"
 
+#include <QHash>
 #include <QIcon>
 #include <QList>
 #include <QObject>
@@ -120,6 +121,10 @@ private:
 
     /// @brief Put a panel's tabs on the side the settings say
     void placeTabs(Panel& panel, PanelTabBar::Side side);
+
+    /// @brief Give each panel's tabs the panels of its group in @p groups, which has the
+    ///        panels of each group with tabs; a panel out of it, or floating, shows no tabs
+    void showGroups(const QHash<const QDockWidget*, QList<QDockWidget*>>& groups);
 
     /// @brief Give a panel's tabs the panels of its group
     void fill(Panel& panel);

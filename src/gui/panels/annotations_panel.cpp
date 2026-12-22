@@ -767,69 +767,76 @@ void AnnotationsPanel::updateKindCounts() {
 
 void AnnotationsPanel::updateEmptyText(bool anyShown) {
     m_emptyLabel->setVisible(!anyShown);
-    if (anyShown) {
-        return;
+    if (!anyShown) {
+        m_emptyLabel->setText(emptyText());
     }
+}
+
+QString AnnotationsPanel::emptyText() const {
     if (m_scope == AnnotationScope::Chapter && !m_annotationsAllowed && m_entries.empty()) {
-        m_emptyLabel->setText(tr("A plain text file (.txt) does not keep annotations, so they "
-                                 "cannot be added to it. To add annotations, add the file to "
-                                 "the book."));
-        return;
+        return tr("A plain text file (.txt) does not keep annotations, so they cannot be added "
+                  "to it. To add annotations, add the file to the book.");
     }
     if (m_scope == AnnotationScope::Chapter && !m_documentAvailable) {
-        // What the writer opens: a text of the book ("Open a story..."), or a book or a file
-        if (m_bookTexts) {
-            //: In Polish: Otwórz {kind:accusative}, aby zobaczyć {kind:m=jego|f=jej|n=jego|p=ich}
-            //: uwagi.
-            m_emptyLabel->setText(core::fillWords(
-                tr("Open {kind:indefinite} to see {kind:s=its|p=their} annotations."),
-                {{QStringLiteral("kind"), *m_bookTexts}}));
-        } else if (m_bookOpen) {
-            m_emptyLabel->setText(tr("Open an element of the book to see its annotations."));
-        } else {
-            m_emptyLabel->setText(tr("Open a book or a file to see the annotations."));
-        }
-    } else if (m_entries.empty() && m_scope == AnnotationScope::Book) {
-        m_emptyLabel->setText(tr("The book has no annotations."));
-    } else if (m_entries.empty()) {
-        // The keys of Insert > Add Annotation, as the program has them (written here a second
-        // time, they could drift apart, as on the Dashboard)
-        const Command* add = m_commands.getCommand("insert.annotation");
-        const QString addKeys =
-            add != nullptr ? add->shortcut.toQKeySequence().toString(QKeySequence::NativeText)
-                           : QString();
-        if (m_inFront) {
-            //: In Polish: {kind:m=Ten|f=Ta|n=To|p=Te} {kind} nie {kind:m=ma|f=ma|n=ma|p=mają}
-            //: uwag. Zaznacz fragment albo ustaw kursor w tekście i dodaj komentarz, uwagę do
-            //: zrobienia lub notatkę z menu podręcznego.
-            const QString noKeys = tr("{kind:s=This|p=These} {kind} {kind:s=has|p=have} no "
-                                      "annotations. Select a fragment or put the cursor in the "
-                                      "text and add a comment, a to-do or a note from the "
-                                      "context menu.");
-            //: In Polish: {kind:m=Ten|f=Ta|n=To|p=Te} {kind} nie {kind:m=ma|f=ma|n=ma|p=mają}
-            //: uwag. Zaznacz fragment albo ustaw kursor w tekście i dodaj komentarz, uwagę do
-            //: zrobienia lub notatkę skrótem %1 albo z menu podręcznego.
-            const QString withKeys = tr("{kind:s=This|p=These} {kind} {kind:s=has|p=have} no "
-                                        "annotations. Select a fragment or put the cursor in "
-                                        "the text and add a comment, a to-do or a note with %1 "
-                                        "or from the context menu.");
-            const QString text =
-                core::fillWords(addKeys.isEmpty() ? noKeys : withKeys,
-                                {{QStringLiteral("kind"), *m_inFront}});
-            m_emptyLabel->setText(addKeys.isEmpty() ? text : text.arg(addKeys));
-        } else {
-            m_emptyLabel->setText(
-                addKeys.isEmpty()
-                    ? tr("This file has no annotations. Select a fragment or put the cursor in "
-                         "the text and add a comment, a to-do or a note from the context menu.")
-                    : tr("This file has no annotations. Select a fragment or put the cursor in "
-                         "the text and add a comment, a to-do or a note with %1 or from the "
-                         "context menu.")
-                          .arg(addKeys));
-        }
-    } else {
-        m_emptyLabel->setText(tr("No annotation matches the filters."));
+        return noDocumentText();
     }
+    if (m_entries.empty() && m_scope == AnnotationScope::Book) {
+        return tr("The book has no annotations.");
+    }
+    if (m_entries.empty()) {
+        return noAnnotationsText();
+    }
+    return tr("No annotation matches the filters.");
+}
+
+QString AnnotationsPanel::noDocumentText() const {
+    // What the writer opens: a text of the book ("Open a story..."), or a book or a file
+    if (m_bookTexts) {
+        //: In Polish: Otwórz {kind:accusative}, aby zobaczyć {kind:m=jego|f=jej|n=jego|p=ich}
+        //: uwagi.
+        return core::fillWords(
+            tr("Open {kind:indefinite} to see {kind:s=its|p=their} annotations."),
+            {{QStringLiteral("kind"), *m_bookTexts}});
+    }
+    if (m_bookOpen) {
+        return tr("Open an element of the book to see its annotations.");
+    }
+    return tr("Open a book or a file to see the annotations.");
+}
+
+QString AnnotationsPanel::noAnnotationsText() const {
+    // The keys of Insert > Add Annotation, as the program has them (written here a second
+    // time, they could drift apart, as on the Dashboard)
+    const Command* const add = m_commands.getCommand("insert.annotation");
+    const QString addKeys =
+        add != nullptr ? add->shortcut.toQKeySequence().toString(QKeySequence::NativeText)
+                       : QString();
+    if (!m_inFront) {
+        return addKeys.isEmpty()
+                   ? tr("This file has no annotations. Select a fragment or put the cursor in "
+                        "the text and add a comment, a to-do or a note from the context menu.")
+                   : tr("This file has no annotations. Select a fragment or put the cursor in "
+                        "the text and add a comment, a to-do or a note with %1 or from the "
+                        "context menu.")
+                         .arg(addKeys);
+    }
+    //: In Polish: {kind:m=Ten|f=Ta|n=To|p=Te} {kind} nie {kind:m=ma|f=ma|n=ma|p=mają}
+    //: uwag. Zaznacz fragment albo ustaw kursor w tekście i dodaj komentarz, uwagę do
+    //: zrobienia lub notatkę z menu podręcznego.
+    const QString noKeys = tr("{kind:s=This|p=These} {kind} {kind:s=has|p=have} no "
+                              "annotations. Select a fragment or put the cursor in the "
+                              "text and add a comment, a to-do or a note from the "
+                              "context menu.");
+    //: In Polish: {kind:m=Ten|f=Ta|n=To|p=Te} {kind} nie {kind:m=ma|f=ma|n=ma|p=mają}
+    //: uwag. Zaznacz fragment albo ustaw kursor w tekście i dodaj komentarz, uwagę do
+    //: zrobienia lub notatkę skrótem %1 albo z menu podręcznego.
+    const QString withKeys = tr("{kind:s=This|p=These} {kind} {kind:s=has|p=have} no "
+                                "annotations. Select a fragment or put the cursor in "
+                                "the text and add a comment, a to-do or a note with %1 "
+                                "or from the context menu.");
+    const QString text = core::fillWords(addKeys.isEmpty() ? noKeys : withKeys,
+                                         {{QStringLiteral("kind"), *m_inFront}});
+    return addKeys.isEmpty() ? text : text.arg(addKeys);
 }
 
 void AnnotationsPanel::colorCard(AnnotationCard* card) const {

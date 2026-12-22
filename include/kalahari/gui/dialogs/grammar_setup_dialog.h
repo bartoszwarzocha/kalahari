@@ -14,6 +14,8 @@
 #include <QString>
 
 #include <array>
+#include <cstddef>
+#include <utility>
 
 class QGridLayout;
 class QLabel;
@@ -113,6 +115,20 @@ private:
 
     /// @brief The steps and their progress
     void updateSteps();
+
+    /// @brief The step @p index and its progress; @p failed: the preparation stopped
+    void updateStep(std::size_t index, bool failed);
+
+    /// @brief The text of the step @p index (done, waiting, how much is downloaded...) and its
+    ///        icon (ArtProvider id; empty: none); @p active: the step being done or that failed
+    [[nodiscard]] std::pair<QString, QString> stepState(std::size_t index, bool done,
+                                                        bool active, bool failed) const;
+
+    /// @brief Why the preparation stopped, what to do and the details (Page::Failed)
+    void showFailure();
+
+    /// @brief What to do after the failure, beside the message; empty when the message says it
+    [[nodiscard]] QString failureHint() const;
 
     /// @brief The preparation ended: the page of how it ended
     void onFinished();

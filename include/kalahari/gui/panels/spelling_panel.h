@@ -225,6 +225,15 @@ private:
     void forwardRequest(void (SpellingIssueList::*clicked)(const QString&),
                         void (SpellingPanel::*request)(const kalahari::gui::SpellingPanelIssue&));
 
+    /// @brief Ask for @p request with a copy of the issue of card @p key; nothing in a text
+    ///        only read
+    void forward(const QString& key,
+                 void (SpellingPanel::*request)(const kalahari::gui::SpellingPanelIssue&));
+
+    /// @brief Select card @p index and say so, unless there is no such card or it is selected
+    ///        already
+    void goToCard(int index);
+
     /// @brief The counts on the buttons of the kinds
     void updateKindButtons();
 

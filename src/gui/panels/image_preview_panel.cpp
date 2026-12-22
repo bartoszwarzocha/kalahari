@@ -344,41 +344,51 @@ bool ImagePreviewPanel::eventFilter(QObject* watched, QEvent* event) {
     if (watched == m_view->viewport() && event->type() == QEvent::Resize && m_fit) {
         applyZoom();
     }
-    // Ctrl with the wheel zooms; the wheel alone moves the picture
-    if (watched == m_view->viewport() && event->type() == QEvent::Wheel) {
-        auto* wheel = static_cast<QWheelEvent*>(event);
-        if (wheel->modifiers() & Qt::ControlModifier) {
-            const int delta = wheel->angleDelta().y();
-            if (delta > 0) {
-                zoomIn();
-            } else if (delta < 0) {
-                zoomOut();
-            }
-            return true;
-        }
+    if (watched == m_view->viewport() && event->type() == QEvent::Wheel &&
+        zoomByWheel(*static_cast<QWheelEvent*>(event))) {
+        return true;
     }
-    // L and R turn the picture, N shows its negative; Ctrl+L and Ctrl+R align paragraphs
-    if (watched == m_view && event->type() == QEvent::KeyPress) {
-        auto* key = static_cast<QKeyEvent*>(event);
-        const Qt::KeyboardModifiers modifiers =
-            key->modifiers() & ~(Qt::KeypadModifier | Qt::ShiftModifier);
-        if (modifiers == Qt::NoModifier) {
-            switch (key->key()) {
-                case Qt::Key_L:
-                    rotateLeft();
-                    return true;
-                case Qt::Key_R:
-                    rotateRight();
-                    return true;
-                case Qt::Key_N:
-                    toggleNegative();
-                    return true;
-                default:
-                    break;
-            }
-        }
+    if (watched == m_view && event->type() == QEvent::KeyPress &&
+        turnByKey(*static_cast<QKeyEvent*>(event))) {
+        return true;
     }
     return PreviewPanel::eventFilter(watched, event);
+}
+
+bool ImagePreviewPanel::zoomByWheel(const QWheelEvent& wheel) {
+    // Ctrl with the wheel zooms; the wheel alone moves the picture
+    if (!wheel.modifiers().testFlag(Qt::ControlModifier)) {
+        return false;
+    }
+    const int delta = wheel.angleDelta().y();
+    if (delta > 0) {
+        zoomIn();
+    } else if (delta < 0) {
+        zoomOut();
+    }
+    return true;
+}
+
+bool ImagePreviewPanel::turnByKey(const QKeyEvent& key) {
+    // L and R turn the picture, N shows its negative; Ctrl+L and Ctrl+R align paragraphs
+    const Qt::KeyboardModifiers modifiers =
+        key.modifiers() & ~(Qt::KeypadModifier | Qt::ShiftModifier);
+    if (modifiers != Qt::NoModifier) {
+        return false;
+    }
+    switch (key.key()) {
+        case Qt::Key_L:
+            rotateLeft();
+            return true;
+        case Qt::Key_R:
+            rotateRight();
+            return true;
+        case Qt::Key_N:
+            toggleNegative();
+            return true;
+        default:
+            return false;
+    }
 }
 
 } // namespace kalahari::gui

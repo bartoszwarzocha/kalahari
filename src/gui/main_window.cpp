@@ -141,6 +141,22 @@ MainWindow::~MainWindow() {
     disconnect(&core::ArtProvider::getInstance(), nullptr, this, nullptr);
     disconnect(&book(), nullptr, this, nullptr);
 
+    stopCoordinators();
+
+    // Block signals to prevent any delivery during child destruction
+    blockSignals(true);
+
+    // Disconnect all remaining children (BookEditors, panels, etc.)
+    for (QObject* child : findChildren<QObject*>()) {
+        disconnect(child, nullptr, this, nullptr);
+    }
+
+    deleteParts();
+
+    logger.debug("MainWindow destructor complete");
+}
+
+void MainWindow::stopCoordinators() {
     // Disconnect from coordinators (they may have timers or async operations)
     if (m_documentCoordinator) {
         disconnect(m_documentCoordinator, nullptr, this, nullptr);
@@ -176,15 +192,9 @@ MainWindow::~MainWindow() {
     if (m_grammarCoordinator) {
         disconnect(m_grammarCoordinator, nullptr, this, nullptr);
     }
+}
 
-    // Block signals to prevent any delivery during child destruction
-    blockSignals(true);
-
-    // Disconnect all remaining children (BookEditors, panels, etc.)
-    for (QObject* child : findChildren<QObject*>()) {
-        disconnect(child, nullptr, this, nullptr);
-    }
-
+void MainWindow::deleteParts() {
     // The parts of the window go while the book and the commands they use are still there (the
     // members go after this body, the children of a widget only after it is no longer a
     // MainWindow). Its layout stays with it, and so do the tab bars of the docked panels: Qt
@@ -202,8 +212,6 @@ MainWindow::~MainWindow() {
     while (QObject* part = nextPart()) {
         delete part;
     }
-
-    logger.debug("MainWindow destructor complete");
 }
 
 void MainWindow::registerCommands() {

@@ -102,10 +102,7 @@ QString formatSample(editor::ListNumberFormat format)
 // Insert Caption
 // =============================================================================
 
-InsertCaptionDialog::InsertCaptionDialog(Data shown, QWidget* parent)
-    : KalahariDialog(parent),
-      m_data(std::move(shown)),
-      m_labels(m_data.labels)
+void InsertCaptionDialog::showHeading()
 {
     if (m_data.newImage) {
         //: Insert > Image..., after the file is chosen. In Polish: Podpis nowego obrazu /
@@ -137,6 +134,14 @@ InsertCaptionDialog::InsertCaptionDialog(Data shown, QWidget* parent)
         //: The tooltip of the gear of the windows of images. In Polish: Ustawienia obrazów
         addSettingsButton(QString::fromLatin1(SettingsDialog::IMAGES_PAGE), tr("Image Settings"));
     }
+}
+
+InsertCaptionDialog::InsertCaptionDialog(Data shown, QWidget* parent)
+    : KalahariDialog(parent),
+      m_data(std::move(shown)),
+      m_labels(m_data.labels)
+{
+    showHeading();
 
     // A label of an older caption the book's list does not have
     const QString wanted = editor::normalizedLabel(m_data.caption.label);

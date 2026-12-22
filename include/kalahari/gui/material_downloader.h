@@ -15,6 +15,8 @@
 #include <QString>
 #include <QUrl>
 
+#include <optional>
+
 class QNetworkAccessManager;
 class QNetworkReply;
 class QNetworkRequest;
@@ -103,6 +105,18 @@ signals:
 private:
     /// @brief Download @p url for material @p elementId: a picture, or a page for its title
     void fetch(const QString& elementId, const QUrl& url, bool picture);
+
+    /// @brief The result of download @p result once @p data, read so far from @p reply, is
+    /// enough: a page with the end of its title or at its most, or a picture over its most;
+    /// nothing while the download goes on
+    [[nodiscard]] static std::optional<Result> partialResult(const Result& result,
+                                                             const QByteArray& data,
+                                                             const QNetworkReply& reply);
+
+    /// @brief The result of download @p result with all of @p data from @p reply: the title
+    /// of the page, the picture, or that there is no picture the program knows
+    [[nodiscard]] static Result wholeResult(const Result& result, const QByteArray& data,
+                                            const QNetworkReply& reply);
 
     QNetworkAccessManager* m_network = nullptr;
     QSet<QString> m_fetching;  ///< The materials whose downloads are on their way

@@ -97,6 +97,20 @@ QHBoxLayout* rowIn(QVBoxLayout* layout, const QList<QWidget*>& widgets)
     return row;
 }
 
+/// @brief The item data of a deadline in the list that tells it from the others: the same
+///        after the list is built again
+constexpr int DEADLINE_KEY_ROLE = Qt::UserRole + 1;
+
+/// @brief Between the parts of the key of a deadline (the unit separator)
+constexpr QChar KEY_SEPARATOR(u'\x1f');
+
+/// @brief The key of @p deadline: its name, day, part and goal
+QString deadlineKey(const core::WritingDeadline& deadline)
+{
+    return deadline.name + KEY_SEPARATOR + deadline.date.toString(Qt::ISODate) + KEY_SEPARATOR +
+           deadline.elementId + KEY_SEPARATOR + QString::number(deadline.targetWords);
+}
+
 }  // namespace
 
 WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
@@ -502,8 +516,21 @@ void WritingGoalsTab::refresh()
 
     // The goals of the book
     const bool book = m_model->hasBook();
-    const QString title = book && m_source.title ? m_source.title() : QString();
     const bool readOnly = m_model->isBookReadOnly();
+    showIntro(book, readOnly);
+    showBookGoals(book && !readOnly);
+    showFromDeadline(rules, book);
+    showFromPlan(rules, book);
+    m_dailyGoal->setEnabled(m_model->dailyGoalSourceToday() == DailyGoalSource::Own);
+
+    showCalculation();
+    showDeadlines();
+    updateColumns();
+}
+
+void WritingGoalsTab::showIntro(bool book, bool readOnly)
+{
+    const QString title = book && m_source.title ? m_source.title() : QString();
     if (readOnly) {
         //: %1: the title of the book. In Polish: Cel dzienny i dni pisania są Twoje, wspólne dla
         //: wszystkich książek. Książka „%1” jest otwarta tylko do odczytu, więc jej celu i
@@ -527,9 +554,13 @@ void WritingGoalsTab::refresh()
                             "books. Open a book to set its goal and deadlines. The changes work "
                             "at once."));
     }
+}
+
+void WritingGoalsTab::showBookGoals(bool editable)
+{
     const core::BookGoals& goals = m_model->goals();
-    m_bookGroup->setEnabled(book && !readOnly);
-    m_deadlinesGroup->setEnabled(book && !readOnly);
+    m_bookGroup->setEnabled(editable);
+    m_deadlinesGroup->setEnabled(editable);
     showValue(m_length, goals.targetWords);
     {
         const QSignalBlocker blocker(m_hasDeadline);
@@ -542,8 +573,12 @@ void WritingGoalsTab::refresh()
         const QSignalBlocker blocker(m_deadline);
         m_deadline->setDate(m_model->today().addMonths(3));
     }
+}
 
+void WritingGoalsTab::showFromDeadline(const core::WritingRules& rules, bool book)
+{
     // The daily goal from the deadline: with a length and a deadline still ahead
+    const core::BookGoals& goals = m_model->goals();
     const QDate today = m_model->today();
     const bool deadlineAhead = goals.hasDeadlineAhead(today);
     {
@@ -566,8 +601,12 @@ void WritingGoalsTab::refresh()
                 //: In Polish: (w dniu pisania: %1)
                 : tr("(on a writing day: %1)").arg(words(needed)));
     }
+}
 
+void WritingGoalsTab::showFromPlan(const core::WritingRules& rules, bool book)
+{
     // The daily goal from the schedule: with a text planned
+    const core::BookGoals& goals = m_model->goals();
     const bool planned = !m_model->plan().texts.isEmpty();
     {
         const QSignalBlocker blocker(m_fromPlan);
@@ -579,18 +618,13 @@ void WritingGoalsTab::refresh()
     } else if (!planned) {
         //: The schedule plans no text yet. In Polish: (potrzebuje planu tekstów w harmonogramie)
         m_fromPlanNote->setText(tr("(needs a plan of the texts in the schedule)"));
-    } else if (!rules.isWritingDay(today)) {
+    } else if (!rules.isWritingDay(m_model->today())) {
         //: In Polish: (dziś dzień wolny)
         m_fromPlanNote->setText(tr("(today is a day off)"));
     } else {
         //: In Polish: (dziś: %1)
         m_fromPlanNote->setText(tr("(today: %1)").arg(words(m_model->dailyGoalForPlanToday())));
     }
-    m_dailyGoal->setEnabled(m_model->dailyGoalSourceToday() == DailyGoalSource::Own);
-
-    showCalculation();
-    showDeadlines();
-    updateColumns();
 }
 
 void WritingGoalsTab::showCalculation()
@@ -661,13 +695,11 @@ void WritingGoalsTab::showDeadlines()
     // The deadline chosen stays chosen
     const QTreeWidgetItem* current = m_deadlines->currentItem();
     const QString chosenKey = current != nullptr && current->isSelected()
-                                  ? current->data(NameColumn, Qt::UserRole + 1).toString()
+                                  ? current->data(NameColumn, DEADLINE_KEY_ROLE).toString()
                                   : QString();
 
     const core::BookGoals& goals = m_model->goals();
-    const QDate today = m_model->today();
-    const int next = goals.nextDeadline(today);
-    const QLocale locale;
+    const int next = goals.nextDeadline(m_model->today());
     const QList<dialogs::BookPart> parts =
         m_model->hasBook() && m_source.parts ? m_source.parts() : QList<dialogs::BookPart>();
 
@@ -675,58 +707,12 @@ void WritingGoalsTab::showDeadlines()
     m_deadlines->clear();
     QTreeWidgetItem* again = nullptr;
     for (int index = 0; index < goals.deadlines.size(); ++index) {
-        const core::WritingDeadline& deadline = goals.deadlines[index];
-        auto* item = new QTreeWidgetItem(m_deadlines);
-        item->setText(NameColumn, deadline.name);
-        item->setToolTip(NameColumn, deadline.name);
-        item->setText(DateColumn, deadline.date.isValid()
-                                      ? locale.toString(deadline.date, QLocale::ShortFormat)
-                                      : QString());
-        QString part;
-        if (deadline.elementId.isEmpty()) {
-            //: What a deadline is about. In Polish: cała książka
-            part = tr("the whole book");
-        } else {
-            const auto found = std::find_if(parts.cbegin(), parts.cend(),
-                                            [&deadline](const dialogs::BookPart& candidate) {
-                                                return candidate.id == deadline.elementId;
-                                            });
-            //: In Polish: część, której nie ma już w książce
-            part = found != parts.cend() ? found->title : tr("a part no longer in the book");
-        }
-        item->setText(PartColumn, part);
-        item->setText(GoalColumn, deadline.targetWords > 0 ? words(deadline.targetWords) : QString());
-        const int done = deadline.elementId.isEmpty()
-                             ? m_model->bookWords()
-                             : (m_source.words ? m_source.words(deadline.elementId) : 0);
-        QString state = stats_painter::number(done);
-        if (deadline.targetWords > 0) {
-            state = QStringLiteral("%1 (%2%)").arg(
-                state, QString::number(std::lround(100.0 * done / deadline.targetWords)));
-        }
-        if (deadline.date.isValid() && deadline.date < today) {
-            //: The state of a deadline that has passed. In Polish: %1, po terminie
-            state = tr("%1, passed").arg(state);
-        }
-        item->setText(StateColumn, state);
-        item->setTextAlignment(GoalColumn, Qt::AlignRight | Qt::AlignVCenter);
-        item->setTextAlignment(StateColumn, Qt::AlignRight | Qt::AlignVCenter);
-        item->setData(NameColumn, Qt::UserRole, index);
-        const QString key = deadline.name + QChar(0x1f) + deadline.date.toString(Qt::ISODate) +
-                            QChar(0x1f) + deadline.elementId + QChar(0x1f) +
-                            QString::number(deadline.targetWords);
-        item->setData(NameColumn, Qt::UserRole + 1, key);
+        QTreeWidgetItem* item = addDeadlineItem(index, parts);
         if (index == next) {
-            // The next deadline stands out
-            for (int column = 0; column < ColumnCount; ++column) {
-                QFont font = item->font(column);
-                font.setBold(true);
-                item->setFont(column, font);
-            }
-            //: %1: the name of a deadline. In Polish: %1 (najbliższy termin)
-            item->setToolTip(NameColumn, tr("%1 (the next deadline)").arg(deadline.name));
+            markNextDeadline(item, goals.deadlines[index]);
         }
-        if (!chosenKey.isEmpty() && key == chosenKey) {
+        if (!chosenKey.isEmpty() &&
+            item->data(NameColumn, DEADLINE_KEY_ROLE).toString() == chosenKey) {
             again = item;
         }
     }
@@ -734,6 +720,74 @@ void WritingGoalsTab::showDeadlines()
         m_deadlines->setCurrentItem(again);
     }
     updateDeadlineButtons();
+}
+
+QTreeWidgetItem* WritingGoalsTab::addDeadlineItem(int index, const QList<dialogs::BookPart>& parts)
+{
+    const core::WritingDeadline& deadline = m_model->goals().deadlines[index];
+    auto* item = new QTreeWidgetItem(m_deadlines);
+    item->setText(NameColumn, deadline.name);
+    item->setToolTip(NameColumn, deadline.name);
+    item->setText(DateColumn, deadline.date.isValid()
+                                  ? QLocale().toString(deadline.date, QLocale::ShortFormat)
+                                  : QString());
+    item->setText(PartColumn, partOf(deadline, parts));
+    item->setText(GoalColumn, deadline.targetWords > 0 ? words(deadline.targetWords) : QString());
+    item->setText(StateColumn, stateOf(deadline));
+    item->setTextAlignment(GoalColumn, Qt::AlignRight | Qt::AlignVCenter);
+    item->setTextAlignment(StateColumn, Qt::AlignRight | Qt::AlignVCenter);
+    item->setData(NameColumn, Qt::UserRole, index);
+    item->setData(NameColumn, DEADLINE_KEY_ROLE, deadlineKey(deadline));
+    return item;
+}
+
+QString WritingGoalsTab::partOf(const core::WritingDeadline& deadline,
+                                const QList<dialogs::BookPart>& parts)
+{
+    if (deadline.elementId.isEmpty()) {
+        //: What a deadline is about. In Polish: cała książka
+        return tr("the whole book");
+    }
+    const auto found = std::ranges::find_if(parts, [&deadline](const dialogs::BookPart& candidate) {
+        return candidate.id == deadline.elementId;
+    });
+    //: In Polish: część, której nie ma już w książce
+    return found != parts.cend() ? found->title : tr("a part no longer in the book");
+}
+
+QString WritingGoalsTab::stateOf(const core::WritingDeadline& deadline) const
+{
+    const int done = deadline.elementId.isEmpty()
+                         ? m_model->bookWords()
+                         : wordsOfPart(deadline.elementId);
+    QString state = stats_painter::number(done);
+    if (deadline.targetWords > 0) {
+        state = QStringLiteral("%1 (%2%)").arg(
+            state, QString::number(std::lround(100.0 * done / deadline.targetWords)));
+    }
+    if (deadline.date.isValid() && deadline.date < m_model->today()) {
+        //: The state of a deadline that has passed. In Polish: %1, po terminie
+        state = tr("%1, passed").arg(state);
+    }
+    return state;
+}
+
+int WritingGoalsTab::wordsOfPart(const QString& elementId) const
+{
+    return m_source.words ? m_source.words(elementId) : 0;
+}
+
+void WritingGoalsTab::markNextDeadline(QTreeWidgetItem* item,
+                                       const core::WritingDeadline& deadline)
+{
+    // The next deadline stands out
+    for (int column = 0; column < ColumnCount; ++column) {
+        QFont font = item->font(column);
+        font.setBold(true);
+        item->setFont(column, font);
+    }
+    //: %1: the name of a deadline. In Polish: %1 (najbliższy termin)
+    item->setToolTip(NameColumn, tr("%1 (the next deadline)").arg(deadline.name));
 }
 
 void WritingGoalsTab::updateDeadlineButtons()

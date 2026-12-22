@@ -389,6 +389,12 @@ void PdfPagesView::paintEvent(QPaintEvent* event) {
 }
 
 void PdfPagesView::paintMarks(QPainter& painter, int page, const QRect& rect) const {
+    paintHighlights(painter, page);
+    paintSearchHits(painter, page);
+    paintSelection(painter, page, rect);
+}
+
+void PdfPagesView::paintHighlights(QPainter& painter, int page) const {
     // A highlight colors the paper and leaves the text dark, as a highlighter; on the dark
     // paper of inverted pages it lets the light text through
     painter.save();
@@ -408,6 +414,9 @@ void PdfPagesView::paintMarks(QPainter& painter, int page, const QRect& rect) co
         }
     }
     painter.restore();
+}
+
+void PdfPagesView::paintSearchHits(QPainter& painter, int page) const {
     if (m_search != nullptr) {
         const QList<PdfHit> hits = m_search->resultsOnPage(page);
         for (const PdfHit& hit : hits) {
@@ -421,6 +430,9 @@ void PdfPagesView::paintMarks(QPainter& painter, int page, const QRect& rect) co
             painter.fillRect(toViewport(page, rectangle), m_colors.currentSearchMatch);
         }
     }
+}
+
+void PdfPagesView::paintSelection(QPainter& painter, int page, const QRect& rect) const {
     if (m_selection && page == m_selectionPage) {
         const QSizeF points = m_pointSizes.at(page);
         const QTransform transform(rect.width() / points.width(), 0, 0,

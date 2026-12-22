@@ -24,6 +24,7 @@ class QButtonGroup;
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -193,6 +194,36 @@ private:
     QWidget* createDescriptionPage();
     QWidget* createCaptionPage();
 
+    /// @brief The group Size of the page Size and Rotation, on @p page: the width and the
+    ///        height in their units, the proportions, the original size
+    QGroupBox* createSizeGroup(QWidget* page);
+
+    /// @brief The group Rotation and Flip of the page Size and Rotation, on @p page
+    QGroupBox* createTurnGroup(QWidget* page);
+
+    /// @brief The unit of the width the image has: a percent of the text, of the original
+    ///        (with its file), a length
+    [[nodiscard]] int widthUnitOfImage() const;
+
+    /// @brief The labels of the width and of the height go to the fields their units show
+    void setSizeBuddies();
+
+    /// @brief The image follows the fields of the group Size
+    void connectSizeFields();
+
+    /// @brief The width or its unit was edited: the image takes the width in its unit
+    void widthEdited();
+
+    /// @brief The height or its unit was edited: the image takes the height in its unit
+    void heightEdited();
+
+    /// @brief Keep the image's proportions when @p keep, otherwise give it an own height
+    void keepProportions(bool keep);
+
+    /// @brief Show the scale of @p size, in points, against @p original, the size of the
+    ///        image's file, and that size; without the file that it is missing
+    void showOriginal(const QSizeF& size, const QSizeF& original);
+
     /// @brief The fields, the previews and the texts follow the image's properties
     void refresh();
     void refreshImagePage();
@@ -206,6 +237,23 @@ private:
 
     /// @brief New Label... of the page Caption
     void addCaptionLabel();
+
+    /// @brief The list of the labels of the page Caption shows the labels, the caption's chosen
+    void showCaptionLabels();
+
+    /// @brief The number the program gives the caption: of its label; none without one
+    [[nodiscard]] QString captionNumber() const;
+
+    /// @brief The caption as the text shows it (HTML), its @p number on gray; empty without
+    ///        its text and its number
+    [[nodiscard]] QString captionPreview(const QString& number) const;
+
+    /// @brief A side of the crop was edited: the image takes the crop, of no aspect ratio
+    void cropSideEdited();
+
+    /// @brief The aspect ratio @p index of the page Crop was chosen: the image takes the
+    ///        largest part of it, in its middle (Free takes nothing)
+    void cropToAspect(int index);
 
     /// @brief The image's size in points as it is set (before the layout fits it in the
     ///        line): its picture's width and height
@@ -255,6 +303,8 @@ private:
     QCheckBox* m_keepSizeAndCrop = nullptr;
 
     // Size and Rotation
+    QLabel* m_widthLabel = nullptr;
+    QLabel* m_heightLabel = nullptr;
     QDoubleSpinBox* m_widthPercent = nullptr;
     LengthSpinBox* m_widthLength = nullptr;
     QComboBox* m_widthUnit = nullptr;

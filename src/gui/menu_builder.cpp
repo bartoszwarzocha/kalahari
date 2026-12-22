@@ -17,78 +17,118 @@
 #include "kalahari/gui/utils/access_keys.h"
 
 #include <QAction>
-#include <QApplication>
+#include <QCoreApplication>
 #include <QMenuBar>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <iterator>
 #include <map>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace kalahari::gui {
 
-// Translate technical menu names to display names (i18n), with their access keys: unique
-// among the menus of the menu bar and in each menu (test_menu_access_keys)
-QString MenuBuilder::menuText(const std::string& technicalName) {
+namespace {
+
+/// A part of Command::menuPath with the text of its menu
+struct MenuName {
+    std::string_view technicalName;
+    const char* text = nullptr;  ///< In the context of QObject, where QObject::tr() put it before
+};
+
+// The texts of the menus and the submenus, with their access keys: unique among the menus of
+// the menu bar and in each menu (test_menu_access_keys)
+constexpr std::array MENU_NAMES{
     // Top-level menus
-    if (technicalName == "FILE") return QObject::tr("&File");
-    if (technicalName == "EDIT") return QObject::tr("&Edit");
-    if (technicalName == "BOOK") return QObject::tr("&Book");
-    if (technicalName == "INSERT") return QObject::tr("&Insert");
-    if (technicalName == "FORMAT") return QObject::tr("F&ormat");
-    if (technicalName == "TABLE") return QObject::tr("Tab&le");
+    MenuName{.technicalName = "FILE", .text = QT_TRANSLATE_NOOP("QObject", "&File")},
+    MenuName{.technicalName = "EDIT", .text = QT_TRANSLATE_NOOP("QObject", "&Edit")},
+    MenuName{.technicalName = "BOOK", .text = QT_TRANSLATE_NOOP("QObject", "&Book")},
+    MenuName{.technicalName = "INSERT", .text = QT_TRANSLATE_NOOP("QObject", "&Insert")},
+    MenuName{.technicalName = "FORMAT", .text = QT_TRANSLATE_NOOP("QObject", "F&ormat")},
+    MenuName{.technicalName = "TABLE", .text = QT_TRANSLATE_NOOP("QObject", "Tab&le")},
     //: The menu of the selected image, between Table and Tools. In Polish: O&braz
-    if (technicalName == "IMAGE") return QObject::tr("I&mage");
-    if (technicalName == "TOOLS") return QObject::tr("&Tools");
-    if (technicalName == "ASSISTANT") return QObject::tr("&Assistant");
-    if (technicalName == "VIEW") return QObject::tr("&View");
+    MenuName{.technicalName = "IMAGE", .text = QT_TRANSLATE_NOOP("QObject", "I&mage")},
+    MenuName{.technicalName = "TOOLS", .text = QT_TRANSLATE_NOOP("QObject", "&Tools")},
+    MenuName{.technicalName = "ASSISTANT", .text = QT_TRANSLATE_NOOP("QObject", "&Assistant")},
+    MenuName{.technicalName = "VIEW", .text = QT_TRANSLATE_NOOP("QObject", "&View")},
     //: The menu of the windows of the program, before Help. In Polish: &Okno
-    if (technicalName == "WINDOW") return QObject::tr("&Window");
-    if (technicalName == "HELP") return QObject::tr("&Help");
+    MenuName{.technicalName = "WINDOW", .text = QT_TRANSLATE_NOOP("QObject", "&Window")},
+    MenuName{.technicalName = "HELP", .text = QT_TRANSLATE_NOOP("QObject", "&Help")},
 
     // Submenus
-    if (technicalName == "Open") return QObject::tr("O&pen");
-    if (technicalName == "Import") return QObject::tr("&Import");
-    if (technicalName == "Export") return QObject::tr("&Export");
-    if (technicalName == "Text Style") return QObject::tr("Text &Style");
-    if (technicalName == "Text Effects") {
-        return QObject::tr("Te&xt Effects");
-    }
-    if (technicalName == "Change Case") return QObject::tr("&Change Case");
-    if (technicalName == "Align Text") return QObject::tr("A&lign Text");
-    if (technicalName == "Formatting Character") return QObject::tr("Formatting C&haracter");
+    MenuName{.technicalName = "Open", .text = QT_TRANSLATE_NOOP("QObject", "O&pen")},
+    MenuName{.technicalName = "Import", .text = QT_TRANSLATE_NOOP("QObject", "&Import")},
+    MenuName{.technicalName = "Export", .text = QT_TRANSLATE_NOOP("QObject", "&Export")},
+    MenuName{.technicalName = "Text Style", .text = QT_TRANSLATE_NOOP("QObject", "Text &Style")},
+    MenuName{.technicalName = "Text Effects",
+             .text = QT_TRANSLATE_NOOP("QObject", "Te&xt Effects")},
+    MenuName{.technicalName = "Change Case", .text = QT_TRANSLATE_NOOP("QObject", "&Change Case")},
+    MenuName{.technicalName = "Align Text", .text = QT_TRANSLATE_NOOP("QObject", "A&lign Text")},
+    MenuName{.technicalName = "Formatting Character",
+             .text = QT_TRANSLATE_NOOP("QObject", "Formatting C&haracter")},
     // The Table menu (the cell's context menu has the same keys)
-    if (technicalName == "Insert") return QObject::tr("Inse&rt");
-    if (technicalName == "Delete") return QObject::tr("D&elete");
-    if (technicalName == "Select") return QObject::tr("&Select");
-    if (technicalName == "Convert") return QObject::tr("&Convert");
+    MenuName{.technicalName = "Insert", .text = QT_TRANSLATE_NOOP("QObject", "Inse&rt")},
+    MenuName{.technicalName = "Delete", .text = QT_TRANSLATE_NOOP("QObject", "D&elete")},
+    MenuName{.technicalName = "Select", .text = QT_TRANSLATE_NOOP("QObject", "&Select")},
+    MenuName{.technicalName = "Convert", .text = QT_TRANSLATE_NOOP("QObject", "&Convert")},
     // The Image menu (the image's context menu has the same keys)
     //: How the text flows around the selected image. In Polish: Opływanie t&ekstem
-    if (technicalName == "Wrap Text") return QObject::tr("&Wrap Text");
+    MenuName{.technicalName = "Wrap Text", .text = QT_TRANSLATE_NOOP("QObject", "&Wrap Text")},
     //: In Polish: Ob&róć
-    if (technicalName == "Rotate") return QObject::tr("R&otate");
+    MenuName{.technicalName = "Rotate", .text = QT_TRANSLATE_NOOP("QObject", "R&otate")},
     //: In Polish: &Filtr
-    if (technicalName == "Filter") return QObject::tr("&Filter");
-    if (technicalName == "Statistics") return QObject::tr("&Statistics");
-    if (technicalName == "Plugins") return QObject::tr("P&lugins");
-    if (technicalName == "Assistant Actions") return QObject::tr("Assistant A&ctions");
-    if (technicalName == "View Mode") return QObject::tr("View &Mode");
-    if (technicalName == "Zoom") return QObject::tr("&Zoom");
-    if (technicalName == "Margin Numbering") return QObject::tr("Margin &Numbering");
-    if (technicalName == "Panels") return QObject::tr("&Panels");
-    if (technicalName == "Perspectives") return QObject::tr("Pe&rspectives");
-    if (technicalName == "Toolbars") return QObject::tr("&Toolbars");
-    if (technicalName == "Recent Books") return QObject::tr("&Recent Books");
+    MenuName{.technicalName = "Filter", .text = QT_TRANSLATE_NOOP("QObject", "&Filter")},
+    MenuName{.technicalName = "Statistics", .text = QT_TRANSLATE_NOOP("QObject", "&Statistics")},
+    MenuName{.technicalName = "Plugins", .text = QT_TRANSLATE_NOOP("QObject", "P&lugins")},
+    MenuName{.technicalName = "Assistant Actions",
+             .text = QT_TRANSLATE_NOOP("QObject", "Assistant A&ctions")},
+    MenuName{.technicalName = "View Mode", .text = QT_TRANSLATE_NOOP("QObject", "View &Mode")},
+    MenuName{.technicalName = "Zoom", .text = QT_TRANSLATE_NOOP("QObject", "&Zoom")},
+    MenuName{.technicalName = "Margin Numbering",
+             .text = QT_TRANSLATE_NOOP("QObject", "Margin &Numbering")},
+    MenuName{.technicalName = "Panels", .text = QT_TRANSLATE_NOOP("QObject", "&Panels")},
+    MenuName{.technicalName = "Perspectives",
+             .text = QT_TRANSLATE_NOOP("QObject", "Pe&rspectives")},
+    MenuName{.technicalName = "Toolbars", .text = QT_TRANSLATE_NOOP("QObject", "&Toolbars")},
+    MenuName{.technicalName = "Recent Books",
+             .text = QT_TRANSLATE_NOOP("QObject", "&Recent Books")},
     //: The submenu of Edit with Next To Do and Previous To Do. In Polish: Uwa&gi do zrobienia
-    if (technicalName == "To Dos") {
-        return QObject::tr("T&o Dos");
-    }
+    MenuName{.technicalName = "To Dos", .text = QT_TRANSLATE_NOOP("QObject", "T&o Dos")},
+};
 
-    // Fallback: as it is, with no access key
-    return literalMenuText(QString::fromStdString(technicalName));
+/// The text of the menu @p technicalName in MENU_NAMES, not translated; none for another menu
+const char* listedText(std::string_view technicalName) {
+    for (const MenuName& name : MENU_NAMES) {
+        if (name.technicalName == technicalName) {
+            return name.text;
+        }
+    }
+    return nullptr;
+}
+
+/// How many submenus from the start two paths of submenus share
+std::size_t sharedDepth(const std::vector<std::string>& path,
+                        const std::vector<std::string>& next) {
+    return static_cast<std::size_t>(
+        std::distance(path.begin(), std::ranges::mismatch(path, next).in1));
+}
+
+}  // namespace
+
+// Translate technical menu names to display names (i18n), with their access keys
+QString MenuBuilder::menuText(const std::string& technicalName) {
+    const char* const text = listedText(technicalName);
+    if (text == nullptr) {
+        // Fallback: as it is, with no access key
+        return literalMenuText(QString::fromStdString(technicalName));
+    }
+    return QCoreApplication::translate("QObject", text);
 }
 
 QString MenuBuilder::menuTitle(const std::string& technicalName) {
@@ -197,8 +237,6 @@ void MenuBuilder::buildMenuBar(CommandRegistry& registry, QMainWindow* parent) {
 void MenuBuilder::buildMenuHierarchy(QMenuBar* menuBar,
                                       const std::vector<Command>& commands,
                                       CommandRegistry& registry) {
-    auto& logger = core::Logger::getInstance();
-
     // Group commands by top-level menu (first element of menuPath)
     std::map<std::string, std::vector<Command>> commandsByMenu;
 
@@ -216,62 +254,57 @@ void MenuBuilder::buildMenuHierarchy(QMenuBar* menuBar,
         if (it == commandsByMenu.end()) {
             continue;  // No commands for this menu
         }
+        fillMenu(addTopMenu(menuBar, topLevel), std::move(it->second), registry);
+    }
+}
 
-        // Create top-level menu (translated, with its access key)
-        QString title = menuText(topLevel);
+QMenu* MenuBuilder::addTopMenu(QMenuBar* menuBar, const std::string& topLevel) {
+    // Create top-level menu (translated, with its access key)
+    QMenu* topMenu = menuBar->addMenu(menuText(topLevel));
+    // Menus hide action tooltips by default; they explain why a command is disabled
+    topMenu->setToolTipsVisible(true);
+    topMenu->setObjectName(QString::fromStdString(topLevel + "Menu"));  // e.g., "VIEWMenu"
+    m_menuCache[topLevel] = topMenu;
 
-        QMenu* topMenu = menuBar->addMenu(title);
-        // Menus hide action tooltips by default; they explain why a command is disabled
-        topMenu->setToolTipsVisible(true);
-        topMenu->setObjectName(QString::fromStdString(topLevel + "Menu"));  // e.g., "VIEWMenu"
-        m_menuCache[topLevel] = topMenu;
+    core::Logger::getInstance().debug("MenuBuilder: Created top-level menu: {} (objectName={})",
+                                      topLevel, topMenu->objectName().toStdString());
+    return topMenu;
+}
 
-        logger.debug("MenuBuilder: Created top-level menu: {} (objectName={})",
-                     topLevel, topMenu->objectName().toStdString());
+void MenuBuilder::fillMenu(QMenu* topMenu, std::vector<Command> commands,
+                           CommandRegistry& registry) {
+    // Sort ALL commands by menuOrder (CRITICAL for correct order!)
+    std::ranges::sort(commands, {}, &Command::menuOrder);
 
-        // Sort ALL commands by menuOrder (CRITICAL for correct order!)
-        std::vector<Command> sortedCommands = it->second;
-        std::sort(sortedCommands.begin(), sortedCommands.end(), [](const Command& a, const Command& b) {
-            return a.menuOrder < b.menuOrder;
-        });
+    // The submenus of each command: "FILE/Import/DOCX" → ["Import"]
+    std::vector<std::vector<std::string>> submenus;
+    submenus.reserve(commands.size());
+    for (const Command& cmd : commands) {
+        submenus.push_back(submenusOf(cmd.menuPath));
+    }
 
-        // The submenus of each command: "FILE/Import/DOCX" → ["Import"]
-        std::vector<std::vector<std::string>> submenus;
-        submenus.reserve(sortedCommands.size());
-        for (const Command& cmd : sortedCommands) {
-            submenus.push_back(submenusOf(cmd.menuPath));
+    // The menu at the path of submenus under the top-level menu (translated, with access
+    // keys), made where it is not there yet
+    const auto menuAt = [this, topMenu](const std::vector<std::string>& path, std::size_t depth) {
+        QMenu* menu = topMenu;
+        for (std::size_t j = 0; j < depth && j < path.size(); ++j) {
+            menu = getOrCreateSubmenu(menu, path[j]);
         }
+        return menu;
+    };
 
-        // The menu at the path of submenus under the top-level menu (translated, with access
-        // keys), made where it is not there yet
-        const auto menuAt = [this, topMenu](const std::vector<std::string>& path, size_t depth) {
-            QMenu* menu = topMenu;
-            for (size_t j = 0; j < depth && j < path.size(); ++j) {
-                menu = getOrCreateSubmenu(menu, path[j]);
-            }
-            return menu;
-        };
+    // Add commands IN ORDER, creating submenus as needed
+    for (std::size_t i = 0; i < commands.size(); ++i) {
+        const Command& cmd = commands[i];
+        const std::vector<std::string>& path = submenus[i];
 
-        // Add commands IN ORDER, creating submenus as needed
-        for (size_t i = 0; i < sortedCommands.size(); ++i) {
-            const Command& cmd = sortedCommands[i];
-            const std::vector<std::string>& path = submenus[i];
-            QMenu* currentMenu = menuAt(path, path.size());
+        // Create action and add to menu
+        createMenuAction(menuAt(path, path.size()), cmd, registry);
 
-            // Create action and add to menu
-            createMenuAction(currentMenu, cmd, registry);
-
-            // Add separator if requested AND not last item. After the last item of a
-            // submenu the line goes after the submenu, in the menu the next item shares
-            if (cmd.addSeparatorAfter && i < sortedCommands.size() - 1) {
-                const std::vector<std::string>& next = submenus[i + 1];
-                size_t shared = 0;
-                while (shared < path.size() && shared < next.size() &&
-                       path[shared] == next[shared]) {
-                    ++shared;
-                }
-                menuAt(path, shared)->addSeparator();
-            }
+        // Add separator if requested AND not last item. After the last item of a
+        // submenu the line goes after the submenu, in the menu the next item shares
+        if (cmd.addSeparatorAfter && i < commands.size() - 1) {
+            menuAt(path, sharedDepth(path, submenus[i + 1]))->addSeparator();
         }
     }
 }

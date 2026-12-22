@@ -457,6 +457,11 @@ private:
     /// its arrow, a click in it or Alt+Down (test of 22.11); typing narrows it
     void showAllCards(QLineEdit* line);
 
+    /// @brief A click or Alt+Down (@p event) in the line @p line of a field of the type "card"
+    /// shows the list of all the cards (showAllCards())
+    /// @return Whether @p event is done with: Alt+Down is; the click goes on to the line
+    bool openCardList(QLineEdit* line, const QEvent* event);
+
     /// @brief Give the card the data @p card, saying so when it cannot be saved
     void saveCard(const core::CardData& card);
 

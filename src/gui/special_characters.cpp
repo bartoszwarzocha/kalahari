@@ -12,7 +12,11 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
+#include <iterator>
 #include <optional>
+#include <span>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -569,8 +573,8 @@ constexpr char32_t ACCENTED_LETTERS[] = {
     U'û', U'ü', U'ů', U'ű', U'ū', U'ý', U'ÿ', U'ź', U'ż', U'ž', U'þ', U'ð'};
 
 /// @brief The superscript digits ⁰ to ⁹ and the subscript ones ₀ to ₉
-constexpr char32_t SUPERSCRIPTS[] = {U'⁰', U'¹', U'²', U'³', U'⁴', U'⁵', U'⁶', U'⁷', U'⁸', U'⁹'};
-constexpr char32_t SUBSCRIPTS[] = {U'₀', U'₁', U'₂', U'₃', U'₄', U'₅', U'₆', U'₇', U'₈', U'₉'};
+constexpr std::array SUPERSCRIPTS{U'⁰', U'¹', U'²', U'³', U'⁴', U'⁵', U'⁶', U'⁷', U'⁸', U'⁹'};
+constexpr std::array SUBSCRIPTS{U'₀', U'₁', U'₂', U'₃', U'₄', U'₅', U'₆', U'₇', U'₈', U'₉'};
 
 /// @brief A name in the program's language
 QString translated(const char* text) {
@@ -599,103 +603,192 @@ QString withCapital(const QString& text) {
     return text.isEmpty() ? text : text.at(0).toUpper() + text.mid(1);
 }
 
-}  // namespace
+/// @brief The last code of ASCII: the capitals up to it are not accented letters
+constexpr char32_t LAST_ASCII = 0x7F;
 
-SpecialCharacters::SpecialCharacters() {
-    const auto addGroup = [this](const char* id, const QString& name) {
-        m_groups.append({QString::fromLatin1(id), name, {}});
-    };
-    const auto addNamed = [this](const Named& named) {
-        const QString englishWords = QString::fromUtf8(named.words);
-        const QString words = translated(named.words);
-        add({named.code, translated(named.name), QString::fromUtf8(named.name),
-             words == englishWords ? words : words + QLatin1Char(' ') + englishWords,
-             QString::fromUtf8(named.mark), QString()});
-    };
+/// @brief The character of @p named, found by @p named's words in the program's language and
+///        in English
+SpecialCharacter namedCharacter(const Named& named) {
+    const QString englishWords = QString::fromUtf8(named.words);
+    const QString words = translated(named.words);
+    return {.code = named.code,
+            .name = translated(named.name),
+            .englishName = QString::fromUtf8(named.name),
+            .words = words == englishWords ? words : words + QLatin1Char(' ') + englishWords,
+            .mark = QString::fromUtf8(named.mark),
+            .group = QString()};
+}
 
-    addGroup("punctuation", tr("Punctuation and Typography"));
-    for (const Named& named : PUNCTUATION) {
-        addNamed(named);
+/// @brief The characters of @p list
+QList<SpecialCharacter> namedCharacters(std::span<const Named> list) {
+    QList<SpecialCharacter> characters;
+    characters.reserve(static_cast<qsizetype>(list.size()));
+    for (const Named& named : list) {
+        characters.append(namedCharacter(named));
     }
-    addGroup("spaces", tr("Spaces and Hyphens"));
-    for (const Named& named : SPACES) {
-        addNamed(named);
-    }
+    return characters;
+}
 
-    // The letters with accents: named from the letter and its mark, unless they have a name
-    // of their own (ł, ø, æ: Unicode does not decompose them)
-    addGroup("accents", tr("Accented Letters"));
-    const QString letterWords = tr("letter accent") + QStringLiteral(" letter accent");
-    const auto addLetter = [this, &letterWords](char32_t code) {
-        for (const Named& own : OWN_LETTERS) {
-            if (own.code == code) {
-                add({code, translated(own.name), QString::fromUtf8(own.name), letterWords, {},
-                     {}});
-                return;
-            }
-        }
-        const QString decomposed = QString::fromUcs4(&code, 1).normalized(
-            QString::NormalizationForm_D);
-        if (decomposed.size() != 2) {
-            return;
-        }
-        for (const Mark& mark : MARKS) {
-            if (char32_t{decomposed.at(1).unicode()} == mark.code) {
-                const QString letter = decomposed.left(1);
-                add({code, translated(mark.name).arg(letter),
-                     QString::fromUtf8(mark.name).arg(letter), letterWords, {}, {}});
-                return;
-            }
+/// @brief The letter with an accent @p code, found by @p words: named from the letter and its
+///        mark, unless it has a name of its own (ł, ø, æ: Unicode does not decompose them);
+///        none for a letter of no mark known
+std::optional<SpecialCharacter> accentedLetter(char32_t code, const QString& words) {
+    if (const auto* own = std::ranges::find(OWN_LETTERS, code, &Named::code);
+        own != std::end(OWN_LETTERS)) {
+        return SpecialCharacter{.code = code,
+                                .name = translated(own->name),
+                                .englishName = QString::fromUtf8(own->name),
+                                .words = words,
+                                .mark = {},
+                                .group = {}};
+    }
+    const QString decomposed =
+        QString::fromUcs4(&code, 1).normalized(QString::NormalizationForm_D);
+    if (decomposed.size() != 2) {
+        return std::nullopt;
+    }
+    const auto* mark = std::ranges::find(MARKS, char32_t{decomposed.at(1).unicode()}, &Mark::code);
+    if (mark == std::end(MARKS)) {
+        return std::nullopt;
+    }
+    const QString letter = decomposed.left(1);
+    return SpecialCharacter{.code = code,
+                            .name = translated(mark->name).arg(letter),
+                            .englishName = QString::fromUtf8(mark->name).arg(letter),
+                            .words = words,
+                            .mark = {},
+                            .group = {}};
+}
+
+/// @brief The letters with accents, each followed by its capital, found by @p words
+QList<SpecialCharacter> accentedLetters(const QString& words) {
+    QList<SpecialCharacter> letters;
+    const auto addLetter = [&letters, &words](char32_t code) {
+        if (std::optional<SpecialCharacter> letter = accentedLetter(code, words)) {
+            letters.append(*std::move(letter));
         }
     };
     for (const char32_t letter : ACCENTED_LETTERS) {
         addLetter(letter);
         const char32_t capital = QChar::toUpper(letter);
-        if (capital != letter && capital > 0x7F) {
+        if (capital != letter && capital > LAST_ASCII) {
             addLetter(capital);
         }
     }
+    return letters;
+}
+
+/// @brief Whether @p word starts a word of @p searched
+bool startsWord(const QString& searched, const QString& word) {
+    for (qsizetype at = searched.indexOf(word); at >= 0; at = searched.indexOf(word, at + 1)) {
+        if (at == 0 || !searched.at(at - 1).isLetterOrNumber()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// @brief How a character is found by the words of a search
+enum class WordsMatch {
+    None,      ///< One of the words is not in its names or its other words
+    Inside,    ///< Each is in them, one inside a word ("arrow" in "narrow")
+    AtStarts,  ///< Each starts a word of them ("arrow": the arrows)
+};
+
+/// @brief How the names and the other words @p searched (folded) are found by @p words
+WordsMatch matchOf(const QString& searched, const QStringList& words) {
+    if (!std::ranges::all_of(words,
+                             [&searched](const QString& word) { return searched.contains(word); })) {
+        return WordsMatch::None;
+    }
+    return std::ranges::all_of(words,
+                               [&searched](const QString& word) {
+                                   return startsWord(searched, word);
+                               })
+               ? WordsMatch::AtStarts
+               : WordsMatch::Inside;
+}
+
+}  // namespace
+
+SpecialCharacters::SpecialCharacters() {
+    addGroup("punctuation", tr("Punctuation and Typography"));
+    addAll(namedCharacters(PUNCTUATION));
+    addGroup("spaces", tr("Spaces and Hyphens"));
+    addAll(namedCharacters(SPACES));
+
+    // The letters with accents: named from the letter and its mark, unless they have a name
+    // of their own (ł, ø, æ: Unicode does not decompose them)
+    addGroup("accents", tr("Accented Letters"));
+    addAll(accentedLetters(tr("letter accent") + QStringLiteral(" letter accent")));
 
     addGroup("greek", tr("Greek Alphabet"));
+    addGreekLetters();
+
+    addGroup("arrows", tr("Arrows"));
+    addAll(namedCharacters(ARROWS));
+    addGroup("math", tr("Mathematics"));
+    addAll(namedCharacters(MATHEMATICS));
+    addGroup("currencies", tr("Currencies"));
+    addAll(namedCharacters(CURRENCIES));
+    addGroup("fractions", tr("Fractions and Indices"));
+    addAll(namedCharacters(FRACTIONS));
+    addIndices();
+    addGroup("ornaments", tr("Ornaments"));
+    addAll(namedCharacters(ORNAMENTS));
+}
+
+void SpecialCharacters::addGroup(const char* id, const QString& name) {
+    m_groups.append({.id = QString::fromLatin1(id), .name = name, .characters = {}});
+}
+
+void SpecialCharacters::addAll(const QList<SpecialCharacter>& characters) {
+    for (const SpecialCharacter& character : characters) {
+        add(character);
+    }
+}
+
+void SpecialCharacters::addGreekLetters() {
     const QString greekWords = tr("greek") + QStringLiteral(" greek");
     for (const Greek& greek : GREEK) {
         const QString name = translated(greek.name);
         const QString english = QString::fromUtf8(greek.name);
-        add({greek.code, tr("%1 (small letter)").arg(name),
-             QStringLiteral("%1 (small letter)").arg(english), greekWords, {}, {}});
-        add({QChar::toUpper(greek.code), tr("%1 (capital letter)").arg(withCapital(name)),
-             QStringLiteral("%1 (capital letter)").arg(withCapital(english)), greekWords, {},
-             {}});
+        add({.code = greek.code,
+             .name = tr("%1 (small letter)").arg(name),
+             .englishName = QStringLiteral("%1 (small letter)").arg(english),
+             .words = greekWords,
+             .mark = {},
+             .group = {}});
+        add({.code = QChar::toUpper(greek.code),
+             .name = tr("%1 (capital letter)").arg(withCapital(name)),
+             .englishName = QStringLiteral("%1 (capital letter)").arg(withCapital(english)),
+             .words = greekWords,
+             .mark = {},
+             .group = {}});
     }
+}
 
-    addGroup("arrows", tr("Arrows"));
-    for (const Named& named : ARROWS) {
-        addNamed(named);
-    }
-    addGroup("math", tr("Mathematics"));
-    for (const Named& named : MATHEMATICS) {
-        addNamed(named);
-    }
-    addGroup("currencies", tr("Currencies"));
-    for (const Named& named : CURRENCIES) {
-        addNamed(named);
-    }
-    addGroup("fractions", tr("Fractions and Indices"));
-    for (const Named& named : FRACTIONS) {
-        addNamed(named);
-    }
+void SpecialCharacters::addIndices() {
     const QString powerWords = tr("power") + QStringLiteral(" power");
-    for (int digit = 0; digit < 10; ++digit) {
-        add({SUPERSCRIPTS[digit], tr("Superscript %1").arg(digit),
-             QStringLiteral("Superscript %1").arg(digit), powerWords, {}, {}});
+    int digit = 0;
+    for (const char32_t code : SUPERSCRIPTS) {
+        add({.code = code,
+             .name = tr("Superscript %1").arg(digit),
+             .englishName = QStringLiteral("Superscript %1").arg(digit),
+             .words = powerWords,
+             .mark = {},
+             .group = {}});
+        ++digit;
     }
-    for (int digit = 0; digit < 10; ++digit) {
-        add({SUBSCRIPTS[digit], tr("Subscript %1").arg(digit),
-             QStringLiteral("Subscript %1").arg(digit), QString(), {}, {}});
-    }
-    addGroup("ornaments", tr("Ornaments"));
-    for (const Named& named : ORNAMENTS) {
-        addNamed(named);
+    digit = 0;
+    for (const char32_t code : SUBSCRIPTS) {
+        add({.code = code,
+             .name = tr("Subscript %1").arg(digit),
+             .englishName = QStringLiteral("Subscript %1").arg(digit),
+             .words = QString(),
+             .mark = {},
+             .group = {}});
+        ++digit;
     }
 }
 
@@ -735,38 +828,28 @@ QList<char32_t> SpecialCharacters::find(const QString& text) const {
     if (const std::optional<char32_t> code = codeOf(query); code && !found.contains(*code)) {
         found.append(*code);
     }
+    findByWords(folded(query).split(QLatin1Char(' '), Qt::SkipEmptyParts), found);
+    return found;
+}
 
+void SpecialCharacters::findByWords(const QStringList& words, QList<char32_t>& found) const {
     // Every word in the names or the other words: first the characters where each starts a
     // word of them ("arrow": the arrows), then those where one is inside a word ("narrow")
-    const QStringList words = folded(query).split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    const auto startsWord = [](const QString& searched, const QString& word) {
-        for (qsizetype at = searched.indexOf(word); at >= 0;
-             at = searched.indexOf(word, at + 1)) {
-            if (at == 0 || !searched.at(at - 1).isLetterOrNumber()) {
-                return true;
-            }
-        }
-        return false;
-    };
     QList<char32_t> inside;
     for (const SpecialCharacterGroup& group : m_groups) {
         for (const char32_t code : group.characters) {
-            const QString& searched = m_searchTexts[code];
-            const auto contained = [&searched](const QString& word) {
-                return searched.contains(word);
-            };
-            if (found.contains(code) || !std::all_of(words.begin(), words.end(), contained)) {
+            if (found.contains(code)) {
                 continue;
             }
-            const auto atStart = [&searched, &startsWord](const QString& word) {
-                return startsWord(searched, word);
-            };
-            const bool atStarts = std::all_of(words.begin(), words.end(), atStart);
-            (atStarts ? found : inside).append(code);
+            const WordsMatch match = matchOf(m_searchTexts[code], words);
+            if (match == WordsMatch::AtStarts) {
+                found.append(code);
+            } else if (match == WordsMatch::Inside) {
+                inside.append(code);
+            }
         }
     }
     found.append(inside);
-    return found;
 }
 
 QString SpecialCharacters::codeText(char32_t code) {

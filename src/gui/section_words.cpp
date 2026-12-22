@@ -65,8 +65,15 @@ SectionWords SectionWords::forPart(const core::ProjectBook* book, core::BookPlac
     }
 
     // A set of names: the program's words for its names
-    const QString set = book ? book->sectionNameSet().id
-                             : core::ProjectBook::sectionNameSets().first().id;
+    return forSet(book != nullptr ? book->sectionNameSet().id
+                                  : core::ProjectBook::sectionNameSets().first().id,
+                  place);
+}
+
+SectionWords SectionWords::forSet(const QString& set, core::BookPlace place)
+{
+    using core::BookPlace;
+
     if (set == QLatin1String("matter")) {
         switch (place) {
         case BookPlace::Front:

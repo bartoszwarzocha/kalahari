@@ -45,6 +45,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <optional>
 #include <utility>
@@ -81,6 +82,8 @@ constexpr QChar NO_BREAK_SPACE(0x00A0);
 constexpr int PRINTER_NAME_LETTERS = 18;
 /// The field of the range of the pages at least, in average letters
 constexpr int RANGE_LETTERS = 12;
+/// The whole of the progress bar
+constexpr int PERCENT = 100;
 /// The room of the frame of a field around its text, in average letters
 constexpr int RANGE_FRAME_LETTERS = 3;
 
@@ -974,20 +977,7 @@ void PrintBookDialog::showPages()
     const int count = pages != nullptr ? pages->pageCount() : 0;
 
     // The page of the cursor
-    const int current = m_laidOut.current >= 0 && m_laidOut.current < count ? m_laidOut.current
-                                                                             : -1;
-    m_currentButton->setText(current >= 0
-                                 //: Which pages print: the page of the cursor; %1: its number.
-                                 //: In Polish: &Bieżąca (%1)
-                                 ? tr("C&urrent (%1)").arg(pageNumber(current))
-                                 //: Which pages print: the page of the cursor, when it is not
-                                 //: among the pages. In Polish: &Bieżąca
-                                 : tr("C&urrent"));
-    m_currentButton->setEnabled(current >= 0);
-    if (current < 0 && m_currentButton->isChecked()) {
-        const QSignalBlocker blocker(m_allButton);
-        m_allButton->setChecked(true);
-    }
+    const int current = showCurrentPage(count);
     m_rangeField->setEnabled(m_rangeButton->isChecked());
     m_collateBox->setEnabled(m_copiesBox->value() > 1);
 
@@ -1012,48 +1002,9 @@ void PrintBookDialog::showPages()
              QStringLiteral("common.warning"));
 
     // The preview: the side shown before, within the sides
-    QString message;
     const Printer* printer = currentPrinter();
-    if (!textsChosen) {
-        //: In the preview, when no text is chosen. In Polish: Nie wybrano żadnego tekstu.
-        message = tr("No text is chosen.");
-        //: Under the preview, when no text is chosen. In Polish: Nie ma czego drukować:
-        //: wybierz teksty w sekcji „Co drukować”.
-        m_status = tr("Nothing to print: choose the texts in \"What to Print\".");
-    } else if (!rangeTyped) {
-        //: In the preview, while the field of the range is empty. In Polish: Wpisz strony
-        //: zakresu.
-        message = tr("Type the pages of the range.");
-        //: Under the tabs, while the field of the range is empty. In Polish: Nie ma czego
-        //: drukować: wpisz strony zakresu.
-        m_status = tr("Nothing to print: type the pages of the range.");
-    } else if (m_sides.empty()) {
-        //: In the preview, when no page is chosen. In Polish: Zakres nie obejmuje żadnej
-        //: strony.
-        message = tr("The range has no page.");
-        //: Under the tabs, when no page is chosen. In Polish: Nie ma czego drukować: zmień
-        //: zakres stron.
-        m_status = tr("Nothing to print: change the range of the pages.");
-    } else {
-        //: How many pages print. In Polish: %n strona / strony / stron
-        const QString pagesText =
-            tr("%n pages", nullptr, static_cast<int>(m_chosenPages.size()));
-        //: How many sheets the pages print on, after "on". In Polish (miejscownik): %n kartce
-        //: / kartkach
-        const QString sheetsText = tr("%n sheets", nullptr, sheetCount());
-        if (now.copies > 1) {
-            //: Under the tabs; %1: the pages, %2: the sheets, %3: the copies. In Polish: %1 na
-            //: %2, %3. Postęp i wynik pokażą się tutaj.
-            m_status = tr("%1 on %2, %3. The progress and the result will show here.")
-                           //: How many copies print. In Polish: %n kopia / kopie / kopii
-                           .arg(pagesText, sheetsText, tr("%n copies", nullptr, now.copies));
-        } else {
-            //: Under the tabs; %1: the pages, %2: the sheets. In Polish: %1 na %2. Postęp i
-            //: wynik pokażą się tutaj.
-            m_status = tr("%1 on %2. The progress and the result will show here.")
-                           .arg(pagesText, sheetsText);
-        }
-    }
+    const auto [message, status] = previewTexts(now, textsChosen, rangeTyped);
+    m_status = status;
     if (printer == nullptr) {
         //: Under the tabs, when the system has no printer. In Polish: Nie ma drukarki, na
         //: której można drukować.
@@ -1061,19 +1012,84 @@ void PrintBookDialog::showPages()
     }
     setHint(m_status);
     m_preview->setMessage(message);
-    // The first time: the sheet of the spread in front, else the first one
-    if (m_shownSide < 0 && m_laidOut.pages != nullptr) {
-        const std::vector<editor::PageSpread>& spreads = m_laidOut.pages->spreads();
-        if (std::ranges::any_of(spreads,
-                        [this](const editor::PageSpread& spread) {
-                            return spread.page == m_laidOut.current;
-                        })) {
-            showSpread();
-        }
-    }
-    showSide(m_shownSide < 0 ? 0 : m_shownSide);
+    showFirstSide();
     acceptButton()->setEnabled(printer != nullptr && !m_sides.empty() && m_printing != nullptr);
     showSummaries();
+}
+
+int PrintBookDialog::showCurrentPage(int count)
+{
+    const int current = m_laidOut.current >= 0 && m_laidOut.current < count ? m_laidOut.current
+                                                                             : -1;
+    m_currentButton->setText(current >= 0
+                                 //: Which pages print: the page of the cursor; %1: its number.
+                                 //: In Polish: &Bieżąca (%1)
+                                 ? tr("C&urrent (%1)").arg(pageNumber(current))
+                                 //: Which pages print: the page of the cursor, when it is not
+                                 //: among the pages. In Polish: &Bieżąca
+                                 : tr("C&urrent"));
+    m_currentButton->setEnabled(current >= 0);
+    if (current < 0 && m_currentButton->isChecked()) {
+        const QSignalBlocker blocker(m_allButton);
+        m_allButton->setChecked(true);
+    }
+    return current;
+}
+
+std::pair<QString, QString> PrintBookDialog::previewTexts(const Choice& now, bool textsChosen,
+                                                          bool rangeTyped) const
+{
+    if (!textsChosen) {
+        //: In the preview, when no text is chosen. In Polish: Nie wybrano żadnego tekstu.
+        return {tr("No text is chosen."),
+                //: Under the preview, when no text is chosen. In Polish: Nie ma czego drukować:
+                //: wybierz teksty w sekcji „Co drukować”.
+                tr("Nothing to print: choose the texts in \"What to Print\".")};
+    }
+    if (!rangeTyped) {
+        //: In the preview, while the field of the range is empty. In Polish: Wpisz strony
+        //: zakresu.
+        return {tr("Type the pages of the range."),
+                //: Under the tabs, while the field of the range is empty. In Polish: Nie ma
+                //: czego drukować: wpisz strony zakresu.
+                tr("Nothing to print: type the pages of the range.")};
+    }
+    if (m_sides.empty()) {
+        //: In the preview, when no page is chosen. In Polish: Zakres nie obejmuje żadnej
+        //: strony.
+        return {tr("The range has no page."),
+                //: Under the tabs, when no page is chosen. In Polish: Nie ma czego drukować:
+                //: zmień zakres stron.
+                tr("Nothing to print: change the range of the pages.")};
+    }
+    //: How many pages print. In Polish: %n strona / strony / stron
+    const QString pagesText = tr("%n pages", nullptr, static_cast<int>(m_chosenPages.size()));
+    //: How many sheets the pages print on, after "on". In Polish (miejscownik): %n kartce
+    //: / kartkach
+    const QString sheetsText = tr("%n sheets", nullptr, sheetCount());
+    if (now.copies > 1) {
+        //: Under the tabs; %1: the pages, %2: the sheets, %3: the copies. In Polish: %1 na
+        //: %2, %3. Postęp i wynik pokażą się tutaj.
+        return {QString(), tr("%1 on %2, %3. The progress and the result will show here.")
+                               //: How many copies print. In Polish: %n kopia / kopie / kopii
+                               .arg(pagesText, sheetsText, tr("%n copies", nullptr, now.copies))};
+    }
+    //: Under the tabs; %1: the pages, %2: the sheets. In Polish: %1 na %2. Postęp i
+    //: wynik pokażą się tutaj.
+    return {QString(), tr("%1 on %2. The progress and the result will show here.")
+                           .arg(pagesText, sheetsText)};
+}
+
+void PrintBookDialog::showFirstSide()
+{
+    // The first time: the sheet of the spread in front, else the first one
+    if (m_shownSide < 0 && m_laidOut.pages != nullptr &&
+        std::ranges::any_of(m_laidOut.pages->spreads(), [this](const editor::PageSpread& spread) {
+            return spread.page == m_laidOut.current;
+        })) {
+        showSpread();
+    }
+    showSide(m_shownSide < 0 ? 0 : m_shownSide);
 }
 
 void PrintBookDialog::run()
@@ -1093,66 +1109,32 @@ void PrintBookDialog::run()
     const int pagesOfOneCopy = static_cast<int>(m_chosenPages.size());
 
     startWork();
-    const Progress percent = progress();
-    const int total = static_cast<int>(sides.size());
-    // The sides of a run, from @p done of all of them: the bar and the sheet sent
-    const auto runProgress = [this, &percent, total, both](int done, int sheets,
-                                                           bool oneSidePerSheet) {
-        return [this, &percent, total, done, sheets, both, oneSidePerSheet](int printed) {
-            const int sheet =
-                std::min(sheets, (oneSidePerSheet || !both ? printed : printed / 2) + 1);
-            //: While the print lasts; %1: the sheet sent, %2: the sheets. In Polish: Wysyłanie
-            //: do drukarki: kartka %1 z %2...
-            setProgressText(tr("Sending to the printer: sheet %1 of %2...")
-                                .arg(QString::number(sheet), QString::number(sheets)));
-            percent(total > 0 ? (done + printed) * 100 / total : 100);
-            return true;
-        };
-    };
-
-    QStringList problem;
-    bool printed = false;
-    bool backsDeclined = false;
-    int frontSheets = 0;
+    PrintOutcome outcome;
     if (now.duplex == Duplex::Manual) {
-        // By hand: the fronts, then the backs on the stack the writer turns
-        const std::vector<editor::SheetSide> fronts = editor::sidesOfSheets(sides, false);
-        const std::vector<editor::SheetSide> backs = editor::sidesOfSheets(sides, true);
-        frontSheets = static_cast<int>(fronts.size());
-        const auto frontsProgress = runProgress(0, frontSheets, true);
-        frontsProgress(0);
-        printed = m_printing(now, *m_laidOut.pages, fronts, frontsProgress, &problem);
-        if (printed) {
-            const bool turned =
-                m_turnQuestion ? m_turnQuestion(frontSheets) : askToTurn(frontSheets);
-            if (turned) {
-                const auto backsProgress =
-                    runProgress(static_cast<int>(fronts.size()), frontSheets, true);
-                backsProgress(0);
-                printed = m_printing(now, *m_laidOut.pages, backs, backsProgress, &problem);
-            } else {
-                backsDeclined = true;
-            }
-        }
+        outcome = printByHand(now, sides);
     } else {
-        const auto allProgress = runProgress(0, editor::sheetCount(total, both), false);
+        const auto total = static_cast<int>(sides.size());
+        const auto allProgress = sendingProgress({.done = 0,
+                                                  .total = total,
+                                                  .sheets = editor::sheetCount(total, both),
+                                                  .sidesPerSheet = both ? 2 : 1});
         allProgress(0);
-        printed = m_printing(now, *m_laidOut.pages, sides, allProgress, &problem);
+        outcome.printed = m_printing(now, *m_laidOut.pages, sides, allProgress, &outcome.problem);
     }
 
-    if (!printed) {
+    if (!outcome.printed) {
         //: In Polish: Nie udało się wysłać wydruku do drukarki.
-        failWork(tr("The print could not be sent to the printer."), QString(), problem);
+        failWork(tr("The print could not be sent to the printer."), QString(), outcome.problem);
         showPages();
         return;
     }
     QString text;
-    if (backsDeclined) {
+    if (outcome.backsDeclined) {
         //: After the print by hand without its backs; %1: the printer. In Polish: Wysłano do
         //: drukarki „%1” przody %n kartki / kartek. Tyłów nie wydrukowano.
         text = tr("Sent to the printer \"%1\" the fronts of %n sheets. The backs were not "
                   "printed.",
-                  nullptr, frontSheets)
+                  nullptr, outcome.frontSheets)
                    .arg(printerName);
     } else {
         //: How many pages printed. In Polish: %n strona / strony / stron
@@ -1176,6 +1158,50 @@ void PrintBookDialog::run()
     // The result in the place of the bar, which said only that the work went on: the window
     // with the result keeps the height of the screen of 1366x768 at 150%
     progressBar()->hide();
+}
+
+std::function<bool(int)> PrintBookDialog::sendingProgress(const SidesRun& run)
+{
+    // The sides of a run, from the sides sent before it: the bar and the sheet sent
+    return [this, percent = progress(), run](int printed) {
+        const int sheet = std::min(run.sheets, (printed / run.sidesPerSheet) + 1);
+        //: While the print lasts; %1: the sheet sent, %2: the sheets. In Polish: Wysyłanie
+        //: do drukarki: kartka %1 z %2...
+        setProgressText(tr("Sending to the printer: sheet %1 of %2...")
+                            .arg(QString::number(sheet), QString::number(run.sheets)));
+        percent(run.total > 0 ? (run.done + printed) * PERCENT / run.total : PERCENT);
+        return true;
+    };
+}
+
+PrintBookDialog::PrintOutcome PrintBookDialog::printByHand(
+    const Choice& now, const std::vector<editor::SheetSide>& sides)
+{
+    // By hand: the fronts, then the backs on the stack the writer turns
+    const std::vector<editor::SheetSide> fronts = editor::sidesOfSheets(sides, false);
+    const std::vector<editor::SheetSide> backs = editor::sidesOfSheets(sides, true);
+    const auto total = static_cast<int>(sides.size());
+    PrintOutcome outcome{.frontSheets = static_cast<int>(fronts.size())};
+    const auto frontsProgress = sendingProgress(
+        {.done = 0, .total = total, .sheets = outcome.frontSheets, .sidesPerSheet = 1});
+    frontsProgress(0);
+    outcome.printed = m_printing(now, *m_laidOut.pages, fronts, frontsProgress, &outcome.problem);
+    if (!outcome.printed) {
+        return outcome;
+    }
+    const bool turned =
+        m_turnQuestion ? m_turnQuestion(outcome.frontSheets) : askToTurn(outcome.frontSheets);
+    if (!turned) {
+        outcome.backsDeclined = true;
+        return outcome;
+    }
+    const auto backsProgress = sendingProgress({.done = outcome.frontSheets,
+                                                .total = total,
+                                                .sheets = outcome.frontSheets,
+                                                .sidesPerSheet = 1});
+    backsProgress(0);
+    outcome.printed = m_printing(now, *m_laidOut.pages, backs, backsProgress, &outcome.problem);
+    return outcome;
 }
 
 bool PrintBookDialog::askToTurn(int sheets)

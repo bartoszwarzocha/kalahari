@@ -131,6 +131,11 @@ QTreeWidgetItem* groupItem(QTreeWidgetItem* parent, const QString& title, const 
     return item;
 }
 
+/// Whether the title of @p item has @p wanted; an empty @p wanted is in every title
+bool hasText(const QTreeWidgetItem* item, const QString& wanted) {
+    return wanted.isEmpty() || item->text(0).contains(wanted, Qt::CaseInsensitive);
+}
+
 /// The items of @p tree in its order, each before the items inside it
 QList<QTreeWidgetItem*> allItems(const QTreeWidget* tree) {
     QList<QTreeWidgetItem*> items;
@@ -153,6 +158,45 @@ struct KindGroup {
     QIcon icon;
     QList<const core::ProjectElement*> elements;
 };
+
+/// @p groups of the kinds of @p keys, in the order of the kinds of the type, as the
+/// Navigator has them
+QList<KindGroup> inOrderOfKinds(const core::BookProject& project, const QList<KindGroup>& groups,
+                                const QList<QString>& keys) {
+    const QList<core::KindRef> order = project.kindsIn(core::ProjectManager::installedBookTypes(),
+                                                       core::BookPlace::Workshop);
+    const auto rank = [&order](const QString& key) {
+        const auto found = std::ranges::find_if(
+            order, [&key](const core::KindRef& kind) { return kind.reference() == key; });
+        return found == order.cend() ? order.size() : std::distance(order.cbegin(), found);
+    };
+    QList<qsizetype> indexes(groups.size());
+    std::iota(indexes.begin(), indexes.end(), 0);
+    std::ranges::stable_sort(indexes, [&](qsizetype a, qsizetype b) {
+        return rank(keys.at(a)) < rank(keys.at(b));
+    });
+    QList<KindGroup> sorted;
+    for (const qsizetype index : indexes) {
+        sorted << groups.at(index);
+    }
+    return sorted;
+}
+
+/// The elements of each of @p groups in the order of their titles, in the language of the
+/// book of @p project
+void sortByTitles(const core::BookProject& project, QList<KindGroup>& groups) {
+    const core::ProjectBook* book = project.books.isEmpty() ? nullptr : &project.books.first();
+    QCollator collator(QLocale(book != nullptr && !book->language.isEmpty() ? book->language
+                                                                            : programLanguage()));
+    collator.setNumericMode(true);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    for (KindGroup& group : groups) {
+        std::ranges::stable_sort(group.elements, [&collator](const core::ProjectElement* a,
+                                                             const core::ProjectElement* b) {
+            return collator.compare(a->title, b->title) < 0;
+        });
+    }
+}
 
 QList<KindGroup> workshopGroups(const core::ProjectManager& pm,
                                 const core::BookProject& project, bool materials,
@@ -177,36 +221,8 @@ QList<KindGroup> workshopGroups(const core::ProjectManager& pm,
         }
         groups[index].elements << &element;
     }
-    // The groups in the order of the kinds of the type, as the Navigator has them
-    const QList<core::KindRef> order = project.kindsIn(core::ProjectManager::installedBookTypes(),
-                                                       core::BookPlace::Workshop);
-    const auto rank = [&order](const QString& key) {
-        const auto found =
-            std::find_if(order.cbegin(), order.cend(),
-                         [&key](const core::KindRef& kind) { return kind.reference() == key; });
-        return found == order.cend() ? order.size() : std::distance(order.cbegin(), found);
-    };
-    QList<qsizetype> indexes(groups.size());
-    std::iota(indexes.begin(), indexes.end(), 0);
-    std::stable_sort(indexes.begin(), indexes.end(), [&](qsizetype a, qsizetype b) {
-        return rank(keys.at(a)) < rank(keys.at(b));
-    });
-    QList<KindGroup> sorted;
-    for (qsizetype index : indexes) {
-        sorted << groups.at(index);
-    }
-
-    const core::ProjectBook* book = project.books.isEmpty() ? nullptr : &project.books.first();
-    QCollator collator(QLocale(book && !book->language.isEmpty() ? book->language
-                                                                 : programLanguage()));
-    collator.setNumericMode(true);
-    collator.setCaseSensitivity(Qt::CaseInsensitive);
-    for (KindGroup& group : sorted) {
-        std::stable_sort(group.elements.begin(), group.elements.end(),
-                         [&collator](const core::ProjectElement* a, const core::ProjectElement* b) {
-                             return collator.compare(a->title, b->title) < 0;
-                         });
-    }
+    QList<KindGroup> sorted = inOrderOfKinds(project, groups, keys);
+    sortByTitles(project, sorted);
     return sorted;
 }
 
@@ -643,12 +659,26 @@ QTreeWidgetItem* LinkDialog::itemOf(const QString& link) const {
 
 void LinkDialog::filter(const QString& text) {
     const QString wanted = text.trimmed();
+    showMatching(wanted);
+    // The current item is one that is shown and matches
+    QTreeWidgetItem* current = m_tree->currentItem();
+    if (current == nullptr || current->isHidden() || !hasText(current, wanted)) {
+        for (QTreeWidgetItem* item : allItems(m_tree)) {
+            if (!item->isHidden() && item->flags().testFlag(Qt::ItemIsUserCheckable) &&
+                hasText(item, wanted)) {
+                m_tree->setCurrentItem(item);
+                break;
+            }
+        }
+    }
+}
+
+void LinkDialog::showMatching(const QString& wanted) {
     // An item is shown when its title has the text, or an item inside it has it; the items
     // inside one that has it are shown too
     const std::function<bool(QTreeWidgetItem*, bool)> show = [&](QTreeWidgetItem* item,
                                                                  bool shownAbove) {
-        const bool matches =
-            wanted.isEmpty() || item->text(0).contains(wanted, Qt::CaseInsensitive);
+        const bool matches = hasText(item, wanted);
         bool inside = false;
         for (int i = 0; i < item->childCount(); ++i) {
             inside = show(item->child(i), shownAbove || matches) || inside;
@@ -659,18 +689,6 @@ void LinkDialog::filter(const QString& text) {
     };
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
         show(m_tree->topLevelItem(i), false);
-    }
-    // The current item is one that is shown and matches
-    QTreeWidgetItem* current = m_tree->currentItem();
-    if (current == nullptr || current->isHidden() ||
-        (!wanted.isEmpty() && !current->text(0).contains(wanted, Qt::CaseInsensitive))) {
-        for (QTreeWidgetItem* item : allItems(m_tree)) {
-            if (!item->isHidden() && (item->flags() & Qt::ItemIsUserCheckable) &&
-                (wanted.isEmpty() || item->text(0).contains(wanted, Qt::CaseInsensitive))) {
-                m_tree->setCurrentItem(item);
-                break;
-            }
-        }
     }
 }
 

@@ -224,6 +224,40 @@ protected:
     void bookChanged() override;
 
 private:
+    /// @brief The tab of a PDF: its purpose, its bookmarks, its pages in pairs, its shades of
+    ///        gray
+    void createPdfTab();
+
+    /// @brief The tab of an EPUB: its cover and the data of the book
+    void createEpubTab();
+
+    /// @brief A tab of the options of each format of the plugins, shown while it is chosen
+    void addPluginTabs();
+
+    /// @brief The fields as the writer chose them for the last export
+    void showLastChoices();
+
+    /// @brief The fields of the window drop the last failure and show what they change
+    void connectFields();
+
+    /// @brief The description of the export of one text, in the format chosen
+    [[nodiscard]] QString textDescription(const QString& title) const;
+
+    /// @brief The description of the export of the book, in the format chosen
+    [[nodiscard]] QString bookDescription(const QString& title) const;
+
+    /// @brief The sentence under the folder: why the program cannot use it, or that it is
+    ///        made for the file
+    /// @return Why the program cannot use the folder; empty when it can
+    QString showFolderNote();
+
+    /// @brief The sentence under the name: why it cannot be the name of the file, the name
+    ///        the file gets, or the file it replaces
+    /// @param folderUsable Whether the program can use the folder: without it, no file is
+    ///        looked for
+    /// @return Whether the name can be the name of the file
+    bool showNameNote(bool folderUsable);
+
     /// @brief Choose the folder in the system window
     void browse();
 

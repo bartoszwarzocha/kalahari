@@ -13,11 +13,14 @@
 
 #include <QColor>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QWidget>
 
 #include <optional>
+#include <utility>
 
+class QKeyEvent;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -167,6 +170,31 @@ private:
 
     /// @brief Ask for the search now (Enter, an option), not after the delay
     void searchNow();
+
+    /// @brief The text chosen in the tree, by its key, and the match chosen in it; -1 for the
+    ///        text itself; an empty key when nothing is chosen
+    [[nodiscard]] std::pair<QString, int> chosenPlace() const;
+
+    /// @brief The keys of the texts folded in the tree
+    [[nodiscard]] QSet<QString> foldedKeys() const;
+
+    /// @brief The item of @p text, the @p index-th listed, with an item for each of its matches
+    [[nodiscard]] static QTreeWidgetItem* textItem(const SearchPanelText& text, int index);
+
+    /// @brief The key of an option of the search (as on the find bar): it switched it when
+    ///        @p press; whether it was one
+    bool optionKeyPressed(const QKeyEvent& key, bool press);
+
+    /// @brief Whether @p key goes to the panel and not to the window's shortcuts: Enter, Esc,
+    ///        and Down in the search field
+    [[nodiscard]] bool isPanelKey(const QObject* watched, const QKeyEvent& key) const;
+
+    /// @brief A key of the panel pressed in @p watched: Esc back to the text, Down to the first
+    ///        match, Enter searches, replaces, goes to a match or switches an option
+    void panelKeyPressed(QObject* watched, const QKeyEvent& key);
+
+    /// @brief The match chosen in the tree activated, or the text chosen folded or unfolded
+    void activateCurrentItem();
 
     /// @brief Replace All in Book, or in Series when the search goes through the whole series
     void updateReplaceButton();
