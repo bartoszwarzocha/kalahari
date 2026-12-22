@@ -28,7 +28,6 @@
 #include <QTimer>
 
 #include <algorithm>
-#include <cstddef>
 #include <functional>
 #include <memory>
 #include <mutex>
