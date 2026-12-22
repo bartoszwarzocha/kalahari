@@ -185,12 +185,51 @@ jobs:
       timeout-minutes: 30
       run: python scripts/package.py install-check --dist dist
 
+  # The quality gate of docs/QUALITY_GATE.md that needs no build: sizes and complexities with
+  # the ratchet of tools/quality/baseline.json, the rules of sonar-cxx that clang-tidy does not
+  # cover, the architecture of docs/ARCHITECTURE.md, the design documents of new files and the
+  # duplication of the changed lines. It runs first, so a pull request learns it in minutes
+  quality:
+    name: Quality gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # the gate compares with the merge base of the pull request
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Set up Node.js 22 (jscpd)
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Install the gate's tools
+      run: pip install lizard==1.26.2
+
+    - name: Tests of the gate
+      run: python tests/scripts/test_quality_gate.py
+
+    - name: Quality gate
+      run: python scripts/quality_gate.py --base "origin/${{ github.base_ref }}"
+
   # Debug build with AddressSanitizer + UndefinedBehaviorSanitizer, libstdc++ assertions
   # (out-of-range iterators and indices, ABI-compatible with system Qt) and line coverage.
-  # On pull requests also runs clang-tidy on the changed lines only.
+  # On pull requests also the coverage of the changed lines (at least 90 %) and clang-tidy
+  # with the rules of the SonarQube profile on the changed lines; then the analysis of
+  # SonarQube Cloud, once the repository has the secret SONAR_TOKEN (docs/QUALITY_GATE.md)
   analysis:
     name: Sanitizers, Coverage & clang-tidy
     runs-on: ubuntu-24.04
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     # Setup and build ~50 min, tests under the sanitizers ~27 min, coverage ~5 min; clang-tidy
     # of a pull request that changes hundreds of files (a clean-up of the whole code) takes two
     # hours or more on the runner's 4 cores (344 translation units: not done after 82 minutes);
@@ -208,8 +247,10 @@ jobs:
       with:
         python-version: '3.11'
 
+    # clang-tidy 22.1.8 from PyPI: the version of the SonarQube analysis (its wheel brings
+    # clang's own headers); diff-cover for the coverage of the changed lines
     - name: Install Python dependencies
-      run: pip install jinja2 gcovr
+      run: pip install jinja2 gcovr diff-cover==12.0.0 clang-tidy==22.1.8
 
     - name: Install dependencies from apt
       env:
@@ -224,7 +265,7 @@ jobs:
           sleep 15
         done
         sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
-          build-essential g++ cmake ninja-build pkg-config clang-tidy \
+          build-essential g++ cmake ninja-build pkg-config \
           qt6-base-dev qt6-svg-dev qt6-tools-dev qt6-l10n-tools \
           libgl1-mesa-dev libxkbcommon-dev \
           libspdlog-dev nlohmann-json3-dev libzip-dev zipcmp zipmerge ziptool \
@@ -270,10 +311,12 @@ jobs:
           --txt-summary --txt build/coverage.txt \
           --html-details build/coverage/index.html
         # The same measurement for SonarQube (generic coverage format, paths relative to the
-        # repository root), headers included; scripts/sonar_analysis.py downloads it
+        # repository root), headers included; scripts/sonar_analysis.py downloads it. The
+        # Cobertura copy is for the coverage of the changed lines (diff-cover)
         gcovr --root . build --filter 'src/' --filter 'include/' --exclude-throw-branches \
           --merge-mode-functions=merge-use-line-max \
-          --sonarqube build/coverage/sonarqube.xml
+          --sonarqube build/coverage/sonarqube.xml \
+          --cobertura build/coverage/cobertura.xml
         echo '### Line coverage (files compiled into tests)' >> "$GITHUB_STEP_SUMMARY"
         echo '```' >> "$GITHUB_STEP_SUMMARY"
         tail -n 4 build/coverage.txt >> "$GITHUB_STEP_SUMMARY"
@@ -287,6 +330,12 @@ jobs:
         path: build/coverage/
         retention-days: 14
 
+    - name: Coverage of the changed lines
+      if: github.event_name == 'pull_request'
+      run: |
+        python scripts/quality_gate.py --base "origin/${{ github.base_ref }}" \
+          --coverage-xml build/coverage/cobertura.xml --coverage-only
+
     - name: clang-tidy on changed lines
       if: github.event_name == 'pull_request'
       run: |
@@ -294,8 +343,30 @@ jobs:
         # header in every file, includes put in order) cannot get a finding, but would make
         # clang-tidy analyse their whole files.
         # A changed header is checked once, in a translation unit that includes it (with that
-        # unit's include folders)
+        # unit's include folders).
+        # The checks are those the SonarQube profile counts; in the tests it does not count
+        # the magic numbers and the optional access checked by REQUIRE (sonar-project.properties),
+        # and the analysis on Windows does not get the chained comparisons that Catch2's
+        # CHECK(a == b) gives on Linux (.clang-tidy)
         git diff -U0 "origin/${{ github.base_ref }}...HEAD" -- '*.cpp' '*.h' \
           | python3 .github/scripts/drop_hunks_without_code.py \
-          | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 --clang-tidy clang-tidy-18
+          | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 --clang-tidy clang-tidy \
+              --checks "$(python3 scripts/quality_gate.py --clang-tidy-checks)" \
+              --ignore 'tests/*:readability-magic-numbers' \
+              --ignore 'tests/*:bugprone-unchecked-optional-access' \
+              --ignore 'tests/*:bugprone-chained-comparison'
+
+    # SonarQube Cloud (docs/QUALITY_GATE.md): its own analysis of C++ from the compilation
+    # database of this build, with the coverage above; the result goes to the pull request
+    # and its quality gate is a required check of main. Skipped until the repository has the
+    # secret SONAR_TOKEN (and in pull requests from forks, which get no secrets)
+    - name: SonarQube Cloud analysis
+      if: always() && env.SONAR_TOKEN != ''
+      uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079  # v9.0.0
+      with:
+        args: >
+          -Dsonar.organization=bartoszwarzocha
+          -Dsonar.projectKey=bartoszwarzocha_kalahari
+          -Dsonar.cfamily.compile-commands=build/compile_commands.json
+          -Dsonar.coverageReportPaths=build/coverage/sonarqube.xml
 

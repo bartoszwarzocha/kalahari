@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A quality gate for every change** - 2026-12-22. `scripts/quality_gate.py`
+  (`docs/QUALITY_GATE.md`) checks what a branch adds or changes: the sizes and complexities of
+  files and functions with a ratchet for the old code (`tools/quality/baseline.json`), the
+  rules of sonar-cxx that clang-tidy does not cover, the modules and the map of
+  `docs/ARCHITECTURE.md`, an approved design in `docs/design/` for every new file, and the
+  duplication and test coverage of the changed lines. It runs before every commit of Claude
+  Code and in the CI (job "Quality gate"; clang-tidy now with the checks of the SonarQube
+  profile, and the analysis of SonarQube Cloud once the repository has its token).
+  `.claude/rules/sonarqube.md` keeps the lessons of the SonarQube clean-up.
 - **Spreads: one picture over two pages of the book** - 2026-11-25. A new kind of element,
   Spread, in every type of book: Book > New Spread... adds it right after the text or the spread
   in front (else at the end of the main part), and it goes into the front part, between the

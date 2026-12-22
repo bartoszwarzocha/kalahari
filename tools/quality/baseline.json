@@ -1,0 +1,3342 @@
+{
+ "about": "The ratchet of scripts/quality_gate.py (docs/QUALITY_GATE.md): code over the limits, which may only shrink; --update-baseline only lowers it",
+ "files": {},
+ "files_before_designs": [
+  "include/kalahari/build_info.h",
+  "include/kalahari/core/access_keys.h",
+  "include/kalahari/core/affix_expander.h",
+  "include/kalahari/core/archive_problem.h",
+  "include/kalahari/core/art_provider.h",
+  "include/kalahari/core/ascii_characters.h",
+  "include/kalahari/core/backup_manager.h",
+  "include/kalahari/core/bibliography.h",
+  "include/kalahari/core/book_dictionary.h",
+  "include/kalahari/core/book_project.h",
+  "include/kalahari/core/book_type_package.h",
+  "include/kalahari/core/book_type_registry.h",
+  "include/kalahari/core/busy_pulse.h",
+  "include/kalahari/core/card_data.h",
+  "include/kalahari/core/card_field_set.h",
+  "include/kalahari/core/card_name_index.h",
+  "include/kalahari/core/card_names.h",
+  "include/kalahari/core/card_package.h",
+  "include/kalahari/core/card_relations.h",
+  "include/kalahari/core/chapter_document.h",
+  "include/kalahari/core/chapter_versions.h",
+  "include/kalahari/core/clipping.h",
+  "include/kalahari/core/cmd_line_parser.h",
+  "include/kalahari/core/cover_material.h",
+  "include/kalahari/core/database_schema_manager.h",
+  "include/kalahari/core/database_types.h",
+  "include/kalahari/core/detail/book_dictionary_internal.h",
+  "include/kalahari/core/detail/book_project_internal.h",
+  "include/kalahari/core/detail/book_project_reading_internal.h",
+  "include/kalahari/core/detail/name_declension_internal.h",
+  "include/kalahari/core/detail/project_manager_internal.h",
+  "include/kalahari/core/element_tree.h",
+  "include/kalahari/core/event_bus.h",
+  "include/kalahari/core/extension_points.h",
+  "include/kalahari/core/file_trash.h",
+  "include/kalahari/core/icon_registry.h",
+  "include/kalahari/core/json_fields.h",
+  "include/kalahari/core/kind_package.h",
+  "include/kalahari/core/kind_words.h",
+  "include/kalahari/core/link_roles.h",
+  "include/kalahari/core/localized_text.h",
+  "include/kalahari/core/log_panel_sink.h",
+  "include/kalahari/core/logger.h",
+  "include/kalahari/core/material_kinds.h",
+  "include/kalahari/core/name_declension.h",
+  "include/kalahari/core/old_book_conversion.h",
+  "include/kalahari/core/package_card.h",
+  "include/kalahari/core/package_json.h",
+  "include/kalahari/core/page_start.h",
+  "include/kalahari/core/plugin_api.h",
+  "include/kalahari/core/plugin_archive.h",
+  "include/kalahari/core/plugin_host.h",
+  "include/kalahari/core/plugin_manager.h",
+  "include/kalahari/core/plugin_manifest.h",
+  "include/kalahari/core/plugin_settings.h",
+  "include/kalahari/core/plugin_signature.h",
+  "include/kalahari/core/project_database.h",
+  "include/kalahari/core/project_lock.h",
+  "include/kalahari/core/project_manager.h",
+  "include/kalahari/core/publishing_texts.h",
+  "include/kalahari/core/python_interpreter.h",
+  "include/kalahari/core/python_plugin.h",
+  "include/kalahari/core/recent_books_manager.h",
+  "include/kalahari/core/resource_paths.h",
+  "include/kalahari/core/settings_manager.h",
+  "include/kalahari/core/settings_schema.h",
+  "include/kalahari/core/source_catalogs.h",
+  "include/kalahari/core/source_description.h",
+  "include/kalahari/core/spread.h",
+  "include/kalahari/core/standalone_file.h",
+  "include/kalahari/core/style_package.h",
+  "include/kalahari/core/text_diff.h",
+  "include/kalahari/core/text_file.h",
+  "include/kalahari/core/text_statistics.h",
+  "include/kalahari/core/theme.h",
+  "include/kalahari/core/theme_manager.h",
+  "include/kalahari/core/trusted_keys.h",
+  "include/kalahari/core/typographic_characters.h",
+  "include/kalahari/core/unicode_paths.h",
+  "include/kalahari/core/utils/icon_downloader.h",
+  "include/kalahari/core/utils/svg_converter.h",
+  "include/kalahari/core/volume_copies.h",
+  "include/kalahari/core/volume_materials.h",
+  "include/kalahari/core/window_editor_provider.h",
+  "include/kalahari/core/word_characters.h",
+  "include/kalahari/core/writing_activity.h",
+  "include/kalahari/core/writing_awards.h",
+  "include/kalahari/core/writing_goals.h",
+  "include/kalahari/core/writing_journal.h",
+  "include/kalahari/core/writing_plan.h",
+  "include/kalahari/core/writing_statistics.h",
+  "include/kalahari/core/zip_handles.h",
+  "include/kalahari/editor/annotation.h",
+  "include/kalahari/editor/annotation_cards.h",
+  "include/kalahari/editor/auto_correct.h",
+  "include/kalahari/editor/block_space.h",
+  "include/kalahari/editor/book_editor.h",
+  "include/kalahari/editor/book_editor_accessible.h",
+  "include/kalahari/editor/book_export.h",
+  "include/kalahari/editor/book_import.h",
+  "include/kalahari/editor/book_pages.h",
+  "include/kalahari/editor/book_print.h",
+  "include/kalahari/editor/buffer_commands.h",
+  "include/kalahari/editor/character_format.h",
+  "include/kalahari/editor/clipboard_handler.h",
+  "include/kalahari/editor/detail/auto_correct_internal.h",
+  "include/kalahari/editor/detail/book_editor_checking_internal.h",
+  "include/kalahari/editor/detail/book_editor_internal.h",
+  "include/kalahari/editor/detail/book_export_internal.h",
+  "include/kalahari/editor/detail/book_import_kml_internal.h",
+  "include/kalahari/editor/detail/book_pages_internal.h",
+  "include/kalahari/editor/detail/clipboard_internal.h",
+  "include/kalahari/editor/detail/docx_reader_internal.h",
+  "include/kalahari/editor/detail/docx_style_ids.h",
+  "include/kalahari/editor/detail/docx_writer_internal.h",
+  "include/kalahari/editor/detail/epub_writer_internal.h",
+  "include/kalahari/editor/detail/kml_list_elements.h",
+  "include/kalahari/editor/detail/layout_flow_internal.h",
+  "include/kalahari/editor/detail/layout_internal.h",
+  "include/kalahari/editor/detail/layout_notes_internal.h",
+  "include/kalahari/editor/detail/markdown_images.h",
+  "include/kalahari/editor/detail/markdown_marks.h",
+  "include/kalahari/editor/detail/markdown_text.h",
+  "include/kalahari/editor/detail/pasted_content.h",
+  "include/kalahari/editor/detail/rtf_reader_internal.h",
+  "include/kalahari/editor/detail/spell_check_internal.h",
+  "include/kalahari/editor/detail/table_editing_internal.h",
+  "include/kalahari/editor/detail/text_images_internal.h",
+  "include/kalahari/editor/detail/word_units.h",
+  "include/kalahari/editor/editor_appearance.h",
+  "include/kalahari/editor/editor_benchmark.h",
+  "include/kalahari/editor/editor_render_pipeline.h",
+  "include/kalahari/editor/editor_types.h",
+  "include/kalahari/editor/find_replace_bar.h",
+  "include/kalahari/editor/format_run.h",
+  "include/kalahari/editor/formatting_marks.h",
+  "include/kalahari/editor/grammar_check_service.h",
+  "include/kalahari/editor/grammar_error.h",
+  "include/kalahari/editor/image_store.h",
+  "include/kalahari/editor/kalahari_text_document_layout.h",
+  "include/kalahari/editor/kml_document_model.h",
+  "include/kalahari/editor/kml_format_registry.h",
+  "include/kalahari/editor/kml_serializer.h",
+  "include/kalahari/editor/paragraph_data.h",
+  "include/kalahari/editor/paragraph_format.h",
+  "include/kalahari/editor/paragraph_styles.h",
+  "include/kalahari/editor/quick_insert.h",
+  "include/kalahari/editor/quick_insert_controller.h",
+  "include/kalahari/editor/render_context.h",
+  "include/kalahari/editor/scrivener_import.h",
+  "include/kalahari/editor/search_engine.h",
+  "include/kalahari/editor/search_forms.h",
+  "include/kalahari/editor/shared_history.h",
+  "include/kalahari/editor/spell_check_service.h",
+  "include/kalahari/editor/split_editor_panel.h",
+  "include/kalahari/editor/spread_look.h",
+  "include/kalahari/editor/statistics_collector.h",
+  "include/kalahari/editor/style_resolver.h",
+  "include/kalahari/editor/tab_guides.h",
+  "include/kalahari/editor/table_editing.h",
+  "include/kalahari/editor/tag_detector.h",
+  "include/kalahari/editor/text_captions.h",
+  "include/kalahari/editor/text_fields.h",
+  "include/kalahari/editor/text_figures.h",
+  "include/kalahari/editor/text_footnotes.h",
+  "include/kalahari/editor/text_highlight.h",
+  "include/kalahari/editor/text_images.h",
+  "include/kalahari/editor/text_issue.h",
+  "include/kalahari/editor/text_keys.h",
+  "include/kalahari/editor/text_link.h",
+  "include/kalahari/editor/text_lists.h",
+  "include/kalahari/editor/text_places.h",
+  "include/kalahari/editor/text_points.h",
+  "include/kalahari/editor/text_sorting.h",
+  "include/kalahari/editor/text_source_adapter.h",
+  "include/kalahari/editor/text_tables.h",
+  "include/kalahari/editor/text_to_speech_service.h",
+  "include/kalahari/editor/version_comparison.h",
+  "include/kalahari/editor/view_modes.h",
+  "include/kalahari/editor/viewport_manager.h",
+  "include/kalahari/editor/word_repetitions.h",
+  "include/kalahari/gui/add_target.h",
+  "include/kalahari/gui/annotations_coordinator.h",
+  "include/kalahari/gui/auto_correct_coordinator.h",
+  "include/kalahari/gui/auto_correct_replacements.h",
+  "include/kalahari/gui/avatar.h",
+  "include/kalahari/gui/avatar_art.h",
+  "include/kalahari/gui/book_dictionary_coordinator.h",
+  "include/kalahari/gui/book_export_coordinator.h",
+  "include/kalahari/gui/book_import_coordinator.h",
+  "include/kalahari/gui/book_import_plan.h",
+  "include/kalahari/gui/book_import_texts.h",
+  "include/kalahari/gui/book_page_numbers.h",
+  "include/kalahari/gui/book_search_coordinator.h",
+  "include/kalahari/gui/book_styles.h",
+  "include/kalahari/gui/book_texts.h",
+  "include/kalahari/gui/caption_coordinator.h",
+  "include/kalahari/gui/caption_settings.h",
+  "include/kalahari/gui/card_list.h",
+  "include/kalahari/gui/card_names_coordinator.h",
+  "include/kalahari/gui/cards_in_text_coordinator.h",
+  "include/kalahari/gui/chapter_break_coordinator.h",
+  "include/kalahari/gui/character_commands.h",
+  "include/kalahari/gui/clipping_texts.h",
+  "include/kalahari/gui/clippings_coordinator.h",
+  "include/kalahari/gui/command.h",
+  "include/kalahari/gui/command_registrar.h",
+  "include/kalahari/gui/command_registry.h",
+  "include/kalahari/gui/copy_target.h",
+  "include/kalahari/gui/cover_names.h",
+  "include/kalahari/gui/detached_window.h",
+  "include/kalahari/gui/detail/book_export_coordinator_internal.h",
+  "include/kalahari/gui/detail/book_import_plan_internal.h",
+  "include/kalahari/gui/detail/call_on.h",
+  "include/kalahari/gui/detail/document_coordinator_internal.h",
+  "include/kalahari/gui/detail/edit_coordinator_target.h",
+  "include/kalahari/gui/detail/material_list_internal.h",
+  "include/kalahari/gui/detail/navigator_coordinator_internal.h",
+  "include/kalahari/gui/detail/toolbar_manager_internal.h",
+  "include/kalahari/gui/diagnostic_controller.h",
+  "include/kalahari/gui/diagnostic_menus.h",
+  "include/kalahari/gui/dialogs/about_dialog.h",
+  "include/kalahari/gui/dialogs/add_to_book_dialog.h",
+  "include/kalahari/gui/dialogs/archive_dialogs.h",
+  "include/kalahari/gui/dialogs/book_output_dialog.h",
+  "include/kalahari/gui/dialogs/book_output_parts.h",
+  "include/kalahari/gui/dialogs/caption_dialogs.h",
+  "include/kalahari/gui/dialogs/card_fields_dialog.h",
+  "include/kalahari/gui/dialogs/challenge_dialog.h",
+  "include/kalahari/gui/dialogs/character_dialogs.h",
+  "include/kalahari/gui/dialogs/clipping_dialogs.h",
+  "include/kalahari/gui/dialogs/color_dialog.h",
+  "include/kalahari/gui/dialogs/color_palettes.h",
+  "include/kalahari/gui/dialogs/deadline_dialog.h",
+  "include/kalahari/gui/dialogs/delete_dialogs.h",
+  "include/kalahari/gui/dialogs/detail/image_properties_dialog_internal.h",
+  "include/kalahari/gui/dialogs/detail/import_book_dialog_internal.h",
+  "include/kalahari/gui/dialogs/detail/new_file_entry.h",
+  "include/kalahari/gui/dialogs/detail/new_file_kind_list.h",
+  "include/kalahari/gui/dialogs/detail/print_sheet_preview.h",
+  "include/kalahari/gui/dialogs/detail/style_dialog_internal.h",
+  "include/kalahari/gui/dialogs/detail/table_dialogs_internal.h",
+  "include/kalahari/gui/dialogs/dialog_parts.h",
+  "include/kalahari/gui/dialogs/edit_dialogs.h",
+  "include/kalahari/gui/dialogs/element_choice_dialog.h",
+  "include/kalahari/gui/dialogs/export_book_dialog.h",
+  "include/kalahari/gui/dialogs/field_dialogs.h",
+  "include/kalahari/gui/dialogs/file_preview_dialog.h",
+  "include/kalahari/gui/dialogs/font_dialog.h",
+  "include/kalahari/gui/dialogs/footnote_settings_dialog.h",
+  "include/kalahari/gui/dialogs/grammar_setup_dialog.h",
+  "include/kalahari/gui/dialogs/hyperlink_dialog.h",
+  "include/kalahari/gui/dialogs/icon_downloader_dialog.h",
+  "include/kalahari/gui/dialogs/image_properties_dialog.h",
+  "include/kalahari/gui/dialogs/import_book_dialog.h",
+  "include/kalahari/gui/dialogs/insert_table_dialog.h",
+  "include/kalahari/gui/dialogs/item_templates.h",
+  "include/kalahari/gui/dialogs/join_book_dialog.h",
+  "include/kalahari/gui/dialogs/kalahari_dialog.h",
+  "include/kalahari/gui/dialogs/link_dialog.h",
+  "include/kalahari/gui/dialogs/list_dialogs.h",
+  "include/kalahari/gui/dialogs/manage_styles_dialog.h",
+  "include/kalahari/gui/dialogs/message_dialog.h",
+  "include/kalahari/gui/dialogs/move_element_dialog.h",
+  "include/kalahari/gui/dialogs/name_dialog.h",
+  "include/kalahari/gui/dialogs/new_file_dialog.h",
+  "include/kalahari/gui/dialogs/new_item_dialog.h",
+  "include/kalahari/gui/dialogs/new_quote_dialog.h",
+  "include/kalahari/gui/dialogs/new_volume_dialog.h",
+  "include/kalahari/gui/dialogs/notification_dialog.h",
+  "include/kalahari/gui/dialogs/open_book_dialog.h",
+  "include/kalahari/gui/dialogs/paragraph_card_dialog.h",
+  "include/kalahari/gui/dialogs/paragraph_dialog.h",
+  "include/kalahari/gui/dialogs/portrait_dialog.h",
+  "include/kalahari/gui/dialogs/portrait_palettes_dialog.h",
+  "include/kalahari/gui/dialogs/print_book_dialog.h",
+  "include/kalahari/gui/dialogs/progress_dialog.h",
+  "include/kalahari/gui/dialogs/publishing_choice.h",
+  "include/kalahari/gui/dialogs/quick_insert_item_dialog.h",
+  "include/kalahari/gui/dialogs/relation_dialog.h",
+  "include/kalahari/gui/dialogs/rename_element_dialog.h",
+  "include/kalahari/gui/dialogs/rule_dialog.h",
+  "include/kalahari/gui/dialogs/session_summary_dialog.h",
+  "include/kalahari/gui/dialogs/source_lookup_dialog.h",
+  "include/kalahari/gui/dialogs/special_character_dialog.h",
+  "include/kalahari/gui/dialogs/spread_plan_dialog.h",
+  "include/kalahari/gui/dialogs/style_dialog.h",
+  "include/kalahari/gui/dialogs/table_dialogs.h",
+  "include/kalahari/gui/dialogs/take_out_volume_dialog.h",
+  "include/kalahari/gui/dialogs/text_plan_dialog.h",
+  "include/kalahari/gui/dialogs/toolbar_manager_dialog.h",
+  "include/kalahari/gui/dialogs/user_project_dialog.h",
+  "include/kalahari/gui/dialogs/version_history_dialog.h",
+  "include/kalahari/gui/dialogs/version_name_dialog.h",
+  "include/kalahari/gui/dock_coordinator.h",
+  "include/kalahari/gui/document_coordinator.h",
+  "include/kalahari/gui/document_windows.h",
+  "include/kalahari/gui/edit_coordinator.h",
+  "include/kalahari/gui/edit_target.h",
+  "include/kalahari/gui/field_coordinator.h",
+  "include/kalahari/gui/figures_panel_coordinator.h",
+  "include/kalahari/gui/footnote_coordinator.h",
+  "include/kalahari/gui/footnotes_panel_coordinator.h",
+  "include/kalahari/gui/go_to_coordinator.h",
+  "include/kalahari/gui/grammar_components.h",
+  "include/kalahari/gui/grammar_coordinator.h",
+  "include/kalahari/gui/grammar_setup.h",
+  "include/kalahari/gui/icon_registrar.h",
+  "include/kalahari/gui/image_filter_coordinator.h",
+  "include/kalahari/gui/installation.h",
+  "include/kalahari/gui/issue_colors.h",
+  "include/kalahari/gui/kalahari_style.h",
+  "include/kalahari/gui/kalahari_syntax_highlighter.h",
+  "include/kalahari/gui/kind_names.h",
+  "include/kalahari/gui/language_tool_server.h",
+  "include/kalahari/gui/link_names.h",
+  "include/kalahari/gui/list_sets.h",
+  "include/kalahari/gui/list_sets_menu.h",
+  "include/kalahari/gui/main_window.h",
+  "include/kalahari/gui/material_downloader.h",
+  "include/kalahari/gui/material_file.h",
+  "include/kalahari/gui/material_list.h",
+  "include/kalahari/gui/material_list_coordinator.h",
+  "include/kalahari/gui/material_source.h",
+  "include/kalahari/gui/menu_builder.h",
+  "include/kalahari/gui/name_labels.h",
+  "include/kalahari/gui/navigator_coordinator.h",
+  "include/kalahari/gui/notifications.h",
+  "include/kalahari/gui/own_fields.h",
+  "include/kalahari/gui/panel_tabs.h",
+  "include/kalahari/gui/panels/annotation_card.h",
+  "include/kalahari/gui/panels/annotation_colors.h",
+  "include/kalahari/gui/panels/annotation_entry.h",
+  "include/kalahari/gui/panels/annotation_frame.h",
+  "include/kalahari/gui/panels/annotations_panel.h",
+  "include/kalahari/gui/panels/assistant_panel.h",
+  "include/kalahari/gui/panels/book_dictionary_panel.h",
+  "include/kalahari/gui/panels/book_fields_box.h",
+  "include/kalahari/gui/panels/card_page.h",
+  "include/kalahari/gui/panels/card_panel.h",
+  "include/kalahari/gui/panels/card_parts.h",
+  "include/kalahari/gui/panels/clipping_origin_box.h",
+  "include/kalahari/gui/panels/cursor_card_box.h",
+  "include/kalahari/gui/panels/dashboard_layouts.h",
+  "include/kalahari/gui/panels/dashboard_panel.h",
+  "include/kalahari/gui/panels/detail/material_list_filter.h",
+  "include/kalahari/gui/panels/detail/material_list_internal.h",
+  "include/kalahari/gui/panels/detail/material_list_model.h",
+  "include/kalahari/gui/panels/detail/material_list_views.h",
+  "include/kalahari/gui/panels/detail/navigator_panel_internal.h",
+  "include/kalahari/gui/panels/detail/navigator_tree.h",
+  "include/kalahari/gui/panels/detail/properties_panel_internal.h",
+  "include/kalahari/gui/panels/detail/publishing_card_internal.h",
+  "include/kalahari/gui/panels/detail/spelling_issue_buttons.h",
+  "include/kalahari/gui/panels/detail/writing_stats_internal.h",
+  "include/kalahari/gui/panels/detail/writing_stats_widgets.h",
+  "include/kalahari/gui/panels/editor_panel.h",
+  "include/kalahari/gui/panels/figures_panel.h",
+  "include/kalahari/gui/panels/footnotes_panel.h",
+  "include/kalahari/gui/panels/image_preview_panel.h",
+  "include/kalahari/gui/panels/linked_materials_box.h",
+  "include/kalahari/gui/panels/log_panel.h",
+  "include/kalahari/gui/panels/material_list_panel.h",
+  "include/kalahari/gui/panels/material_page.h",
+  "include/kalahari/gui/panels/navigator_panel.h",
+  "include/kalahari/gui/panels/note_frame.h",
+  "include/kalahari/gui/panels/notifications_panel.h",
+  "include/kalahari/gui/panels/paragraph_cards_box.h",
+  "include/kalahari/gui/panels/paragraph_panel.h",
+  "include/kalahari/gui/panels/pdf_pages_view.h",
+  "include/kalahari/gui/panels/pdf_preview_panel.h",
+  "include/kalahari/gui/panels/plot_board_panel.h",
+  "include/kalahari/gui/panels/plot_fields_box.h",
+  "include/kalahari/gui/panels/preview_panel.h",
+  "include/kalahari/gui/panels/properties_panel.h",
+  "include/kalahari/gui/panels/publishing_card_panel.h",
+  "include/kalahari/gui/panels/publishing_text_box.h",
+  "include/kalahari/gui/panels/repetitions_panel.h",
+  "include/kalahari/gui/panels/search_panel.h",
+  "include/kalahari/gui/panels/series_page.h",
+  "include/kalahari/gui/panels/source_boxes.h",
+  "include/kalahari/gui/panels/spelling_issue_card.h",
+  "include/kalahari/gui/panels/spelling_issue_list.h",
+  "include/kalahari/gui/panels/spelling_panel.h",
+  "include/kalahari/gui/panels/spread_card.h",
+  "include/kalahari/gui/panels/tags_panel.h",
+  "include/kalahari/gui/panels/writing_awards_tab.h",
+  "include/kalahari/gui/panels/writing_frame.h",
+  "include/kalahari/gui/panels/writing_goals_tab.h",
+  "include/kalahari/gui/panels/writing_schedule_tab.h",
+  "include/kalahari/gui/panels/writing_stats_panel.h",
+  "include/kalahari/gui/paragraph_marks_coordinator.h",
+  "include/kalahari/gui/paragraph_style_menu.h",
+  "include/kalahari/gui/paste_target.h",
+  "include/kalahari/gui/pdf_document.h",
+  "include/kalahari/gui/pdf_files.h",
+  "include/kalahari/gui/pdf_models.h",
+  "include/kalahari/gui/plan_chronology.h",
+  "include/kalahari/gui/plot_board.h",
+  "include/kalahari/gui/plot_board_coordinator.h",
+  "include/kalahari/gui/plot_outline_model.h",
+  "include/kalahari/gui/plugin_coordinator.h",
+  "include/kalahari/gui/printer_driver.h",
+  "include/kalahari/gui/program_instance.h",
+  "include/kalahari/gui/publishing_names.h",
+  "include/kalahari/gui/publishing_set.h",
+  "include/kalahari/gui/quick_insert_items.h",
+  "include/kalahari/gui/read_only_book.h",
+  "include/kalahari/gui/recent_books_menu.h",
+  "include/kalahari/gui/repetitions_coordinator.h",
+  "include/kalahari/gui/section_words.h",
+  "include/kalahari/gui/settings/detail/shortcuts_page_internal.h",
+  "include/kalahari/gui/settings/grammar_page.h",
+  "include/kalahari/gui/settings/settings_page.h",
+  "include/kalahari/gui/settings/settings_pages.h",
+  "include/kalahari/gui/settings/settings_search.h",
+  "include/kalahari/gui/settings/shortcuts_page.h",
+  "include/kalahari/gui/settings/stats_pages.h",
+  "include/kalahari/gui/settings_coordinator.h",
+  "include/kalahari/gui/settings_dialog.h",
+  "include/kalahari/gui/shortcut_rules.h",
+  "include/kalahari/gui/shortcut_settings.h",
+  "include/kalahari/gui/source_lookup.h",
+  "include/kalahari/gui/source_names.h",
+  "include/kalahari/gui/special_character_choices.h",
+  "include/kalahari/gui/special_character_coordinator.h",
+  "include/kalahari/gui/special_characters.h",
+  "include/kalahari/gui/spelling_coordinator.h",
+  "include/kalahari/gui/spelling_panel_coordinator.h",
+  "include/kalahari/gui/style_coordinator.h",
+  "include/kalahari/gui/style_draft.h",
+  "include/kalahari/gui/toolbar_keys.h",
+  "include/kalahari/gui/toolbar_manager.h",
+  "include/kalahari/gui/utils/access_keys.h",
+  "include/kalahari/gui/utils/caps_lock.h",
+  "include/kalahari/gui/utils/chapter_cursor.h",
+  "include/kalahari/gui/utils/distraction_free_layout.h",
+  "include/kalahari/gui/utils/document_commands.h",
+  "include/kalahari/gui/utils/file_associations.h",
+  "include/kalahari/gui/utils/file_location.h",
+  "include/kalahari/gui/utils/key_modifiers.h",
+  "include/kalahari/gui/utils/language_names.h",
+  "include/kalahari/gui/utils/layout_utils.h",
+  "include/kalahari/gui/utils/panel_toggle.h",
+  "include/kalahari/gui/utils/program_folders.h",
+  "include/kalahari/gui/utils/reading_time.h",
+  "include/kalahari/gui/utils/scaled_font.h",
+  "include/kalahari/gui/utils/setting_toggle.h",
+  "include/kalahari/gui/utils/tab_focus.h",
+  "include/kalahari/gui/utils/text_flags.h",
+  "include/kalahari/gui/version_texts.h",
+  "include/kalahari/gui/versions_coordinator.h",
+  "include/kalahari/gui/volume_names.h",
+  "include/kalahari/gui/widget_keys.h",
+  "include/kalahari/gui/widget_wheel.h",
+  "include/kalahari/gui/widgets/badge_painter.h",
+  "include/kalahari/gui/widgets/card_bar.h",
+  "include/kalahari/gui/widgets/card_cell_delegate.h",
+  "include/kalahari/gui/widgets/card_chapters_box.h",
+  "include/kalahari/gui/widgets/card_name_box.h",
+  "include/kalahari/gui/widgets/central_tabs.h",
+  "include/kalahari/gui/widgets/character_grid.h",
+  "include/kalahari/gui/widgets/collapsible_section.h",
+  "include/kalahari/gui/widgets/color_config_widget.h",
+  "include/kalahari/gui/widgets/color_menu.h",
+  "include/kalahari/gui/widgets/cover_plan.h",
+  "include/kalahari/gui/widgets/detail/panel_tab_bar_internal.h",
+  "include/kalahari/gui/widgets/detail/schedule_view_internal.h",
+  "include/kalahari/gui/widgets/element_place_picker.h",
+  "include/kalahari/gui/widgets/fitting_scroll_area.h",
+  "include/kalahari/gui/widgets/flow_layout.h",
+  "include/kalahari/gui/widgets/folder_field.h",
+  "include/kalahari/gui/widgets/height_for_width_scroll_area.h",
+  "include/kalahari/gui/widgets/info_bar.h",
+  "include/kalahari/gui/widgets/kind_palette.h",
+  "include/kalahari/gui/widgets/length_meter.h",
+  "include/kalahari/gui/widgets/length_spin_box.h",
+  "include/kalahari/gui/widgets/list_set_tile.h",
+  "include/kalahari/gui/widgets/loading_overlay.h",
+  "include/kalahari/gui/widgets/name_forms_table.h",
+  "include/kalahari/gui/widgets/own_fields_box.h",
+  "include/kalahari/gui/widgets/palette_edit.h",
+  "include/kalahari/gui/widgets/panel_tab_bar.h",
+  "include/kalahari/gui/widgets/path_label.h",
+  "include/kalahari/gui/widgets/plot_board_view.h",
+  "include/kalahari/gui/widgets/plot_board_view_internal.h",
+  "include/kalahari/gui/widgets/plot_card_editor.h",
+  "include/kalahari/gui/widgets/publishing_set_view.h",
+  "include/kalahari/gui/widgets/publishing_template_editor.h",
+  "include/kalahari/gui/widgets/quick_character_palette.h",
+  "include/kalahari/gui/widgets/relations_box.h",
+  "include/kalahari/gui/widgets/schedule_view.h",
+  "include/kalahari/gui/widgets/sections_field.h",
+  "include/kalahari/gui/widgets/segmented_layout.h",
+  "include/kalahari/gui/widgets/shortcut_recorder.h",
+  "include/kalahari/gui/widgets/standalone_info_bar.h",
+  "include/kalahari/gui/widgets/stats_painter.h",
+  "include/kalahari/gui/widgets/status_bar_page.h",
+  "include/kalahari/gui/widgets/status_bar_statistics.h",
+  "include/kalahari/gui/widgets/status_bar_writing.h",
+  "include/kalahari/gui/widgets/style_tag_delegate.h",
+  "include/kalahari/gui/widgets/tool_button_columns.h",
+  "include/kalahari/gui/widgets/wrapping_button.h",
+  "include/kalahari/gui/widgets/wrapping_label.h",
+  "include/kalahari/gui/widgets/writing_stats_bar.h",
+  "include/kalahari/gui/writing_awards_tracker.h",
+  "include/kalahari/gui/writing_stats_coordinator.h",
+  "include/kalahari/gui/writing_stats_model.h",
+  "include/kalahari/mindmap/mind_map.h",
+  "include/kalahari/mindmap/mind_map_content.h",
+  "include/kalahari/mindmap/mind_map_document.h",
+  "include/kalahari/mindmap/mind_map_editor.h",
+  "include/kalahari/mindmap/mind_map_layout.h",
+  "include/kalahari/mindmap/mind_map_list.h",
+  "include/kalahari/mindmap/mind_map_look.h",
+  "include/kalahari/mindmap/mind_map_menus.h",
+  "include/kalahari/mindmap/mind_map_module.h",
+  "include/kalahari/mindmap/mind_map_node_dialog.h",
+  "include/kalahari/mindmap/mind_map_picker.h",
+  "include/kalahari/mindmap/mind_map_relation_map.h",
+  "include/kalahari/mindmap/mind_map_scene.h",
+  "include/kalahari/mindmap/mind_map_settings_page.h",
+  "include/kalahari/mindmap/mind_map_view.h",
+  "include/kalahari/resources/icons_material.h",
+  "include/kalahari/timeline/plan_chronology_layout.h",
+  "include/kalahari/timeline/plan_chronology_view.h",
+  "include/kalahari/timeline/story_time.h",
+  "include/kalahari/timeline/time_axis.h",
+  "include/kalahari/timeline/timeline.h",
+  "include/kalahari/timeline/timeline_axis_view.h",
+  "include/kalahari/timeline/timeline_book_view.h",
+  "include/kalahari/timeline/timeline_dialogs.h",
+  "include/kalahari/timeline/timeline_document.h",
+  "include/kalahari/timeline/timeline_editor.h",
+  "include/kalahari/timeline/timeline_edits.h",
+  "include/kalahari/timeline/timeline_index.h",
+  "include/kalahari/timeline/timeline_list.h",
+  "include/kalahari/timeline/timeline_look.h",
+  "include/kalahari/timeline/timeline_module.h",
+  "include/kalahari/timeline/timeline_scene.h",
+  "include/kalahari/timeline/timeline_settings_page.h",
+  "src/bindings/python_bindings.cpp",
+  "src/core/access_keys.cpp",
+  "src/core/affix_expander.cpp",
+  "src/core/art_provider.cpp",
+  "src/core/backup_manager.cpp",
+  "src/core/bibliography.cpp",
+  "src/core/bibliography_records.cpp",
+  "src/core/book_dictionary.cpp",
+  "src/core/book_dictionary_file.cpp",
+  "src/core/book_dictionary_rules.cpp",
+  "src/core/book_project.cpp",
+  "src/core/book_project_kinds.cpp",
+  "src/core/book_project_reading.cpp",
+  "src/core/book_project_reading_elements.cpp",
+  "src/core/book_project_writing.cpp",
+  "src/core/book_type_package.cpp",
+  "src/core/book_type_registry.cpp",
+  "src/core/busy_pulse.cpp",
+  "src/core/card_data.cpp",
+  "src/core/card_field_set.cpp",
+  "src/core/card_name_index.cpp",
+  "src/core/card_names.cpp",
+  "src/core/card_package.cpp",
+  "src/core/card_relations.cpp",
+  "src/core/chapter_document.cpp",
+  "src/core/chapter_scenes.cpp",
+  "src/core/chapter_versions.cpp",
+  "src/core/clipping.cpp",
+  "src/core/cmd_line_parser.cpp",
+  "src/core/cover_material.cpp",
+  "src/core/database_schema_manager.cpp",
+  "src/core/element_tree.cpp",
+  "src/core/event_bus.cpp",
+  "src/core/extension_points.cpp",
+  "src/core/file_trash.cpp",
+  "src/core/icon_registry.cpp",
+  "src/core/kind_package.cpp",
+  "src/core/kind_words.cpp",
+  "src/core/link_roles.cpp",
+  "src/core/log_panel_sink.cpp",
+  "src/core/logger.cpp",
+  "src/core/material_kinds.cpp",
+  "src/core/name_declension.cpp",
+  "src/core/name_declension_polish.cpp",
+  "src/core/old_book_conversion.cpp",
+  "src/core/package_card.cpp",
+  "src/core/package_json.cpp",
+  "src/core/plugin_api.cpp",
+  "src/core/plugin_api_embedded.cpp",
+  "src/core/plugin_archive.cpp",
+  "src/core/plugin_host.cpp",
+  "src/core/plugin_manager.cpp",
+  "src/core/plugin_manifest.cpp",
+  "src/core/plugin_settings.cpp",
+  "src/core/plugin_signature.cpp",
+  "src/core/project_database.cpp",
+  "src/core/project_lock.cpp",
+  "src/core/project_manager.cpp",
+  "src/core/project_manager_archive.cpp",
+  "src/core/project_manager_archive_unpacking.cpp",
+  "src/core/project_manager_book_settings.cpp",
+  "src/core/project_manager_book_types.cpp",
+  "src/core/project_manager_card_fields.cpp",
+  "src/core/project_manager_cards.cpp",
+  "src/core/project_manager_clippings.cpp",
+  "src/core/project_manager_details.cpp",
+  "src/core/project_manager_dictionary.cpp",
+  "src/core/project_manager_elements.cpp",
+  "src/core/project_manager_files.cpp",
+  "src/core/project_manager_links.cpp",
+  "src/core/project_manager_new_project.cpp",
+  "src/core/project_manager_older_books.cpp",
+  "src/core/project_manager_places.cpp",
+  "src/core/project_manager_plan.cpp",
+  "src/core/project_manager_publishing.cpp",
+  "src/core/project_manager_scenes.cpp",
+  "src/core/project_manager_series.cpp",
+  "src/core/project_manager_sources.cpp",
+  "src/core/project_manager_statistics.cpp",
+  "src/core/project_manager_texts.cpp",
+  "src/core/project_manager_versions.cpp",
+  "src/core/publishing_texts.cpp",
+  "src/core/publishing_texts_templates.cpp",
+  "src/core/python_interpreter.cpp",
+  "src/core/python_plugin.cpp",
+  "src/core/recent_books_manager.cpp",
+  "src/core/resource_paths.cpp",
+  "src/core/settings_manager.cpp",
+  "src/core/settings_schema.cpp",
+  "src/core/source_catalogs.cpp",
+  "src/core/source_description.cpp",
+  "src/core/spread.cpp",
+  "src/core/standalone_file.cpp",
+  "src/core/style_package.cpp",
+  "src/core/text_diff.cpp",
+  "src/core/text_file.cpp",
+  "src/core/text_statistics.cpp",
+  "src/core/theme.cpp",
+  "src/core/theme_manager.cpp",
+  "src/core/trusted_keys.cpp",
+  "src/core/unicode_paths.cpp",
+  "src/core/utils/icon_downloader.cpp",
+  "src/core/utils/svg_converter.cpp",
+  "src/core/volume_copies.cpp",
+  "src/core/volume_materials.cpp",
+  "src/core/window_editor_provider.cpp",
+  "src/core/writing_activity.cpp",
+  "src/core/writing_awards.cpp",
+  "src/core/writing_goals.cpp",
+  "src/core/writing_journal.cpp",
+  "src/core/writing_plan.cpp",
+  "src/core/writing_statistics.cpp",
+  "src/editor/annotation.cpp",
+  "src/editor/annotation_cards.cpp",
+  "src/editor/auto_correct.cpp",
+  "src/editor/auto_correct_marks.cpp",
+  "src/editor/auto_correct_words.cpp",
+  "src/editor/auto_link.cpp",
+  "src/editor/book_editor.cpp",
+  "src/editor/book_editor_accessible.cpp",
+  "src/editor/book_editor_annotations.cpp",
+  "src/editor/book_editor_autocorrect.cpp",
+  "src/editor/book_editor_captions.cpp",
+  "src/editor/book_editor_cards.cpp",
+  "src/editor/book_editor_caret.cpp",
+  "src/editor/book_editor_checking.cpp",
+  "src/editor/book_editor_clipboard.cpp",
+  "src/editor/book_editor_context_menu.cpp",
+  "src/editor/book_editor_counts.cpp",
+  "src/editor/book_editor_cursor.cpp",
+  "src/editor/book_editor_drag.cpp",
+  "src/editor/book_editor_editing.cpp",
+  "src/editor/book_editor_fields.cpp",
+  "src/editor/book_editor_format_painter.cpp",
+  "src/editor/book_editor_formatting.cpp",
+  "src/editor/book_editor_grammar.cpp",
+  "src/editor/book_editor_image_look.cpp",
+  "src/editor/book_editor_image_selection.cpp",
+  "src/editor/book_editor_images.cpp",
+  "src/editor/book_editor_input.cpp",
+  "src/editor/book_editor_issue_search.cpp",
+  "src/editor/book_editor_links.cpp",
+  "src/editor/book_editor_lists.cpp",
+  "src/editor/book_editor_notes.cpp",
+  "src/editor/book_editor_page_keys.cpp",
+  "src/editor/book_editor_paragraph_format.cpp",
+  "src/editor/book_editor_places.cpp",
+  "src/editor/book_editor_points.cpp",
+  "src/editor/book_editor_search.cpp",
+  "src/editor/book_editor_sorting.cpp",
+  "src/editor/book_editor_spelling.cpp",
+  "src/editor/book_editor_tab_guides.cpp",
+  "src/editor/book_editor_table_commands.cpp",
+  "src/editor/book_editor_tables.cpp",
+  "src/editor/book_editor_text_keys.cpp",
+  "src/editor/book_editor_tooltips.cpp",
+  "src/editor/book_editor_undo.cpp",
+  "src/editor/book_editor_view.cpp",
+  "src/editor/book_export.cpp",
+  "src/editor/book_import.cpp",
+  "src/editor/book_import_cleanups.cpp",
+  "src/editor/book_import_kml.cpp",
+  "src/editor/book_import_kml_formats.cpp",
+  "src/editor/book_pages.cpp",
+  "src/editor/book_pages_items.cpp",
+  "src/editor/book_pages_places.cpp",
+  "src/editor/book_print.cpp",
+  "src/editor/buffer_commands.cpp",
+  "src/editor/character_format.cpp",
+  "src/editor/clipboard_handler.cpp",
+  "src/editor/clipboard_html_notes.cpp",
+  "src/editor/clipboard_kml_html.cpp",
+  "src/editor/clipboard_kml_text.cpp",
+  "src/editor/clipboard_paste.cpp",
+  "src/editor/clipboard_pasted_kml.cpp",
+  "src/editor/clipboard_pasted_lists.cpp",
+  "src/editor/clipboard_pasted_text.cpp",
+  "src/editor/docx_reader.cpp",
+  "src/editor/docx_reader_fields.cpp",
+  "src/editor/docx_reader_formats.cpp",
+  "src/editor/docx_reader_images.cpp",
+  "src/editor/docx_reader_lists.cpp",
+  "src/editor/docx_reader_notes.cpp",
+  "src/editor/docx_reader_package.cpp",
+  "src/editor/docx_reader_paragraphs.cpp",
+  "src/editor/docx_reader_runs.cpp",
+  "src/editor/docx_reader_styles.cpp",
+  "src/editor/docx_reader_tables.cpp",
+  "src/editor/docx_writer.cpp",
+  "src/editor/docx_writer_comments.cpp",
+  "src/editor/docx_writer_contents.cpp",
+  "src/editor/docx_writer_formats.cpp",
+  "src/editor/docx_writer_images.cpp",
+  "src/editor/docx_writer_lists.cpp",
+  "src/editor/docx_writer_notes.cpp",
+  "src/editor/docx_writer_package.cpp",
+  "src/editor/docx_writer_paragraphs.cpp",
+  "src/editor/docx_writer_sections.cpp",
+  "src/editor/docx_writer_styles.cpp",
+  "src/editor/docx_writer_tables.cpp",
+  "src/editor/editor_appearance.cpp",
+  "src/editor/editor_benchmark.cpp",
+  "src/editor/editor_render_pipeline.cpp",
+  "src/editor/editor_render_pipeline_cursor.cpp",
+  "src/editor/editor_render_pipeline_geometry.cpp",
+  "src/editor/editor_render_pipeline_highlights.cpp",
+  "src/editor/editor_render_pipeline_margin_numbers.cpp",
+  "src/editor/editor_render_pipeline_marks.cpp",
+  "src/editor/editor_render_pipeline_pages.cpp",
+  "src/editor/editor_render_pipeline_settings.cpp",
+  "src/editor/editor_render_pipeline_tables.cpp",
+  "src/editor/editor_render_pipeline_text.cpp",
+  "src/editor/editor_types.cpp",
+  "src/editor/epub_writer.cpp",
+  "src/editor/epub_writer_look.cpp",
+  "src/editor/epub_writer_package.cpp",
+  "src/editor/epub_writer_text.cpp",
+  "src/editor/find_replace_bar.cpp",
+  "src/editor/formatting_marks.cpp",
+  "src/editor/grammar_check_service.cpp",
+  "src/editor/image_store.cpp",
+  "src/editor/kalahari_text_document_layout.cpp",
+  "src/editor/kalahari_text_document_layout_fields.cpp",
+  "src/editor/kalahari_text_document_layout_floats.cpp",
+  "src/editor/kalahari_text_document_layout_geometry.cpp",
+  "src/editor/kalahari_text_document_layout_note_drawing.cpp",
+  "src/editor/kalahari_text_document_layout_note_numbers.cpp",
+  "src/editor/kalahari_text_document_layout_note_rooms.cpp",
+  "src/editor/kalahari_text_document_layout_notes.cpp",
+  "src/editor/kalahari_text_document_layout_objects.cpp",
+  "src/editor/kalahari_text_document_layout_on_demand.cpp",
+  "src/editor/kalahari_text_document_layout_page_flow.cpp",
+  "src/editor/kalahari_text_document_layout_settings.cpp",
+  "src/editor/kalahari_text_document_layout_styles.cpp",
+  "src/editor/kalahari_text_document_layout_tables.cpp",
+  "src/editor/kml_document_filling.cpp",
+  "src/editor/kml_document_model.cpp",
+  "src/editor/kml_document_model_access.cpp",
+  "src/editor/kml_document_model_annotations.cpp",
+  "src/editor/kml_document_model_paragraphs.cpp",
+  "src/editor/kml_document_model_tables.cpp",
+  "src/editor/kml_format_registry.cpp",
+  "src/editor/kml_list_elements.cpp",
+  "src/editor/kml_serializer.cpp",
+  "src/editor/markdown_images.cpp",
+  "src/editor/markdown_marks.cpp",
+  "src/editor/markdown_reader.cpp",
+  "src/editor/markdown_text.cpp",
+  "src/editor/markdown_writer.cpp",
+  "src/editor/paragraph_format.cpp",
+  "src/editor/paragraph_styles.cpp",
+  "src/editor/pasted_content.cpp",
+  "src/editor/pdf_writer.cpp",
+  "src/editor/quick_insert.cpp",
+  "src/editor/quick_insert_controller.cpp",
+  "src/editor/rtf_reader.cpp",
+  "src/editor/rtf_reader_controls.cpp",
+  "src/editor/rtf_reader_formatting.cpp",
+  "src/editor/rtf_reader_notes.cpp",
+  "src/editor/rtf_reader_paragraphs.cpp",
+  "src/editor/rtf_reader_pictures.cpp",
+  "src/editor/rtf_reader_styles.cpp",
+  "src/editor/rtf_reader_tables.cpp",
+  "src/editor/rtf_reader_text.cpp",
+  "src/editor/scrivener_reader.cpp",
+  "src/editor/search_engine.cpp",
+  "src/editor/search_forms.cpp",
+  "src/editor/spell_check_dictionaries.cpp",
+  "src/editor/spell_check_service.cpp",
+  "src/editor/spell_check_user_dictionary.cpp",
+  "src/editor/split_editor_panel.cpp",
+  "src/editor/spread_look.cpp",
+  "src/editor/statistics_collector.cpp",
+  "src/editor/style_resolver.cpp",
+  "src/editor/tab_guides.cpp",
+  "src/editor/table_cell_split.cpp",
+  "src/editor/table_editing.cpp",
+  "src/editor/table_reordering.cpp",
+  "src/editor/table_text_conversion.cpp",
+  "src/editor/tag_detector.cpp",
+  "src/editor/text_caption_numbers.cpp",
+  "src/editor/text_captions.cpp",
+  "src/editor/text_fields.cpp",
+  "src/editor/text_figures.cpp",
+  "src/editor/text_footnotes.cpp",
+  "src/editor/text_highlight.cpp",
+  "src/editor/text_images.cpp",
+  "src/editor/text_images_drawing.cpp",
+  "src/editor/text_images_kml.cpp",
+  "src/editor/text_keys.cpp",
+  "src/editor/text_link.cpp",
+  "src/editor/text_lists.cpp",
+  "src/editor/text_objects.cpp",
+  "src/editor/text_points.cpp",
+  "src/editor/text_reader.cpp",
+  "src/editor/text_sorting.cpp",
+  "src/editor/text_source_adapter.cpp",
+  "src/editor/text_tables.cpp",
+  "src/editor/text_tables_kml.cpp",
+  "src/editor/text_to_speech_service.cpp",
+  "src/editor/version_comparison.cpp",
+  "src/editor/viewport_manager.cpp",
+  "src/editor/word_repetitions.cpp",
+  "src/gui/annotations_coordinator.cpp",
+  "src/gui/annotations_coordinator_frame.cpp",
+  "src/gui/auto_correct_coordinator.cpp",
+  "src/gui/auto_correct_replacements.cpp",
+  "src/gui/avatar.cpp",
+  "src/gui/avatar_art.cpp",
+  "src/gui/avatar_palettes.cpp",
+  "src/gui/avatar_words.cpp",
+  "src/gui/book_dictionary_coordinator.cpp",
+  "src/gui/book_export_coordinator.cpp",
+  "src/gui/book_export_coordinator_book.cpp",
+  "src/gui/book_import_coordinator.cpp",
+  "src/gui/book_import_plan.cpp",
+  "src/gui/book_import_plan_kinds.cpp",
+  "src/gui/book_import_plan_plugins.cpp",
+  "src/gui/book_import_plan_project.cpp",
+  "src/gui/book_import_plan_styles.cpp",
+  "src/gui/book_import_plan_texts.cpp",
+  "src/gui/book_import_texts.cpp",
+  "src/gui/book_page_numbers.cpp",
+  "src/gui/book_search_coordinator.cpp",
+  "src/gui/book_search_coordinator_replace.cpp",
+  "src/gui/book_styles.cpp",
+  "src/gui/book_texts.cpp",
+  "src/gui/caption_coordinator.cpp",
+  "src/gui/caption_settings.cpp",
+  "src/gui/card_list.cpp",
+  "src/gui/card_names_coordinator.cpp",
+  "src/gui/cards_in_text_coordinator.cpp",
+  "src/gui/chapter_break_coordinator.cpp",
+  "src/gui/character_commands.cpp",
+  "src/gui/clipping_texts.cpp",
+  "src/gui/clippings_coordinator.cpp",
+  "src/gui/clippings_coordinator_steps.cpp",
+  "src/gui/command.cpp",
+  "src/gui/command_registrar.cpp",
+  "src/gui/command_registry.cpp",
+  "src/gui/cover_names.cpp",
+  "src/gui/detached_window.cpp",
+  "src/gui/diagnostic_controller.cpp",
+  "src/gui/diagnostic_menus.cpp",
+  "src/gui/dialogs/about_dialog.cpp",
+  "src/gui/dialogs/add_to_book_dialog.cpp",
+  "src/gui/dialogs/archive_dialogs.cpp",
+  "src/gui/dialogs/archive_dialogs_export.cpp",
+  "src/gui/dialogs/archive_dialogs_import.cpp",
+  "src/gui/dialogs/book_output_dialog.cpp",
+  "src/gui/dialogs/caption_dialogs.cpp",
+  "src/gui/dialogs/card_field_dialogs.cpp",
+  "src/gui/dialogs/card_fields_dialog.cpp",
+  "src/gui/dialogs/card_fields_dialog_changes.cpp",
+  "src/gui/dialogs/challenge_dialog.cpp",
+  "src/gui/dialogs/character_dialogs.cpp",
+  "src/gui/dialogs/clipping_dialogs.cpp",
+  "src/gui/dialogs/color_dialog.cpp",
+  "src/gui/dialogs/color_palettes.cpp",
+  "src/gui/dialogs/deadline_dialog.cpp",
+  "src/gui/dialogs/delete_dialogs.cpp",
+  "src/gui/dialogs/dialog_parts.cpp",
+  "src/gui/dialogs/edit_dialogs.cpp",
+  "src/gui/dialogs/element_choice_dialog.cpp",
+  "src/gui/dialogs/export_book_dialog.cpp",
+  "src/gui/dialogs/field_dialogs.cpp",
+  "src/gui/dialogs/file_preview_dialog.cpp",
+  "src/gui/dialogs/font_dialog.cpp",
+  "src/gui/dialogs/footnote_settings_dialog.cpp",
+  "src/gui/dialogs/grammar_setup_dialog.cpp",
+  "src/gui/dialogs/hyperlink_dialog.cpp",
+  "src/gui/dialogs/icon_downloader_dialog.cpp",
+  "src/gui/dialogs/image_properties_dialog.cpp",
+  "src/gui/dialogs/image_properties_dialog_previews.cpp",
+  "src/gui/dialogs/image_properties_dialog_size.cpp",
+  "src/gui/dialogs/import_book_dialog.cpp",
+  "src/gui/dialogs/import_book_dialog_choices.cpp",
+  "src/gui/dialogs/import_book_dialog_contents.cpp",
+  "src/gui/dialogs/import_book_dialog_division.cpp",
+  "src/gui/dialogs/import_book_dialog_extras.cpp",
+  "src/gui/dialogs/import_book_dialog_files.cpp",
+  "src/gui/dialogs/import_book_dialog_place.cpp",
+  "src/gui/dialogs/import_book_dialog_run.cpp",
+  "src/gui/dialogs/import_book_dialog_styles.cpp",
+  "src/gui/dialogs/insert_table_dialog.cpp",
+  "src/gui/dialogs/item_templates.cpp",
+  "src/gui/dialogs/join_book_dialog.cpp",
+  "src/gui/dialogs/kalahari_dialog.cpp",
+  "src/gui/dialogs/link_dialog.cpp",
+  "src/gui/dialogs/list_dialogs.cpp",
+  "src/gui/dialogs/manage_styles_dialog.cpp",
+  "src/gui/dialogs/message_dialog.cpp",
+  "src/gui/dialogs/move_element_dialog.cpp",
+  "src/gui/dialogs/name_dialog.cpp",
+  "src/gui/dialogs/new_file_dialog.cpp",
+  "src/gui/dialogs/new_file_dialog_book.cpp",
+  "src/gui/dialogs/new_file_dialog_cover.cpp",
+  "src/gui/dialogs/new_file_dialog_kind.cpp",
+  "src/gui/dialogs/new_file_dialog_place.cpp",
+  "src/gui/dialogs/new_file_dialog_source.cpp",
+  "src/gui/dialogs/new_file_dialog_tiles.cpp",
+  "src/gui/dialogs/new_file_entry.cpp",
+  "src/gui/dialogs/new_file_kind_list.cpp",
+  "src/gui/dialogs/new_item_dialog.cpp",
+  "src/gui/dialogs/new_quote_dialog.cpp",
+  "src/gui/dialogs/new_volume_dialog.cpp",
+  "src/gui/dialogs/notification_dialog.cpp",
+  "src/gui/dialogs/open_book_dialog.cpp",
+  "src/gui/dialogs/paragraph_card_dialog.cpp",
+  "src/gui/dialogs/paragraph_dialog.cpp",
+  "src/gui/dialogs/portrait_dialog.cpp",
+  "src/gui/dialogs/portrait_palettes_dialog.cpp",
+  "src/gui/dialogs/print_book_dialog.cpp",
+  "src/gui/dialogs/print_book_dialog_printer.cpp",
+  "src/gui/dialogs/print_book_dialog_sections.cpp",
+  "src/gui/dialogs/print_sheet_preview.cpp",
+  "src/gui/dialogs/progress_dialog.cpp",
+  "src/gui/dialogs/publishing_choice.cpp",
+  "src/gui/dialogs/quick_insert_item_dialog.cpp",
+  "src/gui/dialogs/relation_dialog.cpp",
+  "src/gui/dialogs/rename_element_dialog.cpp",
+  "src/gui/dialogs/rule_dialog.cpp",
+  "src/gui/dialogs/session_summary_dialog.cpp",
+  "src/gui/dialogs/source_lookup_dialog.cpp",
+  "src/gui/dialogs/special_character_dialog.cpp",
+  "src/gui/dialogs/spread_plan_dialog.cpp",
+  "src/gui/dialogs/style_dialog.cpp",
+  "src/gui/dialogs/style_dialog_common_parts.cpp",
+  "src/gui/dialogs/style_dialog_preview.cpp",
+  "src/gui/dialogs/style_dialog_tabs.cpp",
+  "src/gui/dialogs/table_dialogs.cpp",
+  "src/gui/dialogs/table_dialogs_convert.cpp",
+  "src/gui/dialogs/take_out_volume_dialog.cpp",
+  "src/gui/dialogs/text_plan_dialog.cpp",
+  "src/gui/dialogs/toolbar_manager_dialog.cpp",
+  "src/gui/dialogs/user_project_dialog.cpp",
+  "src/gui/dialogs/version_history_dialog.cpp",
+  "src/gui/dialogs/version_name_dialog.cpp",
+  "src/gui/dock_coordinator.cpp",
+  "src/gui/document_coordinator.cpp",
+  "src/gui/document_coordinator_add_to_book.cpp",
+  "src/gui/document_coordinator_archives.cpp",
+  "src/gui/document_coordinator_books.cpp",
+  "src/gui/document_coordinator_info_bar.cpp",
+  "src/gui/document_coordinator_lifecycle.cpp",
+  "src/gui/document_coordinator_new.cpp",
+  "src/gui/document_coordinator_open_errors.cpp",
+  "src/gui/document_coordinator_saving.cpp",
+  "src/gui/document_coordinator_standalone_files.cpp",
+  "src/gui/document_coordinator_standalone_saving.cpp",
+  "src/gui/document_windows.cpp",
+  "src/gui/document_windows_menu.cpp",
+  "src/gui/edit_coordinator.cpp",
+  "src/gui/edit_coordinator_reasons.cpp",
+  "src/gui/field_coordinator.cpp",
+  "src/gui/figures_panel_coordinator.cpp",
+  "src/gui/footnote_coordinator.cpp",
+  "src/gui/footnotes_panel_coordinator.cpp",
+  "src/gui/go_to_coordinator.cpp",
+  "src/gui/grammar_components.cpp",
+  "src/gui/grammar_coordinator.cpp",
+  "src/gui/grammar_setup.cpp",
+  "src/gui/icon_registrar.cpp",
+  "src/gui/image_filter_coordinator.cpp",
+  "src/gui/installation.cpp",
+  "src/gui/kalahari_style.cpp",
+  "src/gui/kalahari_syntax_highlighter.cpp",
+  "src/gui/kind_names.cpp",
+  "src/gui/language_tool_server.cpp",
+  "src/gui/link_names.cpp",
+  "src/gui/list_sets.cpp",
+  "src/gui/list_sets_menu.cpp",
+  "src/gui/main_window.cpp",
+  "src/gui/main_window_book.cpp",
+  "src/gui/main_window_book_tools.cpp",
+  "src/gui/main_window_checking.cpp",
+  "src/gui/main_window_documents.cpp",
+  "src/gui/main_window_edit.cpp",
+  "src/gui/main_window_format.cpp",
+  "src/gui/main_window_images.cpp",
+  "src/gui/main_window_layout.cpp",
+  "src/gui/main_window_navigator.cpp",
+  "src/gui/main_window_status_bar.cpp",
+  "src/gui/main_window_tables.cpp",
+  "src/gui/main_window_text_tools.cpp",
+  "src/gui/main_window_view.cpp",
+  "src/gui/main_window_windows.cpp",
+  "src/gui/main_window_workshop.cpp",
+  "src/gui/material_downloader.cpp",
+  "src/gui/material_file.cpp",
+  "src/gui/material_list.cpp",
+  "src/gui/material_list_clippings.cpp",
+  "src/gui/material_list_coordinator.cpp",
+  "src/gui/material_list_rows.cpp",
+  "src/gui/material_source.cpp",
+  "src/gui/menu_builder.cpp",
+  "src/gui/name_labels.cpp",
+  "src/gui/navigator_coordinator.cpp",
+  "src/gui/navigator_coordinator_adding.cpp",
+  "src/gui/navigator_coordinator_deleting.cpp",
+  "src/gui/navigator_coordinator_downloads.cpp",
+  "src/gui/navigator_coordinator_editors.cpp",
+  "src/gui/navigator_coordinator_grouping.cpp",
+  "src/gui/navigator_coordinator_incoming.cpp",
+  "src/gui/navigator_coordinator_materials.cpp",
+  "src/gui/navigator_coordinator_moving.cpp",
+  "src/gui/navigator_coordinator_quotes.cpp",
+  "src/gui/navigator_coordinator_renaming.cpp",
+  "src/gui/navigator_coordinator_series.cpp",
+  "src/gui/navigator_coordinator_unassigned.cpp",
+  "src/gui/notifications.cpp",
+  "src/gui/own_fields.cpp",
+  "src/gui/panel_tabs.cpp",
+  "src/gui/panels/annotation_card.cpp",
+  "src/gui/panels/annotation_colors.cpp",
+  "src/gui/panels/annotation_entry.cpp",
+  "src/gui/panels/annotation_frame.cpp",
+  "src/gui/panels/annotations_panel.cpp",
+  "src/gui/panels/assistant_panel.cpp",
+  "src/gui/panels/book_dictionary_panel.cpp",
+  "src/gui/panels/book_fields_box.cpp",
+  "src/gui/panels/card_page.cpp",
+  "src/gui/panels/card_page_portrait_drawing.cpp",
+  "src/gui/panels/card_page_portraits.cpp",
+  "src/gui/panels/card_panel.cpp",
+  "src/gui/panels/card_parts.cpp",
+  "src/gui/panels/clipping_origin_box.cpp",
+  "src/gui/panels/cursor_card_box.cpp",
+  "src/gui/panels/dashboard_layouts.cpp",
+  "src/gui/panels/dashboard_panel.cpp",
+  "src/gui/panels/editor_panel.cpp",
+  "src/gui/panels/editor_panel_auto_correct.cpp",
+  "src/gui/panels/figures_panel.cpp",
+  "src/gui/panels/footnotes_panel.cpp",
+  "src/gui/panels/image_preview_panel.cpp",
+  "src/gui/panels/linked_materials_box.cpp",
+  "src/gui/panels/log_panel.cpp",
+  "src/gui/panels/material_list_filter.cpp",
+  "src/gui/panels/material_list_model.cpp",
+  "src/gui/panels/material_list_panel.cpp",
+  "src/gui/panels/material_list_panel_clippings.cpp",
+  "src/gui/panels/material_list_panel_columns.cpp",
+  "src/gui/panels/material_list_panel_commands.cpp",
+  "src/gui/panels/material_list_panel_cover.cpp",
+  "src/gui/panels/material_list_panel_filters.cpp",
+  "src/gui/panels/material_list_panel_keys.cpp",
+  "src/gui/panels/material_list_panel_layout.cpp",
+  "src/gui/panels/material_list_panel_menus.cpp",
+  "src/gui/panels/material_list_panel_volumes.cpp",
+  "src/gui/panels/material_list_views.cpp",
+  "src/gui/panels/material_page.cpp",
+  "src/gui/panels/material_page_cover.cpp",
+  "src/gui/panels/material_page_cover_text.cpp",
+  "src/gui/panels/material_page_links.cpp",
+  "src/gui/panels/material_page_source.cpp",
+  "src/gui/panels/navigator_panel.cpp",
+  "src/gui/panels/navigator_panel_activation.cpp",
+  "src/gui/panels/navigator_panel_adding.cpp",
+  "src/gui/panels/navigator_panel_elements.cpp",
+  "src/gui/panels/navigator_panel_expansion.cpp",
+  "src/gui/panels/navigator_panel_files.cpp",
+  "src/gui/panels/navigator_panel_filter.cpp",
+  "src/gui/panels/navigator_panel_highlight.cpp",
+  "src/gui/panels/navigator_panel_icons.cpp",
+  "src/gui/panels/navigator_panel_menu.cpp",
+  "src/gui/panels/navigator_panel_places.cpp",
+  "src/gui/panels/navigator_panel_series.cpp",
+  "src/gui/panels/navigator_panel_workshop.cpp",
+  "src/gui/panels/navigator_tree.cpp",
+  "src/gui/panels/note_frame.cpp",
+  "src/gui/panels/notifications_panel.cpp",
+  "src/gui/panels/paragraph_cards_box.cpp",
+  "src/gui/panels/paragraph_panel.cpp",
+  "src/gui/panels/pdf_pages_layout.cpp",
+  "src/gui/panels/pdf_pages_view.cpp",
+  "src/gui/panels/pdf_preview_highlights.cpp",
+  "src/gui/panels/pdf_preview_panel.cpp",
+  "src/gui/panels/pdf_preview_parts.cpp",
+  "src/gui/panels/plot_board_panel.cpp",
+  "src/gui/panels/plot_board_panel_chronology.cpp",
+  "src/gui/panels/plot_board_panel_commands.cpp",
+  "src/gui/panels/plot_board_panel_header.cpp",
+  "src/gui/panels/plot_fields_box.cpp",
+  "src/gui/panels/preview_panel.cpp",
+  "src/gui/panels/properties_panel.cpp",
+  "src/gui/panels/properties_panel_book.cpp",
+  "src/gui/panels/properties_panel_chapter.cpp",
+  "src/gui/panels/properties_panel_divisions.cpp",
+  "src/gui/panels/properties_panel_editor.cpp",
+  "src/gui/panels/properties_panel_endpaper.cpp",
+  "src/gui/panels/properties_panel_spread.cpp",
+  "src/gui/panels/properties_panel_versions.cpp",
+  "src/gui/panels/publishing_card_panel.cpp",
+  "src/gui/panels/publishing_card_versions.cpp",
+  "src/gui/panels/publishing_text_box.cpp",
+  "src/gui/panels/repetitions_panel.cpp",
+  "src/gui/panels/search_panel.cpp",
+  "src/gui/panels/series_page.cpp",
+  "src/gui/panels/source_boxes.cpp",
+  "src/gui/panels/source_description_box.cpp",
+  "src/gui/panels/spelling_issue_buttons.cpp",
+  "src/gui/panels/spelling_issue_card.cpp",
+  "src/gui/panels/spelling_issue_context.cpp",
+  "src/gui/panels/spelling_issue_list.cpp",
+  "src/gui/panels/spelling_panel.cpp",
+  "src/gui/panels/spread_card.cpp",
+  "src/gui/panels/spread_card_views.cpp",
+  "src/gui/panels/tags_panel.cpp",
+  "src/gui/panels/writing_awards_tab.cpp",
+  "src/gui/panels/writing_frame.cpp",
+  "src/gui/panels/writing_goals_tab.cpp",
+  "src/gui/panels/writing_schedule_tab.cpp",
+  "src/gui/panels/writing_stats_badge.cpp",
+  "src/gui/panels/writing_stats_graph.cpp",
+  "src/gui/panels/writing_stats_numbers.cpp",
+  "src/gui/panels/writing_stats_panel.cpp",
+  "src/gui/panels/writing_stats_panel_awards.cpp",
+  "src/gui/panels/writing_stats_panel_book.cpp",
+  "src/gui/panels/writing_stats_panel_days.cpp",
+  "src/gui/panels/writing_stats_panel_hours.cpp",
+  "src/gui/panels/writing_stats_panel_today.cpp",
+  "src/gui/paragraph_marks_clippings.cpp",
+  "src/gui/paragraph_marks_coordinator.cpp",
+  "src/gui/paragraph_style_menu.cpp",
+  "src/gui/pdf_document.cpp",
+  "src/gui/pdf_files.cpp",
+  "src/gui/pdf_models.cpp",
+  "src/gui/plan_chronology.cpp",
+  "src/gui/plot_board.cpp",
+  "src/gui/plot_board_coordinator.cpp",
+  "src/gui/plot_board_coordinator_arrange.cpp",
+  "src/gui/plot_board_coordinator_chronology.cpp",
+  "src/gui/plot_board_coordinator_plan.cpp",
+  "src/gui/plot_board_coordinator_scenes.cpp",
+  "src/gui/plot_board_coordinator_texts.cpp",
+  "src/gui/plot_board_titles.cpp",
+  "src/gui/plot_outline_model.cpp",
+  "src/gui/plugin_coordinator.cpp",
+  "src/gui/printer_driver.cpp",
+  "src/gui/program_instance.cpp",
+  "src/gui/publishing_names.cpp",
+  "src/gui/publishing_set.cpp",
+  "src/gui/quick_insert_items.cpp",
+  "src/gui/read_only_book.cpp",
+  "src/gui/recent_books_menu.cpp",
+  "src/gui/repetitions_coordinator.cpp",
+  "src/gui/repetitions_coordinator_counting.cpp",
+  "src/gui/section_words.cpp",
+  "src/gui/settings/annotations_page.cpp",
+  "src/gui/settings/appearance_pages.cpp",
+  "src/gui/settings/auto_correct_page.cpp",
+  "src/gui/settings/cards_page.cpp",
+  "src/gui/settings/clippings_page.cpp",
+  "src/gui/settings/editor_pages.cpp",
+  "src/gui/settings/file_associations_page.cpp",
+  "src/gui/settings/folders_page.cpp",
+  "src/gui/settings/general_pages.cpp",
+  "src/gui/settings/grammar_page.cpp",
+  "src/gui/settings/images_page.cpp",
+  "src/gui/settings/import_page.cpp",
+  "src/gui/settings/lists_page.cpp",
+  "src/gui/settings/materials_page.cpp",
+  "src/gui/settings/navigator_page.cpp",
+  "src/gui/settings/network_page.cpp",
+  "src/gui/settings/notifications_page.cpp",
+  "src/gui/settings/plot_board_page.cpp",
+  "src/gui/settings/quick_insert_page.cpp",
+  "src/gui/settings/repetitions_page.cpp",
+  "src/gui/settings/settings_page.cpp",
+  "src/gui/settings/settings_search.cpp",
+  "src/gui/settings/shortcuts_page.cpp",
+  "src/gui/settings/shortcuts_page_detail.cpp",
+  "src/gui/settings/shortcuts_page_files.cpp",
+  "src/gui/settings/shortcuts_page_list.cpp",
+  "src/gui/settings/shortcuts_page_search.cpp",
+  "src/gui/settings/spelling_page.cpp",
+  "src/gui/settings/stats_pages.cpp",
+  "src/gui/settings/tables_page.cpp",
+  "src/gui/settings/versions_page.cpp",
+  "src/gui/settings_coordinator.cpp",
+  "src/gui/settings_dialog.cpp",
+  "src/gui/shortcut_rules.cpp",
+  "src/gui/shortcut_settings.cpp",
+  "src/gui/source_lookup.cpp",
+  "src/gui/source_names.cpp",
+  "src/gui/special_character_choices.cpp",
+  "src/gui/special_character_coordinator.cpp",
+  "src/gui/special_characters.cpp",
+  "src/gui/spelling_coordinator.cpp",
+  "src/gui/spelling_panel_coordinator.cpp",
+  "src/gui/style_coordinator.cpp",
+  "src/gui/style_draft.cpp",
+  "src/gui/toolbar_keys.cpp",
+  "src/gui/toolbar_manager.cpp",
+  "src/gui/toolbar_manager_configurations.cpp",
+  "src/gui/toolbar_manager_customization.cpp",
+  "src/gui/toolbar_manager_defaults.cpp",
+  "src/gui/toolbar_manager_font_widgets.cpp",
+  "src/gui/toolbar_manager_layout.cpp",
+  "src/gui/toolbar_manager_menus.cpp",
+  "src/gui/utils/access_keys.cpp",
+  "src/gui/utils/caps_lock.cpp",
+  "src/gui/utils/chapter_cursor.cpp",
+  "src/gui/utils/core_texts.cpp",
+  "src/gui/utils/distraction_free_layout.cpp",
+  "src/gui/utils/document_commands.cpp",
+  "src/gui/utils/file_associations.cpp",
+  "src/gui/utils/file_associations_mac.h",
+  "src/gui/utils/file_location.cpp",
+  "src/gui/utils/key_modifiers.cpp",
+  "src/gui/utils/language_names.cpp",
+  "src/gui/utils/layout_utils.cpp",
+  "src/gui/utils/panel_toggle.cpp",
+  "src/gui/utils/program_folders.cpp",
+  "src/gui/utils/qt_standard_texts.cpp",
+  "src/gui/utils/reading_time.cpp",
+  "src/gui/utils/scaled_font.cpp",
+  "src/gui/utils/setting_toggle.cpp",
+  "src/gui/utils/tab_focus.cpp",
+  "src/gui/utils/text_flags.cpp",
+  "src/gui/version_texts.cpp",
+  "src/gui/versions_coordinator.cpp",
+  "src/gui/volume_names.cpp",
+  "src/gui/widget_keys.cpp",
+  "src/gui/widget_wheel.cpp",
+  "src/gui/widgets/badge_painter.cpp",
+  "src/gui/widgets/card_bar.cpp",
+  "src/gui/widgets/card_cell_delegate.cpp",
+  "src/gui/widgets/card_chapters_box.cpp",
+  "src/gui/widgets/card_name_box.cpp",
+  "src/gui/widgets/central_tabs.cpp",
+  "src/gui/widgets/character_grid.cpp",
+  "src/gui/widgets/collapsible_section.cpp",
+  "src/gui/widgets/color_config_widget.cpp",
+  "src/gui/widgets/color_menu.cpp",
+  "src/gui/widgets/cover_plan.cpp",
+  "src/gui/widgets/cover_plan_endpapers.cpp",
+  "src/gui/widgets/cover_plan_sheets.cpp",
+  "src/gui/widgets/element_place_picker.cpp",
+  "src/gui/widgets/fitting_scroll_area.cpp",
+  "src/gui/widgets/flow_layout.cpp",
+  "src/gui/widgets/folder_field.cpp",
+  "src/gui/widgets/height_for_width_scroll_area.cpp",
+  "src/gui/widgets/info_bar.cpp",
+  "src/gui/widgets/kind_palette.cpp",
+  "src/gui/widgets/length_meter.cpp",
+  "src/gui/widgets/length_spin_box.cpp",
+  "src/gui/widgets/list_set_tile.cpp",
+  "src/gui/widgets/loading_overlay.cpp",
+  "src/gui/widgets/name_forms_table.cpp",
+  "src/gui/widgets/own_fields_box.cpp",
+  "src/gui/widgets/palette_edit.cpp",
+  "src/gui/widgets/panel_tab_bar.cpp",
+  "src/gui/widgets/panel_tab_bar_input.cpp",
+  "src/gui/widgets/panel_tab_bar_layout.cpp",
+  "src/gui/widgets/path_label.cpp",
+  "src/gui/widgets/plot_board_view.cpp",
+  "src/gui/widgets/plot_board_view_input.cpp",
+  "src/gui/widgets/plot_board_view_layout.cpp",
+  "src/gui/widgets/plot_board_view_paint.cpp",
+  "src/gui/widgets/plot_card_editor.cpp",
+  "src/gui/widgets/publishing_set_view.cpp",
+  "src/gui/widgets/publishing_template_editor.cpp",
+  "src/gui/widgets/quick_character_palette.cpp",
+  "src/gui/widgets/relations_box.cpp",
+  "src/gui/widgets/schedule_view.cpp",
+  "src/gui/widgets/schedule_view_input.cpp",
+  "src/gui/widgets/schedule_view_paint.cpp",
+  "src/gui/widgets/sections_field.cpp",
+  "src/gui/widgets/segmented_layout.cpp",
+  "src/gui/widgets/shortcut_recorder.cpp",
+  "src/gui/widgets/standalone_info_bar.cpp",
+  "src/gui/widgets/stats_painter.cpp",
+  "src/gui/widgets/status_bar_page.cpp",
+  "src/gui/widgets/status_bar_statistics.cpp",
+  "src/gui/widgets/status_bar_writing.cpp",
+  "src/gui/widgets/style_tag_delegate.cpp",
+  "src/gui/widgets/tool_button_columns.cpp",
+  "src/gui/widgets/wrapping_button.cpp",
+  "src/gui/widgets/wrapping_label.cpp",
+  "src/gui/widgets/writing_stats_bar.cpp",
+  "src/gui/widgets/writing_stats_bar_graph.cpp",
+  "src/gui/writing_awards_tracker.cpp",
+  "src/gui/writing_stats_coordinator.cpp",
+  "src/gui/writing_stats_model.cpp",
+  "src/main.cpp",
+  "src/mindmap/mind_map.cpp",
+  "src/mindmap/mind_map_content.cpp",
+  "src/mindmap/mind_map_content_rows.cpp",
+  "src/mindmap/mind_map_document.cpp",
+  "src/mindmap/mind_map_editor.cpp",
+  "src/mindmap/mind_map_file.cpp",
+  "src/mindmap/mind_map_layout.cpp",
+  "src/mindmap/mind_map_list.cpp",
+  "src/mindmap/mind_map_look.cpp",
+  "src/mindmap/mind_map_menus.cpp",
+  "src/mindmap/mind_map_module.cpp",
+  "src/mindmap/mind_map_node_dialog.cpp",
+  "src/mindmap/mind_map_picker.cpp",
+  "src/mindmap/mind_map_relation_map.cpp",
+  "src/mindmap/mind_map_scene.cpp",
+  "src/mindmap/mind_map_settings_page.cpp",
+  "src/mindmap/mind_map_view.cpp",
+  "src/mindmap/mind_map_view_commands.cpp",
+  "src/mindmap/mind_map_view_hints.cpp",
+  "src/mindmap/mind_map_view_keys.cpp",
+  "src/mindmap/mind_map_view_mouse.cpp",
+  "src/mindmap/mind_map_view_paint.cpp",
+  "src/mindmap/mind_map_view_places.cpp",
+  "src/mindmap/mind_map_view_relations.cpp",
+  "src/timeline/plan_chronology_dialogs.cpp",
+  "src/timeline/plan_chronology_grid.cpp",
+  "src/timeline/plan_chronology_layout.cpp",
+  "src/timeline/plan_chronology_view.cpp",
+  "src/timeline/story_time.cpp",
+  "src/timeline/story_time_parse.cpp",
+  "src/timeline/time_axis.cpp",
+  "src/timeline/timeline.cpp",
+  "src/timeline/timeline_axis_view.cpp",
+  "src/timeline/timeline_axis_view_input.cpp",
+  "src/timeline/timeline_axis_view_paint.cpp",
+  "src/timeline/timeline_book_view.cpp",
+  "src/timeline/timeline_dialogs.cpp",
+  "src/timeline/timeline_document.cpp",
+  "src/timeline/timeline_editor.cpp",
+  "src/timeline/timeline_edits.cpp",
+  "src/timeline/timeline_index.cpp",
+  "src/timeline/timeline_list.cpp",
+  "src/timeline/timeline_look.cpp",
+  "src/timeline/timeline_module.cpp",
+  "src/timeline/timeline_scene.cpp",
+  "src/timeline/timeline_settings_page.cpp"
+ ],
+ "functions": {
+  "src/core/art_provider.cpp": {
+   "kalahari::core::ArtProvider::getGenreIconId( const QString & genre) const": {
+    "function-ccn": 27
+   }
+  },
+  "src/core/book_project_reading.cpp": {
+   "kalahari::core::BookProject::fromJson( const QJsonObject & json , QStringList & problems)": {
+    "function-ccn": 12
+   },
+   "kalahari::core::readBook( const QJsonValue & value , const QString & field , Seen & seen , QStringList & problems)": {
+    "function-ccn": 14
+   }
+  },
+  "src/core/chapter_versions.cpp": {
+   "kalahari::core::ChapterVersions::write( const Index & index) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/cover_material.cpp": {
+   "kalahari::core::CoverData::isEmpty() const": {
+    "function-ccn": 13
+   },
+   "kalahari::core::Endpaper::fromJson( const QJsonObject & json , const QString & field , QStringList & problems)": {
+    "function-ccn": 12
+   }
+  },
+  "src/core/link_roles.cpp": {
+   "kalahari::core::LinkRoles::paragraphOf( const QStringList & paragraphs , const ElementLink & link)": {
+    "function-ccn": 12
+   }
+  },
+  "src/core/plugin_api.cpp": {
+   "kalahari::core::jsonOf( const py :: handle & value)": {
+    "function-ccn": 12,
+    "function-cognitive": 16
+   }
+  },
+  "src/core/plugin_manager.cpp": {
+   "kalahari::core::PluginManager::loadPlugin( const std :: string & pluginId)": {
+    "function-ccn": 15
+   },
+   "kalahari::core::PluginManager::replaceInstalled( const std :: filesystem :: path & file , const std :: filesystem :: path & target , const std :: string & pluginId)": {
+    "function-ccn": 13
+   },
+   "kalahari::core::PluginManager::setPluginEnabled( const std :: string & pluginId , bool enabled)": {
+    "function-ccn": 13
+   }
+  },
+  "src/core/plugin_signature.cpp": {
+   "kalahari::core::PluginSignature::verify( const std :: filesystem :: path & kpluginPath , std :: string & signedBy , std :: string & errorMessage)": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/project_manager.cpp": {
+   "kalahari::core::ProjectManager::closeProject( bool promptSave)": {
+    "function-ccn": 11
+   },
+   "kalahari::core::ProjectManager::openProject( const QString & manifestPath , QStringList * problems)": {
+    "function-ccn": 12
+   }
+  },
+  "src/core/project_manager_archive.cpp": {
+   "kalahari::core::ProjectManager::exportArchive( const QString & outputPath , const std :: function<void(int)> & progressCallback , ArchiveProblem * problem , bool withBackups , bool withVersions)": {
+    "function-ccn": 11
+   },
+   "kalahari::core::writingKind( const ZipFailure & failure , bool readsFiles)": {
+    "function-ccn": 15
+   }
+  },
+  "src/core/project_manager_archive_unpacking.cpp": {
+   "kalahari::core::readingKind( const ZipFailure & failure)": {
+    "function-ccn": 21
+   }
+  },
+  "src/core/project_manager_details.cpp": {
+   "kalahari::core::ProjectManager::setCoverState( const QString & elementId , const QString & state , QStringList * drafts)": {
+    "function-ccn": 12
+   },
+   "kalahari::core::ProjectManager::setStatus( const QString & elementId , const QString & status)": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/project_manager_elements.cpp": {
+   "kalahari::core::ProjectManager::addElement( const KindRef & kind , const QString & title , BookPlace place , const QString & groupId , qsizetype index , const NewElementContent & content)": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/project_manager_files.cpp": {
+   "kalahari::core::ProjectManager::addFile( const QString & sourcePath , bool copy , const KindRef & kind , const QString & title , BookPlace place , const QString & groupId , qsizetype index)": {
+    "function-ccn": 11
+   },
+   "kalahari::core::ProjectManager::addMaterial( const NewMaterial & material , const KindRef & kind)": {
+    "function-ccn": 14
+   },
+   "kalahari::core::ProjectManager::addUnassignedFile( const QString & file , const KindRef & kind , const QString & title , BookPlace place , const QString & groupId , qsizetype index)": {
+    "function-ccn": 13
+   }
+  },
+  "src/core/project_manager_older_books.cpp": {
+   "kalahari::core::ProjectManager::convertOlderBook( const QString & manifestPath , QString * copyPath , QStringList * otherFiles , QStringList * problems)": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/project_manager_places.cpp": {
+   "kalahari::core::ProjectManager::newPlaceAfter( const QString & elementId , const KindRef & kind) const": {
+    "function-ccn": 11
+   },
+   "kalahari::core::ProjectManager::newPlaceOf( const KindRef & kind , BookPlace place , const QString & groupId) const": {
+    "function-ccn": 15
+   }
+  },
+  "src/core/project_manager_plan.cpp": {
+   "kalahari::core::ProjectManager::createTextFile( const QString & elementId , const std :: optional<QString> & kml)": {
+    "function-ccn": 11
+   },
+   "kalahari::core::ProjectManager::returnToPlan( const QString & elementId , bool trash)": {
+    "function-ccn": 17
+   }
+  },
+  "src/core/project_manager_publishing.cpp": {
+   "kalahari::core::ProjectManager::setPublishingState( const QString & elementId , const QString & state , QStringList * drafts)": {
+    "function-ccn": 11
+   },
+   "kalahari::core::ProjectManager::unlinkedPublishingPointsOf( const QString & elementId) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/core/project_manager_texts.cpp": {
+   "kalahari::core::ProjectManager::writeChapterFile( const ProjectElement & element , const std :: optional<QString> & kml)": {
+    "function-ccn": 12
+   }
+  },
+  "src/core/project_manager_versions.cpp": {
+   "kalahari::core::ProjectManager::keepVersion( const QString & elementId , const QString & kml , const ChapterVersion & about , ChapterVersion * version)": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/python_interpreter.cpp": {
+   "kalahari::core::PythonInterpreter::detectPythonHome() const": {
+    "function-ccn": 19,
+    "function-cognitive": 24
+   },
+   "kalahari::core::PythonInterpreter::initialize()": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/settings_schema.cpp": {
+   "kalahari::core::settings_schema::buildDefaults()": {
+    "function-nloc": 472
+   }
+  },
+  "src/core/style_package.cpp": {
+   "kalahari::core::style_package::isValueOf( PropertyType type , const QJsonValue & value)": {
+    "function-ccn": 15
+   }
+  },
+  "src/core/text_diff.cpp": {
+   "kalahari::core::compareStep( const std :: vector<T> & a , const std :: vector<T> & b , Step step , Pairs & pairs , std :: vector<Step> & steps)": {
+    "function-ccn": 11
+   },
+   "kalahari::core::tokensOf( const QString & text)": {
+    "function-ccn": 12
+   }
+  },
+  "src/core/theme.cpp": {
+   "kalahari::core::paletteOf( const Theme :: Colors & colors)": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/theme_manager.cpp": {
+   "ThemeManager::reloadEditorColors()": {
+    "function-ccn": 11
+   }
+  },
+  "src/core/utils/icon_downloader.cpp": {
+   "IconDownloader::onReplyFinished()": {
+    "function-ccn": 20
+   }
+  },
+  "src/core/writing_plan.cpp": {
+   "kalahari::core::dailyGoalForPlan( const WritingRules & rules , const WritingPlan & plan , const QHash<QString,PlannedText> & texts , const QDate & today , QStringList * counted)": {
+    "function-ccn": 12
+   },
+   "kalahari::core::spreadOverWritingDays( const WritingRules & rules , const QList<int> & wordsLeft , const QDate & from , const QDate & to)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/annotation.cpp": {
+   "kalahari::editor::insertLines( QTextCursor & cursor , const QString & text , const QTextCharFormat & format)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/auto_correct.cpp": {
+   "kalahari::editor::autoCorrection( const QString & before , const AutoCorrectOptions & options , const std :: function<QuoteMarks()> & quoteMarks , bool capsLockOn)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/auto_correct_words.cpp": {
+   "kalahari::editor::auto_correct::hyphenCorrection( const QString & text , qsizetype tokenStart , WordEnd wordEnd , const AutoCorrectOptions & options)": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::auto_correct::placeAfterPeriod( const QString & text , qsizetype end , const QStringList & abbreviations)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::auto_correct::replacementOf( const QString & word , const std :: vector<Replacement> & replacements)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::auto_correct::sentencePlace( const QString & text , qsizetype wordStart , const QStringList & abbreviations)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::auto_correct::wordChange( const QString & text , qsizetype tokenStart , const QString & word , int wordStart , const AutoCorrectOptions & options , bool capsLockOn)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/book_editor.cpp": {
+   "kalahari::editor::renderColorsFor( const EditorAppearance & appearance , EditorColorMode mode)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_captions.cpp": {
+   "kalahari::editor::BookEditor::captionNumberIn( const QTextBlock & caption , int place , const QString & label) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_cards.cpp": {
+   "kalahari::editor::BookEditor::addAnnotationActions( QMenu & menu , const QString & id , bool forCard)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::hoverAnnotationCard( const QPointF & point)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::BookEditor::pressAnnotationCard( const QPointF & point)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_caret.cpp": {
+   "kalahari::editor::BookEditor::scrollToCursorLine()": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/book_editor_clipboard.cpp": {
+   "kalahari::editor::BookEditor::adoptPastedImages( const QMimeData & source , int from , const QTextCursor & cursor)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::dropMimeData( const QMimeData * source , const CursorPosition & position , bool moveSelection)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/book_editor_context_menu.cpp": {
+   "kalahari::editor::BookEditor::addIssueItems( QMenu & menu , const CursorPosition & pos , std :: optional<TextIssueKind> kind , const std :: optional<NoteRange> & inNote)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_cursor.cpp": {
+   "kalahari::editor::BookEditor::moveCursorDown()": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::BookEditor::moveCursorUp()": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_drag.cpp": {
+   "kalahari::editor::BookEditor::startTextDrag()": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_editing.cpp": {
+   "kalahari::editor::BookEditor::deleteBackward()": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::killToParagraphEnd()": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::transposeCharacters()": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_fields.cpp": {
+   "kalahari::editor::fieldNote( const TextField & field , const FieldContext & context , bool pages)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_formatting.cpp": {
+   "kalahari::editor::BookEditor::pendingFor( const QTextCharFormat & wanted) const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::turnFormat( QTextCharFormat & format , InlineFormat formatType , bool on)": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/book_editor_grammar.cpp": {
+   "kalahari::editor::BookEditor::getGrammarErrorAt( int paraIndex , int offset) const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::getNoteGrammarErrorAt( const NoteRange & place) const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::runGrammarCheck()": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::moveGrammarWaves( const QTextBlock & first , int offset , int charsRemoved , const QTextBlock & last)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_images.cpp": {
+   "kalahari::editor::BookEditor::moveImagesFolder( const QString & folder)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::newImageCopyWidth( const QString & path) const": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::BookEditor::setImagePropertiesData( const ImagePropertiesData & propertiesData)": {
+    "function-ccn": 15
+   }
+  },
+  "src/editor/book_editor_input.cpp": {
+   "kalahari::editor::BookEditor::inputMethodQuery( Qt :: InputMethodQuery query) const": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::BookEditor::pointerShapeAt( const QPointF & pos , Qt :: KeyboardModifiers modifiers)": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::BookEditor::takeObjectKey( const QKeyEvent & event)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::BookEditor::takeTabKey( QKeyEvent * event)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_links.cpp": {
+   "kalahari::editor::BookEditor::setLink( const LinkTarget & target , const QString & text , const QString & address)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_lists.cpp": {
+   "kalahari::editor::BookEditor::continueNumbering()": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_notes.cpp": {
+   "kalahari::editor::BookEditor::renewPastedNoteIds( int from , int to)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::BookEditor::setNoteContent( const QString & id , const QString & content , bool joinInsertion)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_editor_spelling.cpp": {
+   "kalahari::editor::BookEditor::runSpellCheck()": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::continuesWord( const QString & text , qsizetype i , int step)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/book_editor_tables.cpp": {
+   "kalahari::editor::BookEditor::columnEdgeAt( const QPointF & widgetPos) const": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::BookEditor::deleteAtTableEdge( bool backward)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::BookEditor::insertTable( int columns , int rows , bool headerRow , const NewTableOptions & options)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/book_editor_text_keys.cpp": {
+   "kalahari::editor::BookEditor::editByTextKey( TextKeyAction action)": {
+    "function-ccn": 31
+   },
+   "kalahari::editor::BookEditor::moveByTextKey( TextKeyAction action , bool select)": {
+    "function-ccn": 19
+   },
+   "kalahari::editor::BookEditor::textKeyTarget( TextKeyAction action , const CursorPosition & from) const": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/book_editor_view.cpp": {
+   "kalahari::editor::BookEditor::updateTypewriterScroll( bool animate)": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/book_export.cpp": {
+   "kalahari::editor::exporting::exportPicture( const ImageStore & store , const ImageProperties & properties , double lineWidth , double pageHeight)": {
+    "function-ccn": 17
+   }
+  },
+  "src/editor/book_import.cpp": {
+   "kalahari::editor::bookStyleOf( const ImportStyle & style , const ParagraphStyleSet & book)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::resolveChanges( std :: vector<ImportBlock> & blocks , ImportRevision dropped)": {
+    "function-cognitive": 16
+   },
+   "kalahari::editor::splitAt( const ImportDocument & document , const SplitOptions & options , bool pageBreaks)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::splitDocument( const ImportDocument & document , const SplitOptions & options)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/book_import_kml.cpp": {
+   "kalahari::editor::KmlWriter::contentKml( const ImportRun & run)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/clipboard_kml_html.cpp": {
+   "kalahari::editor::KmlHtml::endElement()": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::KmlHtml::startListItem( const QXmlStreamAttributes & attrs)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::KmlHtml::startTextElement( const QString & tag , const QXmlStreamAttributes & attrs)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/clipboard_kml_text.cpp": {
+   "kalahari::editor::KmlPlainText::startElement( QXmlStreamReader & reader)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/clipboard_paste.cpp": {
+   "kalahari::editor::ClipboardHandler::pasteAsKml( PasteMode mode)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::ClipboardHandler::withLineEndsOf( const QString & text , const QString & html)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/clipboard_pasted_text.cpp": {
+   "kalahari::editor::clipboard::PastedText::trim()": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::clipboard::addSourceLook( QTextCharFormat & format , const QTextCharFormat & source)": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::clipboard::emphasisOf( const QTextCharFormat & source , bool heading)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/docx_reader.cpp": {
+   "kalahari::editor::docx::DocxReader::readContent( const Node & node , std :: vector<ImportBlock> & blocks)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::docx::DocxReader::readParagraph( const Node & node , std :: vector<ImportBlock> & blocks , bool inNote = false)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/docx_reader_paragraphs.cpp": {
+   "kalahari::editor::docx::finishParagraph( std :: vector<ImportBlock> & blocks , size_t first , const ParagraphProperties & properties , bool horizontalRule)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/docx_writer_formats.cpp": {
+   "kalahari::editor::exporting::docx::ParagraphProperties::xml() const": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/docx_writer_package.cpp": {
+   "kalahari::editor::exporting::docx::DocxWriter::packageFiles()": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/docx_writer_styles.cpp": {
+   "kalahari::editor::exporting::docx::DocxWriter::bookStyleXml( const ParagraphStyle & style) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/editor_render_pipeline_highlights.cpp": {
+   "kalahari::editor::EditorRenderPipeline::renderHighlightBackgrounds( QPainter * painter , const std :: vector<ParagraphHighlight> & highlights) const": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::EditorRenderPipeline::renderHighlightMarks( QPainter * painter , const std :: vector<ParagraphHighlight> & highlights) const": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::EditorRenderPipeline::visibleHighlights( const QRect & clipRect) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/editor_render_pipeline_margin_numbers.cpp": {
+   "kalahari::editor::EditorRenderPipeline::renderMarginNumbers( QPainter * painter , const QRect & clipRect)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/epub_writer.cpp": {
+   "kalahari::editor::exporting::epub::EpubWriter::itemDocument( size_t index)": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::exporting::epub::EpubWriter::writeObject( const ExportText & text , TextObject object , QString & out)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/epub_writer_text.cpp": {
+   "kalahari::editor::exporting::epub::EpubWriter::imageOf( const ImageProperties & image)": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::exporting::epub::lookCssOf( const QTextCharFormat & format , double size)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/grammar_check_service.cpp": {
+   "kalahari::editor::issueTypeOf( const QString & category , const QString & issueType)": {
+    "function-ccn": 20
+   }
+  },
+  "src/editor/image_store.cpp": {
+   "kalahari::editor::ImageStore::storeData( const QByteArray & data , const QString & name)": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::smallerData( const QString & path , int maxWidth)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/kalahari_text_document_layout.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::replaceRange( int first , int last , int oldLast)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/kalahari_text_document_layout_fields.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::figureListPlacement() const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::figureListRect( int position) const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::refreshFields( int first , int last , int delta , const std :: vector<std::pair<int,QString>> & old)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/kalahari_text_document_layout_floats.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::floatBoxOf( const FloatRun & run , const QTextBlock & first , qreal y) const": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::layOutBeside( size_t index , const QTextBlock & block , qreal top) const": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::placeFloatsAt( size_t & index , QTextBlock & block , qreal & y) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/kalahari_text_document_layout_geometry.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::hitTest( const QPointF & point , Qt :: HitTestAccuracy accuracy) const": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/kalahari_text_document_layout_note_drawing.cpp": {
+   "kalahari::editor::markColorOf( HighlightKind kind , const KalahariTextDocumentLayout :: NoteColors & colors , bool waves)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/kalahari_text_document_layout_notes.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::notePositionAt( const QPointF & point) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/kalahari_text_document_layout_objects.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::imageSize( const QTextBlock & block , const ImageProperties & image) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/kalahari_text_document_layout_on_demand.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::layOutPending( int first , int last , qint64 budgetMs)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/kalahari_text_document_layout_page_flow.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::PageFlowPass::blockHeight( const FlowEntry & entry) const": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/kalahari_text_document_layout_styles.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::blockMetrics( const QTextBlock & block) const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::listMarker( const QTextBlock & block) const": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::renumberLists( int first , int last , int delta , const std :: vector<QString> & old , bool oldKnown , bool hadLists)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::KalahariTextDocumentLayout::styleMetrics( const ParagraphStyle & style) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/kalahari_text_document_layout_tables.cpp": {
+   "kalahari::editor::KalahariTextDocumentLayout::placeRow( size_t i , size_t last , qreal y , bool inStep , int tableFirst) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/kml_document_model.cpp": {
+   "kalahari::editor::KmlDocumentModel::parseInListItem( QXmlStreamReader & reader , Paragraph && text , bool first , const ListItem & place , ListReading & list)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/kml_document_model_tables.cpp": {
+   "kalahari::editor::KmlDocumentModel::flattenInnerTable( QXmlStreamReader & reader , const TableCellPlace & place)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::KmlDocumentModel::parseTableRow( QXmlStreamReader & reader , TableReading & table)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::KmlDocumentModel::parseTableRows( QXmlStreamReader & reader , TableReading & table)": {
+    "function-ccn": 11,
+    "function-cognitive": 16
+   }
+  },
+  "src/editor/kml_format_registry.cpp": {
+   "kalahari::editor::KmlFormatRegistry::applyTagFormat( const QString & tag , const QTextCharFormat & base)": {
+    "function-ccn": 16
+   },
+   "kalahari::editor::KmlFormatRegistry::canonicalFormattingTag( const QString & tag)": {
+    "function-ccn": 16
+   }
+  },
+  "src/editor/kml_serializer.cpp": {
+   "kalahari::editor::KmlSerializer::buildInlineStyleAttributes( const QTextCharFormat & format) const": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::annotationElement( const Annotation & annotation)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::xmlText( const QString & text)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/markdown_marks.cpp": {
+   "kalahari::editor::markdown::takeYamlHeader( QStringList & lines , MarkedMarkdown & result)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/markdown_reader.cpp": {
+   "kalahari::editor::MarkdownWalker::addListItem( QTextList & list , const QTextBlock & block , const QTextBlockFormat & format , ImportBlock & paragraph)": {
+    "function-ccn": 17
+   },
+   "kalahari::editor::MarkdownWalker::readMark( const QString & text , qsizetype i , ImportBlock & paragraph , const ImportCharFormat & look , bool inNote)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/markdown_writer.cpp": {
+   "kalahari::editor::MarkdownWriter::addBlock( BlockKind kind , const QString & text , int listId , bool newList)": {
+    "function-ccn": 16
+   },
+   "kalahari::editor::MarkdownWriter::writeListItem( const ExportText & text , size_t index , const QTextBlock & block , const ListItem & item)": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/pasted_content.cpp": {
+   "kalahari::editor::pasting::pastedPlainText( const QString & text)": {
+    "function-ccn": 19
+   }
+  },
+  "src/editor/pdf_writer.cpp": {
+   "kalahari::editor::exportPdf( const BookExport & book , const QString & path , const ExportProgress & progress , ExportResult * result , ExportProblem * problem)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/quick_insert_controller.cpp": {
+   "kalahari::editor::QuickInsertController::follow()": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::QuickInsertController::insertCurrent()": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/rtf_reader.cpp": {
+   "kalahari::editor::rtf::RtfReader::endGroup( const State & ended)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/rtf_reader_controls.cpp": {
+   "kalahari::editor::rtf::RtfReader::handleWord( const QByteArray & word , std :: optional<int> parameter)": {
+    "function-ccn": 17
+   },
+   "kalahari::editor::rtf::RtfReader::readSymbol( char symbol)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/rtf_reader_formatting.cpp": {
+   "kalahari::editor::rtf::RtfReader::handleParagraphValue( const QByteArray & word , int value)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::rtf::RtfReader::handleTextWord( const QByteArray & word)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/rtf_reader_paragraphs.cpp": {
+   "kalahari::editor::rtf::bulletOf( QChar mark , const QString & fallback)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/rtf_reader_styles.cpp": {
+   "kalahari::editor::rtf::withoutStyleFormatting( ImportBlock & block , const QVariantMap & properties)": {
+    "function-ccn": 15
+   }
+  },
+  "src/editor/rtf_reader_text.cpp": {
+   "kalahari::editor::rtf::RtfReader::addByte( unsigned char byte)": {
+    "function-ccn": 12
+   },
+   "kalahari::editor::rtf::RtfReader::addToDestination( QChar ch)": {
+    "function-ccn": 18
+   }
+  },
+  "src/editor/scrivener_reader.cpp": {
+   "kalahari::editor::DraftBuilder::addText( const ScrivenerItem & item , bool inPart)": {
+    "function-ccn": 13
+   },
+   "kalahari::editor::readXml( const QByteArray & data , Node * root)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/search_engine.cpp": {
+   "kalahari::editor::SearchEngine::onContentsChange( int position , int charsRemoved , int charsAdded)": {
+    "function-ccn": 15
+   },
+   "kalahari::editor::SearchEngine::originMatchIndex() const": {
+    "function-ccn": 14
+   },
+   "kalahari::editor::SearchEngine::replaceCurrent()": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/spread_look.cpp": {
+   "kalahari::editor::spreadGeometry( const SpreadLook & look , const SpreadPage & page , const QSize & pictureSize)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/style_resolver.cpp": {
+   "kalahari::editor::StyleResolver::extractCharProperties( const QVariantMap & properties , ResolvedCharacterStyle & style) const": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::StyleResolver::extractParagraphProperties( const QVariantMap & properties , ResolvedParagraphStyle & style) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/table_cell_split.cpp": {
+   "kalahari::editor::CellSplit::run( bool distribute , const QTextBlockFormat & paragraphFormat)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::splitTableCell( QTextCursor & cursor , QTextTable & table , int row , int column , int rows , int columns , bool distribute , const QTextBlockFormat & paragraphFormat)": {
+    "function-parameters": 8
+   }
+  },
+  "src/editor/table_editing.cpp": {
+   "kalahari::editor::insertTableColumns( QTextCursor & cursor , QTextTable & table , int column , int count , bool right , const QTextBlockFormat & paragraphFormat)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::mergeTableCells( QTextCursor & cursor , const TableCellRange & range)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::removeWholeTable( QTextCursor & cursor , QTextTable & table)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/text_footnotes.cpp": {
+   "kalahari::editor::noteContentOf( const QTextDocument & document)": {
+    "function-ccn": 11
+   }
+  },
+  "src/editor/text_images.cpp": {
+   "kalahari::editor::imageBlockSpace( const QTextBlock & block)": {
+    "function-ccn": 11
+   },
+   "kalahari::editor::withImageFilterKml( const QString & kml , ImageFilter filter , int threshold , int * count)": {
+    "function-ccn": 15
+   }
+  },
+  "src/editor/text_images_drawing.cpp": {
+   "kalahari::editor::shownPicture( const QImage & picture , const ImageProperties & image , const QSize & pixels)": {
+    "function-ccn": 14
+   }
+  },
+  "src/editor/text_lists.cpp": {
+   "kalahari::editor::listNumberText( int number , ListNumberFormat format)": {
+    "function-ccn": 13
+   }
+  },
+  "src/editor/text_reader.cpp": {
+   "kalahari::editor::isTextTitle( const QString & line , const TextReadOptions & options)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/text_sorting.cpp": {
+   "kalahari::editor::firstDateIn( const QString & text , const QLocale & locale)": {
+    "function-ccn": 12
+   }
+  },
+  "src/editor/version_comparison.cpp": {
+   "kalahari::editor::ComparisonWriter::add( const DiffParagraph & paragraph , const QTextBlock & olderBlock , const QTextBlock & newerBlock)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/annotations_coordinator.cpp": {
+   "kalahari::gui::AnnotationsCoordinator::AnnotationsCoordinator( core :: ProjectManager & book , CommandRegistry & commands , AnnotationsPanel * panel , QDockWidget * dock , QTabWidget * centralTabs , ChapterOpener openChapter , QStatusBar * statusBar , QObject * parent)": {
+    "function-parameters": 8
+   }
+  },
+  "src/gui/auto_correct_replacements.cpp": {
+   "kalahari::gui::autoCorrectSources( const QString & text)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/book_export_coordinator.cpp": {
+   "kalahari::gui::BookExportCoordinator::BookExportCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , CurrentEditor currentEditor , const CaptionCoordinator * captions , const FootnoteCoordinator * footnotes , QWidget * window , QObject * parent)": {
+    "function-parameters": 8
+   },
+   "kalahari::gui::BookExportCoordinator::printedPages( const dialogs :: BookOutputDialog :: Layout & layout) const": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::addRowsOf( const QList<core::ProjectElement> & elements , int level , QList<ExportRow> & rows)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/book_import_coordinator.cpp": {
+   "kalahari::gui::BookImportCoordinator::importChosen( const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
+    "function-parameters": 8
+   },
+   "kalahari::gui::BookImportCoordinator::importInto( core :: ProjectManager & book , const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
+    "function-parameters": 9
+   },
+   "kalahari::gui::BookImportCoordinator::importIntoNewBook( const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
+    "function-parameters": 8
+   },
+   "kalahari::gui::addTexts( core :: ProjectManager & book , const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , ImportPlace place , bool newBook , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
+    "function-parameters": 11
+   }
+  },
+  "src/gui/book_import_texts.cpp": {
+   "kalahari::gui::importKindTitles( const QList<core::KindRef> & kinds , const core :: KindRef & main)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::removeImported( core :: ProjectManager & book , const ImportedElements & imported)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/book_page_numbers.cpp": {
+   "kalahari::gui::BookPageNumbers::place()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/book_search_coordinator.cpp": {
+   "kalahari::gui::BookSearchCoordinator::BookSearchCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , SearchPanel * panel , PanelShower showPanel , TextWithKeys textWithKeys , ChapterOpener openChapter , NoteContexts noteContexts , NoticeShower showNotice , QStatusBar * statusBar , QWidget * window , QObject * parent)": {
+    "function-parameters": 12
+   },
+   "kalahari::gui::BookSearchCoordinator::goToMatch( int text , int match , bool keys)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::BookSearchCoordinator::refreshChanged()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::shownSearchHit( const QString & line , int offset , int length , const QString & note)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/book_search_coordinator_replace.cpp": {
+   "kalahari::gui::BookSearchCoordinator::replaceAllInBook()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/caption_coordinator.cpp": {
+   "kalahari::gui::CaptionCoordinator::insertCrossReference()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/chapter_break_coordinator.cpp": {
+   "kalahari::gui::ChapterBreakCoordinator::ChapterBreakCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , NavigatorCoordinator * navigator , TextWithKeys textWithKeys , NoticeShower showNotice , QStatusBar * statusBar , QWidget * window , QObject * parent)": {
+    "function-parameters": 9
+   },
+   "kalahari::gui::ChapterBreakCoordinator::breakText( editor :: BookEditor * text)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::ChapterBreakCoordinator::undo()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::ChapterBreakCoordinator::whyNotBreak( const editor :: BookEditor * text) const": {
+    "function-ccn": 18
+   }
+  },
+  "src/gui/command.cpp": {
+   "kalahari::gui::keyText( int keyCode)": {
+    "function-ccn": 20
+   }
+  },
+  "src/gui/command_registry.cpp": {
+   "kalahari::gui::CommandRegistry::applyActionAvailability( QAction * action , const Command & cmd) const": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/cover_names.cpp": {
+   "kalahari::gui::CoverNames::placeName( const QString & place)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::CoverNames::shortPlaceName( const QString & place)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/diagnostic_controller.cpp": {
+   "kalahari::gui::DiagnosticController::runTool( DiagnosticTool tool)": {
+    "function-ccn": 24
+   }
+  },
+  "src/gui/dialogs/archive_dialogs_export.cpp": {
+   "kalahari::gui::dialogs::ExportArchiveDialog::reasonOf( const core :: ArchiveProblem & problem) const": {
+    "function-ccn": 17
+   }
+  },
+  "src/gui/dialogs/archive_dialogs_import.cpp": {
+   "kalahari::gui::dialogs::ImportArchiveDialog::reasonOf( const core :: ArchiveProblem & problem) const": {
+    "function-ccn": 17
+   },
+   "kalahari::gui::dialogs::ImportArchiveDialog::showBook()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/caption_dialogs.cpp": {
+   "kalahari::gui::dialogs::InsertCaptionDialog::updateFields()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/character_dialogs.cpp": {
+   "kalahari::gui::dialogs::ReplacementDialog::updateNote()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/element_choice_dialog.cpp": {
+   "kalahari::gui::dialogs::ElementChoiceDialog::applyFilter( const QString & text)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/export_book_dialog.cpp": {
+   "kalahari::gui::dialogs::ExportBookDialog::showCover()": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::dialogs::ExportBookDialog::showFormat()": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/dialogs/field_dialogs.cpp": {
+   "kalahari::gui::dialogs::FieldDialog::hintText( const editor :: TextField & field)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::dialogs::FieldDialog::updateButtons()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/grammar_setup_dialog.cpp": {
+   "kalahari::gui::dialogs::GrammarSetupDialog::message() const": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::dialogs::GrammarSetupDialog::showPage( Page page)": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::dialogs::GrammarSetupDialog::updatePlan()": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::dialogs::GrammarSetupDialog::updateStep( std :: size_t index , bool failed)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/image_properties_dialog.cpp": {
+   "kalahari::gui::dialogs::ImagePropertiesDialog::refreshCaptionPage()": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/dialogs/import_book_dialog_division.cpp": {
+   "kalahari::gui::dialogs::ImportBookDialog::showLevels( const std :: map<int,int> & levels , const ImportFile * first)": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/dialogs/import_book_dialog_extras.cpp": {
+   "kalahari::gui::dialogs::imageSentences( const Extras & extras , ImportFormat format)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/import_book_dialog_files.cpp": {
+   "kalahari::gui::dialogs::ImportBookDialog::showFiles()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/dialogs/import_book_dialog_place.cpp": {
+   "kalahari::gui::dialogs::ImportBookDialog::showTarget()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/dialogs/import_book_dialog_run.cpp": {
+   "kalahari::gui::dialogs::ImportBookDialog::run()": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/dialogs/link_dialog.cpp": {
+   "kalahari::gui::dialogs::LinkDialog::showLink( QTreeWidgetItem * item)": {
+    "function-ccn": 16
+   }
+  },
+  "src/gui/dialogs/manage_styles_dialog.cpp": {
+   "kalahari::gui::dialogs::ManageStylesDialog::settingsText( const editor :: ParagraphStyleSet & set , const editor :: ParagraphStyle & style) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/new_file_dialog_book.cpp": {
+   "kalahari::gui::dialogs::targetPlaceOf( const core :: ProjectManager & pm , const AddTarget & target)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/new_file_dialog_kind.cpp": {
+   "kalahari::gui::dialogs::NewFileDialog::onKindChanged()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::dialogs::NewFileDialog::updateHeading()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/print_book_dialog.cpp": {
+   "kalahari::gui::dialogs::PrintBookDialog::PrintBookDialog( const Book & book , const QList<Printer> & printers , PageMaker pageMaker , Printing printing , TurnQuestion turnQuestion , QWidget * parent)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::dialogs::PrintBookDialog::choice() const": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::dialogs::PrintBookDialog::showSpread()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/dialogs/session_summary_dialog.cpp": {
+   "kalahari::gui::dialogs::SessionSummary::of( const WritingStatsModel & model , const QDateTime & since , const QString & title)": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/dialogs/special_character_dialog.cpp": {
+   "kalahari::gui::dialogs::SpecialCharacterDialog::createGridView()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/dialogs/style_dialog_common_parts.cpp": {
+   "kalahari::gui::dialogs::StyleDialog::createNameFields( Common & parts , QWidget * page , QGridLayout * grid , bool sideBySide)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/document_coordinator_add_to_book.cpp": {
+   "kalahari::gui::DocumentCoordinator::addToProject( const QString & filePath)": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/document_coordinator_archives.cpp": {
+   "kalahari::gui::DocumentCoordinator::onImportArchive()": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/document_coordinator_info_bar.cpp": {
+   "kalahari::gui::DocumentCoordinator::updateStandaloneInfoBar()": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/document_coordinator_lifecycle.cpp": {
+   "kalahari::gui::DocumentCoordinator::onProjectClosed()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/document_coordinator_open_errors.cpp": {
+   "kalahari::gui::DocumentCoordinator::showOpenError( const QString & path , const QStringList & problems , core :: OpenFailure failure)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/document_coordinator_standalone_files.cpp": {
+   "kalahari::gui::DocumentCoordinator::openStandaloneFile( const QString & path)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/document_coordinator_standalone_saving.cpp": {
+   "kalahari::gui::DocumentCoordinator::saveStandaloneFileAs( EditorPanel * editor)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::DocumentCoordinator::writeStandaloneFile( EditorPanel * editor , const QString & path)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/document_windows.cpp": {
+   "kalahari::gui::DocumentWindows::barEvent( const WatchedBar & watched , QEvent * event)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/edit_coordinator.cpp": {
+   "kalahari::gui::lineCan( const QLineEdit & line , Edit edit)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::textCan( const Text & text , Edit edit)": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/footnotes_panel_coordinator.cpp": {
+   "kalahari::gui::FootnotesPanelCoordinator::deleteNote( const FootnoteEntry & entry)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/grammar_coordinator.cpp": {
+   "kalahari::gui::GrammarCoordinator::onServerState()": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::GrammarCoordinator::problem() const": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::GrammarCoordinator::updateSetupButton()": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/grammar_setup.cpp": {
+   "kalahari::gui::GrammarSetup::next()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::GrammarSetup::onDownloaded()": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::GrammarSetup::unpack()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::unpackInto( const QString & archive , const QString & target , const std :: atomic_bool & cancel)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/icon_registrar.cpp": {
+   "kalahari::gui::registerAllIcons()": {
+    "function-nloc": 520
+   }
+  },
+  "src/gui/kalahari_style.cpp": {
+   "kalahari::gui::KalahariStyle::drawControl( ControlElement element , const QStyleOption * option , QPainter * painter , const QWidget * widget) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/language_tool_server.cpp": {
+   "kalahari::gui::endWithProgram( pid_t program) #2": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/main_window_documents.cpp": {
+   "kalahari::gui::MainWindow::closeTab( QWidget * widget)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::MainWindow::onFrontChanged( QWidget * page)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/main_window_images.cpp": {
+   "kalahari::gui::MainWindow::onImageCommand( editor :: BookEditor & text , ImageCommand command)": {
+    "function-ccn": 30
+   }
+  },
+  "src/gui/main_window_layout.cpp": {
+   "kalahari::gui::MainWindow::restoreLayout()": {
+    "function-ccn": 16
+   }
+  },
+  "src/gui/main_window_tables.cpp": {
+   "kalahari::gui::MainWindow::onTableCommand( editor :: BookEditor & text , TableCommand command)": {
+    "function-ccn": 32
+   }
+  },
+  "src/gui/main_window_view.cpp": {
+   "kalahari::gui::MainWindow::bindViewCommands()": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/material_list.cpp": {
+   "kalahari::gui::MaterialList::columnsOf( const core :: ProjectManager & book , const QString & list)": {
+    "function-ccn": 15
+   },
+   "kalahari::gui::MaterialList::copyTextOf( const core :: ProjectManager & book , const QString & elementId)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/material_list_coordinator.cpp": {
+   "kalahari::gui::MaterialListCoordinator::add( MaterialListPanel * panel , const QString & list , const QString & coverPart)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/material_list_rows.cpp": {
+   "kalahari::gui::detailsOf( const MaterialRow & row , const QString & kindId)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/annotations_panel.cpp": {
+   "kalahari::gui::AnnotationsPanel::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::AnnotationsPanel::listKeyPressed( const QKeyEvent * event)": {
+    "function-ccn": 19
+   },
+   "kalahari::gui::isListKey( const QKeyEvent * event)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/panels/book_dictionary_panel.cpp": {
+   "kalahari::gui::BookDictionaryPanel::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/card_page.cpp": {
+   "kalahari::gui::CardPage::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/dashboard_panel.cpp": {
+   "kalahari::gui::DashboardPanel::updateColumnVisibility()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::readRecentBook( const QJsonObject & json , const QString & projectDir)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/editor_panel.cpp": {
+   "kalahari::gui::EditorPanel::showImagePropertiesDialog( int position , int page)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::EditorPanel::showSaveImageDialog( int position)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/figures_panel.cpp": {
+   "kalahari::gui::FiguresPanel::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::FiguresPanel::rebuild( const QString & kept)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/footnotes_panel.cpp": {
+   "kalahari::gui::FootnotesPanel::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::FootnotesPanel::listKeyPressed( const QKeyEvent * event)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/panels/linked_materials_box.cpp": {
+   "kalahari::gui::LinkedMaterialsBox::editMaterials()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/material_list_filter.cpp": {
+   "kalahari::gui::MaterialListFilter::accepts( const MaterialRow & material) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/material_list_model.cpp": {
+   "kalahari::gui::MaterialListModel::cellData( const MaterialRow & row , int column , int role) const": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::MaterialListModel::headingData( const MaterialRow & row , int role) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/material_list_panel_filters.cpp": {
+   "kalahari::gui::MaterialListPanel::applyFilters()": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/panels/material_list_panel_keys.cpp": {
+   "kalahari::gui::MaterialListPanel::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::MaterialListPanel::handleVolumeKey( QKeyEvent * key)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/material_list_views.cpp": {
+   "kalahari::gui::material_list::TableDelegate::paint( QPainter * painter , const QStyleOptionViewItem & option , const QModelIndex & index) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/material_page_cover_text.cpp": {
+   "kalahari::gui::MaterialPage::updateCounter()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/material_page_source.cpp": {
+   "kalahari::gui::MaterialPage::showOpenButtons( const core :: ProjectElement & element , const MaterialFile & file , const QString & problem)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/navigator_panel_activation.cpp": {
+   "kalahari::gui::NavigatorPanel::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 16
+   }
+  },
+  "src/gui/panels/navigator_panel_files.cpp": {
+   "kalahari::gui::NavigatorPanel::setUnassignedFiles( const QList<core::UnassignedFile> & files , const QString & projectFolder)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/navigator_panel_icons.cpp": {
+   "kalahari::gui::NavigatorPanel::iconIdOf( const core :: BookTypeRegistry & registry , const core :: ProjectElement & element , const core :: PackageCard * card)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/panels/navigator_panel_places.cpp": {
+   "kalahari::gui::NavigatorPanel::dropPlaceOf( const core :: BookProject & project , const core :: BookTypeRegistry & registry , const QTreeWidgetItem * dragged , const QTreeWidgetItem * target , DropSpot spot)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::placeBeyondSection( const QList<ElementPlace> & places , qsizetype part , bool up)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/navigator_panel_workshop.cpp": {
+   "kalahari::gui::NavigatorPanel::placeInWorkshopGroup( QTreeWidgetItem * item)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/paragraph_panel.cpp": {
+   "kalahari::gui::ParagraphPanel::showParagraph()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/pdf_preview_panel.cpp": {
+   "kalahari::gui::PdfPreviewPanel::updateCommands()": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/panels/plot_board_panel_commands.cpp": {
+   "kalahari::gui::PlotBoardPanel::runCommand( Command which)": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/panels/properties_panel.cpp": {
+   "kalahari::gui::PropertiesPanel::refresh()": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/panels/properties_panel_book.cpp": {
+   "kalahari::gui::PropertiesPanel::showBookType( const core :: BookProject & project , const core :: ProjectBook & book)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/publishing_card_versions.cpp": {
+   "kalahari::gui::PublishingCardPanel::addVersion( bool copy)": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::PublishingCardPanel::showVersion( const QString & elementId , bool keys)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::PublishingCardPanel::toggleVersionInSet()": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::PublishingCardPanel::updateCommands()": {
+    "function-ccn": 16
+   },
+   "kalahari::gui::PublishingCardPanel::versionKey( const QKeyEvent & event)": {
+    "function-ccn": 17
+   }
+  },
+  "src/gui/panels/publishing_text_box.cpp": {
+   "kalahari::gui::PublishingTextBox::pointKey( qsizetype index , const QKeyEvent & event)": {
+    "function-ccn": 15
+   },
+   "kalahari::gui::PublishingTextBox::showPoints()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/search_panel.cpp": {
+   "kalahari::gui::SearchPanel::HitDelegate::paint( QPainter * painter , const QStyleOptionViewItem & option , const QModelIndex & index) const": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::SearchPanel::panelKeyPressed( QObject * watched , const QKeyEvent & key)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/spelling_panel.cpp": {
+   "kalahari::gui::SpellingPanel::emptyText() const": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::SpellingPanel::isPanelKey( const QKeyEvent * event)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::SpellingPanel::keyPressEvent( QKeyEvent * event)": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/panels/spread_card.cpp": {
+   "kalahari::gui::SpreadCard::showPicture()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/spread_card_views.cpp": {
+   "kalahari::gui::SpreadPagesView::event( QEvent * event)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::SpreadPagesView::keyPressEvent( QKeyEvent * event)": {
+    "function-ccn": 16
+   }
+  },
+  "src/gui/panels/writing_frame.cpp": {
+   "kalahari::gui::WritingFrame::setCardText( bool cardText)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/panels/writing_goals_tab.cpp": {
+   "kalahari::gui::WritingGoalsTab::WritingGoalsTab( WritingStatsModel * model , QWidget * parent)": {
+    "function-nloc": 219
+   },
+   "kalahari::gui::WritingGoalsTab::changeDeadline()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/panels/writing_stats_panel_book.cpp": {
+   "kalahari::gui::WritingStatsPanel::showBook( const Context & context , ViewData & viewData) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/panels/writing_stats_panel_days.cpp": {
+   "kalahari::gui::WritingStatsPanel::showWeek( const Context & context , ViewData & viewData) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/plot_board_coordinator_texts.cpp": {
+   "kalahari::gui::PlotBoardCoordinator::createFile( const QString & textId)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/plot_outline_model.cpp": {
+   "kalahari::gui::PlotOutlineModel::data( const QModelIndex & index , int role) const": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/plugin_coordinator.cpp": {
+   "kalahari::gui::PluginCoordinator::addPanel( core :: IPanelProvider & provider , const std :: string & pluginId , const core :: PluginPanelInfo & info , Parts & parts)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/publishing_set.cpp": {
+   "kalahari::gui::PublishingSetContents::confirmPoints( const core :: ProjectManager & book , QWidget * parent , bool exporting , QString * back)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/repetitions_coordinator.cpp": {
+   "kalahari::gui::RepetitionsCoordinator::RepetitionsCoordinator( core :: ProjectManager & book , CommandRegistry & commands , RepetitionsPanel * panel , QDockWidget * dock , QTabWidget * centralTabs , SpellingCoordinator * spelling , ChapterOpener openChapter , QStatusBar * statusBar , QObject * parent)": {
+    "function-parameters": 9
+   },
+   "kalahari::gui::RepetitionsCoordinator::goToNextRepetition()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/section_words.cpp": {
+   "kalahari::gui::SectionWords::forSet( const QString & set , core :: BookPlace place)": {
+    "function-ccn": 20
+   }
+  },
+  "src/gui/settings/auto_correct_page.cpp": {
+   "kalahari::gui::EditorAutoCorrectPage::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::EditorAutoCorrectPage::pairEdited( QTableWidgetItem * item)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/settings/grammar_page.cpp": {
+   "kalahari::gui::EditorGrammarPage::updateCard()": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::EditorGrammarPage::updateServerState()": {
+    "function-ccn": 18
+   }
+  },
+  "src/gui/settings/images_page.cpp": {
+   "kalahari::gui::EditorImagesPage::EditorImagesPage( QWidget * parent)": {
+    "function-nloc": 274
+   }
+  },
+  "src/gui/settings/shortcuts_page.cpp": {
+   "kalahari::gui::ShortcutsPage::assignKeys( QKeyCombination pressed)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::ShortcutsPage::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::ShortcutsPage::fixedKeysOf( const QTreeWidgetItem * item , const FixedKeyGroup ** group) const": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::ShortcutsPage::keyPressed( const QObject * watched , const QKeyEvent & key)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/settings/shortcuts_page_list.cpp": {
+   "kalahari::gui::NameDelegate::paint( QPainter * painter , const QStyleOptionViewItem & option , const QModelIndex & index) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/settings/shortcuts_page_search.cpp": {
+   "kalahari::gui::ShortcutsPage::applyFilter()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/settings_coordinator.cpp": {
+   "kalahari::gui::SettingsCoordinator::applyInWindow( const QStringList & changedKeys)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/settings_dialog.cpp": {
+   "kalahari::gui::SettingsDialog::applyChanges()": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::SettingsDialog::searchKeyPressed( int key)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/shortcut_rules.cpp": {
+   "kalahari::gui::ShortcutRules::desktopWarning( QKeyCombination keys) const": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::ShortcutRules::keysOf( const QKeyEvent * event)": {
+    "function-ccn": 22
+   },
+   "kalahari::gui::ShortcutRules::textKeyDoes( TextKeyAction action)": {
+    "function-ccn": 49
+   }
+  },
+  "src/gui/special_characters.cpp": {
+   "kalahari::gui::SpecialCharacters::codeOf( const QString & text)": {
+    "function-ccn": 16
+   }
+  },
+  "src/gui/spelling_coordinator.cpp": {
+   "kalahari::gui::SpellingCoordinator::goToNextIssue()": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/spelling_panel_coordinator.cpp": {
+   "kalahari::gui::SpellingPanelCoordinator::SpellingPanelCoordinator( core :: ProjectManager & book , CommandRegistry & commands , SpellingPanel * panel , QDockWidget * dock , QTabWidget * centralTabs , SpellingCoordinator * spelling , GrammarCoordinator * grammar , QObject * parent)": {
+    "function-parameters": 8
+   },
+   "kalahari::gui::SpellingPanelCoordinator::showKindsChecked( const editor :: BookEditor & editor , Checking & checking) const": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::SpellingPanelCoordinator::showNextIssue( editor :: BookEditor * editor , bool found)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/style_coordinator.cpp": {
+   "kalahari::gui::StyleCoordinator::newStyle( const QString & baseId , bool applyToText , QWidget * parent)": {
+    "function-ccn": 15
+   }
+  },
+  "src/gui/style_draft.cpp": {
+   "kalahari::gui::StyleDraft::defaultValue( const QString & name)": {
+    "function-ccn": 14
+   },
+   "kalahari::gui::StyleDraft::flowPhrase( const QString & name , bool on)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/toolbar_keys.cpp": {
+   "kalahari::gui::ToolbarKeys::fieldKeyPressed( QObject * watched , int key)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/toolbar_manager_layout.cpp": {
+   "kalahari::gui::ToolbarManager::restoreState()": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/utils/access_keys.cpp": {
+   "kalahari::gui::giveFreeAccessKeys( QMenu * menu)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/utils/distraction_free_layout.cpp": {
+   "kalahari::gui::utils::DistractionFreeLayout::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 15
+   },
+   "kalahari::gui::utils::DistractionFreeLayout::menuWithAccessKey( const QKeyEvent * event) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/utils/program_folders.cpp": {
+   "kalahari::gui::lastFolderSetting( Operation operation)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::settingsFolderOf( Operation operation)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/versions_coordinator.cpp": {
+   "kalahari::gui::VersionsCoordinator::VersionsCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , ChapterOpener openChapter , NoticeShower showNotice , QStatusBar * statusBar , QWidget * window , QObject * parent)": {
+    "function-parameters": 8
+   },
+   "kalahari::gui::VersionsCoordinator::whyNot( const EditorPanel * panel , bool saving) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/widget_keys.cpp": {
+   "kalahari::gui::WidgetKeys::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::WidgetKeys::keyPress( QWidget * widget , QKeyEvent * event)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::textFieldOf( QWidget * widget)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/widgets/badge_painter.cpp": {
+   "kalahari::gui::badge_painter::description( const core :: BadgeProgress & progress)": {
+    "function-ccn": 18
+   },
+   "kalahari::gui::badge_painter::glyphOf( core :: BadgeKind kind)": {
+    "function-ccn": 16
+   },
+   "kalahari::gui::badge_painter::name( core :: BadgeKind kind)": {
+    "function-ccn": 16
+   },
+   "kalahari::gui::badge_painter::withUnit( core :: BadgeKind kind , int value)": {
+    "function-ccn": 21
+   }
+  },
+  "src/gui/widgets/character_grid.cpp": {
+   "kalahari::gui::CharacterCellDelegate::paint( QPainter * painter , const QStyleOptionViewItem & option , const QModelIndex & index) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/widgets/collapsible_section.cpp": {
+   "kalahari::gui::CollapsibleSection::firstField() const": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/widgets/color_menu.cpp": {
+   "kalahari::gui::ColorSwatches::keyPressEvent( QKeyEvent * event)": {
+    "function-ccn": 17
+   }
+  },
+  "src/gui/widgets/cover_plan.cpp": {
+   "kalahari::gui::CoverPlan::neighbour( const CoverPlanCard * card , int key) const": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::CoverPlanCard::CoverPlanCard( const CoverPlanItem & item , bool narrow , QWidget * parent , const QString & remark)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/widgets/cover_plan_endpapers.cpp": {
+   "kalahari::gui::EndpaperSpread::paintEvent( QPaintEvent * event)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/widgets/cover_plan_sheets.cpp": {
+   "kalahari::gui::CoverPlan::addColumn( const QString & place , bool rejected)": {
+    "function-ccn": 12
+   },
+   "kalahari::gui::CoverPlan::rebuildTabs()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/widgets/element_place_picker.cpp": {
+   "kalahari::gui::ElementPlacePicker::looksSame( const core :: ElementPlace & a , const core :: ElementPlace & b) const": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/widgets/list_set_tile.cpp": {
+   "kalahari::gui::ListSetTile::nearest( const QList<ListSetTile*> & tiles , const ListSetTile * from , int key , const QWidget * area)": {
+    "function-ccn": 14
+   }
+  },
+  "src/gui/widgets/loading_overlay.cpp": {
+   "kalahari::gui::sentWhileBusy( QEvent :: Type type)": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/widgets/panel_tab_bar_input.cpp": {
+   "kalahari::gui::PanelTabBar::keyPressEvent( QKeyEvent * event)": {
+    "function-ccn": 13
+   }
+  },
+  "src/gui/widgets/plot_board_view.cpp": {
+   "kalahari::gui::PlotBoardView::spokenText( const QString & elementId) const": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/widgets/plot_board_view_paint.cpp": {
+   "kalahari::gui::PlotBoardView::paintBands( QPainter & painter , const QRect & shown) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/widgets/publishing_template_editor.cpp": {
+   "kalahari::gui::PublishingTemplateEditor::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/widgets/quick_character_palette.cpp": {
+   "kalahari::gui::QuickCharacterPalette::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 11
+   },
+   "kalahari::gui::QuickCharacterPalette::showCurrent()": {
+    "function-ccn": 12
+   }
+  },
+  "src/gui/widgets/schedule_view.cpp": {
+   "kalahari::gui::ScheduleView::isLate( int row , Bar bar) const": {
+    "function-ccn": 13
+   },
+   "kalahari::gui::ScheduleView::updateAxis()": {
+    "function-ccn": 15
+   },
+   "kalahari::gui::ScheduleView::writingState( int row , const core :: TextPlan & plan) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/gui/widgets/schedule_view_input.cpp": {
+   "kalahari::gui::ScheduleView::applyDrag( const QDate & day)": {
+    "function-ccn": 12
+   }
+  },
+  "src/mindmap/mind_map_content.cpp": {
+   "kalahari::mindmap::MindMapContent::sceneTitle( const QString & textId , int scene , bool planned) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_content_rows.cpp": {
+   "kalahari::mindmap::MindMapContent::addTextRows( const MindMapNode & node , const core :: ProjectElement & text , const QStringList & rows , NodeContent & content) const": {
+    "function-ccn": 11
+   },
+   "kalahari::mindmap::MindMapContent::rowChoices( const MindMapNode & node) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_editor.cpp": {
+   "kalahari::mindmap::MindMapEditor::updateBar()": {
+    "function-ccn": 15
+   }
+  },
+  "src/mindmap/mind_map_file.cpp": {
+   "kalahari::mindmap::MindMap::fromJson( const QJsonObject & json , QString * error)": {
+    "function-ccn": 12
+   },
+   "kalahari::mindmap::nodeToJson( const MindMapNode & node)": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_list.cpp": {
+   "kalahari::mindmap::MindMapList::event( QEvent * event)": {
+    "function-ccn": 26
+   },
+   "kalahari::mindmap::MindMapList::handleControlKey( int key , bool shift , const QString & id)": {
+    "function-ccn": 15
+   },
+   "kalahari::mindmap::MindMapList::handleKey( int key , Qt :: KeyboardModifiers modifiers , const QString & id)": {
+    "function-ccn": 16
+   },
+   "kalahari::mindmap::RowDelegate::paint( QPainter * painter , const QStyleOptionViewItem & option , const QModelIndex & index) const": {
+    "function-ccn": 13
+   }
+  },
+  "src/mindmap/mind_map_picker.cpp": {
+   "kalahari::mindmap::MindMapPicker::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 12
+   }
+  },
+  "src/mindmap/mind_map_scene.cpp": {
+   "kalahari::mindmap::MindMapScene::joinable( const SocketBox & a , const SocketBox & b)": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_view.cpp": {
+   "kalahari::mindmap::MindMapView::ensureShown( const QString & id)": {
+    "function-ccn": 11
+   },
+   "kalahari::mindmap::MindMapView::eventFilter( QObject * watched , QEvent * event)": {
+    "function-ccn": 11
+   },
+   "kalahari::mindmap::MindMapView::finishEditing( bool keep)": {
+    "function-ccn": 12
+   },
+   "kalahari::mindmap::MindMapView::placeEditor()": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_view_commands.cpp": {
+   "kalahari::mindmap::MindMapView::addMenuOfNode( QMenu & menu)": {
+    "function-ccn": 11
+   },
+   "kalahari::mindmap::MindMapView::removeSelectedNodes()": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_view_keys.cpp": {
+   "kalahari::mindmap::MindMapView::handleControlKey( int code , Qt :: KeyboardModifiers modifiers)": {
+    "function-ccn": 17
+   },
+   "kalahari::mindmap::MindMapView::handlePlainKey( int code)": {
+    "function-ccn": 16
+   },
+   "kalahari::mindmap::MindMapView::ownKey( const QKeyEvent & key)": {
+    "function-ccn": 31
+   }
+  },
+  "src/mindmap/mind_map_view_mouse.cpp": {
+   "kalahari::mindmap::MindMapView::mouseMoveEvent( QMouseEvent * event)": {
+    "function-ccn": 15
+   },
+   "kalahari::mindmap::MindMapView::mousePressEvent( QMouseEvent * event)": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_view_paint.cpp": {
+   "kalahari::mindmap::MindMapView::paintNode( QPainter & painter , const NodeBox & box) const": {
+    "function-ccn": 12
+   },
+   "kalahari::mindmap::MindMapView::paintSockets( QPainter & painter , const NodeBox & box) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/mindmap/mind_map_view_relations.cpp": {
+   "kalahari::mindmap::MindMapView::changeRelation( const core :: ShownRelation & relation)": {
+    "function-ccn": 12
+   }
+  },
+  "src/timeline/plan_chronology_grid.cpp": {
+   "kalahari::timeline::PlanChronologyGrid::keyPressEvent( QKeyEvent * event)": {
+    "function-ccn": 11
+   },
+   "kalahari::timeline::PlanChronologyGrid::moveToRow( int step)": {
+    "function-ccn": 14
+   },
+   "kalahari::timeline::PlanChronologyGrid::paintCard( QPainter & painter , int item , const QRectF & rect) const": {
+    "function-ccn": 16
+   }
+  },
+  "src/timeline/plan_chronology_view.cpp": {
+   "kalahari::timeline::PlanChronologyView::editCard( int index)": {
+    "function-ccn": 11
+   },
+   "kalahari::timeline::PlanChronologyView::runCommand( Command which)": {
+    "function-ccn": 18
+   },
+   "kalahari::timeline::PlanChronologyView::updateCommands()": {
+    "function-ccn": 19
+   }
+  },
+  "src/timeline/story_time.cpp": {
+   "kalahari::timeline::monthsText( const CalendarDay & from , const CalendarDay & to , TimeLanguage language)": {
+    "function-ccn": 11
+   }
+  },
+  "src/timeline/story_time_parse.cpp": {
+   "kalahari::timeline::daysSplitAt( const QString & text , qsizetype dash , Era era)": {
+    "function-ccn": 12
+   },
+   "kalahari::timeline::englishNumber( const QString & text , bool ordinal)": {
+    "function-ccn": 11
+   },
+   "kalahari::timeline::monthsSplitAt( const QString & text , qsizetype dash , Era era)": {
+    "function-ccn": 13
+   }
+  },
+  "src/timeline/timeline_axis_view.cpp": {
+   "kalahari::timeline::TimelineAxisView::ownKey( const QKeyEvent & key)": {
+    "function-ccn": 24
+   }
+  },
+  "src/timeline/timeline_axis_view_input.cpp": {
+   "kalahari::timeline::TimelineAxisView::handleMoveKey( int key , bool control)": {
+    "function-ccn": 13
+   },
+   "kalahari::timeline::TimelineAxisView::selectInLane( int direction)": {
+    "function-ccn": 11
+   }
+  },
+  "src/timeline/timeline_axis_view_paint.cpp": {
+   "kalahari::timeline::TimelineAxisView::paintHeader( QPainter & painter) const": {
+    "function-ccn": 11
+   },
+   "kalahari::timeline::TimelineAxisView::paintLanes( QPainter & painter) const": {
+    "function-ccn": 11
+   }
+  },
+  "src/timeline/timeline_book_view.cpp": {
+   "kalahari::timeline::TimelineBookView::event( QEvent * event)": {
+    "function-ccn": 19
+   },
+   "kalahari::timeline::TimelineBookView::handleKey( int key , Qt :: KeyboardModifiers modifiers)": {
+    "function-ccn": 13
+   }
+  },
+  "src/timeline/timeline_editor.cpp": {
+   "kalahari::timeline::TimelineEditor::fillHighlight()": {
+    "function-ccn": 11
+   }
+  },
+  "src/timeline/timeline_edits.cpp": {
+   "kalahari::timeline::TimelineEdits::setLane( TimelineEvent & event , TimelineView :: Lanes lanes , const QString & from , const QString & to)": {
+    "function-ccn": 11
+   }
+  },
+  "src/timeline/timeline_list.cpp": {
+   "kalahari::timeline::TimelineList::applyEdit( const QString & id , int column , const QString & value)": {
+    "function-ccn": 12
+   },
+   "kalahari::timeline::TimelineList::cellText( const TimelineEvent & event , int column) const": {
+    "function-ccn": 13
+   },
+   "kalahari::timeline::TimelineList::event( QEvent * event)": {
+    "function-ccn": 16
+   },
+   "kalahari::timeline::TimelineList::styleCell( QTableWidgetItem & cell , const TimelineEvent & event , int column) const": {
+    "function-ccn": 11
+   }
+  }
+ },
+ "main_window_nloc": 3667,
+ "module_includes": {
+  "src/core/chapter_document.cpp": [
+   "kalahari/editor/kml_format_registry.h",
+   "kalahari/editor/text_footnotes.h"
+  ],
+  "src/core/chapter_scenes.cpp": [
+   "kalahari/editor/annotation.h",
+   "kalahari/editor/kml_format_registry.h",
+   "kalahari/editor/text_footnotes.h"
+  ],
+  "src/core/project_manager_files.cpp": [
+   "kalahari/editor/clipboard_handler.h"
+  ],
+  "src/core/project_manager_older_books.cpp": [
+   "kalahari/editor/clipboard_handler.h"
+  ],
+  "src/core/settings_schema.cpp": [
+   "kalahari/editor/editor_appearance.h",
+   "kalahari/editor/text_images.h",
+   "kalahari/editor/text_tables.h"
+  ],
+  "src/core/standalone_file.cpp": [
+   "kalahari/editor/clipboard_handler.h"
+  ],
+  "src/editor/annotation_cards.cpp": [
+   "kalahari/gui/panels/annotation_colors.h",
+   "kalahari/gui/utils/scaled_font.h"
+  ],
+  "src/editor/find_replace_bar.cpp": [
+   "kalahari/gui/widgets/flow_layout.h"
+  ],
+  "src/editor/formatting_marks.cpp": [
+   "kalahari/gui/utils/scaled_font.h"
+  ],
+  "src/editor/kalahari_text_document_layout_note_numbers.cpp": [
+   "kalahari/gui/utils/scaled_font.h"
+  ],
+  "src/editor/kalahari_text_document_layout_objects.cpp": [
+   "kalahari/gui/utils/scaled_font.h"
+  ]
+ },
+ "singletons": [
+  "include/kalahari/core/art_provider.h",
+  "include/kalahari/core/event_bus.h",
+  "include/kalahari/core/extension_points.h",
+  "include/kalahari/core/icon_registry.h",
+  "include/kalahari/core/logger.h",
+  "include/kalahari/core/plugin_host.h",
+  "include/kalahari/core/plugin_manager.h",
+  "include/kalahari/core/python_interpreter.h",
+  "include/kalahari/core/recent_books_manager.h",
+  "include/kalahari/core/resource_paths.h",
+  "include/kalahari/core/settings_manager.h",
+  "include/kalahari/core/theme_manager.h",
+  "include/kalahari/core/trusted_keys.h",
+  "include/kalahari/gui/dialogs/item_templates.h"
+ ]
+}

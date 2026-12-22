@@ -39,7 +39,34 @@ You review code but do NOT fix it (that's `coder`).
    ```
    Or from plan/spec
 
-2. For each file, check:
+2. Read the approved design of the change (`docs/design/`, the one that lists its new files)
+   and `docs/ARCHITECTURE.md`. Then check the change as a whole:
+
+   ### DESIGN AND ARCHITECTURE
+   - [ ] The code does what the approved design says, in the files its "Files" section lists?
+         A deviation is in the design (and its review), not only in the code.
+   - [ ] Every need is met by a ready part where one exists (the table of ready parts in
+         `docs/ARCHITECTURE.md`); nothing is written a second time - search for similar
+         functions, dialogs, widgets and helpers before accepting a new one?
+   - [ ] Logic is in a model or a coordinator, not in `MainWindow`, a panel or a dialog?
+   - [ ] Each piece of data has one owner (the data-owner table); no second source of truth,
+         no copy kept in step by hand?
+   - [ ] No patches: no special cases added inside someone else's code, no true/false
+         parameters added to make an existing function do something else, no workarounds?
+   - [ ] Every new class and function is connected and used (no dead or unconnected code)?
+   - [ ] Own dialogs only (`KalahariDialog`, `MessageDialog`; no `QMessageBox`,
+         `QInputDialog`), content in `FittingScrollArea` for small screens?
+   - [ ] Colours and looks are in Settings and in both themes; a panel with settings has the
+         gear button (`SettingsCoordinator::openSettingsPage()`); writing actions work from
+         the keyboard?
+
+   ### QUALITY GATE
+   - [ ] `python scripts/quality_gate.py` passes (`docs/QUALITY_GATE.md`); a lowered entry of
+         `tools/quality/baseline.json` is committed with the change?
+   - [ ] No new exception in `tools/quality/exceptions.txt` without the user's consent?
+   - [ ] The code follows `.claude/rules/sonarqube.md` (what the analysis would report)?
+
+3. For each file, check:
 
    ### PROJECT PATTERNS
    - [ ] Icons via `core::ArtProvider::getInstance().getIcon()`?
@@ -67,7 +94,7 @@ You review code but do NOT fix it (that's `coder`).
    - [ ] ROADMAP.md checkbox updated (only if a roadmap item is completed)?
    - [ ] Plan/spec updated?
 
-3. Issue decision:
+4. Issue decision:
 
    ### APPROVE
    All checks pass, no issues found.
@@ -80,6 +107,9 @@ You review code but do NOT fix it (that's `coder`).
 
    ### BLOCK
    Critical issues:
+   - Code that departs from the approved design, or new files without one
+   - A duplicate of a ready part, a second source of truth, logic in the window, a patch
+   - The quality gate fails
    - Hardcoded icons/colors
    - Security issues
    - Build fails
@@ -94,7 +124,8 @@ Report a clear verdict the caller can act on:
 - **Issues:** specific, each with `file:line` and severity (critical / major / minor)
 - **Required fixes:** concrete and actionable
 
-Concise prose or a short list — no fixed JSON schema required.
+Concise prose or a short list — no fixed JSON schema required. The verdict goes into the
+"Code review" section of the pull request's description (`.github/pull_request_template.md`).
 
 ## Remember
 - You ONLY review; you do NOT fix (that's `coder`).

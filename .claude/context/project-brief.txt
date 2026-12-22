@@ -26,11 +26,14 @@ include/kalahari/   (headers)     src/   (sources, same layout)
 src/bindings/       # pybind11 Python bindings
 tests/              # core/, editor/, gui/, benchmarks/ (Catch2)
 
-## MainWindow Architecture
-MainWindow orchestrates 7 coordinators:
-- IconRegistrar, CommandRegistrar, DockCoordinator
-- DocumentCoordinator, NavigatorCoordinator
-- DiagnosticController, SettingsCoordinator
+## Architecture (docs/ARCHITECTURE.md - read it before designing)
+- Modules include only the modules below them: core <- editor <- gui <- mindmap, timeline;
+  bindings use core only
+- MainWindow is the frame of a book window; the work is in 34 coordinators
+  (include/kalahari/gui/*_coordinator.h) and CommandRegistrar, IconRegistrar,
+  DiagnosticController, DocumentWindows. MainWindow does not grow
+- Ready parts to reuse (dialogs, scroll areas, info bar, widgets, helpers) and the owner of
+  each piece of data: tables in docs/ARCHITECTURE.md
 
 ## Singletons (CORRECT API)
 - core::ArtProvider::getInstance()      # icons, colors, actions
@@ -93,9 +96,13 @@ core::Logger::getInstance().info("Message: {}", value)
 - Constants: UPPER_SNAKE_CASE
 
 ## Task Management
+- Designs: docs/design/ (TEMPLATE.md, README.md) - every new file of src/ or include/ is listed
+  in an approved design before it is written
+- Quality gate: docs/QUALITY_GATE.md - scripts/quality_gate.py runs before every commit
+  (hook) and in the CI; SonarQube lessons: .claude/rules/sonarqube.md
 - Plans: docs/superpowers/plans/
 - Specs: docs/superpowers/specs/
-- Workflow: brainstorming -> writing-plans -> implementation -> finishing
+- Workflow: .claude/rules/workflow.md
 
 ## MCP Servers & Semantic Tools
 - Context7: external library documentation (Qt6, etc.)

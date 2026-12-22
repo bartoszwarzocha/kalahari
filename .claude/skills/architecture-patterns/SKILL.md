@@ -5,6 +5,11 @@ description: Kalahari architecture patterns and key classes. Use for code analys
 
 # Architecture Patterns
 
+The map of the program - modules and what they may include, where things go, the ready parts
+to reuse, the owners of the data and all coordinators - is `docs/ARCHITECTURE.md`; read it
+before designing. A new file of `src/` or `include/` needs an approved design
+(`docs/design/README.md`), and every change passes the quality gate (`docs/QUALITY_GATE.md`).
+
 ## 1. Key Classes
 
 ### Core Singletons
@@ -18,10 +23,14 @@ description: Kalahari architecture patterns and key classes. Use for code analys
 | Logger | core/logger.h | Singleton, spdlog wrapper |
 | TrustedKeys | core/trusted_keys.h | Singleton, plugin publisher key management |
 
-### MainWindow Coordinators
+### MainWindow and its Coordinators
+MainWindow is the frame of a book window; its work is done by 34 coordinators
+(`include/kalahari/gui/*_coordinator.h`, all listed in `docs/ARCHITECTURE.md`) and the parts
+below. MainWindow does not grow: new work goes to a coordinator (the gate checks its size).
+
 | Class | Location | Role |
 |-------|----------|------|
-| MainWindow | gui/main_window.h | Orchestrator delegating to the coordinators below |
+| MainWindow | gui/main_window.h | Frame of a book window; creates the coordinators |
 | IconRegistrar | gui/icon_registrar.h | Icon registration with IconRegistry |
 | CommandRegistrar | gui/command_registrar.h | Command registration with callbacks |
 | DockCoordinator | gui/dock_coordinator.h | Panel and dock widget management |
@@ -78,9 +87,8 @@ include/kalahari/
 │   ├── buffer_commands.h, clipboard_handler.h
 │   └── *_service.h                           # spell/grammar check, TTS
 └── gui/            # UI components
-    ├── main_window.h + coordinators (icon_registrar, command_registrar,
-    │   dock_coordinator, document_coordinator, navigator_coordinator,
-    │   diagnostic_controller, settings_coordinator)
+    ├── main_window.h (the frame) + *_coordinator.h (34, docs/ARCHITECTURE.md),
+    │   icon_registrar.h, command_registrar.h, diagnostic_controller.h
     ├── command_registry.h, menu_builder.h, toolbar_manager.h
     ├── settings_dialog.h, settings/ (Settings pages)
     ├── dialogs/    # about, new item, add to project, toolbar manager, ...
@@ -94,18 +102,23 @@ tests/              # core/, editor/, gui/, benchmarks/ (Catch2 v3)
 
 ## 4. Adding New Components
 
-### New Panel (QDockWidget)
+Every new file is first listed in an approved design (`docs/design/`); check the ready parts
+of `docs/ARCHITECTURE.md` before writing a new class.
+
+### New Panel
 1. Create header: `include/kalahari/gui/panels/my_panel.h`
 2. Create source: `src/gui/panels/my_panel.cpp`
-3. Inherit from QDockWidget
+3. Inherit from QWidget (or EditorPanel); DockCoordinator puts it in a dock
 4. Register in `DockCoordinator::createDocks()` via a `create<Name>Dock()` helper
-5. Add to CMakeLists.txt
+5. Its logic goes to a coordinator, its settings to a Settings page with the gear button
+6. Add to CMakeLists.txt
 
-### New Dialog (QDialog)
-1. Create header: `include/kalahari/gui/my_dialog.h`
-2. Create source: `src/gui/my_dialog.cpp`
-3. Inherit from QDialog
-4. Add action in MainWindow or menu
+### New Dialog
+1. Create header: `include/kalahari/gui/dialogs/my_dialog.h`
+2. Create source: `src/gui/dialogs/my_dialog.cpp`
+3. Inherit from `KalahariDialog` (never QDialog, QMessageBox or QInputDialog; messages and
+   questions: `MessageDialog`)
+4. Open it from a coordinator or a command, not from MainWindow
 5. Add to CMakeLists.txt
 
 ### New Widget (QWidget)
@@ -174,9 +187,9 @@ Check where similar files are listed before adding a new one. New test files go 
 (Serena = semantic C++ engine. Fallback if unavailable: Grep / Glob / Read.)
 
 ### Key files to check
-- `main_window.cpp` - thin orchestrator, coordinator creation
+- `main_window*.cpp` - the frame and the creation of the coordinators (does not grow)
 - `dock_coordinator.cpp` - panel/dock widget patterns
 - `document_coordinator.cpp` - document lifecycle patterns
-- `settings_dialog.cpp` - dialog patterns
+- `dialogs/kalahari_dialog.cpp`, `settings_dialog.cpp` - dialog patterns
 - `art_provider.cpp` - icon/color handling
 - `plugin_signature.cpp` - Ed25519 verification patterns

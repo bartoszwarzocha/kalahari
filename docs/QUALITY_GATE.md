@@ -1,0 +1,170 @@
+# Quality gate
+
+Every change to `main` passes the same checks, so that no pull request adds a SonarQube
+issue, untested lines, duplicated code, or code that breaks the architecture of
+[`ARCHITECTURE.md`](ARCHITECTURE.md). The checks run on the lines and files a branch adds or
+changes since its merge base with `main`; old code is held by a ratchet that only goes down.
+
+## Where it runs
+
+| Where | When | What |
+|-------|------|------|
+| Pre-commit hook (`.claude/hooks/pre_commit_check.py`) | every `git commit` of Claude Code | `scripts/quality_gate.py --staged --no-duplication` (the working tree when the command stages files itself: `git add … && git commit`, `git commit -a`); a failure denies the commit with the report |
+| CI job **Quality gate** (`ci-linux.yml`) | every pull request, in minutes, before any build | the tests of the script, then `scripts/quality_gate.py` with the duplication check |
+| CI job **Sanitizers, Coverage & clang-tidy** | every pull request | coverage of the changed lines (`--coverage-only`), clang-tidy with the checks of the SonarQube profile on the changed lines, the analysis of SonarQube Cloud |
+| SonarQube Cloud | every pull request and `main` | its own analysis and quality gate (below) |
+| Local SonarQube (Windows) | at the end of a stage, until the clean-up of the old issues ends | `.claude/rules/workflow.md` |
+
+By hand (Python 3.9+):
+
+```bash
+pip install lizard==1.26.2 diff-cover==12.0.0
+python scripts/quality_gate.py              # since origin/main: the working tree, new files too
+python scripts/quality_gate.py --staged     # what `git commit` would record
+python scripts/quality_gate.py --coverage-xml build/coverage/cobertura.xml --coverage-only
+```
+
+The duplication check needs Node.js (`npx`): without it the script warns and goes on; in the
+CI it is required. Exit status: 0 passed, 1 failed, 2 could not run.
+
+## The rules
+
+The sizes, complexities and text rules apply to `src/` and `include/`: the sonar-cxx rules
+of the profile "Kalahari comprehensive" report nothing in `tests/` (checked on the analysis of
+848ed8cf). The tests are held by clang-tidy and by their own coverage.
+
+| Rule | Limit | Source |
+|------|-------|--------|
+| `file-nloc` | 2000 lines of code in a file | cxx:TooManyLinesOfCodeInFile |
+| `file-ccn` | 200, the sum of the functions' cyclomatic complexity | cxx:FileComplexity (sonar-cxx counts 1-3 more: stay under 195) |
+| `function-nloc` | 200 lines of code in a function | cxx:TooManyLinesOfCodeInFunction |
+| `function-ccn` | 10, cyclomatic complexity of a function | the project's own limit (not a rule of the profile) |
+| `function-cognitive` | 15, cognitive complexity of a function | cxx:FunctionCognitiveComplexity |
+| `function-parameters` | 7 parameters | cxx:TooManyParameters |
+| `line-length` | 160 characters, a tab counted as 8 | cxx:TooLongLine |
+| `tab` | no tab characters | cxx:TabCharacter |
+| `todo` | no TODO or FIXME in comments | cxx:TodoTagPresence, cxx:FixmeTagPresence |
+| `nosonar` | no NOSONAR | cxx:NoSonar |
+| `eof-newline` | a new line at the end of the file | cxx:MissingNewLineAtEndOfFile |
+| `file-header` | a new file starts with the three licence lines | cxx:FileHeader |
+| `file-name` | a new file is named in snake_case | CLAUDE.md (cxx:FileName also allows PascalCase) |
+| `duplication` | at most 1 % of the changed lines of code duplicated, from 20 changed lines on | the project's quality gate |
+| `coverage` | at least 90 % of the changed lines covered by tests | the project's quality gate |
+| clang-tidy | no finding on the changed lines (`src/`, `include/`, `tests/`) | every check of the profile: `--clang-tidy-checks` |
+
+Sizes and complexities come from lizard with its cognitive extension, duplication from jscpd
+with blocks of at least 100 tokens (on 848ed8cf it found 0.19 % of the code duplicated,
+SonarQube 0.2 %), coverage from gcovr's Cobertura report and diff-cover.
+
+The clang-tidy checks are `*` without the checks `scripts/sonar_analysis.py` leaves out and
+the inactive rules of the profile (`tools/quality/clang-tidy-profile.txt`, read from the
+local SonarQube on 2026-12-22; the profile last changed on 2026-11-30). The options of the
+checks stay in `.clang-tidy`. In `tests/` the CI does not count `readability-magic-numbers`,
+`bugprone-unchecked-optional-access` (excluded in `sonar-project.properties`) and
+`bugprone-chained-comparison` (every Catch2 `CHECK(a == b)` on Linux; not reported by the
+analysis on Windows). clang-tidy 22.1.8 from PyPI is the LLVM release of the local analysis.
+
+## The ratchet
+
+`tools/quality/baseline.json` holds what the code already breaks, measured on 848ed8cf (the
+end of the clean-up of complex functions):
+
+- 452 functions in 272 files over a limit of functions (435 cyclomatic complexity,
+  12 parameters, 4 cognitive complexity, 4 lines of code); no file over a file limit;
+- 11 files that include a module above their own (`module_includes`);
+- the 14 headers that declare a singleton (`singletons`);
+- the size of the main window: 3667 lines of code (`main_window_nloc`);
+- the 1373 files that existed before design documents (`files_before_designs`).
+
+The rules:
+
+- New code keeps the limits. A function or file in the baseline may not grow over its entry.
+- When an entry goes down (a function got simpler, an include was removed), the gate fails
+  until `python scripts/quality_gate.py --update-baseline` lowers it, so the next change
+  cannot grow back. Commit the baseline with the change that lowered it.
+- A function is known by its signature: when the signature changes or the function moves to
+  another file, it is new code and keeps the limits. This is stricter than SonarQube, which
+  tracks its issues across such edits.
+- `--update-baseline` only lowers or removes entries. `--init-baseline` writes the baseline
+  from the code as it is and accepts every breach there is: only with the user's consent.
+
+## Exceptions
+
+`tools/quality/exceptions.txt` lists findings the user agreed to keep, one per line:
+
+```text
+<rule> <path glob> [<detail>]  # reason, date, link to the user's consent
+```
+
+`<detail>` is a part of the function's signature (or of the included header). An exception
+is added only with the user's consent, like accepting an issue in SonarQube.
+
+## Architecture
+
+- **Modules**: a file includes only the modules its row of
+  [`ARCHITECTURE.md`](ARCHITECTURE.md) allows (`module-boundary`).
+- **No new singleton** (`static X& getInstance()`, `instance()`, `Q_GLOBAL_STATIC`) outside
+  the headers of the baseline: give the object to its users through their constructors.
+- **No `QSettings`**: settings go through `core::SettingsManager`.
+- **The main window does not grow** (`src/gui/main_window*.cpp`,
+  `include/kalahari/gui/main_window*.h`): new work goes to a coordinator.
+- **The map is complete**: every `src/<module>/` and every `*_coordinator.h` is named in
+  `ARCHITECTURE.md` (`architecture-map`).
+
+## Design documents
+
+Every new file of `src/` or `include/` is listed, as a path in backticks, in an approved
+design of `docs/design/` (process: [`design/README.md`](design/README.md)). A design
+document the branch changes follows `design/TEMPLATE.md`: a known **Status:**, every
+section, and a **Review:** line when approved.
+
+## What is not checked automatically
+
+- **cxx:ClassComplexity** (at most 60): lizard does not measure classes. Four classes were
+  over it on 848ed8cf (in `pdf_writer`, `docx_reader`, `book_import_kml`, `markdown_reader`).
+- **cxx:UndocumentedApi**: the code review and the SonarQube analysis.
+- **Findings of Windows only** (MSVC, `#ifdef` branches the Linux build does not compile):
+  the local SonarQube analysis on Windows.
+- **Differences of lizard and sonar-cxx**: lizard counts the `#ifdef` branches of a function
+  together (`PythonInterpreter::detectPythonHome` has a cognitive complexity of 24 in lizard
+  and no issue in SonarQube); 4 functions of the baseline are such cases.
+- **The quality of the design**: the review of the design and of the code
+  (`.claude/agents/code-reviewer.md`, `.claude/skills/quality-checklist/SKILL.md`).
+
+## SonarQube Cloud
+
+The repository is public, so SonarQube Cloud analyses it free of charge. The CI step
+"SonarQube Cloud analysis" runs `SonarSource/sonarqube-scan-action` v9.0.0 (pinned to its
+commit) after the coverage, with the compilation database of the build; it is skipped until
+the repository has the secret `SONAR_TOKEN`. The organization and project keys of the step
+(`bartoszwarzocha`, `bartoszwarzocha_kalahari`) are the defaults of a repository imported
+from GitHub and are checked after the import.
+
+- **Plan**: the OSS plan (for public projects) allows a quality gate of its own; the Free
+  plan has only "Sonar way" (80 % coverage, 3 % duplication, rating A on new code). With
+  "Sonar way" the script still holds the limits of this project.
+- **Quality gate "Kalahari"** (OSS plan, the default gate of the organization): 0 new
+  issues, at least 90 % coverage and at most 1 % duplication on new code, every new security
+  hotspot reviewed.
+- **clang-tidy is not imported**: SonarQube Cloud analyses C++ with its own rules; the
+  checks of the local profile run in the CI instead.
+
+One-time setup (the owner of the repository): sign in to SonarQube Cloud with GitHub, import
+the account as an organization (choosing the OSS plan where it is offered), import the
+repository, switch off Automatic Analysis (C++ is analysed by the CI), create the quality
+gate "Kalahari" and make it the default, then save a token as the repository secret
+`SONAR_TOKEN`.
+
+## Required checks of `main`
+
+The rule set of `main` requires these checks to pass before a pull request can be merged:
+**Quality gate**, **Sanitizers, Coverage & clang-tidy**, **Linux Build & Test (Release)**,
+**PDFium archives (SHA-512 and attestation)**, **Windows Build & Test (Debug)**,
+**Windows Build & Test (Release)**, **macOS Build & Test (Debug)**,
+**macOS Build & Test (Release)**, and the check of SonarQube Cloud (once it reports).
+
+## Tool versions
+
+lizard 1.26.2, jscpd 4.3.0, diff-cover 12.0.0, clang-tidy 22.1.8 (PyPI),
+`SonarSource/sonarqube-scan-action` v9.0.0. A new version is a change of its own: measure
+the baseline again with it and compare.

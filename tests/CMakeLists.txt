@@ -1569,5 +1569,10 @@ add_test(NAME scripts.release_check
 add_test(NAME scripts.package
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_package.py
 )
+# The quality gate (scripts/quality_gate.py, docs/QUALITY_GATE.md): its rules, ratchet and
+# reports; the parts that measure code are skipped where lizard is not installed
+add_test(NAME scripts.quality_gate
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quality_gate.py
+)
 
 message(STATUS "Configured test target: kalahari-tests")

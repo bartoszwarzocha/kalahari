@@ -1,0 +1,8 @@
+# Findings of scripts/quality_gate.py that the user agreed to keep (docs/QUALITY_GATE.md).
+# Add a line only with the user's consent, as for accepting an issue in SonarQube.
+#
+# One finding per line:
+#     <rule> <path glob> [<detail>]  # reason, date, link to the user's consent
+# <rule> is the rule of the gate's report (function-ccn, module-boundary, ...), <detail> a part
+# of the function's signature or of the included header. Example (not active):
+#     function-ccn src/core/example.cpp parseTable(  # a table of 12 cases, 2026-12-22, <link>

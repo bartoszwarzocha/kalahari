@@ -87,50 +87,43 @@ layout->addWidget(widget2, 1);  // fills remaining space
 layout->addStretch(1);          // spacer that expands
 ```
 
-## 6. QDialog (Modal Windows)
+## 6. Dialogs (the program's own)
+
+Never `QMessageBox`, `QInputDialog` or a bare `QDialog`: every dialog derives from
+`gui::dialogs::KalahariDialog` (`include/kalahari/gui/dialogs/kalahari_dialog.h`), which gives
+the heading, the buttons (Enter = the job, Esc = Cancel), the theme's colours and scrolling on
+small screens. Messages, questions and a line of text: `gui::dialogs::MessageDialog`
+(`information()`, `warning()`, `error()`, `confirm()`, `ask()`, `getText()`; it has a button that
+copies the text). Only the system's file and folder pickers stay.
 
 ### Pattern
 ```cpp
-class MyDialog : public QDialog {
+class MyDialog : public KalahariDialog {
     Q_OBJECT
 public:
     explicit MyDialog(QWidget* parent = nullptr);
 
 private:
-    void setupUI();
-    void createConnections();
-
-    // Controls as members
-    QLineEdit* m_nameEdit;
-    QDialogButtonBox* m_buttonBox;
+    QLineEdit* m_nameEdit = nullptr;
 };
 
 MyDialog::MyDialog(QWidget* parent)
-    : QDialog(parent)
+    : KalahariDialog(parent)
 {
-    setWindowTitle(tr("Dialog Title"));
-    setupUI();
-    createConnections();
-}
-
-void MyDialog::setupUI() {
-    QVBoxLayout* mainLayout = new QVBoxLayout(this);
-
-    // Content
-    m_nameEdit = new QLineEdit();
-    mainLayout->addWidget(m_nameEdit);
-
-    // Standard buttons
-    m_buttonBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    mainLayout->addWidget(m_buttonBox);
-}
-
-void MyDialog::createConnections() {
-    connect(m_buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(m_buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    setHeading(tr("Dialog Title"), tr("One sentence about what the dialog does."));
+    setHeadingIcon(QStringLiteral("edit.settings"));   // an icon id of ArtProvider
+    setAcceptText(tr("Add"));                          // named after the dialog's job
+    m_nameEdit = new QLineEdit(this);
+    addField(tr("Name"), m_nameEdit);
 }
 ```
+
+Check first whether a dialog for the job exists (`include/kalahari/gui/dialogs/`, e.g.
+`RenameElementDialog`, `MessageDialog::getText()`).
+
+Use `contentLayout()` for content that is not a labelled field. A dialog with settings of its
+own gets the gear (`KalahariDialog::openSettings()`). Check the ready parts of
+`docs/ARCHITECTURE.md` before writing a widget for the content.
 
 ## 7. Accessibility
 
@@ -217,7 +210,7 @@ mcp__context7__query-docs(
 | Topic | When to use |
 |-------|-------------|
 | `QDockWidget` | Creating dockable panels |
-| `QDialog` | Modal dialogs |
+| `KalahariDialog` | Modal dialogs (the program's own base, never a bare `QDialog`) |
 | `QLayout` | Layout management |
 | `QSizePolicy` | Widget sizing behavior |
 | `signals slots` | Signal/slot connections |

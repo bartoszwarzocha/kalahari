@@ -1,8 +1,11 @@
 # Architecture Design
 
-> **System Architecture** - Core design patterns, component structure, and technical decisions
+> **Superseded (2026-12-22) by [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)**, which
+> describes the code as it is and is checked by the quality gate. This document is the plan of
+> November 2025 (MVP, QMessageBox, seven coordinators) and is kept for its history only: do not
+> design from it.
 
-**Status:** ✅ Complete
+**Status:** Superseded
 **Version:** 2.0 (Qt Migration)
 **Last Updated:** 2025-11-19
 

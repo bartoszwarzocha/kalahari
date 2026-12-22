@@ -177,7 +177,8 @@ Then open **Diagnostics** menu to verify:
 
 - [Project Overview](project_docs/01_overview.md) - Vision, goals, target audience
 - [Tech Stack](project_docs/02_tech_stack.md) - Complete technical details
-- [Architecture](project_docs/03_architecture.md) - System design patterns
+- [Architecture](docs/ARCHITECTURE.md) - Modules, where things go, ready parts and data owners
+- [Quality Gate](docs/QUALITY_GATE.md) - The checks every change passes before it is merged
 - [Plugin System](project_docs/04_plugin_system.md) - Plugin API specification
 - [KML Format](docs/kml_format.md) - Chapter text format as the editor reads and writes it
 - [Development Roadmap](ROADMAP.md) - Current state and next stages

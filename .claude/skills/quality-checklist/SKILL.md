@@ -5,6 +5,22 @@ description: Code review quality checklist. Use before commits and during code r
 
 # Quality Checklist
 
+## 0. Design and Architecture
+
+Read the approved design of the change (`docs/design/`) and `docs/ARCHITECTURE.md` first.
+
+- [ ] The code follows the approved design; every new file is in its "Files" section?
+- [ ] Ready parts are reused (the table in `docs/ARCHITECTURE.md`); nothing is written twice?
+- [ ] Logic is in a model or a coordinator, not in `MainWindow`, a panel or a dialog?
+- [ ] One owner for each piece of data; no second source of truth?
+- [ ] No patches: no special cases in someone else's code, no true/false parameters that make
+      a function do something else, no workarounds?
+- [ ] Every new class and function is connected and used?
+- [ ] Own dialogs only (`KalahariDialog`, `MessageDialog`), content in `FittingScrollArea`?
+- [ ] Colours and looks in Settings and both themes, the gear button, keyboard access?
+- [ ] `python scripts/quality_gate.py` passes (`docs/QUALITY_GATE.md`); no new exception
+      without the user's consent; the code follows `.claude/rules/sonarqube.md`?
+
 ## 1. Project Patterns
 
 ### Icons
@@ -86,6 +102,9 @@ description: Code review quality checklist. Use before commits and during code r
 - Tests fail
 
 ### Block if
+- The code departs from the approved design, or adds files without one
+- A duplicate of a ready part, a second source of truth, logic in the window, a patch
+- The quality gate fails
 - Security issues
 - Breaking changes without discussion
 - Major architectural violations
@@ -93,4 +112,5 @@ description: Code review quality checklist. Use before commits and during code r
 ## 6. Output
 
 Report in concise prose: decision (approve / request changes / block), then each issue with
-`file:line` and severity (critical / major / minor) and a concrete fix.
+`file:line` and severity (critical / major / minor) and a concrete fix. The verdict goes into
+the "Code review" section of the pull request's description.

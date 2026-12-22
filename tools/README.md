@@ -13,6 +13,11 @@ This directory contains **standalone bash scripts** for project monitoring, qual
 
 **Key Principle:** Each script serves a distinct purpose with minimal overlap.
 
+The quality gate of the project is `scripts/quality_gate.py` (`docs/QUALITY_GATE.md`): it runs
+before every commit of Claude Code and in the CI. `tools/quality/` holds its data: the ratchet
+(`baseline.json`), the exceptions the user agreed to (`exceptions.txt`) and the clang-tidy
+checks the SonarQube profile does not use (`clang-tidy-profile.txt`).
+
 ---
 
 ## 📊 Script Inventory

@@ -90,7 +90,7 @@
             "type": "command",
             "if": "Bash(git commit*)",
             "command": "\"$(command -v python || command -v python3)\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_commit_check.py\"",
-            "timeout": 15
+            "timeout": 120
           }
         ]
       }

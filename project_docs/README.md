@@ -18,7 +18,7 @@ This directory contains the complete technical documentation for the Kalahari pr
 |---|----------|-------------|--------|
 | 01 | [**Overview**](01_overview.md) | Project vision, goals, target audience | ✅ Complete |
 | 02 | [**Tech Stack**](02_tech_stack.md) | C++20, Qt6, vcpkg, libraries | ✅ Complete |
-| 03 | [**Architecture**](03_architecture.md) | Core architecture, design patterns, structure | ✅ Complete |
+| 03 | [**Architecture**](03_architecture.md) | Superseded by [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) | ⚠️ Superseded |
 | 04 | [**Plugin System**](04_plugin_system.md) | Plugin API, extension points, event bus | ✅ Complete |
 | 06 | [**Roadmap Rules**](06_roadmap.md) | Rules for maintaining ROADMAP.md and CHANGELOG.md | ✅ Complete |
 | 07 | [**MVP Tasks**](07_mvp_tasks.md) | Detailed task breakdown for MVP (18 months) | ⚠️ Deprecated |

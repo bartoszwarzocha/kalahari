@@ -17,7 +17,14 @@ clang-tidy only where the diff can get a finding, reporting only the changed lin
 Usage (.github/workflows/ci-linux.yml):
     git diff -U0 origin/main...HEAD -- '*.cpp' '*.h' \\
         | python3 .github/scripts/drop_hunks_without_code.py \\
-        | python3 .github/scripts/clang_tidy_changed.py -p build -j 4
+        | python3 .github/scripts/clang_tidy_changed.py -p build -j 4 \\
+            --checks "$(python3 scripts/quality_gate.py --clang-tidy-checks)" \\
+            --ignore 'tests/*:readability-magic-numbers'
+
+--checks gives clang-tidy's --checks (the rules of the SonarQube profile); the options of the
+checks stay those of .clang-tidy. --ignore GLOB:CHECK does not count a finding of the check in
+the files the glob matches (the exclusions of sonar-project.properties); a finding that names
+several checks (aliases) is not counted when every one of them is ignored.
 
 A finding counts when it is located in the project's code (src/, include/, tests/), and
 every compiler error does (a unit that does not compile is not checked). clang-tidy also
@@ -31,6 +38,7 @@ every warning an error) or clang-tidy fails on it; 0 otherwise.
 """
 import argparse
 import concurrent.futures
+import fnmatch
 import json
 import os
 import re
@@ -39,7 +47,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 SOURCE_SUFFIXES = (".cpp", ".cc", ".cxx", ".c")
 HEADER_SUFFIXES = (".h", ".hpp", ".hxx")
@@ -110,7 +118,19 @@ def in_project(path: str, root: Path) -> bool:
     return bool(parts) and parts[0] in PROJECT_FOLDERS
 
 
-def counted(output: str, root: Path) -> Tuple[List[str], List[str]]:
+def ignored(path: str, checks: str, root: Path, ignores: List[Tuple[str, str]]) -> bool:
+    """Whether every check of a finding is ignored in its file (--ignore GLOB:CHECK)."""
+    names = [name for name in checks.split(",") if name and name != "-warnings-as-errors"]
+    try:
+        relative = Path(path).resolve().relative_to(root.resolve()).as_posix()
+    except (OSError, ValueError):
+        return False
+    return bool(names) and all(any(fnmatch.fnmatch(relative, glob) and name == check
+                                   for glob, check in ignores) for name in names)
+
+
+def counted(output: str, root: Path,
+            ignores: Optional[List[Tuple[str, str]]] = None) -> Tuple[List[str], List[str]]:
     """(the blocks of findings that count, the first lines of those that do not) of a unit's
     clang-tidy output: a block is a finding with its notes and source lines."""
     blocks: List[Tuple[bool, List[str]]] = []
@@ -122,6 +142,7 @@ def counted(output: str, root: Path) -> Tuple[List[str], List[str]]:
         if match:
             checks = match.group("checks") or ""
             counts = in_project(match.group("path"), root) or "clang-diagnostic-error" in checks
+            counts = counts and not ignored(match.group("path"), checks, root, ignores or [])
             blocks.append((counts, [line]))
         elif blocks:
             blocks[-1][1].append(line)
@@ -141,7 +162,11 @@ def main() -> int:
     parser.add_argument("--clang-tidy", default=None, help="clang-tidy executable")
     parser.add_argument("--extra-arg", action="append", default=[],
                         help="extra compiler argument (as clang-tidy's --extra-arg)")
+    parser.add_argument("--checks", default=None, help="clang-tidy's --checks")
+    parser.add_argument("--ignore", action="append", default=[], metavar="GLOB:CHECK",
+                        help="a check whose findings do not count in the files of the glob")
     args = parser.parse_args()
+    ignores = [tuple(item.rsplit(":", 1)) for item in args.ignore]
 
     root = Path.cwd()
     build = (root / args.build).resolve()
@@ -200,6 +225,8 @@ def main() -> int:
 
     def run(unit: str) -> Tuple[int, str]:
         command = [clang_tidy, "-p", str(build), "-quiet", f"-line-filter={line_filter(unit)}"]
+        if args.checks:
+            command.append(f"--checks={args.checks}")
         command += [f"--extra-arg={extra}" for extra in args.extra_arg]
         result = subprocess.run(command + [str(units[unit])], capture_output=True, text=True,
                                 check=False)
@@ -211,9 +238,10 @@ def main() -> int:
         futures = [pool.submit(run, unit) for unit in sorted(chosen)]
         for done, future in enumerate(concurrent.futures.as_completed(futures), start=1):
             returncode, output = future.result()
-            kept, dropped = counted(output, root)
+            kept, dropped = counted(output, root, ignores)
             for line in dropped:
-                print(f"clang-tidy: not counted (outside the project's code): {line}", flush=True)
+                print("clang-tidy: not counted (outside the project's code, or ignored there): "
+                      f"{line}", flush=True)
             if kept:
                 print("\n".join(kept), flush=True)
             # 1 with findings: they are judged above; any other failure is clang-tidy's own

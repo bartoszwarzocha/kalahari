@@ -1,0 +1,124 @@
+# The clang-tidy checks that the SonarQube profile "Kalahari comprehensive" (sonar-cxx) leaves
+# out: the rules of the repository "clangtidy" that are not active in the profile, as the
+# local SonarQube server listed them on 2026-12-22 (api/rules/search?qprofile=...&activation=false
+# &repositories=clangtidy: 112 rules, of which CustomRuleTemplate is a template, not a check;
+# the profile was last changed on 2026-11-30).
+#
+# scripts/quality_gate.py --clang-tidy-checks gives clang-tidy what SonarQube counts: every
+# check ("*") but these and the ones scripts/sonar_analysis.py does not run (DISABLED_CHECKS).
+# The options of the checks come from .clang-tidy. When the profile changes, change this list
+# in the same pull request.
+#
+# The complexity of a function is not a clang-tidy check here: the profile counts it with
+# cxx:FunctionCognitiveComplexity (at most 15), which scripts/quality_gate.py holds.
+abseil-cleanup-ctad
+abseil-duration-addition
+abseil-duration-comparison
+abseil-duration-conversion-cast
+abseil-duration-division
+abseil-duration-factory-float
+abseil-duration-factory-scale
+abseil-duration-subtraction
+abseil-duration-unnecessary-conversion
+abseil-faster-strsplit-delimiter
+abseil-no-internal-dependencies
+abseil-no-namespace
+abseil-redundant-strcat-calls
+abseil-str-cat-append
+abseil-string-find-startswith
+abseil-string-find-str-contains
+abseil-time-comparison
+abseil-time-subtraction
+abseil-upgrade-duration-conversions
+altera-id-dependent-backward-branch
+altera-kernel-name-restriction
+altera-single-work-item-barrier
+altera-struct-pack-align
+altera-unroll-loops
+android-cloexec-accept
+android-cloexec-accept4
+android-cloexec-creat
+android-cloexec-dup
+android-cloexec-epoll-create
+android-cloexec-epoll-create1
+android-cloexec-fopen
+android-cloexec-inotify-init
+android-cloexec-inotify-init1
+android-cloexec-memfd-create
+android-cloexec-open
+android-cloexec-pipe
+android-cloexec-pipe2
+android-cloexec-socket
+android-comparison-in-temp-failure-retry
+boost-use-ranges
+boost-use-to-string
+bugprone-easily-swappable-parameters
+bugprone-exception-escape
+cert-dcl37-c
+cert-dcl51-cpp
+cert-msc32-c
+cppcoreguidelines-avoid-c-arrays
+cppcoreguidelines-avoid-magic-numbers
+cppcoreguidelines-narrowing-conversions
+cppcoreguidelines-non-private-member-variables-in-classes
+cppcoreguidelines-owning-memory
+cppcoreguidelines-pro-bounds-constant-array-index
+cppcoreguidelines-pro-type-static-cast-downcast
+cppcoreguidelines-pro-type-union-access
+cppcoreguidelines-use-default-member-init
+darwin-avoid-spinlock
+darwin-dispatch-once-nonstatic
+fuchsia-default-arguments-calls
+fuchsia-default-arguments-declarations
+fuchsia-header-anon-namespaces
+fuchsia-multiple-inheritance
+fuchsia-overloaded-operator
+fuchsia-statically-constructed-objects
+fuchsia-trailing-return
+fuchsia-virtual-inheritance
+google-default-arguments
+google-readability-function-size
+hicpp-avoid-c-arrays
+hicpp-braces-around-statements
+hicpp-deprecated-headers
+hicpp-explicit-conversions
+hicpp-function-size
+hicpp-member-init
+hicpp-named-parameter
+hicpp-no-array-decay
+hicpp-no-malloc
+hicpp-special-member-functions
+hicpp-uppercase-literal-suffix
+hicpp-use-auto
+hicpp-use-emplace
+hicpp-use-equals-default
+hicpp-use-equals-delete
+hicpp-use-nullptr
+hicpp-vararg
+linuxkernel-must-check-errs
+llvm-else-after-return
+llvm-qualified-auto
+llvmlibc-callee-namespace
+llvmlibc-implementation-in-namespace
+llvmlibc-inline-function-decl
+llvmlibc-restrict-system-libc-headers
+modernize-use-trailing-return-type
+mpi-buffer-deref
+mpi-type-mismatch
+objc-assert-equals
+objc-avoid-nserror-init
+objc-dealloc-in-category
+objc-forbidden-subclassing
+objc-missing-hash
+objc-nsdate-formatter
+objc-nsinvocation-argument-lifetime
+objc-property-declaration
+objc-super-self
+openmp-exception-escape
+openmp-use-default-none
+performance-enum-size
+readability-function-cognitive-complexity
+readability-identifier-length
+readability-redundant-access-specifiers
+readability-redundant-member-init
+zircon-temporary-objects
