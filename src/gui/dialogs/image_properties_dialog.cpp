@@ -11,6 +11,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/image_store.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/editor/text_lists.h"
@@ -73,8 +74,8 @@ using editor::ImageFilter;
 using editor::ImageProperties;
 using editor::ImageWidthUnit;
 using editor::ImageWrap;
+using editor::POINTS_PER_CENTIMETRE;
 using image_properties::NUMBER_FIELD_WIDTH;
-using image_properties::POINTS_PER_CENTIMETER;
 
 /// The longest side of the picture the window keeps for its previews
 constexpr int PREVIEW_PICTURE_PIXELS = 480;
@@ -349,7 +350,7 @@ ImagePropertiesDialog::Page ImagePropertiesDialog::currentPage() const
 void ImagePropertiesDialog::setShownCrop(const ImageCrop& crop)
 {
     m_image = editor::withShownCrop(m_image, crop, m_keepScale->isChecked(),
-                                    pointSize().width() / POINTS_PER_CENTIMETER);
+                                    pointSize().width() / POINTS_PER_CENTIMETRE);
 }
 
 // -----------------------------------------------------------------------------

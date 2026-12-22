@@ -9,6 +9,7 @@
 
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/paragraph_format.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -382,7 +383,7 @@ void ListPreview::paintEvent(QPaintEvent* /*event*/)
     const QFont font = listPictureFont(this->font());
     painter.setFont(font);
     const QFontMetrics metrics(font);
-    const qreal scale = logicalDpiX() / 72.0 * PREVIEW_SCALE;
+    const qreal scale = logicalDpiX() / editor::POINTS_PER_INCH * PREVIEW_SCALE;
     painter.setClipRect(rect().adjusted(1, 1, -1, -1));
     painter.setPen(colors.text().color());
 

@@ -215,8 +215,8 @@ void BookPages::setUpPages() {
     context.colors = printColors(m_book.colors);
     context.viewMode = ViewMode::Page;
     const ExportPage& page = m_book.page;
-    context.pageMode.pageSize = QSizeF(page.width * POINTS_PER_INCH / MM_PER_INCH,
-                                       page.height * POINTS_PER_INCH / MM_PER_INCH);
+    context.pageMode.pageSize =
+        QSizeF(page.width * POINTS_PER_MILLIMETRE, page.height * POINTS_PER_MILLIMETRE);
     context.pageMode.marginsMm = page.mirrored
                                      ? QMarginsF(page.inner, page.top, page.outer, page.bottom)
                                      : QMarginsF(page.left, page.top, page.right, page.bottom);

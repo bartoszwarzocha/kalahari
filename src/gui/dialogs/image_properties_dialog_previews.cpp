@@ -30,7 +30,6 @@ namespace kalahari::gui::dialogs {
 
 namespace {
 
-using editor::ImageBorderLine;
 using editor::ImageCrop;
 using editor::ImageProperties;
 using editor::ImageWrap;
@@ -151,34 +150,11 @@ void ImagePreview::paintEvent(QPaintEvent* event)
     const QSizeF box(picture.width() + (2.0 * side) + shadow,
                      picture.height() + (2.0 * side) + shadow);
     const double scale = std::min(area.width() / box.width(), area.height() / box.height());
-    const QSizeF shownBox = box * scale;
-    const QRectF outer(area.center().x() - (shownBox.width() / 2.0),
-                       area.center().y() - (shownBox.height() / 2.0),
-                       shownBox.width() - (shadow * scale), shownBox.height() - (shadow * scale));
-    const QColor color = m_image.borderColor.isValid() ? m_image.borderColor : m_automaticColor;
-    if (m_image.shadow) {
-        QColor shade = color;
-        shade.setAlphaF(editor::IMAGE_SHADOW_OPACITY);
-        painter.fillRect(outer.translated(shadow * scale, shadow * scale), shade);
-        painter.fillRect(outer, palette().color(QPalette::Base));
-    }
-    if (m_image.borderLine != ImageBorderLine::None) {
-        const double width = std::max(1.0, m_image.borderWidth * scale);
-        Qt::PenStyle style = Qt::SolidLine;
-        if (m_image.borderLine == ImageBorderLine::Dashed) {
-            style = Qt::DashLine;
-        } else if (m_image.borderLine == ImageBorderLine::Dotted) {
-            style = Qt::DotLine;
-        }
-        painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(color, width, style, Qt::FlatCap, Qt::MiterJoin));
-        const double half = width / 2.0;
-        painter.drawRect(outer.adjusted(half, half, -half, -half));
-        if (m_image.borderLine == ImageBorderLine::Double) {
-            const double inner = width * (editor::DOUBLE_BORDER_LINES - 1.0);
-            painter.drawRect(outer.adjusted(inner + half, inner + half, -inner - half, -inner - half));
-        }
-    }
+    QRectF shownBox(QPointF(), box * scale);
+    shownBox.moveCenter(area.center());
+    // The frame as the editor draws it, the paper under it of the window's fields
+    const QRectF outer = editor::drawImageFrame(painter, shownBox, m_image, scale, m_automaticColor,
+                                                palette().color(QPalette::Base));
     const QRectF rect = outer.adjusted(side * scale, side * scale, -side * scale, -side * scale);
     if (!rect.isEmpty()) {
         painter.drawImage(rect, editor::shownPicture(m_picture, m_image,

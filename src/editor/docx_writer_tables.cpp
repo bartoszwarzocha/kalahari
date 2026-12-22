@@ -7,8 +7,8 @@
 ///        and columns, their rows and the cells with their paragraphs
 
 #include "kalahari/editor/detail/book_export_internal.h"
-#include "kalahari/editor/detail/docx_units.h"
 #include "kalahari/editor/detail/docx_writer_internal.h"
+#include "kalahari/editor/detail/word_units.h"
 #include <kalahari/editor/text_tables.h>
 
 #include <QLatin1String>
@@ -23,8 +23,6 @@
 #include <vector>
 
 namespace kalahari::editor::exporting::docx {
-
-using editor::docx::TWIPS_PER_POINT;
 
 namespace {
 

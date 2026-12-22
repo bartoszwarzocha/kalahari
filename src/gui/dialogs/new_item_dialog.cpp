@@ -649,7 +649,7 @@ void NewItemDialog::fillSectionNames() {
     const QString language = m_languageCombo->currentData().toString();
     const kalahari::core::SectionNameSet& set = sectionNameSet(m_namesSet);
     QStringList names;
-    for (kalahari::core::BookPlace place : SECTION_PLACES) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         names << set.name(place, language);
     }
     m_sectionNames->setNames(names);

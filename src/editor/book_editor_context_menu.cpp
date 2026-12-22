@@ -6,7 +6,7 @@
 /// @brief BookEditor: the context menu of the text - its parts (a word's, a link's, an
 ///        annotation's, a list item's, a cell's, the editing commands) and their access keys
 
-#include <kalahari/core/ascii_characters.h>
+#include <kalahari/core/access_keys.h>
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/editor/annotation_cards.h>
 #include <kalahari/editor/book_editor.h>
@@ -23,20 +23,18 @@
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QGuiApplication>
-#include <QHash>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QScopedValueRollback>
 #include <QSet>
+#include <QStringList>
 #include <QTimer>
 
 #include <functional>
 #include <memory>
 #include <optional>
-#include <ranges>
 #include <tuple>
 #include <utility>
-#include <vector>
 
 namespace kalahari::editor {
 
@@ -83,224 +81,25 @@ private:
     bool m_pressed = false;
 };
 
-/// @brief The access key of a menu text in upper case: the character after a single '&'
-///        ("&&" is an ampersand); a null QChar for a text without one
-QChar accessKeyOf(const QString& text) {
-    for (qsizetype i = 0; i + 1 < text.size(); ++i) {
-        if (text.at(i) == QLatin1Char('&')) {
-            if (text.at(i + 1) != QLatin1Char('&')) {
-                return text.at(i + 1).toUpper();
-            }
-            ++i;
-        }
-    }
-    return {};
-}
-
-/// @brief A menu text that shows @p shown (its ampersands doubled), with the access key on
-///        its character at @p place
-QString withAccessKeyAt(const QString& shown, qsizetype place) {
-    QString text;
-    for (qsizetype i = 0; i < shown.size(); ++i) {
-        if (i == place) {
-            text += QLatin1Char('&');
-        }
-        text += shown.at(i);
-        if (shown.at(i) == QLatin1Char('&')) {
-            text += QLatin1Char('&');
-        }
-    }
-    return text;
-}
-
-/// @brief Whether character @p i of a text starts a word
-bool startsWord(const QString& text, qsizetype i) {
-    return i == 0 || !text.at(i - 1).isLetterOrNumber();
-}
-
-/// @brief The letters and digits of a menu text an item can have as its access key, in upper
-///        case: ASCII ones, the first letters of the words first, each once
-QList<QChar> keyLettersOf(const QString& shown) {
-    QList<QChar> letters;
-    for (const bool wordStarts : {true, false}) {
-        for (qsizetype i = 0; i < shown.size(); ++i) {
-            const QChar ch = shown.at(i);
-            if (startsWord(shown, i) == wordStarts && core::isAsciiLetterOrNumber(ch) &&
-                !letters.contains(ch.toUpper())) {
-                letters.append(ch.toUpper());
-            }
-        }
-    }
-    return letters;
-}
-
-/// @brief Where access key @p key goes in a menu text: on its letter, the first of a word
-///        first (-1: nowhere)
-qsizetype keyPlaceOf(const QString& shown, QChar key) {
-    for (const bool wordStarts : {true, false}) {
-        for (qsizetype at = 0; at < shown.size(); ++at) {
-            if (startsWord(shown, at) == wordStarts && shown.at(at).toUpper() == key) {
-                return at;
-            }
-        }
-    }
-    return -1;
-}
-
-/// @brief An item of a context menu that can get another access key
-struct MenuKeyItem {
-    QAction* action = nullptr;
-    QString shown;       ///< Its text as the menu shows it, without the keys after a tab
-    QString keys;        ///< The keys after a tab, with the tab
-    QList<QChar> keyed;  ///< The letters and digits of the text it can have as its key
-    QChar key;           ///< Its key, in upper case
-};
-
-/// @brief The item of a menu command with access key @p key: the text it shows, the keys
-///        after a tab, the letters it can have as its key
-MenuKeyItem keyItemOf(QAction* action, QChar key) {
-    MenuKeyItem item;
-    item.action = action;
-    item.key = key;
-    const QString text = action->text();
-    const qsizetype tab = text.indexOf(QLatin1Char('\t'));
-    const QString label = tab < 0 ? text : text.left(tab);
-    item.keys = tab < 0 ? QString() : text.mid(tab);
-    for (qsizetype i = 0; i < label.size(); ++i) {
-        if (label.at(i) == QLatin1Char('&') && i + 1 < label.size()) {
-            ++i;  // "&x" is the mark of x, "&&" an ampersand
-        }
-        item.shown += label.at(i);
-    }
-    item.keyed = keyLettersOf(item.shown);
-    return item;
-}
-
-/// @brief The keys of the items of a context menu: each its own when it can
-class MenuKeys {
-public:
-    /// @param fixed The keys that stay, of the commands of the window
-    /// @param items The items of the menu's own, with their keys
-    MenuKeys(QSet<QChar> fixed, QList<MenuKeyItem> items)
-        : m_fixed(std::move(fixed)), m_items(std::move(items)) {}
-
-    /// @brief The items, with their keys
-    [[nodiscard]] const QList<MenuKeyItem>& items() const { return m_items; }
-
-    /// @brief Each item keeps its key unless a command or an item above has it; then it takes
-    ///        another letter of its text (the first of a word first), and when none is free, an
-    ///        item that has one takes another of its own. An item without any keeps its key
-    void assign() {
-        QList<int> moving;
-        for (int i = 0; i < m_items.size(); ++i) {
-            const QChar key = m_items.at(i).key;
-            if (m_fixed.contains(key) || m_holders.contains(key)) {
-                moving.append(i);
-            } else {
-                m_holders.insert(key, i);
-            }
-        }
-        for (const int i : std::as_const(moving)) {
-            place(i);
-        }
-    }
-
-private:
-    /// @brief An item on the way of a search for a free key (place()): the next of its
-    ///        letters to ask for, and the one it waits to have
-    struct Step {
-        int index = 0;      ///< The item
-        qsizetype next = 0;  ///< Its letter to ask for next
-        QChar letter;       ///< The letter whose holder is to move
-    };
-
-    /// @brief Give item @p index a key no other item has, moving the items that have the
-    ///        letters it can have to others of theirs, each letter asked for once
-    ///
-    /// Each item on the way takes a free letter of its own when it has one; else the holder
-    /// of one of its letters goes on the way, to move to another letter. When one moves,
-    /// each item before it takes the letter the next one left.
-    void place(int index) {
-        QSet<QChar> tried;
-        std::vector<Step> way{{.index = index, .next = 0, .letter = QChar()}};
-        while (!way.empty()) {
-            if (way.back().next == 0) {
-                if (const QChar free = freeLetterOf(way.back().index); !free.isNull()) {
-                    take(way.back().index, free);
-                    way.pop_back();
-                    for (const Step& step : std::views::reverse(way)) {
-                        take(step.index, step.letter);
-                    }
-                    return;
-                }
-            }
-            if (const int holder = nextHolder(way.back(), tried); holder >= 0) {
-                way.push_back({.index = holder, .next = 0, .letter = QChar()});
-            } else {
-                way.pop_back();  // it cannot move: the item before it asks for its next letter
-            }
-        }
-    }
-
-    /// @brief A letter of item @p index no command and no item has (null: none)
-    [[nodiscard]] QChar freeLetterOf(int index) const {
-        for (const QChar letter : m_items.at(index).keyed) {
-            if (!m_fixed.contains(letter) && !m_holders.contains(letter)) {
-                return letter;
-            }
-        }
-        return {};
-    }
-
-    /// @brief The holder of the next letter of an item on the way not asked for yet
-    ///        (@p tried), which the item waits to have (-1: none left)
-    [[nodiscard]] int nextHolder(Step& step, QSet<QChar>& tried) const {
-        const QList<QChar>& letters = m_items.at(step.index).keyed;
-        while (step.next < letters.size()) {
-            const QChar letter = letters.at(step.next++);
-            if (m_fixed.contains(letter) || tried.contains(letter)) {
-                continue;
-            }
-            tried.insert(letter);
-            const int holder = m_holders.value(letter, -1);
-            if (holder != step.index && holder >= 0) {
-                step.letter = letter;
-                return holder;
-            }
-        }
-        return -1;
-    }
-
-    /// @brief Item @p index has @p letter as its key from now on
-    void take(int index, QChar letter) {
-        MenuKeyItem& item = m_items[index];
-        if (m_holders.value(item.key, -1) == index) {
-            m_holders.remove(item.key);
-        }
-        item.key = letter;
-        m_holders.insert(letter, index);
-    }
-
-    QSet<QChar> m_fixed;
-    QList<MenuKeyItem> m_items;
-    QHash<QChar, int> m_holders;  ///< The item with each key
-};
-
 /// @brief Give each item of a context menu put together from its parts (those of a word, of
 ///        a link, of an annotation, of a list item, the editing commands, the linked
 ///        materials) an access key no other item has, in English and in any translation
 ///
 /// The commands of the window keep their keys: they are shared with its menus. The items of
-/// the menu's own keep theirs where they can (MenuKeys::assign()). Each part has its own keys
-/// unique; only parts shown together can share one.
+/// the menu's own keep theirs where they can (core::chosenAccessKeys()). Each part has its own
+/// keys unique; only parts shown together can share one.
 void giveUniqueAccessKeys(QMenu& menu) {
+    // The keys of the window's commands; the menu's own items with a key, their texts as the
+    // menu shows them (without the keys after a tab) and their keys
     QSet<QChar> fixed;
-    QList<MenuKeyItem> items;
+    QList<QAction*> own;
+    QStringList names;
+    QList<QChar> keys;
     for (QAction* action : menu.actions()) {
         if (action->isSeparator()) {
             continue;
         }
-        const QChar key = accessKeyOf(action->text());
+        const QChar key = core::accessKeyOf(action->text());
         if (key.isNull()) {
             continue;  // a line that only tells something, or a word the menu gives a key
         }
@@ -310,24 +109,22 @@ void giveUniqueAccessKeys(QMenu& menu) {
             fixed.insert(key);
             continue;
         }
-        items.append(keyItemOf(action, key));
+        own.append(action);
+        names.append(core::withoutAccessKey(action->text().section(QLatin1Char('\t'), 0, 0)));
+        keys.append(key);
     }
 
-    QList<QChar> before;
-    before.reserve(items.size());
-    for (const MenuKeyItem& item : std::as_const(items)) {
-        before.append(item.key);
-    }
-    MenuKeys keys(std::move(fixed), std::move(items));
-    keys.assign();
-
-    // The items with another key: on its letter, the first of a word first
-    for (qsizetype i = 0; i < keys.items().size(); ++i) {
-        const MenuKeyItem& item = keys.items().at(i);
-        if (item.key != before.at(i)) {
-            item.action->setText(withAccessKeyAt(item.shown, keyPlaceOf(item.shown, item.key)) +
-                                 item.keys);
+    // The items with another key: on its letter, the first of a word first; the keys after a
+    // tab stay
+    const QList<QChar> chosen = core::chosenAccessKeys(names, keys, fixed);
+    for (qsizetype i = 0; i < own.size(); ++i) {
+        if (chosen.at(i).isNull() || chosen.at(i) == keys.at(i)) {
+            continue;
         }
+        const QString text = own.at(i)->text();
+        const qsizetype tab = text.indexOf(QLatin1Char('\t'));
+        own.at(i)->setText(core::withAccessKey(names.at(i), chosen.at(i)) +
+                           (tab < 0 ? QString() : text.mid(tab)));
     }
 }
 

@@ -331,7 +331,7 @@ void PropertiesPanel::populateBookSections(const core::ProjectBook& book) {
 
     // The fields of own names hold the names the sections have, in the language of the book
     QStringList names;
-    for (const core::BookPlace place : SECTION_PLACES) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         names << book.sectionName(place);
     }
     m_projectSectionNames->setLanguage(book.language);

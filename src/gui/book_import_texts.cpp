@@ -21,7 +21,6 @@
 #include <QSet>
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <optional>
 #include <ranges>
@@ -30,9 +29,6 @@
 namespace kalahari::gui {
 
 namespace {
-
-constexpr std::array<core::BookPlace, 3> BOOK_PLACES{core::BookPlace::Front, core::BookPlace::Main,
-                                                     core::BookPlace::Back};
 
 bool sameKind(const core::KindRef& a, const core::KindRef& b) {
     return a.kind == b.kind && a.package == b.package;
@@ -52,7 +48,7 @@ std::optional<core::ElementPlace> placeOfKind(const core::ProjectManager& book, 
     if (offeredAt(book, kind, preferred, QString())) {
         return book.newPlaceOf(kind, preferred);
     }
-    for (const core::BookPlace place : BOOK_PLACES) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         if (offeredAt(book, kind, place, QString())) {
             return book.newPlaceOf(kind, place);
         }
@@ -301,7 +297,7 @@ std::vector<editor::KindTitle> importKindTitles(const core::ProjectManager& book
         return {};
     }
     QList<core::KindRef> kinds;
-    for (const core::BookPlace place : BOOK_PLACES) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         kinds += project->kindsIn(core::ProjectManager::installedBookTypes(), place);
     }
     return importKindTitles(kinds, book.mainTextKind());

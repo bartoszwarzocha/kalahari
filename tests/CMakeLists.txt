@@ -20,6 +20,7 @@ set(TEST_SOURCES
     core/test_clipping.cpp                      # Clippings: titles, places found again, the .klh file
     core/test_chapter_versions.cpp    # Versions of the texts of the chapter files
     core/test_text_diff.cpp           # Differences between two texts, word by word
+    core/test_access_keys.cpp         # The access keys of menu texts, a key of its own for each item
     core/test_text_statistics.cpp
     core/test_writing_activity.cpp    # The record of writing in 5-minute slots, and its recorder
     core/test_writing_statistics.cpp  # Writing days, the graph of a day, days in a row, hours, temperature
@@ -327,6 +328,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/chapter_scenes.cpp
     ${CMAKE_SOURCE_DIR}/src/core/chapter_versions.cpp
     ${CMAKE_SOURCE_DIR}/src/core/text_diff.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/access_keys.cpp
     ${CMAKE_SOURCE_DIR}/src/core/text_statistics.cpp
     ${CMAKE_SOURCE_DIR}/src/core/writing_activity.cpp
     ${CMAKE_SOURCE_DIR}/src/core/writing_statistics.cpp
@@ -612,7 +614,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/shortcut_settings.cpp       # The user's keys in the settings and files
     ${CMAKE_SOURCE_DIR}/src/gui/widget_keys.cpp             # Qt's widgets have the keys of Windows
     ${CMAKE_SOURCE_DIR}/src/gui/diagnostic_menus.cpp        # The items of the Diagnostics and Dev Tools menus
-    ${CMAKE_SOURCE_DIR}/src/gui/utils/access_keys.cpp       # The access keys of menu texts
+    ${CMAKE_SOURCE_DIR}/src/gui/utils/access_keys.cpp       # The access keys of the menus of the window
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/color_config_widget.cpp  # ColorConfigWidget for SettingsDialog
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/length_spin_box.cpp
     ${CMAKE_SOURCE_DIR}/src/gui/widgets/color_menu.cpp

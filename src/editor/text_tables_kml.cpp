@@ -32,9 +32,9 @@ constexpr int LENGTH_DIGITS = 8;
 /// The units of lengths of KML other than points, and their sizes in points
 constexpr std::array<std::pair<const char*, double>, 5> LENGTH_UNITS{{
     {"cm", POINTS_PER_CENTIMETRE},
-    {"mm", POINTS_PER_INCH / MM_PER_INCH},
+    {"mm", POINTS_PER_MILLIMETRE},
     {"in", POINTS_PER_INCH},
-    {"px", POINTS_PER_INCH / DEFAULT_DPI},
+    {"px", POINTS_PER_PIXEL},
     {"pc", 12.0},
 }};
 
@@ -172,7 +172,7 @@ namespace {
 /// The lines of borders of KML's names of lines; unknown names alone: a grid
 int borderLinesOfNames(const QString& lines)
 {
-    int known = BORDER_NONE;
+    TableBorders known{.lines = BORDER_NONE};
     bool unknown = false;
     for (const QString& name : lines.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
         const auto line = std::ranges::find_if(
@@ -180,10 +180,10 @@ int borderLinesOfNames(const QString& lines)
         if (line == BORDER_LINE_NAMES.end()) {
             unknown = true;
         } else {
-            known |= line->first;
+            known.set(line->first, true);
         }
     }
-    return unknown && known == BORDER_NONE ? BORDER_GRID : known;
+    return unknown && known.lines == BORDER_NONE ? BORDER_GRID : known.lines;
 }
 
 /// The lines of a table's borders read from KML's "borders"; none given: as they are

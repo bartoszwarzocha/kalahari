@@ -127,6 +127,7 @@ set(KALAHARI_CORE_SOURCES
     core/chapter_scenes.cpp     # The scenes of a text: what their breaks say, moved, added, deleted
     core/chapter_versions.cpp   # Versions of the texts of the chapter files
     core/text_diff.cpp          # Differences between two texts, word by word
+    core/access_keys.cpp        # The access keys of menu texts, a key of its own for each item
     core/text_statistics.cpp    # Word/character counting shared by the whole application
     core/writing_activity.cpp   # The record of writing in 5-minute slots, and its recorder
     core/writing_statistics.cpp # The statistics of writing: writing days, days in a row, hours
@@ -752,7 +753,7 @@ set(KALAHARI_SOURCES
     gui/panels/writing_awards_tab.cpp  # The tab Challenges and Badges
     gui/panels/writing_schedule_tab.cpp  # The tab Writing Schedule
     gui/panels/tags_panel.cpp       # TagsPanel - Tags panel (OpenSpec #00042 Task 7.10)
-    gui/utils/access_keys.cpp  # The access keys of menu texts
+    gui/utils/access_keys.cpp  # The access keys of the menus of the window
     gui/utils/language_names.cpp  # Names of languages in the language of the user interface
     gui/utils/layout_utils.cpp  # OpenSpec #00038: Layout utilities (clearLayout)
     gui/utils/panel_toggle.cpp  # Show/hide toggles of the dock panels

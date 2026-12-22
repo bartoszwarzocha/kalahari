@@ -417,7 +417,10 @@ struct DistractionFreeSettings {
 /// their lines as printed.
 struct AnnotationCardSettings {
     static constexpr int DEFAULT_FONT_PERCENT = 70;         ///< fontPercent by default
+    static constexpr int MIN_FONT_PERCENT = 60;             ///< The least fontPercent
+    static constexpr int MAX_FONT_PERCENT = 130;            ///< The most fontPercent
     static constexpr qreal DEFAULT_SIDE_MARGIN_MM = 4.0;    ///< sideMarginMm by default
+    static constexpr qreal MAX_SIDE_MARGIN_MM = 30.0;       ///< The most sideMarginMm
     static constexpr int USUAL_TINT_PERCENT = 100;          ///< tintPercent by default
     static constexpr int MIN_TINT_PERCENT = 50;             ///< The least tintPercent
     static constexpr int MAX_TINT_PERCENT = 200;            ///< The most tintPercent

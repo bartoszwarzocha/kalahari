@@ -9,6 +9,7 @@
 #include "kalahari/editor/detail/clipboard_internal.h"
 #include <kalahari/editor/clipboard_handler.h>
 #include <kalahari/editor/kml_format_registry.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_lists.h>
 
@@ -32,9 +33,6 @@
 namespace kalahari::editor::clipboard {
 
 namespace {
-
-/// @brief The points of a pixel of CSS: CSS has 96 pixels in an inch, 72 points
-constexpr double POINTS_PER_CSS_PIXEL = 0.75;
 
 /// @brief Whether XML, and so KML, can hold a character of a text read from HTML: not a
 ///        control character other than a tab, not a mark of Qt's document (an object, the
@@ -183,7 +181,7 @@ void addSourceLook(QTextCharFormat& format, const QTextCharFormat& source)
     } else if (source.hasProperty(QTextFormat::FontPixelSize) &&
                source.intProperty(QTextFormat::FontPixelSize) > 0) {
         format.setFontPointSize(source.intProperty(QTextFormat::FontPixelSize) *
-                                POINTS_PER_CSS_PIXEL);
+                                POINTS_PER_PIXEL);
     }
     if (source.hasProperty(QTextFormat::ForegroundBrush) && !source.isAnchor()) {
         format.setForeground(source.foreground().color());
@@ -196,7 +194,7 @@ void addSourceLook(QTextCharFormat& format, const QTextCharFormat& source)
         source.fontLetterSpacing() != 0.0) {
         // In CSS pixels, as the size above
         format.setProperty(KmlPropLetterSpacing,
-                           std::clamp(source.fontLetterSpacing() * POINTS_PER_CSS_PIXEL,
+                           std::clamp(source.fontLetterSpacing() * POINTS_PER_PIXEL,
                                       MIN_LETTER_SPACING, MAX_LETTER_SPACING));
     }
 }

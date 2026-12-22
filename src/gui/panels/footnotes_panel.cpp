@@ -8,6 +8,7 @@
 #include "kalahari/gui/panels/footnotes_panel.h"
 
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/kml_format_registry.h"
@@ -63,13 +64,6 @@ constexpr int NUMBER_ROLE = Qt::UserRole + 2;   ///< QString
 constexpr int KIND_ROLE = Qt::UserRole + 3;     ///< int: editor::NoteKind
 constexpr int BEFORE_ROLE = Qt::UserRole + 4;   ///< QString
 constexpr int TEXT_ROLE = Qt::UserRole + 5;     ///< QString
-
-/// @brief @p a mixed with @p b, @p share of @p b
-QColor mixed(const QColor& a, const QColor& b, double share) {
-    return QColor::fromRgbF(static_cast<float>(a.redF() + ((b.redF() - a.redF()) * share)),
-                            static_cast<float>(a.greenF() + ((b.greenF() - a.greenF()) * share)),
-                            static_cast<float>(a.blueF() + ((b.blueF() - a.blueF()) * share)));
-}
 
 /// @brief The name of a kind with a number: "Footnote 3", as in the text
 QString titleOf(const FootnoteEntry& entry) {
@@ -158,7 +152,7 @@ public:
         const QColor highlight = palette.color(QPalette::Highlight);
         QPainterPath shape;
         shape.addRoundedRect(card, CARD_RADIUS, CARD_RADIUS);
-        painter->fillPath(shape, selected ? mixed(base, highlight, SELECTED_TINT) : base);
+        painter->fillPath(shape, selected ? core::mixedColor(base, highlight, SELECTED_TINT) : base);
         const auto kind = static_cast<editor::NoteKind>(index.data(KIND_ROLE).toInt());
         const QColor color = look.kinds.at(kind == editor::NoteKind::Endnote ? 1 : 0);
         painter->save();

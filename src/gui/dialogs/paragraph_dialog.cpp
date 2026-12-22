@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/paragraph_dialog.h"
 
 #include "kalahari/editor/paragraph_format.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
@@ -54,7 +55,7 @@ constexpr double FIRST_LINE_MULTIPLE = 1.15;
 constexpr double LINE_MULTIPLE_STEP = 0.25;
 
 /// @brief The width of the text on paper the preview shows, in points: 16 cm
-constexpr qreal PREVIEW_TEXT_POINTS = 16.0 / 2.54 * 72.0;
+constexpr qreal PREVIEW_TEXT_POINTS = 16.0 * editor::POINTS_PER_CENTIMETRE;
 
 /// @brief The preview: its margin around the page and the page's margin, the height of a
 ///        line, the room of a single line and of the space of a point, in pixels

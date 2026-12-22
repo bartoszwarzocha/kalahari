@@ -7,11 +7,12 @@
 ///        colors, languages and alignments) and the properties of the runs and paragraphs
 
 #include "kalahari/editor/detail/book_export_internal.h"
-#include "kalahari/editor/detail/docx_units.h"
 #include "kalahari/editor/detail/docx_writer_internal.h"
+#include "kalahari/editor/detail/word_units.h"
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/render_context.h>
 
 #include <QBrush>
 #include <QColor>
@@ -29,10 +30,6 @@
 #include <optional>
 
 namespace kalahari::editor::exporting::docx {
-
-using editor::docx::HALF_POINTS_PER_POINT;
-using editor::docx::SINGLE_LINE;
-using editor::docx::TWIPS_PER_POINT;
 
 namespace {
 

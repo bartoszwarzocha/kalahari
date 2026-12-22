@@ -91,7 +91,7 @@ void SectionsComboBox::populate() {
     clear();
     for (const core::SectionNameSet& set : core::ProjectBook::sectionNameSets()) {
         QStringList names;
-        for (core::BookPlace place : SECTION_PLACES) {
+        for (const core::BookPlace place : core::BOOK_SECTIONS) {
             names << set.name(place, m_language);
         }
         addItem(names.join(QStringLiteral(" · ")), set.id);
@@ -115,7 +115,7 @@ SectionNamesEdit::SectionNamesEdit(Qt::Orientation orientation, QWidget* parent)
                                   this);
     layout->setContentsMargins(0, 0, 0, 0);
 
-    const std::array<QString, SECTION_PLACES.size()> tips = {
+    const std::array<QString, core::BOOK_SECTIONS.size()> tips = {
         tr("Name of the first section"), tr("Name of the second section"),
         tr("Name of the third section")};
     for (std::size_t i = 0; i < m_fields.size(); ++i) {
@@ -133,7 +133,7 @@ SectionNamesEdit::SectionNamesEdit(Qt::Orientation orientation, QWidget* parent)
 void SectionNamesEdit::setLanguage(const QString& language) {
     const core::SectionNameSet& first = core::ProjectBook::sectionNameSets().first();
     for (std::size_t i = 0; i < m_fields.size(); ++i) {
-        m_fields.at(i)->setPlaceholderText(first.name(SECTION_PLACES.at(i), language));
+        m_fields.at(i)->setPlaceholderText(first.name(core::BOOK_SECTIONS.at(i), language));
     }
 }
 

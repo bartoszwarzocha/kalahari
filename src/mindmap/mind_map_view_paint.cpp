@@ -6,6 +6,7 @@
 /// @brief The painting of the map of nodes: its background, frames, links, nodes and sockets
 
 #include <kalahari/core/art_provider.h>
+#include <kalahari/core/theme.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
@@ -67,15 +68,6 @@ constexpr double BAND_FILL = 0.12;
 constexpr double DROP_FILL = 0.25;
 constexpr double MISSING = 0.45;  ///< The color of its kind in the header of a missing node
 constexpr double FRAME_TEXT_SIDE = 8.0;
-
-/// @p a mixed with @p b: @p part of @p a
-QColor mixed(const QColor& a, const QColor& b, double part) {
-    const double rest = 1.0 - part;
-    return QColor::fromRgbF(static_cast<float>(a.redF() * part + b.redF() * rest),
-                            static_cast<float>(a.greenF() * part + b.greenF() * rest),
-                            static_cast<float>(a.blueF() * part + b.blueF() * rest),
-                            static_cast<float>(a.alphaF() * part + b.alphaF() * rest));
-}
 
 /// @p color with opacity @p alpha
 QColor faded(QColor color, double alpha) {
@@ -283,7 +275,7 @@ void MindMapView::paintNode(QPainter& painter, const NodeBox& box) const {
     header = body.intersected(header);
     QColor kind = m_look.kindColor(box.content.color);
     if (box.content.missing) {
-        kind = mixed(kind, m_look.node, MISSING);
+        kind = core::mixedColor(m_look.node, kind, MISSING);
     }
     painter.fillPath(header, kind);
     QPen edge = screenPen(m_look.nodeLine, 1.0);

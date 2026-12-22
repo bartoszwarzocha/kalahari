@@ -12,6 +12,7 @@
 #include "kalahari/gui/kalahari_style.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/theme.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -28,25 +29,17 @@ namespace kalahari::gui {
 namespace {
 
 /// How much of the highlight color a grey menu item under the keys gets, over the menu
-constexpr float GREY_ITEM_HIGHLIGHT = 0.3F;
+constexpr double GREY_ITEM_HIGHLIGHT = 0.3;
 
 /// How much of the highlight color a checked button with an icon gets, over the button's
-constexpr float CHECKED_ICON_TINT = 0.3F;
+constexpr double CHECKED_ICON_TINT = 0.3;
 
 /// How much of the button's color a checked button under the mouse gets, over the highlight
-constexpr float CHECKED_HOVER_SHADE = 0.15F;
+constexpr double CHECKED_HOVER_SHADE = 0.15;
 
 /// The frame of a checked button: on the edge pixels, its corners slightly round
 constexpr double HALF_PIXEL = 0.5;
 constexpr double FRAME_RADIUS = 2.0;
-
-/// @brief @p color mixed into @p base by @p amount (0: @p base, 1: @p color)
-QColor mixed(const QColor& base, const QColor& color, float amount)
-{
-    const auto mix = [amount](float from, float to) { return from + (to - from) * amount; };
-    return QColor::fromRgbF(mix(base.redF(), color.redF()), mix(base.greenF(), color.greenF()),
-                            mix(base.blueF(), color.blueF()));
-}
 
 /// How a checked button shows that it is on
 enum class CheckedLook {
@@ -83,9 +76,9 @@ void drawCheckedPanel(CheckedLook look, const QStyleOption& option, QPainter& pa
     const bool hovered =
         ((option.state & QStyle::State_MouseOver) != 0) && ((option.state & QStyle::State_Enabled) != 0);
     QColor fill = look == CheckedLook::Filled ? highlight
-                                              : mixed(button, highlight, CHECKED_ICON_TINT);
+                                              : core::mixedColor(button, highlight, CHECKED_ICON_TINT);
     if (hovered) {
-        fill = mixed(fill, button, CHECKED_HOVER_SHADE);
+        fill = core::mixedColor(fill, button, CHECKED_HOVER_SHADE);
     }
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -206,7 +199,7 @@ void KalahariStyle::drawControl(ControlElement element,
         const QColor highlight = item->palette.color(QPalette::Active, QPalette::Highlight);
         const QColor menu = item->palette.color(QPalette::Active, QPalette::Base).lighter(108);
         painter->save();
-        painter->fillRect(item->rect, mixed(menu, highlight, GREY_ITEM_HIGHLIGHT));
+        painter->fillRect(item->rect, core::mixedColor(menu, highlight, GREY_ITEM_HIGHLIGHT));
         painter->setPen(highlight);
         painter->setBrush(Qt::NoBrush);
         painter->drawRect(QRectF(item->rect).adjusted(0.5, 0.5, -0.5, -0.5));

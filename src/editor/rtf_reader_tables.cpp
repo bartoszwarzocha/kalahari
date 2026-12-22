@@ -7,6 +7,7 @@
 
 #include "kalahari/editor/book_import.h"
 #include "kalahari/editor/detail/rtf_reader_internal.h"
+#include "kalahari/editor/detail/word_units.h"
 
 #include <QByteArray>
 #include <QLatin1Char>

@@ -8,6 +8,7 @@
 
 #include "kalahari/editor/book_import.h"
 #include "kalahari/editor/detail/rtf_reader_internal.h"
+#include "kalahari/editor/detail/word_units.h"
 #include "kalahari/editor/paragraph_format.h"
 
 #include <QByteArray>
@@ -24,7 +25,6 @@ namespace kalahari::editor::rtf {
 
 namespace {
 
-constexpr double HALF_POINTS = 2.0;    ///< \fs is in half points
 constexpr int OEM_MULTILINGUAL = 850;
 constexpr int OUTLINE_LEVELS = 9;
 constexpr int DEFAULT_RAISE = 6;      ///< \up and \dn without a number: 3 points
@@ -117,7 +117,7 @@ bool RtfReader::handleCharacterValue(const QByteArray& word, int value) {
         now.font = value;
         format.font = m_fonts.value(value).name;
     } else if (word == "fs") {
-        format.size = value / HALF_POINTS;
+        format.size = value / HALF_POINTS_PER_POINT;
     } else if (word == "cf") {
         format.color = m_colors.value(value);
     } else if (word == "cb" || word == "highlight" || word == "chcbpat") {

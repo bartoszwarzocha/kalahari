@@ -405,8 +405,7 @@ void LinkDialog::fillTargets(const QString& material) {
         QTreeWidgetItem* bookItem = groupItem(
             m_tree->invisibleRootItem(), NavigatorPanel::bookName(book),
             art.getIcon(QStringLiteral("structure.book"), core::IconContext::TreeView));
-        for (core::BookPlace place :
-             {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+        for (const core::BookPlace place : core::BOOK_SECTIONS) {
             const QString section = project->sectionLink(place, index);
             // A card is in the chapters, not in a section
             QTreeWidgetItem* sectionItem =

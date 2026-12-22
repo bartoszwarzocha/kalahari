@@ -12,6 +12,7 @@
 
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/annotation.h"
+#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
@@ -37,16 +38,10 @@ namespace {
 
 using json = nlohmann::json;
 
-/// The size of the cards' text, in percent of the chapter's text
-constexpr int MIN_CARD_FONT = 60;
-constexpr int MAX_CARD_FONT = 130;
-constexpr double MAX_CARD_SIDE_MARGIN_MM = 30.0;  ///< As the editor takes it at most
-constexpr int CARD_FONT_STEP = 5;
+constexpr int CARD_FONT_STEP = 5;   ///< The size of the cards' text, in percent
+constexpr int CARD_TINT_STEP = 10;  ///< How much of the kind's color the cards have, in percent
 
-/// How much of the kind's color the cards have, in percent of the usual
-constexpr int MIN_CARD_TINT = 50;
-constexpr int MAX_CARD_TINT = 200;
-constexpr int CARD_TINT_STEP = 10;
+using Cards = editor::AnnotationCardSettings;  ///< Their least and most values
 
 } // namespace
 
@@ -177,13 +172,13 @@ void AnnotationsPage::addCardSettings()
 
     auto* fontSize = new QSpinBox();
     fontSize->setObjectName(QStringLiteral("annotationCardsFontSize"));
-    fontSize->setRange(MIN_CARD_FONT, MAX_CARD_FONT);
+    fontSize->setRange(Cards::MIN_FONT_PERCENT, Cards::MAX_FONT_PERCENT);
     fontSize->setSingleStep(CARD_FONT_STEP);
     fontSize->setSuffix(tr(" % of the chapter's text"));
     addField(look, tr("Card text size:"), fontSize, "editor.annotationCards.fontSize");
 
     // The same room on the left and the right of the cards
-    auto* sideMargin = new LengthSpinBox(LengthUnit::Millimeters, 0.0, MAX_CARD_SIDE_MARGIN_MM);
+    auto* sideMargin = new LengthSpinBox(LengthUnit::Millimeters, 0.0, Cards::MAX_SIDE_MARGIN_MM);
     sideMargin->setObjectName(QStringLiteral("annotationCardsSideMargin"));
     //: The room between a card and the left and right edges of the text. In Polish: Margines
     //: z boków:
@@ -195,7 +190,7 @@ void AnnotationsPage::addCardSettings()
     tintLayout->setContentsMargins(0, 0, 0, 0);
     auto* tint = new QSlider(Qt::Horizontal);
     tint->setObjectName(QStringLiteral("annotationCardsTint"));
-    tint->setRange(MIN_CARD_TINT, MAX_CARD_TINT);
+    tint->setRange(Cards::MIN_TINT_PERCENT, Cards::MAX_TINT_PERCENT);
     tint->setSingleStep(CARD_TINT_STEP);
     tint->setPageStep(CARD_TINT_STEP);
     auto* subtle = new QLabel(tr("subtle"));

@@ -27,10 +27,6 @@
 
 namespace kalahari::editor::rtf {
 
-/// @brief The twips of a point: RTF's lengths are in twips
-inline constexpr double TWIPS_PER_POINT = 20.0;
-/// @brief \sl of single spacing with \slmult1
-inline constexpr double SINGLE_LINE = 240.0;
 /// @brief The code page of a document without \ansicpg: Windows-1252
 inline constexpr int DEFAULT_CODE_PAGE = 1252;
 /// @brief The code page of Mac OS Roman (\mac, \fcharset77)

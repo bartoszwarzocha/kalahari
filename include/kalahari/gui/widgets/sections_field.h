@@ -10,6 +10,7 @@
 #define KALAHARI_GUI_WIDGETS_SECTIONS_FIELD_H
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 
 #include <QComboBox>
 #include <QString>
@@ -21,10 +22,6 @@
 class QLineEdit;
 
 namespace kalahari::gui {
-
-/// @brief The front, main and back section, in the order of the names of a set
-inline constexpr std::array<core::BookPlace, 3> SECTION_PLACES = {
-    core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back};
 
 /// @brief Field choosing how the Navigator divides a book: a set of names of its front, main
 /// and back section in the language of the book, the writer's own names, or no sections
@@ -98,7 +95,7 @@ signals:
     void editingFinished();
 
 private:
-    std::array<QLineEdit*, SECTION_PLACES.size()> m_fields{};
+    std::array<QLineEdit*, core::BOOK_SECTIONS.size()> m_fields{};
 };
 
 } // namespace kalahari::gui

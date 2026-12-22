@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/dialogs/image_properties_dialog.h"
 
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/dialogs/detail/image_properties_dialog_internal.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
@@ -31,8 +32,8 @@ namespace kalahari::gui::dialogs {
 namespace {
 
 using editor::ImageWidthUnit;
+using editor::POINTS_PER_CENTIMETRE;
 using image_properties::NUMBER_FIELD_WIDTH;
-using image_properties::POINTS_PER_CENTIMETER;
 
 /// The units of the width: a percent of the text's width, a percent of the original, a length
 enum WidthUnit { WidthOfText, WidthOfOriginal, WidthLength };
@@ -99,12 +100,12 @@ QSizeF ImagePropertiesDialog::pointSize() const
             width = m_data.lineWidth * m_image.width / 100.0;
             break;
         case ImageWidthUnit::Centimeters:
-            width = m_image.width * POINTS_PER_CENTIMETER;
+            width = m_image.width * POINTS_PER_CENTIMETRE;
             break;
     }
     double height = 0.0;
     if (m_image.height > 0.0) {
-        height = m_image.height * POINTS_PER_CENTIMETER;
+        height = m_image.height * POINTS_PER_CENTIMETRE;
     } else if (!original.isEmpty()) {
         height = width * original.height() / original.width();
     } else {
@@ -132,7 +133,7 @@ void ImagePropertiesDialog::setPointWidth(double points)
             [[fallthrough]];
         default:
             m_image.unit = ImageWidthUnit::Centimeters;
-            m_image.width = points / POINTS_PER_CENTIMETER;
+            m_image.width = points / POINTS_PER_CENTIMETRE;
             break;
     }
     // An own height in proportion: it changes with the width
@@ -152,7 +153,7 @@ void ImagePropertiesDialog::setPointHeight(double points)
         }
         return;
     }
-    m_image.height = points / POINTS_PER_CENTIMETER;
+    m_image.height = points / POINTS_PER_CENTIMETRE;
     m_image = editor::normalizedImage(m_image);
 }
 
@@ -165,7 +166,7 @@ void ImagePropertiesDialog::turn(int quarters)
         const bool kept = m_keepProportions->isChecked();
         m_keepProportions->setChecked(false);
         setPointWidth(before.height());
-        m_image.height = before.width() / POINTS_PER_CENTIMETER;
+        m_image.height = before.width() / POINTS_PER_CENTIMETRE;
         m_keepProportions->setChecked(kept);
     }
     m_image = editor::normalizedImage(m_image);
@@ -396,7 +397,7 @@ void ImagePropertiesDialog::widthEdited()
             setPointWidth(original.width() * m_widthPercent->value() / 100.0);
             break;
         default:
-            setPointWidth(m_widthLength->storedValue() * POINTS_PER_CENTIMETER);
+            setPointWidth(m_widthLength->storedValue() * POINTS_PER_CENTIMETRE);
             break;
     }
     refresh();
@@ -410,7 +411,7 @@ void ImagePropertiesDialog::heightEdited()
     if (m_heightUnit->currentIndex() == HeightOfOriginal) {
         setPointHeight(originalSize().height() * m_heightPercent->value() / 100.0);
     } else {
-        setPointHeight(m_heightLength->storedValue() * POINTS_PER_CENTIMETER);
+        setPointHeight(m_heightLength->storedValue() * POINTS_PER_CENTIMETRE);
     }
     refresh();
 }
@@ -422,7 +423,7 @@ void ImagePropertiesDialog::keepProportions(bool keep)
     }
     // Without proportions the height is the image's own: it stays when the width changes
     if (!keep && m_image.height <= 0.0) {
-        m_image.height = pointSize().height() / POINTS_PER_CENTIMETER;
+        m_image.height = pointSize().height() / POINTS_PER_CENTIMETRE;
         m_image = editor::normalizedImage(m_image);
     }
     refresh();
@@ -448,9 +449,9 @@ void ImagePropertiesDialog::refreshSizePage()
     } else if (widthUnit == WidthOfOriginal) {
         m_widthPercent->setValue(hasOriginal ? size.width() / original.width() * 100.0 : 100.0);
     }
-    m_widthLength->setStoredValue(size.width() / POINTS_PER_CENTIMETER);
+    m_widthLength->setStoredValue(size.width() / POINTS_PER_CENTIMETRE);
     m_heightPercent->setValue(hasOriginal ? size.height() / original.height() * 100.0 : 100.0);
-    m_heightLength->setStoredValue(size.height() / POINTS_PER_CENTIMETER);
+    m_heightLength->setStoredValue(size.height() / POINTS_PER_CENTIMETRE);
 
     // The units of the original need its file
     offerUnit(m_widthUnit, WidthOfOriginal, hasOriginal);
@@ -488,9 +489,9 @@ void ImagePropertiesDialog::showOriginal(const QSizeF& size, const QSizeF& origi
                                "its width")
                                 .arg(pixels.width())
                                 .arg(pixels.height())
-                                .arg(lengthText(original.width() / POINTS_PER_CENTIMETER,
+                                .arg(lengthText(original.width() / POINTS_PER_CENTIMETRE,
                                                 LengthUnit::Centimeters),
-                                     lengthText(original.height() / POINTS_PER_CENTIMETER,
+                                     lengthText(original.height() / POINTS_PER_CENTIMETRE,
                                                 LengthUnit::Centimeters)));
 }
 

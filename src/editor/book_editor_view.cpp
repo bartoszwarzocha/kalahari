@@ -726,8 +726,8 @@ void BookEditor::applyPageLayout()
 
     // Page size in points, margins in millimetres
     const QSizeF sizeMm = m_appearance.pageLayout.pageSizeMm();
-    const QSizeF sizePoints(sizeMm.width() * POINTS_PER_INCH / MM_PER_INCH,
-                            sizeMm.height() * POINTS_PER_INCH / MM_PER_INCH);
+    const QSizeF sizePoints(sizeMm.width() * POINTS_PER_MILLIMETRE,
+                            sizeMm.height() * POINTS_PER_MILLIMETRE);
     // With mirror margins the margins of page 1: the binding is on the left of a right page
     const PageMarginsConfig& margins = m_appearance.pageMargins;
     double left = margins.left;

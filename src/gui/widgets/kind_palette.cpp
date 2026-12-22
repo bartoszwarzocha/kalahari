@@ -29,7 +29,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <array>
 
 namespace kalahari::gui {
 
@@ -47,11 +46,6 @@ constexpr qreal CHECKED_FILL = 0.1;       ///< The highlight in the background o
 constexpr qreal CHECKED_BORDER = 0.33;    ///< The highlight in the border of a checked tile
 constexpr int GROUP_SPACING = 6;          ///< Between a heading, its line and its tiles
 constexpr int PALETTE_MARGIN = 10;        ///< At the sides of the palette
-
-/// The places of the groups, in the order of the palette
-constexpr std::array<core::BookPlace, 4> GROUP_PLACES{core::BookPlace::Front, core::BookPlace::Main,
-                                                      core::BookPlace::Back,
-                                                      core::BookPlace::Workshop};
 
 } // anonymous namespace
 
@@ -230,7 +224,7 @@ KindPalette::KindPalette(const core::BookTypeRegistry& registry, QWidget* parent
     layout->setSpacing(GROUP_SPACING);
 
     const QList<core::KindRef> kinds = registry.allKinds();
-    for (const core::BookPlace place : GROUP_PLACES) {
+    for (const core::BookPlace place : core::BOOK_PLACES) {
         Group group;
         group.place = place;
 

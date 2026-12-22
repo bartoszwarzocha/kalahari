@@ -83,8 +83,7 @@ QList<NewElementChoice> textChoicesOf(const core::ProjectManager& projects,
                 }
             }
         };
-    for (const core::BookPlace place :
-         {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         addKindsIn(projects, place, QString(), choices);
         addGroups(place, project.elementsIn(place, projects.currentBookIndex()));
     }
@@ -103,8 +102,7 @@ AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& proj
     }
 
     book.choices = textChoicesOf(projects, *project);
-    for (const core::BookPlace place :
-         {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         const QList<core::ProjectElement>& elements =
             project->elementsIn(place, projects.currentBookIndex());
         // A book without sections has no rows of its parts

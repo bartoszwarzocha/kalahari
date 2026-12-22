@@ -10,6 +10,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/table_editing.h"
 #include "kalahari/editor/text_sorting.h"
 #include "kalahari/editor/text_tables.h"
@@ -70,7 +71,7 @@ constexpr int TILE_ICON_HEIGHT = 24;
 
 constexpr int DEFAULT_SPLIT_COLUMNS = 2;
 constexpr int DEFAULT_SPLIT_ROWS = 1;
-constexpr double DEFAULT_MIN_HEIGHT = 0.8 / 2.54 * 72.0;  ///< 0.8 cm, in points
+constexpr double DEFAULT_MIN_HEIGHT = 0.8 * editor::POINTS_PER_CENTIMETRE;  ///< 0.8 cm, in points
 constexpr double SAME_WIDTH = 0.005;                       ///< Points
 
 /// The widths of the lines a table can have, in points (as Word has them)
@@ -83,6 +84,11 @@ constexpr std::array<editor::TableBorderLine, 6> BORDER_LINES{
 
 /// The tiles of the setting of the borders
 enum BorderSetting { SettingNone, SettingBox, SettingGrid, SettingCustom };
+
+/// The lines of each tile of the setting; Custom starts from the lines of its tile
+constexpr std::array<int, SettingCustom + 1> SETTING_LINES{
+    editor::BORDER_NONE, editor::BORDER_BOX, editor::BORDER_GRID,
+    editor::borderLines({editor::BORDER_TOP, editor::BORDER_BOTTOM, editor::BORDER_ROWS})};
 
 /// Draw a line of a border: its style, its width and its color
 void drawBorderLine(QPainter& painter, const QLineF& line, editor::BorderStyle style, qreal width,
@@ -993,15 +999,13 @@ QWidget* TablePropertiesDialog::createBordersTab()
     m_setting = new QButtonGroup(this);
     const QColor color = palette().color(QPalette::Text);
     const QColor faint = palette().color(QPalette::Mid);
-    const std::pair<QString, int> tiles[] = {
-        {tr("&None"), editor::BORDER_NONE},
-        {tr("Bo&x"), editor::BORDER_BOX},
-        {tr("&Grid"), editor::BORDER_GRID},
-        {tr("C&ustom"), editor::BORDER_TOP | editor::BORDER_BOTTOM | editor::BORDER_ROWS}};
+    const std::array<QString, SETTING_LINES.size()> names = {tr("&None"), tr("Bo&x"), tr("&Grid"),
+                                                             tr("C&ustom")};
     for (int setting = SettingNone; setting <= SettingCustom; ++setting) {
+        const auto index = static_cast<std::size_t>(setting);
         auto* tile = new QToolButton(linesGroup);
-        tile->setText(tiles[setting].first);
-        tile->setIcon(settingIcon(tiles[setting].second, color, faint));
+        tile->setText(names.at(index));
+        tile->setIcon(settingIcon(SETTING_LINES.at(index), color, faint));
         tile->setIconSize(QSize(TILE_ICON_WIDTH, TILE_ICON_HEIGHT));
         tile->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         tile->setCheckable(true);
@@ -1023,8 +1027,7 @@ QWidget* TablePropertiesDialog::createBordersTab()
         linesLayout->addWidget(box, static_cast<int>(line % 2), static_cast<int>(line / 2));
         connect(box, &QCheckBox::toggled, this, [this, line](bool checked) {
             if (!m_updating) {
-                int& lines = m_data.table.borders.lines;
-                lines = checked ? lines | BORDER_LINES[line] : lines & ~BORDER_LINES[line];
+                m_data.table.borders.set(BORDER_LINES.at(line), checked);
                 updateBorders();
             }
         });
@@ -1081,7 +1084,8 @@ QGridLayout* TablePropertiesDialog::createLineGrid(QWidget* tab)
     m_bordersPreview->setAccessibleName(tr("Preview of the borders"));
     m_bordersPreview->setToolTip(tr("A click on a line takes it away or draws it"));
     m_bordersPreview->lineClicked = [this](editor::TableBorderLine line) {
-        m_data.table.borders.lines ^= line;
+        editor::TableBorders& drawn = m_data.table.borders;
+        drawn.set(line, !drawn.has(line));
         updateBorders();
     };
     lineGrid->addWidget(m_bordersPreview, 0, 2, 3, 1, Qt::AlignRight | Qt::AlignTop);
@@ -1092,13 +1096,9 @@ QGridLayout* TablePropertiesDialog::createLineGrid(QWidget* tab)
 void TablePropertiesDialog::connectBorders()
 {
     connect(m_setting, &QButtonGroup::idClicked, this, [this](int setting) {
-        if (setting != SettingCustom) {
-            m_data.table.borders.lines = setting == SettingNone  ? editor::BORDER_NONE
-                                         : setting == SettingBox ? editor::BORDER_BOX
-                                                                 : editor::BORDER_GRID;
-        } else if (settingOf(m_data.table.borders.lines) != SettingCustom) {
-            // Custom from the lines as they are, or the lines of its tile
-            m_data.table.borders.lines = editor::BORDER_TOP | editor::BORDER_BOTTOM | editor::BORDER_ROWS;
+        // Custom from the lines as they are, or the lines of its tile
+        if (setting != SettingCustom || settingOf(m_data.table.borders.lines) != SettingCustom) {
+            m_data.table.borders.lines = SETTING_LINES.at(static_cast<std::size_t>(setting));
         }
         updateBorders();
     });

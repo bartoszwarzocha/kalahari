@@ -41,6 +41,12 @@ constexpr double CENTIMETRES_PER_INCH = 2.54;
 /// @brief Typographic points per centimetre (the sizes of images are given in centimetres)
 constexpr double POINTS_PER_CENTIMETRE = POINTS_PER_INCH / CENTIMETRES_PER_INCH;
 
+/// @brief Typographic points per millimetre (the sizes and margins of pages)
+constexpr double POINTS_PER_MILLIMETRE = POINTS_PER_INCH / MM_PER_INCH;
+
+/// @brief Typographic points per pixel of a screen of DEFAULT_DPI (CSS's pixel)
+constexpr double POINTS_PER_PIXEL = POINTS_PER_INCH / DEFAULT_DPI;
+
 /// @brief Narrowest wrap width (pixels), for a page whose margins leave less to the text
 constexpr double MIN_TEXT_WIDTH = 100.0;
 

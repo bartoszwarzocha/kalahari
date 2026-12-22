@@ -7,6 +7,7 @@
 ///        their keys and the one size of the window
 
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/caption_settings.h"
 #include "kalahari/gui/dialogs/image_properties_dialog.h"
@@ -64,8 +65,6 @@ using kalahari::test::ChangedSetting;
 using kalahari::gui::dialogs::ImagePropertiesDialog;
 
 namespace {
-
-constexpr double POINTS_PER_CENTIMETER = 72.0 / 2.54;
 
 /// The field a label names
 template <typename Field>
@@ -514,7 +513,7 @@ TEST_CASE("Image Properties window: a missing file", "[gui][images][dialog]") {
     given.image.unit = ImageWidthUnit::Centimeters;
     given.image.width = 5.0;
     given.lineWidth = 450.0;
-    given.shownWidth = 5.0 * POINTS_PER_CENTIMETER;
+    given.shownWidth = 5.0 * editor::POINTS_PER_CENTIMETRE;
     ImagePropertiesDialog dialog(given, QColor());
     dialog.show();
     settle();
@@ -639,7 +638,7 @@ TEST_CASE("Image Properties window: the width in percent of the text, of the ori
     // Half of the original: a length, the height with it
     percent->setValue(50.0);
     CHECK(dialog.data().image.unit == ImageWidthUnit::Centimeters);
-    CHECK(dialog.data().image.width * POINTS_PER_CENTIMETER == Approx(300.0));
+    CHECK(dialog.data().image.width * editor::POINTS_PER_CENTIMETRE == Approx(300.0));
     CHECK(dialog.data().image.height == 0.0);
     CHECK(original->isEnabled());
     // The text's width: the image keeps its width, now a percent of the text
@@ -655,7 +654,7 @@ TEST_CASE("Image Properties window: the width in percent of the text, of the ori
     auto* length = fieldOf<LengthSpinBox>(page, QStringLiteral("&Width"));
     REQUIRE(length != nullptr);
     CHECK(dialog.data().image.unit == ImageWidthUnit::Centimeters);
-    CHECK(dialog.data().image.width * POINTS_PER_CENTIMETER == Approx(360.0));
+    CHECK(dialog.data().image.width * editor::POINTS_PER_CENTIMETRE == Approx(360.0));
     length->setValue(convertLength(10.0, gui::LengthUnit::Centimeters, length->displayUnit()));
     CHECK(dialog.data().image.width == Approx(10.0));
 
@@ -709,8 +708,8 @@ TEST_CASE("Image Properties window: an own height, and the proportions kept",
         texts << label->text();
     }
     // 6 cm of 600 points, 1.5 cm of 300 points
-    const int byWidth = qRound(6.0 * POINTS_PER_CENTIMETER / 600.0 * 100.0);
-    const int byHeight = qRound(1.5 * POINTS_PER_CENTIMETER / 300.0 * 100.0);
+    const int byWidth = qRound(6.0 * editor::POINTS_PER_CENTIMETRE / 600.0 * 100.0);
+    const int byHeight = qRound(1.5 * editor::POINTS_PER_CENTIMETRE / 300.0 * 100.0);
     CHECK(texts.contains(QStringLiteral("Scale: %1% × %2% of the original").arg(byWidth).arg(byHeight)));
 
     // A turn: the width becomes the height

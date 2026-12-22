@@ -10,6 +10,7 @@
 #include "kalahari/gui/book_import_coordinator.h"
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_package.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_import.h"
@@ -341,8 +342,7 @@ dialogs::ImportBookDialog::Book BookImportCoordinator::dialogBook() const {
     book.title = projectBook->title.trimmed().isEmpty() ? tr("Book") : projectBook->title;
     book.language = projectBook->language;
     book.readOnly = pm.isReadOnly();
-    for (const core::BookPlace place :
-         {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         // A book without sections has no rows of its parts
         book.sections.append(
             {place, projectBook->partsLayer ? projectBook->sectionName(place) : QString(),

@@ -10,6 +10,7 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/editor/character_format.h"
 #include "kalahari/editor/kml_format_registry.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/dialogs/color_palettes.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/widgets/color_menu.h"
@@ -199,7 +200,7 @@ QFont FontPreview::sampleFont() const
     // The spacing in points, as the editor's layout draws it
     if (m_format.letterSpacing && *m_format.letterSpacing != 0.0) {
         sampleFont.setLetterSpacing(QFont::AbsoluteSpacing,
-                                    *m_format.letterSpacing * logicalDpiY() / 72.0);
+                                    *m_format.letterSpacing * logicalDpiY() / editor::POINTS_PER_INCH);
     }
     return sampleFont;
 }

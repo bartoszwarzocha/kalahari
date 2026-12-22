@@ -324,7 +324,9 @@ QFont AnnotationCards::cardFont() const {
     if (!m_textFont.family().isEmpty()) {
         font.setFamily(m_textFont.family());
     }
-    const qreal share = std::clamp(m_settings.fontPercent, 50, 200) / 100.0;
+    const qreal share = std::clamp(m_settings.fontPercent, AnnotationCardSettings::MIN_FONT_PERCENT,
+                                   AnnotationCardSettings::MAX_FONT_PERCENT) /
+                        100.0;
     if (m_textFont.pointSizeF() > 0) {
         font.setPointSizeF(m_textFont.pointSizeF() * share);
     } else if (m_textFont.pixelSize() > 0) {

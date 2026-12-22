@@ -30,7 +30,6 @@
 #include <QScrollArea>
 #include <QVBoxLayout>
 
-#include <array>
 #include <optional>
 #include <utility>
 
@@ -48,10 +47,6 @@ constexpr int TOOLS_SPACING = 8;          ///< Between the icon and the texts of
 constexpr int TOOLS_LINE_SPACING = 2;     ///< Between the title and the sentence of the box
 constexpr qreal TOOLS_FILL = 0.04;        ///< Mid in the background of the box
 constexpr qreal TOOLS_BORDER = 0.3;       ///< Mid in the border of the box
-
-/// The parts of the book, whose groups have the names of the book's sections
-constexpr std::array<core::BookPlace, 3> BOOK_PLACES{core::BookPlace::Front, core::BookPlace::Main,
-                                                    core::BookPlace::Back};
 
 /// @brief The box of the tools of the types: a little darker than the window, with a border
 class ToolsBox : public QWidget {
@@ -236,7 +231,8 @@ void UserProjectDialog::setBook(const QString& title, const QString& language,
         book.language = language;
         book.setSections(*sections);
     }
-    for (const core::BookPlace place : BOOK_PLACES) {
+    // The parts of the book, whose groups have the names of the book's sections
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         m_palette->setGroupName(place, sections && sections->shown
                                            ? book.sectionName(place)
                                            : SectionWords::groupName(place));

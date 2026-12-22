@@ -7,6 +7,7 @@
 
 #include "kalahari/gui/widgets/schedule_view.h"
 
+#include "kalahari/core/theme.h"
 #include "kalahari/core/writing_goals.h"
 #include "kalahari/core/writing_plan.h"
 #include "kalahari/gui/plot_board.h"
@@ -85,13 +86,6 @@ constexpr int MONTH_DAYS = 30;
 QDate mondayOf(const QDate& day)
 {
     return day.addDays(1 - day.dayOfWeek());
-}
-
-/// @brief @p a over @p b in the share @p share of @p a
-QColor blend(const QColor& a, const QColor& b, double share)
-{
-    const auto mix = [share](int from, int to) { return qRound(to + ((from - to) * share)); };
-    return {mix(a.red(), b.red()), mix(a.green(), b.green()), mix(a.blue(), b.blue())};
 }
 
 }  // namespace
@@ -266,7 +260,7 @@ void ScheduleView::refreshColors()
     for (const char* status : {"draft", "revision", "final"}) {
         m_statusColors.insert(QString::fromLatin1(status), plot.ofStatus(QString::fromLatin1(status)));
     }
-    m_muted = blend(m_colors.text, m_colors.background, MUTED_SHARE);
+    m_muted = core::mixedColor(m_colors.background, m_colors.text, MUTED_SHARE);
     viewport()->update();
 }
 

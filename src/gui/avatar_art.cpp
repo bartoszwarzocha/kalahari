@@ -9,6 +9,7 @@
 
 #include "kalahari/core/logger.h"
 #include "kalahari/core/resource_paths.h"
+#include "kalahari/core/theme.h"
 
 #include <QFile>
 #include <QJsonDocument>
@@ -72,12 +73,7 @@ QString frameName(AvatarFrame frame) {
 
 /// @p color moved toward @p other by @p percent
 QColor mixed(const QColor& color, const QColor& other, double percent) {
-    const double part = std::clamp(percent, 0.0, PERCENT) / PERCENT;
-    const auto channel = [part](int from, int to) {
-        return qRound(from + ((to - from) * part));
-    };
-    return {channel(color.red(), other.red()), channel(color.green(), other.green()),
-            channel(color.blue(), other.blue())};
+    return core::mixedColor(color, other, std::clamp(percent, 0.0, PERCENT) / PERCENT);
 }
 
 /// A rectangle of four numbers in @p json; null when it is not one

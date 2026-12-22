@@ -52,8 +52,6 @@ namespace kalahari::editor {
 
 namespace {
 
-using exporting::POINTS_PER_MILLIMETRE;
-
 /// The pixels a picture is drawn in: a drawing at 300 an inch, a photo at most so (no more
 /// than its file has), a framed one at least at 144 so its frame is smooth, and at most so many
 /// pixels on its longer side

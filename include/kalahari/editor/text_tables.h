@@ -37,6 +37,7 @@
 #include <QString>
 #include <QTextFormat>
 
+#include <initializer_list>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -148,10 +149,20 @@ enum TableBorderLine : int {
     BORDER_COLUMNS = 32,  ///< Between the columns
 };
 
+/// @brief The TableBorderLine flags of @p lines together
+[[nodiscard]] constexpr int borderLines(std::initializer_list<TableBorderLine> lines) noexcept {
+    unsigned flags = 0U;
+    for (const TableBorderLine line : lines) {
+        flags |= static_cast<unsigned>(line);
+    }
+    return static_cast<int>(flags);
+}
+
 /// @brief No lines, the edges of the table (Box), and all lines (Grid)
 inline constexpr int BORDER_NONE = 0;
-inline constexpr int BORDER_BOX = BORDER_TOP | BORDER_BOTTOM | BORDER_LEFT | BORDER_RIGHT;
-inline constexpr int BORDER_GRID = BORDER_BOX | BORDER_ROWS | BORDER_COLUMNS;
+inline constexpr int BORDER_BOX = borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT});
+inline constexpr int BORDER_GRID =
+    borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT, BORDER_ROWS, BORDER_COLUMNS});
 
 /// @brief The borders of a table
 struct TableBorders {
@@ -163,6 +174,13 @@ struct TableBorders {
     /// @brief Whether the borders draw @p line
     [[nodiscard]] constexpr bool has(TableBorderLine line) const noexcept {
         return (static_cast<unsigned>(lines) & static_cast<unsigned>(line)) != 0U;
+    }
+
+    /// @brief Draws @p line, or takes it away
+    constexpr void set(TableBorderLine line, bool drawn) noexcept {
+        const auto flag = static_cast<unsigned>(line);
+        const auto now = static_cast<unsigned>(lines);
+        lines = static_cast<int>(drawn ? now | flag : now & ~flag);
     }
 
     bool operator==(const TableBorders&) const = default;

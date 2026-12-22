@@ -38,7 +38,7 @@ struct DropCandidates {
 
 /// The parts of a book, in reading order
 const QList<BookPlace>& bookParts() {
-    static const QList<BookPlace> parts{BookPlace::Front, BookPlace::Main, BookPlace::Back};
+    static const QList<BookPlace> parts(core::BOOK_SECTIONS.begin(), core::BOOK_SECTIONS.end());
     return parts;
 }
 

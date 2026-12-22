@@ -6,6 +6,7 @@
 /// @brief BookEditor: the cards of the annotations under their paragraphs
 
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/core/access_keys.h>
 #include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/annotation_cards.h>
@@ -72,11 +73,6 @@ KalahariTextDocumentLayout::NoteColors noteColorsOf(
     return colors;
 }
 
-/// @brief A text shown as it is on a menu: an ampersand marks no key
-QString literalMenuText(QString text) {
-    return text.replace(QLatin1Char('&'), QStringLiteral("&&"));
-}
-
 /// @brief The label of an annotation in the text's menu, which one it is: its kind and the
 ///        start of its text
 QString annotationMenuLabel(const Annotation& annotation)
@@ -86,7 +82,7 @@ QString annotationMenuLabel(const Annotation& annotation)
         first = first.left(MENU_LABEL_LENGTH).trimmed() + core::ELLIPSIS;
     }
     const QString kind = AnnotationCards::kindTitle(annotation.kind);
-    return literalMenuText(
+    return core::literalMenuText(
         first.isEmpty() ? kind : QStringLiteral("%1: %2").arg(kind, QLocale().quoteString(first)));
 }
 

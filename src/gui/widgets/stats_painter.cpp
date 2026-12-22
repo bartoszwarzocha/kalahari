@@ -8,6 +8,7 @@
 #include "kalahari/gui/widgets/stats_painter.h"
 
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/core/writing_statistics.h"
 
@@ -182,10 +183,7 @@ QColor StatsColors::themeDefault(const std::string& key, const QColor& themeColo
         return {};
     }
     // In whole steps, as the colors are kept and shown
-    const double share = entry->themeShare;
-    const auto mix = [share](int from, int to) { return qRound(from + (to - from) * share); };
-    return {mix(under.red(), themeColor.red()), mix(under.green(), themeColor.green()),
-            mix(under.blue(), themeColor.blue())};
+    return core::mixedColor(under, themeColor, entry->themeShare);
 }
 
 StatsColors StatsColors::current()

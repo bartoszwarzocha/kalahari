@@ -7,6 +7,8 @@
 
 #include "kalahari/editor/book_import.h"
 #include "kalahari/editor/detail/rtf_reader_internal.h"
+#include "kalahari/editor/detail/word_units.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_images.h"
 
 #include <QByteArray>
@@ -30,7 +32,7 @@ namespace kalahari::editor::rtf {
 
 namespace {
 
-constexpr double TWIPS_PER_CENTIMETRE = 1440.0 / 2.54;
+constexpr double TWIPS_PER_CENTIMETRE = TWIPS_PER_POINT * POINTS_PER_CENTIMETRE;
 constexpr double HUNDREDTHS = 100.0;   ///< The widths of images, in hundredths of a centimetre
 
 /// Whether the program reads images of files with @p suffix (not EMF and WMF)

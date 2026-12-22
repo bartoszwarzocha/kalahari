@@ -8,6 +8,7 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/render_context.h"
 
 #include <QLocale>
 
@@ -20,11 +21,11 @@ namespace {
 /// Size of one unit in millimeters
 double millimetersPer(LengthUnit unit) {
     switch (unit) {
-    case LengthUnit::Pixels:      return 25.4 / 96.0;
+    case LengthUnit::Pixels:      return editor::MM_PER_INCH / editor::DEFAULT_DPI;
     case LengthUnit::Millimeters: return 1.0;
     case LengthUnit::Centimeters: return 10.0;
-    case LengthUnit::Inches:      return 25.4;
-    case LengthUnit::Points:      return 25.4 / 72.0;
+    case LengthUnit::Inches:      return editor::MM_PER_INCH;
+    case LengthUnit::Points:      return editor::MM_PER_INCH / editor::POINTS_PER_INCH;
     }
     return 1.0;
 }

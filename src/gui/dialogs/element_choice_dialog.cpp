@@ -109,8 +109,7 @@ void ElementChoiceDialog::addBooks(const core::BookProject& project) {
         const QString bookName = volume.name.isEmpty() ? tr("Book") : volume.name;
         node->setText(0, series ? NavigatorPanel::volumeName(volume, index) : bookName);
         node->setFlags(Qt::ItemIsEnabled);
-        for (const core::BookPlace place :
-             {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+        for (const core::BookPlace place : core::BOOK_SECTIONS) {
             addElements(node, project.elementsIn(place, index));
         }
     }

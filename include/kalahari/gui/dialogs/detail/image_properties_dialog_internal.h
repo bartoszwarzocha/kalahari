@@ -11,9 +11,6 @@
 
 namespace kalahari::gui::dialogs::image_properties {
 
-/// @brief The points of a centimeter: the sizes of an image are in centimeters
-inline constexpr double POINTS_PER_CENTIMETER = 72.0 / 2.54;
-
 /// @brief The width of the fields of numbers, in pixels
 inline constexpr int NUMBER_FIELD_WIDTH = 90;
 

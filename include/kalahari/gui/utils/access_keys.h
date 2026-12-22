@@ -3,14 +3,13 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file access_keys.h
-/// @brief The access keys of menu texts
-///
-/// A menu text marks its access key with '&' before the letter ("Save &As..."): on Windows
-/// and Linux Alt with the letter chooses the item (the letter is underlined), and "&&"
-/// stands for an ampersand. macOS has no access keys and shows the text without the marks.
+/// @brief The access keys of the menus of the window: the keys of their items, and names
+///        given keys of their own (the rules of menu texts: core/access_keys.h)
 
 #ifndef KALAHARI_GUI_UTILS_ACCESS_KEYS_H
 #define KALAHARI_GUI_UTILS_ACCESS_KEYS_H
+
+#include "kalahari/core/access_keys.h"  // IWYU pragma: export
 
 #include <QChar>
 #include <QSet>
@@ -23,16 +22,9 @@ class QWidget;
 
 namespace kalahari::gui {
 
-/// @brief A menu text as lists and tooltips show it: without its access key
-///        ("Save &As..." → "Save As...", "Find && Rep&lace..." → "Find & Replace...")
-[[nodiscard]] QString withoutAccessKey(const QString& text);
-
-/// @brief A text shown in a menu as it is, with no access key ("Tom & Jerry" →
-///        "Tom && Jerry"), for a name the user gave (a book's, a toolbar's)
-[[nodiscard]] QString literalMenuText(const QString& text);
-
-/// @brief The access key of a menu text, in upper case; a null QChar for a text without one
-[[nodiscard]] QChar accessKeyOf(const QString& text);
+using core::accessKeyOf;
+using core::literalMenuText;
+using core::withoutAccessKey;
 
 /// @brief The access keys of the items of a menu (upper case)
 /// @param except An item left out: one whose text changes

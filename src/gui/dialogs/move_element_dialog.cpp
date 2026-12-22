@@ -52,8 +52,7 @@ const core::ProjectElement* findIn(const QList<core::ProjectElement>& elements,
 QList<PickerSection> sectionsOf(const core::BookProject& project, qsizetype index) {
     const core::ProjectBook& book = project.books.at(index);
     QList<PickerSection> sections;
-    for (const core::BookPlace place :
-         {core::BookPlace::Front, core::BookPlace::Main, core::BookPlace::Back}) {
+    for (const core::BookPlace place : core::BOOK_SECTIONS) {
         // A book without sections has no rows of its parts
         sections.append({place, book.partsLayer ? book.sectionName(place) : QString(),
                          SectionWords::forPart(&book, place), project.elementsIn(place, index)});

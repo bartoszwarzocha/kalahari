@@ -31,9 +31,6 @@ class QTextTable;
 
 namespace kalahari::editor::exporting {
 
-/// @brief Points in a millimetre: the page of the export is in millimetres
-inline constexpr double POINTS_PER_MILLIMETRE = 72.0 / 25.4;
-
 /// @brief A text of the export, read as the editor reads it, with the numbers of its lists,
 ///        captions and notes in the book around it
 class ExportText {

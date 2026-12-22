@@ -8,6 +8,7 @@
 
 #include "kalahari/editor/paragraph_format.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/dialogs/detail/style_dialog_internal.h"
 #include "kalahari/gui/dialogs/font_dialog.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
@@ -74,7 +75,7 @@ constexpr double LINE_MULTIPLE_STEP = 0.25;
 
 /// What a choice starts with: Multiple, a first line or a hanging indent (1.27 cm, as in Word)
 constexpr double FIRST_LINE_MULTIPLE = 1.15;
-constexpr double FIRST_INDENT_POINTS = 1.27 / 2.54 * 72.0;
+constexpr double FIRST_INDENT_POINTS = 1.27 * editor::POINTS_PER_CENTIMETRE;
 
 /// A label in the color of hints, wrapped where it does not fit
 WrappingLabel* hintLabel(QWidget* parent) {

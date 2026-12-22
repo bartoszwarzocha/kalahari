@@ -10,6 +10,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/text_figures.h"
 #include "kalahari/editor/text_images.h"
@@ -74,13 +75,6 @@ constexpr int TEXT_ROLE = Qt::UserRole + 4;       ///< QString: its caption's te
 constexpr int CAPTIONED_ROLE = Qt::UserRole + 5;  ///< bool: TEXT_ROLE is its caption's text
 constexpr int ROWS_ROLE = Qt::UserRole + 6;       ///< int: of a table
 constexpr int COLUMNS_ROLE = Qt::UserRole + 7;    ///< int: of a table
-
-/// @brief @p a mixed with @p b, @p share of @p b
-QColor mixed(const QColor& a, const QColor& b, double share) {
-    return QColor::fromRgbF(static_cast<float>(a.redF() + ((b.redF() - a.redF()) * share)),
-                            static_cast<float>(a.greenF() + ((b.greenF() - a.greenF()) * share)),
-                            static_cast<float>(a.blueF() + ((b.blueF() - a.blueF()) * share)));
-}
 
 /// @brief Whether an entry is of a kind
 bool isImage(const FigureEntry& entry) {
@@ -203,7 +197,7 @@ public:
         const QColor highlight = palette.color(QPalette::Highlight);
         QPainterPath shape;
         shape.addRoundedRect(card, CARD_RADIUS, CARD_RADIUS);
-        painter->fillPath(shape, selected ? mixed(base, highlight, SELECTED_TINT) : base);
+        painter->fillPath(shape, selected ? core::mixedColor(base, highlight, SELECTED_TINT) : base);
         const auto kind = static_cast<editor::FigureKind>(index.data(KIND_ROLE).toInt());
         const QColor color = m_look.kinds.at(kind == editor::FigureKind::Table ? 1 : 0);
         painter->save();
@@ -308,7 +302,7 @@ private:
         const qreal columnWidth = area.width() / columns;
         painter->fillRect(area, palette.color(QPalette::Base));
         painter->fillRect(QRectF(area.left(), area.top(), area.width(), rowHeight),
-                          mixed(palette.color(QPalette::Base), color, HEADER_TINT));
+                          core::mixedColor(palette.color(QPalette::Base), color, HEADER_TINT));
         painter->setPen(QPen(color, 1));
         painter->drawRect(area);
         for (int row = 1; row < rows; ++row) {
