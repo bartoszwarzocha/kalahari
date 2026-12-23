@@ -37,7 +37,7 @@ QSize WrappingLabel::sizeHint() const {
     }
     const QRect lines = fontMetrics().boundingRect(0, 0, MEASURE_ROOM, MEASURE_ROOM, flags, text());
     const QMargins margins = contentsMargins();
-    const int width = lines.width() + 2 * margin() + margins.left() + margins.right();
+    const int width = lines.width() + (2 * margin()) + margins.left() + margins.right();
     return QSize(width, heightForWidth(width)).expandedTo(minimumSize());
 }
 

@@ -309,7 +309,7 @@ QList<DayPiece> WritingStatsModel::dayPieces(const core::WritingStatistics& stat
                                              const QDate& day, int minutes)
 {
     // The pieces of the graph of the day, as WritingStatistics::dayGraph() takes them
-    int piece = std::clamp(minutes - minutes % core::ACTIVITY_SLOT_MINUTES,
+    int piece = std::clamp(minutes - (minutes % core::ACTIVITY_SLOT_MINUTES),
                            core::ACTIVITY_SLOT_MINUTES, core::MINUTES_PER_DAY);
     while (core::MINUTES_PER_DAY % piece != 0) {
         piece -= core::ACTIVITY_SLOT_MINUTES;
@@ -322,8 +322,8 @@ QList<DayPiece> WritingStatsModel::dayPieces(const core::WritingStatistics& stat
     }
     const int dayStart = statistics.rules().dayStartMinutes;
     for (const core::WritingActivity& kept : found.value()) {
-        const qint64 offset = day.daysTo(kept.date) * core::MINUTES_PER_DAY +
-                              qint64(kept.slot) * core::ACTIVITY_SLOT_MINUTES - dayStart;
+        const qint64 offset = (day.daysTo(kept.date) * core::MINUTES_PER_DAY) +
+                              (qint64(kept.slot) * core::ACTIVITY_SLOT_MINUTES) - dayStart;
         if (offset < 0 || offset >= core::MINUTES_PER_DAY) {
             continue;
         }

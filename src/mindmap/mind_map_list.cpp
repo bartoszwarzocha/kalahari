@@ -53,7 +53,7 @@ constexpr double EDITOR_FRAME = 3.0;
 
 /// Where the text of a row starts, after its bullet and its markers
 double textLeft(const QRectF& row, qsizetype markers) {
-    return row.left() + PAD + BULLET + GAP + static_cast<double>(markers) * (MARKER + MARKER_GAP);
+    return row.left() + PAD + BULLET + GAP + (static_cast<double>(markers) * (MARKER + MARKER_GAP));
 }
 
 /// The rows of the list: the bullet in the color of the branch, the markers, the text, the

@@ -131,7 +131,7 @@ void TimelineAxisView::paintHeader(QPainter& painter) const {
     const QString corner = scale == TimelineView::Scale::Order  ? tr("order")
                            : scale == TimelineView::Scale::Days ? tr("days of the story")
                                                                 : tr("dates");
-    painter.drawText(QRectF(HEAD_PADDING, 0.0, TimelineScene::HEAD_WIDTH - 2 * HEAD_PADDING,
+    painter.drawText(QRectF(HEAD_PADDING, 0.0, TimelineScene::HEAD_WIDTH - (2 * HEAD_PADDING),
                             TimelineScene::AXIS_HEIGHT),
                      Qt::AlignLeft | Qt::AlignVCenter, corner);
     painter.drawLine(QPointF(TimelineScene::HEAD_WIDTH, 0.0),
@@ -528,7 +528,7 @@ void TimelineAxisView::paintDrag(QPainter& painter) const {
     painter.setFont(m_scene->smallFont());
     const QFontMetricsF metrics(m_scene->smallFont());
     const QPointF line = fromLanes(QPointF(m_drag->dropX, 0.0));
-    const double width = metrics.horizontalAdvance(m_drag->label) + 2 * DROP_LABEL_PADDING;
+    const double width = metrics.horizontalAdvance(m_drag->label) + (2 * DROP_LABEL_PADDING);
     const double height = metrics.height() + 4.0;
     const QRectF box(std::min(line.x() + 4.0, viewport()->width() - width - 2.0),
                      m_scene->lanesTop() + 4.0, width, height);

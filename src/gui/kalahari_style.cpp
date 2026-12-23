@@ -360,8 +360,8 @@ void KalahariStyle::drawCheckBox(const QStyleOption* option, QPainter* painter) 
     painter->setBrush(Qt::NoBrush);
     if (checked) {
         const auto inBox = [&box](QPointF share) {
-            return QPointF(box.left() + box.width() * share.x(),
-                           box.top() + box.height() * share.y());
+            return QPointF(box.left() + (box.width() * share.x()),
+                           box.top() + (box.height() * share.y()));
         };
         QPainterPath mark;
         mark.moveTo(inBox(TICK_START));
@@ -370,8 +370,8 @@ void KalahariStyle::drawCheckBox(const QStyleOption* option, QPainter* painter) 
         painter->drawPath(mark);
     } else if (partial) {
         const qreal y = box.center().y();
-        painter->drawLine(QPointF(box.left() + box.width() * PARTIAL_LINE_ROOM, y),
-                          QPointF(box.right() - box.width() * PARTIAL_LINE_ROOM, y));
+        painter->drawLine(QPointF(box.left() + (box.width() * PARTIAL_LINE_ROOM), y),
+                          QPointF(box.right() - (box.width() * PARTIAL_LINE_ROOM), y));
     }
 
     painter->restore();

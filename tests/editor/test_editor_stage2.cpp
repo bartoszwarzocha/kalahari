@@ -166,7 +166,7 @@ TEST_CASE("Stage2 typography: line spacing, paragraph spacing and first-line ind
         CHECK(extra0 > 0);
         CHECK(line0.y() == Approx(std::floor(extra0 / 2.0)));
         CHECK(line1.y() - line0.y() ==
-              Approx(line0.height() + extra0 / 2.0 + extraFor(line1.height(), 1.5) / 2.0)
+              Approx(line0.height() + (extra0 / 2.0) + (extraFor(line1.height(), 1.5) / 2.0))
                   .margin(1.0));
     }
 
@@ -452,7 +452,7 @@ TEST_CASE("Stage2 typography: the image shows the indent and a joined-up selecti
     SECTION("a selection also covers the space between its lines") {
         // A row in the lower half-leading of line 0: no glyphs there, only the selection
         const int gapRow = marginTop + static_cast<int>(
-            line0.y() + line0.height() + extraFor(line0.height(), 2.0) / 4.0);
+            line0.y() + line0.height() + (extraFor(line0.height(), 2.0) / 4.0));
         const int column = marginLeft + 60;
 
         const QImage unselected = editorImage(editor);
@@ -731,13 +731,13 @@ QStringList mixedParagraphs(int count) {
     for (int i = 0; i < count; ++i) {
         QString text;
         switch (i % 4) {
-            case 0: text = QStringLiteral("WWW MMM WWWW MMMM ").repeated(4 + i % 5); break;
-            case 1: text = QStringLiteral("iii lll iiii llll ").repeated(6 + i % 5); break;
+            case 0: text = QStringLiteral("WWW MMM WWWW MMMM ").repeated(4 + (i % 5)); break;
+            case 1: text = QStringLiteral("iii lll iiii llll ").repeated(6 + (i % 5)); break;
             case 2:
                 text = QStringLiteral("Pneumonoultramicroscopicsilicovolcanoconiosis is long. ")
-                           .repeated(2 + i % 3);
+                           .repeated(2 + (i % 3));
                 break;
-            default: text = (longParagraph(i) + QLatin1Char(' ')).repeated(1 + i % 3); break;
+            default: text = (longParagraph(i) + QLatin1Char(' ')).repeated(1 + (i % 3)); break;
         }
         list << text.trimmed();
     }
@@ -1091,7 +1091,7 @@ TEST_CASE("Stage2 on demand: Ctrl+wheel zooms at every notch, around the mouse p
     resizeWidget(editor, QSize(600, 400));
     editor.fromKml(kmlOf(mixedParagraphs(300)));
     layoutOf(editor)->layoutPendingBlocks();
-    editor.setScrollOffset(editor.verticalScrollBar()->maximum() * 0.4 + 7);  // within a line
+    editor.setScrollOffset((editor.verticalScrollBar()->maximum() * 0.4) + 7);  // within a line
     editor.grab();
     const qreal baseSize = editor.textDocument()->defaultFont().pointSizeF();
     const qreal baseHeight = layoutOf(editor)->documentSize().height();

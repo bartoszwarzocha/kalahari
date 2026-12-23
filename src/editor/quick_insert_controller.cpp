@@ -100,8 +100,8 @@ QIcon colorDot(const QString& color, int side, qreal ratio, const QColor& border
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(QPen(border, 1.0));
         painter.setBrush(fill);
-        painter.drawEllipse(QRectF(COLOR_DOT_INSET, COLOR_DOT_INSET, side - 2 * COLOR_DOT_INSET,
-                                   side - 2 * COLOR_DOT_INSET));
+        painter.drawEllipse(QRectF(COLOR_DOT_INSET, COLOR_DOT_INSET, side - (2 * COLOR_DOT_INSET),
+                                   side - (2 * COLOR_DOT_INSET)));
     }
     return {pixmap};
 }
@@ -234,7 +234,7 @@ void QuickInsertList::fill(const QList<QuickInsertItem>& items, int current) {
     // As high as its rows, up to VISIBLE_ROWS of them
     const int rowHeight = std::max(m_tree->sizeHintForRow(0), QFontMetrics(font()).height() + 4);
     const int rows = std::min(m_tree->topLevelItemCount(), VISIBLE_ROWS);
-    m_tree->setFixedHeight(rows * rowHeight + 2 * m_tree->frameWidth() + 2);
+    m_tree->setFixedHeight((rows * rowHeight) + (2 * m_tree->frameWidth()) + 2);
 
     m_current = -1;
     setCurrent(current);

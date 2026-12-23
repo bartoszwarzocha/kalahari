@@ -59,8 +59,8 @@ void paintCropMarks(QPainter* painter, const QRectF& page) {
         for (const double y : {page.top(), page.bottom()}) {
             const double down = y == page.top() ? -1.0 : 1.0;
             // The line along the edge of the top or the bottom, and the one along the side
-            painter->drawLine(QPointF(x + outward * near, y), QPointF(x + outward * far, y));
-            painter->drawLine(QPointF(x, y + down * near), QPointF(x, y + down * far));
+            painter->drawLine(QPointF(x + (outward * near), y), QPointF(x + (outward * far), y));
+            painter->drawLine(QPointF(x, y + (down * near)), QPointF(x, y + (down * far)));
         }
     }
     painter->restore();
@@ -164,8 +164,8 @@ std::vector<SheetSide> sheetSides(const std::vector<int>& pages, SheetLayout lay
                 return index < count ? pages[static_cast<size_t>(index)] : -1;
             };
             for (int i = 0; i < padded / PAGES_OF_BOOKLET_SHEET; ++i) {
-                sides.push_back({at(padded - 1 - 2 * i), at(2 * i)});
-                sides.push_back({at(2 * i + 1), at(padded - 2 - 2 * i)});
+                sides.push_back({at(padded - 1 - (2 * i)), at(2 * i)});
+                sides.push_back({at((2 * i) + 1), at(padded - 2 - (2 * i))});
             }
             break;
         }
@@ -259,7 +259,7 @@ std::vector<QRectF> pageRects(const QSizeF& pageSize, int pagesOnSide, const QSi
                        (area.right() - spine) / pageSize.width(),
                        area.height() / pageSize.height()}));
     const QSizeF size = pageSize * scale;
-    const double top = area.center().y() - size.height() / 2.0;
+    const double top = area.center().y() - (size.height() / 2.0);
     return {QRectF(QPointF(spine - size.width(), top), size), QRectF(QPointF(spine, top), size)};
 }
 

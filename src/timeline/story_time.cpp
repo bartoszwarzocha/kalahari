@@ -404,7 +404,7 @@ double StoryTime::start() const {
         break;
     }
     if (part == Part::Clock) {
-        return day + static_cast<double>(minutes) / MINUTES_PER_DAY;
+        return day + (static_cast<double>(minutes) / MINUTES_PER_DAY);
     }
     if (isNamedPart(part)) {
         return day + PART_PLACES.at(partIndex(part));
@@ -441,10 +441,10 @@ StoryTime StoryTime::movedByDays(qint64 days) const {
 StoryTime StoryTime::movedByMonths(int months) const {
     const auto moveDay = [months](qint64 julianDay) {
         const CalendarDay day = CalendarDay::of(julianDay);
-        const int index = day.year * MONTHS_PER_YEAR + (day.month - 1) + months;
+        const int index = (day.year * MONTHS_PER_YEAR) + (day.month - 1) + months;
         const int year = index >= 0 ? index / MONTHS_PER_YEAR
                                     : (index - (MONTHS_PER_YEAR - 1)) / MONTHS_PER_YEAR;
-        const int month = index - year * MONTHS_PER_YEAR + 1;
+        const int month = index - (year * MONTHS_PER_YEAR) + 1;
         CalendarDay moved{.year = year, .month = month, .day = day.day};
         while (!moved.julianDay() && moved.day > 1) {
             --moved.day;

@@ -206,7 +206,7 @@ void CharacterGrid::setCellSide(int side)
     m_delegate->setCellSize(m_cell);
     setGridSize(m_cell);
     if (m_rows == 1) {
-        setFixedHeight(m_cell.height() + 2 * frameWidth());
+        setFixedHeight(m_cell.height() + (2 * frameWidth()));
     }
     updateGeometry();
 }
@@ -292,9 +292,9 @@ QSize CharacterGrid::sizeHint() const
     const int scrollBar = style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this);
     const int frame = 2 * frameWidth();
     if (m_rows == 1) {
-        return {m_columns * m_cell.width() + frame, m_cell.height() + frame};
+        return {(m_columns * m_cell.width()) + frame, m_cell.height() + frame};
     }
-    return {m_columns * m_cell.width() + scrollBar + frame, m_rows * m_cell.height() + frame};
+    return {(m_columns * m_cell.width()) + scrollBar + frame, (m_rows * m_cell.height()) + frame};
 }
 
 QSize CharacterGrid::minimumSizeHint() const
@@ -302,10 +302,10 @@ QSize CharacterGrid::minimumSizeHint() const
     const int scrollBar = style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, this);
     const int frame = 2 * frameWidth();
     if (m_rows == 1) {
-        return {m_minimumColumns * m_cell.width() + frame, m_cell.height() + frame};
+        return {(m_minimumColumns * m_cell.width()) + frame, m_cell.height() + frame};
     }
-    return {m_minimumColumns * m_cell.width() + scrollBar + frame,
-            m_minimumRows * m_cell.height() + frame};
+    return {(m_minimumColumns * m_cell.width()) + scrollBar + frame,
+            (m_minimumRows * m_cell.height()) + frame};
 }
 
 } // namespace kalahari::gui

@@ -113,7 +113,7 @@ int SegmentedLayout::heightForWidth(int width) const {
         }
     }
     const int lines = room >= rowWidth() ? std::min(shown, 1) : shown;
-    return lines * buttonHeight() + std::max(lines - 1, 0) * spacing() + margins.top() +
+    return (lines * buttonHeight()) + (std::max(lines - 1, 0) * spacing()) + margins.top() +
            margins.bottom();
 }
 

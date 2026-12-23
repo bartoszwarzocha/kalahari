@@ -115,6 +115,9 @@ public:
     /// @brief A size as people read it, never split between lines: 450 MB
     static QString sizeText(qint64 bytes);
 
+    /// @brief A size to tens of megabytes, as people read it: 300 MB for "about 300 MB"
+    static QString roundedSizeText(qint64 bytes);
+
     /// @brief About how much the program downloads, as people read it: 300 MB (to tens of
     ///        megabytes)
     static QString downloadSizeText();

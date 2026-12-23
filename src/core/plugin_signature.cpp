@@ -397,7 +397,7 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
     if (inputLen >= 2 && base64[inputLen - 2] == '=') padding++;
 
     // Calculate output length
-    const size_t outputLen = (inputLen / 4) * 3 - padding;
+    const size_t outputLen = ((inputLen / 4) * 3) - padding;
 
     std::vector<uint8_t> decoded(outputLen);
 
@@ -439,7 +439,7 @@ std::string PluginSignature::base64Encode(const std::vector<uint8_t>& data) {
     }
 
     // Calculate output length (4 bytes for every 3 input bytes, rounded up)
-    const size_t outputLen = ((data.size() + 2) / 3) * 4 + 1;  // +1 for null terminator
+    const size_t outputLen = (((data.size() + 2) / 3) * 4) + 1;  // +1 for null terminator
 
     std::vector<unsigned char> encoded(outputLen);
 

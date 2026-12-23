@@ -277,7 +277,7 @@ double ViewportManager::anchoredPosition() const {
         const QTextLine line = lines->lineForTextPosition(m_anchor.lineStart);
         if (line.isValid()) {
             const QRectF box = layout->lineBoxOf(lineBlock, line);
-            return top + box.top() + m_anchor.lineShare * box.height();
+            return top + box.top() + (m_anchor.lineShare * box.height());
         }
     }
     // The block kept its height: the same offset into it
@@ -328,7 +328,7 @@ void ViewportManager::updateVisibleRange() {
 
     // First block reaching into the viewport, last block starting above its bottom edge
     // (the scroll position is drawn at the top inset)
-    const double viewTop = m_scrollY - m_viewTopInset / m_viewScale;
+    const double viewTop = m_scrollY - (m_viewTopInset / m_viewScale);
     const double viewBottom = viewTop + visibleDocumentHeight();
     // (in a row of a table, its first block: paragraphAtY() gives its last; an image the text
     // flows around reaching the top from a block above, that block)
@@ -384,7 +384,7 @@ bool ViewportManager::isScrollbarNeeded() const {
 // =============================================================================
 
 QRectF ViewportManager::viewportRect() const {
-    return QRectF(0.0, m_scrollY - m_viewTopInset / m_viewScale,
+    return QRectF(0.0, m_scrollY - (m_viewTopInset / m_viewScale),
                   static_cast<double>(m_viewportSize.width()) / m_viewScale,
                   visibleDocumentHeight());
 }
@@ -407,7 +407,7 @@ size_t ViewportManager::paragraphAtY(double y) const {
     int low = 0;
     int high = std::max(0, m_document->blockCount() - 1);
     while (low < high) {
-        const int middle = low + (high - low + 1) / 2;
+        const int middle = low + ((high - low + 1) / 2);
         if (docLayout->blockBoundingRect(m_document->findBlockByNumber(middle)).y() <= y) {
             low = middle;
         } else {

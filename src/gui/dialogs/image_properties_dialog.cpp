@@ -493,7 +493,7 @@ QWidget* ImagePropertiesDialog::createCropPage()
         auto* label = new QLabel(names[side], page);
         label->setBuddy(field);
         grid->addWidget(label, side / 2, (side % 2) * 2);
-        grid->addWidget(field, side / 2, (side % 2) * 2 + 1);
+        grid->addWidget(field, side / 2, ((side % 2) * 2) + 1);
         connect(field, &QDoubleSpinBox::valueChanged, this, &ImagePropertiesDialog::cropSideEdited);
     }
     grid->setColumnStretch(4, 1);
@@ -1030,7 +1030,7 @@ QWidget* ImagePropertiesDialog::createCaptionPage()
         caption->setTextFormat(Qt::RichText);
         caption->setWordWrap(true);
         // A little wider than the picture: the page no wider than the others
-        caption->setFixedWidth(CAPTION_PREVIEW.width() + 2 * fontMetrics().averageCharWidth() * 3);
+        caption->setFixedWidth(CAPTION_PREVIEW.width() + (2 * fontMetrics().averageCharWidth() * 3));
         caption->setAlignment(Qt::AlignHCenter);
     }
     preview->addWidget(m_captionPreviewAbove, 0, Qt::AlignHCenter);

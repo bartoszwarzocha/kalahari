@@ -200,7 +200,7 @@ void CardPage::showOtherPortrait(int step) {
     if (count < 2) {
         return;
     }
-    m_shownPortrait = ((m_shownPortrait + step) % count + count) % count;
+    m_shownPortrait = (((m_shownPortrait + step) % count) + count) % count;
     showPortrait(*element);
 }
 

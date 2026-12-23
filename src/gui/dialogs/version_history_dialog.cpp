@@ -114,7 +114,7 @@ public:
 
         painter->save();
         if (!icon.isNull()) {
-            const QRect iconRect(area.left(), area.top() + (titleMetrics.height() - iconSize) / 2,
+            const QRect iconRect(area.left(), area.top() + ((titleMetrics.height() - iconSize) / 2),
                                  iconSize, iconSize);
             icon.paint(painter, iconRect, Qt::AlignCenter,
                        selected ? QIcon::Selected : QIcon::Normal);
@@ -136,9 +136,9 @@ public:
         const auto* view = qobject_cast<const QAbstractItemView*>(option.widget);
         const int rowWidth = view != nullptr ? view->viewport()->width() : option.rect.width();
         const int width = std::max(
-            1, rowWidth - 2 * ROW_PADDING - option.decorationSize.width() - ROW_ICON_GAP);
+            1, rowWidth - (2 * ROW_PADDING) - option.decorationSize.width() - ROW_ICON_GAP);
         return {rowWidth,
-                2 * ROW_PADDING +
+                (2 * ROW_PADDING) +
                     linesHeight(titleFontOf(option, index), index.data(TITLE_ROLE).toString(),
                                 width) +
                     ROW_LINE_GAP +

@@ -162,8 +162,8 @@ void CardCellDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionV
     const QFontMetrics metrics(option.font);
     QRect area = option.rect;
     area.setWidth(std::max(area.width(), metrics.averageCharWidth() * LONG_TEXT_CHARACTERS));
-    area.setHeight(std::max(area.height(), metrics.lineSpacing() * LONG_TEXT_LINES +
-                                               2 * editor->contentsMargins().top() +
+    area.setHeight(std::max(area.height(), (metrics.lineSpacing() * LONG_TEXT_LINES) +
+                                               (2 * editor->contentsMargins().top()) +
                                                metrics.descent()));
     const QRect inside = editor->parentWidget()->rect();
     area.moveRight(std::min(area.right(), inside.right()));

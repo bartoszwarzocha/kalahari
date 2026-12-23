@@ -51,7 +51,7 @@ int hashOf(const QString& id) {
     constexpr int MODULUS = 9973;
     int hash = START;
     for (const QChar character : id) {
-        hash = (hash * FACTOR + character.unicode()) % MODULUS;
+        hash = ((hash * FACTOR) + character.unicode()) % MODULUS;
     }
     return hash;
 }
@@ -324,8 +324,8 @@ QHash<QString, MindMapPlace> freeLayout(const MindMap& map, const MindMapSizes& 
         } else if (!node->loosePlace) {
             const int hash = hashOf(it.key());
             it->centre = QPointF(
-                std::round(it->centre.x() * FREE_SPREAD_X + hash % JITTER_X - HALF_JITTER_X),
-                std::round(it->centre.y() * FREE_SPREAD_Y + hash % JITTER_Y - HALF_JITTER_Y));
+                std::round((it->centre.x() * FREE_SPREAD_X) + (hash % JITTER_X) - HALF_JITTER_X),
+                std::round((it->centre.y() * FREE_SPREAD_Y) + (hash % JITTER_Y) - HALF_JITTER_Y));
         }
     }
     return places;

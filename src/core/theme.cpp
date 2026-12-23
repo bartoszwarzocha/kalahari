@@ -83,7 +83,7 @@ bool isDarkColor(const QColor& color) {
 
 QColor mixedColor(const QColor& under, const QColor& over, double amount) {
     const auto channel = [amount](int a, int b) {
-        return static_cast<int>(std::lround(a + (b - a) * amount));
+        return static_cast<int>(std::lround(a + ((b - a) * amount)));
     };
     return QColor(channel(under.red(), over.red()), channel(under.green(), over.green()),
                   channel(under.blue(), over.blue()));
@@ -132,7 +132,7 @@ static std::string colorToHex(const QColor& color) {
 /// @brief Check if background color is dark
 static bool isDarkBackground(const QColor& bg) {
     // Using relative luminance formula
-    const int luminance = (bg.red() * 299 + bg.green() * 587 + bg.blue() * 114) / 1000;
+    const int luminance = ((bg.red() * 299) + (bg.green() * 587) + (bg.blue() * 114)) / 1000;
     return luminance < HALF_OF_CHANNEL;
 }
 

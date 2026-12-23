@@ -173,7 +173,7 @@ void makeShrinkable(QComboBox* combo) {
         combo->style()->sizeFromContents(QStyle::CT_ComboBox, &option, text, combo).width();
     combo->setMinimumWidth(std::min(least, combo->sizeHint().width()));
     combo->view()->setMinimumWidth(combo->view()->sizeHintForColumn(0) +
-                                   combo->view()->frameWidth() * 2);
+                                   (combo->view()->frameWidth() * 2));
 }
 
 /// @brief The keys of the list: they are its own, not the window's shortcuts (F2 opens the

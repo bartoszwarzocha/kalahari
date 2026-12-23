@@ -194,7 +194,7 @@ TEST_CASE("Panels: a row of buttons goes on in the next line where the panel is 
     }
     SECTION("in three lines where only one button fits a line") {
         row->setGeometry(QRect(0, 0, widest, row->heightForWidth(widest)));
-        CHECK(row->heightForWidth(widest) == 3 * lineHeight + 2 * row->lineSpacing());
+        CHECK(row->heightForWidth(widest) == (3 * lineHeight) + (2 * row->lineSpacing()));
         CHECK(items.at(1)->geometry().y() > items.at(0)->geometry().y());
         CHECK(items.at(2)->geometry().y() > items.at(1)->geometry().y());
         for (QLayoutItem* item : items) {

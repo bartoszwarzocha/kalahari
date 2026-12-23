@@ -403,9 +403,9 @@ TEST_CASE("Own messages: the palettes of the color window", "[gui][dialogs]") {
         // Each family, a column, goes from light to dark
         for (int family = 0; family < PALETTE_FAMILIES; ++family) {
             for (int shade = 0; shade + 1 < PALETTE_SHADES; ++shade) {
-                const QColor lighter = palette.colors.at(shade * PALETTE_FAMILIES + family).color;
+                const QColor lighter = palette.colors.at((shade * PALETTE_FAMILIES) + family).color;
                 const QColor darker =
-                    palette.colors.at((shade + 1) * PALETTE_FAMILIES + family).color;
+                    palette.colors.at(((shade + 1) * PALETTE_FAMILIES) + family).color;
                 CHECK(lighter.lightness() > darker.lightness());
             }
         }
@@ -415,7 +415,7 @@ TEST_CASE("Own messages: the palettes of the color window", "[gui][dialogs]") {
                               QStringLiteral("ink"), QStringLiteral("savannaDusk")}));
 
     // A color of a palette has its name; one of no palette has none, but a closest one
-    const NamedColor& ochre = palettes.at(1).colors.at(2 * PALETTE_FAMILIES + 3);
+    const NamedColor& ochre = palettes.at(1).colors.at((2 * PALETTE_FAMILIES) + 3);
     CHECK(ochre.name == QStringLiteral("Ochre, medium light"));
     CHECK(paletteColorName(palettes, ochre.color) == ochre.name);
     CHECK(closestPaletteColorName(palettes, ochre.color) == ochre.name);
@@ -506,7 +506,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
 
     SECTION("A shade makes the color lighter or darker and keeps it") {
         // Blue of Basic in its fourth shade, lightness 48: the shade of 47 is its own
-        dialog.setColor(paletteColor(dialog, 0, 3 * PALETTE_FAMILIES + 7));
+        dialog.setColor(paletteColor(dialog, 0, (3 * PALETTE_FAMILIES) + 7));
         REQUIRE(dialog.nameLabel()->text() == QStringLiteral("Blue, medium dark"));
         REQUIRE(dialog.shadesList()->count() == ColorDialog::SHADES);
         CHECK(dialog.shadesList()->currentRow() == 5);

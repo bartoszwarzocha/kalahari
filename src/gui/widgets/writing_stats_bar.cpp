@@ -457,8 +457,8 @@ int WritingStatsBar::graphHeight() const
 {
     // The buttons, and the texts under the line of the goal; on the right, under the button
     // of the graph mode too
-    const int buttons = 2 + 4 * BUTTON_SIZE + 1;
-    const int texts = int(m_texts.size()) * rowHeight() + 22 + (m_textsLeft ? 0 : 6);
+    const int buttons = 2 + (4 * BUTTON_SIZE) + 1;
+    const int texts = (int(m_texts.size()) * rowHeight()) + 22 + (m_textsLeft ? 0 : 6);
     return std::max({m_graphHeight, MIN_GRAPH_HEIGHT, buttons, texts});
 }
 
@@ -641,7 +641,7 @@ void WritingStatsBar::paintEvent(QPaintEvent* /*event*/)
 double WritingStatsBar::xOfMinute(double minute) const
 {
     return m_plot.left() +
-           (minute - m_fromMinute) / std::max(1.0, m_toMinute - m_fromMinute) * m_plot.width();
+           ((minute - m_fromMinute) / std::max(1.0, m_toMinute - m_fromMinute) * m_plot.width());
 }
 
 double WritingStatsBar::drawText(QPainter& painter, const Text& text, double x,
@@ -652,10 +652,10 @@ double WritingStatsBar::drawText(QPainter& painter, const Text& text, double x,
     const QFontMetricsF metrics(plain);
     if (text.hasGlyph) {
         const double size = metrics.height() * GLYPH_SCALE;
-        stats_painter::drawGlyph(painter, text.glyph,
-                                 QRectF(x, baseline - metrics.ascent() + (metrics.ascent() - size) / 2 + 1,
-                                        size, size),
-                                 text.glyphColor);
+        stats_painter::drawGlyph(
+            painter, text.glyph,
+            QRectF(x, baseline - metrics.ascent() + ((metrics.ascent() - size) / 2) + 1, size, size),
+            text.glyphColor);
         x += size + GLYPH_GAP;
     }
     for (const Run& run : text.runs) {
@@ -682,10 +682,10 @@ void WritingStatsBar::paintLine(QPainter& painter)
     }
 
     const QFontMetricsF metrics(smallFont());
-    const double baseline = (h - metrics.height()) / 2 + metrics.ascent();
+    const double baseline = ((h - metrics.height()) / 2) + metrics.ascent();
 
     // The texts, as far as there is room before the buttons
-    const double end = w - 1 - 4 * BUTTON_SIZE - 6;
+    const double end = w - 1 - (4 * BUTTON_SIZE) - 6;
     double x = m_miniRect.right() + LINE_GAP;
     painter.save();
     painter.setClipRect(QRectF(x, 0, std::max(0.0, end - x), h));
@@ -704,7 +704,7 @@ void WritingStatsBar::paintLine(QPainter& painter)
 void WritingStatsBar::paintMiniGraph(QPainter& painter, const QRect& area) const
 {
     const QFontMetricsF metrics(smallFont());
-    const double baseline = (area.height() - metrics.height()) / 2 + metrics.ascent();
+    const double baseline = ((area.height() - metrics.height()) / 2) + metrics.ascent();
     const QRectF graph(3, static_cast<double>(area.height() - MINI_HEIGHT) / 2, miniGraphWidth(),
                        MINI_HEIGHT);
     QList<double> values;
@@ -729,7 +729,7 @@ int WritingStatsBar::pieceAt(double x) const
         return -1;
     }
     const double minute =
-        m_fromMinute + (x - m_plot.left()) / m_plot.width() * (m_toMinute - m_fromMinute);
+        m_fromMinute + ((x - m_plot.left()) / m_plot.width() * (m_toMinute - m_fromMinute));
     if (minute < 0) {
         return -1;
     }
@@ -803,7 +803,7 @@ bool WritingStatsBar::event(QEvent* event)
         // The texts say what they mean; in one line, from the mini graph to the buttons
         const bool overTexts =
             m_folded ? help->pos().x() > m_miniRect.right() &&
-                           help->pos().x() < width() - 1 - 4 * BUTTON_SIZE
+                           help->pos().x() < width() - 1 - (4 * BUTTON_SIZE)
                      : m_textsRect.contains(help->pos());
         if (overTexts && !m_texts.isEmpty()) {
             QToolTip::showText(help->globalPos(), textsToolTip(), this);

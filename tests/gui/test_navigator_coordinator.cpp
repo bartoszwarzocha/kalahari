@@ -1040,7 +1040,7 @@ TEST_CASE("Navigator: the numbers of the Materials keep off the right edge of th
     INFO("the number ends " << margin << " pixels from the edge at a scaling of " << ratio
                             << "; a space is " << space);
     // Within a pixel: the edge of a letter is smoothed over a pixel at a scaling of 125%
-    CHECK(margin > 4 * space - 1);
+    CHECK(margin > (4 * space) - 1);
 }
 
 TEST_CASE("Navigator commands: Add and New Chapter start from the element in the editor",

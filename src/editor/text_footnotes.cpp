@@ -111,7 +111,7 @@ QString noteNumberText(int number, NoteNumberFormat format) {
     }
     if (format == NoteNumberFormat::Symbols) {
         const auto index = static_cast<size_t>((number - 1) % static_cast<int>(NOTE_SYMBOLS.size()));
-        const int times = (number - 1) / static_cast<int>(NOTE_SYMBOLS.size()) + 1;
+        const int times = ((number - 1) / static_cast<int>(NOTE_SYMBOLS.size())) + 1;
         return QString(times, QChar(NOTE_SYMBOLS.at(index)));
     }
     return listNumberText(number, listFormatOf(format));

@@ -495,7 +495,7 @@ void BookEditor::scrollToShow(const QRectF& rect)
         }
     }
     if (std::abs(delta) >= 1.0) {
-        setScrollOffset(scrollOffset() + delta / m_viewportManager->viewScale());
+        setScrollOffset(scrollOffset() + (delta / m_viewportManager->viewScale()));
     }
 }
 

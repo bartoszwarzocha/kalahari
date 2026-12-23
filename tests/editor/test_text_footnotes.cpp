@@ -615,7 +615,9 @@ TEST_CASE("Notes: in the page view the footnotes are at the bottom of the page o
     for (int i = 0; i < 30; ++i) {
         kml += QStringLiteral("<p>") + PROSE;
         if (i % 3 == 1) {
-            kml += QStringLiteral("<footnote id=\"n%1\">%2</footnote> more").arg(i).arg(longNote(1 + i % 4));
+            kml += QStringLiteral("<footnote id=\"n%1\">%2</footnote> more")
+                       .arg(i)
+                       .arg(longNote(1 + (i % 4)));
         }
         kml += QStringLiteral(" words.</p>");
     }
@@ -639,7 +641,7 @@ TEST_CASE("Notes: in the page view the footnotes are at the bottom of the page o
         const qreal page = std::floor((lineTop + 0.01) / pitch);
         CHECK(std::floor((rect->top() + 0.01) / pitch) == page);
         CHECK(rect->top() >= lineBottom - 0.01);
-        CHECK(rect->bottom() <= page * pitch + textHeight + 0.01);
+        CHECK(rect->bottom() <= (page * pitch) + textHeight + 0.01);
         // No line of the text on that page goes into the notes
         for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
             QTextLayout* lines = KalahariTextDocumentLayout::blockLayout(block);

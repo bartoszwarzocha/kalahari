@@ -328,7 +328,7 @@ void BookEditor::scrollToAnnotationCard(const QString& id)
         }
     }
     if (std::abs(delta) >= 1.0) {
-        setScrollOffset(scrollOffset() + delta / m_viewportManager->viewScale());
+        setScrollOffset(scrollOffset() + (delta / m_viewportManager->viewScale()));
     }
 }
 

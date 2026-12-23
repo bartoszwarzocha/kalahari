@@ -280,7 +280,7 @@ void paintMoreDots(QPainter* painter, const QRectF& button, const QColor& color,
     const qreal step = 0.36 * em;
     const QPointF center = button.center();
     for (int i = -1; i <= 1; ++i) {
-        painter->drawEllipse(QPointF(center.x() + i * step, center.y()), radius, radius);
+        painter->drawEllipse(QPointF(center.x() + (i * step), center.y()), radius, radius);
     }
 }
 
@@ -496,36 +496,36 @@ qreal textWidthOf(const QRectF& card, const CardContext& context) {
     if (context.compact) {
         return card.width() - ((PAD_LEFT + ICON + (2 * GAP) + MENU_WIDTH + MENU_EDGE) * m.em);
     }
-    return card.width() - (PAD_LEFT + PAD_RIGHT) * m.em;
+    return card.width() - ((PAD_LEFT + PAD_RIGHT) * m.em);
 }
 
 /// @brief Where the parts of a card are, from its rectangle and the lines its text shows
 CardParts partsOf(const QRectF& card, const CardContext& context, int shownLines, bool cut) {
     const Metrics& m = context.m;
     CardParts parts;
-    const qreal menuLeft = card.right() - (MENU_EDGE + MENU_WIDTH) * m.em;
+    const qreal menuLeft = card.right() - ((MENU_EDGE + MENU_WIDTH) * m.em);
     if (context.compact) {
-        const qreal top = card.top() + COMPACT_PAD * m.em;
-        parts.icon = QRectF(card.left() + PAD_LEFT * m.em,
+        const qreal top = card.top() + (COMPACT_PAD * m.em);
+        parts.icon = QRectF(card.left() + (PAD_LEFT * m.em),
                             top + ((m.lineHeight() - (ICON * m.em)) / 2), ICON * m.em,
                             ICON * m.em);
         parts.menu = QRectF(menuLeft, top + ((m.lineHeight() - (MENU_HEIGHT * m.em)) / 2),
                             MENU_WIDTH * m.em, MENU_HEIGHT * m.em);
-        parts.text = QRectF(parts.icon.right() + GAP * m.em, top, textWidthOf(card, context),
+        parts.text = QRectF(parts.icon.right() + (GAP * m.em), top, textWidthOf(card, context),
                             shownLines * m.lineHeight());
     } else {
-        const qreal top = card.top() + PAD_TOP * m.em;
+        const qreal top = card.top() + (PAD_TOP * m.em);
         const qreal header = m.headerHeight();
         parts.icon = QRectF(card.left() + (PAD_LEFT * m.em), top + ((header - (ICON * m.em)) / 2),
                             ICON * m.em, ICON * m.em);
         parts.menu = QRectF(menuLeft, top + ((header - (MENU_HEIGHT * m.em)) / 2),
                             MENU_WIDTH * m.em, MENU_HEIGHT * m.em);
-        parts.text = QRectF(card.left() + PAD_LEFT * m.em, top + header + TEXT_GAP * m.em,
+        parts.text = QRectF(card.left() + (PAD_LEFT * m.em), top + header + (TEXT_GAP * m.em),
                             textWidthOf(card, context), shownLines * m.lineHeight());
     }
     if (cut) {
         const QString showAll = AnnotationCards::tr("Show all");
-        parts.showAll = QRectF(parts.text.left(), parts.text.bottom() + TEXT_GAP * m.em,
+        parts.showAll = QRectF(parts.text.left(), parts.text.bottom() + (TEXT_GAP * m.em),
                                QFontMetricsF(m.link).horizontalAdvance(showAll), m.linkHeight());
     }
     return parts;
@@ -621,7 +621,7 @@ std::vector<AnnotationCardBox> AnnotationCards::cardsOf(const QTextBlock& block,
     const CardColumn column = cardColumn(width, m_sideMargin, m);
     const qreal written = m_writing ? m_writing->height : 0.0;
 
-    qreal y = top + TOP_GAP * m.em;
+    qreal y = top + (TOP_GAP * m.em);
     for (const AnnotationMark& mark : marks) {
         AnnotationCardBox card;
         card.mark = mark;
@@ -647,7 +647,7 @@ qreal AnnotationCards::spaceBelow(const QTextBlock& block, qreal width) const {
         return 0.0;
     }
     const qreal em = metricsOf(cardFont()).em;
-    return cards.back().rect.bottom() + BOTTOM_GAP * em;
+    return cards.back().rect.bottom() + (BOTTOM_GAP * em);
 }
 
 std::optional<AnnotationCardHit> AnnotationCards::hitTest(const QTextBlock& block, qreal top,

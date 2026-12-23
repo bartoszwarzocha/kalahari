@@ -90,7 +90,8 @@ public:
     {
         const QSize hint = QTreeWidget::sizeHint();
         const int row = sizeHintForRow(0) > 0 ? sizeHintForRow(0) : fontMetrics().height() + 8;
-        return {hint.width(), header()->sizeHint().height() + LIST_ROWS * row + 2 * frameWidth()};
+        return {hint.width(),
+                header()->sizeHint().height() + (LIST_ROWS * row) + (2 * frameWidth())};
     }
 };
 
@@ -396,7 +397,7 @@ QWidget* SpecialCharacterDialog::createGridView()
                           m_groups->fontMetrics().horizontalAdvance(m_groups->item(row)->text()));
     }
     // As wide as the longest name, narrower on a small screen
-    m_groups->setMaximumWidth(widest + GROUPS_PADDING + 2 * m_groups->frameWidth());
+    m_groups->setMaximumWidth(widest + GROUPS_PADDING + (2 * m_groups->frameWidth()));
     m_groups->setMinimumWidth(MINIMUM_GROUPS_WIDTH *
                               m_groups->fontMetrics().horizontalAdvance(QLatin1Char('x')));
     connect(m_groups, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* item) {
@@ -486,7 +487,7 @@ QWidget* SpecialCharacterDialog::createGridView()
     // not move as the character chosen changes
     const int letter = details->fontMetrics().horizontalAdvance(QLatin1Char('x'));
     const int buttons = widestWith(m_favoriteButton, {favoriteText(false), favoriteText(true)});
-    details->setFixedWidth(std::max(DETAILS_WIDTH * letter, buttons) + 2 * SPACING);
+    details->setFixedWidth(std::max(DETAILS_WIDTH * letter, buttons) + (2 * SPACING));
     main->addWidget(details, 0);
     layout->addLayout(main, 1);
 
@@ -1028,7 +1029,7 @@ void SpecialCharacterDialog::updateFonts()
     m_fonts.setFamily(m_target.fontFamily, font());
     m_grid->setCellSide(m_fonts.cellSide());
     m_recent->setCellSide(m_fonts.cellSide());
-    m_glyph->setMinimumHeight(QFontMetrics(m_fonts.glyph()).height() + 2 * SMALL_SPACING);
+    m_glyph->setMinimumHeight(QFontMetrics(m_fonts.glyph()).height() + (2 * SMALL_SPACING));
 }
 
 QString SpecialCharacterDialog::toolTipOf(char32_t code) const

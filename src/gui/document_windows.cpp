@@ -434,7 +434,7 @@ void DocumentWindows::activateNextWindow(int step) {
         at = list.indexOf(frontTabs()->window());
     }
     const qsizetype count = list.size();
-    showWindow(list.at(((std::max<qsizetype>(at, 0) + step) % count + count) % count));
+    showWindow(list.at((((std::max<qsizetype>(at, 0) + step) % count) + count) % count));
 }
 
 // ----------------------------------------------------------------------------

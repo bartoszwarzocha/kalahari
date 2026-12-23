@@ -58,7 +58,7 @@ std::vector<uint8_t> publicKeyOf(EVP_PKEY* key) {
 }
 
 std::string base64Of(const std::vector<uint8_t>& bytes) {
-    std::string text(((bytes.size() + 2) / 3) * 4 + 1, '\0');
+    std::string text((((bytes.size() + 2) / 3) * 4) + 1, '\0');
     const int written = EVP_EncodeBlock(reinterpret_cast<unsigned char*>(text.data()),
                                         bytes.data(), static_cast<int>(bytes.size()));
     text.resize(static_cast<size_t>(written));

@@ -159,7 +159,7 @@ TEST_CASE("Properties panel: the counts of the editor in front, as the status ba
     }
 
     SECTION("large numbers in the system's way, an hour of reading in hours and minutes") {
-        const int words = core::READING_WORDS_PER_MINUTE * 60 + 1;
+        const int words = (core::READING_WORDS_PER_MINUTE * 60) + 1;
         QStringList text;
         for (int i = 0; i < words; ++i) {
             text << QStringLiteral("word");
@@ -167,7 +167,7 @@ TEST_CASE("Properties panel: the counts of the editor in front, as the status ba
         bookEditor->fromKml(test::kmlOf({text.join(QLatin1Char(' '))}));
         waitForPanel();
         CHECK(labelText(panel, "editorWordCount") == QLocale().toString(words));
-        CHECK(labelText(panel, "editorCharCount") == QLocale().toString(words * 5 - 1));
+        CHECK(labelText(panel, "editorCharCount") == QLocale().toString((words * 5) - 1));
         CHECK(labelText(panel, "editorReadingTime") == QStringLiteral("1 h 1 min"));
         // As the status bar writes it
         CHECK(labelText(panel, "editorReadingTime") == gui::utils::readingTimeText(words));

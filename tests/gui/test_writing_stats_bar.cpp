@@ -143,7 +143,7 @@ TEST_CASE("Statistics bar: the minutes of a writing day by the clock", "[gui][st
 {
     auto& settings = core::SettingsManager::getInstance();
     const int before = settings.get<int>("stats.dayStart", 4 * 60);
-    settings.set<int>("stats.dayStart", 3 * 60 + 33);
+    settings.set<int>("stats.dayStart", (3 * 60) + 33);
     {
         WritingStatsModel model;
         const QDate day(2026, 3, 28);

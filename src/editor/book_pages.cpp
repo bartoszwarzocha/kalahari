@@ -113,7 +113,7 @@ void drawMarginLine(QPainter* painter, const QString& text, const QFont& font, c
     }
     line.setLineWidth(area.width());
     layout.endLayout();
-    layout.draw(painter, QPointF(area.left(), area.top() + (area.height() - line.height()) / 2));
+    layout.draw(painter, QPointF(area.left(), area.top() + ((area.height() - line.height()) / 2)));
 }
 
 /// @brief With mirror margins, whether a text that @p start says where it starts waits for

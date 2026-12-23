@@ -210,14 +210,14 @@ protected:
             const double left = side == 0 ? m_margins.outer : m_margins.inner;
             const double right = side == 0 ? m_margins.inner : m_margins.outer;
             painter.fillRect(sheet, palette().color(QPalette::Base));
-            const QRectF frame(sheet.left() + left * scale, sheet.top() + m_margins.top * scale,
-                               sheet.width() - (left + right) * scale,
-                               sheet.height() - (m_margins.top + m_margins.bottom) * scale);
+            const QRectF frame(sheet.left() + (left * scale), sheet.top() + (m_margins.top * scale),
+                               sheet.width() - ((left + right) * scale),
+                               sheet.height() - ((m_margins.top + m_margins.bottom) * scale));
             if (frame.width() > 0.0 && frame.height() > 0.0) {
                 // The lines of text down to the last one whose upper half is in the frame
-                const qreal lastTop = frame.bottom() - pitch / 2.0;
-                for (int line = 0; frame.top() + line * pitch <= lastTop; ++line) {
-                    const qreal y = frame.top() + line * pitch;
+                const qreal lastTop = frame.bottom() - (pitch / 2.0);
+                for (int line = 0; frame.top() + (line * pitch) <= lastTop; ++line) {
+                    const qreal y = frame.top() + (line * pitch);
                     painter.fillRect(
                         QRectF(frame.left(), y, frame.width(), pitch * SPREAD_PREVIEW_LINE_SHARE),
                         lines);
@@ -225,7 +225,7 @@ protected:
             }
             painter.setPen(edge);
             painter.drawRect(sheet);
-            painter.drawText(QRectF(sheet.left(), sheet.bottom() - m_margins.bottom * scale,
+            painter.drawText(QRectF(sheet.left(), sheet.bottom() - (m_margins.bottom * scale),
                                     sheet.width(), m_margins.bottom * scale),
                              Qt::AlignCenter | Qt::TextDontClip, QString::number(side + 2));
         }
@@ -359,8 +359,8 @@ protected:
             painter.drawRect(box);
             painter.setClipRect(box);
             for (int line = 0; line < NUMBERS_PREVIEW_LINES; ++line) {
-                const qreal baseline =
-                    box.top() + geometry.padding + line * textMetrics.lineSpacing() + textMetrics.ascent();
+                const qreal baseline = box.top() + geometry.padding +
+                                       (line * textMetrics.lineSpacing()) + textMetrics.ascent();
                 const qreal textLeft = box.left() + geometry.textLeft;
                 painter.setFont(geometry.textFont);
                 painter.setPen(foreground);
@@ -414,7 +414,7 @@ private:
             std::ceil(QFontMetricsF(geometry.numbersFont).horizontalAdvance(QStringLiteral("000"))) +
             geometry.gap;
         geometry.box = QRectF(0.0, 0.0,
-                              std::ceil(geometry.textLeft + em * NUMBERS_PREVIEW_TEXT_EMS +
+                              std::ceil(geometry.textLeft + (em * NUMBERS_PREVIEW_TEXT_EMS) +
                                         geometry.padding),
                               std::ceil((2 * geometry.padding) +
                                         (textMetrics.lineSpacing() * NUMBERS_PREVIEW_LINES)));

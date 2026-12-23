@@ -199,7 +199,7 @@ TEST_CASE("Print: where the pages go on a sheet", "[print]") {
         const std::vector<QRectF> fit = pageRects(A5, 1, A4, wholeA4, SheetOptions{});
         REQUIRE(fit.size() == 1);
         const double scale = 842.0 / 595.0;
-        CHECK(sameRect(fit[0], QRectF((595.0 - 420.0 * scale) / 2.0, 0, 420.0 * scale, 842.0)));
+        CHECK(sameRect(fit[0], QRectF((595.0 - (420.0 * scale)) / 2.0, 0, 420.0 * scale, 842.0)));
         const std::vector<QRectF> actual = pageRects(
             A5, 1, A4, wholeA4,
             SheetOptions{.layout = SheetLayout::OnePage, .fit = false, .cropMarks = true});
@@ -210,7 +210,7 @@ TEST_CASE("Print: where the pages go on a sheet", "[print]") {
             pageRects(A4, 1, A4, QRectF(20, 20, 555, 802), SheetOptions{});
         REQUIRE(inside.size() == 1);
         const double height = 842.0 * 555.0 / 595.0;
-        CHECK(sameRect(inside[0], QRectF(20, 20 + (802.0 - height) / 2.0, 555.0, height)));
+        CHECK(sameRect(inside[0], QRectF(20, 20 + ((802.0 - height) / 2.0), 555.0, height)));
     }
 
     SECTION("Two pages: their spine in the middle of the sheet, where a booklet folds") {
@@ -228,7 +228,7 @@ TEST_CASE("Print: where the pages go on a sheet", "[print]") {
         const double scale = 391.0 / 420.0;
         const QSizeF size(420.0 * scale, 595.0 * scale);
         CHECK(sameRect(margins[0], QRectF(QPointF(421.0 - size.width(),
-                                                  10 + (575.0 - size.height()) / 2.0),
+                                                  10 + ((575.0 - size.height()) / 2.0)),
                                           size)));
         CHECK(margins[0].right() == margins[1].left());
         CHECK(margins[1].left() == 421.0);

@@ -253,7 +253,7 @@ void TimelineScene::layout(double trayWidth) {
     m_step = 0.0;
     if (ordered()) {
         m_step = (cards() ? CARD_WIDTH : ORDER_LABEL_WIDTH) + ROOM_AFTER;
-        m_width = ORIGIN + static_cast<double>(m_onAxis.size()) * m_step + EMPTY_ROOM;
+        m_width = ORIGIN + (static_cast<double>(m_onAxis.size()) * m_step) + EMPTY_ROOM;
     } else {
         QList<TimeAxis::Span> spans;
         for (const TimelineEvent* event : m_onAxis) {
@@ -519,7 +519,7 @@ int TimelineScene::slotAt(double x) const {
 }
 
 double TimelineScene::xOfSlot(int slot) const {
-    return ORIGIN + static_cast<double>(slot) * m_step;
+    return ORIGIN + (static_cast<double>(slot) * m_step);
 }
 
 double TimelineScene::pixelsPerDay() const {

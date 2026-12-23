@@ -393,7 +393,7 @@ TEST_CASE("Stage3 hit test: an exact hit is on the text of a line", "[editor][st
     QAbstractTextDocumentLayout* layout = editor->textDocument()->documentLayout();
     const QTextBlock first = editor->textDocument()->firstBlock();
     const QTextLine line = first.layout()->lineAt(0);
-    const qreal y = first.layout()->position().y() + line.y() + line.height() / 2.0;
+    const qreal y = first.layout()->position().y() + line.y() + (line.height() / 2.0);
     const qreal endX = line.cursorToX(5);
 
     CHECK(layout->hitTest(QPointF(line.cursorToX(1) + 1.0, y), Qt::ExactHit) == 1);
@@ -1904,7 +1904,7 @@ TEST_CASE("Stage3 cursor: the cursor shape and width follow the settings and the
         // The zoom keeps the middle of the view; moving the cursor brings it into view
         editor->setZoomFactor(2.0);
         editor->setCursorPosition({.paragraph = 0, .offset = 1});
-        CHECK(std::abs(boxAt({0, 0}).width() - 2 * wide) <= 3);
+        CHECK(std::abs(boxAt({0, 0}).width() - (2 * wide)) <= 3);
     }
 
     SECTION("an underline is as wide as the character") {

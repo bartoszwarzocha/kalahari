@@ -66,7 +66,7 @@ public:
 private:
     [[nodiscard]] int linesHeight() const
     {
-        return fontMetrics().lineSpacing() * TARGET_LINES + 2 * frameWidth();
+        return (fontMetrics().lineSpacing() * TARGET_LINES) + (2 * frameWidth());
     }
 };
 

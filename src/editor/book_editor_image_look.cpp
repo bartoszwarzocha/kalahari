@@ -82,7 +82,7 @@ bool BookEditor::rotateImage(int position, int quarters)
         turned = layout->imageOfWidth(block, *image, picture.height() + frame.left() + frame.right());
         turned.height = picture.width() / layout->pixelsPerPoint() / POINTS_PER_CENTIMETRE;
     }
-    turned.rotation = ((image->rotation + quarters) % 4 + 4) % 4;
+    turned.rotation = (((image->rotation + quarters) % 4) + 4) % 4;
     return setImageProperties(position, turned);
 }
 
@@ -318,11 +318,11 @@ std::optional<std::pair<QRectF, QRectF>> BookEditor::imageCropRects() const
     const ImageCrop before = shownCrop(cropping->image);
     const qreal wholeWidth = picture.width() * 100.0 / (100.0 - before.left - before.right);
     const qreal wholeHeight = picture.height() * 100.0 / (100.0 - before.top - before.bottom);
-    const QRectF whole(picture.left() - wholeWidth * before.left / 100.0,
-                       picture.top() - wholeHeight * before.top / 100.0, wholeWidth, wholeHeight);
+    const QRectF whole(picture.left() - (wholeWidth * before.left / 100.0),
+                       picture.top() - (wholeHeight * before.top / 100.0), wholeWidth, wholeHeight);
     const ImageCrop& crop = cropping->crop;
-    const QRectF kept(whole.left() + wholeWidth * crop.left / 100.0,
-                      whole.top() + wholeHeight * crop.top / 100.0,
+    const QRectF kept(whole.left() + (wholeWidth * crop.left / 100.0),
+                      whole.top() + (wholeHeight * crop.top / 100.0),
                       wholeWidth * (100.0 - crop.left - crop.right) / 100.0,
                       wholeHeight * (100.0 - crop.top - crop.bottom) / 100.0);
     return std::make_pair(whole, kept);
@@ -489,10 +489,10 @@ void BookEditor::paintImageCropping(QPainter& painter) const
         {right - length + thick, bottom, length, thick},
         {right, bottom - length + thick, thick, length},
         // The sides: a bar each
-        {middle.x() - length / 2.0, top - thick, length, thick},
-        {middle.x() - length / 2.0, bottom, length, thick},
-        {left - thick, middle.y() - length / 2.0, thick, length},
-        {right, middle.y() - length / 2.0, thick, length},
+        {middle.x() - (length / 2.0), top - thick, length, thick},
+        {middle.x() - (length / 2.0), bottom, length, thick},
+        {left - thick, middle.y() - (length / 2.0), thick, length},
+        {right, middle.y() - (length / 2.0), thick, length},
     };
     for (const QRectF& part : parts) {
         painter.fillRect(part, marks);

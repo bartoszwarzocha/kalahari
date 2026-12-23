@@ -538,8 +538,8 @@ TEST_CASE("Image look: the editor draws the picture mirrored and its border",
     // Blue on the left, red on the right, inside a green line
     const QRect box = rect->toAlignedRect();
     const int middle = box.center().y();
-    CHECK(image.pixelColor(box.left() + box.width() / 4, middle) == QColor(Qt::blue));
-    CHECK(image.pixelColor(box.right() - box.width() / 4, middle) == QColor(Qt::red));
+    CHECK(image.pixelColor(box.left() + (box.width() / 4), middle) == QColor(Qt::blue));
+    CHECK(image.pixelColor(box.right() - (box.width() / 4), middle) == QColor(Qt::red));
     CHECK(image.pixelColor(box.left() + 1, middle) == QColor(0, 255, 0));
 }
 

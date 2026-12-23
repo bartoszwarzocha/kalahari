@@ -63,17 +63,17 @@ QStringList mixedParagraphs(int count) {
     for (int i = 0; i < count; ++i) {
         QString text;
         switch (i % 4) {
-            case 0: text = QStringLiteral("WWW MMM WWWW MMMM ").repeated(4 + i % 5); break;
-            case 1: text = QStringLiteral("iii lll iiii llll ").repeated(6 + i % 5); break;
+            case 0: text = QStringLiteral("WWW MMM WWWW MMMM ").repeated(4 + (i % 5)); break;
+            case 1: text = QStringLiteral("iii lll iiii llll ").repeated(6 + (i % 5)); break;
             case 2:
                 text = QStringLiteral("Pneumonoultramicroscopicsilicovolcanoconiosis is long. ")
-                           .repeated(2 + i % 3);
+                           .repeated(2 + (i % 3));
                 break;
             default:
                 text = QStringLiteral("Paragraph %1 has enough words to wrap onto several "
                                       "lines when the layout is narrow. ")
                            .arg(i)
-                           .repeated(1 + i % 3);
+                           .repeated(1 + (i % 3));
                 break;
         }
         list << text.trimmed();
@@ -177,8 +177,8 @@ TEST_CASE("Stage4 page flow: lines stay within the text areas of the pages",
         const LineBox& box = boxes[i];
         const qreal page = pageOf(box.top);
         INFO("block " << box.block << " line " << box.line << " top " << box.top);
-        CHECK(box.top - page * kPitch >= -0.01);
-        CHECK(box.bottom - page * kPitch <= kTextHeight + 0.01);
+        CHECK(box.top - (page * kPitch) >= -0.01);
+        CHECK(box.bottom - (page * kPitch) <= kTextHeight + 0.01);
         if (i == 0) {
             CHECK(box.top == 0.0);
             continue;
@@ -193,7 +193,8 @@ TEST_CASE("Stage4 page flow: lines stay within the text areas of the pages",
             ++pageBreaks;
             breaksWithinParagraph += box.block == previous.block ? 1 : 0;
             CHECK(box.top == Approx(page * kPitch));
-            const qreal roomLeft = kTextHeight - (previous.bottom - pageOf(previous.top) * kPitch);
+            const qreal roomLeft = kTextHeight -
+                                   (previous.bottom - (pageOf(previous.top) * kPitch));
             const qreal gapBefore = box.block == previous.block ? 0.0 : spacing;
             if (roomLeft >= gapBefore + (box.bottom - box.top)) {
                 ++keptLines;
@@ -271,7 +272,7 @@ TEST_CASE("Stage4 page flow: the document ends with the text area of its last pa
     const int pages = static_cast<int>(pageOf(boxes.back().top)) + 1;
     REQUIRE(pages >= 3);
     CHECK(d.layout->pageCount() == pages);
-    CHECK(d.layout->documentSize().height() == Approx((pages - 1) * kPitch + kTextHeight));
+    CHECK(d.layout->documentSize().height() == Approx(((pages - 1) * kPitch) + kTextHeight));
 
     SECTION("while blocks wait for layout, the estimated pages end the document too") {
         d.doc->setTextWidth(kWidth + 1);  // every block waits again
@@ -279,7 +280,7 @@ TEST_CASE("Stage4 page flow: the document ends with the text area of its last pa
         const int estimated = d.layout->pageCount();
         CHECK(estimated >= 2);
         CHECK(d.layout->documentSize().height() ==
-              Approx((estimated - 1) * kPitch + kTextHeight));
+              Approx(((estimated - 1) * kPitch) + kTextHeight));
     }
 }
 
@@ -352,7 +353,7 @@ QStringList unevenParagraphs(int count) {
     QStringList list;
     for (int i = 0; i < count; ++i) {
         QStringList words;
-        for (int word = 0; word < 6 + (i * 37 % 11) * 8; ++word) {
+        for (int word = 0; word < 6 + ((i * 37 % 11) * 8); ++word) {
             words << QStringLiteral("Word%1").arg(word % 10);
         }
         list << words.join(QLatin1Char(' '));
@@ -499,7 +500,7 @@ double cursorLineTop(BookEditor& editor) {
 
 /// The top of the view in document units, from the cursor's line and its row in the view
 double viewTop(BookEditor& editor) {
-    return cursorLineTop(editor) - caret(editor).top() / viewScale(editor);
+    return cursorLineTop(editor) - (caret(editor).top() / viewScale(editor));
 }
 
 }  // namespace
@@ -1062,7 +1063,7 @@ TEST_CASE("Stage4 keys: Page Down moves the cursor and the view, the cursor in i
     pressKey(*editor, Qt::Key_PageDown);
     paint(*editor);
     CHECK(editor->cursorPosition().paragraph > 2);
-    CHECK(editor->scrollOffset() > scroll + viewHeight / 2.0);
+    CHECK(editor->scrollOffset() > scroll + (viewHeight / 2.0));
     // No line skipped: the view starts at that line at the latest (it may pass over the
     // space between the paragraphs at the bottom of the view)
     CHECK(viewTop(*editor) <= cut->top + 0.5);
@@ -1163,7 +1164,7 @@ TEST_CASE("Stage4 keys: in page mode Page Down and Page Up move by one page",
                 pressKey(*editor, Qt::Key_Down);
             }
             editor->setScrollOffset(editor->scrollOffset() + cursorLineTop(*editor) -
-                                    viewTop(*editor) - viewHeight / 2.0);
+                                    viewTop(*editor) - (viewHeight / 2.0));
             paint(*editor);
             const CursorPosition start = editor->cursorPosition();
             const double scroll = editor->scrollOffset();
@@ -1175,7 +1176,7 @@ TEST_CASE("Stage4 keys: in page mode Page Down and Page Up move by one page",
                 CAPTURE(pages);
                 pressKey(*editor, Qt::Key_PageDown);
                 paint(*editor);
-                CHECK(editor->scrollOffset() == Approx(scroll + pages * pitch).margin(0.5));
+                CHECK(editor->scrollOffset() == Approx(scroll + (pages * pitch)).margin(0.5));
                 CHECK(editor->currentPage() == 2 + pages);
                 CHECK(lineOnPage(cursorLineTop(*editor)) ==
                       std::min(line, pageLines(2 + pages) - 1));
@@ -1184,7 +1185,7 @@ TEST_CASE("Stage4 keys: in page mode Page Down and Page Up move by one page",
                 CAPTURE(pages);
                 pressKey(*editor, Qt::Key_PageUp);
                 paint(*editor);
-                CHECK(editor->scrollOffset() == Approx(scroll + pages * pitch).margin(0.5));
+                CHECK(editor->scrollOffset() == Approx(scroll + (pages * pitch)).margin(0.5));
             }
             CHECK(editor->cursorPosition() == start);
 

@@ -59,12 +59,11 @@ constexpr qreal WAVE_PEN_WIDTH = 1.4;  ///< The line of a wave
 constexpr qreal WAVE_INSET = 2.0;      ///< The tops of a wave from the edges of its picture
 constexpr int WAVE_START = (WAVE_HEIGHT / 2) + 1;  ///< A wave starts just under the middle
 constexpr qint64 MEGABYTE = 1'000'000;
-constexpr qint64 TOTAL_ROUNDING = 10'000'000;  ///< "About 300 MB": to tens of megabytes
 constexpr int PERCENT = 100;          ///< The bar of a download: how much of it, in percent
 
 /// @brief Megabytes, rounded
 qint64 megabytes(qint64 bytes) {
-    return (bytes + MEGABYTE / 2) / MEGABYTE;
+    return (bytes + (MEGABYTE / 2)) / MEGABYTE;
 }
 
 /// @brief A muted text (a note)
@@ -145,7 +144,7 @@ QTextEdit* underlineSample(const QString& marked, QWidget* parent) {
     const auto fit = [sample]() {
         sample->document()->setTextWidth(sample->viewport()->width());
         sample->setFixedHeight(static_cast<int>(std::ceil(sample->document()->size().height())) +
-                               2 * sample->frameWidth());
+                               (2 * sample->frameWidth()));
     };
     QObject::connect(sample->document()->documentLayout(),
                      &QAbstractTextDocumentLayout::documentSizeChanged, sample, fit);
@@ -337,8 +336,8 @@ QWidget* GrammarSetupDialog::createStepsPage() {
     m_details->setReadOnly(true);
     m_details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_details->setLineWrapMode(QPlainTextEdit::WidgetWidth);
-    m_details->setFixedHeight(m_details->fontMetrics().lineSpacing() * DETAILS_LINES +
-                              2 * m_details->frameWidth() +
+    m_details->setFixedHeight((m_details->fontMetrics().lineSpacing() * DETAILS_LINES) +
+                              (2 * m_details->frameWidth()) +
                               static_cast<int>(2 * m_details->document()->documentMargin()));
     m_details->setAccessibleName(tr("Details"));
     m_details->hide();
@@ -494,8 +493,7 @@ void GrammarSetupDialog::updatePlan() {
     if (total == 0) {
         m_totalSize->setText(tr("nothing"));
     } else if (javaBytes > 0 && languageToolBytes > 0) {
-        const qint64 rounded = (total + TOTAL_ROUNDING / 2) / TOTAL_ROUNDING * TOTAL_ROUNDING;
-        m_totalSize->setText(tr("about %1").arg(GrammarComponents::sizeText(rounded)));
+        m_totalSize->setText(tr("about %1").arg(GrammarComponents::roundedSizeText(total)));
     } else {
         m_totalSize->setText(GrammarComponents::sizeText(total));
     }

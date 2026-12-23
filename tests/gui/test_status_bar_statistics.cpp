@@ -105,13 +105,13 @@ TEST_CASE("Status bar counts: large numbers in the system's way, a minute begun 
     StatusBarStatistics statistics(&statusBar);
     BookEditor editor;
     // One word more than two minutes of reading
-    const int words = READING_WORDS_PER_MINUTE * 2 + 1;
+    const int words = (READING_WORDS_PER_MINUTE * 2) + 1;
     editor.fromKml(test::kmlOf({wordsText(words)}));
 
     statistics.setEditor(&editor);
     CHECK(statistics.wordsLabel()->text() == QStringLiteral("Words: %1").arg(number(words)));
     CHECK(statistics.charactersLabel()->text() ==
-          QStringLiteral("Characters: %1").arg(number(words * 5 - 1)));
+          QStringLiteral("Characters: %1").arg(number((words * 5) - 1)));
     CHECK(statistics.readingTimeLabel()->text() == QStringLiteral("Reading: 3 min"));
 }
 
@@ -121,7 +121,7 @@ TEST_CASE("Status bar counts: a reading time of an hour or more in hours and min
     StatusBarStatistics statistics(&statusBar);
     BookEditor editor;
     // One word more than an hour of reading
-    editor.fromKml(test::kmlOf({wordsText(READING_WORDS_PER_MINUTE * 60 + 1)}));
+    editor.fromKml(test::kmlOf({wordsText((READING_WORDS_PER_MINUTE * 60) + 1)}));
 
     statistics.setEditor(&editor);
     CHECK(statistics.readingTimeLabel()->text() == QStringLiteral("Reading: 1 h 1 min"));

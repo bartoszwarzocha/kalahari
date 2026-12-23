@@ -297,8 +297,8 @@ QString listNumberText(int number, ListNumberFormat format) {
                 return QString::number(number);
             }
             // a ... z, aa ... zz, aaa ...
-            const QChar letter(static_cast<char16_t>(u'a' + (number - 1) % ALPHABET_LETTERS));
-            const QString text(1 + (number - 1) / ALPHABET_LETTERS, letter);
+            const QChar letter(static_cast<char16_t>(u'a' + ((number - 1) % ALPHABET_LETTERS)));
+            const QString text(1 + ((number - 1) / ALPHABET_LETTERS), letter);
             return format == ListNumberFormat::UpperAlpha ? text.toUpper() : text;
         }
         case ListNumberFormat::LowerRoman:

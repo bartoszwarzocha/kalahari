@@ -104,7 +104,7 @@ void TimelineAxisView::refresh() {
             const QRectF rect = viewRectOf(*item, tray);
             m_editor->setGeometry(QRect(static_cast<int>(rect.x()) + EDITOR_INSET,
                                         static_cast<int>(rect.y()) + 2,
-                                        static_cast<int>(rect.width()) - 2 * EDITOR_INSET,
+                                        static_cast<int>(rect.width()) - (2 * EDITOR_INSET),
                                         m_editor->height()));
         }
     }

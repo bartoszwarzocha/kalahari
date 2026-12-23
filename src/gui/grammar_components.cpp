@@ -48,8 +48,8 @@ constexpr int JAVA_VERSION_TIMEOUT_MS = 15000;
 /// @brief How much of a release file or a manifest is read (bytes)
 constexpr qint64 MAX_DESCRIPTION_BYTES = 64 * 1024;
 
-/// @brief "About 300 MB": the size of the downloads to tens of megabytes
-constexpr qint64 DOWNLOAD_ROUNDING = 10'000'000;
+/// @brief "About 300 MB": a size to tens of megabytes
+constexpr qint64 SIZE_ROUNDING = 10'000'000;
 
 /// @brief The folder of the downloads, when the tests give another one
 QString& folderOverride() {
@@ -211,10 +211,12 @@ QString GrammarComponents::sizeText(qint64 bytes) {
         .replace(QLatin1Char(' '), QChar(QChar::Nbsp));
 }
 
+QString GrammarComponents::roundedSizeText(qint64 bytes) {
+    return sizeText((bytes + (SIZE_ROUNDING / 2)) / SIZE_ROUNDING * SIZE_ROUNDING);
+}
+
 QString GrammarComponents::downloadSizeText() {
-    const qint64 total = LANGUAGE_TOOL_DOWNLOAD_BYTES + JAVA_DOWNLOAD_BYTES;
-    const qint64 rounded = (total + DOWNLOAD_ROUNDING / 2) / DOWNLOAD_ROUNDING * DOWNLOAD_ROUNDING;
-    return sizeText(rounded);
+    return roundedSizeText(LANGUAGE_TOOL_DOWNLOAD_BYTES + JAVA_DOWNLOAD_BYTES);
 }
 
 bool GrammarComponents::removeDownloaded() {

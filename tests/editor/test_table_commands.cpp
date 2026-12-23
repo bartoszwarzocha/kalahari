@@ -1080,7 +1080,7 @@ TEST_CASE("Table commands: the edge between two columns dragged", "[editor][tabl
     REQUIRE(layout != nullptr);
     const std::vector<qreal> edges = layout->tableColumnEdges(*table);
     REQUIRE(edges.size() == 3);
-    editor->setColumnEdge(*table, 1, edges[0] + (edges[2] - edges[0]) / 4.0);
+    editor->setColumnEdge(*table, 1, edges[0] + ((edges[2] - edges[0]) / 4.0));
     const std::vector<double> widths = columnWidthsOf(*table);
     CHECK(widths[0] == Approx(25.0).margin(0.5));
     CHECK(widths[1] == Approx(75.0).margin(0.5));

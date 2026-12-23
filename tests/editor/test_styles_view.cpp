@@ -364,7 +364,7 @@ TEST_CASE("Formatting marks: the spaces, the breaks and the end of a paragraph",
     const QTextLayout* layout = block.layout();
     const QTextLine first = layout->lineAt(0);
     const auto middleOf = [](const FormattingMark& mark) {
-        return mark.position.x() + QFontMetricsF(mark.font).horizontalAdvance(mark.glyph) / 2.0;
+        return mark.position.x() + (QFontMetricsF(mark.font).horizontalAdvance(mark.glyph) / 2.0);
     };
     CHECK(middleOf(marks.at(0)) == Approx((first.cursorToX(1) + first.cursorToX(2)) / 2.0));
     CHECK(marks.at(0).position.y() == Approx(first.y() + first.ascent()));
@@ -496,7 +496,7 @@ TEST_CASE("Formatting marks: drawn over the text in their color, only when shown
         int letterTop = image.height(), letterBottom = -1, markTop = image.height(), markBottom = -1;
         // The line of the text, from its start
         for (int y = caret.top(); y <= caret.bottom(); ++y) {
-            for (int x = caret.left(); x < caret.left() + caret.height() * 4; ++x) {
+            for (int x = caret.left(); x < caret.left() + (caret.height() * 4); ++x) {
                 if (isMarkPixel(image.pixel(x, y))) {
                     markTop = std::min(markTop, y);
                     markBottom = std::max(markBottom, y);

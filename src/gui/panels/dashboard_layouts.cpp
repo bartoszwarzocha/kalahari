@@ -118,7 +118,7 @@ void DashboardContentLayout::setGeometry(const QRect& rect) {
     const QRect area = rect.marginsRemoved(contentsMargins());
     const int width = contentWidth(area.width());
     m_items.first()->setGeometry(
-        QRect(area.x() + (area.width() - width) / 2, area.y(), width, area.height()));
+        QRect(area.x() + ((area.width() - width) / 2), area.y(), width, area.height()));
 }
 
 int DashboardContentLayout::contentWidth(int width) const {
@@ -126,7 +126,7 @@ int DashboardContentLayout::contentWidth(int width) const {
         return 0;
     }
     const QLayoutItem* content = m_items.first();
-    const int room = width - 2 * SIDE_MARGIN;
+    const int room = width - (2 * SIDE_MARGIN);
     const int share = static_cast<int>(width * CONTENT_SHARE);
     const int liked = std::max(share, content->sizeHint().width());
     return std::max(std::min(liked, room), content->minimumSize().width());
@@ -234,10 +234,10 @@ int DashboardHeaderLayout::arrange(const QRect& rect, bool place) const {
         const int textHeight = titleHeight + TITLE_SPACING + taglineHeight;
         height = std::max(logoSize, textHeight);
         if (place) {
-            const int left = area.x() + (width - logoSize - LOGO_SPACING - textWidth) / 2;
-            logo->setGeometry(QRect(left, area.y() + (height - logoSize) / 2, logoSize, logoSize));
+            const int left = area.x() + ((width - logoSize - LOGO_SPACING - textWidth) / 2);
+            logo->setGeometry(QRect(left, area.y() + ((height - logoSize) / 2), logoSize, logoSize));
             const int textLeft = left + logoSize + LOGO_SPACING;
-            const int textTop = area.y() + (height - textHeight) / 2;
+            const int textTop = area.y() + ((height - textHeight) / 2);
             title->setGeometry(QRect(textLeft, textTop, titleWidth, titleHeight));
             tagline->setGeometry(QRect(textLeft, textTop + titleHeight + TITLE_SPACING,
                                        taglineWidth, taglineHeight));
@@ -247,7 +247,7 @@ int DashboardHeaderLayout::arrange(const QRect& rect, bool place) const {
         const int logoSize = std::max(std::min(LOGO_MIN_SIZE, width), 0);
         if (place) {
             logo->setGeometry(
-                QRect(area.x() + (width - logoSize) / 2, area.y(), logoSize, logoSize));
+                QRect(area.x() + ((width - logoSize) / 2), area.y(), logoSize, logoSize));
         }
         int top = area.y() + logoSize + LOGO_SPACING_ABOVE;
         const auto placeText = [&](QLayoutItem* text, int lineWidth) {
@@ -255,7 +255,7 @@ int DashboardHeaderLayout::arrange(const QRect& rect, bool place) const {
             const int itemHeight = heightAt(text, itemWidth);
             if (place) {
                 text->setGeometry(
-                    QRect(area.x() + (width - itemWidth) / 2, top, itemWidth, itemHeight));
+                    QRect(area.x() + ((width - itemWidth) / 2), top, itemWidth, itemHeight));
             }
             top += itemHeight;
         };
@@ -406,26 +406,26 @@ int DashboardHintsLayout::arrange(const QRect& rect, bool place) const {
         for (const Hint& hint : hints) {
             height = std::max(height, rowHeightOf(hint));
         }
-        int left = area.x() + (area.width() - rowWidthOf(hints)) / 2;
+        int left = area.x() + ((area.width() - rowWidthOf(hints)) / 2);
         for (const Hint& hint : hints) {
-            put(hint.keys, left, area.y() + (height - hint.keysSize.height()) / 2,
+            put(hint.keys, left, area.y() + ((height - hint.keysSize.height()) / 2),
                 hint.keysSize);
             left += hint.keysSize.width() + KEYS_SPACING;
-            put(hint.command, left, area.y() + (height - hint.commandSize.height()) / 2,
+            put(hint.command, left, area.y() + ((height - hint.commandSize.height()) / 2),
                 hint.commandSize);
             left += hint.commandSize.width() + HINT_SPACING;
         }
     } else if (columnsWidth <= area.width()) {
         // One under another, in the middle: the keys to the right of their column, the
         // commands to the left of theirs
-        const int left = area.x() + (area.width() - columnsWidth) / 2;
+        const int left = area.x() + ((area.width() - columnsWidth) / 2);
         int top = area.y();
         for (const Hint& hint : hints) {
             const int rowHeight = rowHeightOf(hint);
             put(hint.keys, left + keysColumn - hint.keysSize.width(),
-                top + (rowHeight - hint.keysSize.height()) / 2, hint.keysSize);
+                top + ((rowHeight - hint.keysSize.height()) / 2), hint.keysSize);
             put(hint.command, left + keysColumn + KEYS_SPACING,
-                top + (rowHeight - hint.commandSize.height()) / 2, hint.commandSize);
+                top + ((rowHeight - hint.commandSize.height()) / 2), hint.commandSize);
             top += rowHeight + ROW_SPACING;
         }
         height = top - area.y() - ROW_SPACING;
@@ -433,13 +433,13 @@ int DashboardHintsLayout::arrange(const QRect& rect, bool place) const {
         // Each command under its keys, in the middle; a command longer than the line wraps
         int top = area.y();
         for (const Hint& hint : hints) {
-            put(hint.keys, area.x() + (area.width() - hint.keysSize.width()) / 2, top,
+            put(hint.keys, area.x() + ((area.width() - hint.keysSize.width()) / 2), top,
                 hint.keysSize);
             top += hint.keysSize.height();
             const int commandWidth = std::max(std::min(hint.commandSize.width(), area.width()),
                                               hint.command->minimumSize().width());
             const QSize commandSize(commandWidth, heightAt(hint.command, commandWidth));
-            put(hint.command, area.x() + (area.width() - commandWidth) / 2, top, commandSize);
+            put(hint.command, area.x() + ((area.width() - commandWidth) / 2), top, commandSize);
             top += commandSize.height() + STACK_SPACING;
         }
         height = top - area.y() - STACK_SPACING;
@@ -533,9 +533,9 @@ int DashboardCardLayout::arrange(const QRect& rect, bool place) const {
         height = std::max(iconSize.height(), textHeight);
         if (place) {
             icon->setGeometry(
-                QRect(QPoint(area.x(), area.y() + (height - iconSize.height()) / 2), iconSize));
+                QRect(QPoint(area.x(), area.y() + ((height - iconSize.height()) / 2)), iconSize));
             text->setGeometry(QRect(area.x() + iconSize.width() + SPACING,
-                                    area.y() + (height - textHeight) / 2, besideWidth,
+                                    area.y() + ((height - textHeight) / 2), besideWidth,
                                     textHeight));
         }
     } else {

@@ -251,7 +251,7 @@ QSize KalahariDialog::sizeHint() const
     QSize hint = QDialog::sizeHint().expandedTo(minimumSize());
     const int height = layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(hint.width())
                                                      : hint.height();
-    const int contentWidth = hint.width() - 2 * MARGIN;
+    const int contentWidth = hint.width() - (2 * MARGIN);
     hint.setHeight(height - m_contentArea->sizeHint().height() +
                    m_contentArea->contentHeightForWidth(contentWidth));
     return hint;

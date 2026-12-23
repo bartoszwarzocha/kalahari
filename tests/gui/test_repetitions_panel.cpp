@@ -535,7 +535,7 @@ TEST_CASE("Repetitions: the words of the text in front, marked in it, framed whi
     REQUIRE(desk.panel->frequentWords().size() == 8);
     CHECK(desk.panel->frequentWords().at(0).word == QStringLiteral("rain"));
     CHECK(desk.panel->frequentWords().at(0).count == 3);
-    CHECK(std::abs(desk.panel->frequentWords().at(0).perThousand - 3000.0 / 19.0) < 0.01);
+    CHECK(std::abs(desk.panel->frequentWords().at(0).perThousand - (3000.0 / 19.0)) < 0.01);
 
     // In the text: the words of both, those of the card chosen framed
     CHECK(marked(*editor) == QStringList{QStringLiteral("Rain 0:0*"), QStringLiteral("night 0:45"),

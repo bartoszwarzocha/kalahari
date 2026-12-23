@@ -30,8 +30,8 @@ double minutesOf(qint64 ms)
 int minutesInWritingDay(const QDate& writingDay, const WritingActivity& activity,
                         int dayStartMinutes)
 {
-    return int(writingDay.daysTo(activity.date)) * MINUTES_PER_DAY +
-           activity.slot * ACTIVITY_SLOT_MINUTES - dayStartMinutes;
+    return (int(writingDay.daysTo(activity.date)) * MINUTES_PER_DAY) +
+           (activity.slot * ACTIVITY_SLOT_MINUTES) - dayStartMinutes;
 }
 
 /// @brief The number of days from @p from to @p to (both included) that @p counts
@@ -268,7 +268,7 @@ void WritingStatistics::setRules(const WritingRules& rules)
     const bool oldCountPasted = m_rules.countPasted;
     m_rules = rules;
     const int dayStart = std::clamp(rules.dayStartMinutes, 0, MINUTES_PER_DAY - 1);
-    m_rules.dayStartMinutes = dayStart - dayStart % ACTIVITY_SLOT_MINUTES;
+    m_rules.dayStartMinutes = dayStart - (dayStart % ACTIVITY_SLOT_MINUTES);
     if (m_rules.dayStartMinutes != oldDayStart || m_rules.countPasted != oldCountPasted) {
         regroup();
     }

@@ -364,7 +364,7 @@ QColor PdfFile::behind(const QList<PdfLetter>& letters) const {
     const QImage drawn = picture(page, static_cast<int>(std::lround(width * PIXELS_PER_POINT)));
     // The boxes in the pixels of the picture, whose top is the top of the page
     const QRect room = QRectF(boxes.left() * PIXELS_PER_POINT,
-                              drawn.height() - boxes.bottom() * PIXELS_PER_POINT,
+                              drawn.height() - (boxes.bottom() * PIXELS_PER_POINT),
                               boxes.width() * PIXELS_PER_POINT,
                               boxes.height() * PIXELS_PER_POINT)
                            .toAlignedRect()

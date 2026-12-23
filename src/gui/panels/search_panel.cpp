@@ -98,7 +98,8 @@ public:
         painter->save();
         painter->setClipRect(rect);
         const QFontMetrics metrics(item.font);
-        const int baseline = rect.top() + (rect.height() - metrics.height()) / 2 + metrics.ascent();
+        const int baseline = rect.top() + ((rect.height() - metrics.height()) / 2) +
+                             metrics.ascent();
         int x = rect.left();
         // A part at a time, the last one cut with "..." where the row ends
         const auto draw = [&](const QString& part, const QFont& font, const QColor& color,

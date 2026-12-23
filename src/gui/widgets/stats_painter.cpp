@@ -398,10 +398,10 @@ void drawArea(QPainter& painter, const QRectF& rect, const QList<double>& values
     }
     const auto x = [&](int i) {
         return values.size() == 1 ? rect.center().x()
-                                  : rect.left() + rect.width() * i / double(values.size() - 1);
+                                  : rect.left() + (rect.width() * i / double(values.size() - 1));
     };
     const auto y = [&](double v) {
-        return rect.bottom() - std::clamp(v / max, 0.0, 1.0) * rect.height();
+        return rect.bottom() - (std::clamp(v / max, 0.0, 1.0) * rect.height());
     };
     QPainterPath path(QPointF(x(0), y(values[0])));
     for (int i = 1; i < values.size(); ++i) {

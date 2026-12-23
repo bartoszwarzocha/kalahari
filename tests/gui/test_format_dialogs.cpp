@@ -223,10 +223,10 @@ TEST_CASE("Color submenu: the arrows move among the swatches and leave them at t
     CHECK(press(swatches, Qt::Key_Down));
     CHECK(swatches->currentIndex() == 1 + columns);
     CHECK(press(swatches, Qt::Key_End));
-    CHECK(swatches->currentIndex() == 2 * columns - 1);
+    CHECK(swatches->currentIndex() == (2 * columns) - 1);
     // At the right edge the arrow stays, the submenu stays open
     CHECK(press(swatches, Qt::Key_Right));
-    CHECK(swatches->currentIndex() == 2 * columns - 1);
+    CHECK(swatches->currentIndex() == (2 * columns) - 1);
     CHECK(press(swatches, Qt::Key_Home));
     CHECK(swatches->currentIndex() == columns);
 

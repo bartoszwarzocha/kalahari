@@ -35,8 +35,8 @@ constexpr qreal LIGHT_BACKGROUND = 0.6;
 /// @brief The letters on a background: black on a light one, white on a dark one
 QColor lettersOn(const QColor& background) {
     // The lightness the eye sees (Rec. 709 weights)
-    const qreal seen = 0.2126 * background.redF() + 0.7152 * background.greenF() +
-                       0.0722 * background.blueF();
+    const qreal seen = (0.2126 * background.redF()) + (0.7152 * background.greenF()) +
+                       (0.0722 * background.blueF());
     return seen > LIGHT_BACKGROUND ? QColor(Qt::black) : QColor(Qt::white);
 }
 
@@ -81,7 +81,7 @@ QFont StyleTagDelegate::tagFont(const QStyleOptionViewItem& option) {
 }
 
 int StyleTagDelegate::tagWidth(const QStyleOptionViewItem& option, const QString& tag) {
-    return QFontMetrics(tagFont(option)).horizontalAdvance(tag) + 2 * TAG_PADDING + TAG_GAP;
+    return QFontMetrics(tagFont(option)).horizontalAdvance(tag) + (2 * TAG_PADDING) + TAG_GAP;
 }
 
 void StyleTagDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
@@ -107,7 +107,7 @@ void StyleTagDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     }
 
     // The name, cut short before the tag
-    const int room = std::max(right - textRect.left() + 1 - 2 * textMargin - width, 0);
+    const int room = std::max(right - textRect.left() + 1 - (2 * textMargin) - width, 0);
     item.text = item.fontMetrics.elidedText(item.text, item.textElideMode, room);
     style->drawControl(QStyle::CE_ItemViewItem, &item, painter, item.widget);
 
@@ -118,7 +118,7 @@ void StyleTagDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     const int nameRight =
         textRect.left() + textMargin + item.fontMetrics.horizontalAdvance(item.text);
     const int left = std::min(nameRight + TAG_GAP, right - (width - TAG_GAP) + 1);
-    const QRect frame(left, textRect.top() + (textRect.height() - tagHeight) / 2, width - TAG_GAP,
+    const QRect frame(left, textRect.top() + ((textRect.height() - tagHeight) / 2), width - TAG_GAP,
                       tagHeight);
     const QRectF badge = QRectF(frame).adjusted(0.5, 0.5, -0.5, -0.5);
     const bool selected = (option.state & QStyle::State_Selected) != 0;

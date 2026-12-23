@@ -72,7 +72,7 @@ TimelineEvent newEventIn(const Timeline& timeline, const QString& lane,
 }
 
 int monthsBetween(const CalendarDay& from, const CalendarDay& to) {
-    return (to.year - from.year) * MONTHS_PER_YEAR + (to.month - from.month);
+    return ((to.year - from.year) * MONTHS_PER_YEAR) + (to.month - from.month);
 }
 
 /// The event a new one comes after: event @p after, else the first in time, else the first in

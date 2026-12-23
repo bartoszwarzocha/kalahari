@@ -151,7 +151,7 @@ protected:
         const int margin = height() / 8;
         for (int line = 0; line < 3; ++line) {
             const int centre = (line + 1) * height() / 4;
-            const QRect mark(margin, centre - metrics.height() / 2, markWidth, metrics.height());
+            const QRect mark(margin, centre - (metrics.height() / 2), markWidth, metrics.height());
             painter.setPen(colors.text().color());
             painter.drawText(mark, Qt::AlignRight | Qt::AlignVCenter,
                              editor::listMarkerText(m_level, line + 1));
@@ -824,10 +824,11 @@ QWidget* BulletsNumberingDialog::createPage(bool numbering, Page& page)
     for (int level = 1; level <= editor::LIST_LEVELS; ++level) {
         page.levels->addItem(QString::number(level));
     }
-    page.levels->setFixedWidth(page.levels->fontMetrics().horizontalAdvance(QStringLiteral("9")) * 3 +
-                               page.levels->frameWidth() * 2 + 2 * FIELD_SPACING);
-    page.levels->setFixedHeight(page.levels->sizeHintForRow(0) * editor::LIST_LEVELS +
-                                page.levels->frameWidth() * 2);
+    page.levels->setFixedWidth(
+        (page.levels->fontMetrics().horizontalAdvance(QStringLiteral("9")) * 3) +
+        (page.levels->frameWidth() * 2) + (2 * FIELD_SPACING));
+    page.levels->setFixedHeight((page.levels->sizeHintForRow(0) * editor::LIST_LEVELS) +
+                                (page.levels->frameWidth() * 2));
     page.levels->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     page.levels->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* levelLabel = new QLabel(tr("&Level"), tab);

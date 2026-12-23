@@ -233,7 +233,7 @@ void FontPreview::paintEvent(QPaintEvent* event)
     } else if (m_format.position == QTextCharFormat::AlignSubScript) {
         baseline += metrics.ascent() * SUBSCRIPT_DROP / INDEX_SCALE;
     }
-    const QPointF start(area.center().x() - width / 2.0, baseline);
+    const QPointF start(area.center().x() - (width / 2.0), baseline);
 
     if (m_format.highlight && m_format.highlight->isValid()) {
         painter.fillRect(QRectF(start.x(), baseline - metrics.ascent(), width, metrics.height()),

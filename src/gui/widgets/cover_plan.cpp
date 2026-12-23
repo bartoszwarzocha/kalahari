@@ -117,7 +117,7 @@ CoverPlanCard::CoverPlanCard(const CoverPlanItem& item, bool narrow, QWidget* pa
         font.setItalic(true);
     }
     text->setFont(font);
-    text->setMaximumHeight(text->fontMetrics().lineSpacing() * (narrow ? 3 : CARD_LINES) + 2);
+    text->setMaximumHeight((text->fontMetrics().lineSpacing() * (narrow ? 3 : CARD_LINES)) + 2);
     text->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     layout->addWidget(text);
 

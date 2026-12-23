@@ -204,8 +204,8 @@ EditorRepetitionsPage::EditorRepetitionsPage(CommandRegistry& commands, QWidget*
     m_words->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_words->setSortingEnabled(true);
     m_words->setAccessibleName(tr("Skipped words"));
-    m_words->setMaximumHeight(m_words->fontMetrics().height() * WORD_ROWS +
-                              2 * m_words->frameWidth());
+    m_words->setMaximumHeight((m_words->fontMetrics().height() * WORD_ROWS) +
+                              (2 * m_words->frameWidth()));
     m_words->installEventFilter(this);
     skipped->addRow(m_words);
 

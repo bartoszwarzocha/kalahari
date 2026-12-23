@@ -43,7 +43,7 @@ public:
     explicit TablePreview(QWidget* parent)
         : QWidget(parent)
     {
-        setFixedSize(PREVIEW_WIDTH + 1, PREVIEW_MAX_ROWS * PREVIEW_ROW_HEIGHT + 1);
+        setFixedSize(PREVIEW_WIDTH + 1, (PREVIEW_MAX_ROWS * PREVIEW_ROW_HEIGHT) + 1);
     }
 
     void showTable(int columns, int rows, bool headerRow)

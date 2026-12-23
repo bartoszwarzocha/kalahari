@@ -261,14 +261,14 @@ QString tableKml(int rows, int number, bool tallRow) {
                                  "<tr><th><p>Postać</p></th><th><p>Opis</p></th>"
                                  "<th><p>Data</p></th><th><p>Liczba</p></th></tr>");
     for (int row = 0; row < rows; ++row) {
-        const int value = (row * 7919 + number * 31) % 1000;
+        const int value = ((row * 7919) + (number * 31)) % 1000;
         kml += QStringLiteral("<tr><td><p>Postać %1</p></td><td><p>Opis postaci %1, która "
                               "pojawia się w rozdziale i ma swoją rolę w opowieści.</p>"
                               "<p>Drugi akapit opisu.</p></td><td><p>%2.%3.2026</p></td>"
                               "<td><p>%4</p></td></tr>")
                    .arg(value)
-                   .arg(row % 28 + 1)
-                   .arg(row % 12 + 1)
+                   .arg((row % 28) + 1)
+                   .arg((row % 12) + 1)
                    .arg(value * 3);
         if (tallRow && row == rows / 2) {
             kml += QStringLiteral("<tr><td><p>Wysoki wiersz</p></td><td>") +

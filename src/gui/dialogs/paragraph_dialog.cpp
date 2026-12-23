@@ -173,7 +173,7 @@ QList<QRectF> ParagraphPreview::paragraphLines() const
                                    MIN_LINE, MAX_LINE);
 
     // Under the three lines of the paragraph before, and its space after: the one of this one
-    qreal top = text.top() + OTHER_LINES.size() * SINGLE_LINE + space(m_format.spaceBefore);
+    qreal top = text.top() + (OTHER_LINES.size() * SINGLE_LINE) + space(m_format.spaceBefore);
     const qreal left = text.left() + std::clamp(m_format.leftIndent.value_or(0.0) * scale,
                                                 -PAGE_MARGIN * 1.0, text.width() / 2);
     const qreal right = text.right() - std::clamp(m_format.rightIndent.value_or(0.0) * scale,
@@ -190,7 +190,7 @@ QList<QRectF> ParagraphPreview::paragraphLines() const
         const qreal width = room * share;
         qreal x = start;
         if (m_alignment == Qt::AlignHCenter) {
-            x = start + (room - width) / 2;
+            x = start + ((room - width) / 2);
         } else if (m_alignment == Qt::AlignRight) {
             x = right - width;
         }

@@ -105,7 +105,8 @@ QString writeCutPicture(const QString& dir, const QString& name) {
     QImage image(64, 64, QImage::Format_RGB32);
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
-            image.setPixel(x, y, qRgb((x * 37 + y * 11) % 256, (x * y) % 256, (x + y * 53) % 256));
+            image.setPixel(x, y,
+                           qRgb(((x * 37) + (y * 11)) % 256, (x * y) % 256, (x + (y * 53)) % 256));
         }
     }
     QByteArray bytes;

@@ -309,7 +309,7 @@ void TimelineBookView::layoutChips(double top) {
         double x = PADDING + textWidth + CHIP_GAP;
         for (const TimelineEvent* event : events) {
             const double chipWidth =
-                std::ceil(metrics.horizontalAdvance(event->title)) + 2 * CHIP_PADDING;
+                std::ceil(metrics.horizontalAdvance(event->title)) + (2 * CHIP_PADDING);
             if (x + chipWidth > right && x > PADDING) {
                 x = PADDING;
                 y += height + CHIP_GAP;
@@ -317,7 +317,7 @@ void TimelineBookView::layoutChips(double top) {
             m_chips.append(Chip{.id = event->id, .rect = QRectF(x, y, chipWidth, height)});
             x += chipWidth + CHIP_GAP;
         }
-        y += height + CHIP_GAP * 2;
+        y += height + (CHIP_GAP * 2);
     };
     //: Under the time and the book. In Polish: Jeszcze poza książką (%1):
     m_unbookedText = tr("The book does not tell yet (%1):").arg(unbooked.size());
@@ -412,13 +412,13 @@ void TimelineBookView::paintRows(QPainter& painter, const QFontMetricsF& metrics
     const QList<TimelineIndex::Entry>& rows = m_index->chapters;
     const double width = std::max(m_contentWidth, static_cast<double>(viewport()->width()));
     for (qsizetype row = 0; row < rows.size(); ++row) {
-        const QRectF rect(0.0, TOP + static_cast<double>(row) * ROW, width, ROW);
+        const QRectF rect(0.0, TOP + (static_cast<double>(row) * ROW), width, ROW);
         painter.fillRect(rect, row % 2 == 0 ? m_look.laneAlternate : m_look.lane);
         painter.setPen(m_look.text);
-        painter.drawText(QRectF(PADDING, rect.top(), LABELS - 2 * PADDING, ROW),
+        painter.drawText(QRectF(PADDING, rect.top(), LABELS - (2 * PADDING), ROW),
                          Qt::AlignLeft | Qt::AlignVCenter,
                          metrics.elidedText(rows.at(row).name, Qt::ElideRight,
-                                            LABELS - 2 * PADDING));
+                                            LABELS - (2 * PADDING)));
     }
 }
 

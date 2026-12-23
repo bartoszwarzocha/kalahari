@@ -52,8 +52,8 @@ double luminanceOf(const QColor& color) {
     constexpr double RED = 0.2126;
     constexpr double GREEN = 0.7152;
     constexpr double BLUE = 0.0722;
-    return RED * linear(color.redF()) + GREEN * linear(color.greenF()) +
-           BLUE * linear(color.blueF());
+    return (RED * linear(color.redF())) + (GREEN * linear(color.greenF())) +
+           (BLUE * linear(color.blueF()));
 }
 
 /// The contrast of two colors, from 1:1 to 21:1

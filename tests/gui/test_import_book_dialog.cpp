@@ -551,7 +551,8 @@ TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access
     // More files and texts than the lists show, a long title of the book
     QStringList markdown;
     for (int i = 1; i <= 6; ++i) {
-        markdown << files.write(QStringLiteral("Część %1.md").arg(i), chapters(i * 10, i * 10 + 5));
+        markdown << files.write(QStringLiteral("Część %1.md").arg(i),
+                                chapters(i * 10, (i * 10) + 5));
     }
     // An image of an Internet address: the option of its download shows too, off
     core::SettingsManager::getInstance().set<bool>("import.webImages", false);

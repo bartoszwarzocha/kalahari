@@ -106,7 +106,7 @@ public:
 private:
     [[nodiscard]] int heightFor(int rows) const {
         const int row = std::max(fontMetrics().height() + 6, iconSize().height() + 4);
-        return rows * row + 2 * frameWidth();
+        return (rows * row) + (2 * frameWidth());
     }
 };
 

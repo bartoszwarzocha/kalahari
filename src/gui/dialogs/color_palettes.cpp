@@ -235,8 +235,8 @@ QString closestPaletteColorName(const QList<ColorPalette>& palettes, const QColo
             const long long red = named.color.red() - color.red();
             const long long green = named.color.green() - color.green();
             const long long blue = named.color.blue() - color.blue();
-            const long long distance = RED_WEIGHT * red * red + GREEN_WEIGHT * green * green +
-                                       BLUE_WEIGHT * blue * blue;
+            const long long distance = (RED_WEIGHT * red * red) + (GREEN_WEIGHT * green * green) +
+                                       (BLUE_WEIGHT * blue * blue);
             if (distance < shortest) {
                 shortest = distance;
                 closest = named.name;

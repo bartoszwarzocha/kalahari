@@ -117,7 +117,7 @@ QLabel* newListTitle(const QString& text) {
 
 /// @brief The height of a list or a table that shows @p rows rows of @p rowHeight
 int heightForRows(const QAbstractItemView* view, int rows, int rowHeight, int headerHeight = 0) {
-    return rows * rowHeight + headerHeight + 2 * view->frameWidth();
+    return (rows * rowHeight) + headerHeight + (2 * view->frameWidth());
 }
 
 /// @brief A list of words with a field to add one: Enter in the field or Add adds the word

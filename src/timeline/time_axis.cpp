@@ -37,8 +37,8 @@ QList<Cluster> clustersOf(const QList<TimeAxis::Span>& spans, const TimeAxis::Op
     QList<Cluster> clusters;
     for (const TimeAxis::Span& span : spans) {
         const double end = std::max(span.end, span.start);
-        clusters.append(Cluster{.from = span.start - options.roomBefore / pixelsPerDay,
-                                .to = end + options.roomAfter / pixelsPerDay,
+        clusters.append(Cluster{.from = span.start - (options.roomBefore / pixelsPerDay),
+                                .to = end + (options.roomAfter / pixelsPerDay),
                                 .firstDay = span.start,
                                 .lastDay = end});
     }
@@ -104,12 +104,12 @@ int TimeAxis::zoomSteps() {
 double TimeAxis::x(double day) const {
     for (const Segment& segment : m_segments) {
         if (day >= segment.from - EPSILON && day <= segment.to + EPSILON) {
-            return segment.x + (day - segment.from) * m_pixelsPerDay;
+            return segment.x + ((day - segment.from) * m_pixelsPerDay);
         }
     }
     for (const Gap& gap : m_gaps) {
         if (day > gap.from && day < gap.to) {
-            return gap.x + (day - gap.from) / (gap.to - gap.from) * gap.width;
+            return gap.x + ((day - gap.from) / (gap.to - gap.from) * gap.width);
         }
     }
     return day < m_segments.first().from ? 0.0 : m_width;
@@ -117,14 +117,14 @@ double TimeAxis::x(double day) const {
 
 double TimeAxis::dayAt(double x) const {
     for (const Segment& segment : m_segments) {
-        const double end = segment.x + (segment.to - segment.from) * m_pixelsPerDay;
+        const double end = segment.x + ((segment.to - segment.from) * m_pixelsPerDay);
         if (x >= segment.x && x <= end) {
-            return segment.from + (x - segment.x) / m_pixelsPerDay;
+            return segment.from + ((x - segment.x) / m_pixelsPerDay);
         }
     }
     for (const Gap& gap : m_gaps) {
         if (x > gap.x && x < gap.x + gap.width) {
-            return gap.from + (x - gap.x) / gap.width * (gap.to - gap.from);
+            return gap.from + ((x - gap.x) / gap.width * (gap.to - gap.from));
         }
     }
     return x < 0.0 ? m_segments.first().from : m_segments.last().to;

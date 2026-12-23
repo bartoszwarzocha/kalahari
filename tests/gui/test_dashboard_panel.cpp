@@ -269,7 +269,7 @@ TEST_CASE("Dashboard: the content in the middle, three quarters of a wide panel"
     CHECK(layout->contentWidth(357) == 325);   // all but a margin on each side
     CHECK(layout->contentWidth(189) == 157);
     CHECK(layout->contentWidth(150) == 140);   // not narrower than it can be
-    CHECK(layout->minimumSize().width() == 140 + 2 * DashboardContentLayout::SIDE_MARGIN);
+    CHECK(layout->minimumSize().width() == 140 + (2 * DashboardContentLayout::SIDE_MARGIN));
 
     layout->setGeometry(QRect(0, 0, 357, 400));
     CHECK(content->geometry() == QRect(16, 0, 325, 400));
@@ -474,7 +474,7 @@ TEST_CASE("Dashboard: the shortcuts one under another on a narrow panel", "[gui]
         columnsRight = std::max(columnsRight, placeOf(dashboard, shortcut.command).right());
     }
     const int middle = placeOf(dashboard, frame).center().x();
-    CHECK(std::abs((columnsLeft + columnsRight) / 2 - middle) <= 1);
+    CHECK(std::abs(((columnsLeft + columnsRight) / 2) - middle) <= 1);
 
     // Each command under its keys on the narrowest one, both in the middle. Where the keys
     // are written shorter (macOS) the two columns fit it: there the panel is made narrower

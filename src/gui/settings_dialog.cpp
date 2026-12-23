@@ -257,7 +257,7 @@ SettingsDialog::SettingsDialog(const core::ProjectManager& book, CommandRegistry
     // the pages get the rest
     m_navTree->resizeColumnToContents(0);
     const int navWidth =
-        m_navTree->columnWidth(0) + 2 * m_navTree->frameWidth() +
+        m_navTree->columnWidth(0) + (2 * m_navTree->frameWidth()) +
         m_navTree->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, m_navTree);
     splitter->setSizes({navWidth, std::max(width() - navWidth, 0)});
     m_search->setFixedWidth(std::clamp(navWidth, m_navTree->minimumWidth(),

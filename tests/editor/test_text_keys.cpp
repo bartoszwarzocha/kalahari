@@ -585,7 +585,7 @@ TEST_CASE("Text keys: macOS Home, End, Page Up and Page Down move the view only"
     editor->performTextKey(Action::ScrollToStart);
     editor->performTextKey(Action::CenterCursor);
     const QRectF caret = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
-    CHECK(std::abs(caret.center().y() - editor->height() / 2.0) < caret.height());
+    CHECK(std::abs(caret.center().y() - (editor->height() / 2.0)) < caret.height());
 }
 
 TEST_CASE("Text keys: the keys of the program's system reach the editor", "[editor][textkeys]") {

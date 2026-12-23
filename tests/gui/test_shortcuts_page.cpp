@@ -216,7 +216,7 @@ int textRoomOf(const QLineEdit* field) {
     const QRect contents =
         field->style()->subElementRect(QStyle::SE_LineEditContents, &option, field);
     const QMargins margins = field->textMargins();
-    return contents.width() - margins.left() - margins.right() - 2 * LINE_EDIT_MARGIN;
+    return contents.width() - margins.left() - margins.right() - (2 * LINE_EDIT_MARGIN);
 }
 
 /// The layouts of a shown window settle
@@ -1198,7 +1198,7 @@ TEST_CASE("Shortcuts page: the selected command stays in sight when the list get
     // A window as low as leaves the list a few rows over its smallest height, for a message
     // to take (the larger controls of macOS need more than 460 pixels for it)
     const int rowHeight = list->visualItemRect(list->topLevelItem(0)).height();
-    const int roomy = list->minimumHeight() + 3 * rowHeight;
+    const int roomy = list->minimumHeight() + (3 * rowHeight);
     for (int height = 470; height <= 800 && list->height() < roomy; height += 10) {
         dialog.resize(840, height);
         settle();

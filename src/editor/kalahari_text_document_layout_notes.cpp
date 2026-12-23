@@ -551,7 +551,7 @@ void KalahariTextDocumentLayout::reserveNotes(qreal bottom,
                                               const std::vector<size_t>& notes) const {
     const qreal pitch = m_pageFlow.pitch;
     const int linePage = static_cast<int>(std::floor((bottom - FLOW_EPSILON) / pitch));
-    const qreal used = bottom - linePage * pitch;  // the text on the line's page down to it
+    const qreal used = bottom - (linePage * pitch);  // the text on the line's page down to it
     int page = linePage;
     for (const size_t index : notes) {
         page = reserveNote(index, page, linePage, used);

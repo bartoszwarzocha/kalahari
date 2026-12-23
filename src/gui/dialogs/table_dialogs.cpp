@@ -143,8 +143,8 @@ QIcon settingIcon(int lines, const QColor& color, const QColor& faint)
     draw(QLineF(box.topLeft(), box.bottomLeft()), borders.has(editor::BORDER_LEFT));
     draw(QLineF(box.topRight(), box.bottomRight()), borders.has(editor::BORDER_RIGHT));
     for (int i = 1; i < 3; ++i) {
-        const qreal y = box.top() + rowHeight * i;
-        const qreal x = box.left() + columnWidth * i;
+        const qreal y = box.top() + (rowHeight * i);
+        const qreal x = box.left() + (columnWidth * i);
         draw(QLineF(box.left(), y, box.right(), y), borders.has(editor::BORDER_ROWS));
         draw(QLineF(x, box.top(), x, box.bottom()), borders.has(editor::BORDER_COLUMNS));
     }
@@ -215,7 +215,7 @@ public:
     explicit SplitCellsPreview(QWidget* parent)
         : QWidget(parent)
     {
-        setFixedSize(SPLIT_PREVIEW_WIDTH + 1, SPLIT_ROW_HEIGHT * (SPLIT_MAX_ROWS + 2) + 1);
+        setFixedSize(SPLIT_PREVIEW_WIDTH + 1, (SPLIT_ROW_HEIGHT * (SPLIT_MAX_ROWS + 2)) + 1);
     }
 
     void showSplit(int columns, int rows, int texts)
@@ -233,9 +233,9 @@ protected:
         const QPalette& colors = palette();
         const int width = SPLIT_PREVIEW_WIDTH;
         const int splitHeight = SPLIT_ROW_HEIGHT * SPLIT_MAX_ROWS;
-        const int height = SPLIT_ROW_HEIGHT * 2 + splitHeight;
+        const int height = (SPLIT_ROW_HEIGHT * 2) + splitHeight;
         const int left = width / 4;
-        const int right = width - width / 4;
+        const int right = width - (width / 4);
         const int top = SPLIT_ROW_HEIGHT;
         const int bottom = top + splitHeight;
 
@@ -248,7 +248,7 @@ protected:
         // The marks of the text: in the other cells, and in the new cells that get some
         const auto mark = [&painter](const QRect& cell, const QColor& color) {
             if (cell.width() > CELL_TEXT_PADDING * 3 && cell.height() >= 4) {
-                const int length = std::min(cell.width() - CELL_TEXT_PADDING * 2, 28);
+                const int length = std::min(cell.width() - (CELL_TEXT_PADDING * 2), 28);
                 painter.fillRect(QRect(cell.left() + CELL_TEXT_PADDING,
                                        cell.center().y() - 1, length, 2),
                                  color);
@@ -264,10 +264,10 @@ protected:
         mark(QRect(right, top, width - right, SPLIT_ROW_HEIGHT), other);
         // (constants: captured by the default capture, which no compiler finds unneeded)
         const auto columnEdge = [&](int column) {
-            return left + (right - left) * column / m_columns;
+            return left + ((right - left) * column / m_columns);
         };
         const auto rowEdge = [&](int row) {
-            return top + splitHeight * row / m_rows;
+            return top + (splitHeight * row / m_rows);
         };
         for (int index = 0; index < std::min(m_texts, m_columns * m_rows); ++index) {
             const int row = index / m_columns;
@@ -395,7 +395,7 @@ private:
         case editor::BORDER_ROWS: {
             std::vector<QLineF> lines;
             for (int i = 1; i < 3; ++i) {
-                const qreal y = std::round(box.top() + box.height() * i / 3.0) + 0.5;
+                const qreal y = std::round(box.top() + (box.height() * i / 3.0)) + 0.5;
                 lines.emplace_back(box.left(), y, box.right(), y);
             }
             return lines;
@@ -403,7 +403,7 @@ private:
         case editor::BORDER_COLUMNS: {
             std::vector<QLineF> lines;
             for (int i = 1; i < 3; ++i) {
-                const qreal x = std::round(box.left() + box.width() * i / 3.0) + 0.5;
+                const qreal x = std::round(box.left() + (box.width() * i / 3.0)) + 0.5;
                 lines.emplace_back(x, box.top(), x, box.bottom());
             }
             return lines;

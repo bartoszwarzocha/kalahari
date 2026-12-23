@@ -59,7 +59,7 @@ int widthInsideFrameOf(const QPushButton& button) {
     QStyleOptionButton option;
     option.initFrom(&button);
     const int frame = button.style()->pixelMetric(QStyle::PM_DefaultFrameWidth, &option, &button);
-    return button.width() - 2 * frame;
+    return button.width() - (2 * frame);
 }
 
 /// The pixels between the icon and the text of a tool button (QToolButton::sizeHint())
@@ -106,7 +106,7 @@ int widthInsideFrameOf(const QToolButton& button) {
     const int frame = style->pixelMetric(QStyle::PM_DefaultFrameWidth, &option, &button);
     return style->subControlRect(QStyle::CC_ToolButton, &option, QStyle::SC_ToolButton, &button)
                .width() -
-           2 * frame;
+           (2 * frame);
 }
 
 /// What of the text of @p widget does not show: "needs 120x18, has 100x18"; none when it

@@ -154,13 +154,13 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override {
         const int lineHeight = fontMetrics().lineSpacing();
-        const int tile = TILE_SIDE + TILE_LINES * lineHeight + lineHeight;
-        return {TILES_ACROSS * (TILE_WIDTH + TILE_SPACING) +
+        const int tile = TILE_SIDE + (TILE_LINES * lineHeight) + lineHeight;
+        return {(TILES_ACROSS * (TILE_WIDTH + TILE_SPACING)) +
                     verticalScrollBar()->sizeHint().width(),
-                OPTIONS_HALF_TILES * tile / 2 + 2 * lineHeight};
+                (OPTIONS_HALF_TILES * tile / 2) + (2 * lineHeight)};
     }
     [[nodiscard]] QSize minimumSizeHint() const override {
-        return {TILE_WIDTH * 2, TILE_SIDE + 2 * fontMetrics().lineSpacing()};
+        return {TILE_WIDTH * 2, TILE_SIDE + (2 * fontMetrics().lineSpacing())};
     }
 };
 
@@ -367,9 +367,9 @@ QWidget* PortraitDialog::groupSide() {
         }
     }
     const int rows = m_groups->count();
-    m_groups->setFixedHeight(m_groups->sizeHintForRow(0) * rows + 2 * m_groups->frameWidth());
-    m_groups->setMaximumWidth(m_groups->sizeHintForColumn(0) + 2 * m_groups->frameWidth() +
-                              m_groups->fontMetrics().averageCharWidth() * 2);
+    m_groups->setFixedHeight((m_groups->sizeHintForRow(0) * rows) + (2 * m_groups->frameWidth()));
+    m_groups->setMaximumWidth(m_groups->sizeHintForColumn(0) + (2 * m_groups->frameWidth()) +
+                              (m_groups->fontMetrics().averageCharWidth() * 2));
     connect(m_groups, &QListWidget::currentRowChanged, this, &PortraitDialog::showGroup);
     layout->addWidget(m_groups);
 
@@ -397,11 +397,11 @@ QWidget* PortraitDialog::groupSide() {
     m_strip->setMovement(QListView::Static);
     m_strip->setIconSize(QSize(STRIP_SIDE, STRIP_SIDE));
     const int lineHeight = m_strip->fontMetrics().lineSpacing();
-    m_strip->setGridSize(QSize(STRIP_WIDTH, STRIP_SIDE + lineHeight + lineHeight / 2));
+    m_strip->setGridSize(QSize(STRIP_WIDTH, STRIP_SIDE + lineHeight + (lineHeight / 2)));
     m_strip->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_strip->setFixedHeight(m_strip->gridSize().height() +
                             m_strip->horizontalScrollBar()->sizeHint().height() +
-                            2 * m_strip->frameWidth());
+                            (2 * m_strip->frameWidth()));
     // Two portraits in view side by side, the groups as wide
     const int stripWidth = 2 * (STRIP_WIDTH + m_strip->frameWidth());
     m_groups->setMaximumWidth(std::max(m_groups->maximumWidth(), stripWidth));

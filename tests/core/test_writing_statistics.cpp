@@ -427,9 +427,10 @@ TEST_CASE("Writing statistics: the temperature of work", "[core][statistics]")
     auto writeNow = [&](int written, int deleted, int activeMinutes) {
         WritingStatistics current = stats;
         // Spread over the slots of the last half hour
-        current.addActivity({entry(nov(12), QTime(21, 15), written / 2, deleted / 2, activeMinutes * MINUTE / 2),
-                             entry(nov(12), QTime(21, 40), written - written / 2,
-                                   deleted - deleted / 2, activeMinutes * MINUTE - activeMinutes * MINUTE / 2)});
+        current.addActivity(
+            {entry(nov(12), QTime(21, 15), written / 2, deleted / 2, activeMinutes * MINUTE / 2),
+             entry(nov(12), QTime(21, 40), written - (written / 2), deleted - (deleted / 2),
+                   (activeMinutes * MINUTE) - (activeMinutes * MINUTE / 2))});
         return current.temperature(now);
     };
 

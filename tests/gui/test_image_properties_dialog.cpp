@@ -840,7 +840,7 @@ TEST_CASE("Image Properties window: the crop of the sides as they are shown",
         const ImageCrop crop = dialog.data().image.crop;
         // 2 : 1 is wider: the sides off
         CHECK(crop.top == 0.0);
-        CHECK(crop.left == Approx((1.0 - 400.0 * 16.0 / 9.0 / 800.0) * 50.0).margin(0.01));
+        CHECK(crop.left == Approx((1.0 - (400.0 * 16.0 / 9.0 / 800.0)) * 50.0).margin(0.01));
         CHECK(crop.right == Approx(crop.left));
         remove->click();
         CHECK(dialog.data().image.crop.isEmpty());

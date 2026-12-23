@@ -486,7 +486,7 @@ TEST_CASE("Images: an image of a cell is never wider than the cell", "[editor][i
     const QTextBlock block = document.findBlock(position);
     const QSizeF size = layout->imageSize(block, *imageAt(document, position));
     CHECK(size.width() < document.textWidth() / 2.0);
-    CHECK(size.width() > document.textWidth() / 2.0 - 4.0 * layout->cellPadding());
+    CHECK(size.width() > (document.textWidth() / 2.0) - (4.0 * layout->cellPadding()));
 }
 
 TEST_CASE("Images: an image higher than a page is as high as a page's text",
@@ -576,7 +576,7 @@ TEST_CASE("Images: an image is drawn with its file's picture", "[editor][images]
     const int expected = static_cast<int>(rect->width() * rect->height());
     const int drawn = pixelsOf(renderOf(*editor), red);
     CHECK(drawn > expected * 9 / 10);
-    CHECK(drawn <= expected + 2 * static_cast<int>(rect->width() + rect->height()));
+    CHECK(drawn <= expected + (2 * static_cast<int>(rect->width() + rect->height())));
 
     // Without the folder the same image is a missing file
     editor->setImagesFolder(QString());

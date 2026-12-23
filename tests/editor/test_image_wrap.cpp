@@ -231,7 +231,7 @@ TEST_CASE("Image wrap: the next paragraph goes beside an image on the left, belo
 
     // A point on the image is the image's paragraph, beside it the text's
     CHECK(layout->blockNumberAt(box.center()) == 0);
-    CHECK(layout->blockNumberAt(QPointF(box.right() + textWidth / 4.0, box.center().y())) == 1);
+    CHECK(layout->blockNumberAt(QPointF(box.right() + (textWidth / 4.0), box.center().y())) == 1);
 
     // In the text again, its lines across
     REQUIRE(editor->setImageWrap(image.position(), ImageWrap::Inline));
@@ -333,7 +333,7 @@ TEST_CASE("Image wrap: an image above and below the text that does not fit goes 
     const QTextBlock after = image.next();
     const QRectF box = imageBox(*layout, image);
     CHECK(box.top() >= pitch - 1.0);
-    CHECK(box.top() < pitch + textHeight * 0.1);
+    CHECK(box.top() < pitch + (textHeight * 0.1));
     const QTextBlock filler = image.previous();
     CHECK(lineTop(*layout, after, 0) < pitch);
     CHECK(lineTop(*layout, after, 0) >

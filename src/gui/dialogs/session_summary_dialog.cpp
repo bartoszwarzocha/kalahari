@@ -54,12 +54,12 @@ public:
         , m_summary(summary)
     {
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setMinimumHeight(captionHeight() * 2 + PLOT_HEIGHT);
+        setMinimumHeight((captionHeight() * 2) + PLOT_HEIGHT);
     }
 
     [[nodiscard]] QSize sizeHint() const override
     {
-        return {PREFERRED_WIDTH, captionHeight() * 2 + PLOT_HEIGHT};
+        return {PREFERRED_WIDTH, (captionHeight() * 2) + PLOT_HEIGHT};
     }
 
 protected:

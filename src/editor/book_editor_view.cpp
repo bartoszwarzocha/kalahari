@@ -264,9 +264,9 @@ void BookEditor::applyZoom(double factor, const QPointF& fixedPoint) {
     const double scale = ctx.computed.viewScale;
     const double pageX =
         ctx.computed.marginLeft + m_renderPipeline->shiftAtY(docPoint.y()) + docPoint.x();
-    m_renderPipeline->setConfigScrollX((ctx.computed.deskLeft + pageX) * scale -
+    m_renderPipeline->setConfigScrollX(((ctx.computed.deskLeft + pageX) * scale) -
                                        fixedPoint.x());
-    setScrollOffset(docPoint.y() - (fixedPoint.y() - ctx.computed.originY) / scale);
+    setScrollOffset(docPoint.y() - ((fixedPoint.y() - ctx.computed.originY) / scale));
     updateHorizontalScrollBar();
 
     // Typewriter scrolling keeps the cursor line at the focus height instead, while it is in
@@ -356,7 +356,7 @@ void BookEditor::scrollToPageTop(int page)
     const RenderContext& ctx = m_renderPipeline->context();
     setScrollOffset(m_renderPipeline->pageTextTop(page - 1) - ctx.computed.marginTop -
                     ctx.pageMode.pageSpacing +
-                    (ctx.computed.originY - ctx.topBarHeight) / ctx.computed.viewScale);
+                    ((ctx.computed.originY - ctx.topBarHeight) / ctx.computed.viewScale));
 }
 
 void BookEditor::setPaperScale(double scale)
@@ -847,7 +847,7 @@ void BookEditor::updateTypewriterScroll(bool animate)
             return std::nullopt;
         }
         return std::clamp(
-            scrollOffset() + (caret.center().y() - focusY) / m_viewportManager->viewScale(), 0.0,
+            scrollOffset() + ((caret.center().y() - focusY) / m_viewportManager->viewScale()), 0.0,
             m_viewportManager->maxScrollPosition());
     };
     const std::optional<double> target = targetScroll();

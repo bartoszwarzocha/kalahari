@@ -233,7 +233,7 @@ TEST_CASE("Fitting scroll area: a list gets lower before the content scrolls",
     const int listHint = list->sizeHint().height();
     REQUIRE(listMinimum < listHint);
     area.resize(250, label->heightForWidth(220) + layout->spacing() + listMinimum +
-                         (listHint - listMinimum) / 2 + layout->contentsMargins().top() +
+                         ((listHint - listMinimum) / 2) + layout->contentsMargins().top() +
                          layout->contentsMargins().bottom());
     area.show();
     QApplication::processEvents();
@@ -395,7 +395,8 @@ TEST_CASE("Own dialogs: in a lower dialog a list gets lower before the content s
     const int listHeight = list->height();
     REQUIRE(listHeight > list->minimumSizeHint().height());
 
-    dialog.resize(dialog.width(), dialog.height() - (listHeight - list->minimumSizeHint().height()) / 2);
+    dialog.resize(dialog.width(),
+                  dialog.height() - ((listHeight - list->minimumSizeHint().height()) / 2));
     QApplication::processEvents();
     CHECK(list->height() < listHeight);
     CHECK_FALSE(dialog.findChild<QScrollArea*>()->verticalScrollBar()->isVisible());

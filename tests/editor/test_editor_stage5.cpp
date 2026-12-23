@@ -1137,7 +1137,7 @@ double pageWidthZoomOf(BookEditor& editor) {
     const double dpi = editor.screen() != nullptr ? editor.screen()->logicalDotsPerInch() : 96.0;
     const double pageWidth = appearance.pageLayout.pageSizeMm().width() / 25.4 * dpi;
     const double viewWidth = editor.width() - scrollBar(editor, Qt::Vertical)->width();
-    return viewWidth / ((pageWidth + 2.0 * appearance.pageLayout.pageGap) * editor.paperScale());
+    return viewWidth / ((pageWidth + (2.0 * appearance.pageLayout.pageGap)) * editor.paperScale());
 }
 
 void sendCtrlWheel(BookEditor& editor) {

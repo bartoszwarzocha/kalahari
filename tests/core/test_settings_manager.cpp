@@ -300,8 +300,8 @@ TEST_CASE("SettingsManager thread-safety", "[settings][threading]") {
             threads.emplace_back([&settings, t, &valid_reads]() {
                 for (int i = 0; i < ITERATIONS; ++i) {
                     // Set window size
-                    settings.set("window.width", 1000 + t * 10 + i);
-                    settings.set("window.height", 800 + t * 5 + i);
+                    settings.set("window.width", 1000 + (t * 10) + i);
+                    settings.set("window.height", 800 + (t * 5) + i);
 
                     // Get window size
                     const int width = settings.get<int>("window.width", 1280);

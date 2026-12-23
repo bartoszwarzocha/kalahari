@@ -324,7 +324,7 @@ TEST_CASE("Panel tabs: tabs that do not fit wrap into more rows, or keep one row
         const int tab = bar.tabRect(0).height();  // about an icon with room around it
         const int least = bar.minimumSizeHint().width();
         CAPTURE(least, tab);
-        CHECK(least <= 2 * 4 + 5 * tab + 4 * 2);
+        CHECK(least <= (2 * 4) + (5 * tab) + (4 * 2));
         bar.resize(least, bar.heightForWidth(least));
         CHECK(bar.rowCount() == 1);
         for (int i = 0; i < bar.count(); ++i) {
@@ -338,7 +338,7 @@ TEST_CASE("Panel tabs: tabs that do not fit wrap into more rows, or keep one row
     SECTION("icons alone wrap too") {
         bar.setLook(PanelTabBar::Look::Icons);
         const int iconsInRow = 3;
-        const int width = 2 * 4 + iconsInRow * bar.tabRect(0).width() + 2 * (iconsInRow - 1);
+        const int width = (2 * 4) + (iconsInRow * bar.tabRect(0).width()) + (2 * (iconsInRow - 1));
         bar.resize(width, bar.heightForWidth(width));
         CAPTURE(width, bar.tabRect(0).width());
         CHECK(bar.rowCount() == 2);
@@ -424,13 +424,13 @@ TEST_CASE("Panel tabs: panels docked one over another show the program's tabs in
         // not at its own, so a second row was cut off, or a row too many was left empty
         const int tab = frontTabs->tabRect(0).width();
         // Room for two tabs in a row
-        panels.window.resizeDocks({front}, {2 * tab + 20}, Qt::Horizontal);
+        panels.window.resizeDocks({front}, {(2 * tab) + 20}, Qt::Horizontal);
         settle();
         CHECK(frontTabs->rowCount() == 2);
         CHECK(titleBarFits(front, frontTabs));
         CHECK(frontTabs->tabRect(2).bottom() < frontTabs->height());
         // Room for all of them
-        panels.window.resizeDocks({front}, {4 * tab + 20}, Qt::Horizontal);
+        panels.window.resizeDocks({front}, {(4 * tab) + 20}, Qt::Horizontal);
         settle();
         CHECK(frontTabs->rowCount() == 1);
         CHECK(titleBarFits(front, frontTabs));

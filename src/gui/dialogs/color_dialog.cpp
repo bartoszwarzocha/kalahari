@@ -126,8 +126,8 @@ public:
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override
     {
-        const QRect swatch(option.rect.center().x() - SWATCH_SIZE / 2 + 1,
-                           option.rect.center().y() - SWATCH_SIZE / 2 + 1,
+        const QRect swatch(option.rect.center().x() - (SWATCH_SIZE / 2) + 1,
+                           option.rect.center().y() - (SWATCH_SIZE / 2) + 1,
                            SWATCH_SIZE, SWATCH_SIZE);
         painter->save();
         painter->fillRect(swatch, index.data(Qt::UserRole).value<QColor>());
@@ -283,14 +283,15 @@ QLayout* ColorDialog::createSwatches()
     m_paletteDescription->setWordWrap(true);
     swatches->addWidget(m_paletteDescription);
     m_paletteList = createSwatchList(tr("Palette"), PALETTE_FAMILIES);
-    m_paletteList->setFixedHeight(PALETTE_SHADES * SWATCH_CELL + 2 * m_paletteList->frameWidth());
+    m_paletteList->setFixedHeight((PALETTE_SHADES * SWATCH_CELL) +
+                                  (2 * m_paletteList->frameWidth()));
     swatches->addWidget(m_paletteList);
     swatches->addSpacing(SPACING);
 
     // The colors selected last
     auto* recentLabel = new QLabel(tr("Rec&ent colors"), this);
     m_recentList = createSwatchList(tr("Recent colors"), MAX_RECENT_COLORS);
-    m_recentList->setFixedHeight(SWATCH_CELL + 2 * m_recentList->frameWidth());
+    m_recentList->setFixedHeight(SWATCH_CELL + (2 * m_recentList->frameWidth()));
     fillSwatches(m_recentList, recentColors());
     recentLabel->setBuddy(m_recentList);
     m_noRecentLabel = new QLabel(tr("The colors you select appear here."), this);
@@ -316,7 +317,7 @@ QLayout* ColorDialog::createSwatches()
     myRow->addWidget(m_removeButton);
     swatches->addLayout(myRow);
     m_myList = createSwatchList(tr("My colors"), MAX_MY_COLORS);
-    m_myList->setFixedHeight(SWATCH_CELL + 2 * m_myList->frameWidth());
+    m_myList->setFixedHeight(SWATCH_CELL + (2 * m_myList->frameWidth()));
     fillSwatches(m_myList, myColors());
     myLabel->setBuddy(m_myList);
     swatches->addWidget(m_myList);
@@ -379,7 +380,7 @@ QLayout* ColorDialog::createAdjustments()
     // Lighter and darker shades of the color
     auto* shadesLabel = new QLabel(tr("&Shades, from light to dark"), this);
     m_shadesList = createSwatchList(tr("Shades"), SHADES);
-    m_shadesList->setFixedHeight(SWATCH_CELL + 2 * m_shadesList->frameWidth());
+    m_shadesList->setFixedHeight(SWATCH_CELL + (2 * m_shadesList->frameWidth()));
     for (int i = 0; i < SHADES; ++i) {
         new QListWidgetItem(m_shadesList);
     }
@@ -545,7 +546,7 @@ QListWidget* ColorDialog::createSwatchList(const QString& accessibleName, int co
     list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     // The cells of a row: the view needs a little room beyond them, or it wraps one sooner
-    list->setFixedWidth(columns * SWATCH_CELL + 2 * list->frameWidth() + SWATCH_CELL / 2);
+    list->setFixedWidth((columns * SWATCH_CELL) + (2 * list->frameWidth()) + (SWATCH_CELL / 2));
 
     // The selected swatch is the color: arrows and clicks select, Space too
     connect(list, &QListWidget::itemSelectionChanged, this, [this, list]() {

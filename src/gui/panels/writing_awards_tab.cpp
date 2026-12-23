@@ -159,7 +159,7 @@ public:
         const QFontMetrics metrics(font);
         const QFontMetrics small(smallFont(font));
         const int width = std::max(qRound(metrics.height() * 6.4), 84);
-        const int height = 4 + circleSize(font) + 4 + 2 * metrics.height() + small.height() + 4 +
+        const int height = 4 + circleSize(font) + 4 + (2 * metrics.height()) + small.height() + 4 +
                            BAR_HEIGHT + 6;
         return {width, height};
     }
@@ -346,7 +346,7 @@ private:
         const QSize grid = gridSize();
         const int columns = std::max(1, viewport()->width() / std::max(1, grid.width()));
         const int rows = std::max(1, (count() + columns - 1) / columns);
-        const int height = rows * grid.height() + 2 * frameWidth() + 4;
+        const int height = (rows * grid.height()) + (2 * frameWidth()) + 4;
         if (minimumHeight() != height || maximumHeight() != height) {
             setFixedHeight(height);
         }
@@ -496,7 +496,7 @@ public:
             }
         }
         const int rows = count();
-        setFixedHeight(rows * ChallengeDelegate::rowHeight(font()) + 2 * frameWidth());
+        setFixedHeight((rows * ChallengeDelegate::rowHeight(font())) + (2 * frameWidth()));
         setVisible(rows > 0);
     }
 
@@ -827,7 +827,7 @@ void WritingAwardsTab::updateColumns()
 {
     // Side by side when the writer's badges have four in a row
     const int cell = m_yours->gridSize().width();
-    const int wanted = 2 * (4 * cell + 40) + m_columns->spacing();
+    const int wanted = (2 * ((4 * cell) + 40)) + m_columns->spacing();
     const auto direction = width() >= wanted ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
     if (m_columns->direction() != direction) {
         m_columns->setDirection(direction);

@@ -67,7 +67,7 @@ public:
     }
 
     [[nodiscard]] QSize sizeHint() const override {
-        return {QTreeWidget::sizeHint().width(), rowHeight() * m_rows + 2 * frameWidth()};
+        return {QTreeWidget::sizeHint().width(), (rowHeight() * m_rows) + (2 * frameWidth())};
     }
 
 private:
@@ -155,7 +155,7 @@ ElementPlacePicker::ElementPlacePicker(QWidget* parent)
     m_list->setHeaderHidden(true);
     m_list->setRootIsDecorated(false);
     m_list->setItemsExpandable(false);
-    m_list->setMinimumHeight(list->rowHeight() * MINIMUM_LIST_ROWS + 2 * m_list->frameWidth());
+    m_list->setMinimumHeight((list->rowHeight() * MINIMUM_LIST_ROWS) + (2 * m_list->frameWidth()));
     m_list->installEventFilter(this);
     connect(m_list, &QTreeWidget::itemClicked, this, &ElementPlacePicker::onItemClicked);
     listRow->addWidget(m_list, 1);

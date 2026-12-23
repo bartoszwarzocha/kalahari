@@ -100,7 +100,7 @@ void SectionsComboBox::populate() {
     addItem(tr("No Sections"), QString::fromLatin1(NO_SECTIONS));
 
     // The list shows the whole names, also when the field is narrower than them
-    view()->setMinimumWidth(view()->sizeHintForColumn(0) + 2 * view()->frameWidth());
+    view()->setMinimumWidth(view()->sizeHintForColumn(0) + (2 * view()->frameWidth()));
 }
 
 // ============================================================================

@@ -54,7 +54,7 @@ QSize HeightForWidthScrollArea::sizeHint() const {
 
 QSize HeightForWidthScrollArea::minimumSizeHint() const {
     const int borders = 2 * frameWidth();
-    const int lines = fontMetrics().lineSpacing() * m_minimumLines + borders;
+    const int lines = (fontMetrics().lineSpacing() * m_minimumLines) + borders;
     return {widget()->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width() +
                 borders,
             std::min(widget()->minimumSizeHint().height() + borders, lines)};

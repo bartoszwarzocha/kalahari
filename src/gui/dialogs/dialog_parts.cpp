@@ -82,7 +82,7 @@ int RowList::heightFor(int rows) const {
     const int measured = topLevelItemCount() > 0 ? sizeHintForRow(0) : 0;
     const int rowHeight =
         qMax(measured, qMax(fontMetrics().height() + 6, iconSize().height() + 4));
-    return rowHeight * rows + 2 * frameWidth();
+    return (rowHeight * rows) + (2 * frameWidth());
 }
 
 bool takeFilterKeys(const QObject* watched, const QEvent* event, QLineEdit* filter,

@@ -53,7 +53,7 @@ constexpr int MAX_CLOSED_MENUS = 8;
 QColor firstPaletteColor(int row, int family)
 {
     const QList<dialogs::ColorPalette> palettes = dialogs::colorPalettes();
-    const int index = row * dialogs::PALETTE_FAMILIES + family;
+    const int index = (row * dialogs::PALETTE_FAMILIES) + family;
     return !palettes.isEmpty() && index < palettes.first().colors.size()
                ? palettes.first().colors.at(index).color
                : QColor();
@@ -153,8 +153,8 @@ int ColorSwatches::rows() const
 
 QSize ColorSwatches::sizeHint() const
 {
-    return {m_columns * CELL_SIZE + 2 * SWATCHES_MARGIN,
-            std::max(rows(), 1) * CELL_SIZE + 2 * SWATCHES_MARGIN};
+    return {(m_columns * CELL_SIZE) + (2 * SWATCHES_MARGIN),
+            (std::max(rows(), 1) * CELL_SIZE) + (2 * SWATCHES_MARGIN)};
 }
 
 QSize ColorSwatches::minimumSizeHint() const
@@ -167,8 +167,8 @@ QRect ColorSwatches::swatchRect(int index) const
     const int column = index % m_columns;
     const int row = index / m_columns;
     const int inset = (CELL_SIZE - SWATCH_SIZE) / 2;
-    return {SWATCHES_MARGIN + column * CELL_SIZE + inset, SWATCHES_MARGIN + row * CELL_SIZE + inset,
-            SWATCH_SIZE, SWATCH_SIZE};
+    return {SWATCHES_MARGIN + (column * CELL_SIZE) + inset,
+            SWATCHES_MARGIN + (row * CELL_SIZE) + inset, SWATCH_SIZE, SWATCH_SIZE};
 }
 
 int ColorSwatches::indexAt(const QPoint& point) const
@@ -178,7 +178,7 @@ int ColorSwatches::indexAt(const QPoint& point) const
     if (point.x() < SWATCHES_MARGIN || point.y() < SWATCHES_MARGIN || column >= m_columns) {
         return -1;
     }
-    const int index = row * m_columns + column;
+    const int index = (row * m_columns) + column;
     return index < count() ? index : -1;
 }
 
@@ -263,10 +263,10 @@ void ColorSwatches::keyPressEvent(QKeyEvent* event)
             next = current + m_columns;
             break;
         case Qt::Key_Home:
-            next = current - current % m_columns;
+            next = current - (current % m_columns);
             break;
         case Qt::Key_End:
-            next = std::min(current - current % m_columns + m_columns, count()) - 1;
+            next = std::min(current - (current % m_columns) + m_columns, count()) - 1;
             break;
         case Qt::Key_Return:
         case Qt::Key_Enter:

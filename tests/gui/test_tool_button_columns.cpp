@@ -55,7 +55,7 @@ TEST_CASE("Panel buttons: a low panel shows them in more columns", "[gui][widget
     }
 
     SECTION("Room for two buttons: two columns, none hidden") {
-        columns.resize(cell.width(), cell.height() * 2 + cell.height() / 2);
+        columns.resize(cell.width(), (cell.height() * 2) + (cell.height() / 2));
         CHECK(columns.minimumSizeHint().width() == cell.width() * 2);
         columns.resize(columns.minimumSizeHint().width(), columns.height());
         CHECK(allVisible(columns));

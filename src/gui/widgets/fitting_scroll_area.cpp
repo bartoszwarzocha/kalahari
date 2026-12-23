@@ -225,7 +225,7 @@ QSize FittingScrollArea::minimumSizeHint() const
     // A content shorter than the lines: its height in the widest area the screen allows,
     // where wrapped texts take the fewest lines; the hint at its own, narrower width would
     // leave a gap under them in a wider window
-    const int lines = fontMetrics().lineSpacing() * m_minimumLines + borders().height();
+    const int lines = (fontMetrics().lineSpacing() * m_minimumLines) + borders().height();
     const int widest = screen() != nullptr ? screen()->availableGeometry().width()
                                            : m_content->sizeHint().width() + borders().width();
     return {m_content->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width() +

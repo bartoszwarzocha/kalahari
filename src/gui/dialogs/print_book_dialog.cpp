@@ -811,13 +811,13 @@ void PrintBookDialog::showSide(int side)
         //: Under the preview; %1: the sheet, %2: the sheets, %3: the pages on its front. In
         //: Polish: Kartka %1 z %2, przód · %3
         m_previewLabel->setText(
-            tr("Sheet %1 of %2, front · %3").arg(QString::number(m_shownSide / 2 + 1),
+            tr("Sheet %1 of %2, front · %3").arg(QString::number((m_shownSide / 2) + 1),
                                                   QString::number(sheets), pages));
     } else {
         //: Under the preview; %1: the sheet, %2: the sheets, %3: the pages on its back. In
         //: Polish: Kartka %1 z %2, tył · %3
         m_previewLabel->setText(
-            tr("Sheet %1 of %2, back · %3").arg(QString::number(m_shownSide / 2 + 1),
+            tr("Sheet %1 of %2, back · %3").arg(QString::number((m_shownSide / 2) + 1),
                                                  QString::number(sheets), pages));
     }
     m_previousButton->setEnabled(m_shownSide > 0);

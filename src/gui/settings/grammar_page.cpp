@@ -379,8 +379,8 @@ void EditorGrammarPage::createIgnoredRules() {
     m_rules->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_rules->setSortingEnabled(true);
     m_rules->setAccessibleName(tr("Ignored rules"));
-    m_rules->setMaximumHeight(m_rules->fontMetrics().lineSpacing() * RULE_ROWS +
-                              2 * m_rules->frameWidth());
+    m_rules->setMaximumHeight((m_rules->fontMetrics().lineSpacing() * RULE_ROWS) +
+                              (2 * m_rules->frameWidth()));
     m_noRules = textLabel(tr("No rule is ignored."));
     m_restore = new QPushButton(tr("&Restore"));
     m_restoreAll = new QPushButton(tr("Restore &All"));

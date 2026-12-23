@@ -95,8 +95,8 @@ QSizeF PathLabel::layOut(QTextLayout& layout, qreal width) const {
 
 QSize PathLabel::room() const {
     const QMargins margins = contentsMargins();
-    return {2 * margin() + margins.left() + margins.right(),
-            2 * margin() + margins.top() + margins.bottom()};
+    return {(2 * margin()) + margins.left() + margins.right(),
+            (2 * margin()) + margins.top() + margins.bottom()};
 }
 
 } // namespace kalahari::gui

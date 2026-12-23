@@ -56,8 +56,8 @@ QuickInsertItemDialog::QuickInsertItemDialog(const editor::QuickInsertItem& item
     // Tab goes to the next field, as everywhere in the window; Enter starts a paragraph of the
     // text
     m_text->setTabChangesFocus(true);
-    m_text->setFixedHeight(m_text->fontMetrics().lineSpacing() * TEXT_LINES +
-                           2 * m_text->frameWidth() +
+    m_text->setFixedHeight((m_text->fontMetrics().lineSpacing() * TEXT_LINES) +
+                           (2 * m_text->frameWidth()) +
                            static_cast<int>(2 * m_text->document()->documentMargin()));
     addField(tr("Inserted text"), m_text);
 

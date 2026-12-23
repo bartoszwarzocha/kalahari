@@ -235,14 +235,14 @@ qreal KalahariTextDocumentLayout::topOnPage(qreal top, qreal height) const {
     const qreal pitch = m_pageFlow.pitch;
     const qreal page = flowPageOf(top);
     const qreal areaTop = areaTopOf(page);
-    const qreal offset = std::max(top - page * pitch, areaTop);
+    const qreal offset = std::max(top - (page * pitch), areaTop);
     // At the top of a text area it stays, as a line does, though it is higher than the area
     if (offset <= areaTop + FLOW_EPSILON ||
         offset + height <= flowAreaHeight(page) + FLOW_EPSILON) {
-        return page * pitch + offset;
+        return (page * pitch) + offset;
     }
     const qreal next = page + 1.0;
-    return next * pitch + areaTopOf(next);
+    return (next * pitch) + areaTopOf(next);
 }
 
 qreal KalahariTextDocumentLayout::areaTopOf(qreal page) const {
@@ -272,7 +272,7 @@ void KalahariTextDocumentLayout::reserveTop(qreal top, qreal height) const {
     if (index >= m_pageTops.size()) {
         m_pageTops.resize(index + 1, 0.0);
     }
-    m_pageTops[index] = std::max(m_pageTops[index], top + height - page * m_pageFlow.pitch);
+    m_pageTops[index] = std::max(m_pageTops[index], top + height - (page * m_pageFlow.pitch));
 }
 
 void KalahariTextDocumentLayout::resetFloats() const {
@@ -545,7 +545,7 @@ qreal KalahariTextDocumentLayout::placedInFlow(const WrapLines& wrap, qreal top,
     const qreal needed = notes.empty() ? 0.0 : notesNeeded(notes);
     qreal placed = flowLineTop(top, height, needed);
     const qreal page = flowPageOf(placed);
-    if (breakBefore && placed - page * m_pageFlow.pitch > areaTopOf(page) + FLOW_EPSILON) {
+    if (breakBefore && placed - (page * m_pageFlow.pitch) > areaTopOf(page) + FLOW_EPSILON) {
         placed = flowLineTop(nextPageTop(placed), height, needed);
     }
     return placed;

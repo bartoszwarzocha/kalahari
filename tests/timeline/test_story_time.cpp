@@ -253,7 +253,7 @@ TEST_CASE("The writer types a part of the day", "[story_time]") {
     CHECK(parsed(QStringLiteral("Day 3, in the evening")).part == StoryTime::Part::Evening);
     const StoryTime clock = parsed(QStringLiteral("14 kwietnia 1931, 19:30"));
     CHECK(clock.part == StoryTime::Part::Clock);
-    CHECK(clock.minutes == 19 * 60 + 30);
+    CHECK(clock.minutes == (19 * 60) + 30);
     CHECK(parsed(QStringLiteral("14.04.1931 o 19.30")) == clock);
     CHECK_FALSE(StoryTime::parse(QStringLiteral("Dzień 3, 25:00"), DAY_ONE).has_value());
 }

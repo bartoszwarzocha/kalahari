@@ -438,7 +438,7 @@ void KindPalette::sizeTiles()
     for (const Group& group : m_groups) {
         for (KindTile* tile : group.tiles) {
             tile->setSmallFonts(font());
-            width = std::max(width, tile->nowBox()->sizeHint().width() + 2 * TILE_MARGIN);
+            width = std::max(width, tile->nowBox()->sizeHint().width() + (2 * TILE_MARGIN));
         }
     }
     int height = qRound(TILE_HEIGHT_EMS * QFontInfo(font()).pixelSize());

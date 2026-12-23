@@ -303,7 +303,7 @@ TEST_CASE("Stage0 layout: ViewportManager::paragraphY matches blockBoundingRect"
 
     SECTION("paragraphAtY agrees with the layout") {
         for (size_t i = 0; i < g.y.size(); ++i) {
-            CHECK(vm.paragraphAtY(g.y[i] + g.height[i] / 2.0) == i);
+            CHECK(vm.paragraphAtY(g.y[i] + (g.height[i] / 2.0)) == i);
         }
     }
 
@@ -456,7 +456,7 @@ TEST_CASE("Stage0 layout: BookEditor new page margins lay out every block once",
     // width is checked rather than the height (the reference above holds the lines).
     const double dpi = editor.screen() != nullptr ? editor.screen()->logicalDotsPerInch() : 96.0;
     CHECK(editor.textDocument()->textWidth() ==
-          Approx(widthBefore - 20.0 / 25.4 * dpi).margin(1.0));
+          Approx(widthBefore - (20.0 / 25.4 * dpi)).margin(1.0));
 }
 
 TEST_CASE("Stage0 layout: Qt's own drawing and sizing of the text and its objects",

@@ -221,8 +221,8 @@ void EditorQuickInsertPage::createItems() {
     m_items->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_items->header()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_items->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    m_items->setMaximumHeight(m_items->fontMetrics().lineSpacing() * (ITEM_ROWS + 2) +
-                              2 * m_items->frameWidth());
+    m_items->setMaximumHeight((m_items->fontMetrics().lineSpacing() * (ITEM_ROWS + 2)) +
+                              (2 * m_items->frameWidth()));
 
     auto* add = new QPushButton(tr("&Add..."));
     add->setObjectName(QStringLiteral("quickInsertAdd"));

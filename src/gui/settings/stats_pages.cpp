@@ -223,8 +223,8 @@ protected:
         double total = 0;
         for (int i = 0; i < pieces.size(); ++i) {
             total += pieces[i];
-            sum.lineTo(graph.left() + graph.width() * (i + 1) / double(pieces.size()),
-                       graph.bottom() - total / PREVIEW_DAY_WORDS * graph.height());
+            sum.lineTo(graph.left() + (graph.width() * (i + 1) / double(pieces.size())),
+                       graph.bottom() - (total / PREVIEW_DAY_WORDS * graph.height()));
         }
         painter.setPen(QPen(colors.done, PREVIEW_SUM_LINE_WIDTH));
         painter.drawPath(sum);

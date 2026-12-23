@@ -134,7 +134,7 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
         REQUIRE(recorder.pending().size() == 2);
         REQUIRE(recorder.pending()[0].slot == 10 * 12);
         REQUIRE(recorder.pending()[0].activeMs == 2 * MINUTE);
-        REQUIRE(recorder.pending()[1].slot == 10 * 12 + 1);
+        REQUIRE(recorder.pending()[1].slot == (10 * 12) + 1);
         REQUIRE(recorder.pending()[1].activeMs == 2 * MINUTE);
     }
 
@@ -144,7 +144,7 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
         recorder.noteActivity(at(10, 5));      // 5 minutes: counted
         recorder.noteActivity(at(10, 10, 1));  // 5 minutes and a second: a pause
         recorder.noteActivity(at(10, 11));     // 59 seconds: counted
-        REQUIRE(recorder.activeMs() == 5 * MINUTE + 59 * 1000);
+        REQUIRE(recorder.activeMs() == (5 * MINUTE) + (59 * 1000));
     }
 
     SECTION("A pause starts a new stretch of writing")
