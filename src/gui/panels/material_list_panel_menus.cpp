@@ -96,12 +96,7 @@ void MaterialListPanel::fillMaterialMenu(QMenu& menu, const MaterialRow& row) {
     }
     addClippingItems(menu, row);
     menu.addSeparator();
-    QAction* copy = menu.addAction(
-        art.getIcon(QStringLiteral("edit.copy"), core::IconContext::Menu),
-        //: In Polish: &Kopiuj
-        ShortcutRules::menuText(MaterialList::tr("&Copy"),
-                 QKeyCombination(Qt::ControlModifier, Qt::Key_C)));
-    connect(copy, &QAction::triggered, this, &MaterialListPanel::copyCurrent);
+    addCopyItem(menu);
     if (!row.text) {
         //: In Polish: &Powiąż...
         QAction* link = menu.addAction(
@@ -115,21 +110,7 @@ void MaterialListPanel::fillMaterialMenu(QMenu& menu, const MaterialRow& row) {
                                               QKeyCombination(Qt::NoModifier, Qt::Key_F2)));
     rename->setEnabled(changing);
     connect(rename, &QAction::triggered, this, [this, id]() { emit requestRename(id); });
-    menu.addSeparator();
-    //: In Polish: &Usuń...
-    QAction* remove = menu.addAction(
-        art.getIcon(QStringLiteral("edit.delete"), core::IconContext::Menu),
-        ShortcutRules::menuText(MaterialList::tr("&Delete..."),
-                 QKeyCombination(Qt::NoModifier, Qt::Key_Delete)));
-    remove->setEnabled(changing);
-    connect(remove, &QAction::triggered, this, [this, id]() { emit requestDelete(id); });
-    //: In Polish: Właś&ciwości
-    QAction* properties = menu.addAction(
-        ShortcutRules::menuText(MaterialList::tr("P&roperties"),
-                 QKeyCombination(Qt::AltModifier, Qt::Key_Return)));
-    connect(properties, &QAction::triggered, this,
-            [this, id]() { emit requestProperties(id); });
-    menu.addSeparator();
+    addDeleteAndPropertiesItems(menu, id);
 }
 
 void MaterialListPanel::fillCardMenu(QMenu& menu, const MaterialRow& row) {
@@ -156,19 +137,29 @@ void MaterialListPanel::fillCardMenu(QMenu& menu, const MaterialRow& row) {
     QAction* rename = menu.addAction(MaterialList::tr("Rena&me..."));
     rename->setEnabled(changing);
     connect(rename, &QAction::triggered, this, [this, id]() { emit requestRename(id); });
+    addCopyItem(menu);
+    addDeleteAndPropertiesItems(menu, id);
+}
+
+void MaterialListPanel::addCopyItem(QMenu& menu) {
     //: In Polish: &Kopiuj
     QAction* copy = menu.addAction(
-        art.getIcon(QStringLiteral("edit.copy"), core::IconContext::Menu),
+        core::ArtProvider::getInstance().getIcon(QStringLiteral("edit.copy"),
+                                                 core::IconContext::Menu),
         ShortcutRules::menuText(MaterialList::tr("&Copy"),
                                 QKeyCombination(Qt::ControlModifier, Qt::Key_C)));
     connect(copy, &QAction::triggered, this, &MaterialListPanel::copyCurrent);
+}
+
+void MaterialListPanel::addDeleteAndPropertiesItems(QMenu& menu, const QString& id) {
     menu.addSeparator();
     //: In Polish: &Usuń...
     QAction* remove = menu.addAction(
-        art.getIcon(QStringLiteral("edit.delete"), core::IconContext::Menu),
+        core::ArtProvider::getInstance().getIcon(QStringLiteral("edit.delete"),
+                                                 core::IconContext::Menu),
         ShortcutRules::menuText(MaterialList::tr("&Delete..."),
                                 QKeyCombination(Qt::NoModifier, Qt::Key_Delete)));
-    remove->setEnabled(changing);
+    remove->setEnabled(!m_book.isReadOnly());
     connect(remove, &QAction::triggered, this, [this, id]() { emit requestDelete(id); });
     //: In Polish: Właś&ciwości
     QAction* properties = menu.addAction(ShortcutRules::menuText(

@@ -374,11 +374,15 @@ private:
     void applyRowSizes(bool pictures);
     /// @brief The commands of a material of the cover in its menu: choose, reject, a draft
     void addCoverActions(QMenu& menu, const MaterialRow& row);
-    /// @brief The menu of card @p row: Edit, Relation..., Rename..., Delete..., Properties
+    /// @brief The menu of card @p row: Edit, Relation..., Rename..., Copy, Delete..., Properties
     void fillCardMenu(QMenu& menu, const MaterialRow& row);
     /// @brief The menu of material @p row that is no card: Edit, Open, Show in Folder, those
     /// of the cover and of a clipping, Copy, Link..., Rename..., Delete..., Properties
     void fillMaterialMenu(QMenu& menu, const MaterialRow& row);
+    /// @brief Copy in a menu of a row: copies the current material
+    void addCopyItem(QMenu& menu);
+    /// @brief The end of a menu of row @p id: Delete... and Properties between separators
+    void addDeleteAndPropertiesItems(QMenu& menu, const QString& id);
     /// @brief Edit the current cell of the table of a list of cards, which F2 edits; false
     /// when it is no such cell
     bool editCell(QAbstractItemView* view);

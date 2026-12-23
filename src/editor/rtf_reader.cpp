@@ -36,8 +36,6 @@ namespace {
 
 constexpr int MAX_DEPTH = 512;        ///< Groups deeper than this are read as their parent
 
-}  // namespace
-
 /// The destinations the reader leaves out with their text (also those without \*)
 bool isSkippedDestination(const QByteArray& word) {
     static const QSet<QByteArray> skipped{
@@ -61,6 +59,8 @@ bool isHeaderOrFooter(const QByteArray& word) {
     };
     return parts.contains(word);
 }
+
+}  // namespace
 
 /// Whether @p word starts a part of its own: a destination
 bool isDestination(const QByteArray& word) {

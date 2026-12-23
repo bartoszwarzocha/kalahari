@@ -45,12 +45,6 @@ inline bool isDigit(char ch) {
     return ch >= '0' && ch <= '9';
 }
 
-/// @brief The destinations the reader leaves out with their text (also those without \*)
-bool isSkippedDestination(const QByteArray& word);
-
-/// @brief Whether @p word starts a header or a footer of the pages
-bool isHeaderOrFooter(const QByteArray& word);
-
 /// @brief Whether @p word starts a part of its own: a destination
 bool isDestination(const QByteArray& word);
 

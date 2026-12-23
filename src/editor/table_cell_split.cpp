@@ -26,7 +26,9 @@ namespace {
 using table_editing::edgesOf;
 using table_editing::prepareNewCell;
 using table_editing::startsAt;
-using table_editing::WIDTH_EPSILON;
+
+/// @brief Widths in percent closer than this are the same edge
+constexpr double WIDTH_EPSILON = 0.01;
 
 /// @brief Whether all columns have the same width
 bool hasEvenWidths(const std::vector<double>& widths) {
