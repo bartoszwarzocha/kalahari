@@ -15,7 +15,6 @@ Usage:
 If no directory specified, processes resources/icons/twotone/
 """
 
-import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -25,6 +24,12 @@ from pathlib import Path
 # Register SVG namespace to preserve it in output
 ET.register_namespace('', 'http://www.w3.org/2000/svg')
 ET.register_namespace('xlink', 'http://www.w3.org/1999/xlink')
+
+SHAPE_TAGS = ('circle', 'rect', 'polygon', 'polyline', 'ellipse', 'line')
+# The elements that get a colour: paths, shapes and the groups around them
+PROCESSED_TAGS = ('path', *SHAPE_TAGS, 'g')
+PRIMARY = '{COLOR_PRIMARY}'
+SECONDARY = '{COLOR_SECONDARY}'
 
 
 def get_opacity(element):
@@ -50,7 +55,55 @@ def inherits_no_fill(element, parents):
 
 def has_placeholder(svg_content):
     """Check if SVG already has color placeholders."""
-    return '{COLOR_PRIMARY}' in svg_content or '{COLOR_SECONDARY}' in svg_content
+    return PRIMARY in svg_content or SECONDARY in svg_content
+
+
+def local_name_of(element):
+    """The tag of an element without its namespace."""
+    return element.tag.split('}')[-1]
+
+
+def removed_opacity(element):
+    """Removes the opacity attributes of an element; whether it had any."""
+    had_opacity = False
+    for name in ('opacity', 'fill-opacity'):
+        if name in element.attrib:
+            del element.attrib[name]
+            had_opacity = True
+    return had_opacity
+
+
+def needs_new_fill(element, parents):
+    """Whether an element without a fill gets one: it draws (path data or a shape), it is not a
+    group, and no group above it keeps it invisible with fill="none"."""
+    name = local_name_of(element)
+    if name == 'g' or inherits_no_fill(element, parents):
+        return False
+    return bool(element.get('d')) or name in SHAPE_TAGS
+
+
+def template_element(element, parents):
+    """Gives one element its colour placeholder, chosen by the opacity it had, and removes the
+    opacity; whether the element changed."""
+    opacity = get_opacity(element)   # read before the attributes go
+    changed = removed_opacity(element)
+    fill = element.get('fill', '')
+    if fill == 'none' or fill.startswith('{COLOR_'):
+        return changed
+    if fill or needs_new_fill(element, parents):
+        element.set('fill', SECONDARY if opacity <= 0.5 else PRIMARY)
+        return True
+    return changed
+
+
+def svg_text(root):
+    """The SVG of a tree, without the namespace prefixes ElementTree adds."""
+    output = ET.tostring(root, encoding='unicode')
+    output = output.replace('ns0:', '').replace(':ns0', '')
+    output = re.sub(r'\s+xmlns:ns\d+="[^"]*"', '', output)
+    if 'xmlns=' not in output:
+        output = output.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+    return output
 
 
 def convert_svg_to_template(svg_path):
@@ -61,87 +114,27 @@ def convert_svg_to_template(svg_path):
         tuple: (success: bool, message: str)
     """
     try:
-        # Read original content
         with open(svg_path, 'r', encoding='utf-8') as f:
             original_content = f.read()
 
-        # Skip if already has placeholders AND no opacity to remove
-        if has_placeholder(original_content):
-            if 'opacity=' not in original_content and 'fill-opacity=' not in original_content:
-                return True, "Already converted (no opacity to remove)"
-            # Has placeholders but still has opacity - need to remove it
+        # Placeholders and no opacity left to remove ("fill-opacity=" contains "opacity=")
+        if has_placeholder(original_content) and 'opacity=' not in original_content:
+            return True, "Already converted (no opacity to remove)"
 
-        # Parse SVG
         try:
             root = ET.fromstring(original_content)
         except ET.ParseError as e:
             return False, f"XML parse error: {e}"
 
-        # Elements to process (including groups)
-        processable_tags = ['path', 'circle', 'rect', 'polygon', 'polyline', 'ellipse', 'line', 'g']
-
-        # Track if we made any changes
-        modified = False
-
         # The parent of every element, for the fill a group gives its shapes
         parents = {child: parent for parent in root.iter() for child in parent}
-
-        # Find and process all elements
-        for elem in root.iter():
-            local_name = elem.tag.split('}')[-1] if '}' in elem.tag else elem.tag
-
-            if local_name not in processable_tags:
-                continue
-
-            # STEP 1: Read opacity BEFORE removing it
-            opacity = get_opacity(elem)
-
-            # STEP 2: Remove opacity/fill-opacity attributes
-            if 'opacity' in elem.attrib:
-                del elem.attrib['opacity']
-                modified = True
-            if 'fill-opacity' in elem.attrib:
-                del elem.attrib['fill-opacity']
-                modified = True
-
-            # STEP 3: Determine color based on original opacity
-            color_placeholder = '{COLOR_SECONDARY}' if opacity <= 0.5 else '{COLOR_PRIMARY}'
-
-            # STEP 4: Get current fill and assign color
-            fill = elem.get('fill', '')
-
-            # Skip if fill is 'none' (transparent elements)
-            if fill == 'none':
-                continue
-
-            # Replace or add fill attribute (only for drawable elements, not groups without fill)
-            if fill and fill != 'none' and not fill.startswith('{COLOR_'):
-                elem.set('fill', color_placeholder)
-                modified = True
-            elif not fill and local_name != 'g' and not inherits_no_fill(elem, parents):
-                # Add fill if element has path data or is a shape (but not empty groups, and
-                # not the shapes a group with fill="none" keeps invisible)
-                if elem.get('d') or local_name in ['circle', 'rect', 'polygon', 'polyline', 'ellipse', 'line']:
-                    elem.set('fill', color_placeholder)
-                    modified = True
-
-        if not modified:
+        changes = [template_element(element, parents) for element in root.iter()
+                   if local_name_of(element) in PROCESSED_TAGS]
+        if not any(changes):
             return True, "No changes needed"
 
-        # Convert back to string
-        output = ET.tostring(root, encoding='unicode')
-
-        # Clean up namespace prefixes that ElementTree adds
-        output = output.replace('ns0:', '').replace(':ns0', '')
-        output = re.sub(r'\s+xmlns:ns\d+="[^"]*"', '', output)
-
-        # Ensure proper SVG namespace
-        if 'xmlns=' not in output:
-            output = output.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
-
-        # Write back
         with open(svg_path, 'w', encoding='utf-8') as f:
-            f.write(output)
+            f.write(svg_text(root))
 
         return True, "Converted successfully"
 

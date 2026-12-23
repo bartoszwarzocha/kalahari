@@ -158,10 +158,10 @@ def main():
 
         print(f"  Creating database: {db_path}")
         if create_database(db_path):
-            print(f"  OK - Database created")
+            print("  OK - Database created")
             created += 1
         else:
-            print(f"  FAILED")
+            print("  FAILED")
 
     print()
     print(f"Summary: {created} created, {skipped} skipped")

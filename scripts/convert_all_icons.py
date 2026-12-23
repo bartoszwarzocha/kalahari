@@ -54,6 +54,33 @@ def convert_drawable(tag: str, own_fill, inherited_fill) -> str:
     return tag[:-1] + ' fill="{COLOR_PRIMARY}">'
 
 
+class OpenElements:
+    """The fill each open element of an SVG sets (None: it sets none), as its tags are read"""
+
+    def __init__(self):
+        self.fills = []
+
+    def inherited_fill(self):
+        """The fill of the nearest open element that sets one, or None"""
+        return next((fill for fill in reversed(self.fills) if fill is not None), None)
+
+    def replace_tag(self, match):
+        """The matched tag, with the color placeholder where it draws a shape"""
+        closing, name, attributes, self_closing = match.groups()
+        tag = match.group(0)
+        if closing:
+            if self.fills:
+                self.fills.pop()
+            return tag
+        fill_match = FILL_PATTERN.search(attributes)
+        own_fill = fill_match.group(1) if fill_match else None
+        if name in DRAWABLE_TAGS:
+            tag = convert_drawable(tag, own_fill, self.inherited_fill())
+        if not self_closing:
+            self.fills.append(own_fill)
+        return tag
+
+
 def convert_svg_content(content: str) -> str:
     """
     Give the shapes of an SVG the color placeholder.
@@ -64,31 +91,7 @@ def convert_svg_content(content: str) -> str:
     Returns:
         The SVG with the placeholders
     """
-    # The fill each open element sets (None: it sets none)
-    open_fills = []
-
-    def inherited_fill():
-        for fill in reversed(open_fills):
-            if fill is not None:
-                return fill
-        return None
-
-    def replace_tag(match):
-        closing, name, attributes, self_closing = match.groups()
-        tag = match.group(0)
-        if closing:
-            if open_fills:
-                open_fills.pop()
-            return tag
-        fill_match = FILL_PATTERN.search(attributes)
-        own_fill = fill_match.group(1) if fill_match else None
-        if name in DRAWABLE_TAGS:
-            tag = convert_drawable(tag, own_fill, inherited_fill())
-        if not self_closing:
-            open_fills.append(own_fill)
-        return tag
-
-    return TAG_PATTERN.sub(replace_tag, content)
+    return TAG_PATTERN.sub(OpenElements().replace_tag, content)
 
 
 def convert_svg_file(filepath: Path) -> bool:
@@ -147,7 +150,7 @@ def main():
         total_modified += modified
         print(f"{theme}: {modified}/{count} converted")
 
-    print(f"\nTotal Results:")
+    print("\nTotal Results:")
     print(f"  Total files: {total_files}")
     print(f"  Modified: {total_modified}")
     print(f"  Already OK: {total_files - total_modified}")

@@ -251,6 +251,36 @@ def unique_database(database: Path, target_dir: Path) -> Tuple[Path, Dict[str, d
     return target_dir, unique
 
 
+def deps_record(line: str) -> Optional[Tuple[str, bool]]:
+    """The object file of a line of `ninja -t deps` that opens the headers of an object, and
+    whether Ninja's record of it is valid; None for any other line."""
+    if line.startswith((" ", "\t")) or ": #deps" not in line:
+        return None
+    return line.split(": #deps", 1)[0], "(VALID)" in line
+
+
+def parse_ninja_deps(text: str, build_dir: Path) -> Dict[str, List[str]]:
+    """{normalized object path: [header paths]} of the output of `ninja -t deps`: a record line
+    opens the headers of an object, its indented lines follow, a blank line ends them; an
+    object whose record is not valid gets no entry. Relative paths are relative to the build
+    folder."""
+    dependencies: Dict[str, List[str]] = {}
+    current: Optional[List[str]] = None
+    for line in text.splitlines():
+        record = deps_record(line)
+        if record is not None:
+            output, valid = record
+            current = None
+            if valid:
+                current = dependencies[normalized(build_dir / output)] = []
+        elif not line.strip():
+            current = None
+        elif current is not None:
+            header = line.strip()
+            current.append(header if os.path.isabs(header) else str(build_dir / header))
+    return dependencies
+
+
 def ninja_dependencies(build_dir: Path, environment: Optional[Dict[str, str]]) -> Dict[str, List[str]]:
     """Headers of every object file as Ninja recorded them during the last build.
 
@@ -263,20 +293,7 @@ def ninja_dependencies(build_dir: Path, environment: Optional[Dict[str, str]]) -
     result = subprocess.run([ninja, "-C", str(build_dir), "-t", "deps"], capture_output=True,
                             text=True, encoding="utf-8", errors="replace", env=environment,
                             check=False)
-    dependencies: Dict[str, List[str]] = {}
-    current: Optional[List[str]] = None
-    for line in result.stdout.splitlines():
-        if not line.strip():
-            current = None
-        elif not line.startswith((" ", "\t")) and ": #deps" in line:
-            output = line.split(": #deps", 1)[0]
-            current = [] if "(VALID)" in line else None
-            if current is not None:
-                dependencies[normalized(build_dir / output)] = current
-        elif current is not None:
-            header = line.strip()            # relative paths are relative to the build folder
-            current.append(header if os.path.isabs(header) else str(build_dir / header))
-    return dependencies
+    return parse_ninja_deps(result.stdout, build_dir)
 
 
 def changed_files(base: str) -> List[str]:

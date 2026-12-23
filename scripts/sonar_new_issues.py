@@ -137,61 +137,83 @@ def coverage_of_lines(report: Path, lines: Dict[str, Set[int]]) -> Optional[tupl
     return (covered, to_cover) if to_cover else None
 
 
-def main() -> None:
-    sys.stdout.reconfigure(line_buffering=True)
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="SonarQube issues in the changed lines")
     parser.add_argument("--project", required=True)
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--coverage-report", type=Path)
     parser.add_argument("--host")
     parser.add_argument("--json", type=Path)
-    args = parser.parse_args()
+    return parser.parse_args()
 
+
+def server_of(host: Optional[str]) -> SonarQube:
+    """The server of the options or the environment, with the user token of SONAR_TOKEN."""
     token = os.environ.get("SONAR_TOKEN")
     if not token:
         fail("SONAR_TOKEN is not set - the SonarQube API needs a user token")
-    server = SonarQube(args.host or os.environ.get("SONAR_HOST_URL") or DEFAULT_HOST, token)
-    lines = changed_lines(args.base)
-    head = git("rev-parse", "--short", "HEAD").strip()
-    print(f"[INFO] {len(lines)} files changed since {args.base} (HEAD {head})")
+    return SonarQube(host or os.environ.get("SONAR_HOST_URL") or DEFAULT_HOST, token)
 
-    issues = []
-    hotspots = []
-    # Only the files SonarQube analysed (sonar-project.properties) can be asked about
-    # (FIL: a source file, UTS: a test file; one request asks about files of one kind)
+
+def analysed_files(server: SonarQube, project: str) -> Dict[str, str]:
+    """{path: qualifier} of the files SonarQube analysed (sonar-project.properties).
+
+    Only they can be asked about; FIL is a source file, UTS a test file.
+    """
     analysed = {component.get("path"): component.get("qualifier") for component in server.pages(
-        "/api/components/tree", "components", component=args.project, qualifiers="FIL,UTS")}
+        "/api/components/tree", "components", component=project, qualifiers="FIL,UTS")}
     if not analysed:
-        fail(f"project {args.project} has no analysed files - run sonar_analysis.py "
-             f"--project {args.project} first")
-    paths = sorted(path for path in lines if path in analysed)
-    print(f"[INFO] {len(paths)} of them analysed by SonarQube")
-    prefix = f"{args.project}:"
+        fail(f"project {project} has no analysed files - run sonar_analysis.py "
+             f"--project {project} first")
+    return analysed
+
+
+def request_chunks(paths: List[str], analysed: Dict[str, str]) -> List[List[str]]:
+    """The paths in groups of one request: one kind of file, at most FILES_PER_REQUEST."""
     chunks = []
     for qualifier in sorted({analysed[path] for path in paths}):
         same = [path for path in paths if analysed[path] == qualifier]
         chunks += [same[i:i + FILES_PER_REQUEST] for i in range(0, len(same), FILES_PER_REQUEST)]
-    for chunk in chunks:
-        for issue in server.pages("/api/issues/search", "issues", resolved="false",
-                                  components=",".join(prefix + path for path in chunk)):
-            path = issue.get("component", "")[len(prefix):]
-            line = issue.get("line")
-            if path in lines and (line is None or line in lines[path]):
-                issues.append({"file": path, "line": line, "rule": issue["rule"],
-                               "severity": severity_of(issue), "type": issue.get("type", ""),
-                               "message": issue.get("message", "")})
-        for hotspot in server.pages("/api/hotspots/search", "hotspots", project=args.project,
-                                    files=",".join(chunk)):
-            path = hotspot.get("component", "")[len(prefix):]
-            line = hotspot.get("line")
-            if path in lines and (line is None or line in lines[path]):
-                hotspots.append({"file": path, "line": line,
-                                 "rule": hotspot.get("ruleKey", ""),
-                                 "message": hotspot.get("message", "")})
+    return chunks
 
-    issues.sort(key=lambda item: (SEVERITY_ORDER.index(item["severity"])
-                                  if item["severity"] in SEVERITY_ORDER else 9,
-                                  item["file"], item["line"] or 0))
+
+def in_changed_lines(lines: Dict[str, Set[int]], path: str, line: Optional[int]) -> bool:
+    """Whether a finding is in a changed line; one of a whole file counts in a changed file."""
+    return path in lines and (line is None or line in lines[path])
+
+
+def issues_in(server: SonarQube, prefix: str, chunk: List[str],
+              lines: Dict[str, Set[int]]) -> List[dict]:
+    """The open issues of the changed lines of the files of one request."""
+    found = []
+    for issue in server.pages("/api/issues/search", "issues", resolved="false",
+                              components=",".join(prefix + path for path in chunk)):
+        path = issue.get("component", "")[len(prefix):]
+        line = issue.get("line")
+        if in_changed_lines(lines, path, line):
+            found.append({"file": path, "line": line, "rule": issue["rule"],
+                          "severity": severity_of(issue), "type": issue.get("type", ""),
+                          "message": issue.get("message", "")})
+    return found
+
+
+def hotspots_in(server: SonarQube, project: str, chunk: List[str],
+                lines: Dict[str, Set[int]]) -> List[dict]:
+    """The security hotspots of the changed lines of the files of one request."""
+    prefix = f"{project}:"
+    found = []
+    for hotspot in server.pages("/api/hotspots/search", "hotspots", project=project,
+                                files=",".join(chunk)):
+        path = hotspot.get("component", "")[len(prefix):]
+        line = hotspot.get("line")
+        if in_changed_lines(lines, path, line):
+            found.append({"file": path, "line": line, "rule": hotspot.get("ruleKey", ""),
+                          "message": hotspot.get("message", "")})
+    return found
+
+
+def print_findings(issues: List[dict], hotspots: List[dict]) -> None:
+    """The issues, most severe first, and the hotspots."""
     counts = Counter(item["severity"] for item in issues)
     print(f"[RESULT] {len(issues)} issues in the changed lines: " +
           ", ".join(f"{name} {counts[name]}" for name in SEVERITY_ORDER if counts[name]))
@@ -202,14 +224,40 @@ def main() -> None:
     for item in hotspots:
         print(f"  {item['rule']:<55} {item['file']}:{item['line']}  {item['message']}")
 
-    coverage = None
-    if args.coverage_report:
-        coverage = coverage_of_lines(args.coverage_report, lines)
-        if coverage:
-            print(f"[RESULT] coverage of the changed lines: "
-                  f"{100.0 * coverage[0] / coverage[1]:.1f}% ({coverage[0]}/{coverage[1]})")
-        else:
-            print("[RESULT] the coverage report has no line to cover among the changed lines")
+
+def print_coverage(report: Path, lines: Dict[str, Set[int]]) -> Optional[tuple]:
+    """The coverage of the changed lines from the report; (covered, to cover) or None."""
+    coverage = coverage_of_lines(report, lines)
+    if coverage:
+        print(f"[RESULT] coverage of the changed lines: "
+              f"{100.0 * coverage[0] / coverage[1]:.1f}% ({coverage[0]}/{coverage[1]})")
+    else:
+        print("[RESULT] the coverage report has no line to cover among the changed lines")
+    return coverage
+
+
+def main() -> None:
+    sys.stdout.reconfigure(line_buffering=True)
+    args = parse_arguments()
+    server = server_of(args.host)
+    lines = changed_lines(args.base)
+    head = git("rev-parse", "--short", "HEAD").strip()
+    print(f"[INFO] {len(lines)} files changed since {args.base} (HEAD {head})")
+
+    analysed = analysed_files(server, args.project)
+    paths = sorted(path for path in lines if path in analysed)
+    print(f"[INFO] {len(paths)} of them analysed by SonarQube")
+    issues = []
+    hotspots = []
+    for chunk in request_chunks(paths, analysed):
+        issues += issues_in(server, f"{args.project}:", chunk, lines)
+        hotspots += hotspots_in(server, args.project, chunk, lines)
+
+    issues.sort(key=lambda item: (SEVERITY_ORDER.index(item["severity"])
+                                  if item["severity"] in SEVERITY_ORDER else 9,
+                                  item["file"], item["line"] or 0))
+    print_findings(issues, hotspots)
+    coverage = print_coverage(args.coverage_report, lines) if args.coverage_report else None
 
     if args.json:
         args.json.write_text(json.dumps({"head": head, "base": args.base, "issues": issues,
