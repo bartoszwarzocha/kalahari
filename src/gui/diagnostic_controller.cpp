@@ -504,7 +504,7 @@ void DiagnosticController::onDiagForceCrash() {
         std::abort();  // Immediate crash
     } else {
         logger.info("Crash cancelled by user");
-        if (m_statusBar) {
+        if (m_statusBar != nullptr) {
             m_statusBar->showMessage(tr("Crash cancelled"), LOGGED_MESSAGE_MS);
         }
     }
@@ -521,7 +521,7 @@ void DiagnosticController::onDiagMemoryLeakTest() {
 
     logger.warn("Leaked {} bytes of memory (intentional)", leakSize);
     logger.info("Use Valgrind/AddressSanitizer to detect this leak");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Memory leak created (1 MB)"), MESSAGE_MS);
     }
 }
