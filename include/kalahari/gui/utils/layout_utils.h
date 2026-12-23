@@ -19,14 +19,16 @@ class QWidget;
 
 namespace kalahari::gui::utils {
 
-/// @brief The room of the layouts of the windows and the panels, in pixels: the small one between
-/// the controls of a group and around the content of a panel; the large one around a group and
-/// the content of a window, and between the groups and the columns
+/// @brief The small room of the layouts of the windows and the panels, in pixels: between the
+/// controls of a group and around the content of a panel
 constexpr int SMALL_SPACING = 6;
+/// @brief The large room, in pixels: around a group and the content of a window, and between the
+/// groups and the columns
 constexpr int LARGE_SPACING = 11;
 
-/// @brief Margins of the small and of the large room on every side
+/// @brief Margins of the small room on every side
 constexpr QMargins SMALL_MARGINS{SMALL_SPACING, SMALL_SPACING, SMALL_SPACING, SMALL_SPACING};
+/// @brief Margins of the large room on every side
 constexpr QMargins LARGE_MARGINS{LARGE_SPACING, LARGE_SPACING, LARGE_SPACING, LARGE_SPACING};
 
 /// @brief Clear a layout and delete all its items, also those of the layouts inside it

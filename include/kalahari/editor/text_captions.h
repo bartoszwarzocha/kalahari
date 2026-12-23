@@ -52,8 +52,9 @@ class QXmlStreamAttributes;
 
 namespace kalahari::editor {
 
-/// @brief The object types of the fields: a caption's number and a cross-reference
+/// @brief The object type of the field of a caption's number
 inline constexpr int CAPTION_NUMBER_OBJECT = QTextFormat::UserObject + 5;
+/// @brief The object type of the field of a cross-reference
 inline constexpr int CROSS_REFERENCE_OBJECT = QTextFormat::UserObject + 6;
 
 /// @brief The label a number counts (QString): "Figure", "Map"
@@ -233,8 +234,13 @@ ReferenceShows referenceShowsOfName(const QString& name);
 
 /// @brief A part of a caption's paragraph: text, its number, or a cross-reference in it
 struct CaptionPiece {
-    enum class Kind { Text, Number, Reference };
-    Kind kind = Kind::Text;
+    /// @brief What a piece is
+    enum class Kind {
+        Text,      ///< Text of the paragraph
+        Number,    ///< The caption's number
+        Reference  ///< A cross-reference
+    };
+    Kind kind = Kind::Text;    ///< What it is
     QString text;              ///< Kind::Text: the text; Kind::Number: the number's id
     CrossReference reference;  ///< Kind::Reference
 
@@ -276,8 +282,8 @@ QHash<QString, int> crossReferenceCountsOfKml(const QString& kml);
 
 /// @brief A caption of the book with its number
 struct BookCaption {
-    QString id;
-    QString label;
+    QString id;                        ///< The id of its number
+    QString label;                     ///< The label it counts
     QString number;                    ///< As the field shows it ("3", "2.3")
     std::vector<CaptionPiece> pieces;  ///< Its paragraph
     QString elementId;                 ///< The text it is in; empty: the editor's own
@@ -305,7 +311,7 @@ struct CaptionContext {
 
 /// @brief The text a field shows
 struct FieldText {
-    QString text;
+    QString text;         ///< What it shows
     bool broken = false;  ///< A cross-reference to a caption the book does not have: "?"
 
     bool operator==(const FieldText&) const = default;

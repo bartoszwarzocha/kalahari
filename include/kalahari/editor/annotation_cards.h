@@ -74,9 +74,9 @@ public:
     struct Colors {
         QColor paper;      ///< What they lie on
         QColor text;       ///< The text on the paper
-        QColor comment;    ///< The kinds' colors on the paper (the marks'); not valid: the text's
-        QColor todo;
-        QColor note;
+        QColor comment;    ///< A comment's color on the paper (its mark's); not valid: the text's
+        QColor todo;       ///< A to-do's, as the comment's
+        QColor note;       ///< A note's, as the comment's
         QColor selection;  ///< The outline of the card of the annotation gone to
     };
 
@@ -86,11 +86,13 @@ public:
 
     /// @brief How they look and which there are
     void setSettings(const AnnotationCardSettings& settings);
+    /// @brief The settings: how they look and which there are
     [[nodiscard]] const AnnotationCardSettings& settings() const { return m_settings; }
 
     /// @brief Whether the view shows them now (a continuous view, Distraction-Free as the
     ///        settings say)
     void setShown(bool shown) { m_shown = shown; }
+    /// @brief Whether the view shows them now
     [[nodiscard]] bool isShown() const { return m_shown; }
 
     /// @brief Whether an annotation of a kind has a card now
@@ -116,7 +118,9 @@ public:
     // Looks
     // =========================================================================
 
+    /// @brief Draw the cards in @p colors
     void setColors(const Colors& colors) { m_colors = colors; }
+    /// @brief The colors the cards are drawn in
     [[nodiscard]] const Colors& colors() const { return m_colors; }
 
     /// @brief The font of the text: the cards' text is sized after it
@@ -163,6 +167,7 @@ public:
     /// @brief No annotation is written in the frame
     void clearWriting() { m_writing.reset(); }
 
+    /// @brief The annotation written on its card; none: none is
     [[nodiscard]] const std::optional<Writing>& writing() const { return m_writing; }
 
     // =========================================================================
@@ -171,13 +176,16 @@ public:
 
     /// @brief The card the mouse is on, and its part (empty id: none)
     void setHovered(const QString& id, std::optional<AnnotationCardPart> part);
+    /// @brief The card the mouse is on; empty: none
     [[nodiscard]] const QString& hovered() const { return m_hovered; }
+    /// @brief The part of the card the mouse is on
     [[nodiscard]] const std::optional<AnnotationCardPart>& hoveredPart() const {
         return m_hoveredPart;
     }
 
     /// @brief The card of the annotation gone to (empty: none): it is outlined
     void setSelected(const QString& id) { m_selected = id; }
+    /// @brief The card of the annotation gone to; empty: none
     [[nodiscard]] const QString& selected() const { return m_selected; }
 
     // =========================================================================

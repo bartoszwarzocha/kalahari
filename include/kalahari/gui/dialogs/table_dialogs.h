@@ -56,7 +56,13 @@ class SplitCellsPreview;
 class SeparatorChoice : public QObject {
 public:
     /// @brief The kinds of separators, in the order of the radio buttons
-    enum Kind { Tab, Semicolon, Comma, Paragraphs, Other };
+    enum Kind {
+        Tab,         ///< At the tabs
+        Semicolon,   ///< At the semicolons
+        Comma,       ///< At the commas
+        Paragraphs,  ///< Each paragraph a cell
+        Other        ///< At another character, typed in its field
+    };
 
     /// @brief The buttons in a group with its title
     /// @param labels The labels of the five buttons, with their access keys, and the
@@ -266,8 +272,9 @@ public:
     /// @brief The tabs (for the tests)
     [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
 
-    /// @brief Show a row or a column in its tab (for the tests)
+    /// @brief Show row @p row in its tab (for the tests)
     void showRow(int row);
+    /// @brief Show column @p column in its tab (for the tests)
     void showColumn(int column);
 
 private:

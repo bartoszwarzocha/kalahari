@@ -25,6 +25,7 @@ class InsertTableDialog : public KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief The window of a table of 3 columns and 3 rows, the first a header row
     explicit InsertTableDialog(QWidget* parent = nullptr);
 
     /// @brief The columns chosen (3 at first)

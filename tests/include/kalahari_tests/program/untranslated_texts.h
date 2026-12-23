@@ -33,6 +33,7 @@ namespace kalahari::test {
 /// names of all the keys, as it reads a shortcut).
 class UntranslatedTexts : public QTranslator {
 public:
+    /// @brief Installed, for the translation of the program into @p language
     explicit UntranslatedTexts(const QString& language);
     ~UntranslatedTexts() override;
     Q_DISABLE_COPY_MOVE(UntranslatedTexts)

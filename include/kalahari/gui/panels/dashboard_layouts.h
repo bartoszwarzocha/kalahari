@@ -83,6 +83,7 @@ public:
     /// @brief The largest logo (a low panel makes it smaller), between the smallest one and
     ///        its own size
     void setLargestLogo(int size);
+    /// @brief The largest logo (setLargestLogo())
     [[nodiscard]] int largestLogo() const;
 
     /// @brief The logo, the title and the tagline, in this order

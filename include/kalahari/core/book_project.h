@@ -415,7 +415,9 @@ struct NoteNumbering {
 /// @brief The notes of a book: how it numbers its footnotes and endnotes and where its
 ///        endnotes are
 struct BookFootnotes {
+    /// @brief How it numbers its footnotes
     NoteNumbering footnotes{.format = QStringLiteral("1"), .perChapter = true, .extra = {}};
+    /// @brief How it numbers its endnotes
     NoteNumbering endnotes{.format = QStringLiteral("i"), .perChapter = true, .extra = {}};
     /// The endnotes of every text at the end of the book (the editor shows them after the
     /// last text); false: each text's after its last paragraph
@@ -569,6 +571,7 @@ struct BookParagraphStyle {
 /// changes and saves the project open in the program.
 struct BookProject {
     static constexpr int FORMAT = 2;  ///< Version of the .klh format this program reads
+    /// @brief The extension of its file
     static constexpr const char* FILE_EXTENSION = ".klh";
     static constexpr const char* BOOK_FOLDER = "book";          ///< Folder of the first book
     static constexpr const char* WORKSHOP_FOLDER = "workshop";  ///< Folder of the Workshop
@@ -599,6 +602,7 @@ struct BookProject {
 
     /// @brief Elements of @p place: of a part of book @p book, or of the Workshop
     QList<ProjectElement>& elementsIn(BookPlace place, qsizetype book = 0);
+    /// @copydoc elementsIn(BookPlace, qsizetype)
     [[nodiscard]] const QList<ProjectElement>& elementsIn(BookPlace place,
                                                           qsizetype book = 0) const;
 
@@ -608,6 +612,7 @@ struct BookProject {
     /// @brief Element @p elementId of a book or of the Workshop, or a file of a book outside
     /// its text, or nullptr
     ProjectElement* findElement(const QString& elementId);
+    /// @copydoc findElement(const QString&)
     [[nodiscard]] const ProjectElement* findElement(const QString& elementId) const;
 
     /// @brief Whether @p elementId is a file of a book outside its text (ProjectBook::files)
@@ -631,6 +636,7 @@ struct BookProject {
     /// @param index Gets the index of the element in the list
     /// @return The list, or nullptr when the project has no element @p elementId
     QList<ProjectElement>* listOf(const QString& elementId, qsizetype* index = nullptr);
+    /// @copydoc listOf(const QString&, qsizetype*)
     const QList<ProjectElement>* listOf(const QString& elementId,
                                         qsizetype* index = nullptr) const;
 

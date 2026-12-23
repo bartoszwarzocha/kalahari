@@ -50,6 +50,7 @@ class ListNumberSpinBox : public QSpinBox {
     Q_OBJECT
 
 public:
+    /// @brief A field writing its numbers in digits until setNumberFormat()
     explicit ListNumberSpinBox(QWidget* parent = nullptr);
 
     /// @brief Write the numbers in a format (digits for the bullets)
@@ -70,6 +71,7 @@ class ListPreview : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief A preview without items until showList() or showLevels()
     explicit ListPreview(QWidget* parent = nullptr);
 
     /// @brief Show the items of @p level (from 0) and of the level above it, or of the next

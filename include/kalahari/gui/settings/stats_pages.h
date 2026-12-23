@@ -37,6 +37,7 @@ class StatsSettingsPage : public SettingsPage {
     Q_OBJECT
 
 public:
+    /// @brief An empty page: the page that derives from it adds the controls
     explicit StatsSettingsPage(QWidget* parent = nullptr);
 
     /// @brief The button that shows the advanced settings; nullptr on a page without them
@@ -67,6 +68,7 @@ private:
 class StatsBarPage : public StatsSettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Statistics and Goals > Bar and Panel, its controls bound to the settings
     explicit StatsBarPage(QWidget* parent = nullptr);
 };
 
@@ -74,6 +76,7 @@ public:
 class StatsCountingPage : public StatsSettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Statistics and Goals > Counting, its controls bound to the settings
     explicit StatsCountingPage(QWidget* parent = nullptr);
 
 private:
@@ -87,6 +90,7 @@ private:
 class StatsNotificationsPage : public StatsSettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Statistics and Goals > Notifications, its controls bound to the settings
     explicit StatsNotificationsPage(QWidget* parent = nullptr);
 };
 
@@ -95,6 +99,7 @@ public:
 class StatsColorsPage : public StatsSettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Statistics and Goals > Colors, its controls bound to the settings
     explicit StatsColorsPage(QWidget* parent = nullptr);
 
 private:

@@ -28,6 +28,7 @@ struct KindRef {
     const BookTypePackage* package = nullptr;  ///< Package that defines the kind
     const ElementKind* kind = nullptr;         ///< The kind; nullptr when there is none
 
+    /// @brief Whether there is a kind
     explicit operator bool() const { return kind != nullptr; }
 
     /// @brief Whether it is the kind of @p other; the kind decides the package

@@ -20,6 +20,7 @@ class MindMapSettingsPage : public gui::SettingsPage {
     Q_OBJECT
 
 public:
+    /// @brief The page Mind Maps, its controls bound to the settings
     explicit MindMapSettingsPage(QWidget* parent = nullptr);
 };
 

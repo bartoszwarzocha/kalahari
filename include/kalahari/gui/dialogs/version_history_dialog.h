@@ -140,12 +140,15 @@ public:
     /// chosen now, else the newest)
     void reload(const QString& versionFile = QString());
 
-    /// @brief Restore This Version, Insert Selected Fragment, Change Description and Delete:
-    /// the buttons, for the tests
+    /// @brief The button Restore This Version (for the tests)
     [[nodiscard]] QPushButton* restoreButton() const { return m_restoreButton; }
+    /// @brief The button Insert Selected Fragment (for the tests)
     [[nodiscard]] QPushButton* insertButton() const { return m_insertButton; }
+    /// @brief The button Change Description... (for the tests)
     [[nodiscard]] QPushButton* renameButton() const { return m_renameButton; }
+    /// @brief The button Delete... (for the tests)
     [[nodiscard]] QPushButton* deleteButton() const { return m_deleteButton; }
+    /// @brief The button Save the Current Text as a Version... (for the tests)
     [[nodiscard]] QPushButton* saveButton() const { return m_saveButton; }
 
 private:

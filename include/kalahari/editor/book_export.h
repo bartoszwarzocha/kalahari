@@ -66,6 +66,7 @@ enum class PdfPurpose {
 
 /// @brief The options of a PDF
 struct PdfOptions {
+    /// @brief What the PDF is for
     PdfPurpose purpose = PdfPurpose::Reading;
     bool bookmarks = true;     ///< The titles of the parts and texts and the headings as bookmarks
     bool facingPages = false;  ///< The reader shows the pages in pairs, as an open book
@@ -88,15 +89,15 @@ struct EpubOptions {
 
 /// @brief The page of a Word document, as Settings > Editor > Pages and Margins give it
 struct ExportPage {
-    double width = 210.0;   ///< Millimetres
-    double height = 297.0;  ///< Millimetres
-    double top = 25.4;      ///< Margins in millimetres
-    double bottom = 25.4;
-    double left = 25.4;     ///< Without mirror margins
-    double right = 25.4;
-    bool mirrored = false;  ///< Mirror margins: inner and outer instead of left and right
-    double inner = 30.0;    ///< At the binding
-    double outer = 20.0;    ///< At the edge
+    double width = 210.0;     ///< Millimetres
+    double height = 297.0;    ///< Millimetres
+    double top = 25.4;        ///< Margins in millimetres
+    double bottom = 25.4;     ///< Millimetres
+    double left = 25.4;       ///< Without mirror margins
+    double right = 25.4;      ///< Millimetres
+    bool mirrored = false;    ///< Mirror margins: inner and outer instead of left and right
+    double inner = 30.0;      ///< At the binding
+    double outer = 20.0;      ///< At the edge
     bool pageNumbers = true;  ///< Numbers at the bottom of the pages
 
     /// @brief The width of the text between the margins, in points
@@ -117,6 +118,7 @@ enum class ExportItemKind {
 
 /// @brief An item of the export, in the order of the file
 struct ExportItem {
+    /// @brief What it is
     ExportItemKind kind = ExportItemKind::Text;
     QString elementId;   ///< Its element in the book; empty: a file outside a book
     QString title;       ///< The title the Navigator gives it; empty: none in the file
@@ -140,9 +142,9 @@ struct ExportItem {
 
 /// @brief What goes to the file of an export, and how it looks
 struct BookExport {
-    QString title;     ///< Of the book: the document's properties
-    QString author;
-    QString language;  ///< Language code of the text ("pl"); the spelling language in Word
+    QString title;             ///< Of the book: the document's properties
+    QString author;            ///< Of the book, like the title
+    QString language;          ///< Language code of the text ("pl"); the spelling language in Word
     ParagraphStyleSet styles;  ///< The book's paragraph styles
     QString fontFamily;        ///< The font of Normal (and of the styles without one of their own)
     QString imagesFolder;      ///< The folder the sources of the images are relative to; empty:
@@ -151,7 +153,7 @@ struct BookExport {
     /// sources in the items, and their files
     QHash<QString, QString> pictures;
     SceneBreakLook sceneBreak = SceneBreakLook::Asterisks;  ///< As the editor shows them
-    ExportPage page;
+    ExportPage page;                                        ///< The page of a Word document
     bool textsOnNewPage = true;   ///< Each item from a new page (DOCX)
     bool titleHeadings = true;    ///< The titles of the items as headings (a text that starts
                                   ///< with a heading of its own keeps it, without the title)
@@ -159,8 +161,8 @@ struct BookExport {
     RunningHead runningHead = RunningHead::None;  ///< At the top of the pages (DOCX, PDF)
     /// The colors of the pages (PDF, printing): those of the light paper
     EditorColors colors;
-    PdfOptions pdf;
-    EpubOptions epub;
+    PdfOptions pdf;          ///< The options of a PDF
+    EpubOptions epub;        ///< The options of an EPUB
     bool copyImages = true;  ///< Markdown: the images to a folder next to the file; false: the
                              ///< links name the files of the book
     bool endnotesAtBookEnd = false;  ///< The endnotes at the end of the file; false: after each
@@ -170,7 +172,7 @@ struct BookExport {
     QHash<AnnotationKind, QString> annotationLabels;
     /// The own fields of the book and of its series, by their ids: what their fields show
     QMap<QString, CustomFieldValue> customFields;
-    std::vector<ExportItem> items;
+    std::vector<ExportItem> items;  ///< What goes to the file, in its order
 };
 
 /// @brief What the fields of an item of the export show: the book's title, author and
@@ -179,6 +181,7 @@ FieldContext exportFieldContext(const BookExport& book, const ExportItem& item);
 
 /// @brief What went wrong with an export
 struct ExportProblem {
+    /// @brief The kinds of problems
     enum class Kind {
         None,         ///< Nothing went wrong
         CannotWrite,  ///< The file or its folder of images cannot be written there
@@ -186,8 +189,8 @@ struct ExportProblem {
         Other,        ///< Something else: only the lines say what
     };
 
-    Kind kind = Kind::None;
-    QStringList lines;  ///< How it went wrong, in English, one problem a line
+    Kind kind = Kind::None;  ///< Its kind
+    QStringList lines;       ///< How it went wrong, in English, one problem a line
 };
 
 /// @brief What an export wrote
@@ -239,9 +242,10 @@ bool exportEpub(const BookExport& book, const QString& path, const ExportProgres
 ///        digit of an ISBN, between them hyphens or spaces
 bool isIsbn(const QString& text);
 
-/// @brief Whether the PDF options of this purpose can be written by the Qt the program runs
-///        with: a file for a print shop (PDF/X-4) and one in shades of gray need Qt 6.8
+/// @brief Whether the Qt the program runs with writes a PDF of purpose @p purpose: a file for a
+///        print shop (PDF/X-4) needs Qt 6.8
 bool pdfPurposeSupported(PdfPurpose purpose);
+/// @brief Whether the Qt the program runs with writes a PDF in shades of gray: it needs Qt 6.8
 bool pdfGrayscaleSupported();
 
 /// @brief Write the book to a Markdown file at @p path, its images to a folder next to it

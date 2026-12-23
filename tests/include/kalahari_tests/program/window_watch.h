@@ -31,10 +31,10 @@ struct ShownWindow {
                   ///< only, as the program showed it before it put it in its place
     };
 
-    QString className;  ///< The class of the window: "kalahari::gui::dialogs::FontDialog"
-    QString title;      ///< Its title as it showed
-    QStringList way;    ///< The steps to it: the command, then the buttons of the windows
-    Fate fate = Fate::Closed;
+    QString className;         ///< The class of the window: "kalahari::gui::dialogs::FontDialog"
+    QString title;             ///< Its title as it showed
+    QStringList way;           ///< The steps to it: the command, then the buttons of the windows
+    Fate fate = Fate::Closed;  ///< What became of it
 };
 
 /// @brief The class of @p window as ShownWindow has it
@@ -66,6 +66,7 @@ public:
     ///        answer the window itself (OK).
     using Visitor = std::function<void(QWidget& window, const QStringList& way)>;
 
+    /// @brief Watch the windows, each given to @p visitor
     explicit WindowWatch(Visitor visitor);
     ~WindowWatch() override;
     WindowWatch(const WindowWatch&) = delete;

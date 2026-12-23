@@ -29,16 +29,16 @@ enum class SortType {
 
 /// @brief A key of sorting: a column (of a row; 0 for paragraphs), how it is read, which way
 struct SortKey {
-    int column = 0;
-    SortType type = SortType::Text;
-    bool descending = false;
+    int column = 0;                  ///< The column, from 0; 0 for paragraphs
+    SortType type = SortType::Text;  ///< How its values are read
+    bool descending = false;         ///< The last first: Z to A, 9 to 1
 };
 
 /// @brief How rows are sorted: by the first key, rows of the same value by the next one
 struct SortOptions {
-    std::vector<SortKey> keys;
-    bool caseSensitive = false;
-    QString language;  ///< ISO 639 code of the text's language, with or without a country
+    std::vector<SortKey> keys;   ///< The keys, the first one first
+    bool caseSensitive = false;  ///< Capital and small letters differ
+    QString language;            ///< ISO 639 code of the text's language, with or without a country
 };
 
 /// @brief The first number in the text, with a decimal point or comma; nothing without one

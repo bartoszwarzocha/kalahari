@@ -56,7 +56,7 @@ struct ImportedVersion {
 
 /// @brief A text or a part that an import adds to the book
 struct ImportedText {
-    QString title;
+    QString title;                    ///< Its title
     core::KindRef kind;               ///< A text kind; a group kind for a part
     QString kml;                      ///< Its text (a text element); empty: an empty text
     std::vector<ImportedText> texts;  ///< The texts of a part, in order
@@ -94,6 +94,7 @@ struct ImportedElements {
     QStringList images;    ///< The sources of the image files it wrote
     QStringList styles;    ///< The ids of the paragraph styles it added to the book
 
+    /// @brief Whether it added nothing
     bool isEmpty() const { return elements.isEmpty() && images.isEmpty() && styles.isEmpty(); }
 };
 

@@ -60,6 +60,7 @@ public:
     ///        at least half as high
     static constexpr int SHORT_HEIGHT = 96;
 
+    /// @brief An empty preview, until showStyle()
     explicit StylePreview(QWidget* parent = nullptr);
 
     /// @brief Show the paragraphs, each in the look of a style (StyleDraft::look())
@@ -121,10 +122,19 @@ public:
     };
 
     /// @brief The rows of the list of line spacings on the tab Indents and Spacing
-    enum LineSpacingRow { Single, OneAndHalf, Double, Multiple };
+    enum LineSpacingRow {
+        Single,      ///< Single
+        OneAndHalf,  ///< 1.5 lines
+        Double,      ///< Double
+        Multiple     ///< A multiple of a line, from the field next to it
+    };
 
     /// @brief The rows of the list of special indents
-    enum SpecialRow { NoSpecial, FirstLine, Hanging };
+    enum SpecialRow {
+        NoSpecial,  ///< No special indent
+        FirstLine,  ///< The first line is indented
+        Hanging     ///< The lines after the first are indented
+    };
 
     /// @brief The window of a style
     /// @param draft The style (StyleDraft::newStyle() or StyleDraft::existing())
@@ -153,49 +163,89 @@ public:
     // The parts of the window (for tests); without a variant, of the one shown
     // =========================================================================
 
+    /// @brief The button under the style that shows it the other way
     [[nodiscard]] QPushButton* variantButton() const { return m_variantButton; }
+    /// @brief The field of the name
     [[nodiscard]] QLineEdit* nameField(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The list of the style it is based on
     [[nodiscard]] QComboBox* baseBox(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The list of the style of the next paragraph
     [[nodiscard]] QComboBox* nextBox(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The reason, under the name, why OK is greyed out; hidden while there is none
     [[nodiscard]] QLabel* problemLabel(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The sentence of what the style is
     [[nodiscard]] WrappingLabel* summaryLabel(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The button that takes the style back to the type's, or removes its own settings
     [[nodiscard]] QPushButton* resetButton(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The box of checking the spelling of its text
     [[nodiscard]] QCheckBox* spellCheckBox(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The preview of the style with the paragraphs around it
     [[nodiscard]] StylePreview* preview(std::optional<Variant> variant = std::nullopt) const;
+    /// @brief The box of giving the new style to the paragraph at the cursor
     [[nodiscard]] QCheckBox* applyBox() const { return m_applyBox; }
 
     // On tabs
+    /// @brief The tabs General, Font, Indents and Spacing, Breaks and Spelling
     [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
+    /// @brief The field of the font's family on the tab Font
     [[nodiscard]] QLineEdit* familyField() const { return m_familyField; }
+    /// @brief The list of the fonts' families
     [[nodiscard]] QListWidget* familyList() const { return m_familyList; }
+    /// @brief The field of the typeface (Regular, Bold, ...)
     [[nodiscard]] QLineEdit* typefaceField() const { return m_typefaceField; }
+    /// @brief The list of the family's typefaces
     [[nodiscard]] QListWidget* typefaceList() const { return m_typefaceList; }
+    /// @brief The field of the size
     [[nodiscard]] QLineEdit* sizeField() const { return m_sizeField; }
+    /// @brief The list of sizes
     [[nodiscard]] QListWidget* sizeList() const { return m_sizeList; }
+    /// @brief The box of underlining
     [[nodiscard]] QCheckBox* underlineBox() const { return m_underline; }
+    /// @brief The note, for the style Normal, that its font on the screen is set in Settings
     [[nodiscard]] QLabel* screenNote() const { return m_screenNote; }
+    /// @brief The list of alignments on the tab Indents and Spacing
     [[nodiscard]] QComboBox* alignmentBox() const { return m_alignmentBox; }
+    /// @brief The field of the left indent
     [[nodiscard]] LengthSpinBox* leftField() const { return m_left; }
+    /// @brief The field of the right indent
     [[nodiscard]] LengthSpinBox* rightField() const { return m_right; }
+    /// @brief The list of special indents (SpecialRow)
     [[nodiscard]] QComboBox* specialBox() const { return m_specialBox; }
+    /// @brief The field of the special indent
     [[nodiscard]] LengthSpinBox* specialField() const { return m_special; }
+    /// @brief The field of the space before the paragraph
     [[nodiscard]] QDoubleSpinBox* beforeField() const { return m_before; }
+    /// @brief The field of the space after the paragraph
     [[nodiscard]] QDoubleSpinBox* afterField() const { return m_after; }
+    /// @brief The list of line spacings (LineSpacingRow)
     [[nodiscard]] QComboBox* lineSpacingBox() const { return m_lineSpacingBox; }
+    /// @brief The field of the multiple of a line (LineSpacingRow::Multiple)
     [[nodiscard]] QDoubleSpinBox* lineSpacingField() const { return m_lineSpacing; }
+    /// @brief The box of widow and orphan control on the tab Breaks and Spelling
     [[nodiscard]] QCheckBox* widowControlBox() const { return m_widowControl; }
+    /// @brief The box of keeping the paragraph with the next one
     [[nodiscard]] QCheckBox* keepWithNextBox() const { return m_keepWithNext; }
+    /// @brief The box of keeping the lines of the paragraph together
     [[nodiscard]] QCheckBox* keepTogetherBox() const { return m_keepTogether; }
+    /// @brief The box of a page break before the paragraph
     [[nodiscard]] QCheckBox* pageBreakBeforeBox() const { return m_pageBreakBefore; }
 
     // Short
+    /// @brief The list of fonts of the short window
     [[nodiscard]] QComboBox* shortFontBox() const { return m_shortFont; }
+    /// @brief The list of sizes of the short window
     [[nodiscard]] QComboBox* shortSizeBox() const { return m_shortSize; }
+    /// @brief The button of bold
     [[nodiscard]] QToolButton* boldButton() const { return m_bold; }
+    /// @brief The button of italic
     [[nodiscard]] QToolButton* italicButton() const { return m_italic; }
+    /// @brief The button of @p alignment (left, centred, right, justified)
     [[nodiscard]] QToolButton* alignmentButton(Qt::Alignment alignment) const;
+    /// @brief The list of line spacings of the short window
     [[nodiscard]] QComboBox* shortLineSpacingBox() const { return m_shortLineSpacing; }
+    /// @brief The button Font..., which opens Format > Font for the style
     [[nodiscard]] QPushButton* fontButton() const { return m_fontButton; }
+    /// @brief The button Paragraph..., which opens Format > Paragraph for the style
     [[nodiscard]] QPushButton* paragraphButton() const { return m_paragraphButton; }
 
     /// @brief Whether the label or checkbox of a setting is bold: the style's own setting

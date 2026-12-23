@@ -106,7 +106,13 @@ public:
     [[nodiscard]] QCheckBox* defaultsCheck() const { return m_defaultsCheck; }
 
     /// @brief The columns of the table
-    enum Column { NAME_COLUMN, TYPE_COLUMN, CARD_COLUMN, PROPERTIES_COLUMN, LIST_COLUMN };
+    enum Column {
+        NAME_COLUMN,        ///< Field: the name of the field
+        TYPE_COLUMN,        ///< Kind of Field: what it holds
+        CARD_COLUMN,        ///< On the Card: shown on the full card
+        PROPERTIES_COLUMN,  ///< In Properties: shown on the short card of the panel Properties
+        LIST_COLUMN         ///< In the List: a column of the list of cards
+    };
 
     /// @brief The rows of the name and In Short, before the fields
     static constexpr int FIXED_ROWS = 2;

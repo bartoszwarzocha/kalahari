@@ -76,6 +76,7 @@ public:
         QString error;         ///< Why nothing came, in a sentence; empty when it came
     };
 
+    /// @brief A downloader with no download on its way
     explicit MaterialDownloader(QObject* parent = nullptr);
 
     /// @brief Read the page at @p url for the title of material @p elementId

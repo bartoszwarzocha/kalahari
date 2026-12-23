@@ -70,11 +70,11 @@ public:
         QString extension;  ///< The extension of its files, with its dot
     };
 
-    /// @brief The ids of the program's own formats
-    static constexpr const char* DOCX_ID = "docx";
-    static constexpr const char* PDF_ID = "pdf";
-    static constexpr const char* MARKDOWN_ID = "markdown";
-    static constexpr const char* EPUB_ID = "epub";
+    // The ids of the program's own formats
+    static constexpr const char* DOCX_ID = "docx";          ///< A Word document
+    static constexpr const char* PDF_ID = "pdf";            ///< A PDF document
+    static constexpr const char* MARKDOWN_ID = "markdown";  ///< A Markdown file
+    static constexpr const char* EPUB_ID = "epub";          ///< An EPUB e-book
 
     /// @brief The choices of the window: those of the texts and the layout, and of the format
     struct Choice : Layout {
@@ -159,44 +159,57 @@ public:
     // cover and data of an EPUB (each shown while its format is chosen), and the tabs of the
     // plugins' formats
 
-    /// @brief The tab of the options of a PDF, and the tab of the cover and data of an EPUB
+    /// @brief The tab of the options of a PDF
     [[nodiscard]] QWidget* pdfTab() const { return m_pdfTab; }
+    /// @brief The tab of the cover and data of an EPUB
     [[nodiscard]] QWidget* epubTab() const { return m_epubTab; }
 
-    /// @brief The group of the annotations and the group of the images; each shows the option
-    /// of its format (the comments of Word and of a PDF, the copy of the images of Markdown)
-    /// and for the other formats says what they do
+    /// @brief The group of the annotations: their option for Word and PDF, or for Markdown and EPUB
+    /// the sentence that they stay only in the book
     [[nodiscard]] QGroupBox* notesGroup() const { return m_notesGroup; }
+    /// @brief The group of the images: the copy of the images for Markdown, or for the other
+    /// formats the sentence that the file has them
     [[nodiscard]] QGroupBox* imagesGroup() const { return m_imagesGroup; }
 
-    /// @brief The check boxes of the annotations and of the images
+    /// @brief The check box of the annotations as Word comments
     [[nodiscard]] QCheckBox* commentsBox() const { return m_commentsBox; }
+    /// @brief The check box of the annotations as PDF comments
     [[nodiscard]] QCheckBox* pdfCommentsBox() const { return m_pdfCommentsBox; }
+    /// @brief The check box of the copy of the images of a Markdown file to a folder next to it
     [[nodiscard]] QCheckBox* copyImagesBox() const { return m_copyImagesBox; }
 
-    /// @brief The sentences under the annotations as comments of a PDF, and in the groups of
-    /// the annotations and of the images for a format without their options
+    /// @brief The sentence under the annotations as PDF comments; empty while it is hidden
     [[nodiscard]] QString pdfCommentsNote() const;
+    /// @brief The sentence of the group of the annotations for Markdown and EPUB; empty while it is
+    /// hidden
     [[nodiscard]] QString notesNote() const;
+    /// @brief The sentence of the group of the images for Word, PDF and EPUB; empty while it is
+    /// hidden
     [[nodiscard]] QString imagesNote() const;
 
-    /// @brief The options of a PDF: its purpose, the bookmarks, the pages in pairs, the shades
-    /// of gray
+    /// @brief The button of the purpose @p purpose of a PDF
     [[nodiscard]] QRadioButton* purposeButton(editor::PdfPurpose purpose) const;
+    /// @brief The check box of the bookmarks of a PDF
     [[nodiscard]] QCheckBox* bookmarksBox() const { return m_bookmarksBox; }
+    /// @brief The check box of the pages of a PDF in pairs
     [[nodiscard]] QCheckBox* facingPagesBox() const { return m_facingPagesBox; }
+    /// @brief The check box of a PDF in shades of gray
     [[nodiscard]] QCheckBox* grayscaleBox() const { return m_grayscaleBox; }
 
-    /// @brief The look of an EPUB (the book's styles or a simple one) and its font
+    /// @brief The button of the look of an EPUB from the book's styles
     [[nodiscard]] QRadioButton* bookStylesButton() const { return m_bookStylesButton; }
+    /// @brief The button of the simple look of an EPUB, the font chosen by the reader
     [[nodiscard]] QRadioButton* simpleLookButton() const { return m_simpleLookButton; }
+    /// @brief The check box of the font of the text embedded in an EPUB
     [[nodiscard]] QCheckBox* embedFontBox() const { return m_embedFontBox; }
 
-    /// @brief The cover of an EPUB, the sentence under it, and the fields of its ISBN and its
-    /// publisher
+    /// @brief The list of the covers of an EPUB
     [[nodiscard]] QComboBox* coverBox() const { return m_coverBox; }
+    /// @brief The sentence under the cover: where it comes from; empty while it is hidden
     [[nodiscard]] QString coverNote() const { return noteText(m_coverNote); }
+    /// @brief The field of the ISBN of an EPUB
     [[nodiscard]] QLineEdit* isbnField() const { return m_isbnField; }
+    /// @brief The field of the publisher of an EPUB
     [[nodiscard]] QLineEdit* publisherField() const { return m_publisherField; }
 
     /// @brief The sentence under the data of the book: where they change, or why the ISBN is

@@ -33,6 +33,7 @@ public:
     /// @brief The most memory the pictures drawn lately take, in kilobytes
     static constexpr int PICTURE_CACHE_KB = 96 * 1024;
 
+    /// @brief No folder and no pictures yet
     ImageStore();
 
     /// @brief Set the book's main folder, the one the sources are relative to; an empty one:

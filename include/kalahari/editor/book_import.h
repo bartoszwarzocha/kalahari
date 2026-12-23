@@ -75,18 +75,18 @@ std::optional<QChar> windowsCharacter(unsigned char byte, int codePage);
 
 /// @brief The formatting of a run of text in the file
 struct ImportCharFormat {
-    bool bold = false;
-    bool italic = false;
-    bool underline = false;
-    bool strike = false;
-    bool subscript = false;
-    bool superscript = false;
-    QString font;        ///< Its own font family; empty: none
-    double size = 0.0;   ///< Its own size in points; 0: none
-    QString color;       ///< #rrggbb; empty: none (black, automatic)
-    QString background;  ///< #rrggbb; empty: none
-    QString caps;        ///< "small", "all"; empty: none
-    double spacing = 0.0;  ///< Letter spacing in points
+    bool bold = false;         ///< Bold
+    bool italic = false;       ///< Italic
+    bool underline = false;    ///< Underlined
+    bool strike = false;       ///< Struck through
+    bool subscript = false;    ///< Lowered (subscript)
+    bool superscript = false;  ///< Raised (superscript)
+    QString font;              ///< Its own font family; empty: none
+    double size = 0.0;         ///< Its own size in points; 0: none
+    QString color;             ///< #rrggbb; empty: none (black, automatic)
+    QString background;        ///< #rrggbb; empty: none
+    QString caps;              ///< "small", "all"; empty: none
+    double spacing = 0.0;      ///< Letter spacing in points
 
     /// @brief Whether it has bold, italic, underline, strikethrough or a raised or lowered
     ///        position
@@ -106,6 +106,7 @@ enum class ImportRevision {
 
 /// @brief A run of a paragraph: text in one format, or one object of the line
 struct ImportRun {
+    /// @brief What the run is
     enum class Kind {
         Text,           ///< Characters (text)
         LineBreak,      ///< A line break in the paragraph
@@ -117,20 +118,22 @@ struct ImportRun {
         Annotation,     ///< The place of an annotation on no text (index: in annotations)
     };
 
-    Kind kind = Kind::Text;
+    Kind kind = Kind::Text;  ///< What it is
+    /// @brief Its characters; Kind::Field: the field's type; Kind::CaptionNumber: the label
     QString text;
     QString field;  ///< Kind::Field: its format; empty: the first of its type
-    ImportCharFormat format;
+    ImportCharFormat format;  ///< Its formatting
     QString link;   ///< The address of its link (a page or an e-mail address); empty: none
-    int index = -1;
+    int index = -1;  ///< Kind::Note, Image, Annotation: its place in its list; -1: none
     std::vector<int> annotations;  ///< The annotations whose fragment it is in
-    ImportRevision revision = ImportRevision::None;
+    ImportRevision revision = ImportRevision::None;  ///< The tracked change it is in
 };
 
 struct ImportTable;
 
 /// @brief A block of the document: a paragraph, a line, a break or a table
 struct ImportBlock {
+    /// @brief What the block is
     enum class Kind {
         Paragraph,       ///< A paragraph (a heading, a list item)
         HorizontalLine,  ///< A horizontal line
@@ -139,12 +142,12 @@ struct ImportBlock {
         Table,           ///< A table (table)
     };
 
-    Kind kind = Kind::Paragraph;
+    Kind kind = Kind::Paragraph;  ///< What it is
     QString style;         ///< The key of its style (ImportDocument::styles); empty: the default
     int headingLevel = 0;  ///< 1 to 9: a heading of this level in the file; 0: none
     QString align;         ///< "left", "center", "right", "justify"; empty: its style's
     ParagraphFormat own;   ///< Its own formatting (ImportFormatting::All)
-    std::vector<ImportRun> runs;
+    std::vector<ImportRun> runs;  ///< Kind::Paragraph: its runs, in order
 
     int list = -1;         ///< A list item: its list (ImportDocument::lists); -1: none
     int listLevel = 0;     ///< 0 to LIST_LEVELS - 1
@@ -159,10 +162,10 @@ struct ImportBlock {
 
 /// @brief A cell of a table
 struct ImportCell {
-    int columnSpan = 1;
-    int rowSpan = 1;
-    QString background;  ///< #rrggbb; empty: none
-    QString valign;      ///< "middle", "bottom"; empty: top
+    int columnSpan = 1;               ///< The columns it spans
+    int rowSpan = 1;                  ///< The rows it spans
+    QString background;               ///< #rrggbb; empty: none
+    QString valign;                   ///< "middle", "bottom"; empty: top
     std::vector<ImportBlock> blocks;  ///< Its paragraphs
 };
 
@@ -176,8 +179,8 @@ struct ImportRow {
 /// @brief A table
 struct ImportTable {
     std::vector<double> columns;  ///< The widths of its columns, in any unit; empty: equal
-    std::vector<ImportRow> rows;
-    QString align;  ///< "center", "right"; empty: left
+    std::vector<ImportRow> rows;  ///< Its rows, from the top
+    QString align;                ///< "center", "right"; empty: left
 };
 
 /// @brief A paragraph style of the file
@@ -197,8 +200,8 @@ struct ImportStyle {
 
 /// @brief A footnote or an endnote
 struct ImportNote {
-    bool endnote = false;
-    std::vector<ImportBlock> paragraphs;
+    bool endnote = false;                 ///< An endnote; false: a footnote
+    std::vector<ImportBlock> paragraphs;  ///< Its paragraphs
 };
 
 /// @brief An image of the document
@@ -213,11 +216,11 @@ struct ImportImage {
 
 /// @brief An annotation (a comment of Word)
 struct ImportAnnotation {
-    AnnotationKind kind = AnnotationKind::Comment;
-    QString author;
-    QDateTime created;
-    bool done = false;
-    QString text;
+    AnnotationKind kind = AnnotationKind::Comment;  ///< Its kind (a comment, a question, ...)
+    QString author;                                 ///< Who wrote it; empty: unknown
+    QDateTime created;                              ///< When it was written; invalid: unknown
+    bool done = false;                              ///< It is marked as done
+    QString text;                                   ///< Its text
 };
 
 /// @brief What the import leaves out of a file
@@ -235,16 +238,17 @@ enum class ImportOmission {
 
 /// @brief A document read from a file
 struct ImportDocument {
-    QString title;     ///< Of its properties (Word's, the YAML header of Markdown)
-    QString author;
-    QString language;  ///< Its language code ("pl")
+    QString title;              ///< Of its properties (Word's, the YAML header of Markdown)
+    QString author;             ///< Of its properties, like the title
+    QString language;           ///< Its language code ("pl")
     bool fromKalahari = false;  ///< The program exported it
 
-    std::vector<ImportBlock> blocks;
-    std::vector<ImportStyle> styles;
-    std::vector<ListDefinition> lists;
-    std::vector<ImportNote> notes;
-    std::vector<ImportImage> images;
+    std::vector<ImportBlock> blocks;    ///< Its blocks, in order
+    std::vector<ImportStyle> styles;    ///< Its paragraph styles
+    std::vector<ListDefinition> lists;  ///< Its lists (ImportBlock::list)
+    std::vector<ImportNote> notes;      ///< Its footnotes and endnotes (ImportRun::index)
+    std::vector<ImportImage> images;    ///< Its images (ImportRun::index)
+    /// @brief Its annotations (ImportRun::index, ImportRun::annotations)
     std::vector<ImportAnnotation> annotations;
     int trackedChanges = 0;  ///< The tracked changes of the file
     QMap<ImportOmission, int> omissions;  ///< What was left out, how many times
@@ -292,6 +296,7 @@ void changeImportBlocks(std::vector<ImportBlock>& blocks,
 
 /// @brief What went wrong with the reading of a file
 struct ImportProblem {
+    /// @brief What went wrong
     enum class Kind {
         None,        ///< Nothing went wrong
         CannotOpen,  ///< The file cannot be opened
@@ -301,8 +306,8 @@ struct ImportProblem {
         Plugin,      ///< The plugin of its format could not read it (detail: what it said)
     };
 
-    Kind kind = Kind::None;
-    QString detail;  ///< What went wrong, in English
+    Kind kind = Kind::None;  ///< What went wrong
+    QString detail;          ///< What went wrong, in English
 };
 
 /// @brief The heading level a style's name says: "heading 1" (Word, LibreOffice, Google Docs),
@@ -387,9 +392,9 @@ enum class PartPattern {
 struct TextReadOptions {
     bool emptyLineParagraphs = false;  ///< An empty line ends a paragraph, whose lines are
                                        ///< joined; false: each line is a paragraph
-    TitlePattern titles = TitlePattern::None;
+    TitlePattern titles = TitlePattern::None;  ///< How the title of a text is recognised
     QString prefix;  ///< TitlePattern::Prefix
-    PartPattern parts = PartPattern::None;
+    PartPattern parts = PartPattern::None;  ///< How the title of a part is recognised
     QStringList kindTitles;  ///< A line that is one of these names alone ("Prolog") is a title
     int emptyLinesForText = 0;  ///< At least so many empty lines start a text (startsText);
                                 ///< 0: none do
@@ -424,7 +429,7 @@ enum class SplitMode {
 
 /// @brief How a document is divided
 struct SplitOptions {
-    SplitMode mode = SplitMode::Headings;
+    SplitMode mode = SplitMode::Headings;  ///< Where the document is divided
     int partLevel = 0;  ///< A heading of this level with headings of textLevel after it before
                         ///< the next one of its level is a part; 0: no parts
     int textLevel = 1;  ///< A heading of this level starts a text (and one of partLevel
@@ -435,13 +440,13 @@ struct SplitOptions {
 
 /// @brief A text or a part the document becomes
 struct ImportPiece {
-    bool part = false;    ///< A part (a group of texts): only its title
-    bool inPart = false;  ///< A text of the part before it
+    bool part = false;          ///< A part (a group of texts): only its title
+    bool inPart = false;        ///< A text of the part before it
     bool beforeTitles = false;  ///< The text before the first title (a title page)
-    QString title;        ///< Its heading's text; empty: none
-    size_t from = 0;      ///< Its blocks [from, to) of the document
-    size_t to = 0;
-    int words = 0;        ///< The words of its text, with those of its notes
+    QString title;              ///< Its heading's text; empty: none
+    size_t from = 0;            ///< Its blocks [from, to) of the document
+    size_t to = 0;              ///< The end of its blocks, past the last (see from)
+    int words = 0;              ///< The words of its text, with those of its notes
 };
 
 /// @brief The texts and parts of a document
@@ -525,19 +530,20 @@ struct ImportCleanup {
     bool leadingSpaces = true;  ///< No spaces and tabs at the start of a paragraph
     bool sceneMarkers = true;   ///< A paragraph of "* * *", "***", "#", "⁂", "❦" or "───"
                                 ///< alone is a scene break
-    EmptyParagraphs empty = EmptyParagraphs::Remove;
+    EmptyParagraphs empty = EmptyParagraphs::Remove;  ///< What becomes of the empty paragraphs
 };
 
 /// @brief How the KML of a text is written
 struct ImportKmlOptions {
+    /// @brief What of the file's formatting the text keeps
     ImportFormatting formatting = ImportFormatting::Emphasis;
     QHash<QString, QString> styles;  ///< The book's style of each style of the file (by its
                                      ///< key); one without: suggestedBookStyle()
     ParagraphStyleSet bookStyles;    ///< The styles of the book
-    bool dialogueStyle = false;  ///< A paragraph in Normal that starts with a dash goes to the
-                                 ///< style dialogue (when the book has it)
-    ImportCleanup cleanup;
-    bool annotations = true;     ///< The comments as annotations; false: left out
+    bool dialogueStyle = false;      ///< A paragraph in Normal that starts with a dash goes to the
+                                     ///< style dialogue (when the book has it)
+    ImportCleanup cleanup;           ///< The cleanups of the text
+    bool annotations = true;         ///< The comments as annotations; false: left out
     /// The words a comment starts with that make it a to-do or a note ("Do zrobienia", "To
     /// do"; the export writes them with a colon): the comment is of that kind, without them
     std::vector<std::pair<AnnotationKind, QString>> annotationLabels;

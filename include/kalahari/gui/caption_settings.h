@@ -57,8 +57,9 @@ inline constexpr const char* IMAGE_ASK_CAPTION_KEY = "editor.images.askCaption";
 inline constexpr const char* IMAGE_DOWNSCALE_KEY = "editor.images.downscale";
 /// @brief Above how many dots per inch, at its size in the text, a copy is made smaller
 inline constexpr const char* IMAGE_MAX_DPI_KEY = "editor.images.maxDpi";
-/// @brief The lowest and the highest resolution of IMAGE_MAX_DPI_KEY (dots per inch)
+/// @brief The lowest resolution of IMAGE_MAX_DPI_KEY (dots per inch)
 inline constexpr int IMAGE_MIN_MAX_DPI = 72;
+/// @brief The highest resolution of IMAGE_MAX_DPI_KEY
 inline constexpr int IMAGE_MAX_MAX_DPI = 2400;
 /// @brief How the manuscript for a publisher has its images: "inline", or "markers" (not used
 ///        yet)
@@ -129,9 +130,9 @@ editor::BookEditor::NewImageOptions settingsNewImageOptions();
 ///        windows show it (Image Properties, Settings > Editor > Images)
 std::vector<std::pair<editor::ImageWrap, QString>> imageWrapChoices();
 
-/// @brief The value of IMAGE_LAYOUT_KEY of a wrap, and the wrap of a value (any other value:
-///        ImageWrap::Inline)
+/// @brief The value of IMAGE_LAYOUT_KEY of wrap @p wrap
 std::string imageWrapSetting(editor::ImageWrap wrap);
+/// @brief The wrap of value @p value of IMAGE_LAYOUT_KEY; any other value: ImageWrap::Inline
 editor::ImageWrap imageWrapOfSetting(const std::string& value);
 
 // =============================================================================

@@ -17,7 +17,9 @@ namespace kalahari::test {
 ///        the test ends; the tests after it find the program without it
 class RegisteredMindMaps {
 public:
+    /// @brief Register the module
     RegisteredMindMaps() { mindmap::registerMindMapModule(); }
+    /// @brief Take it off again
     ~RegisteredMindMaps() {
         core::ExtensionPointRegistry::getInstance().unregisterPlugin("kalahari.mindmaps");
     }

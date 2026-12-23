@@ -59,8 +59,9 @@ inline constexpr int LIST_LEVELS = 9;
 /// @brief The numbers of an item's level and of the levels above it, from the first level
 using ListPath = std::array<int, LIST_LEVELS>;
 
-/// @brief Smallest and largest number of an item
+/// @brief The smallest number of an item
 inline constexpr int MIN_LIST_NUMBER = 0;
+/// @brief The largest number of an item
 inline constexpr int MAX_LIST_NUMBER = 32767;
 
 // =============================================================================
@@ -78,7 +79,11 @@ enum class ListNumberFormat {
 };
 
 /// @brief Where the number stands at the place of its indent
-enum class ListMarkerAlignment { Left, Center, Right };
+enum class ListMarkerAlignment {
+    Left,    ///< Its left edge at the indent
+    Center,  ///< Its middle at the indent
+    Right    ///< Its right edge at the indent
+};
 
 /// @brief Default distance from the start of the text to the number of the first level,
 ///        and from one level to the next one: 0.635 cm (a quarter of an inch)
@@ -99,6 +104,7 @@ inline constexpr char16_t BULLET_ARROW = u'➢';   ///< ➢
 /// the prefix "§ ", one level above shown and the suffix ".", the third item under the second
 /// one is "§ 2.3.".
 struct ListLevel {
+    /// @brief How the level marks its items
     ListNumberFormat format = ListNumberFormat::Decimal;
     QString suffix = QStringLiteral(".");  ///< After the number: ".", ")", ":" or any text
     QString bullet;           ///< The bullet (ListNumberFormat::Bullet)
@@ -110,6 +116,7 @@ struct ListLevel {
                                                 ///< the number
     qreal textIndent = 2 * LIST_INDENT_STEP;    ///< Points from the start of the text to
                                                 ///< the text of the item
+    /// @brief Where the number stands at the place of its indent
     ListMarkerAlignment alignment = ListMarkerAlignment::Left;
 
     /// @brief Whether the level has bullets instead of numbers
@@ -119,10 +126,14 @@ struct ListLevel {
 };
 
 /// @brief The kinds of lists
-enum class ListKind { Numbered, Bulleted };
+enum class ListKind {
+    Numbered,  ///< Items with numbers
+    Bulleted   ///< Items with bullets
+};
 
 /// @brief The formats of the levels of a list
 struct ListDefinition {
+    /// @brief The formats of the levels, the first one first
     std::array<ListLevel, LIST_LEVELS> levels;
 
     /// @brief A numbered list: 1., a), i. and again from the fourth level on

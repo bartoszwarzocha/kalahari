@@ -88,9 +88,13 @@ public:
     ///        server started outside to answer (at most 10 s)
     void setStartTimeout(int ms);
 
+    /// @brief The java program that runs the server
     [[nodiscard]] QString java() const { return m_java; }
+    /// @brief The folder of LanguageTool
     [[nodiscard]] QString folder() const { return m_folder; }
+    /// @brief The port the server listens on
     [[nodiscard]] int port() const { return m_port; }
+    /// @brief Whether the program connects to a server started outside instead of starting one
     [[nodiscard]] bool isExternal() const { return m_external; }
 
     /// @brief Whether there is something to start or connect to: a server started outside,
@@ -101,6 +105,7 @@ public:
     // State
     // =========================================================================
 
+    /// @brief Whether the server is stopped, starting, running or failed
     [[nodiscard]] State state() const { return m_state; }
 
     /// @brief Why the server is not running (State::Failed)

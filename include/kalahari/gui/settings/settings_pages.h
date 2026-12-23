@@ -65,6 +65,7 @@ struct ReplacementEntry;
 class GeneralPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page General, its controls bound to the settings
     explicit GeneralPage(QWidget* parent = nullptr);
 
 signals:
@@ -94,6 +95,7 @@ private:
 class AppearanceGeneralPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Appearance > General, its controls bound to the settings
     explicit AppearanceGeneralPage(QWidget* parent = nullptr);
 };
 
@@ -104,6 +106,7 @@ public:
 class ThemePage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Appearance > Theme, its controls bound to the settings
     explicit ThemePage(QWidget* parent = nullptr);
 
     std::vector<std::string> apply() override;
@@ -171,6 +174,7 @@ private:
 class IconsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Appearance > Icons, its controls bound to the settings
     explicit IconsPage(QWidget* parent = nullptr);
 
     /// @brief Colors the preview draws the icons in
@@ -189,6 +193,7 @@ private:
 class DashboardPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Appearance > Dashboard, its controls bound to the settings
     explicit DashboardPage(QWidget* parent = nullptr);
 };
 
@@ -219,6 +224,7 @@ private:
 class EditorColorsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Colors, its controls bound to the settings
     explicit EditorColorsPage(QWidget* parent = nullptr);
 };
 
@@ -226,6 +232,7 @@ public:
 class EditorCursorPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Cursor, its controls bound to the settings
     explicit EditorCursorPage(QWidget* parent = nullptr);
 };
 
@@ -281,6 +288,7 @@ public:
         MarginNumbers  ///< The working numbers on the left margin
     };
 
+    /// @brief The page @p part, its controls bound to the settings
     explicit EditorPagesPage(Part part = Part::Pages, QWidget* parent = nullptr);
 
 private:
@@ -301,6 +309,7 @@ private:
 class EditorImagesPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Images, its controls bound to the settings
     explicit EditorImagesPage(QWidget* parent = nullptr);
 
 signals:
@@ -360,6 +369,8 @@ public:
 class EditorAutoCorrectPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Auto-correct; @p commands: the window's commands, whose keys it
+    /// names
     explicit EditorAutoCorrectPage(CommandRegistry& commands, QWidget* parent = nullptr);
 
 protected:
@@ -433,6 +444,8 @@ private:
 class EditorQuickInsertPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Quick Insert; @p commands: the window's commands, whose keys it
+    /// names
     explicit EditorQuickInsertPage(CommandRegistry& commands, QWidget* parent = nullptr);
 
 private:
@@ -466,6 +479,8 @@ private:
 class EditorRepetitionsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Repetitions; @p commands: the window's commands, whose keys it
+    /// names
     explicit EditorRepetitionsPage(CommandRegistry& commands, QWidget* parent = nullptr);
 
 protected:
@@ -489,6 +504,7 @@ private:
 class EditorVersionsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Editor > Versions; @p commands: the window's commands
     explicit EditorVersionsPage(CommandRegistry& commands, QWidget* parent = nullptr);
 
 private:
@@ -570,6 +586,7 @@ public:
         Cards     ///< Their cards under the paragraphs
     };
 
+    /// @brief The page @p part of Annotations, its controls bound to the settings
     explicit AnnotationsPage(Part part = Part::General, QWidget* parent = nullptr);
 
 private:
@@ -829,6 +846,7 @@ private:
 class NetworkMaterialsPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Network > Materials, its controls bound to the settings
     explicit NetworkMaterialsPage(QWidget* parent = nullptr);
 };
 
@@ -840,6 +858,7 @@ public:
 class FoldersPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Files > Folders, its controls bound to the settings
     explicit FoldersPage(QWidget* parent = nullptr);
 
     std::vector<std::string> apply() override;
@@ -872,6 +891,7 @@ private:
 class ImportPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Files > Import, its controls bound to the settings
     explicit ImportPage(QWidget* parent = nullptr);
 
 private:
@@ -929,6 +949,7 @@ signals:
 class AdvancedLogPage : public SettingsPage {
     Q_OBJECT
 public:
+    /// @brief The page Advanced > Log, its controls bound to the settings
     explicit AdvancedLogPage(QWidget* parent = nullptr);
 };
 

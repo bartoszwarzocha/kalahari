@@ -81,7 +81,10 @@ class SpecialCharacterDialog : public KalahariDialog {
 
 public:
     /// @brief The two views of the window
-    enum class View { Grid, List };
+    enum class View {
+        Grid,  ///< The characters in a grid, by group
+        List   ///< The characters in a list, with their names
+    };
 
     /// @brief Where the window inserts, asked when the window is shown or comes to the front,
     ///        and by updateTarget()

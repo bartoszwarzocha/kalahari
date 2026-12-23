@@ -40,9 +40,9 @@ namespace kalahari::gui {
 
 /// @brief A piece of a writing day on the graph of the bar: its words written and deleted
 struct DayPiece {
-    int written = 0;
-    int deleted = 0;
-    qint64 activeMs = 0;
+    int written = 0;      ///< Words written
+    int deleted = 0;      ///< Words deleted
+    qint64 activeMs = 0;  ///< The time of writing, in milliseconds
 
     /// @brief The words that count toward the goals under @p counting
     [[nodiscard]] int counted(core::GoalCounting counting) const {

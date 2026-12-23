@@ -37,6 +37,7 @@
 
 namespace kalahari::core {
 
+/// @brief The JSON of the manifest files (nlohmann::json)
 using json = nlohmann::json;
 
 /// @brief Plugin metadata from manifest.json

@@ -34,8 +34,8 @@ struct ComparisonColors {
 
 /// @brief A range of positions in a document: from start to end, without end
 struct ComparisonRange {
-    int start = 0;
-    int end = 0;
+    int start = 0;  ///< Its first position
+    int end = 0;    ///< The position after its last
 
     /// @brief Whether it has no character
     [[nodiscard]] bool isEmpty() const { return end <= start; }

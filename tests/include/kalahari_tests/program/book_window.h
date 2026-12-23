@@ -69,14 +69,18 @@ inline constexpr std::array<Place, 10> PLACES = {
 ///        the clock of its statistics of writing stands, at the same moment in every window
 class BookWindow {
 public:
+    /// @brief The window, shown and active, with the sample book open
     BookWindow();
+    /// @brief Close the sample book without asking, then the window
     ~BookWindow();
     BookWindow(const BookWindow&) = delete;
     BookWindow& operator=(const BookWindow&) = delete;
     BookWindow(BookWindow&&) = delete;
     BookWindow& operator=(BookWindow&&) = delete;
 
+    /// @brief The book window
     [[nodiscard]] gui::MainWindow& window() const { return *m_window; }
+    /// @brief The sample book
     [[nodiscard]] const SampleBook& book() const { return *m_book; }
 
     /// @brief The text of the chapter in front

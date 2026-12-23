@@ -42,7 +42,12 @@ class MessageDialog : public KalahariDialog {
 
 public:
     /// @brief What the message is about; it chooses the icon
-    enum class Kind { Information, Warning, Error, Question };
+    enum class Kind {
+        Information,  ///< Something to know
+        Warning,      ///< Something that may go wrong
+        Error,        ///< Something that went wrong
+        Question      ///< A question to answer
+    };
 
     /// @brief The button that closed the dialog
     enum class Answer {

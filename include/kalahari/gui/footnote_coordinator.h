@@ -76,7 +76,7 @@ public:
 
     /// @brief A text of the book with its notes
     struct BookText {
-        QString elementId;
+        QString elementId;                    ///< The id of its element
         bool chapter = false;                 ///< Of the main kind, in the main part
         std::vector<editor::Footnote> notes;  ///< In text order
     };

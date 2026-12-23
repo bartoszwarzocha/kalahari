@@ -59,9 +59,9 @@ public:
     /// keyboards (F14, F16, F18, F20).
     [[nodiscard]] static const QList<QKeyCombination>& linuxOnlyKeys();
 
-    /// @brief The keys of Windows to undo (Alt+Backspace) and to redo (Ctrl+Y,
-    ///        Alt+Shift+Backspace) in a field; Qt gives them Windows only
+    /// @brief The keys of Windows to undo in a field (Alt+Backspace); Qt gives them Windows only
     [[nodiscard]] static const QList<QKeyCombination>& windowsUndoKeys();
+    /// @brief The keys of Windows to redo in a field (Ctrl+Y, Alt+Shift+Backspace), Windows only
     [[nodiscard]] static const QList<QKeyCombination>& windowsRedoKeys();
 
 protected:

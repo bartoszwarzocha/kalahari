@@ -25,6 +25,7 @@ enum class TextIssueKind {
 
 /// @brief A misspelled word or a grammar issue of a text (BookEditor::textIssues())
 struct TextIssue {
+    /// @brief A misspelled word or a grammar issue
     TextIssueKind kind{TextIssueKind::Spelling};
     int paragraph{0};  ///< The paragraph (block number)
     int start{0};      ///< First character, in the paragraph

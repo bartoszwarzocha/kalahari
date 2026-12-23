@@ -98,7 +98,12 @@ public:
     };
 
     /// @brief The state of a printer, as the system says it
-    enum class PrinterState { Ready, Printing, Stopped, Error };
+    enum class PrinterState {
+        Ready,     ///< Ready
+        Printing,  ///< Printing
+        Stopped,   ///< Stopped
+        Error      ///< An error
+    };
 
     /// @brief The sections of the window, in their order
     enum class Section {
@@ -134,13 +139,13 @@ public:
 
     /// @brief A printer of the system
     struct Printer {
-        QString name;            ///< As the system names it
-        bool isDefault = false;  ///< The default printer of the system
-        PrinterState state = PrinterState::Ready;
-        bool color = true;       ///< It prints in color
-        bool duplex = false;     ///< It prints on both sides of a sheet by itself
-        QList<QPageSize> papers;  ///< The sizes of paper it takes
-        QPageSize paper;         ///< Its paper at first
+        QString name;                              ///< As the system names it
+        bool isDefault = false;                    ///< The default printer of the system
+        PrinterState state = PrinterState::Ready;  ///< Its state
+        bool color = true;                         ///< It prints in color
+        bool duplex = false;                       ///< It prints on both sides of a sheet by itself
+        QList<QPageSize> papers;                   ///< The sizes of paper it takes
+        QPageSize paper;                           ///< Its paper at first
         /// Where it does not print on @p paper, lying sideways or not, in points from the edges
         /// of the sheet as it lies; empty: it prints to the edges
         std::function<QMarginsF(const QPageSize& paper, bool sideways)> margins;
@@ -157,14 +162,15 @@ public:
     ///        of the sheets
     struct Choice : Layout {
         QString printer;        ///< The name of the printer; empty: none
-        int copies = 1;
+        int copies = 1;         ///< How many copies
         bool collate = true;    ///< Each copy whole before the next; false: the copies of each
                                 ///< sheet together
-        PageRange range = PageRange::All;
+        PageRange range = PageRange::All;  ///< Which pages print
         QString rangeText;      ///< PageRange::Typed: the pages as typed
+        /// @brief All pages, only the odd or only the even ones
         editor::PageParity parity = editor::PageParity::All;
         bool reverse = false;   ///< The last sheet first, for a printer that lays them face up
-        Duplex duplex = Duplex::None;
+        Duplex duplex = Duplex::None;  ///< Whether and how the backs of the sheets print
         bool color = true;      ///< false: in shades of gray
         QPageSize paper;        ///< The paper of the printer
         editor::SheetOptions sheet;  ///< How the pages lie on a sheet
@@ -243,18 +249,28 @@ public:
     /// its choices go to the fields of the window and to the print
     void showDriverWindow();
 
-    /// @brief The fields of the printer
+    /// @brief The list of the printers
     QComboBox* printerBox() const { return m_printerBox; }
+    /// @brief The field Copies
     QSpinBox* copiesBox() const { return m_copiesBox; }
+    /// @brief The box Collate
     QCheckBox* collateBox() const { return m_collateBox; }
+    /// @brief The radio button All of the pages
     QRadioButton* allPagesButton() const { return m_allButton; }
+    /// @brief The radio button of the page of the cursor (PageRange::Current)
     QRadioButton* currentPageButton() const { return m_currentButton; }
+    /// @brief The radio button Range
     QRadioButton* rangeButton() const { return m_rangeButton; }
+    /// @brief The field of the range
     QLineEdit* rangeField() const { return m_rangeField; }
+    /// @brief The list All pages, Only odd pages, Only even pages
     QComboBox* parityBox() const { return m_parityBox; }
     QCheckBox* reverseBox() const { return m_reverseBox; }  ///< The last page first
+    /// @brief The list Two-sided
     QComboBox* duplexBox() const { return m_duplexBox; }
+    /// @brief The list Color
     QComboBox* colorBox() const { return m_colorBox; }
+    /// @brief The list Paper
     QComboBox* paperBox() const { return m_paperBox; }
     /// @brief The window of the driver of the printer
     [[nodiscard]] QPushButton* driverButton() const { return m_driverButton; }
@@ -284,10 +300,13 @@ public:
     ///        else the next spread after the side shown, else the first one
     void showSpread();
 
-    /// @brief The fields of the sheets
+    /// @brief The radio button of the sheet @p layout
     QRadioButton* sheetButton(editor::SheetLayout layout) const;
+    /// @brief The radio button Fit to the sheet
     QRadioButton* fitButton() const { return m_fitButton; }
+    /// @brief The radio button Actual size
     QRadioButton* actualSizeButton() const { return m_actualSizeButton; }
+    /// @brief The box Crop marks
     QCheckBox* cropMarksBox() const { return m_cropMarksBox; }
 
     /// @brief The fields of the page of the book: those of Settings > Editor > Pages and

@@ -16,10 +16,12 @@ namespace kalahari::test {
 /// test ends: a test can choose the file in it on every system
 class OwnFileDialogs {
 public:
+    /// @brief Qt's own windows for files
     OwnFileDialogs()
         : m_saved(QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs)) {
         QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
     }
+    /// @brief The windows for files as before
     ~OwnFileDialogs() { QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, m_saved); }
     OwnFileDialogs(const OwnFileDialogs&) = delete;
     OwnFileDialogs& operator=(const OwnFileDialogs&) = delete;

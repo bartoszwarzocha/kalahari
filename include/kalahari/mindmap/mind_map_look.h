@@ -109,16 +109,16 @@ struct MindMapColorKeys {
     static constexpr std::array<const char*, 6> PALETTE{"workshopPalette1", "workshopPalette2",
                                                         "workshopPalette3", "workshopPalette4",
                                                         "workshopPalette5", "workshopPalette6"};
-    static constexpr const char* BACKGROUND = "mindMapBackground";
-    static constexpr const char* DOTS = "mindMapDots";
-    static constexpr const char* OWN_BACKGROUND = "mindMapOwnBackground";
-    static constexpr const char* ROOT = "mindMapRoot";
-    static constexpr const char* ROOT_TEXT = "mindMapRootText";
-    static constexpr const char* NODE = "mindMapNode";
-    static constexpr const char* CONNECTION = "mindMapConnection";
-    static constexpr const char* PLAIN = "mindMapPlain";
-    static constexpr const char* DROP = "mindMapDrop";
-    static constexpr const char* MARKER_TEXT = "mindMapMarkerText";
+    static constexpr const char* BACKGROUND = "mindMapBackground";         ///< The map's background
+    static constexpr const char* DOTS = "mindMapDots";                     ///< Its dots
+    static constexpr const char* OWN_BACKGROUND = "mindMapOwnBackground";  ///< Own background
+    static constexpr const char* ROOT = "mindMapRoot";                     ///< The main topic
+    static constexpr const char* ROOT_TEXT = "mindMapRootText";            ///< Its text
+    static constexpr const char* NODE = "mindMapNode";                     ///< The other nodes
+    static constexpr const char* CONNECTION = "mindMapConnection";         ///< The connections
+    static constexpr const char* PLAIN = "mindMapPlain";                   ///< Lines without colors
+    static constexpr const char* DROP = "mindMapDrop";                     ///< Where a node drops
+    static constexpr const char* MARKER_TEXT = "mindMapMarkerText";        ///< The signs of markers
     /// The markers, in the order of markerIds()
     static constexpr std::array<const char*, 5> MARKERS{"mindMapQuestion", "mindMapImportant",
                                                         "mindMapIdea", "mindMapDone",
@@ -215,8 +215,8 @@ struct MindMapLook {
     QColor headerText;     ///< The text of the headers
     QColor frame;          ///< A frame
     QColor frameLine;      ///< Its edge and its title
-    std::array<QColor, MindMapColorKeys::PALETTE.size()> palette;
-    std::array<QColor, MindMapColorKeys::MARKERS.size()> markers;
+    std::array<QColor, MindMapColorKeys::PALETTE.size()> palette;  ///< The branches, by PALETTE
+    std::array<QColor, MindMapColorKeys::MARKERS.size()> markers;  ///< The markers, by MARKERS
     std::array<QColor, MindMapColorKeys::KINDS.size()> kinds;      ///< By NodeColor
     std::array<QColor, MindMapColorKeys::SOCKETS.size()> sockets;  ///< By SocketKind
 

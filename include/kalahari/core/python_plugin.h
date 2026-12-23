@@ -44,11 +44,11 @@ namespace kalahari::core {
 
 /// @brief What a plugin added to the program, as the window of the plugins lists it
 struct PluginContributions {
-    std::vector<PluginCommandInfo> commands;
-    std::vector<PluginPanelInfo> panels;
-    std::vector<ExportFormatInfo> exportFormats;
-    std::vector<PluginSettingInfo> settings;  ///< Shown on its page in the Settings window
-    bool assistant = false;  ///< It hears of the goals reached (on_goal_reached)
+    std::vector<PluginCommandInfo> commands;      ///< Its commands
+    std::vector<PluginPanelInfo> panels;          ///< Its panels
+    std::vector<ExportFormatInfo> exportFormats;  ///< Its formats of export
+    std::vector<PluginSettingInfo> settings;      ///< Shown on its page in the Settings window
+    bool assistant = false;                       ///< Told of the goals reached (on_goal_reached)
 };
 
 #if defined(__GNUC__) || defined(__clang__)

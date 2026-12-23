@@ -21,12 +21,14 @@ namespace kalahari::test {
 /// the test program, which waits for a key before its tests, so it runs none
 class OtherProgram {
 public:
+    /// @brief Start the other program
     OtherProgram() {
         m_process.start(QCoreApplication::applicationFilePath(),
                         {QStringLiteral("--wait-for-keypress"), QStringLiteral("start"),
                          QStringLiteral("[none]")});
         m_process.waitForStarted();
     }
+    /// @brief End it at once, as stop() does
     ~OtherProgram() { stop(); }
     OtherProgram(const OtherProgram&) = delete;
     OtherProgram& operator=(const OtherProgram&) = delete;

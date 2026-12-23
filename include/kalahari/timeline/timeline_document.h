@@ -37,7 +37,9 @@ public:
     /// @return Whether the file was read
     bool load(QString* error = nullptr);
 
+    /// @brief The timeline
     [[nodiscard]] const Timeline& timeline() const { return m_timeline; }
+    /// @brief Its file
     [[nodiscard]] const QString& path() const { return m_path; }
 
     /// @brief Change the timeline with @p change, as one step of Undo called @p what
@@ -56,13 +58,17 @@ public:
     /// step of Undo
     void changeView(const std::function<void(TimelineView&)>& change);
 
+    /// @brief Whether there is a change to undo
     [[nodiscard]] bool canUndo() const { return !m_undo.isEmpty(); }
+    /// @brief Whether there is a change to redo
     [[nodiscard]] bool canRedo() const { return !m_redo.isEmpty(); }
     /// @brief What Undo undoes; empty: nothing
     [[nodiscard]] QString undoText() const;
     /// @brief What Redo does again
     [[nodiscard]] QString redoText() const;
+    /// @brief Undo the last change, and save the file
     void undo();
+    /// @brief Redo the last change undone, and save the file
     void redo();
 
     /// @brief The event selected; empty: none

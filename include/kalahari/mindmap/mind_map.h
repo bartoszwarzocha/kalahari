@@ -41,11 +41,11 @@ struct NodeAttribute {
 struct MindMapNode {
     /// @name Markers of a node
     /// @{
-    static constexpr const char* QUESTION = "question";
-    static constexpr const char* IMPORTANT = "important";
-    static constexpr const char* IDEA = "idea";
-    static constexpr const char* DONE = "done";
-    static constexpr const char* CHECK = "check";  ///< To check
+    static constexpr const char* QUESTION = "question";    ///< A question
+    static constexpr const char* IMPORTANT = "important";  ///< Important
+    static constexpr const char* IDEA = "idea";            ///< An idea
+    static constexpr const char* DONE = "done";            ///< Done
+    static constexpr const char* CHECK = "check";          ///< To check
     /// @}
 
     /// @name Kinds of a node
@@ -279,6 +279,7 @@ public:
     /// map has already
     bool connect(const QString& from, const QString& to, const QString& label = QString());
 
+    /// @brief The connections between the nodes
     [[nodiscard]] const QList<MindMapConnection>& connections() const { return m_connections; }
 
     /// @brief Put @p connection in place of connection @p index
@@ -380,11 +381,17 @@ public:
     // View and file
     // =========================================================================
 
+    /// @brief How the nodes are laid out
     [[nodiscard]] MindMapLayout layout() const { return m_layout; }
+    /// @brief Lay the nodes out in @p layout
     void setLayout(MindMapLayout layout) { m_layout = layout; }
+    /// @brief Whether the map shows the nodes and their lines, or an outline
     [[nodiscard]] MindMapMode mode() const { return m_mode; }
+    /// @brief Show the nodes and their lines, or an outline
     void setMode(MindMapMode mode) { m_mode = mode; }
+    /// @brief The zoom of the map: 1 is 100 percent
     [[nodiscard]] double zoom() const { return m_zoom; }
+    /// @brief The zoom @p zoom, between MIN_ZOOM and MAX_ZOOM
     void setZoom(double zoom);
     /// @brief The point of the map in the middle of the window; none: not seen yet
     [[nodiscard]] const std::optional<QPointF>& centre() const { return m_centre; }
@@ -418,6 +425,7 @@ public:
 
     /// @brief The name of a layout in the file, and back
     [[nodiscard]] static QString nameOf(MindMapLayout layout);
+    /// @brief The layout of a name in the file; none: a name of no layout
     [[nodiscard]] static std::optional<MindMapLayout> layoutOf(const QString& name);
 
     bool operator==(const MindMap&) const = default;

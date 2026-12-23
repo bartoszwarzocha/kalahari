@@ -25,7 +25,9 @@ namespace kalahari::test {
 /// manager, a keyboard of the system) are not the program's and do not count.
 class QtMessages {
 public:
+    /// @brief Catch Qt's messages
     QtMessages();
+    /// @brief Qt's messages go where they went before
     ~QtMessages();
     QtMessages(const QtMessages&) = delete;
     QtMessages& operator=(const QtMessages&) = delete;

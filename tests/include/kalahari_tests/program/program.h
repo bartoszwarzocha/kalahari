@@ -29,7 +29,9 @@ namespace kalahari::test {
 /// starts only in a new process, as the program does (ranInOwnProcess()).
 class Program {
 public:
+    /// @brief Give the application what src/main.cpp gives it
     Program();
+    /// @brief The style, the cursor and the event filters as before
     ~Program();
     Program(const Program&) = delete;
     Program& operator=(const Program&) = delete;

@@ -41,16 +41,16 @@ class FlowLayout;
 
 /// @brief A material of the cover as the plan shows it
 struct CoverPlanItem {
-    QString id;
-    QString part;     ///< core::CoverMaterial::BLURB...
-    QString place;    ///< core::CoverMaterial::FRONT...; empty: none yet
-    QString state;    ///< core::CoverMaterial::CHOSEN, REJECTED; empty: a draft
-    QString title;
-    QString text;     ///< Its text; empty: a picture
-    QString author;
-    QString picture;  ///< Absolute path of its picture; empty: none
-    int rotation = 0; ///< Its picture turned clockwise: 0, 90, 180 or 270 degrees
-    QString iconId;   ///< Its icon, as the list shows it
+    QString id;        ///< The material
+    QString part;      ///< core::CoverMaterial::BLURB...
+    QString place;     ///< core::CoverMaterial::FRONT...; empty: none yet
+    QString state;     ///< core::CoverMaterial::CHOSEN, REJECTED; empty: a draft
+    QString title;     ///< Its title
+    QString text;      ///< Its text; empty: a picture
+    QString author;    ///< Who wrote it, made the design or the picture
+    QString picture;   ///< Absolute path of its picture; empty: none
+    int rotation = 0;  ///< Its picture turned clockwise: 0, 90, 180 or 270 degrees
+    QString iconId;    ///< Its icon, as the list shows it
 };
 
 /// @brief A picture of the book an endpaper can be filled with: of a material of the cover or
@@ -75,13 +75,19 @@ public:
     CoverPlanCard(const CoverPlanItem& item, bool narrow, QWidget* parent = nullptr,
                   const QString& remark = QString());
 
+    /// @brief The material it shows
     [[nodiscard]] QString id() const { return m_id; }
+    /// @brief Mark it as the card selected in the plan: its frame in the color of the selection
     void setCurrent(bool current);
+    /// @brief Whether it is marked as the card selected in the plan
     [[nodiscard]] bool isCurrent() const { return m_current; }
 
 signals:
+    /// @brief A click on the card (also before its menu)
     void clicked(const QString& id);
+    /// @brief A double click on the card
     void doubleClicked(const QString& id);
+    /// @brief Its menu asked for at @p globalPos
     void menuRequested(const QString& id, const QPoint& globalPos);
 
 protected:

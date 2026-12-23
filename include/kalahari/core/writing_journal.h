@@ -49,6 +49,7 @@ QList<WritingActivity> read(const QSqlDatabase& db, const QDate& from, const QDa
 class WritingJournal {
 public:
     WritingJournal() = default;
+    /// @brief Closes the journal
     ~WritingJournal();
 
     WritingJournal(const WritingJournal&) = delete;
@@ -61,7 +62,9 @@ public:
     /// @return false when it cannot be opened (lastError() says why)
     bool open(const QString& path = defaultPath());
 
+    /// @brief Closes the journal; nothing when it is not open
     void close();
+    /// @brief Whether the journal is open
     [[nodiscard]] bool isOpen() const;
 
     /// @brief Adds what was written to the journal
@@ -106,6 +109,7 @@ public:
     /// @brief Forget the challenge @p id
     bool removeChallenge(int id);
 
+    /// @brief Why opening the journal or a change of it failed last
     [[nodiscard]] QString lastError() const { return m_lastError; }
 
 private:

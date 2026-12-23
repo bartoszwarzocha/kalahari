@@ -34,8 +34,8 @@ struct PluginText {
 
 /// @brief A book as the plugins see it: its texts in reading order, with their unsaved changes
 struct PluginBook {
-    std::string title;
-    std::string author;
+    std::string title;              ///< The book's title
+    std::string author;             ///< The book's author
     std::string language;           ///< Language code of the text ("pl")
     std::vector<PluginText> items;  ///< The front matter, the main part and the back matter
 };
@@ -52,18 +52,24 @@ public:
     /// @brief Show a message of a plugin to the writer (title, text)
     using MessageSink = std::function<void(const std::string&, const std::string&)>;
 
+    /// @brief The one host of the program
     static PluginHost& getInstance();
 
     PluginHost(const PluginHost&) = delete;
     PluginHost& operator=(const PluginHost&) = delete;
 
+    /// @brief Where book() gets the book of the window in front
     void setBookSource(BookSource source) { m_bookSource = std::move(source); }
+    /// @brief Where frontText() gets the text in front
     void setFrontTextSource(TextSource source) { m_frontTextSource = std::move(source); }
+    /// @brief What refreshPanel() calls
     void setPanelRefresh(PanelRefresh refresh) { m_panelRefresh = std::move(refresh); }
+    /// @brief What showMessage() calls
     void setMessageSink(MessageSink sink) { m_messageSink = std::move(sink); }
 
     /// @brief The language of the program's windows ("pl", "en"), for the plugins' own words
     void setProgramLanguage(std::string language) { m_language = std::move(language); }
+    /// @brief The language of the program's windows ("pl", "en")
     [[nodiscard]] const std::string& programLanguage() const { return m_language; }
 
     /// @brief The version of the program ("0.4.0-alpha"). Here, not in the module of the API:
@@ -89,7 +95,9 @@ public:
     /// @brief Sets the book of an export for as long as it lives
     class ExportScope {
     public:
+        /// @brief @p book the book of the export, until this goes
         explicit ExportScope(PluginBook book);
+        /// @brief The book of the export as it was before
         ~ExportScope();
         ExportScope(const ExportScope&) = delete;
         ExportScope& operator=(const ExportScope&) = delete;

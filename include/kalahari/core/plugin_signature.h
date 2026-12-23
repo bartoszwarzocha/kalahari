@@ -36,8 +36,9 @@ namespace kalahari::core {
 /// Signature files are stored as <plugin>.kplugin.sig
 class PluginSignature {
 public:
-    /// @brief The sizes of Ed25519, in bytes: of a public key and of a signature
+    /// @brief The size of an Ed25519 public key, in bytes
     static constexpr std::size_t PUBLIC_KEY_SIZE = 32;
+    /// @brief The size of an Ed25519 signature, in bytes
     static constexpr std::size_t SIGNATURE_SIZE = 64;
 
     /// @brief Verification result status.

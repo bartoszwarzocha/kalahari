@@ -95,6 +95,7 @@ public:
 
     /// @brief Dim the nodes that do not match @p filter: a marker, "link", "note"; empty: none
     void setHighlight(const QString& filter);
+    /// @brief The filter of setHighlight(); empty: none
     [[nodiscard]] const QString& highlight() const { return m_highlight; }
 
     /// @brief The zoom: 1 is 100%
@@ -117,6 +118,7 @@ public:
     void startEditingLabel(qsizetype index);
     /// @brief Change the title of frame @p id in its place
     void startEditingFrame(const QString& id);
+    /// @brief Whether a title or a label is being changed in its place
     [[nodiscard]] bool isEditing() const;
 
     /// @brief Scroll so that node @p id is seen

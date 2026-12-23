@@ -87,22 +87,39 @@ public slots:
     // Diagnostic Tools
     // =========================================================================
 
+    /// @brief Run Diagnostics > System Information
     void onDiagSystemInfo();
+    /// @brief Run Diagnostics > Qt Environment
     void onDiagQtEnvironment();
+    /// @brief Run Diagnostics > File System Check
     void onDiagFileSystemCheck();
+    /// @brief Run Diagnostics > Settings Dump
     void onDiagSettingsDump();
+    /// @brief Run Diagnostics > Memory Statistics
     void onDiagMemoryStats();
+    /// @brief Run Diagnostics > Open Documents Statistics
     void onDiagOpenDocsStats();
+    /// @brief Run Diagnostics > Logger Test
     void onDiagLoggerTest();
+    /// @brief Run Diagnostics > Event Bus Test
     void onDiagEventBusTest();
+    /// @brief Run Diagnostics > Plugin Manager Check
     void onDiagPluginCheck();
+    /// @brief Run Diagnostics > Command Registry Dump
     void onDiagCommandRegistryDump();
+    /// @brief Run Diagnostics > Python Environment
     void onDiagPythonEnvironment();
+    /// @brief Run Diagnostics > Python Import Test
     void onDiagPythonImportTest();
+    /// @brief Run Diagnostics > Python Memory Test
     void onDiagPythonMemoryTest();
+    /// @brief Run Diagnostics > Embedded Interpreter Status
     void onDiagEmbeddedInterpreterStatus();
+    /// @brief Run Diagnostics > Performance Benchmark
     void onDiagPerformanceBenchmark();
+    /// @brief Run Diagnostics > Render Statistics
     void onDiagRenderStats();
+    /// @brief Run Diagnostics > Clear Log
     void onDiagClearLog();
 
 #ifdef _DEBUG
@@ -114,6 +131,7 @@ public slots:
     // Dev Tools
     // =========================================================================
 
+    /// @brief Run Dev Tools > Icon Downloader
     void onDevToolsIconDownloader();
 
 signals:

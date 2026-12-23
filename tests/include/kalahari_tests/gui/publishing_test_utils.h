@@ -63,6 +63,7 @@ inline QString addCoverText(const QString& title, const char* part, const QStrin
 /// and the writer has no templates
 class PublishingSettings {
 public:
+    /// The settings of the test
     PublishingSettings() {
         for (const char* key : KEYS) {
             m_values.push_back(settings().get<nlohmann::json>(key, nlohmann::json()));
@@ -75,6 +76,7 @@ public:
         settings().set<nlohmann::json>(core::PublishingTexts::TEMPLATES_SETTING,
                                        nlohmann::json::array());
     }
+    /// The settings as they were before back
     ~PublishingSettings() {
         try {
             for (std::size_t i = 0; i < KEYS.size(); ++i) {

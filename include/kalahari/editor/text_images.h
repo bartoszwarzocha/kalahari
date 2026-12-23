@@ -86,39 +86,48 @@ inline constexpr int IMAGE_DECORATIVE_PROPERTY = QTextFormat::UserProperty + 177
 /// @brief The image's rotation clockwise, in quarter turns 0 to 3 (int)
 inline constexpr int IMAGE_ROTATION_PROPERTY = QTextFormat::UserProperty + 178;
 
-/// @brief Whether the image is mirrored left to right, top to bottom (bool)
+/// @brief Whether the image is mirrored left to right (bool)
 inline constexpr int IMAGE_FLIP_HORIZONTAL_PROPERTY = QTextFormat::UserProperty + 179;
+/// @brief Whether the image is mirrored top to bottom (bool)
 inline constexpr int IMAGE_FLIP_VERTICAL_PROPERTY = QTextFormat::UserProperty + 180;
 
-/// @brief The cut off parts of the file's picture, in percent of its width or height
-///        (double each)
+/// @brief The cut off part of the file's picture on the left, in percent of its width (double)
 inline constexpr int IMAGE_CROP_LEFT_PROPERTY = QTextFormat::UserProperty + 181;
+/// @brief The cut off part of the file's picture at the top, in percent of its height (double)
 inline constexpr int IMAGE_CROP_TOP_PROPERTY = QTextFormat::UserProperty + 182;
+/// @brief The cut off part of the file's picture on the right, in percent of its width (double)
 inline constexpr int IMAGE_CROP_RIGHT_PROPERTY = QTextFormat::UserProperty + 183;
+/// @brief The cut off part of the file's picture at the bottom, in percent of its height (double)
 inline constexpr int IMAGE_CROP_BOTTOM_PROPERTY = QTextFormat::UserProperty + 184;
 
-/// @brief The image's filter (int, ImageFilter) and its corrections (int each, in percent)
+/// @brief The image's filter (int, ImageFilter)
 inline constexpr int IMAGE_FILTER_PROPERTY = QTextFormat::UserProperty + 185;
+/// @brief The correction of the image's brightness (int, in percent)
 inline constexpr int IMAGE_BRIGHTNESS_PROPERTY = QTextFormat::UserProperty + 186;
+/// @brief The correction of the image's contrast (int, in percent)
 inline constexpr int IMAGE_CONTRAST_PROPERTY = QTextFormat::UserProperty + 187;
+/// @brief The share of gray that becomes black in the filter BlackWhite (int, in percent)
 inline constexpr int IMAGE_THRESHOLD_PROPERTY = QTextFormat::UserProperty + 188;
+/// @brief The image's transparency (int, in percent)
 inline constexpr int IMAGE_TRANSPARENCY_PROPERTY = QTextFormat::UserProperty + 189;
 
-/// @brief The image's border: its line (int, ImageBorderLine), width in points (double),
-///        color (QColor; without it: the color of the text), the room between the border
-///        and the picture in points (double) and a shadow (bool)
+/// @brief The line of the image's border (int, ImageBorderLine)
 inline constexpr int IMAGE_BORDER_LINE_PROPERTY = QTextFormat::UserProperty + 190;
+/// @brief The width of the image's border in points (double)
 inline constexpr int IMAGE_BORDER_WIDTH_PROPERTY = QTextFormat::UserProperty + 191;
+/// @brief The color of the image's border (QColor; without it: the color of the text)
 inline constexpr int IMAGE_BORDER_COLOR_PROPERTY = QTextFormat::UserProperty + 192;
+/// @brief The room between the image's border and its picture in points (double)
 inline constexpr int IMAGE_BORDER_PADDING_PROPERTY = QTextFormat::UserProperty + 193;
+/// @brief Whether the image has a shadow (bool)
 inline constexpr int IMAGE_SHADOW_PROPERTY = QTextFormat::UserProperty + 194;
 
 /// @brief How the text flows around the image (int, ImageWrap); without it: the image is a
 ///        part of its line
 inline constexpr int IMAGE_WRAP_PROPERTY = QTextFormat::UserProperty + 195;
 
-/// @brief The room an image alone in its paragraph keeps from the text above it, below it and
-///        beside it, in points (double each; without them: the defaults below)
+/// @brief The room an image alone in its paragraph keeps from the text above it, in points (double;
+///        without it: the default below)
 inline constexpr int IMAGE_SPACE_ABOVE_PROPERTY = QTextFormat::UserProperty + 196;
 /// @brief The room an image keeps from the text below it, in points
 inline constexpr int IMAGE_SPACE_BELOW_PROPERTY = QTextFormat::UserProperty + 197;
@@ -131,10 +140,13 @@ inline constexpr const char* IMAGES_FOLDER = "images";
 /// @brief The style of the caption a paragraph after an image is
 inline constexpr const char* CAPTION_STYLE_ID = "caption";
 
-/// @brief The narrowest width of an image (percent of the text, or centimeters)
+/// @brief The narrowest width of an image in percent of the text
 inline constexpr double MIN_IMAGE_PERCENT = 1.0;
+/// @brief The widest width of an image in percent of the text: all of it
 inline constexpr double MAX_IMAGE_PERCENT = 100.0;
+/// @brief The narrowest width of an image in centimeters
 inline constexpr double MIN_IMAGE_CENTIMETERS = 0.1;
+/// @brief The widest width of an image in centimeters
 inline constexpr double MAX_IMAGE_CENTIMETERS = 100.0;
 
 /// @brief The pixels of an image's file in an inch of the text: its own size
@@ -153,14 +165,16 @@ inline constexpr float IMAGE_SHADOW_OPACITY = 0.35F;
 ///        border's width
 inline constexpr double DOUBLE_BORDER_LINES = 3.0;
 
-/// @brief The corrections of an image's colors: from MIN_IMAGE_CORRECTION to
-///        MAX_IMAGE_CORRECTION percent (0: none)
+/// @brief The least correction of an image's colors (percent; 0: none)
 inline constexpr int MIN_IMAGE_CORRECTION = -50;
+/// @brief The greatest correction of an image's colors (percent)
 inline constexpr int MAX_IMAGE_CORRECTION = 50;
 
-/// @brief The share of gray that becomes black in the filter BlackWhite (percent)
+/// @brief The least share of gray that becomes black in the filter BlackWhite (percent)
 inline constexpr int MIN_IMAGE_THRESHOLD = 20;
+/// @brief The greatest share of gray that becomes black in the filter BlackWhite (percent)
 inline constexpr int MAX_IMAGE_THRESHOLD = 80;
+/// @brief The share of gray that becomes black in the filter BlackWhite when none is set (percent)
 inline constexpr int DEFAULT_IMAGE_THRESHOLD = 50;
 
 /// @brief The most transparent an image is (percent)
@@ -170,9 +184,11 @@ inline constexpr int MAX_IMAGE_TRANSPARENCY = 90;
 ///        together (percent): something of the picture always stays
 inline constexpr double MAX_IMAGE_CROP = 95.0;
 
-/// @brief The widths of an image's border line (points)
+/// @brief The narrowest border line of an image (points)
 inline constexpr double MIN_IMAGE_BORDER_WIDTH = 0.25;
+/// @brief The widest border line of an image (points)
 inline constexpr double MAX_IMAGE_BORDER_WIDTH = 12.0;
+/// @brief The width of an image's border line when none is set (points)
 inline constexpr double DEFAULT_IMAGE_BORDER_WIDTH = 0.5;
 
 /// @brief The most room between an image's border and its picture (points)
@@ -205,11 +221,11 @@ enum class ImageFilter {
 
 /// @brief The line of an image's border
 enum class ImageBorderLine {
-    None,
-    Solid,
-    Dashed,
-    Dotted,
-    Double,
+    None,    ///< No border
+    Solid,   ///< A solid line
+    Dashed,  ///< A dashed line
+    Dotted,  ///< A dotted line
+    Double,  ///< Two lines (DOUBLE_BORDER_LINES)
 };
 
 /// @brief How the text flows around an image alone in its paragraph (floatingImage())
@@ -225,11 +241,12 @@ enum class ImageWrap {
 /// @brief The parts of the file's picture an image does not show, in percent of the
 ///        picture's width (left, right) or height (top, bottom)
 struct ImageCrop {
-    double left = 0.0;
-    double top = 0.0;
-    double right = 0.0;
-    double bottom = 0.0;
+    double left = 0.0;    ///< Of the left edge
+    double top = 0.0;     ///< Of the top edge
+    double right = 0.0;   ///< Of the right edge
+    double bottom = 0.0;  ///< Of the bottom edge
 
+    /// @brief Whether nothing is cut off
     [[nodiscard]] bool isEmpty() const {
         return left <= 0.0 && top <= 0.0 && right <= 0.0 && bottom <= 0.0;
     }
@@ -240,7 +257,7 @@ struct ImageCrop {
 struct ImageProperties {
     QString source;  ///< Its file, relative to the book's main folder ("images/map.png")
     QString alt;     ///< Its alternative text
-    ImageWidthUnit unit = ImageWidthUnit::Natural;
+    ImageWidthUnit unit = ImageWidthUnit::Natural;  ///< The unit of its width
     double width = 0.0;   ///< In its unit (Natural: none)
     double height = 0.0;  ///< Its own height in centimeters; 0: in proportion to the width
 
@@ -248,22 +265,22 @@ struct ImageProperties {
     QString description;      ///< A long description for screen readers
     bool decorative = false;  ///< Only an ornament: screen readers skip it
 
-    int rotation = 0;  ///< Clockwise, in quarter turns (0 to 3)
-    bool flipHorizontal = false;
-    bool flipVertical = false;
-    ImageCrop crop;
+    int rotation = 0;             ///< Clockwise, in quarter turns (0 to 3)
+    bool flipHorizontal = false;  ///< Mirrored left to right
+    bool flipVertical = false;    ///< Mirrored top to bottom
+    ImageCrop crop;               ///< The parts of the file's picture it does not show
 
-    ImageFilter filter = ImageFilter::None;
+    ImageFilter filter = ImageFilter::None;  ///< The look given to its colors
     int brightness = 0;    ///< Percent, MIN_IMAGE_CORRECTION to MAX_IMAGE_CORRECTION
     int contrast = 0;      ///< Percent, MIN_IMAGE_CORRECTION to MAX_IMAGE_CORRECTION
     int threshold = DEFAULT_IMAGE_THRESHOLD;  ///< Of the filter BlackWhite
     int transparency = 0;  ///< Percent, 0 to MAX_IMAGE_TRANSPARENCY
 
-    ImageBorderLine borderLine = ImageBorderLine::None;
+    ImageBorderLine borderLine = ImageBorderLine::None;  ///< The line of its border
     double borderWidth = DEFAULT_IMAGE_BORDER_WIDTH;  ///< Points
     QColor borderColor;          ///< Invalid: the color of the text
     double borderPadding = 0.0;  ///< Points between the border and the picture
-    bool shadow = false;
+    bool shadow = false;         ///< It has a shadow
 
     ImageWrap wrap = ImageWrap::Inline;  ///< How the text flows around it
 

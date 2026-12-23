@@ -25,13 +25,13 @@ namespace kalahari::test {
 class AssociationStandIn final : public gui::FileAssociationSystem {
 public:
     std::map<QString, gui::FileAssociation> states;  ///< By extension
-    bool settingsWindow = false;
-    bool settingsOpen = true;
-    int settingsOpened = 0;
-    int associations = 0;
-    QString problem;     ///< What associate() reports
-    bool later = false;  ///< associate() keeps done for the test to call
-    std::function<void(const QString&)> pending;
+    bool settingsWindow = false;                     ///< The system has a window of its settings
+    bool settingsOpen = true;                        ///< What openSettingsWindow() gives
+    int settingsOpened = 0;                          ///< How many times that window was opened
+    int associations = 0;                            ///< How many times associate() was called
+    QString problem;                                 ///< What associate() reports
+    bool later = false;                              ///< associate() keeps done in pending
+    std::function<void(const QString&)> pending;     ///< The kept done, for the test to call
 
     [[nodiscard]] gui::FileAssociation current(const gui::KalahariFileType& type) const override {
         const auto found = states.find(type.extension);
@@ -67,7 +67,7 @@ public:
 /// @brief The stand-in in place of the system until the test ends; the real one comes back
 ///        after it
 struct AssociationStandInGuard {
-    AssociationStandIn* system;
+    AssociationStandIn* system;  ///< The stand-in the program talks to
     /// @param settingsWindow Whether the stand-in has the window of the system's settings
     explicit AssociationStandInGuard(bool settingsWindow = false) {
         auto standIn = std::make_unique<AssociationStandIn>();
@@ -75,6 +75,7 @@ struct AssociationStandInGuard {
         system = standIn.get();
         gui::setFileAssociationSystemForTests(std::move(standIn));
     }
+    /// @brief Bring the real system back
     ~AssociationStandInGuard() { gui::setFileAssociationSystemForTests(nullptr); }
 
     AssociationStandInGuard(const AssociationStandInGuard&) = delete;

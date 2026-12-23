@@ -57,12 +57,20 @@ public:
     static constexpr int BUTTON_SIZE = 20;
 
     /// @brief What the mini graph of the line shows
-    enum class MiniGraph { Today, Week, Month };
+    enum class MiniGraph {
+        Today,  ///< The words of today, piece by piece
+        Week,   ///< The words of the last 7 days, day by day
+        Month   ///< The words of the last 30 days, day by day
+    };
 
     /// @brief How the graph shows the day: from the left ("day"), or with now in the middle
     /// and the hours moving to the left ("now")
-    enum class GraphMode { Day, NowInMiddle };
+    enum class GraphMode {
+        Day,         ///< The day from its start on the left
+        NowInMiddle  ///< Now in the middle, the hours moving to the left
+    };
 
+    /// @brief The bar of the numbers of @p model
     explicit WritingStatsBar(WritingStatsModel* model, QWidget* parent = nullptr);
 
     /// @brief Read the settings and the numbers again and repaint

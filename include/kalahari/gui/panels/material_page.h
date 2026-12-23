@@ -129,16 +129,27 @@ public:
     /// @brief Give the keys to the title
     void focusFirstField();
 
+    /// @brief The picture of the material, which opens its preview
     [[nodiscard]] QToolButton* thumbnail() const { return m_thumbnail; }
+    /// @brief Why the material shows no picture; hidden when it does
     [[nodiscard]] QLabel* thumbnailProblem() const { return m_thumbnailProblem; }
+    /// @brief The line under the picture: the file's name, the page's host, or the cover's part
     [[nodiscard]] QLabel* fileLabel() const { return m_fileLabel; }
+    /// @brief The button Preview
     [[nodiscard]] QPushButton* previewButton() const { return m_previewButton; }
+    /// @brief The button System Program
     [[nodiscard]] QPushButton* systemButton() const { return m_systemButton; }
+    /// @brief The button Open in Browser
     [[nodiscard]] QPushButton* browserButton() const { return m_browserButton; }
+    /// @brief The button Copy Address
     [[nodiscard]] QPushButton* copyAddressButton() const { return m_copyAddressButton; }
+    /// @brief The button Save Copy, which downloads a picture from the web into the book
     [[nodiscard]] QPushButton* saveCopyButton() const { return m_saveCopyButton; }
+    /// @brief The field Title
     [[nodiscard]] QLineEdit* titleEdit() const { return m_titleEdit; }
+    /// @brief The file of the material in the folder of the book (File)
     [[nodiscard]] QLabel* pathLabel() const { return m_pathLabel; }
+    /// @brief The web address of the material (Address)
     [[nodiscard]] QLabel* addressLabel() const { return m_addressLabel; }
 
     /// @brief Something for material @p elementId is being downloaded from its address, or no
@@ -147,12 +158,19 @@ public:
 
     /// @brief Give the keys to the description
     void focusDescription();
+    /// @brief The field of the description
     [[nodiscard]] QPlainTextEdit* descriptionEdit() const { return m_descriptionEdit; }
+    /// @brief The table of the material's own fields
     [[nodiscard]] QTableWidget* fieldsTable() const;
+    /// @brief The button that adds an own field
     [[nodiscard]] QToolButton* addFieldButton() const;
+    /// @brief The button that removes the own field chosen
     [[nodiscard]] QToolButton* removeFieldButton() const;
+    /// @brief The list of the material's links
     [[nodiscard]] QTreeWidget* linksList() const { return m_linksList; }
+    /// @brief The button Link... (Insert)
     [[nodiscard]] QToolButton* addLinkButton() const { return m_addLinkButton; }
+    /// @brief The button Remove Link (Delete)
     [[nodiscard]] QToolButton* removeLinkButton() const { return m_removeLinkButton; }
 
     /// @brief The group of the description, named Text for a text of the cover
@@ -172,15 +190,25 @@ public:
     /// @brief The volume of a series it is for, or the whole series; hidden in a book that
     /// is no series
     [[nodiscard]] QComboBox* coverVolumeBox() const { return m_coverVolumeBox; }
+    /// @brief The kind of a material of the cover (Kind)
     [[nodiscard]] QComboBox* coverPartBox() const { return m_coverPartBox; }
+    /// @brief Its place on the cover (Place on the cover)
     [[nodiscard]] QComboBox* coverPlaceBox() const { return m_coverPlaceBox; }
+    /// @brief Its state: a draft, chosen or rejected (State)
     [[nodiscard]] QComboBox* coverStateBox() const { return m_coverStateBox; }
+    /// @brief The consent to print an opinion (Consent to print)
     [[nodiscard]] QComboBox* coverConsentBox() const { return m_coverConsentBox; }
+    /// @brief Who wrote the opinion, made the design or the picture (Author)
     [[nodiscard]] QLineEdit* coverAuthorEdit() const { return m_coverAuthorEdit; }
+    /// @brief Who the author of an opinion is (Who they are)
     [[nodiscard]] QLineEdit* coverRoleEdit() const { return m_coverRoleEdit; }
+    /// @brief Where an opinion comes from, or the source of a picture (Source)
     [[nodiscard]] QLineEdit* coverSourceEdit() const { return m_coverSourceEdit; }
+    /// @brief When an opinion or a design was made (Date)
     [[nodiscard]] QLineEdit* coverDateEdit() const { return m_coverDateEdit; }
+    /// @brief The license of a reference picture (License)
     [[nodiscard]] QLineEdit* coverLicenseEdit() const { return m_coverLicenseEdit; }
+    /// @brief What a reference picture shows for the cover (About)
     [[nodiscard]] QLineEdit* coverAboutEdit() const { return m_coverAboutEdit; }
     /// @brief Of a note about the author: takes the text of the note About the Author of the
     /// back part of the book

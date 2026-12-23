@@ -23,8 +23,8 @@ namespace gui::utils {
 /// The setting of where a chapter opens: CHAPTER_OPENS_WHERE_LEFT, where its cursor was when it
 /// was closed last (also before the program was closed), or CHAPTER_OPENS_AT_START
 inline constexpr const char* CHAPTER_OPENS_AT_KEY = "editor.chapterOpensAt";
-inline constexpr const char* CHAPTER_OPENS_WHERE_LEFT = "lastEdit";
-inline constexpr const char* CHAPTER_OPENS_AT_START = "start";
+inline constexpr const char* CHAPTER_OPENS_WHERE_LEFT = "lastEdit";  ///< Where its cursor was left
+inline constexpr const char* CHAPTER_OPENS_AT_START = "start";       ///< At its start
 
 /// @brief Keep in the book's database where the cursor of @p editor, the chapter @p elementId,
 ///        is now, and the height of its line in the view

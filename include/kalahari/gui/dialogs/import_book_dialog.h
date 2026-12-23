@@ -93,8 +93,8 @@ class ImportBookDialog : public ArchiveDialog {
 
     /// @brief A new book
     struct NewBook {
-        QString title;
-        QString author;
+        QString title;     ///< Its title
+        QString author;    ///< Its author
         QString language;  ///< Its language code
         QString typeId;    ///< Its book type
         QString folder;    ///< The folder its folder is made in
@@ -102,14 +102,14 @@ class ImportBookDialog : public ArchiveDialog {
 
     /// @brief The choices of the window
     struct Choice {
-        ImportFormat format = ImportFormat::Docx;
+        ImportFormat format = ImportFormat::Docx;  ///< The format of the files
         QStringList files;  ///< In the order of the texts
-        ImportReading reading;
-        Target target = Target::Book;
+        ImportReading reading;         ///< How the files are read
+        Target target = Target::Book;  ///< Where the texts go
         core::ElementPlace place;  ///< Target::Book
         NewBook newBook;           ///< Target::NewBook
         bool wholeFiles = false;   ///< Each file one text
-        editor::SplitOptions split;
+        editor::SplitOptions split;      ///< How a file is divided into texts, unless wholeFiles
         editor::ImportKmlOptions kml;    ///< How the texts are written, without the sources of
                                          ///< the images and the mapping of the styles
         QHash<QString, QString> styles;  ///< The book's style of each style of the files, by
@@ -150,6 +150,7 @@ class ImportBookDialog : public ArchiveDialog {
 
     /// @brief What the window does with the book after the import
     struct Actions {
+        /// @brief Adds the texts to the book (Importer)
         Importer import;
         std::function<bool(const Outcome&)> undo;             ///< Undo Import
         std::function<void(const Outcome&)> showInNavigator;  ///< Show in Navigator
@@ -247,36 +248,45 @@ class ImportBookDialog : public ArchiveDialog {
     /// @brief The line under the files: what could not be read
     QString filesNote() const { return noteText(m_filesNote); }
 
-    /// @brief The radio buttons of the place
+    /// @brief The radio button of the place: the open book
     QRadioButton* bookButton() const { return m_bookButton; }
+    /// @brief The radio button of the place: a new book
     QRadioButton* newBookButton() const { return m_newBookButton; }
+    /// @brief The radio button of the place: the group Other Files
     QRadioButton* otherFilesButton() const { return m_otherFilesButton; }
 
     /// @brief The place in the open book
     ElementPlacePicker* picker() const { return m_picker; }
 
-    /// @brief The fields of a new book
+    /// @brief The field of the title of a new book
     QLineEdit* titleField() const { return m_titleField; }
+    /// @brief The field of the author of a new book
     QLineEdit* authorField() const { return m_authorField; }
+    /// @brief The list of the languages of a new book
     QComboBox* languageBox() const { return m_languageBox; }
+    /// @brief The list of the book types of a new book
     QComboBox* typeBox() const { return m_typeBox; }
 
     /// @brief The line under the folder of a new book: where it goes, or why it cannot
     QString newBookNote() const { return noteText(m_newBookNote); }
 
-    /// @brief The radio buttons of the division: at the headings (at the titles of plain text),
-    /// at the page breaks (after empty lines of plain text), the whole file as one text
+    /// @brief The radio button of the division at the headings (at the titles of plain text)
     QRadioButton* headingsButton() const { return m_headingsButton; }
+    /// @brief The radio button of the division at the page breaks (after empty lines of plain text)
     QRadioButton* pagesButton() const { return m_pagesButton; }
+    /// @brief The radio button of the whole file as one text
     QRadioButton* wholeButton() const { return m_wholeButton; }
 
-    /// @brief The levels of the headings that start a part and a text
+    /// @brief The level of the headings that start a part
     QComboBox* partLevelBox() const { return m_partLevelBox; }
+    /// @brief The level of the headings that start a text
     QComboBox* textLevelBox() const { return m_textLevelBox; }
 
-    /// @brief The patterns of the titles of the texts and the parts of plain text
+    /// @brief The pattern of the titles of the texts of plain text
     QComboBox* titlePatternBox() const { return m_titlePatternBox; }
+    /// @brief The pattern of the titles of the parts of plain text
     QComboBox* partPatternBox() const { return m_partPatternBox; }
+    /// @brief The field of the start of a title (TitlePattern::Prefix)
     QLineEdit* prefixField() const { return m_prefixField; }
 
     /// @brief The empty lines that start a text of plain text
@@ -304,8 +314,9 @@ class ImportBookDialog : public ArchiveDialog {
     /// have more of
     QString textsNote() const;
 
-    /// @brief Check every text of the list, or none, as the buttons beside it do
+    /// @brief Check every text of the list, as the button beside it does
     void checkAll();
+    /// @brief Uncheck every text of the list, as the button beside it does
     void checkNone();
 
     /// @brief How much of the file's formatting the texts keep
@@ -317,8 +328,9 @@ class ImportBookDialog : public ArchiveDialog {
     /// @brief The choice of the book's style of the file's style @p name; nullptr: none
     QComboBox* styleChoice(const QString& name) const;
 
-    /// @brief The paragraphs of plain text: each line, or those an empty line separates
+    /// @brief The radio button of the paragraphs of plain text: each line
     QRadioButton* linesButton() const { return m_linesButton; }
+    /// @brief The radio button of the paragraphs of plain text: those an empty line separates
     QRadioButton* emptyLineButton() const { return m_emptyLineButton; }
 
     /// @brief The style of the paragraphs of plain text
@@ -327,11 +339,15 @@ class ImportBookDialog : public ArchiveDialog {
     /// @brief The paragraphs that start with a dash in the style Dialogue
     QCheckBox* dialogueBox() const { return m_dialogueBox; }
 
-    /// @brief The check boxes of the cleanups, and what the empty paragraphs become
+    /// @brief The check box of the typography of the cleanups
     QCheckBox* typographyBox() const { return m_typographyBox; }
+    /// @brief The check box of two and more spaces as one
     QCheckBox* doubleSpacesBox() const { return m_doubleSpacesBox; }
+    /// @brief The check box of no spaces and tabs at the start of a paragraph
     QCheckBox* leadingSpacesBox() const { return m_leadingSpacesBox; }
+    /// @brief The check box of the scene markers as scene breaks
     QCheckBox* sceneMarkersBox() const { return m_sceneMarkersBox; }
+    /// @brief What the empty paragraphs become
     QComboBox* emptyBox() const { return m_emptyBox; }
 
     /// @brief The comments of Word as annotations
@@ -368,9 +384,11 @@ class ImportBookDialog : public ArchiveDialog {
     /// the files have them
     QCheckBox* webImagesBox() const { return m_webImagesBox; }
 
-    /// @brief The links under the result
+    /// @brief The link Show in Navigator under the result
     QLabel* showLink() const { return m_showInNavigatorLink; }
+    /// @brief The link Open First Text under the result
     QLabel* openTextLink() const { return m_openTextLink; }
+    /// @brief The link Undo Import under the result
     QLabel* undoLink() const { return m_undoLink; }
 
     /// @brief Undo the import, as Undo Import does

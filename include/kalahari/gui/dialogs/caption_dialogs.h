@@ -60,6 +60,7 @@ public:
         bool table = false;     ///< The caption of a table (its position: above or below it)
     };
 
+    /// @brief The window of the caption @p shown
     explicit InsertCaptionDialog(Data shown, QWidget* parent = nullptr);
 
     /// @brief The caption as the writer left it (not shown: none, the image loses its own)
@@ -163,6 +164,7 @@ public:
         editor::ReferenceShows shows = editor::ReferenceShows::Number;  ///< Chosen first
     };
 
+    /// @brief The window of the targets @p shown
     explicit InsertCrossReferenceDialog(Data shown, QWidget* parent = nullptr);
 
     /// @brief The cross-reference chosen

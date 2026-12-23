@@ -64,7 +64,11 @@ constexpr std::array<BadgeKind, 15> BADGE_KINDS{
 constexpr int BADGE_LEVELS = 4;
 
 /// @brief Whose a badge is
-enum class BadgeGroup { Yours, Book, Month };
+enum class BadgeGroup {
+    Yours,  ///< The writer's, of all the books
+    Book,   ///< The open book's: they can start over
+    Month   ///< The month's: they start over on its first day
+};
 
 /// @brief Whose badges of @p kind are
 BadgeGroup badgeGroupOf(BadgeKind kind);
@@ -77,7 +81,7 @@ std::optional<BadgeKind> badgeKindOf(const QString& id);
 
 /// @brief How far the writer is with a kind of badges
 struct BadgeProgress {
-    BadgeKind kind = BadgeKind::Words;
+    BadgeKind kind = BadgeKind::Words;   ///< The kind of the badges
     int value = 0;                       ///< What it counts now: words, days, weeks, percent
     std::array<int, BADGE_LEVELS> thresholds{};  ///< The value of each badge, rising
     int done = 0;                        ///< Of a share: the days, chapters or weeks done
@@ -137,7 +141,7 @@ QString monthScope(const QDate& day);
 
 /// @brief A badge won
 struct EarnedBadge {
-    BadgeKind kind = BadgeKind::Words;
+    BadgeKind kind = BadgeKind::Words;  ///< Its kind
     int level = 0;   ///< 0 bronze ... 3 platinum
     QDate date;      ///< The day it was won
     QString scope;   ///< Of the writer: empty; of a month: monthScope(); of a book: its id
@@ -147,6 +151,7 @@ struct EarnedBadge {
 
 /// @brief The badges of a book, kept in its project.db (SETTING_KEY)
 struct BookBadges {
+    /// @brief The key of the badges in the settings of project.db
     static constexpr const char* SETTING_KEY = "writing.badges";
 
     QDate since;                  ///< They count from this day (Start Over); invalid: always
@@ -154,7 +159,9 @@ struct BookBadges {
     QList<EarnedBadge> history;   ///< Won before Start Over
     QStringList keptDeadlines;    ///< The deadlines kept (WritingDeadline::key())
 
+    /// @brief The badges as the setting keeps them (JSON)
     [[nodiscard]] QString toJson() const;
+    /// @brief The badges the setting's @p text keeps; none of a text that is not their JSON
     static BookBadges fromJson(const QString& text);
 
     bool operator==(const BookBadges&) const = default;
@@ -169,12 +176,12 @@ enum class ChallengeKind {
 
 /// @brief A challenge the writer set
 struct WritingChallenge {
-    int id = 0;            ///< Its number in the journal
-    ChallengeKind kind = ChallengeKind::Words;
-    int target = 0;        ///< The words or the days
-    QDate start;           ///< The first writing day it counts
-    QDate end;             ///< The last one
-    QDate done;            ///< The day it was done; invalid: not yet
+    int id = 0;                                 ///< Its number in the journal
+    ChallengeKind kind = ChallengeKind::Words;  ///< Its kind
+    int target = 0;                             ///< The words or the days
+    QDate start;                                ///< The first writing day it counts
+    QDate end;                                  ///< The last one
+    QDate done;                                 ///< The day it was done; invalid: not yet
 
     bool operator==(const WritingChallenge&) const = default;
 };
@@ -185,13 +192,15 @@ QString challengeIdOf(ChallengeKind kind);
 /// @brief The kind named @p id; Words for a name not known
 ChallengeKind challengeKindOf(const QString& id);
 
-/// @brief How far a challenge is on @p today in @p goals (the record the goals count)
+/// @brief How far a challenge is
 struct ChallengeProgress {
     int value = 0;      ///< The words or days so far
     bool done = false;  ///< The target is reached (now or before)
     bool over = false;  ///< Its last day has passed without it done
     int daysLeft = 0;   ///< The days left, today with them; 0 when over or done
 };
+
+/// @brief How far @p challenge is on @p today in @p goals (the record the goals count)
 ChallengeProgress challengeProgress(const WritingChallenge& challenge,
                                     const WritingStatistics& goals, const QDate& today);
 

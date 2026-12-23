@@ -43,7 +43,7 @@ class ImageStore;
 /// @brief A place in the book: a page (from 0) and a point on it, in points from its top left
 struct PagePlace {
     int page = -1;  ///< -1: none
-    QPointF point;
+    QPointF point;  ///< On the page
 };
 
 /// @brief A heading of the book: a bookmark of a PDF, a line of the table of contents
@@ -87,6 +87,7 @@ public:
 
     /// @brief The pages of @p book (which must outlive them); layOut() fills them
     explicit BookPages(const BookExport& book, const Options& options);
+    /// @brief Frees the items of the pages
     ~BookPages();
 
     BookPages(const BookPages&) = delete;
@@ -130,8 +131,9 @@ public:
     /// @brief The spreads of the book, in reading order
     [[nodiscard]] const std::vector<PageSpread>& spreads() const { return m_spreads; }
 
-    /// @brief The images on the pages and those whose files are missing (left out)
+    /// @brief The number of images on the pages
     int images() const { return m_images; }
+    /// @brief The number of images whose files are missing (left out)
     int missingImages() const { return m_missingImages; }
 
 private:

@@ -22,19 +22,27 @@
 
 namespace kalahari::core {
 
-/// @brief The units of time the statistics of writing count in
+// The units of time the statistics of writing count in
+/// @brief The days of a week
 inline constexpr int DAYS_PER_WEEK = 7;
+/// @brief The hours of a day
 inline constexpr int HOURS_PER_DAY = 24;
+/// @brief The minutes of an hour
 inline constexpr int MINUTES_PER_HOUR = 60;
+/// @brief The minutes of a day
 inline constexpr int MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
+/// @brief The seconds of a minute
 inline constexpr int SECONDS_PER_MINUTE = 60;
+/// @brief The milliseconds of a second
 inline constexpr qint64 MS_PER_SECOND = 1000;
+/// @brief The milliseconds of a minute
 inline constexpr qint64 MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
+/// @brief The milliseconds of an hour
 inline constexpr qint64 MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE;
 
-/// @brief The pause after which the time of writing stops, and the words of a change at once
-/// above which it is not writing, until the writer's settings are read
+/// @brief The pause, in minutes, after which the time of writing stops, until the settings are read
 inline constexpr int DEFAULT_IDLE_MINUTES = 5;
+/// @brief The words of a change at once above which it is not writing, until the settings are read
 inline constexpr int DEFAULT_LARGE_CHANGE_WORDS = 500;
 
 /// @brief The length of a slot of the record, in minutes

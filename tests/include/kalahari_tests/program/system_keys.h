@@ -21,10 +21,11 @@
 namespace kalahari::test {
 
 /// @brief Whether the tests run on macOS, where the writer has the keys of macOS
+inline constexpr bool ON_MACOS =
 #ifdef Q_OS_MACOS
-inline constexpr bool ON_MACOS = true;
+    true;
 #else
-inline constexpr bool ON_MACOS = false;
+    false;
 #endif
 
 /// @brief What the writer presses, or what comes of it, on Windows and Linux and on macOS

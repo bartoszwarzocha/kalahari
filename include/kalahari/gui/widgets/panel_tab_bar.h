@@ -44,13 +44,23 @@ class PanelTabBar : public QWidget {
 
 public:
     /// @brief What the tabs show
-    enum class Look { Icons, IconsAndNames, Names };
+    enum class Look {
+        Icons,          ///< The icons alone
+        IconsAndNames,  ///< The icons and the names
+        Names           ///< The names alone
+    };
 
     /// @brief Tabs that do not fit the width: in more rows, or in one row with shorter names
-    enum class Rows { Wrap, Single };
+    enum class Rows {
+        Wrap,   ///< In more rows
+        Single  ///< In one row, the names made shorter
+    };
 
     /// @brief The side of the panel the tabs are on
-    enum class Side { Above, Below };
+    enum class Side {
+        Above,  ///< Above the panel
+        Below   ///< Below the panel
+    };
 
     /// @brief Who draws the tabs
     enum class Drawing {
@@ -61,8 +71,8 @@ public:
     /// @brief One tab
     struct Tab {
         const void* key = nullptr;  ///< What the tab stands for: it keeps a drag over new tabs
-        QIcon icon;
-        QString name;
+        QIcon icon;                 ///< Its icon
+        QString name;               ///< Its name
         QString toolTip;            ///< The name and what else helps (the panel's keys)
     };
 
@@ -87,27 +97,33 @@ public:
 
     /// @brief Show icons, names or both
     void setLook(Look look);
+    /// @brief What the tabs show
     [[nodiscard]] Look look() const { return m_look; }
 
     /// @brief Wrap the tabs into more rows, or keep one row
     void setRows(Rows rows);
+    /// @brief Whether the tabs wrap into more rows or keep one row
     [[nodiscard]] Rows rows() const { return m_rows; }
 
     /// @brief The side of the panel the tabs are on: the mark of the tab in front faces the
     ///        panel
     void setSide(Side side);
+    /// @brief The side of the panel the tabs are on
     [[nodiscard]] Side side() const { return m_side; }
 
     /// @brief The edge of the icons in pixels
     void setIconSize(int size);
+    /// @brief The edge of the icons in pixels
     [[nodiscard]] int iconSize() const { return m_iconSize; }
 
     /// @brief Draw the tabs of the panels, or let the style draw them as Qt's tabs
     void setDrawing(Drawing drawing);
+    /// @brief Who draws the tabs
     [[nodiscard]] Drawing drawing() const { return m_drawing; }
 
     /// @brief A close button on every tab the style draws (tabCloseRequested())
     void setClosable(bool closable);
+    /// @brief Whether every tab the style draws has a close button
     [[nodiscard]] bool isClosable() const { return m_closable; }
 
     /// @brief Where the close button of tab @p index is, empty without close buttons

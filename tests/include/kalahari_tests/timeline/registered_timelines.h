@@ -17,7 +17,9 @@ namespace kalahari::test {
 ///        settings) until the test ends; the tests after it find the program without it
 class RegisteredTimelines {
 public:
+    /// @brief Register the module
     RegisteredTimelines() { timeline::registerTimelineModule(); }
+    /// @brief Take it off again
     ~RegisteredTimelines() {
         auto& registry = core::ExtensionPointRegistry::getInstance();
         registry.unregisterPlugin("kalahari.timelines");

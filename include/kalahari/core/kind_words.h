@@ -45,8 +45,8 @@ enum class Gender {
 /// The forms are as in the middle of a sentence ("rozdział", "chapter"); a marker with a
 /// capital letter makes the first letter capital.
 struct KindWords {
-    QMap<QString, QString> forms;      ///< Form ("singular", "genitive"...) -> the name in it
-    Gender gender = Gender::Masculine;
+    QMap<QString, QString> forms;       ///< Form ("singular", "genitive"...) -> the name in it
+    Gender gender = Gender::Masculine;  ///< How the words of a sentence agree with the name
 
     /// @brief The name in form @p name: the form given, or the one it comes from when it is
     /// not given (a case of the singular: the singular; a case of the plural: the plural; with

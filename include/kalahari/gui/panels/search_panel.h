@@ -31,6 +31,8 @@ class QTreeWidgetItem;
 
 namespace kalahari::gui {
 
+class WrappingButton;
+
 /// @brief A match as the panel shows it: the line around it, on one line
 struct SearchPanelHit {
     QString context;  ///< The text around the match
@@ -63,16 +65,14 @@ struct SearchPanelText {
 /// Keys: Down in the field goes to the first match; in the tree Up and Down choose a match,
 /// which an open text shows, Enter goes to it in the text (opened if it is not) with the keys,
 /// a click goes to it with the keys staying in the panel; Esc goes back to the text.
-class WrappingButton;
-
 class SearchPanel : public QWidget {
     Q_OBJECT
 
 public:
     /// @brief A match of the tree: the index of its text and its index there
     struct HitIndex {
-        int text = -1;
-        int hit = -1;
+        int text = -1;  ///< The index of its text
+        int hit = -1;   ///< Its index among the text's matches
 
         bool operator==(const HitIndex&) const = default;
     };

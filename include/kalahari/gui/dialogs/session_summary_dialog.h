@@ -84,6 +84,7 @@ class SessionSummaryDialog : public KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief The window of @p summary
     explicit SessionSummaryDialog(const SessionSummary& summary, QWidget* parent = nullptr);
 
     /// @brief The summary it shows

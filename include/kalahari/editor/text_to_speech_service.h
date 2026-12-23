@@ -43,10 +43,12 @@ struct VoiceInfo {
     QString gender;     ///< "Male", "Female", or "Unknown"
 
     VoiceInfo() = default;
+    /// @brief Voice @p voiceId, named @p voiceName, of language @p lang and gender @p gen
     VoiceInfo(const QString& voiceId, const QString& voiceName,
               const QString& lang, const QString& gen)
         : id(voiceId), name(voiceName), language(lang), gender(gen) {}
 
+    /// @brief The same voice: the same id
     bool operator==(const VoiceInfo& other) const {
         return id == other.id;
     }

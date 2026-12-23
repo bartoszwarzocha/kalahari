@@ -16,14 +16,14 @@ namespace kalahari::core {
 /// @brief The characters below this one are those of ASCII
 inline constexpr char16_t ASCII_END = 0x80;
 
-/// @brief The first printable character of ASCII, the space, and the control after the last
-///        printable one, Delete
+/// @brief The first printable character of ASCII, the space
 inline constexpr char16_t ASCII_FIRST_PRINTABLE = 0x20;
+/// @brief The control after the last printable one, Delete
 inline constexpr char16_t ASCII_DELETE = 0x7F;
 
-/// @brief The bases of numbers written in these digits: decimal, and hexadecimal (codes of
-///        characters, colours, ids in files)
+/// @brief The base of decimal numbers
 inline constexpr int DECIMAL_BASE = 10;
+/// @brief The base of hexadecimal numbers (codes of characters, colours, ids in files)
 inline constexpr int HEXADECIMAL_BASE = 16;
 
 /// @brief Whether @p character is a letter or a digit of ASCII (A–Z, a–z, 0–9)

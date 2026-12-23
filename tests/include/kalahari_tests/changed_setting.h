@@ -31,6 +31,7 @@ public:
     explicit KeptSetting(std::string key, const T& fallback = T())
         : m_key(std::move(key)),
           m_saved(core::SettingsManager::getInstance().get<T>(m_key, fallback)) {}
+    /// @brief Give the setting the value kept
     ~KeptSetting() {
         try {
             core::SettingsManager::getInstance().set<T>(m_key, m_saved);
@@ -79,6 +80,7 @@ public:
             }
         }
     }
+    /// @brief Give the settings the values kept
     ~KeptSettings() {
         try {
             core::SettingsManager& settings = core::SettingsManager::getInstance();

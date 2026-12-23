@@ -63,8 +63,11 @@ public:
     MindMapEditor(MindMapEditor&&) = delete;
     MindMapEditor& operator=(MindMapEditor&&) = delete;
 
+    /// @brief The map of the tab, with its Undo
     [[nodiscard]] MindMapDocument& document() { return *m_document; }
+    /// @brief The view Map
     [[nodiscard]] MindMapView* view() const { return m_view; }
+    /// @brief The view List
     [[nodiscard]] MindMapList* list() const { return m_list; }
     /// @brief What the nodes of the map show of the book
     [[nodiscard]] MindMapContent& content() { return *m_content; }

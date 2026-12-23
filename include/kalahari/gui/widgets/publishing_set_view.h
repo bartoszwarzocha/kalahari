@@ -26,7 +26,7 @@ namespace kalahari::gui {
 
 /// @brief A version of a part of the set, as the list of its versions shows it
 struct PublishingSetVersion {
-    QString id;
+    QString id;     ///< Its element
     QString title;  ///< Its title with what marks it: "Sentence – version 1 ★"
 };
 
@@ -52,6 +52,7 @@ class PublishingSetCard : public QFrame {
     Q_OBJECT
 
 public:
+    /// @brief The card of @p item
     explicit PublishingSetCard(const PublishingSetItem& item, QWidget* parent = nullptr);
 
     /// @brief The part it shows
@@ -76,12 +77,17 @@ public:
     [[nodiscard]] bool isCurrent() const { return m_current; }
 
 signals:
+    /// @brief A click on the card (also before its menu)
     void clicked(const QString& part);
+    /// @brief A double click on the card
     void doubleClicked(const QString& part);
+    /// @brief Its menu asked for at @p globalPos
     void menuRequested(const QString& part, const QPoint& globalPos);
     /// @brief The writer chose @p elementId in the list of its versions
     void versionChosen(const QString& part, const QString& elementId);
+    /// @brief Copy of the part
     void copyRequested(const QString& part);
+    /// @brief Open: its version opened
     void openRequested(const QString& part);
 
 protected:
@@ -117,6 +123,7 @@ class PublishingSetView : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief An empty page, until setHeader() and setItems()
     explicit PublishingSetView(QWidget* parent = nullptr);
 
     /// @brief Show the book's @p title and @p about (its author, its type, its length)

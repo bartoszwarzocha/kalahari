@@ -150,8 +150,8 @@ public:
     /// Appearance > General): a panel of its own (PARAGRAPH_IN_PANEL, the default) or the
     /// lower part of the Properties panel (PARAGRAPH_IN_PROPERTIES)
     static constexpr const char* PARAGRAPH_PLACE_KEY = "panels.paragraphPlace";
-    static constexpr const char* PARAGRAPH_IN_PANEL = "panel";
-    static constexpr const char* PARAGRAPH_IN_PROPERTIES = "properties";
+    static constexpr const char* PARAGRAPH_IN_PANEL = "panel";            ///< A panel of its own
+    static constexpr const char* PARAGRAPH_IN_PROPERTIES = "properties";  ///< Part of Properties
 
     /// @brief Whether the settings put the Paragraph and Styles panel in the Properties panel
     [[nodiscard]] static bool paragraphInProperties();

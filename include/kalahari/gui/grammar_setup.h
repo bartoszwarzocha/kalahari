@@ -69,7 +69,7 @@ public:
 
     /// @brief Why the preparation stopped
     enum class Failure {
-        None,
+        None,         ///< No failure
         NoFolder,     ///< The folder of the downloads cannot be written
         NoRoom,       ///< Not enough room on the disk
         NoInternet,   ///< No connection: the server's name is not found
@@ -126,7 +126,9 @@ public:
     /// @brief Break off: the files downloaded whole stay for the next time
     void cancel();
 
+    /// @brief Where the preparation is
     [[nodiscard]] State state() const { return m_state; }
+    /// @brief Whether it is running
     [[nodiscard]] bool isRunning() const { return m_state == State::Running; }
 
     /// @brief The step being done, or the one that failed

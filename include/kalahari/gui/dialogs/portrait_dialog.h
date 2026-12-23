@@ -103,9 +103,11 @@ public:
     /// @brief The label of the portrait shown
     [[nodiscard]] QLineEdit* labelEdit() const { return m_label; }
 
-    /// @brief Randomize, Undo and Start Over
+    /// @brief The button Randomize
     [[nodiscard]] QPushButton* randomButton() const { return m_randomButton; }
+    /// @brief The button Undo
     [[nodiscard]] QPushButton* undoButton() const { return m_undoButton; }
+    /// @brief The button Start Over
     [[nodiscard]] QPushButton* resetButton() const { return m_resetButton; }
 
     /// @brief New: a new portrait of the card, a copy of the one shown

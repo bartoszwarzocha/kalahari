@@ -34,13 +34,13 @@ struct Finding {
 /// description is a pattern in which "*" stands for any text: one line can name a defect
 /// with one cause in many windows. Lines that begin with # and empty lines are comments.
 struct KnownDefect {
-    QString system;
-    QString look;
-    QString check;
-    QString window;
-    QString element;
-    QString detail;
-    QString description;
+    QString system;       ///< Windows, Linux or macOS
+    QString look;         ///< A Look::name()
+    QString check;        ///< As Finding::check
+    QString window;       ///< As Finding::window
+    QString element;      ///< As Finding::element
+    QString detail;       ///< As Finding::detail
+    QString description;  ///< What the defect is, in words
 
     /// @brief Whether @p finding is this defect
     [[nodiscard]] bool matches(const Finding& finding) const;
@@ -53,6 +53,7 @@ struct KnownDefect {
 /// known defect that is not found any more (mended: off the list), each fail the test.
 class Findings {
 public:
+    /// @brief The findings of suite @p suite in look @p look, with its known defects on this system
     Findings(QString suite, QString look);
 
     /// @brief Add @p found, found by the way @p where; the same finding twice counts once,

@@ -19,7 +19,13 @@
 namespace kalahari::gui {
 
 /// @brief Units a length can be shown in
-enum class LengthUnit { Pixels, Millimeters, Centimeters, Inches, Points };
+enum class LengthUnit {
+    Pixels,       ///< Pixels (px), 96 per inch
+    Millimeters,  ///< Millimeters (mm)
+    Centimeters,  ///< Centimeters (cm)
+    Inches,       ///< Inches (in)
+    Points        ///< Points (pt), 72 per inch
+};
 
 /// @brief The unit stored in ui.lengthUnit ("px", "mm", "cm", "in", "pt"); millimeters
 ///        for an unknown name

@@ -17,11 +17,13 @@
 
 namespace kalahari::timeline {
 
-/// @brief The calendar and the clock: the months of a year, the hours of a day, the minutes
-///        of an hour and of a day
+/// @brief The months of a year of the calendar
 inline constexpr int MONTHS_PER_YEAR = 12;
+/// @brief The hours of a day
 inline constexpr int HOURS_PER_DAY = 24;
+/// @brief The minutes of an hour
 inline constexpr int MINUTES_PER_HOUR = 60;
+/// @brief The minutes of a day
 inline constexpr int MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
 
 /// @brief Where on the axis of days a day without a part of the day stands: its middle
@@ -63,9 +65,9 @@ enum class PartStyle {
 
 /// @brief How the program writes a time
 struct StoryTimeStyle {
-    TimeLanguage language = TimeLanguage::English;
-    DateStyle dates = DateStyle::Words;
-    PartStyle parts = PartStyle::Words;
+    TimeLanguage language = TimeLanguage::English;  ///< The language of its words
+    DateStyle dates = DateStyle::Words;             ///< How it writes the days
+    PartStyle parts = PartStyle::Words;             ///< How it writes the part of the day
 };
 
 /// @brief When something happens in a story
@@ -92,20 +94,33 @@ struct StoryTimeStyle {
 /// the clock ("19:30").
 struct StoryTime {
     /// @brief How exactly the time is known
-    enum class Precision { Day, Month, Year };
+    enum class Precision {
+        Day,    ///< A day, or days in a row
+        Month,  ///< A month, or months in a row
+        Year    ///< A year
+    };
 
     /// @brief The part of the day of a time
-    enum class Part { None, Dawn, Morning, Noon, Afternoon, Evening, Night, Clock };
+    enum class Part {
+        None,       ///< None
+        Dawn,       ///< At dawn
+        Morning,    ///< In the morning
+        Noon,       ///< At noon
+        Afternoon,  ///< In the afternoon
+        Evening,    ///< In the evening
+        Night,      ///< At night
+        Clock       ///< A time of the clock (minutes)
+    };
 
-    qint64 first = 0;                       ///< Julian day of its first day; of a month or a
-                                            ///< year, of their first day
-    qint64 last = 0;                        ///< Julian day of its last day; first for one day,
-                                            ///< one month or one year; of months in a row,
-                                            ///< the last day of their last month
-    Precision precision = Precision::Day;
-    Part part = Part::None;
-    int minutes = 0;                        ///< Part::Clock: minutes after midnight
-    bool approximate = false;               ///< "ok. 1931": about then
+    qint64 first = 0;                      ///< Julian day of its first day; of a month or a
+                                           ///< year, of their first day
+    qint64 last = 0;                       ///< Julian day of its last day; first for one day,
+                                           ///< one month or one year; of months in a row,
+                                           ///< the last day of their last month
+    Precision precision = Precision::Day;  ///< How exactly it is known
+    Part part = Part::None;                ///< Its part of the day
+    int minutes = 0;                       ///< Part::Clock: minutes after midnight
+    bool approximate = false;              ///< "ok. 1931": about then
 
     /// @brief One day @p julianDay
     [[nodiscard]] static StoryTime day(qint64 julianDay);

@@ -25,12 +25,12 @@ namespace kalahari::editor {
 /// @brief The character formatting of text: each part without a value is not the same in
 ///        all of the text (shown), or stays as it is (given)
 struct CharacterFormat {
-    std::optional<QString> family;
-    std::optional<qreal> size;  ///< Points
-    std::optional<bool> bold;
-    std::optional<bool> italic;
-    std::optional<bool> underline;
-    std::optional<bool> strikethrough;
+    std::optional<QString> family;      ///< The font family
+    std::optional<qreal> size;          ///< Points
+    std::optional<bool> bold;           ///< Bold
+    std::optional<bool> italic;         ///< Italic
+    std::optional<bool> underline;      ///< Underlined
+    std::optional<bool> strikethrough;  ///< Struck through
     /// @brief AlignNormal, AlignSuperScript or AlignSubScript
     std::optional<QTextCharFormat::VerticalAlignment> position;
     /// @brief MixedCase, SmallCaps or AllUppercase: how the letters are shown
@@ -61,11 +61,11 @@ QColor highlightColorOf(const QTextCharFormat& format);
 /// @brief Text of a paragraph with colors of its own, or of a link (drawn in the link color
 ///        unless it has a color of its own, and underlined)
 struct ColoredText {
-    int start = 0;
-    int length = 0;
-    QColor color;      ///< Invalid: automatic
-    QColor highlight;  ///< Invalid: none
-    bool link = false; ///< Text of a link (text_link.h)
+    int start = 0;      ///< Its first character, in the paragraph
+    int length = 0;     ///< How many characters
+    QColor color;       ///< Invalid: automatic
+    QColor highlight;   ///< Invalid: none
+    bool link = false;  ///< Text of a link (text_link.h)
 
     bool operator==(const ColoredText&) const = default;
 };

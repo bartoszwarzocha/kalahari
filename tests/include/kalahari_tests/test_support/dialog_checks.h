@@ -58,7 +58,9 @@ void checkFitsSmallScreen(const QWidget& dialog);
 ///        13 pixel font, macOS has 13 pixels)
 class AppFontOfPixels {
 public:
+    /// @brief The font of the program @p pixels high
     explicit AppFontOfPixels(int pixels);
+    /// @brief The font it had back
     ~AppFontOfPixels();
     AppFontOfPixels(const AppFontOfPixels&) = delete;
     AppFontOfPixels& operator=(const AppFontOfPixels&) = delete;

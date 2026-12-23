@@ -31,9 +31,9 @@ struct TimelineLane {
     QString key;   ///< The id of its thread, character or place (or a name); "": none; "*": all
     QString name;  ///< "Wyprawa"
     QString kind;  ///< "thread", "character", "place"; empty: none
-    QColor color;
+    QColor color;  ///< Its color: its thread's, character's or place's, else one of the look
     double top = 0.0;     ///< In the coordinates of the lanes
-    double height = 0.0;
+    double height = 0.0;  ///< In the coordinates of the lanes
     int count = 0;        ///< Its events
 };
 
@@ -47,22 +47,23 @@ struct TimelineItem {
 
 /// @brief A tick or a label of the axis
 struct TimelineTick {
+    /// @brief What the tick is
     enum class Kind {
         Minor,   ///< A short tick
         Major,   ///< A tick with its label beside it
         Middle,  ///< A label in the middle of a day
         Upper    ///< A label of the upper row: a month, a year
     };
-    double x = 0.0;
-    QString label;
-    Kind kind = Kind::Minor;
+    double x = 0.0;           ///< Its place on the axis
+    QString label;            ///< Its text; empty: a tick alone
+    Kind kind = Kind::Minor;  ///< What it is
 };
 
 /// @brief A long gap without events, drawn short
 struct TimelineGapMark {
-    double x = 0.0;
-    double width = 0.0;
-    QString length;  ///< "≈ 3 mies."
+    double x = 0.0;      ///< Where it starts on the axis
+    double width = 0.0;  ///< How wide it is drawn
+    QString length;      ///< "≈ 3 mies."
 };
 
 /// @brief The axis of a timeline as it is drawn
@@ -82,15 +83,16 @@ public:
     static constexpr double HEAD_WIDTH = 132.0;  ///< The heads of the lanes
     static constexpr double AXIS_HEIGHT = 40.0;  ///< The axis above the lanes
     static constexpr double ORIGIN = 30.0;       ///< Room before the axis
+    /// @brief The width of a card of an event on the axis
     static constexpr double CARD_WIDTH = 160.0;
+    /// @brief The width of a card in the tray
     static constexpr double TRAY_CARD_WIDTH = 170.0;
 
-    /// @brief A card: the room above its title, between its lines, above its chapters and
-    ///        under its last line
+    /// @brief The room above the title of a card
     static constexpr double CARD_TOP_ROOM = 6.0;
-    static constexpr double CARD_LINE_SPACING = 1.0;
-    static constexpr double CARD_CHAPTERS_ROOM = 7.0;
-    static constexpr double CARD_BOTTOM_ROOM = 5.0;
+    static constexpr double CARD_LINE_SPACING = 1.0;   ///< The room between the lines of a card
+    static constexpr double CARD_CHAPTERS_ROOM = 7.0;  ///< The room above the chapters of a card
+    static constexpr double CARD_BOTTOM_ROOM = 5.0;    ///< The room under the last line of a card
 
     /// @param font The font of the program: the cards take it
     TimelineScene(const Timeline& timeline, const TimelineIndex& index, const TimelineLook& look,
@@ -99,15 +101,22 @@ public:
     /// @brief Lay out the axis; the tray of the events without a time is @p trayWidth wide
     void layout(double trayWidth);
 
+    /// @brief The timeline drawn
     [[nodiscard]] const Timeline& timeline() const { return *m_timeline; }
+    /// @brief The names of its characters, places and threads
     [[nodiscard]] const TimelineIndex& index() const { return *m_index; }
+    /// @brief How it is drawn
     [[nodiscard]] const TimelineLook& look() const { return m_look; }
+    /// @brief The font of the texts
     [[nodiscard]] const QFont& font() const { return m_font; }
+    /// @brief The font of the cards' titles: the font, semibold
     [[nodiscard]] const QFont& titleFont() const { return m_titleFont; }
+    /// @brief The font made smaller, of the other lines
     [[nodiscard]] const QFont& smallFont() const { return m_smallFont; }
 
     /// @brief Whether the axis is the order of the story
     [[nodiscard]] bool ordered() const;
+    /// @brief Whether the events are cards (TimelineView::Look::Cards)
     [[nodiscard]] bool cards() const;
 
     /// @brief The width of the axis, from its start
@@ -119,13 +128,19 @@ public:
     /// @brief Where the lanes start in the window: under the axis and the tray
     [[nodiscard]] double lanesTop() const { return AXIS_HEIGHT + m_trayHeight; }
 
+    /// @brief The lanes, from the top
     [[nodiscard]] const QList<TimelineLane>& lanes() const { return m_lanes; }
+    /// @brief The events in the lanes
     [[nodiscard]] const QList<TimelineItem>& items() const { return m_items; }
+    /// @brief The events without a time, in the tray
     [[nodiscard]] const QList<TimelineItem>& trayItems() const { return m_tray; }
+    /// @brief The ticks and labels of the axis
     [[nodiscard]] const QList<TimelineTick>& ticks() const { return m_ticks; }
+    /// @brief The long gaps without events, drawn short
     [[nodiscard]] const QList<TimelineGapMark>& gaps() const { return m_gaps; }
     /// @brief The text of the tray before its events
     [[nodiscard]] const QString& trayText() const { return m_trayText; }
+    /// @brief Where the text of the tray is
     [[nodiscard]] const QRectF& trayTextRect() const { return m_trayTextRect; }
 
     /// @brief The events on the axis, in its order: of time, or of the story
@@ -148,6 +163,7 @@ public:
     [[nodiscard]] const TimelineItem* trayItemAt(const QPointF& point) const;
     /// @brief The lane at @p y of the lanes; nullptr: none
     [[nodiscard]] const TimelineLane* laneAt(double y) const;
+    /// @brief The lane of @p key; nullptr: none
     [[nodiscard]] const TimelineLane* lane(const QString& key) const;
     /// @brief Event @p id in lane @p lane (empty: its first lane), on the axis or in the tray
     [[nodiscard]] const TimelineItem* itemOf(const QString& id, const QString& lane) const;
@@ -161,11 +177,16 @@ public:
     /// @brief Whether @p event is known only roughly: a month, a year, "about"
     [[nodiscard]] static bool rough(const TimelineEvent& event);
 
-    /// @brief The lines of a card
+    /// @brief The line of a card that says when @p event happens
     [[nodiscard]] QString whenOf(const TimelineEvent& event) const;
+    /// @brief The line of a card with the characters and the place of @p event, as the look shows
+    ///        them
     [[nodiscard]] QString detailsOf(const TimelineEvent& event) const;
+    /// @brief The height of a card, by what the look shows
     [[nodiscard]] double cardHeight() const { return m_cardHeight; }
+    /// @brief The height of a line of a card's title
     [[nodiscard]] double titleHeight() const { return m_titleHeight; }
+    /// @brief The height of a small line of a card
     [[nodiscard]] double smallHeight() const { return m_smallHeight; }
 
 private:

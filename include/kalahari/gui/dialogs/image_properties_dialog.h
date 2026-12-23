@@ -180,8 +180,9 @@ public:
     /// @brief The page shown
     [[nodiscard]] Page currentPage() const;
 
-    /// @brief The list of the pages and the pages (for the tests)
+    /// @brief The list of the pages (for the tests)
     [[nodiscard]] QListWidget* pageList() const { return m_pageList; }
+    /// @brief The pages (for the tests)
     [[nodiscard]] QStackedWidget* pages() const { return m_pages; }
 
 private:

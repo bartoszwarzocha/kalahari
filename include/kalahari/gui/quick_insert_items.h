@@ -44,10 +44,10 @@ inline constexpr const char* HASH_SOURCES = "editor.quickInsert.hash";
 /// (null): the characters of defaultQuickInsertCharacters()
 inline constexpr const char* ITEMS = "editor.quickInsert.items";
 
-inline constexpr const char* SOURCE_CARDS = "cards";
-inline constexpr const char* SOURCE_FRAGMENTS = "fragments";
-inline constexpr const char* SOURCE_CHARACTERS = "characters";
-inline constexpr const char* SOURCE_FIELDS = "fields";  ///< The fields
+inline constexpr const char* SOURCE_CARDS = "cards";            ///< The dictionary and the cards
+inline constexpr const char* SOURCE_FRAGMENTS = "fragments";    ///< The fragments of ITEMS
+inline constexpr const char* SOURCE_CHARACTERS = "characters";  ///< The characters of ITEMS
+inline constexpr const char* SOURCE_FIELDS = "fields";          ///< The own fields of the book
 }  // namespace quick_insert_keys
 
 /// @brief The typographic characters quick insert has before the writer changes them, named in

@@ -818,21 +818,27 @@ public:
     // with the cursor or the text typed next, each change as one undo step
     // =========================================================================
 
-    /// @brief Format > Superscript (Ctrl+Shift+P) and Subscript (Ctrl+Shift+B), toggled as
-    ///        bold is; one takes the other off
+    /// @brief Format > Superscript (Ctrl+Shift+P), toggled as bold is; it takes Subscript off
     void toggleSuperscript();
+    /// @brief Format > Subscript (Ctrl+Shift+B), toggled as bold is; it takes Superscript off
     void toggleSubscript();
 
-    /// @brief Format > Small Caps (Ctrl+Shift+K) and All Caps (Ctrl+Shift+A), toggled as bold
-    ///        is: how the letters are shown, the text stays as typed; one takes the other off
+    /// @brief Format > Small Caps (Ctrl+Shift+K), toggled as bold is: how the letters are shown,
+    ///        the text stays as typed; it takes All Caps off
     void toggleSmallCaps();
+    /// @brief Format > All Caps (Ctrl+Shift+A), toggled as Small Caps is; it takes Small Caps off
     void toggleAllCaps();
 
-    /// @brief Whether all of the selection has the format, or the text typed at the cursor
-    ///        would have it
+    /// @brief Whether all of the selection is raised (superscript), or the text typed at the cursor
+    ///        would be
     [[nodiscard]] bool isSuperscript() const;
+    /// @brief Whether all of the selection is lowered (subscript), or the text typed at the cursor
+    ///        would be
     [[nodiscard]] bool isSubscript() const;
+    /// @brief Whether all of the selection is in small capitals, or the text typed at the cursor
+    ///        would be
     [[nodiscard]] bool isSmallCaps() const;
+    /// @brief Whether all of the selection is in capitals, or the text typed at the cursor would be
     [[nodiscard]] bool isAllCaps() const;
 
     /// @brief The character formatting of the selection, else of the text typed at the
@@ -1365,6 +1371,7 @@ public:
 
     /// @brief Set how a new image goes into the text
     void setNewImageOptions(const NewImageOptions& options) { m_newImageOptions = options; }
+    /// @brief How a new image goes into the text
     [[nodiscard]] const NewImageOptions& newImageOptions() const { return m_newImageOptions; }
 
     /// @brief How a new table goes into the text (Insert > Table..., Text to Table...)
@@ -1383,6 +1390,7 @@ public:
     ///        it (CaptionContext); the fields and the lists of figures that show something else
     ///        then are drawn anew
     void setCaptionContext(const CaptionContext& context);
+    /// @brief What the numbers of the captions depend on outside the text
     [[nodiscard]] const CaptionContext& captionContext() const;
 
     /// @brief The numbers of the text's fields in the book around it
@@ -1718,8 +1726,9 @@ public:
     ///        menu and tables are not inserted there.
     [[nodiscard]] bool isInTable() const;
 
-    /// @brief The most columns and rows of a table Insert > Table makes
+    /// @brief The most columns of a table Insert > Table makes
     static constexpr int MAX_INSERTED_TABLE_COLUMNS = 20;
+    /// @brief The most rows of a table Insert > Table makes
     static constexpr int MAX_INSERTED_TABLE_ROWS = 100;
 
     /// @brief Insert > Table: a table as wide as the text, with equal columns and empty cells,
@@ -1735,6 +1744,7 @@ public:
     /// @param options The room the table keeps from the text (Settings > Editor > Tables);
     ///        without them the default room
     void insertTable(int columns, int rows, bool headerRow, const NewTableOptions& options);
+    /// @brief Insert a table as insertTable() above does, with the default room from the text
     void insertTable(int columns, int rows, bool headerRow);
 
     // =========================================================================
@@ -1776,7 +1786,12 @@ public:
     void deleteTable();
 
     /// @brief What Table > Select selects
-    enum class TablePart { Cell, Row, Column, Table };
+    enum class TablePart {
+        Cell,    ///< The cell of the cursor
+        Row,     ///< The rows of the cells chosen
+        Column,  ///< The columns of the cells chosen
+        Table    ///< The whole table
+    };
 
     /// @brief Table > Select > Cell, Row, Column, Table: the text of the cursor's cell, or
     ///        the cells of the rows or the columns of the cells, or of the whole table
@@ -1865,6 +1880,8 @@ public:
     ///        cursor goes to its first cell
     void convertTextToTable(QChar separator, int columns, bool headerRow,
                             const NewTableOptions& options);
+    /// @brief Make a table of paragraphs as convertTextToTable() above does, with the default room
+    ///        from the text
     void convertTextToTable(QChar separator, int columns, bool headerRow);
 
     /// @brief The texts of the cells of the cursor's table by row, a cell's paragraphs
@@ -1938,11 +1955,11 @@ public:
     /// @brief The application's Cut, Copy, Paste and Select All, and its Insert > Link
     ///        (setContextMenuEditActions())
     struct ContextMenuEditActions {
-        QAction* cut = nullptr;
-        QAction* copy = nullptr;
-        QAction* paste = nullptr;
-        QAction* selectAll = nullptr;
-        QAction* link = nullptr;  ///< Insert > Link, whose keys Edit Hyperlink of a link shows
+        QAction* cut = nullptr;        ///< Edit > Cut
+        QAction* copy = nullptr;       ///< Edit > Copy
+        QAction* paste = nullptr;      ///< Edit > Paste
+        QAction* selectAll = nullptr;  ///< Edit > Select All
+        QAction* link = nullptr;       ///< Insert > Link, whose keys Edit Hyperlink of a link shows
         /// Edit > Cut to Clippings, under Cut, and Insert > Clipping, under Paste: items of
         /// their own names, with the icons, the keys and the state of the commands
         QAction* cutToClippings = nullptr;

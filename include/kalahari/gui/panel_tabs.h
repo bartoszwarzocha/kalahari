@@ -49,21 +49,21 @@ public:
     /// @brief The setting of what the tabs show: LOOK_ICONS (the default), LOOK_ICONS_AND_NAMES
     ///        or LOOK_NAMES
     static constexpr const char* LOOK_KEY = "panels.tabLook";
-    static constexpr const char* LOOK_ICONS = "icons";
-    static constexpr const char* LOOK_ICONS_AND_NAMES = "iconsAndNames";
-    static constexpr const char* LOOK_NAMES = "names";
+    static constexpr const char* LOOK_ICONS = "icons";                    ///< Icons only
+    static constexpr const char* LOOK_ICONS_AND_NAMES = "iconsAndNames";  ///< Icons and names
+    static constexpr const char* LOOK_NAMES = "names";                    ///< Names only
 
     /// @brief The setting of tabs that do not fit: ROWS_WRAP (more rows, the default) or
     ///        ROWS_SINGLE (one row, names shortened)
     static constexpr const char* ROWS_KEY = "panels.tabRows";
-    static constexpr const char* ROWS_WRAP = "wrap";
-    static constexpr const char* ROWS_SINGLE = "single";
+    static constexpr const char* ROWS_WRAP = "wrap";      ///< More rows
+    static constexpr const char* ROWS_SINGLE = "single";  ///< One row, the names shortened
 
     /// @brief The setting of the side of the panels the tabs are on: SIDE_ABOVE (the default)
     ///        or SIDE_BELOW
     static constexpr const char* SIDE_KEY = "panels.tabSide";
-    static constexpr const char* SIDE_ABOVE = "above";
-    static constexpr const char* SIDE_BELOW = "below";
+    static constexpr const char* SIDE_ABOVE = "above";  ///< Above the panel
+    static constexpr const char* SIDE_BELOW = "below";  ///< Below the panel
 
     /// @brief Tabs for the panels of @p window
     /// @param commands The commands of its window

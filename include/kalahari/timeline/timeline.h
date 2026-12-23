@@ -85,13 +85,13 @@ struct TimelineView {
         Book   ///< The chapters of the book against the time of their events
     };
 
-    Scale scale = Scale::Dates;
-    Lanes lanes = Lanes::Threads;
-    Look look = Look::Cards;
-    Mode mode = Mode::Axis;
-    bool compress = true;  ///< Long gaps without events are short on the axis
-    int zoom = 4;          ///< Step of the zoom of the axis, 0 (a year at a glance) to 6
-    QJsonObject extra;     ///< Fields this version does not know, saved back
+    Scale scale = Scale::Dates;    ///< What the axis measures
+    Lanes lanes = Lanes::Threads;  ///< What a band of the axis holds
+    Look look = Look::Cards;       ///< How the events are shown on the axis
+    Mode mode = Mode::Axis;        ///< What the window shows
+    bool compress = true;          ///< Long gaps without events are short on the axis
+    int zoom = 4;                  ///< Step of the zoom of the axis, 0 (a year at a glance) to 6
+    QJsonObject extra;             ///< Fields this version does not know, saved back
 
     bool operator==(const TimelineView&) const = default;
 };
@@ -121,11 +121,16 @@ public:
 
     /// @brief Julian day of day one of the story: "Dzień 3" is two days after it
     [[nodiscard]] qint64 dayOne() const { return m_dayOne; }
+    /// @brief Set day one of the story to Julian day @p julianDay
     void setDayOne(qint64 julianDay) { m_dayOne = julianDay; }
 
+    /// @brief Its threads
     [[nodiscard]] const QList<TimelineThread>& threads() const { return m_threads; }
+    /// @brief Its events
     [[nodiscard]] const QList<TimelineEvent>& events() const { return m_events; }
+    /// @brief How it is shown
     [[nodiscard]] const TimelineView& view() const { return m_view; }
+    /// @brief Show it as @p view says
     void setView(const TimelineView& view) { m_view = view; }
 
     /// @brief Thread @p id, or nullptr
@@ -221,13 +226,21 @@ private:
 
 /// @brief The names of the values of a view in the file, and back
 struct TimelineViewNames {
+    /// @brief The name of @p scale in the file
     [[nodiscard]] static QString of(TimelineView::Scale scale);
+    /// @brief The name of @p lanes in the file
     [[nodiscard]] static QString of(TimelineView::Lanes lanes);
+    /// @brief The name of @p look in the file
     [[nodiscard]] static QString of(TimelineView::Look look);
+    /// @brief The name of @p mode in the file
     [[nodiscard]] static QString of(TimelineView::Mode mode);
+    /// @brief The scale named @p name in the file; nullopt: none
     [[nodiscard]] static std::optional<TimelineView::Scale> scale(const QString& name);
+    /// @brief The lanes named @p name in the file; nullopt: none
     [[nodiscard]] static std::optional<TimelineView::Lanes> lanes(const QString& name);
+    /// @brief The look named @p name in the file; nullopt: none
     [[nodiscard]] static std::optional<TimelineView::Look> look(const QString& name);
+    /// @brief The mode named @p name in the file; nullopt: none
     [[nodiscard]] static std::optional<TimelineView::Mode> mode(const QString& name);
 };
 

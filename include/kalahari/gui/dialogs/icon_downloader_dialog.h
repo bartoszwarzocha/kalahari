@@ -37,6 +37,7 @@ class IconDownloaderDialog : public dialogs::KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief The window, nothing downloaded yet
     explicit IconDownloaderDialog(QWidget* parent = nullptr);
     ~IconDownloaderDialog() override;
 

@@ -57,9 +57,9 @@ public:
     /// @brief The setting of what the panel shows: "names", "paragraphs" or "none"
     static constexpr const char* SETTING = "cards.atCursor";
     /// @brief The values of SETTING, in the order of Shown
-    static constexpr const char* NAMES = "names";
-    static constexpr const char* PARAGRAPHS = "paragraphs";
-    static constexpr const char* NONE = "none";
+    static constexpr const char* NAMES = "names";            ///< Shown::NamesAndParagraphs
+    static constexpr const char* PARAGRAPHS = "paragraphs";  ///< Shown::Paragraphs
+    static constexpr const char* NONE = "none";              ///< Shown::None
     /// @brief Side of the portrait
     static constexpr int PORTRAIT = 48;
 

@@ -32,14 +32,17 @@ struct GrammarError {
     QString ruleId;           ///< The rule that found it (e.g. COMMA_BEFORE_AND)
     QString ruleDescription;  ///< What the rule looks for, in the language checked (may be empty)
     QString category;         ///< The name of the rule's category (e.g. Punctuation)
+    /// @brief What kind of issue it is
     GrammarIssueType type{GrammarIssueType::Grammar};
     QStringList suggestions;  ///< What to put in its place (at most 5)
     bool ignoreForIncompleteSentence{false};  ///< Not an issue while its sentence is unfinished
 
     GrammarError() = default;
+    /// @brief An issue of @p len characters from @p start: @p txt
     GrammarError(int start, int len, const QString& txt)
         : startPos(start), length(len), text(txt) {}
 
+    /// @brief The same place, text and rule
     bool operator==(const GrammarError& other) const {
         return startPos == other.startPos && length == other.length && text == other.text &&
                ruleId == other.ruleId;

@@ -34,7 +34,9 @@ struct Look {
 ///        that theme and language, until the test ends
 class StartedLook {
 public:
+    /// @brief Start the program in @p look
     explicit StartedLook(const Look& look);
+    /// @brief The theme and the language as before
     ~StartedLook();
     StartedLook(const StartedLook&) = delete;
     StartedLook& operator=(const StartedLook&) = delete;

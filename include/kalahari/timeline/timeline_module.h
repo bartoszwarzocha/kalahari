@@ -17,7 +17,9 @@ namespace kalahari::timeline {
 /// and Settings > Timelines
 class TimelineModule : public core::IWindowEditorProvider {
 public:
+    /// @brief Its id among the editors of the window kinds
     static constexpr const char* EDITOR_ID = "timeline";
+    /// @brief The extension of the files of the timelines
     static constexpr const char* FILE_SUFFIX = "ktl";
 
     [[nodiscard]] std::string getPluginId() const override;

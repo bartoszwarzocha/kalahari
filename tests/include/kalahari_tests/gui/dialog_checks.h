@@ -115,9 +115,11 @@ inline void checkSmallScreen(const QWidget& window) {
 /// The program's way of opening the Settings dialog, until the test ends
 class SettingsOpener {
 public:
+    /// The Settings dialog opened with @p opener
     explicit SettingsOpener(std::function<void(QWidget*, const QString&)> opener) {
         gui::dialogs::KalahariDialog::setSettingsOpener(std::move(opener));
     }
+    /// No way of opening it again
     ~SettingsOpener() { gui::dialogs::KalahariDialog::setSettingsOpener(nullptr); }
     SettingsOpener(const SettingsOpener&) = delete;
     SettingsOpener& operator=(const SettingsOpener&) = delete;

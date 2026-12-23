@@ -32,17 +32,22 @@ QString richKml();
 /// @brief What the text of richKml() has, as the files of an export show it
 namespace rich {
 
-/// @brief The starts of its paragraphs: of the formatted letters, of the link, of the notes,
-///        and of those before its page break and its horizontal line
+/// @brief The start of its paragraph of the formatted letters
 inline constexpr QLatin1StringView FORMATTED("Plain");
+/// @brief The start of its paragraph of the link
 inline constexpr QLatin1StringView LINKED("A line");
+/// @brief The start of its paragraph of the notes
 inline constexpr QLatin1StringView NOTED("Note here");
+/// @brief The start of its paragraph before its page break
 inline constexpr QLatin1StringView BEFORE_PAGE_BREAK("After the table.");
+/// @brief The start of its paragraph before its horizontal line
 inline constexpr QLatin1StringView BEFORE_LINE("See figure");
 
-/// @brief The heading of its section, its quote, and the caption of its first image
+/// @brief The heading of its section
 inline constexpr QLatin1StringView SECTION_HEADING("Section");
+/// @brief Its quote
 inline constexpr QLatin1StringView QUOTE("A quote.");
+/// @brief The caption of its first image
 inline constexpr QLatin1StringView CAPTION("Figure 1. Red");
 
 /// @brief The alternative text of its first image
@@ -54,11 +59,13 @@ inline constexpr QLatin1StringView MARKED_BACKGROUND("#ffff00");
 /// @brief The address of its link
 inline constexpr QLatin1StringView ADDRESS("https://example.com/a?b=1&c=2");
 
-/// @brief The texts of its footnote and its endnote, and of its comment with its author (with
-///        Polish letters, so not in Latin-1)
+/// @brief The text of its footnote
 inline constexpr QLatin1StringView FOOTNOTE("The first note.");
+/// @brief The text of its endnote
 inline constexpr QLatin1StringView ENDNOTE("The end note.");
+/// @brief The text of its comment (with Polish letters, so not in Latin-1)
 inline constexpr QStringView COMMENT(u"Sprawdź datę.");
+/// @brief The author of its comment
 inline constexpr QLatin1StringView COMMENT_AUTHOR("Anna Nowak");
 
 }  // namespace rich

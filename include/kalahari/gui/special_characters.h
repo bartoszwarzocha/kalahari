@@ -21,7 +21,7 @@ namespace kalahari::gui {
 
 /// @brief A character of the window
 struct SpecialCharacter {
-    char32_t code = 0;
+    char32_t code = 0;    ///< Its Unicode code point
     QString name;         ///< In the program's language: "Pauza" in Polish
     QString englishName;  ///< "Em dash"
     QString words;        ///< Other words to find it by, in the program's language and in
@@ -54,6 +54,7 @@ class SpecialCharacters {
     Q_DECLARE_TR_FUNCTIONS(kalahari::gui::SpecialCharacters)
 
 public:
+    /// @brief The groups of the window, the names of the characters in the program's language
     SpecialCharacters();
 
     /// @brief The groups, in the window's order
@@ -74,9 +75,9 @@ public:
     /// character of the groups typed itself ("—").
     [[nodiscard]] QList<char32_t> find(const QString& text) const;
 
-    /// @brief The hexadecimal digits of a code: at least four ("U+00E9"), at most six
-    ///        (U+10FFFF, the last one)
+    /// @brief The fewest hexadecimal digits of a code: "U+00E9"
     static constexpr int CODE_DIGITS = 4;
+    /// @brief The most: "U+10FFFF", the last character
     static constexpr int MAX_CODE_DIGITS = 6;
 
     /// @brief The code of a character as the window shows it: "U+2014"

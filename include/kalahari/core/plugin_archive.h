@@ -56,7 +56,9 @@ public:
     PluginArchive& operator=(const PluginArchive&) = delete;
 
     // Allow moving
+    /// @brief Takes over the files @p other unpacked; @p other is left with none
     PluginArchive(PluginArchive&& other) noexcept;
+    /// @brief Removes its own unpacked files, then takes over those of @p other
     PluginArchive& operator=(PluginArchive&& other) noexcept;
 
     /// @brief Check if extraction was successful

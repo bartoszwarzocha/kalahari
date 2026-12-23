@@ -22,26 +22,26 @@ namespace kalahari::gui {
 
 /// @brief What an item of a developer menu runs
 enum class DiagnosticTool {
-    SystemInfo,
-    QtEnvironment,
-    FileSystemCheck,
-    SettingsDump,
-    MemoryStats,
-    OpenDocsStats,
-    LoggerTest,
-    EventBusTest,
-    PluginCheck,
-    CommandRegistryDump,
-    PythonEnvironment,
-    PythonImportTest,
-    PythonMemoryTest,
-    EmbeddedInterpreterStatus,
-    PerformanceBenchmark,
-    RenderStats,
-    ClearLog,
-    ForceCrash,      ///< In a debug build only
-    MemoryLeakTest,  ///< In a debug build only
-    IconDownloader,
+    SystemInfo,                 ///< Diagnostics > System Information
+    QtEnvironment,              ///< Diagnostics > Qt Environment
+    FileSystemCheck,            ///< Diagnostics > File System Check
+    SettingsDump,               ///< Diagnostics > Settings Dump
+    MemoryStats,                ///< Diagnostics > Memory Statistics
+    OpenDocsStats,              ///< Diagnostics > Open Documents Statistics
+    LoggerTest,                 ///< Diagnostics > Logger Test
+    EventBusTest,               ///< Diagnostics > Event Bus Test
+    PluginCheck,                ///< Diagnostics > Plugin Manager Check
+    CommandRegistryDump,        ///< Diagnostics > Command Registry Dump
+    PythonEnvironment,          ///< Diagnostics > Python Environment
+    PythonImportTest,           ///< Diagnostics > Python Import Test
+    PythonMemoryTest,           ///< Diagnostics > Python Memory Test
+    EmbeddedInterpreterStatus,  ///< Diagnostics > Embedded Interpreter Status
+    PerformanceBenchmark,       ///< Diagnostics > Performance Benchmark
+    RenderStats,                ///< Diagnostics > Render Statistics
+    ClearLog,                   ///< Diagnostics > Clear Log
+    ForceCrash,                 ///< In a debug build only
+    MemoryLeakTest,             ///< In a debug build only
+    IconDownloader,             ///< Dev Tools > Icon Downloader
 };
 
 /// @brief Runs the tool of a chosen item

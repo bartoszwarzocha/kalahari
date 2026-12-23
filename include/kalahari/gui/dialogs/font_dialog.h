@@ -42,6 +42,7 @@ class FontPreview : public QFrame {
     Q_OBJECT
 
 public:
+    /// @brief A sample of text, in @p parent
     explicit FontPreview(QWidget* parent = nullptr);
 
     /// @brief Show the sample in a format; a part without a value as the editor has it
@@ -99,27 +100,49 @@ public:
     /// @param styleName The name of the style, for the heading
     void showForStyle(const QString& styleName);
 
-    /// @brief The parts of the window (for tests)
+    // The parts of the window (for tests)
+
+    /// @brief The tabs: Font and Advanced
     [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
+    /// @brief The field of the font's family
     [[nodiscard]] QLineEdit* familyField() const { return m_familyField; }
+    /// @brief The list of the fonts' families
     [[nodiscard]] QListWidget* familyList() const { return m_familyList; }
+    /// @brief The field of the style (Regular, Bold, ...)
     [[nodiscard]] QLineEdit* styleField() const { return m_styleField; }
+    /// @brief The list of the family's styles
     [[nodiscard]] QListWidget* styleList() const { return m_styleList; }
+    /// @brief The field of the size
     [[nodiscard]] QLineEdit* sizeField() const { return m_sizeField; }
+    /// @brief The list of sizes
     [[nodiscard]] QListWidget* sizeList() const { return m_sizeList; }
+    /// @brief The button of the font's color
     [[nodiscard]] QPushButton* colorButton() const { return m_colorButton; }
+    /// @brief The button of the highlight's color
     [[nodiscard]] QPushButton* highlightButton() const { return m_highlightButton; }
+    /// @brief The menu of the font's colors
     [[nodiscard]] ColorMenu* colorMenu() const { return m_colorMenu; }
+    /// @brief The menu of the highlight's colors
     [[nodiscard]] ColorMenu* highlightMenu() const { return m_highlightMenu; }
+    /// @brief The box of underlining
     [[nodiscard]] QCheckBox* underlineBox() const { return m_underline; }
+    /// @brief The box of striking through
     [[nodiscard]] QCheckBox* strikethroughBox() const { return m_strikethrough; }
+    /// @brief The box of raising (superscript)
     [[nodiscard]] QCheckBox* superscriptBox() const { return m_superscript; }
+    /// @brief The box of lowering (subscript)
     [[nodiscard]] QCheckBox* subscriptBox() const { return m_subscript; }
+    /// @brief The box of small capitals
     [[nodiscard]] QCheckBox* smallCapsBox() const { return m_smallCaps; }
+    /// @brief The box of all capitals
     [[nodiscard]] QCheckBox* allCapsBox() const { return m_allCaps; }
+    /// @brief The list of letter spacings: Normal, Expanded, Condensed
     [[nodiscard]] QComboBox* spacingBox() const { return m_spacingBox; }
+    /// @brief The field of how much the letters are expanded or condensed
     [[nodiscard]] QDoubleSpinBox* spacingField() const { return m_spacingField; }
+    /// @brief The preview on the tab Font
     [[nodiscard]] FontPreview* preview() const { return m_preview; }
+    /// @brief The preview on the tab Advanced
     [[nodiscard]] FontPreview* advancedPreview() const { return m_advancedPreview; }
 
 protected:

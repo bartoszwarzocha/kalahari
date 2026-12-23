@@ -41,9 +41,11 @@ namespace kalahari::gui {
 /// Note: This is different from IconRegistry (which stores SVG).
 /// IconSet stores final rendered bitmaps ready for immediate use.
 struct IconSet {
-    /// The sides of the pixmaps below, in pixels
+    /// @brief The side of the pixmaps for menus, in pixels
     static constexpr int MENU_SIZE = 16;
+    /// @brief The side of the pixmaps for toolbars
     static constexpr int TOOLBAR_SIZE = 24;
+    /// @brief The side of the pixmaps for large toolbars
     static constexpr int LARGE_TOOLBAR_SIZE = 32;
 
     QPixmap icon16;  ///< 16x16 pixmap for menus

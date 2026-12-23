@@ -72,6 +72,7 @@ class PdfFile {
 public:
     /// @brief The file @p path, which a reader of PDF opens
     explicit PdfFile(const QString& path);
+    /// @brief Closes the file
     ~PdfFile();
     PdfFile(const PdfFile&) = delete;
     PdfFile& operator=(const PdfFile&) = delete;

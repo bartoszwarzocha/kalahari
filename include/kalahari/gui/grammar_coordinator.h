@@ -62,24 +62,36 @@ class GrammarCoordinator : public QObject {
     Q_OBJECT
 
 public:
-    /// @brief The settings of the grammar
+    /// @brief Grammar as you type, on or off
     static constexpr const char* ENABLED_KEY = "editor.grammarCheck.enabled";
+    /// @brief Where the checking runs: LOCAL_MODE or REMOTE_MODE
     static constexpr const char* MODE_KEY = "editor.grammarCheck.mode";
+    /// @brief The address of the server in the internet
     static constexpr const char* SERVER_KEY = "editor.grammarCheck.serverUrl";
+    /// @brief The e-mail of a Premium account
     static constexpr const char* USERNAME_KEY = "editor.grammarCheck.username";
+    /// @brief The API key of a Premium account
     static constexpr const char* API_KEY_KEY = "editor.grammarCheck.apiKey";
+    /// @brief The path of Java, for the server on this computer
     static constexpr const char* JAVA_KEY = "editor.grammarCheck.javaPath";
+    /// @brief The folder of LanguageTool, for the server on this computer
     static constexpr const char* FOLDER_KEY = "editor.grammarCheck.languageToolFolder";
+    /// @brief The port of the server on this computer
     static constexpr const char* PORT_KEY = "editor.grammarCheck.port";
+    /// @brief Connect to a server on this computer started outside the program, instead of starting
+    ///        one
     static constexpr const char* EXTERNAL_KEY = "editor.grammarCheck.externalServer";
+    /// @brief The rules ignored: their ids and descriptions
     static constexpr const char* IGNORED_RULES_KEY = "editor.grammarCheck.ignoredRules";
 
-    /// @brief The values of MODE_KEY
+    /// @brief MODE_KEY: a server on this computer
     static constexpr const char* LOCAL_MODE = "local";
+    /// @brief MODE_KEY: a server in the internet
     static constexpr const char* REMOTE_MODE = "remote";
 
-    /// @brief The servers in the internet the Settings dialog offers
+    /// @brief The free server in the internet the Settings dialog offers
     static constexpr const char* FREE_SERVER = "https://api.languagetool.org";
+    /// @brief The server of a Premium account the Settings dialog offers
     static constexpr const char* PREMIUM_SERVER = "https://api.languagetoolplus.com";
 
     /// @brief What grammar as you type can do now, from the settings

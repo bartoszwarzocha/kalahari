@@ -67,13 +67,20 @@ class RepetitionsCoordinator : public QObject {
     Q_OBJECT
 
 public:
-    /// @brief The settings of the repetitions (Settings > Editor > Repetitions)
+    // The settings of the repetitions (Settings > Editor > Repetitions)
+    /// @brief A word comes back within so many words
     static constexpr const char* DISTANCE_KEY = "editor.repetitions.distance";
+    /// @brief Counted words have at least so many letters
     static constexpr const char* MIN_LENGTH_KEY = "editor.repetitions.minLength";
+    /// @brief Merge the forms of a word ("said" and "says")
     static constexpr const char* MERGE_FORMS_KEY = "editor.repetitions.mergeForms";
+    /// @brief Skip very common words
     static constexpr const char* SKIP_COMMON_KEY = "editor.repetitions.skipCommon";
+    /// @brief The words skipped in any form
     static constexpr const char* SKIPPED_KEY = "editor.repetitions.skipped";
+    /// @brief Mark the repetitions in the text in front
     static constexpr const char* HIGHLIGHT_KEY = "editor.repetitions.highlight";
+    /// @brief How they are marked: with a background or a wavy line
     static constexpr const char* STYLE_KEY = "editor.repetitions.style";
 
     /// @brief Opens a chapter of the book in a tab of its own, or brings its tab to the front

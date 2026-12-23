@@ -24,6 +24,7 @@ class HyperlinkDialog : public KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief An empty window until setLink()
     explicit HyperlinkDialog(QWidget* parent = nullptr);
 
     /// @brief Show a link, or what becomes one

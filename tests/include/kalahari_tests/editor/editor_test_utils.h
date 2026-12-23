@@ -94,6 +94,7 @@ inline bool isFindingWords(const QMenu* menu) {
 /// on macOS the popup of a test window was closed before the test could read it.
 class PopupMenuReader : public QObject {
 public:
+    /// Read the menus into @p texts and choose @p choice in them, from now on
     PopupMenuReader(QStringList& texts, QString choice)
         : m_texts(texts), m_choice(std::move(choice)) {
         QCoreApplication::instance()->installEventFilter(this);
@@ -184,6 +185,7 @@ private:
 /// the screen out of QApplication::activePopupWidget().
 class OffScreenPopups : public QObject {
 public:
+    /// Keep the popup menus off the screen from now on
     OffScreenPopups() { QCoreApplication::instance()->installEventFilter(this); }
     ~OffScreenPopups() override { QCoreApplication::instance()->removeEventFilter(this); }
     OffScreenPopups(const OffScreenPopups&) = delete;
@@ -216,6 +218,7 @@ private:
 /// PopupMenuReader). A first menu the key leaves open is closed after it.
 class PopupMenuKey : public QObject {
 public:
+    /// Press @p key in the first popup menu, from now on
     explicit PopupMenuKey(int key) : m_key(key) {
         QCoreApplication::instance()->installEventFilter(this);
     }
@@ -223,6 +226,7 @@ public:
     PopupMenuKey(const PopupMenuKey&) = delete;
     PopupMenuKey& operator=(const PopupMenuKey&) = delete;
 
+    /// How many popup menus showed
     [[nodiscard]] int menusShown() const { return m_menusShown; }
     /// The first menu took the key ahead of the program's shortcuts
     [[nodiscard]] bool keyTaken() const { return m_keyTaken; }
@@ -299,19 +303,23 @@ inline QStringList annotationIds(const QTextFormat& format) {
 /// (KalahariTextDocumentLayout::blocksLaidOut())
 class LaidOutBlockCounter {
 public:
+    /// Count the blocks of the text of @p bookEditor
     explicit LaidOutBlockCounter(const editor::BookEditor& bookEditor)
         : LaidOutBlockCounter(*bookEditor.textDocument()) {}
 
+    /// Count the blocks of @p document
     explicit LaidOutBlockCounter(const QTextDocument& document) {
         auto* layout =
             qobject_cast<editor::KalahariTextDocumentLayout*>(document.documentLayout());
         m_connection = QObject::connect(layout, &editor::KalahariTextDocumentLayout::blocksLaidOut,
                                         [this](int, int count) { m_count += count; });
     }
+    /// Stop counting
     ~LaidOutBlockCounter() { QObject::disconnect(m_connection); }
     LaidOutBlockCounter(const LaidOutBlockCounter&) = delete;
     LaidOutBlockCounter& operator=(const LaidOutBlockCounter&) = delete;
 
+    /// How many blocks were laid out
     [[nodiscard]] int count() const { return m_count; }
 
 private:

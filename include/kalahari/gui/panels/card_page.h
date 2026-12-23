@@ -107,20 +107,20 @@ public:
     /// data beside the description, relations, chapters and materials; LAYOUT_TABS, each of
     /// them on a tab under the header
     static constexpr const char* LAYOUT_SETTING = "cards.fullCardLayout";
-    static constexpr const char* LAYOUT_COLUMNS = "columns";
-    static constexpr const char* LAYOUT_TABS = "tabs";
+    static constexpr const char* LAYOUT_COLUMNS = "columns";  ///< In columns (the default)
+    static constexpr const char* LAYOUT_TABS = "tabs";        ///< Each on a tab
 
     /// @brief The setting of the shape of the portraits: SHAPE_SQUARE (the default) or
     /// SHAPE_CIRCLE
     static constexpr const char* SHAPE_SETTING = "cards.portraitShape";
-    static constexpr const char* SHAPE_SQUARE = "square";
-    static constexpr const char* SHAPE_CIRCLE = "circle";
+    static constexpr const char* SHAPE_SQUARE = "square";  ///< Square (the default)
+    static constexpr const char* SHAPE_CIRCLE = "circle";  ///< Round
 
     /// @brief The setting of what a portrait without a picture shows: NO_PICTURE_INITIALS (the
     /// default), the initials on the color of the card; NO_PICTURE_ICON, the icon of its kind
     static constexpr const char* NO_PICTURE_SETTING = "cards.portraitWithoutPicture";
-    static constexpr const char* NO_PICTURE_INITIALS = "initials";
-    static constexpr const char* NO_PICTURE_ICON = "icon";
+    static constexpr const char* NO_PICTURE_INITIALS = "initials";  ///< The initials (the default)
+    static constexpr const char* NO_PICTURE_ICON = "icon";          ///< The icon of its kind
 
     /// @brief Whether the full cards have tabs (LAYOUT_SETTING)
     [[nodiscard]] static bool hasTabs();
@@ -189,10 +189,12 @@ public:
     [[nodiscard]] QToolButton* portraitButton() const { return m_portrait; }
     /// @brief The portrait shown, of the portraits of the card (the main one, 0, at first)
     [[nodiscard]] qsizetype shownPortrait() const { return m_shownPortrait; }
-    /// @brief The arrows to the portrait before and after, and the label between them, under
-    /// the portrait of the full card with more than one; nullptr on the short card
+    /// @brief The arrow to the portrait before, under the portrait of a full card with more than
+    /// one; nullptr on the short card
     [[nodiscard]] QToolButton* previousPortraitButton() const { return m_previousPortrait; }
+    /// @brief The arrow to the portrait after; nullptr on the short card
     [[nodiscard]] QToolButton* nextPortraitButton() const { return m_nextPortrait; }
+    /// @brief The name of the portrait shown, between the arrows; nullptr on the short card
     [[nodiscard]] QLabel* portraitLabel() const { return m_portraitLabel; }
     /// @brief The name
     [[nodiscard]] QLineEdit* nameEdit() const { return m_nameEdit; }

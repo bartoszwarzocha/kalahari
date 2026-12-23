@@ -371,11 +371,13 @@ public:
 
     /// @brief The open project, or nullptr
     BookProject* project();
+    /// @copydoc project()
     [[nodiscard]] const BookProject* project() const;
 
     /// @brief The current book of the open project, or nullptr: the book the writer works on,
     /// the first one until setCurrentBook() chooses another book of a series
     ProjectBook* book();
+    /// @copydoc book()
     [[nodiscard]] const ProjectBook* book() const;
 
     /// @brief Index of the current book in the list of books; -1 while no project is open
@@ -484,6 +486,7 @@ public:
 
     /// @brief Element @p elementId of the project, or nullptr
     ProjectElement* findElement(const QString& elementId);
+    /// @copydoc findElement(const QString&)
     [[nodiscard]] const ProjectElement* findElement(const QString& elementId) const;
 
     /// @brief The titles of the elements @p elementIds of the project, those it has, in their
@@ -2127,6 +2130,7 @@ public:
     /// @brief Get project database (OpenSpec #00041)
     /// @return Pointer to database, nullptr if no project open
     ProjectDatabase* getDatabase() { return m_database.get(); }
+    /// @copydoc getDatabase()
     [[nodiscard]] const ProjectDatabase* getDatabase() const { return m_database.get(); }
 };
 

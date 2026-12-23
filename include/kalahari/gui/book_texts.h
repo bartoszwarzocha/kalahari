@@ -25,8 +25,8 @@ namespace kalahari::gui {
 
 /// @brief A text of the open book at its place
 struct BookTextElement {
-    const core::ProjectElement* element = nullptr;
-    core::BookPlace place = core::BookPlace::Main;
+    const core::ProjectElement* element = nullptr;  ///< Its element in the project
+    core::BookPlace place = core::BookPlace::Main;  ///< Its part of the book
     /// A chapter: of the main kind (core::ProjectManager::mainTextKind()) in the main part
     bool chapter = false;
     /// A spread (core::SpreadData): no text of its own, its caption only

@@ -43,6 +43,7 @@ class QuickInsertList : public QFrame {
     Q_OBJECT
 
 public:
+    /// @brief The list, empty, which never takes the focus
     explicit QuickInsertList(QWidget* parent = nullptr);
 
     /// @brief Show @p items, the first one chosen; @p typed is what the text has for them
@@ -115,6 +116,7 @@ public:
     /// @brief The characters that open the list when typed at the start of a word ("@#");
     ///        empty: none (the command still opens it)
     void setTriggers(const QString& triggers);
+    /// @brief The characters that open the list (setTriggers())
     [[nodiscard]] QString triggers() const { return m_triggers; }
 
     /// @brief Open the list at the cursor with all the items (Insert > Quick Insert...)

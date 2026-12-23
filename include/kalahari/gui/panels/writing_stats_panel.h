@@ -49,19 +49,29 @@ class WritingStatsPanel : public QWidget {
 
 public:
     /// @brief The views, in the order of the list
-    enum class View { Today, Week, Month, Book, Hours, Awards };
+    enum class View {
+        Today,  ///< "Today"
+        Week,   ///< "Week"
+        Month,  ///< "30 Days"
+        Book,   ///< "Book"
+        Hours,  ///< "When You Write": the hours and days the writer writes in
+        Awards  ///< "Achievements": the badges and the challenges
+    };
 
     /// @brief The height of the large graph
     static constexpr int GRAPH_HEIGHT = 112;
-    /// @brief The size of the small graphs of the list
+    /// @brief The width of the small graphs of the list
     static constexpr int MINI_WIDTH = 58;
+    /// @brief The height of the small graphs of the list
     static constexpr int MINI_HEIGHT = 30;
 
+    /// @brief The panel, empty until setModel()
     explicit WritingStatsPanel(QWidget* parent = nullptr);
     ~WritingStatsPanel() override;
 
     /// @brief The statistics it shows; nullptr: none (an empty panel)
     void setModel(WritingStatsModel* model);
+    /// @brief The statistics it shows; nullptr: none
     [[nodiscard]] WritingStatsModel* model() const;
 
     /// @brief The badges and the challenges of the view Achievements; nullptr: none
@@ -89,13 +99,16 @@ public:
 
     /// @brief The week or the 30 days shown: 0 the present ones, -1 those before, ...
     [[nodiscard]] int periodOffset() const { return m_offset; }
+    /// @brief Show the week or the 30 days @p offset back: 0 the present ones (above 0 is 0)
     void setPeriodOffset(int offset);
 
-    /// @brief What the view in front shows, for the tests and the screen readers: its title,
-    /// its subtitle, its numbers ("Words today: 850") and its details ("Written: 972")
+    /// @brief What the view in front shows, for the tests and the screen readers: its title
     [[nodiscard]] QString titleText() const;
+    /// @brief The subtitle of the view in front
     [[nodiscard]] QString subtitleText() const;
+    /// @brief The numbers of the view in front ("Words today: 850")
     [[nodiscard]] QStringList numbers() const;
+    /// @brief The details of the view in front ("Written: 972")
     [[nodiscard]] QStringList details() const;
     /// @brief The texts of the list of views: "Today: 850 of 1,000 words · 2:35"
     [[nodiscard]] QStringList listTexts() const;

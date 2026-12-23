@@ -45,6 +45,7 @@ namespace kalahari::test {
 /// @brief Files served on localhost, as the sites of Java and LanguageTool serve them
 class FakeDownloads {
 public:
+    /// @brief The server, listening on a free port of localhost, with no files yet
     FakeDownloads() {
         REQUIRE(m_server.listen(QHostAddress::LocalHost));
         QObject::connect(&m_server, &QTcpServer::newConnection, [this]() {
@@ -139,9 +140,9 @@ private:
 
 /// @brief A file in a zip
 struct ZipEntry {
-    QString name;        ///< Its path in the zip
-    QByteArray content;  ///< What it holds
-    bool executable{false};
+    QString name;            ///< Its path in the zip
+    QByteArray content;      ///< What it holds
+    bool executable{false};  ///< Executable: in the zip with the Unix mode 0755
 };
 
 /// @brief A zip of files, made with libzip (executables keep their Unix mode)
@@ -245,10 +246,12 @@ inline QString languageToolFileName() {
 /// @brief The folder of the downloads, of the test alone, while it lives
 class TemporaryGrammarFolder {
 public:
+    /// @brief A new folder of the test, the folder of the downloads from now on
     TemporaryGrammarFolder() {
         REQUIRE(m_dir.isValid());
         gui::GrammarComponents::setFolder(path());
     }
+    /// @brief The program's own folder of the downloads again
     ~TemporaryGrammarFolder() { gui::GrammarComponents::setFolder(QString()); }
 
     TemporaryGrammarFolder(const TemporaryGrammarFolder&) = delete;
@@ -267,11 +270,13 @@ private:
 /// @brief Gives the grammar settings, and the language of the spelling, back as they were
 class KeptGrammarSettings {
 public:
+    /// @brief The settings kept as they are now
     KeptGrammarSettings() {
         for (const char* key : keys()) {
             m_values[key] = settings().get<nlohmann::json>(key, nlohmann::json());
         }
     }
+    /// @brief The settings kept given back (those that had a value)
     ~KeptGrammarSettings() {
         try {
             for (const auto& [key, value] : m_values) {
@@ -287,6 +292,7 @@ public:
     KeptGrammarSettings(const KeptGrammarSettings&) = delete;
     KeptGrammarSettings& operator=(const KeptGrammarSettings&) = delete;
 
+    /// @brief The settings of the program
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
 
 private:
@@ -306,12 +312,14 @@ private:
 ///        libraries of Qt there through PATH, while this lives
 class FakeJavaLibraries {
 public:
+    /// @brief On Windows, the folder of the tests put first in PATH
     FakeJavaLibraries() : m_path(qgetenv("PATH")) {
 #ifdef Q_OS_WIN
         const QString tests = QDir::toNativeSeparators(QCoreApplication::applicationDirPath());
         qputenv("PATH", tests.toLocal8Bit() + ';' + m_path);
 #endif
     }
+    /// @brief On Windows, PATH as it was
     ~FakeJavaLibraries() {
 #ifdef Q_OS_WIN
         qputenv("PATH", m_path);
@@ -327,10 +335,12 @@ private:
 /// @brief An environment variable set while this lives (for the stand-in for Java)
 class ScopedEnvironment {
 public:
+    /// @brief Variable @p name set to @p value
     ScopedEnvironment(const char* name, const QByteArray& value)
         : m_name(name), m_wasSet(qEnvironmentVariableIsSet(name)), m_value(qgetenv(name)) {
         qputenv(name, value);
     }
+    /// @brief The variable as it was: its value, or not set
     ~ScopedEnvironment() {
         if (m_wasSet) {
             qputenv(m_name, m_value);

@@ -33,7 +33,7 @@ struct AddTarget {
         Workshop,  ///< The Workshop, a group of it or an element of it: the kinds of the Workshop
     };
 
-    Scope scope = Scope::Book;
+    Scope scope = Scope::Book;                      ///< Where the window was opened
     core::BookPlace place = core::BookPlace::Main;  ///< Section: which one
     QString id;                                     ///< Group, Element: its id
     /// Workshop: the only kinds offered (those of a group or of an element of the Workshop);

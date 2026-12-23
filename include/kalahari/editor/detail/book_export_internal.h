@@ -37,13 +37,16 @@ class ExportText {
 public:
     /// @brief Read the text of @p item (an item without a text: an empty document); its fields
     ///        show what @p fields says (exportFieldContext())
-    explicit ExportText(const ExportItem& item, FieldContext  fields = FieldContext{});
+    explicit ExportText(const ExportItem& item, FieldContext fields = FieldContext{});
 
     ExportText(const ExportText&) = delete;
     ExportText& operator=(const ExportText&) = delete;
 
+    /// @brief The text
     [[nodiscard]] const QTextDocument& document() const { return *m_document; }
+    /// @brief The numbers of its captions in the book around it
     [[nodiscard]] const CaptionNumbers& captions() const { return m_captions; }
+    /// @brief The numbers of its notes
     [[nodiscard]] const FootnoteNumbers& notes() const { return m_notes; }
 
     /// @brief What a field of text_fields.h in the text shows; empty for a page field, which
@@ -73,6 +76,7 @@ private:
 
 /// @brief A piece of a paragraph: a run of text in one format, or one object of the line
 struct Piece {
+    /// @brief What a piece is
     enum class Kind {
         Text,       ///< Characters (a line break: QChar::LineSeparator, a tab: '\t')
         Image,      ///< An image
@@ -81,7 +85,7 @@ struct Piece {
         Note,       ///< The number of a footnote or an endnote
     };
 
-    Kind kind = Kind::Text;
+    Kind kind = Kind::Text;  ///< What it is
     QString text;            ///< Text: its characters; Field: what it shows; Note: its number
     QTextCharFormat format;  ///< Its format
     int position = 0;        ///< Its first character in the document

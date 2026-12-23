@@ -36,6 +36,7 @@ class ParagraphPreview : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief A page in small, in @p parent
     explicit ParagraphPreview(QWidget* parent = nullptr);
 
     /// @brief Show a paragraph with a formatting and an alignment
@@ -71,10 +72,21 @@ class ParagraphDialog : public KalahariDialog {
 
 public:
     /// @brief The rows of the list of line spacings, in its order
-    enum LineSpacingRow { Single, OneAndHalf, Double, AtLeast, Exactly, Multiple };
+    enum LineSpacingRow {
+        Single,      ///< Single
+        OneAndHalf,  ///< 1.5 lines
+        Double,      ///< Double
+        AtLeast,     ///< At least so many points
+        Exactly,     ///< Exactly so many points
+        Multiple     ///< A multiple of a line
+    };
 
     /// @brief The rows of the list of special indents, in its order
-    enum SpecialRow { NoSpecial, FirstLine, Hanging };
+    enum SpecialRow {
+        NoSpecial,  ///< No special indent
+        FirstLine,  ///< The first line is indented
+        Hanging     ///< The lines after the first are indented
+    };
 
     /// @brief The window for a paragraph
     /// @param shown Its formatting (BookEditor::shownParagraphFormat())
@@ -103,22 +115,39 @@ public:
     /// @brief The alignment as the window shows it now
     [[nodiscard]] Qt::Alignment shownAlignment() const;
 
-    /// @brief The parts of the window (for tests)
+    // The parts of the window (for tests)
+
+    /// @brief The tabs: Indents and Spacing, Line and Page Breaks
     [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
+    /// @brief The list of alignments
     [[nodiscard]] QComboBox* alignmentBox() const { return m_alignmentBox; }
+    /// @brief The field of the left indent
     [[nodiscard]] LengthSpinBox* leftField() const { return m_left; }
+    /// @brief The field of the right indent
     [[nodiscard]] LengthSpinBox* rightField() const { return m_right; }
+    /// @brief The list of special indents (SpecialRow)
     [[nodiscard]] QComboBox* specialBox() const { return m_specialBox; }
+    /// @brief The field of the special indent
     [[nodiscard]] LengthSpinBox* specialField() const { return m_special; }
+    /// @brief The field of the space before the paragraph
     [[nodiscard]] QDoubleSpinBox* beforeField() const { return m_before; }
+    /// @brief The field of the space after the paragraph
     [[nodiscard]] QDoubleSpinBox* afterField() const { return m_after; }
+    /// @brief The list of line spacings (LineSpacingRow)
     [[nodiscard]] QComboBox* lineSpacingBox() const { return m_lineSpacingBox; }
+    /// @brief The field of the line spacing: points or lines, by its row
     [[nodiscard]] QDoubleSpinBox* lineSpacingField() const { return m_lineSpacing; }
+    /// @brief The box of widow and orphan control
     [[nodiscard]] QCheckBox* widowControlBox() const { return m_widowControl; }
+    /// @brief The box of keeping the paragraph with the next one
     [[nodiscard]] QCheckBox* keepWithNextBox() const { return m_keepWithNext; }
+    /// @brief The box of keeping the lines of the paragraph together
     [[nodiscard]] QCheckBox* keepTogetherBox() const { return m_keepTogether; }
+    /// @brief The box of a page break before the paragraph
     [[nodiscard]] QCheckBox* pageBreakBeforeBox() const { return m_pageBreakBefore; }
+    /// @brief The preview on the tab Indents and Spacing
     [[nodiscard]] ParagraphPreview* preview() const { return m_preview; }
+    /// @brief The preview on the tab Line and Page Breaks
     [[nodiscard]] ParagraphPreview* breaksPreview() const { return m_breaksPreview; }
 
 private:

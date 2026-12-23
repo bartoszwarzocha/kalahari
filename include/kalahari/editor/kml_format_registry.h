@@ -45,8 +45,9 @@ enum KmlPropertyId {
     KmlPropTemplatePoints = QTextFormat::UserProperty + 106,
 };
 
-/// @brief Accepted range of the letter spacing, in points
+/// @brief The narrowest letter spacing accepted, in points
 inline constexpr qreal MIN_LETTER_SPACING = -20.0;
+/// @brief The widest letter spacing accepted, in points
 inline constexpr qreal MAX_LETTER_SPACING = 100.0;
 
 /// @brief Metadata tag definition

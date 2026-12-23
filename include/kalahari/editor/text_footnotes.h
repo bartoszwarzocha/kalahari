@@ -67,9 +67,9 @@ enum class NoteKind {
 
 /// @brief A note: its id, its kind and its text
 struct Footnote {
-    QString id;                         ///< Unique in its text
-    NoteKind kind = NoteKind::Footnote;
-    QString content;                    ///< KML of its paragraphs (see the file's comment)
+    QString id;                          ///< Unique in its text
+    NoteKind kind = NoteKind::Footnote;  ///< A footnote or an endnote
+    QString content;                     ///< KML of its paragraphs (see the file's comment)
 
     bool operator==(const Footnote&) const = default;
 };
@@ -97,7 +97,9 @@ struct BookEndnote {
 
 /// @brief What the numbers and the endnotes of a text depend on outside it
 struct FootnoteContext {
+    /// @brief How the footnotes are numbered
     NoteNumberFormat footnoteFormat = NoteNumberFormat::Decimal;
+    /// @brief How the endnotes are numbered
     NoteNumberFormat endnoteFormat = NoteNumberFormat::LowerRoman;
     int footnotesBefore = 0;  ///< The numbers the text goes on from (the notes before it in
     int endnotesBefore = 0;   ///< its chapter, or in the book when it numbers them through)
@@ -153,7 +155,7 @@ QString newFootnoteId(const QSet<QString>& taken);
 /// @brief A note at its place
 struct NotePlace {
     int position = 0;  ///< Its number's character in the document
-    Footnote note;
+    Footnote note;     ///< Its id, its kind and its text
 
     bool operator==(const NotePlace&) const = default;
 };
@@ -220,6 +222,7 @@ struct NoteParagraph {
     QString text;                    ///< Its characters (a line break: QChar::LineSeparator)
     std::vector<FormatRun> formats;  ///< Its formatting, in text order
 
+    /// @brief The same characters and the same formatting
     bool operator==(const NoteParagraph& other) const;
 };
 
@@ -242,9 +245,9 @@ QString noteText(const QString& content);
 
 /// @brief A range of the text of a note (positions of noteText())
 struct NoteRange {
-    QString id;  ///< The note's
-    int start = 0;
-    int length = 0;
+    QString id;      ///< The note's
+    int start = 0;   ///< Its first position
+    int length = 0;  ///< How many positions
 
     bool operator==(const NoteRange&) const = default;
 };

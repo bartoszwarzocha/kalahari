@@ -36,6 +36,7 @@ namespace kalahari::test {
 
 /// @brief An issue the fake server reports wherever its phrase is in a text
 struct FakeIssue {
+    /// @brief An issue of rule @p rule at phrase @p what (the fields below, in their order)
     FakeIssue(QString what, QString rule, QString explanation = QString(),
               QStringList fixes = QStringList(), QString kind = QStringLiteral("GRAMMAR"),
               bool onlyFinishedSentence = false)
@@ -57,6 +58,7 @@ struct FakeIssue {
 /// @brief A LanguageTool stand-in listening on localhost
 class FakeLanguageTool {
 public:
+    /// @brief The server, listening on a free port of localhost
     FakeLanguageTool() {
         REQUIRE(m_server.listen(QHostAddress::LocalHost));
         QObject::connect(&m_server, &QTcpServer::newConnection, [this]() {
@@ -127,8 +129,9 @@ public:
     /// @brief The language of the last request
     [[nodiscard]] QString lastLanguage() const { return m_lastLanguage; }
 
-    /// @brief The account of the last request (username, apiKey); empty: none
+    /// @brief The user name of the last request; empty: none
     [[nodiscard]] QString lastUsername() const { return m_lastUsername; }
+    /// @brief The API key of the last request; empty: none
     [[nodiscard]] QString lastApiKey() const { return m_lastApiKey; }
 
     /// @brief How many times the languages were asked for

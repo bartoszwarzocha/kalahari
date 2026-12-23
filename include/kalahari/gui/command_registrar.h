@@ -30,21 +30,21 @@ class CommandRegistry;
 /// @brief The commands of the Table menu (the table of the cursor in the text with the keys)
 enum class TableCommand {
     InsertTable,         ///< Insert Table...: the window of a new table
-    InsertRowsAbove,
-    InsertRowsBelow,
-    InsertColumnsLeft,
-    InsertColumnsRight,
-    DeleteRows,
-    DeleteColumns,
-    DeleteTable,
-    SelectCell,
-    SelectRow,
-    SelectColumn,
-    SelectTable,
-    MergeCells,
+    InsertRowsAbove,     ///< Insert > Rows Above
+    InsertRowsBelow,     ///< Insert > Rows Below
+    InsertColumnsLeft,   ///< Insert > Columns to the Left
+    InsertColumnsRight,  ///< Insert > Columns to the Right
+    DeleteRows,          ///< Delete > Rows
+    DeleteColumns,       ///< Delete > Columns
+    DeleteTable,         ///< Delete > Table
+    SelectCell,          ///< Select > Cell
+    SelectRow,           ///< Select > Row
+    SelectColumn,        ///< Select > Column
+    SelectTable,         ///< Select > Table
+    MergeCells,          ///< Merge Cells
     SplitCells,          ///< Split Cells...: its window
-    DistributeRows,
-    DistributeColumns,
+    DistributeRows,      ///< Distribute Rows Evenly
+    DistributeColumns,   ///< Distribute Columns Evenly
     HeaderRows,          ///< Repeat Header Rows: on or off
     Sort,                ///< Sort...: its window
     TextToTable,         ///< Convert > Text to Table...: its window

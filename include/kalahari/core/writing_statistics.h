@@ -52,15 +52,16 @@ enum class WritingTemperature {
     LittleSlow,  ///< Fewer words than usual, slower than usual: a standstill
 };
 
-/// @brief The days of WritingRules::writingDays: all of them, and Monday to Friday
+/// @brief WritingRules::writingDays of all the days of the week
 inline constexpr int ALL_WEEK_DAYS = 0x7f;
+/// @brief WritingRules::writingDays of Monday to Friday
 inline constexpr int MONDAY_TO_FRIDAY = 0x1f;
 
 /// @brief The choices of the writer for counting the statistics and the goals
 struct WritingRules {
-    /// @brief The words of a writing day, and those of a day that keep the days in a row going,
-    /// until the writer's settings are read
+    /// @brief The words of a writing day, until the writer's settings are read
     static constexpr int DEFAULT_DAILY_GOAL = 1000;
+    /// @brief The words that keep a day in a row going, until the writer's settings are read
     static constexpr int DEFAULT_STREAK_MINIMUM_WORDS = 100;
 
     /// A writing day ends at this time of the next morning
@@ -69,11 +70,13 @@ struct WritingRules {
     /// A change of more words at once is not writing; 0: off
     int largeChangeWords = DEFAULT_LARGE_CHANGE_WORDS;
     bool countPasted = false;      ///< The words pasted count as written (and undone, deleted)
+    /// @brief What counts toward the goals and the days in a row
     GoalCounting counting = GoalCounting::Net;
     bool allBooks = true;          ///< The daily goals count the words of all the books
     int writingDays = MONDAY_TO_FRIDAY;  ///< Bit 0 is Monday, ... bit 6 Sunday
     int dailyGoal = DEFAULT_DAILY_GOAL;  ///< Words of a writing day; 0: no daily goal
     int weeklyGoal = 0;            ///< Words of a week; 0: the daily goals of its writing days
+    /// @brief Which writing day keeps the days in a row going
     StreakRule streakRule = StreakRule::MinimumWords;
     /// The words of a day that keep the days in a row going
     int streakMinimumWords = DEFAULT_STREAK_MINIMUM_WORDS;
@@ -96,10 +99,10 @@ struct WritingRules {
 
 /// @brief The words written and deleted and the time of writing, added up
 struct WritingTotals {
-    int written = 0;
-    int deleted = 0;
-    int pasted = 0;  ///< The words pasted, less the pastes undone; in written when they count
-    qint64 activeMs = 0;
+    int written = 0;      ///< The words written
+    int deleted = 0;      ///< The words deleted
+    int pasted = 0;       ///< The words pasted, less the pastes undone; in written when they count
+    qint64 activeMs = 0;  ///< The time of writing, in milliseconds
 
     /// @brief The growth of the text
     [[nodiscard]] int net() const { return written - deleted; }
@@ -112,11 +115,14 @@ struct WritingTotals {
     /// @brief The words that count, in an hour of writing; 0 without time of writing
     [[nodiscard]] double wordsPerHour(GoalCounting counting) const;
 
+    /// @brief Nothing written, deleted or pasted, and no time of writing
     [[nodiscard]] bool isEmpty() const {
         return written == 0 && deleted == 0 && pasted == 0 && activeMs == 0;
     }
 
+    /// @brief Add the words and the time of writing of @p activity
     void add(const WritingActivity& activity);
+    /// @brief Add the words and the time of writing of @p other
     WritingTotals& operator+=(const WritingTotals& other);
 };
 
@@ -154,6 +160,7 @@ struct WritingHourMap {
 /// record not saved yet may be added to it.
 class WritingStatistics {
 public:
+    /// @brief Statistics of no record yet, counted under @p rules
     explicit WritingStatistics(const WritingRules& rules = {});
 
     /// @brief The rules it counts by
@@ -230,9 +237,9 @@ public:
     /// @p to; the days before the first day of the record do not count
     [[nodiscard]] WritingHourMap hourMap(const QDate& from, const QDate& to) const;
 
-    /// @brief The last minutes the temperature compares, and the days before today it compares
-    /// them with, unless asked for others
+    /// @brief The last minutes the temperature compares, unless asked for others
     static constexpr int TEMPERATURE_WINDOW_MINUTES = 30;
+    /// @brief The days before today it compares them with, unless asked for others
     static constexpr int TEMPERATURE_HISTORY_DAYS = 28;
 
     /// @brief The temperature of work at @p now: the last @p windowMinutes compared with the

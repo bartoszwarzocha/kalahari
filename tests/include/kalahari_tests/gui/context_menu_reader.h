@@ -32,13 +32,13 @@ namespace kalahari::test {
 
 /// @brief An item of a menu as it was while the menu was open
 struct MenuItem {
-    QString text;
-    bool separator = false;
-    bool enabled = true;
-    QString toolTip;        ///< What it says under the mouse (its text when it says nothing more)
-    bool widget = false;    ///< A widget in the menu (the swatches of a color submenu), no text
-    QIcon icon;             ///< Its icon (null: none)
-    QList<MenuItem> items;  ///< The items of its submenu
+    QString text;            ///< Its text
+    bool separator = false;  ///< A separator, not an item
+    bool enabled = true;     ///< Not greyed out
+    QString toolTip;         ///< What it says under the mouse (its text when it says nothing more)
+    bool widget = false;     ///< A widget in the menu (the swatches of a color submenu), no text
+    QIcon icon;              ///< Its icon (null: none)
+    QList<MenuItem> items;   ///< The items of its submenu
     /// Its action, only to compare: one the menu made for itself is gone with the menu
     const QAction* action = nullptr;
 };

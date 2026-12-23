@@ -67,8 +67,8 @@ public:
 
     /// @brief A text of the book with its captions
     struct BookText {
-        QString elementId;
-        QString title;
+        QString elementId;          ///< The id of its element
+        QString title;              ///< Its title
         int chapter = 0;            ///< The number of its chapter; 0: none
         bool chapterStart = false;  ///< It is a chapter: a count anew in each chapter starts
         bool backStart = false;     ///< The first text of the back part: a count anew starts

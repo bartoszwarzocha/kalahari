@@ -23,8 +23,8 @@ class TimeAxis {
 public:
     /// @brief When an event is, in days
     struct Span {
-        double start = 0.0;
-        double end = 0.0;  ///< Its end; start for a moment
+        double start = 0.0;  ///< Its start
+        double end = 0.0;    ///< Its end; start for a moment
     };
 
     /// @brief Days drawn to scale
@@ -73,8 +73,11 @@ public:
     /// @brief The width of the axis, in pixels
     [[nodiscard]] double width() const { return m_width; }
 
+    /// @brief The scale of the days drawn to scale (Options::pixelsPerDay)
     [[nodiscard]] double pixelsPerDay() const { return m_pixelsPerDay; }
+    /// @brief The days drawn to scale
     [[nodiscard]] const QList<Segment>& segments() const { return m_segments; }
+    /// @brief The gaps drawn short
     [[nodiscard]] const QList<Gap>& gaps() const { return m_gaps; }
 
 private:

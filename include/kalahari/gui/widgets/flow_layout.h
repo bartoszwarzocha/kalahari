@@ -40,6 +40,7 @@ public:
     FlowLayout(const FlowLayout&) = delete;
     FlowLayout& operator=(const FlowLayout&) = delete;
 
+    /// @brief The room between the lines
     [[nodiscard]] int lineSpacing() const { return m_lineSpacing; }
 
     /// @brief Add a layout as one item: its widgets stay together in a line

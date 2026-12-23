@@ -128,8 +128,14 @@ void drawGrid(QPainter& painter, const QRectF& rect, int columns, int rows, cons
 void drawArea(QPainter& painter, const QRectF& rect, const QList<double>& values, double max,
               const QColor& line, const QColor& fill);
 
-/// @brief The small marks before the texts on the graphs, @p size pixels high
-enum class Glyph { Clock, Flame, Gauge, Check };
+/// @brief The small marks before the texts on the graphs
+enum class Glyph {
+    Clock,  ///< The time of writing
+    Flame,  ///< The days in a row
+    Gauge,  ///< The pace toward the goal
+    Check   ///< The goal reached
+};
+/// @brief Draw @p glyph in the middle of @p rect, as big as its shorter side, in @p color
 void drawGlyph(QPainter& painter, Glyph glyph, const QRectF& rect, const QColor& color);
 
 }  // namespace stats_painter

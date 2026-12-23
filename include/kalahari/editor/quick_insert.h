@@ -41,6 +41,7 @@ struct QuickInsertForm {
 
 /// @brief An item of the list of quick insert
 struct QuickInsertItem {
+    /// @brief Where it comes from
     QuickInsertSource source = QuickInsertSource::Fragment;
     QString name;    ///< What the letters find and the list shows: "Anna Wolska", "półpauza"
     QString text;    ///< What is inserted: the name of a card, the text of a fragment

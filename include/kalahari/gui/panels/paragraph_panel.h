@@ -54,6 +54,7 @@ class ParagraphPanel : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief The panel, its buttons the commands of @p commands (the Format menu)
     explicit ParagraphPanel(CommandRegistry& commands, QWidget* parent = nullptr);
     ~ParagraphPanel() override;
 
@@ -95,11 +96,13 @@ public:
     /// @brief Fill @p menu with the commands of the style chosen (the menu of the palette)
     void fillStyleMenu(QMenu& menu);
 
-    /// @brief The buttons of the palette: New Style..., Modify Style..., Delete Style and
-    ///        Manage Styles... for the style chosen
+    /// @brief The button New Style... of the palette
     [[nodiscard]] QAction* newStyleAction() const { return m_newStyleAction; }
+    /// @brief The button Modify Style... of the palette, for the style chosen
     [[nodiscard]] QAction* modifyStyleAction() const { return m_modifyStyleAction; }
+    /// @brief The button Delete Style of the palette, for the style chosen
     [[nodiscard]] QAction* deleteStyleAction() const { return m_deleteStyleAction; }
+    /// @brief The button Manage Styles... of the palette, at the style chosen
     [[nodiscard]] QAction* manageStylesAction() const { return m_manageStylesAction; }
 
 signals:

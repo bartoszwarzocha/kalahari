@@ -33,24 +33,25 @@ namespace kalahari::core {
 
 /// @brief kalahari_api.Command: a command of a plugin (core::PluginCommandInfo and its action)
 struct ApiCommand {
-    std::string id;
-    std::string label;
+    std::string id;            ///< Its identifier, unique among the commands of the plugin
+    std::string label;         ///< Its name in the menu; "&" marks the access key
     pybind11::object execute;  ///< Called without arguments when the writer chooses it
-    std::string tooltip;
-    std::string menu;
-    std::string shortcut;
-    std::string icon;  ///< An icon of the program or an SVG file of the plugin (relative path)
-    bool needsBook = false;
+    std::string tooltip;       ///< What it does, for the tooltip and the status bar
+    std::string menu;          ///< Where it goes: a menu by its path ("TOOLS/Statistics")
+    std::string shortcut;      ///< Its keys ("Ctrl+Shift+L"); empty: none
+    std::string icon;          ///< An icon of the program or an SVG file of the plugin
+                               ///< (relative path)
+    bool needsBook = false;    ///< Greyed out while no book is open in the window
 };
 
 /// @brief kalahari_api.Panel: a panel of a plugin (core::PluginPanelInfo and its page)
 struct ApiPanel {
-    std::string id;
-    std::string title;
+    std::string id;            ///< Its identifier, unique among the panels of the plugin
+    std::string title;         ///< Its name in View > Panels and on its tab
     pybind11::object content;  ///< Called without arguments; gives the page as rich text
     pybind11::object onLink;   ///< Called with the address of a link clicked; may be None
-    std::string icon;
-    std::string owner;  ///< The id of the plugin, set by the program when it reads the panel
+    std::string icon;          ///< As the icon of a Command; empty: the icon of the plugins
+    std::string owner;         ///< The id of the plugin, set by the program when it reads the panel
 
     /// @brief Read the page of the panel again, in every window
     void refresh() const;
@@ -58,8 +59,8 @@ struct ApiPanel {
 
 /// @brief kalahari_api.Setting: a setting of a plugin and its value
 struct ApiSetting {
-    PluginSettingInfo info;
-    std::string owner;  ///< The id of the plugin, set by the program when it reads the setting
+    PluginSettingInfo info;  ///< What it is: its id, label, description, default and limits
+    std::string owner;       ///< The id of the plugin, set by the program when it reads the setting
 
     /// @brief The value the writer gave, or the default
     [[nodiscard]] pybind11::object value() const;
@@ -69,9 +70,9 @@ struct ApiSetting {
 
 /// @brief kalahari_api.ExportFormat: a format a plugin writes (core::ExportFormatInfo)
 struct ApiExportFormat {
-    std::string id;
-    std::string name;
-    std::string extension;
+    std::string id;         ///< Its identifier, which export_document() gets
+    std::string name;       ///< Its name in the list of the formats
+    std::string extension;  ///< The extension of its files, without the dot
 };
 
 #if defined(__GNUC__) || defined(__clang__)

@@ -32,7 +32,9 @@ class WindowManager;
 /// in front again, as the window manager of every system does.
 class SealedSystem {
 public:
+    /// @brief The system sealed
     SealedSystem();
+    /// @brief The real system back
     ~SealedSystem();
     SealedSystem(const SealedSystem&) = delete;
     SealedSystem& operator=(const SealedSystem&) = delete;

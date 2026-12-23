@@ -52,6 +52,7 @@ using SheetSide = std::vector<int>;
 
 /// @brief How the pages lie on a side
 struct SheetOptions {
+    /// @brief How the pages lie: one, two side by side, or a booklet
     SheetLayout layout = SheetLayout::OnePage;
     /// One page: as large as the printable area allows; false: its own size in the middle of
     /// the sheet (a page smaller than the paper, A5 on A4)

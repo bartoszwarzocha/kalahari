@@ -22,6 +22,7 @@ class TimelineSettingsPage : public gui::SettingsPage {
     Q_OBJECT
 
 public:
+    /// @brief The page Timelines, its controls bound to the settings
     explicit TimelineSettingsPage(QWidget* parent = nullptr);
 };
 

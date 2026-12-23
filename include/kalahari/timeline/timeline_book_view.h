@@ -46,35 +46,45 @@ class TimelineBookView : public QAbstractScrollArea {
     Q_OBJECT
 
 public:
+    /// @brief The chapters of the book against the time of @p document
     explicit TimelineBookView(TimelineDocument& document, QWidget* parent = nullptr);
 
+    /// @brief What the timeline knows of its book; the editor owns it
     void setIndex(const TimelineIndex* index);
+    /// @brief Draw the view in @p look, and lay it out again
     void setLook(const TimelineLook& look);
+    /// @brief The events that @p filter does not match are dimmed (TimelineEdits::matches())
     void setHighlight(const QString& filter);
+    /// @brief Lay the view out again, after a change of the timeline or of its view
     void refresh();
 
     /// @brief An event of a chapter, where it is drawn
     struct Mark {
-        QString id;
-        int row = 0;
-        double from = 0.0;  ///< In the coordinates of the content
-        double to = 0.0;    ///< Its end; from for a moment
-        double y = 0.0;
-        bool flashback = false;
+        QString id;              ///< Its event
+        int row = 0;             ///< The row of its chapter, in the order of reading
+        double from = 0.0;       ///< In the coordinates of the content
+        double to = 0.0;         ///< Its end; from for a moment
+        double y = 0.0;          ///< The middle of its row
+        bool flashback = false;  ///< Earlier than what happened in the chapter before (a ring)
     };
 
     /// @brief An event outside the drawing: not in the book, or without a time
     struct Chip {
-        QString id;
-        QRectF rect;
+        QString id;   ///< Its event
+        QRectF rect;  ///< Where it is drawn, in the coordinates of the content
     };
 
+    /// @brief The events of the chapters, as drawn
     [[nodiscard]] const QList<Mark>& marks() const { return m_marks; }
+    /// @brief The events outside the drawing, as drawn
     [[nodiscard]] const QList<Chip>& chips() const { return m_chips; }
 
 signals:
+    /// @brief The view says @p message in the bar under it; @p undoable offers Undo
     void told(const QString& message, bool undoable);
+    /// @brief Enter or a double click: open the window "Event" of event @p id
     void eventRequested(const QString& id);
+    /// @brief Ctrl+Enter: open the first chapter of event @p id
     void chapterRequested(const QString& id);
     /// @brief Insert: a new event
     void addRequested();

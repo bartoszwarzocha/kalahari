@@ -46,12 +46,16 @@ public:
     /// @return Whether the file was read
     bool load(QString* error = nullptr);
 
+    /// @brief The map
     [[nodiscard]] const MindMap& map() const { return m_map; }
+    /// @brief Its file
     [[nodiscard]] const QString& path() const { return m_path; }
 
     /// @brief The texts the nodes show
     void setShownText(ShownText shownText) { m_shownText = std::move(shownText); }
+    /// @brief The text @p node shows (ShownText); without one set, its own text
     [[nodiscard]] QString shownText(const MindMapNode& node) const;
+    /// @brief The text node @p id shows; empty: no such node
     [[nodiscard]] QString shownText(const QString& id) const;
 
     /// @brief Change the map with @p change, as one step of Undo called @p what
@@ -75,13 +79,17 @@ public:
     /// but not a step of Undo
     void changeView(const std::function<void(MindMap&)>& change);
 
+    /// @brief Whether there is a change to undo
     [[nodiscard]] bool canUndo() const { return !m_undo.isEmpty(); }
+    /// @brief Whether there is a change to redo
     [[nodiscard]] bool canRedo() const { return !m_redo.isEmpty(); }
     /// @brief What Undo undoes: "adding a node"; empty: nothing
     [[nodiscard]] QString undoText() const;
     /// @brief What Redo does again
     [[nodiscard]] QString redoText() const;
+    /// @brief Undo the last change, and save the file
     void undo();
+    /// @brief Redo the last change undone, and save the file
     void redo();
 
     /// @brief The node selected; empty: none
@@ -121,17 +129,23 @@ public:
     /// @brief The text of node @p id; the text it would show anyway (the title of its element
     /// or of the map) leaves it empty, so that it follows that title
     bool setText(const QString& id, const QString& text);
+    /// @brief Collapse the branch of node @p id, or expand it; false: a node without nodes inside
     bool toggleCollapsed(const QString& id);
+    /// @brief Give node @p id the marker @p marker, or take it away
     bool toggleMarker(const QString& id, const QString& marker);
     /// @brief The color of the branch of node @p id: a key of the palette, empty: its branch's
     bool setColor(const QString& id, const QString& color);
+    /// @brief The note of node @p id
     bool setNote(const QString& id, const QString& note);
     /// @brief The element of the book node @p id is about; empty: none
     bool setLink(const QString& id, const QString& elementId);
     /// @brief Node @p id with its branch inside node @p parent at place @p index
     bool moveNode(const QString& id, const QString& parent, qsizetype index);
+    /// @brief Node @p id @p steps places among the nodes beside it (up when negative)
     bool moveAmongSiblings(const QString& id, int steps);
+    /// @brief Node @p id inside the node before it, at its end
     bool indent(const QString& id);
+    /// @brief Node @p id after its parent, beside it
     bool outdent(const QString& id);
     /// @brief Node @p id with its branch out of its branch, a loose node at @p place
     bool makeLoose(const QString& id, const QPointF& place);
@@ -140,8 +154,11 @@ public:
     bool movePlaces(const QHash<QString, QPointF>& places, bool free);
     /// @brief A connection from node @p from to node @p to
     bool connectNodes(const QString& from, const QString& to);
+    /// @brief The label of connection @p index
     bool setConnectionLabel(qsizetype index, const QString& label);
+    /// @brief Connection @p index the other way round
     bool reverseConnection(qsizetype index);
+    /// @brief Remove connection @p index
     bool removeConnection(qsizetype index);
     /// @brief The layout of the map
     bool setLayout(MindMapLayout layout);

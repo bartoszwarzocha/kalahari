@@ -70,12 +70,12 @@ struct CoverMaterial {
 
     /// @name Places on the cover
     /// @{
-    static constexpr const char* FRONT = "front";
-    static constexpr const char* SPINE = "spine";
-    static constexpr const char* BACK = "back";
-    static constexpr const char* FRONT_FLAP = "frontFlap";
-    static constexpr const char* BACK_FLAP = "backFlap";
-    static constexpr const char* WHOLE = "whole";  ///< The whole cover: a design
+    static constexpr const char* FRONT = "front";           ///< The front cover
+    static constexpr const char* SPINE = "spine";           ///< The spine
+    static constexpr const char* BACK = "back";             ///< The back cover
+    static constexpr const char* FRONT_FLAP = "frontFlap";  ///< The flap of the front cover
+    static constexpr const char* BACK_FLAP = "backFlap";    ///< The flap of the back cover
+    static constexpr const char* WHOLE = "whole";           ///< The whole cover: a design
     /// @}
 
     /// @name Places on the jacket (CoverParts::jacket), which always has flaps

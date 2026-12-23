@@ -41,11 +41,11 @@ class KalahariTextDocumentLayout;
 /// @brief A cell of a table's grid: its row and column, the rows and columns it spans, and
 ///        its background
 struct TableGridCell {
-    int row = 0;
-    int column = 0;
-    int rows = 1;
-    int columns = 1;
-    QColor background;                 ///< Not valid: none
+    int row = 0;        ///< Its row
+    int column = 0;     ///< Its column
+    int rows = 1;       ///< The rows it spans
+    int columns = 1;    ///< The columns it spans
+    QColor background;  ///< Not valid: none
 };
 
 /// @brief A table as its grid is drawn (document coordinates)
@@ -72,11 +72,11 @@ struct TableGrid {
 ///        of a cell, the mouse dragged over cells): the table by its first paragraph, and the
 ///        rectangle of the cells
 struct TableCellSelection {
-    size_t tableFirstParagraph = 0;
-    int firstRow = 0;
-    int lastRow = 0;
-    int firstColumn = 0;
-    int lastColumn = 0;
+    size_t tableFirstParagraph = 0;  ///< The table, by its first paragraph
+    int firstRow = 0;                ///< The first row of the rectangle
+    int lastRow = 0;                 ///< Its last row (with it)
+    int firstColumn = 0;             ///< Its first column
+    int lastColumn = 0;              ///< Its last column (with it)
 };
 
 /// @brief Abstract interface for the text source of the render pipeline

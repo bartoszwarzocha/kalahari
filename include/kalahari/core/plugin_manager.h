@@ -50,11 +50,11 @@ struct PluginMetadata {
     PluginManifest manifest;      ///< Full manifest data
 };
 
-/// @brief Runtime instance of a loaded plugin
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 #endif
+/// @brief Runtime instance of a loaded plugin
 struct PluginInstance {
     std::string id;                                 ///< Plugin ID
     PluginState state;                              ///< Current lifecycle state

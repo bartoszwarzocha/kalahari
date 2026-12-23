@@ -79,34 +79,58 @@ public:
     /// @brief What the card says now
     [[nodiscard]] Card card() const { return m_card; }
 
-    /// @name The controls, for the tests
-    /// @{
+    // The controls, for the tests
+
+    /// @brief Check grammar as you type
     [[nodiscard]] QCheckBox* enabledBox() const { return m_enabled; }
+    /// @brief Where to check: on this computer or on a server in the internet
     [[nodiscard]] QComboBox* whereBox() const { return m_where; }
+    /// @brief The button Prepare Grammar Checking...
     [[nodiscard]] QPushButton* prepareButton() const { return m_prepare; }
+    /// @brief The title of the card of what grammar checking can do now
     [[nodiscard]] QLabel* cardTitle() const { return m_cardTitle; }
+    /// @brief The text of the card
     [[nodiscard]] QLabel* cardText() const { return m_cardText; }
+    /// @brief The group of the server in the internet
     [[nodiscard]] QGroupBox* remoteGroup() const { return m_remoteGroup; }
+    /// @brief The list of the servers in the internet
     [[nodiscard]] QComboBox* serverBox() const { return m_server; }
+    /// @brief The user name (only with a Premium account)
     [[nodiscard]] QLineEdit* usernameField() const { return m_username; }
+    /// @brief The API key (only with a Premium account)
     [[nodiscard]] QLineEdit* apiKeyField() const { return m_apiKey; }
+    /// @brief The button Check of the server in the internet
     [[nodiscard]] QPushButton* checkRemoteButton() const { return m_checkRemote; }
+    /// @brief What the check of the server in the internet said
     [[nodiscard]] QLabel* remoteState() const { return m_remoteState; }
+    /// @brief The list of the ignored rules
     [[nodiscard]] QListWidget* ignoredRulesList() const { return m_rules; }
+    /// @brief The button Restore of the rules chosen
     [[nodiscard]] QPushButton* restoreButton() const { return m_restore; }
+    /// @brief The button Restore All
     [[nodiscard]] QPushButton* restoreAllButton() const { return m_restoreAll; }
+    /// @brief The button Advanced Settings, which shows or hides them
     [[nodiscard]] QToolButton* advancedToggle() const { return m_advancedToggle; }
+    /// @brief The advanced settings
     [[nodiscard]] QWidget* advancedSettings() const { return m_advanced; }
+    /// @brief The field Java
     [[nodiscard]] QLineEdit* javaField() const { return m_java; }
+    /// @brief Whether Java is chosen and right
     [[nodiscard]] QLabel* javaStatus() const { return m_javaStatus; }
+    /// @brief The field LanguageTool folder
     [[nodiscard]] QLineEdit* folderField() const { return m_folder; }
+    /// @brief Whether the folder is chosen and right
     [[nodiscard]] QLabel* folderStatus() const { return m_folderStatus; }
+    /// @brief The field Port
     [[nodiscard]] QSpinBox* portBox() const { return m_port; }
+    /// @brief Connect to a server started outside the program
     [[nodiscard]] QCheckBox* externalBox() const { return m_external; }
+    /// @brief The server state
     [[nodiscard]] QLabel* serverState() const { return m_serverState; }
+    /// @brief The button Check of the server on this computer
     [[nodiscard]] QPushButton* checkServerButton() const { return m_checkServer; }
+    /// @brief The button Remove Downloaded Components...
     [[nodiscard]] QPushButton* removeButton() const { return m_remove; }
-    /// @}
 
     /// @brief Whether the text is checked on a server in the internet (the list's choice)
     [[nodiscard]] bool remoteChosen() const;

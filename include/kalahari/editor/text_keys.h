@@ -22,17 +22,17 @@ namespace kalahari::editor {
 
 /// @brief What a key does in the text
 enum class TextKeyAction {
-    None,
+    None,                 ///< Nothing
 
     // The cursor (with Shift the selection goes with it)
-    CharacterLeft,
-    CharacterRight,
+    CharacterLeft,        ///< One character left
+    CharacterRight,       ///< One character right
     WordLeft,             ///< To the start of the word (Windows, Linux: Ctrl+Left)
     WordRight,            ///< To the start of the next word (Windows, Linux: Ctrl+Right)
     WordStartBackward,    ///< To the start of the word, across paragraphs (macOS: Option+Left)
     WordEndForward,       ///< To the end of the word, across paragraphs (macOS: Option+Right)
-    LineUp,
-    LineDown,
+    LineUp,               ///< One line up on the screen
+    LineDown,             ///< One line down on the screen
     LineStart,            ///< To the start of the line on the screen
     LineEnd,              ///< To the end of the line on the screen
     ParagraphStart,       ///< To the start of the paragraph (macOS: Control+A)
@@ -40,8 +40,8 @@ enum class TextKeyAction {
     ParagraphUp,          ///< To the start of the paragraph; there already, of the one before
     ParagraphDown,        ///< To the start of the next paragraph; in the last, to its end
     ParagraphEndForward,  ///< To the end of the paragraph; there already, of the next one
-    DocumentStart,
-    DocumentEnd,
+    DocumentStart,        ///< To the start of the text
+    DocumentEnd,          ///< To the end of the text
     PageUp,               ///< The cursor and the view one view height up
     PageDown,             ///< The cursor and the view one view height down
 
@@ -65,7 +65,7 @@ enum class TextKeyAction {
     KillToParagraphEnd,   ///< To the end of the paragraph, kept for Yank (macOS: Control+K)
 
     // Typing
-    NewParagraph,
+    NewParagraph,         ///< A paragraph break (Enter)
     NewLine,              ///< A line break in the paragraph (Shift+Enter)
     OpenLine,             ///< A paragraph break after the cursor (macOS: Control+O)
     Tab,                  ///< A tab character (Tab), as in word processors: in the text
@@ -88,9 +88,9 @@ enum class TextKeyAction {
 
 /// @brief One key of the text
 struct TextKey {
-    QKeyCombination keys;                       ///< The key and its modifiers
-    TextKeyAction action = TextKeyAction::None;
-    bool extendSelection = false;               ///< The move selects (the key with Shift)
+    QKeyCombination keys;                        ///< The key and its modifiers
+    TextKeyAction action = TextKeyAction::None;  ///< What it does
+    bool extendSelection = false;                ///< The move selects (the key with Shift)
 };
 
 /// @brief The keys of the text on macOS, or on Windows and Linux

@@ -40,6 +40,7 @@ inline constexpr const char* NEEDS_OFFSCREEN =
 /// A book window with the chapter "The Storm" of a new novel in front, the keys in its text
 class ChapterWindow {
 public:
+    /// Make the novel, open the chapter and give it the keys
     ChapterWindow() {
         core::ProjectManager::loadBookTypes(
             {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
@@ -60,16 +61,20 @@ public:
         REQUIRE(text() != nullptr);
         giveKeys();
     }
+    /// Close the book, without saving it
     ~ChapterWindow() { m_window->book().closeProject(false); }
     ChapterWindow(const ChapterWindow&) = delete;
     ChapterWindow& operator=(const ChapterWindow&) = delete;
     ChapterWindow(ChapterWindow&&) = delete;
     ChapterWindow& operator=(ChapterWindow&&) = delete;
 
+    /// The book window
     [[nodiscard]] gui::MainWindow& window() const { return *m_window; }
+    /// The text of the chapter
     [[nodiscard]] editor::BookEditor* text() const {
         return m_window->getCurrentEditor()->getBookEditor();
     }
+    /// The id of the chapter
     [[nodiscard]] const QString& chapter() const { return m_chapter; }
 
     /// The keys back in the text of the chapter

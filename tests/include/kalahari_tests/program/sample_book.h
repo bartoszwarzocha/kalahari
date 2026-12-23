@@ -36,8 +36,8 @@ class SampleBook {
 public:
     /// @brief A text of the book: its element and its title
     struct Text {
-        QString id;
-        QString title;
+        QString id;     ///< The id of its element
+        QString title;  ///< Its title
     };
 
     /// @brief Make the book in @p book, which has no book open, save it and open it again
@@ -76,12 +76,14 @@ public:
     ///        of the chapter of dialogues
     static constexpr QLatin1StringView PART_TITLE{"Part One: The Coast"};
 
-    /// @brief The titles of the dedication and of the afterword, before and after the parts
+    /// @brief The title of the dedication, before the parts
     static constexpr QLatin1StringView DEDICATION_TITLE{"Dedication"};
+    /// @brief The title of the afterword, after the parts
     static constexpr QLatin1StringView AFTERWORD_TITLE{"Afterword"};
 
-    /// @brief The paragraph of the dedication, and the first paragraph of the afterword
+    /// @brief The paragraph of the dedication
     static constexpr QLatin1StringView DEDICATION{"For my sister."};
+    /// @brief The first paragraph of the afterword
     static constexpr QLatin1StringView AFTERWORD{"This story began on a journey."};
 
     /// @brief The first paragraph of the second scene of the other chapter of the part,

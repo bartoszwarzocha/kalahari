@@ -38,6 +38,7 @@ struct TrustedPublisher {
 /// @brief The keys of Kalahari's own publishers (singleton, thread-safe)
 class TrustedKeys {
 public:
+    /// @brief The one set of keys of the program
     static TrustedKeys& getInstance();
 
     TrustedKeys(const TrustedKeys&) = delete;

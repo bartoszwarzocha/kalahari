@@ -72,10 +72,15 @@ public:
     TimelineEditor(TimelineEditor&&) = delete;
     TimelineEditor& operator=(TimelineEditor&&) = delete;
 
+    /// @brief The timeline of the tab, with its Undo
     [[nodiscard]] TimelineDocument& document() { return *m_document; }
+    /// @brief The view Axis
     [[nodiscard]] TimelineAxisView* axis() const { return m_axis; }
+    /// @brief The view List
     [[nodiscard]] TimelineList* list() const { return m_list; }
+    /// @brief The view Time and book
     [[nodiscard]] TimelineBookView* bookView() const { return m_bookView; }
+    /// @brief The characters, the places and the chapters of the book, for the views
     [[nodiscard]] const TimelineIndex& index() const { return m_index; }
 
     /// @brief Say @p message in the bar under the timeline; with @p undoable it offers Undo

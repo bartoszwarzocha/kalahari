@@ -112,6 +112,7 @@ class KalahariTextDocumentLayout : public QAbstractTextDocumentLayout,
     Q_INTERFACES(QTextObjectInterface)
 
 public:
+    /// @brief A layout of @p doc, its width and font those of the document
     explicit KalahariTextDocumentLayout(QTextDocument* doc);
     ~KalahariTextDocumentLayout() override;
 
@@ -163,12 +164,14 @@ public:
     /// document directly has the same effect. A width <= 0 disables wrapping.
     /// Does nothing when the width is unchanged.
     void setTextWidth(qreal width);
+    /// @brief The wrap width: the document's text width
     qreal textWidth() const;
 
     /// @brief Set the default font - forwards to QTextDocument::setDefaultFont()
     ///
     /// Does nothing when the font is unchanged.
     void setFont(const QFont& font);
+    /// @brief The default font: the document's
     QFont font() const;
 
     /// @brief The font of the text of @p block without formats of its own: the document font
@@ -177,6 +180,7 @@ public:
 
     /// @brief Set the view typography; every block waits for layout again when it changes
     void setTypography(const LayoutTypography& typography);
+    /// @brief The view typography
     const LayoutTypography& typography() const { return m_typography; }
 
     /// @brief The tab guides of the text: those of its document (tab_guides.h), which the
@@ -195,6 +199,7 @@ public:
     /// without it, so that they stay the same when a scaled painter zooms the page and
     /// when the view switches between the pages and the endless page.
     void setPageFlow(const PageFlow& flow);
+    /// @brief How the text flows on pages
     const PageFlow& pageFlow() const { return m_pageFlow; }
 
     // ==========================================================================
@@ -204,6 +209,7 @@ public:
     /// @brief Set the files of the images of the text (the book's); without them every
     ///        image is shown as a missing file. The blocks with images wait for layout again.
     void setImageStore(std::shared_ptr<ImageStore> store);
+    /// @brief Where the images' files are read; nullptr: none
     const std::shared_ptr<ImageStore>& imageStore() const { return m_imageStore; }
 
     /// @brief The files of the images changed (the store got another folder): the blocks
@@ -248,12 +254,14 @@ public:
     /// @brief Set the color of the frame of an image whose file is missing (its dashed line
     ///        and its picture of a broken image); not valid: the color of the text
     void setMissingImageColor(const QColor& color);
+    /// @brief The color of the frame of an image whose file is missing
     const QColor& missingImageColor() const { return m_missingImageColor; }
 
     /// @brief Draw the text as it is printed (a book exported to PDF or printed): without the
     ///        line of a page break and the frame of a missing image, which only the screen
     ///        shows (they say why a page ends there, which image is missing)
     void setPrinted(bool printed) { m_printed = printed; }
+    /// @brief Whether it lays out for print
     bool isPrinted() const { return m_printed; }
 
     // ==========================================================================
@@ -264,6 +272,7 @@ public:
     ///        it (text_captions.h); the laid out fields and lists of figures that show
     ///        something else then are laid out again
     void setCaptionContext(const CaptionContext& context);
+    /// @brief What the numbers of the captions depend on outside the text
     const CaptionContext& captionContext() const { return m_captionContext; }
 
     /// @brief The numbers of the document's fields in the book around it, counted again when
@@ -315,6 +324,7 @@ public:
     /// @brief Set what the numbers of the notes depend on outside the text (text_footnotes.h);
     ///        the laid out blocks whose notes show other numbers then are laid out again
     void setFootnoteContext(const FootnoteContext& context);
+    /// @brief What the numbers of the notes depend on outside the text
     const FootnoteContext& footnoteContext() const { return m_footnoteContext; }
 
     /// @brief The numbers of the document's notes, counted again when they are asked for
@@ -364,10 +374,10 @@ public:
 
     /// @brief The text of a note as shown: its id and its rectangle (document coordinates)
     struct NoteArea {
-        QString id;
-        QRectF rect;
-        QString elementId;  ///< The text of an endnote of another text shown here; empty: this
-                            ///< one's note
+        QString id;            ///< The note
+        QRectF rect;           ///< Its rectangle (document coordinates)
+        QString elementId;     ///< The text of an endnote of another text shown here; empty: this
+                               ///< one's note
         size_t firstLine = 0;  ///< The line of the note's text at its top (the page view
                                ///< shows a part of a note on a page)
     };
@@ -425,10 +435,11 @@ public:
         bool pageBreakBefore = false; ///< Starts on a new page
         bool widowControl = true;     ///< No single first or last line alone on a page
         bool pageBreak = false;       ///< A page break: the text after it starts on a new page
-        bool listItem = false;        ///< An item of a list: its first line starts after the
-        qreal markerIndent = 0.0;     ///< number, which stands this far from the start of
-                                      ///< the text (whole pixels)
-        ListMarkerAlignment markerAlignment = ListMarkerAlignment::Left;
+        bool listItem = false;        ///< An item of a list: its first line starts after its
+                                      ///< number
+        qreal markerIndent = 0.0;     ///< How far its number stands from the start of the text
+                                      ///< (whole pixels)
+        ListMarkerAlignment markerAlignment = ListMarkerAlignment::Left;  ///< Of its number
         QTextCharFormat charFormat;   ///< The style's font over the document font (empty
                                       ///< for Normal); a fragment's own format wins
         qreal emptyAscent = 0.0;      ///< Ascent and height of the line of an empty
@@ -442,6 +453,7 @@ public:
     /// Call it outside an edit block of the document (the paragraphs are announced as
     /// changed, without a change of the text).
     void setParagraphStyles(const ParagraphStyleSet& styles);
+    /// @brief The paragraph styles of the book
     const ParagraphStyleSet& paragraphStyles() const { return m_styles; }
 
     /// @brief How a block is shown: its style with its own formatting and its list over it,
@@ -450,11 +462,11 @@ public:
 
     /// @brief The number or bullet of a list item, as drawListMarker() draws it
     struct ListMarker {
-        QString text;     ///< The number with its suffix, or the bullet
-        QFont font;       ///< Of the first character of the item, without its lines
-        QColor color;     ///< Of the first character; invalid: the color of the text
-        qreal x = 0.0;    ///< Left of the mark, from the start of the text (block coordinates)
-        qreal width = 0.0;
+        QString text;       ///< The number with its suffix, or the bullet
+        QFont font;         ///< Of the first character of the item, without its lines
+        QColor color;       ///< Of the first character; invalid: the color of the text
+        qreal x = 0.0;      ///< Left of the mark, from the start of the text (block coordinates)
+        qreal width = 0.0;  ///< Its width
     };
 
     /// @brief The number or bullet of a block: nothing outside a list and for an item without
@@ -487,6 +499,7 @@ public:
 
     /// @brief How the scene breaks look (a view setting: the text keeps the breaks)
     void setSceneBreakLook(SceneBreakLook look);
+    /// @brief How the scene breaks look
     SceneBreakLook sceneBreakLook() const { return m_sceneBreakLook; }
 
     /// @brief Lay out every block now, also the ones already laid out
@@ -602,8 +615,8 @@ public:
 
     /// @brief A row of a table as the layout places it (document coordinates)
     struct TableRow {
-        qreal top = 0.0;
-        qreal height = 0.0;
+        qreal top = 0.0;     ///< Its top
+        qreal height = 0.0;  ///< Its height
         /// Its parts on the pages, top and bottom of each: one, but for a row split between
         /// pages (a part on a page the table goes on to starts below the repeated header)
         std::vector<std::pair<qreal, qreal>> parts;

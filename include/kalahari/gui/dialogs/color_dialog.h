@@ -103,23 +103,28 @@ public:
     /// @brief The recent colors list (for tests)
     [[nodiscard]] QListWidget* recentList() const { return m_recentList; }
 
-    /// @brief My colors with their buttons and their note (for tests)
+    /// @brief The list of My colors (for tests)
     [[nodiscard]] QListWidget* myColorsList() const { return m_myList; }
+    /// @brief Add this color: the color to My colors
     [[nodiscard]] QPushButton* addButton() const { return m_addButton; }
+    /// @brief Remove: the color chosen out of My colors
     [[nodiscard]] QPushButton* removeButton() const { return m_removeButton; }
+    /// @brief The note under My colors: how to add one, or why it cannot be added; empty: none
     [[nodiscard]] QLabel* myColorsNote() const { return m_myColorsNote; }
 
-    /// @brief The name of the color, and the closest named one for a color of no palette
-    /// (for tests)
+    /// @brief The name of the color (for tests)
     [[nodiscard]] QLabel* nameLabel() const { return m_nameLabel; }
+    /// @brief The closest named color, for a color of no palette (for tests)
     [[nodiscard]] QLabel* closestLabel() const { return m_closestLabel; }
 
     /// @brief The shades of the color, from light to dark (for tests)
     [[nodiscard]] QListWidget* shadesList() const { return m_shadesList; }
 
-    /// @brief The hue, intensity and lightness sliders (for tests)
+    /// @brief The hue slider (for tests)
     [[nodiscard]] QSlider* hueSlider() const { return m_hueSlider; }
+    /// @brief The intensity slider (for tests)
     [[nodiscard]] QSlider* intensitySlider() const { return m_intensitySlider; }
+    /// @brief The lightness slider (for tests)
     [[nodiscard]] QSlider* lightnessSlider() const { return m_lightnessSlider; }
 
     /// @brief The button that shows or hides the numeric values (for tests)
@@ -128,9 +133,11 @@ public:
     /// @brief The HEX field (for tests)
     [[nodiscard]] QLineEdit* hexField() const { return m_hexEdit; }
 
-    /// @brief The red, green and blue fields (for tests)
+    /// @brief The red field (for tests)
     [[nodiscard]] QSpinBox* redField() const { return m_redSpin; }
+    /// @brief The green field (for tests)
     [[nodiscard]] QSpinBox* greenField() const { return m_greenSpin; }
+    /// @brief The blue field (for tests)
     [[nodiscard]] QSpinBox* blueField() const { return m_blueSpin; }
 
     /// @brief The button with the previous color (for tests)

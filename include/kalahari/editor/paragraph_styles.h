@@ -92,10 +92,10 @@ enum class TextObject {
 };
 
 /// @brief QTextFormat::objectType() of each object
-inline constexpr int HORIZONTAL_RULE_OBJECT = QTextFormat::UserObject + 1;
-inline constexpr int SCENE_BREAK_OBJECT = QTextFormat::UserObject + 2;
-inline constexpr int PAGE_BREAK_OBJECT = QTextFormat::UserObject + 3;
-inline constexpr int FIGURE_LIST_OBJECT = QTextFormat::UserObject + 7;
+inline constexpr int HORIZONTAL_RULE_OBJECT = QTextFormat::UserObject + 1;  ///< A horizontal rule
+inline constexpr int SCENE_BREAK_OBJECT = QTextFormat::UserObject + 2;      ///< A scene break
+inline constexpr int PAGE_BREAK_OBJECT = QTextFormat::UserObject + 3;       ///< A page break
+inline constexpr int FIGURE_LIST_OBJECT = QTextFormat::UserObject + 7;      ///< A list of figures
 
 /// @brief The object a format's object type names; None for any other format
 TextObject textObjectOf(const QTextFormat& format);

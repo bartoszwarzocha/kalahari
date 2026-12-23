@@ -16,6 +16,8 @@
 #include <QTextFormat>
 #include <QVector>
 
+#include <compare>
+
 namespace kalahari::editor {
 
 /// @brief Cursor position in document (paragraph + character offset)
@@ -23,38 +25,15 @@ struct CursorPosition {
     int paragraph = 0;   ///< Paragraph index (0-based)
     int offset = 0;      ///< Character offset within paragraph (0-based)
 
-    bool operator==(const CursorPosition& other) const {
-        return paragraph == other.paragraph && offset == other.offset;
-    }
-
-    bool operator!=(const CursorPosition& other) const {
-        return !(*this == other);
-    }
-
-    bool operator<(const CursorPosition& other) const {
-        if (paragraph != other.paragraph) {
-            return paragraph < other.paragraph;
-        }
-        return offset < other.offset;
-    }
-
-    bool operator<=(const CursorPosition& other) const {
-        return *this < other || *this == other;
-    }
-
-    bool operator>(const CursorPosition& other) const {
-        return !(*this <= other);
-    }
-
-    bool operator>=(const CursorPosition& other) const {
-        return !(*this < other);
-    }
+    bool operator==(const CursorPosition&) const = default;
+    /// @brief In the order of the text: by paragraph, then by offset
+    auto operator<=>(const CursorPosition&) const = default;
 };
 
 /// @brief Selection range in document (from start to end cursor)
 struct SelectionRange {
-    CursorPosition start;
-    CursorPosition end;
+    CursorPosition start;  ///< One end; the first, once normalized()
+    CursorPosition end;    ///< The other end; the last, once normalized()
 
     /// @brief Check if selection is empty (start == end)
     [[nodiscard]] bool isEmpty() const {
@@ -118,7 +97,7 @@ struct LayoutTypography {
 /// views) the text is one endless text area, at least textHeight high, as the first page
 /// is. Lengths in document units (the layout rounds them to whole pixels).
 struct PageFlow {
-    bool enabled = false;
+    bool enabled = false;    ///< The text in pages; false: one endless text area
     qreal pitch = 0.0;       ///< Distance between the tops of two consecutive text areas
     qreal textHeight = 0.0;  ///< Height of one text area
     /// How far below the top of the first text area the text starts: it goes on on the page

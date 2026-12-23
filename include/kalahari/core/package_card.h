@@ -66,6 +66,7 @@ struct PackageCard {
 
     QString id;                        ///< Id of the package, e.g. "kalahari.novel"
     QString version;                   ///< Version of the package
+    /// @brief What it is for
     PackageRole role = PackageRole::Type;
     LocalizedText name;                ///< Name of the package: "Novel"
     QString icon;                      ///< Icon id of the package; may be empty

@@ -35,7 +35,9 @@ namespace kalahari::core {
 /// - Styles and settings
 class ProjectDatabase {
 public:
+    /// @brief A database not open yet (open())
     ProjectDatabase();
+    /// @brief Closes the database
     ~ProjectDatabase();
 
     // Non-copyable
@@ -69,17 +71,25 @@ public:
     // Book Metadata
     // =========================================================================
 
+    /// @brief The value of the book's metadata @p key; @p defaultValue when it has none
     [[nodiscard]] QString getMetadata(const QString& key, const QString& defaultValue = {}) const;
+    /// @brief Sets the book's metadata @p key to @p value, adding or replacing it
     void setMetadata(const QString& key, const QString& value);
 
     // =========================================================================
     // Chapters
     // =========================================================================
 
+    /// @brief All the chapters, in their order
     [[nodiscard]] QList<ChapterInfo> getAllChapters() const;
+    /// @brief The chapter @p id; an empty ChapterInfo when there is none
     [[nodiscard]] ChapterInfo getChapter(const QString& id) const;
+    /// @brief Adds @p chapter, or replaces the one of its id
     void saveChapter(const ChapterInfo& chapter);
+    /// @brief Removes the chapter @p id
     void deleteChapter(const QString& id);
+    /// @brief Adds @p action of @p author on the chapter @p chapterId, now, to the chapters'
+    /// history
     void addChapterHistory(const QString& chapterId, const QString& action,
                           const QString& author = {});
 
@@ -87,9 +97,12 @@ public:
     // Session Statistics
     // =========================================================================
 
+    /// @brief Adds a session of writing to the statistics
     void recordSessionStats(const SessionStats& stats);
+    /// @brief The sessions of writing from @p from to @p to (both included), in the order of time
     [[nodiscard]] QList<SessionStats> getStatsBetween(const QDateTime& from,
                                                       const QDateTime& to) const;
+    /// @brief The totals of the chapters and of the sessions of writing
     [[nodiscard]] AggregatedStats getAggregatedStats() const;
 
     // =========================================================================
@@ -107,26 +120,36 @@ public:
     // Styles
     // =========================================================================
 
+    /// @brief All the paragraph styles, by name
     [[nodiscard]] QList<ParagraphStyle> getParagraphStyles() const;
+    /// @brief Adds @p style, or replaces the one of its id
     void saveParagraphStyle(const ParagraphStyle& style);
+    /// @brief Removes the paragraph style @p id
     void deleteParagraphStyle(const QString& id);
 
+    /// @brief All the character styles, by name
     [[nodiscard]] QList<CharacterStyle> getCharacterStyles() const;
+    /// @brief Adds @p style, or replaces the one of its id
     void saveCharacterStyle(const CharacterStyle& style);
+    /// @brief Removes the character style @p id
     void deleteCharacterStyle(const QString& id);
 
     // =========================================================================
     // Settings
     // =========================================================================
 
+    /// @brief The value of the project's setting @p key; @p defaultValue when it has none
     [[nodiscard]] QVariant getSetting(const QString& key, const QVariant& defaultValue = {}) const;
+    /// @brief Sets the project's setting @p key to @p value, adding or replacing it
     void setSetting(const QString& key, const QVariant& value);
 
     // =========================================================================
     // Utility
     // =========================================================================
 
+    /// @brief Runs @p operation in a transaction: committed when it returns true, else rolled back
     bool executeInTransaction(std::function<bool()> operation);
+    /// @brief What went wrong last
     [[nodiscard]] QString lastError() const { return m_lastError; }
 
 private:

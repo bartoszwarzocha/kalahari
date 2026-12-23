@@ -109,15 +109,19 @@ inline constexpr PaperColorKeys DARK_PAPER_COLOR_KEYS{.paper = "paperDark",
                                                       .spreadFold = "spreadFoldDark",
                                                       .spreadGuide = "spreadGuideDark"};
 
-/// @brief The names of the colors drawn under the text on both papers
+/// @brief The name of the color of the selection, drawn under the text on both papers
 inline constexpr const char* SELECTION_COLOR_KEY = "selection";
+/// @brief The name of the color of the search's hits, drawn under the text on both papers
 inline constexpr const char* SEARCH_MATCH_COLOR_KEY = "searchMatch";
+/// @brief The name of the color of the current search hit, drawn under the text on both papers
 inline constexpr const char* CURRENT_SEARCH_MATCH_COLOR_KEY = "currentSearchMatch";
 
-/// @brief How opaque the selection and the search hits are drawn under the text (0-255): their
-/// colors tint the light and the dark paper alike, and the text stays readable on them
+/// @brief How opaque the selection is drawn under the text (0-255): its color tints the light and
+/// the dark paper alike, and the text stays readable on it
 inline constexpr int SELECTION_OPACITY = 80;
+/// @brief How opaque the search's hits are drawn under the text (0-255)
 inline constexpr int SEARCH_MATCH_OPACITY = 96;
+/// @brief How opaque the current search hit is drawn under the text (0-255)
 inline constexpr int CURRENT_SEARCH_MATCH_OPACITY = 140;
 
 /// @brief A color as it is drawn under the text: with an opacity of the ones above
@@ -211,21 +215,21 @@ struct EditorColors {
     /// @brief The tables: the lines of their borders (the color "Automatic"), the background
     ///        of their header rows, and the faint lines shown where a table has no border
     struct TableColors {
-        QColor linesLight{154, 154, 154};
-        QColor linesDark{120, 120, 123};
-        QColor headerLight{242, 242, 242};
-        QColor headerDark{46, 46, 51};
-        QColor gridlinesLight{180, 198, 231};
-        QColor gridlinesDark{74, 88, 120};
+        QColor linesLight{154, 154, 154};      ///< Borders ("Automatic") on the light paper
+        QColor linesDark{120, 120, 123};       ///< Borders ("Automatic") on the dark paper
+        QColor headerLight{242, 242, 242};     ///< Header rows on the light paper
+        QColor headerDark{46, 46, 51};         ///< Header rows on the dark paper
+        QColor gridlinesLight{180, 198, 231};  ///< Gridlines (no border) on the light paper
+        QColor gridlinesDark{74, 88, 120};     ///< Gridlines (no border) on the dark paper
     } tables;
 
     /// @brief The images: the marks at the sides of one being cropped in the text, the frame
     /// of one whose file is missing
     struct ImageColors {
-        QColor cropMarksLight{17, 17, 17};
-        QColor cropMarksDark{242, 242, 242};
-        QColor missingLight{122, 122, 122};
-        QColor missingDark{154, 154, 160};
+        QColor cropMarksLight{17, 17, 17};    ///< Crop marks on the light paper
+        QColor cropMarksDark{242, 242, 242};  ///< Crop marks on the dark paper
+        QColor missingLight{122, 122, 122};   ///< The frame of a missing image on the light paper
+        QColor missingDark{154, 154, 160};    ///< The frame of a missing image on the dark paper
     } images;
 
     /// @brief The color of the marks of an image being cropped, on the paper of a mode
@@ -241,18 +245,18 @@ struct EditorColors {
     /// @brief The backgrounds of the fields (a caption's number, a cross-reference) and of a
     /// cross-reference to a caption the book does not have
     struct FieldColors {
-        QColor light{217, 217, 217};
-        QColor dark{62, 62, 69};
-        QColor brokenLight{255, 199, 199};
-        QColor brokenDark{110, 44, 44};
+        QColor light{217, 217, 217};        ///< A field on the light paper
+        QColor dark{62, 62, 69};            ///< A field on the dark paper
+        QColor brokenLight{255, 199, 199};  ///< A broken cross-reference on the light paper
+        QColor brokenDark{110, 44, 44};     ///< A broken cross-reference on the dark paper
     } fields;
 
     /// @brief The notes: the line above them, the frame a note's text is written in
     struct FootnoteColors {
-        QColor lineLight{85, 85, 85};
-        QColor lineDark{106, 106, 114};
-        QColor frameLight{47, 127, 208};
-        QColor frameDark{90, 155, 224};
+        QColor lineLight{85, 85, 85};     ///< The line above the notes on the light paper
+        QColor lineDark{106, 106, 114};   ///< The line above the notes on the dark paper
+        QColor frameLight{47, 127, 208};  ///< The frame of a note's text on the light paper
+        QColor frameDark{90, 155, 224};   ///< The frame of a note's text on the dark paper
     } footnotes;
 
     /// @brief The color of the line above the notes, on the paper of a mode
@@ -343,6 +347,7 @@ struct EditorColors {
 /// 12 while the editor used Georgia 14), saving settings silently changed the
 /// editor font, because the dialog persisted its own default on every save.
 inline constexpr const char* DEFAULT_TEXT_FONT_FAMILY = "Georgia";
+/// @brief The default size of the editor's text font, from the same single source
 inline constexpr int DEFAULT_TEXT_FONT_SIZE = 14;
 
 /// @brief The names the settings give the tab stops (editor.tabStops)
@@ -373,20 +378,20 @@ struct EditorTypography {
 
 /// @brief The page: its format, the gap around it and its numbers
 struct PageLayout {
-    // Page size
+    /// @brief The format of the page
     enum class PageSize {
-        A4,
-        A5,
-        Letter,
-        Legal,
-        Custom,
-        B5,
-        Trade6x9                               ///< 6 x 9 inch, a common book format
+        A4,       ///< 210 x 297 mm
+        A5,       ///< 148 x 210 mm
+        Letter,   ///< 8.5 x 11 inch
+        Legal,    ///< 8.5 x 14 inch
+        Custom,   ///< Of customWidth and customHeight
+        B5,       ///< 176 x 250 mm (ISO B5)
+        Trade6x9  ///< 6 x 9 inch, a common book format
     };
 
-    PageSize pageSize{PageSize::A4};
-    qreal customWidth{210.0};                  ///< Custom width in mm
-    qreal customHeight{297.0};                 ///< Custom height in mm
+    PageSize pageSize{PageSize::A4};  ///< The format of the page
+    qreal customWidth{210.0};         ///< Custom width in mm
+    qreal customHeight{297.0};        ///< Custom height in mm
 
     // Display
     qreal zoomLevel{1.0};                      ///< Zoom of a newly opened document (1.0 = 100%)
@@ -576,6 +581,7 @@ class EditorAppearance {
 public:
     /// @brief The least and the most size of the annotations' marks, in percent
     static constexpr int MIN_ANNOTATION_MARK_PERCENT = 50;
+    /// @brief The most size of the annotations' marks, in percent
     static constexpr int MAX_ANNOTATION_MARK_PERCENT = 300;
 
     /// @brief Current editor color mode (light/dark toggle)

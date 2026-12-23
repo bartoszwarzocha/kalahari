@@ -24,9 +24,9 @@ namespace kalahari::core {
 
 /// @brief A setting a plugin declares
 struct PluginSettingInfo {
-    std::string id;
-    std::string label;
-    std::string description;
+    std::string id;               ///< Its key among the plugin's settings
+    std::string label;            ///< Its name for the writer
+    std::string description;      ///< What it does, for the writer; may be empty
     nlohmann::json defaultValue;  ///< A bool, an integer, a number or a string: the kind
     std::vector<std::pair<nlohmann::json, std::string>> choices;  ///< (value, label); none: any
     std::optional<double> minimum;  ///< The smallest number (numbers only)

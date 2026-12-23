@@ -122,9 +122,9 @@ enum class LearnedException {
 
 /// @brief A change of the text: its characters [start, end) give their place to the text
 struct AutoCorrection {
-    int start = 0;
-    int end = 0;
-    QString text;
+    int start = 0;  ///< The first character changed
+    int end = 0;    ///< The character after the last one changed
+    QString text;   ///< What takes their place
 
     LearnedException learns = LearnedException::None;  ///< The list undoing it adds to
     QString exception{};  ///< What that list gets: the abbreviation with its period ("godz."),
@@ -137,7 +137,7 @@ struct AutoCorrection {
 /// @brief The link autocorrect makes of an Internet address typed in the text
 struct AutoLink {
     int start = 0;    ///< The address's characters [start, end) in the paragraph
-    int end = 0;
+    int end = 0;      ///< The character after the address
     QString address;  ///< The address the link opens, with its scheme
 
     bool operator==(const AutoLink&) const = default;

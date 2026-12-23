@@ -16,8 +16,8 @@ namespace kalahari::gui::dialogs {
 
 /// @brief A color of a palette with its name, e.g. "Ochre, medium light"
 struct NamedColor {
-    QColor color;
-    QString name;
+    QColor color;  ///< The color of the palette
+    QString name;  ///< Its name: "Ochre, medium light"
 };
 
 /// @brief A palette: ten families of colors (its columns) in six shades (its rows), from the

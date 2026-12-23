@@ -74,14 +74,20 @@ public:
                                const QList<core::PackageParagraphStyle>& typeStyles,
                                const QString& id);
 
+    /// @brief What the window makes or changes
     [[nodiscard]] Kind kind() const { return m_kind; }
     /// @brief The id of the style; empty for a new one, whose id the name gives when it is
     ///        saved, except one for paragraphs of a style the book does not have (forMissing())
     [[nodiscard]] const QString& id() const { return m_id; }
+    /// @brief Its name
     [[nodiscard]] const QString& name() const { return m_name; }
+    /// @brief The id of the style it is based on; empty: none
     [[nodiscard]] const QString& baseStyle() const { return m_base; }
+    /// @brief The style Enter starts after a paragraph of it; empty: the same
     [[nodiscard]] const QString& nextStyle() const { return m_next; }
+    /// @brief Its own properties: those its base style does not have the same
     [[nodiscard]] const QVariantMap& ownProperties() const { return m_own; }
+    /// @brief The styles of the book
     [[nodiscard]] const editor::ParagraphStyleSet& styles() const { return m_styles; }
 
     /// @brief Whether the name and the base can change: only of a style of the writer's own

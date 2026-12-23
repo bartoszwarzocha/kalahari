@@ -71,8 +71,8 @@ public:
 
     /// @brief How many paragraphs use a style, in how many texts
     struct Usage {
-        int paragraphs = 0;
-        int texts = 0;
+        int paragraphs = 0;  ///< The paragraphs of the style
+        int texts = 0;       ///< The texts they are in
 
         bool operator==(const Usage&) const = default;
     };

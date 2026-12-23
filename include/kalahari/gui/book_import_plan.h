@@ -82,6 +82,7 @@ editor::ImportDocument pluginDocument(const std::vector<core::ImportTextInfo>& t
 
 /// @brief How the files of an import are read
 struct ImportReading {
+    /// The format of the files
     ImportFormat format = ImportFormat::Docx;
     QString plugin;  ///< ImportFormat::Plugin: the id of its format
     /// The encoding of Markdown and plain text; none: each file's own (detectTextEncoding())
@@ -174,6 +175,7 @@ QString materialNotes(const ImportMaterial& material);
 
 /// @brief A file of an import as the program read it
 struct ImportFile {
+    /// Its path
     QString path;
     editor::TextEncoding encoding = editor::TextEncoding::Utf8;  ///< Of Markdown and plain
                                                                  ///< text: the one it was
@@ -211,10 +213,10 @@ QStringList sortedByName(QStringList paths);
 
 /// @brief A kind of text the book can have, as the import offers it
 struct ImportKind {
-    core::KindRef kind;
-    QString name;    ///< Its name in the program's language
-    QString iconId;  ///< ArtProvider id of its icon
-    int room = -1;   ///< How many more texts of it the book can have; -1: any number
+    core::KindRef kind;  ///< The kind and its package
+    QString name;        ///< Its name in the program's language
+    QString iconId;      ///< ArtProvider id of its icon
+    int room = -1;       ///< How many more texts of it the book can have; -1: any number
 };
 
 /// @brief The kinds of the texts of the book an import adds to

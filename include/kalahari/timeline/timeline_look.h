@@ -58,12 +58,12 @@ struct TimelineColorKeys {
     static constexpr std::array<const char*, 6> PALETTE{
         "workshopPalette1", "workshopPalette2", "workshopPalette3",
         "workshopPalette4", "workshopPalette5", "workshopPalette6"};
-    static constexpr const char* LANE = "timelineLane";
-    static constexpr const char* LANE_ALTERNATE = "timelineLaneAlternate";
-    static constexpr const char* TICK = "timelineTick";
-    static constexpr const char* GAP = "timelineGap";
-    static constexpr const char* DROP = "timelineDrop";
-    static constexpr const char* FLASHBACK = "timelineFlashback";
+    static constexpr const char* LANE = "timelineLane";                     ///< A lane's background
+    static constexpr const char* LANE_ALTERNATE = "timelineLaneAlternate";  ///< Every other lane's
+    static constexpr const char* TICK = "timelineTick";                     ///< Ticks, lane guides
+    static constexpr const char* GAP = "timelineGap";                       ///< Stripes of a gap
+    static constexpr const char* DROP = "timelineDrop";                     ///< Where an event goes
+    static constexpr const char* FLASHBACK = "timelineFlashback";           ///< A flashback's ring
 };
 
 /// @brief How the timelines look now: the settings and the colors of the theme in use

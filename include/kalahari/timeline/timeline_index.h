@@ -29,7 +29,7 @@ struct TimelineLook;
 struct TimelineIndex {
     /// @brief A card or a chapter
     struct Entry {
-        QString id;
+        QString id;    ///< The id of its element
         QString name;  ///< Its title
         QColor color;  ///< Of a card: its color; invalid: none
     };
@@ -41,8 +41,11 @@ struct TimelineIndex {
     /// @brief The index of @p book
     [[nodiscard]] static TimelineIndex of(const core::ProjectManager& book);
 
+    /// @brief The card of character @p id; nullptr: none
     [[nodiscard]] const Entry* character(const QString& id) const;
+    /// @brief The card of place @p id; nullptr: none
     [[nodiscard]] const Entry* place(const QString& id) const;
+    /// @brief Text @p id of the book; nullptr: none
     [[nodiscard]] const Entry* chapter(const QString& id) const;
 
     /// @brief The name of character or place @p idOrName: the title of its card, else the text

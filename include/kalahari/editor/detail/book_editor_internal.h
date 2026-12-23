@@ -42,6 +42,7 @@ inline int paragraphLength(QTextDocument* doc, int index) {
 /// @brief Undo item that calls back when its step is undone or redone
 class CallbackUndoItem final : public QAbstractUndoItem {
 public:
+    /// @brief An undo item that calls @p callback on Undo and on Redo
     explicit CallbackUndoItem(std::function<void()> callback)
         : m_callback(std::move(callback)) {}
 

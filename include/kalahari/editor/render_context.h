@@ -51,15 +51,17 @@ constexpr double POINTS_PER_PIXEL = POINTS_PER_INCH / DEFAULT_DPI;
 ///        over two pixels (a frame lies half a pixel inside the edge of its rectangle)
 constexpr double HALF_PIXEL = 0.5;
 
-/// @brief A quarter of a turn and a whole turn, in degrees (of a picture turned clockwise)
+/// @brief A quarter of a turn, in degrees (of a picture turned clockwise)
 constexpr int QUARTER_TURN = 90;
+/// @brief A whole turn, in degrees
 constexpr int FULL_TURN = 360;
 
 /// @brief Narrowest wrap width (pixels), for a page whose margins leave less to the text
 constexpr double MIN_TEXT_WIDTH = 100.0;
 
-/// @brief Zoom range of the editor views (1.0 = 100%: the page at its size on paper)
+/// @brief The smallest zoom of the editor views (1.0 = 100%: the page at its size on paper)
 constexpr double MIN_ZOOM_FACTOR = 0.25;
+/// @brief The largest zoom of the editor views
 constexpr double MAX_ZOOM_FACTOR = 4.0;
 
 /// @brief Smallest share of a page's width and of its height left for the text; margins
@@ -107,9 +109,9 @@ struct RenderColors {
 
     /// @brief The marks of the annotations, by kind (the theme's colors for the paper; not
     /// valid: the text color)
-    QColor annotationComment;
-    QColor annotationTodo;
-    QColor annotationNote;
+    QColor annotationComment;  ///< Of a comment
+    QColor annotationTodo;     ///< Of a to-do
+    QColor annotationNote;     ///< Of a note
 
     /// @brief The formatting marks (¶ · ° → ↵ ¬)
     QColor formattingMarks{91, 127, 192};
@@ -119,14 +121,14 @@ struct RenderColors {
 
     /// @brief The lines of the tables' borders (of the color "Automatic"), the background of
     ///        their header rows, and the faint lines shown where a table has no border
-    QColor tableLines{154, 154, 154};
-    QColor tableHeader{242, 242, 242};
-    QColor tableGridlines{180, 198, 231};
+    QColor tableLines{154, 154, 154};      ///< Of the borders
+    QColor tableHeader{242, 242, 242};     ///< Of the header rows
+    QColor tableGridlines{180, 198, 231};  ///< Where a table has no border
 
     /// @brief The background of the fields (a caption's number, a cross-reference) and of a
     ///        cross-reference to a caption the book does not have
-    QColor field{217, 217, 217};
-    QColor brokenField{255, 199, 199};
+    QColor field{217, 217, 217};        ///< Of the fields
+    QColor brokenField{255, 199, 199};  ///< Of a broken cross-reference
 
     /// @brief The dashed lines of the tab guides across the pages (not valid: none drawn, as on
     ///        the printed pages)
@@ -134,10 +136,6 @@ struct RenderColors {
 
     /// @brief Check if colors are equal
     bool operator==(const RenderColors& other) const = default;
-
-    bool operator!=(const RenderColors& other) const {
-        return !(*this == other);
-    }
 };
 
 /// @brief Cursor rendering configuration

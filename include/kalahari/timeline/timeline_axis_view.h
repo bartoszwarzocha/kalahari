@@ -40,6 +40,7 @@ class TimelineAxisView : public QAbstractScrollArea {
     Q_OBJECT
 
 public:
+    /// @brief The axis of the timeline of @p document
     explicit TimelineAxisView(TimelineDocument& document, QWidget* parent = nullptr);
     ~TimelineAxisView() override;
 
@@ -48,12 +49,16 @@ public:
     TimelineAxisView(TimelineAxisView&&) = delete;
     TimelineAxisView& operator=(TimelineAxisView&&) = delete;
 
+    /// @brief The timeline it shows
     [[nodiscard]] TimelineDocument& document() { return m_document; }
+    /// @brief The axis as it is drawn
     [[nodiscard]] const TimelineScene& scene() const { return *m_scene; }
+    /// @brief The look it draws in
     [[nodiscard]] const TimelineLook& look() const { return m_look; }
 
     /// @brief What the timeline knows of its book; the editor owns it
     void setIndex(const TimelineIndex* index);
+    /// @brief Draw the axis in @p look, and lay it out again
     void setLook(const TimelineLook& look);
     /// @brief The events that @p filter does not match are dimmed (TimelineEdits::matches())
     void setHighlight(const QString& filter);
@@ -62,6 +67,7 @@ public:
 
     /// @brief Zoom in (@p steps > 0) or out, keeping the middle of the window
     void zoomBy(int steps);
+    /// @brief The zoom of 100 percent, keeping the middle of the lanes
     void resetZoom();
     /// @brief The zoom in percent: 100 at the step of the program's start
     [[nodiscard]] int zoomPercent() const;
@@ -71,15 +77,23 @@ public:
 
     /// @brief Change the title of event @p id in a field on its card; @p seed replaces it
     void startEditing(const QString& id, const QString& seed = QString());
+    /// @brief Whether the field of startEditing() is open
     [[nodiscard]] bool isEditing() const;
 
     /// @brief What the axis says while the timeline has no events: how to add the first
     [[nodiscard]] static QString emptyHint();
 
     // The changes of the keys and the menus
+    /// @brief Insert: a new event after the one selected, in the lane selected, its title being
+    /// typed
     void addAfterSelected();
+    /// @brief Delete: the event selected deleted
     void removeSelected();
+    /// @brief Ctrl+Left or Ctrl+Right: the event selected a step earlier (@p direction -1) or later
+    /// (1)
     void shiftSelected(int direction);
+    /// @brief Ctrl+Up or Ctrl+Down: the event selected to the lane above (@p direction -1) or below
+    /// (1)
     void moveSelectedToLane(int direction);
 
 signals:

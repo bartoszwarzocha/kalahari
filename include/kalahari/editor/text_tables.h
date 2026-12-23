@@ -53,10 +53,11 @@ class QXmlStreamAttributes;
 
 namespace kalahari::editor {
 
-/// @brief The characters Qt's document keeps in its text at the start of a frame (of each cell
-///        of a table) and at its end (of the table): QTextBeginningOfFrame and QTextEndOfFrame,
-///        not in Qt's public headers
+/// @brief The character Qt's document keeps in its text at the start of a frame (of each cell of a
+///        table): QTextBeginningOfFrame, not in Qt's public headers
 inline constexpr char16_t FRAME_START = 0xFDD0;
+/// @brief The character Qt's document keeps in its text at the end of a frame (of a table):
+///        QTextEndOfFrame, not in Qt's public headers
 inline constexpr char16_t FRAME_END = 0xFDD1;
 
 /// @brief The most rows or columns one cell of KML may span
@@ -136,21 +137,34 @@ inline constexpr double DEFAULT_TABLE_SPACE_BELOW = 6.0;  ///< Below it
 inline constexpr double MAX_TABLE_SPACE = 72.0;
 
 /// @brief Where a table is between the edges of the text
-enum class TableAlignment { Left, Center, Right };
+enum class TableAlignment {
+    Left,    ///< At the left edge of the text, moved by its indent
+    Center,  ///< In the middle
+    Right    ///< At the right edge
+};
 
 /// @brief Where the text of a cell is between its top and bottom
-enum class CellAlignment { Top, Middle, Bottom };
+enum class CellAlignment {
+    Top,     ///< At the top
+    Middle,  ///< In the middle
+    Bottom   ///< At the bottom
+};
 
 /// @brief How the lines of the borders are drawn
-enum class BorderStyle { Solid, Dashed, Dotted, Double };
+enum class BorderStyle {
+    Solid,   ///< A solid line
+    Dashed,  ///< A dashed line
+    Dotted,  ///< A dotted line
+    Double   ///< Two lines
+};
 
 /// @brief The lines of a table's borders: the four edges of the table, and the lines
 ///        between its rows and between its columns
 enum TableBorderLine : int {
-    BORDER_TOP = 1,
-    BORDER_BOTTOM = 2,
-    BORDER_LEFT = 4,
-    BORDER_RIGHT = 8,
+    BORDER_TOP = 1,       ///< The top edge of the table
+    BORDER_BOTTOM = 2,    ///< The bottom edge of the table
+    BORDER_LEFT = 4,      ///< The left edge of the table
+    BORDER_RIGHT = 8,     ///< The right edge of the table
     BORDER_ROWS = 16,     ///< Between the rows
     BORDER_COLUMNS = 32,  ///< Between the columns
 };
@@ -174,10 +188,10 @@ inline constexpr int BORDER_GRID =
 
 /// @brief The borders of a table
 struct TableBorders {
-    int lines = BORDER_GRID;                     ///< TableBorderLine flags
-    BorderStyle style = BorderStyle::Solid;
-    double width = DEFAULT_BORDER_WIDTH;         ///< Points
-    QColor color{};                              ///< Not valid: automatic (the settings')
+    int lines = BORDER_GRID;                 ///< TableBorderLine flags
+    BorderStyle style = BorderStyle::Solid;  ///< How its lines are drawn
+    double width = DEFAULT_BORDER_WIDTH;     ///< Points
+    QColor color{};                          ///< Not valid: automatic (the settings')
 
     /// @brief Whether the borders draw @p line
     [[nodiscard]] constexpr bool has(TableBorderLine line) const noexcept {
@@ -196,12 +210,12 @@ struct TableBorders {
 
 /// @brief The properties of a table (Table > Table Properties: Table, Borders)
 struct TableProperties {
-    std::optional<double> width;                 ///< Points; nothing: as wide as the text
-    TableAlignment alignment = TableAlignment::Left;
-    double indent = 0.0;                         ///< Points, of a table aligned to the left
-    TableBorders borders;
-    double spaceAbove = DEFAULT_TABLE_SPACE_ABOVE;  ///< Points, from the text above it
-    double spaceBelow = DEFAULT_TABLE_SPACE_BELOW;  ///< Points, from the text below it
+    std::optional<double> width;                      ///< Points; nothing: as wide as the text
+    TableAlignment alignment = TableAlignment::Left;  ///< Where it is between the edges of the text
+    double indent = 0.0;                              ///< Points, of a table aligned to the left
+    TableBorders borders;                             ///< Its borders
+    double spaceAbove = DEFAULT_TABLE_SPACE_ABOVE;    ///< Points, from the text above it
+    double spaceBelow = DEFAULT_TABLE_SPACE_BELOW;    ///< Points, from the text below it
 
     bool operator==(const TableProperties&) const = default;
 };
@@ -216,25 +230,25 @@ struct TableRowProperties {
 
 /// @brief The properties of a cell of a table (Table Properties: Cell)
 struct TableCellProperties {
-    CellAlignment alignment = CellAlignment::Top;
-    QColor background;                           ///< Not valid: none
+    CellAlignment alignment = CellAlignment::Top;  ///< Where its text is between its top and bottom
+    QColor background;                             ///< Not valid: none
 
     bool operator==(const TableCellProperties&) const = default;
 };
 
 /// @brief A row whose properties are not the default ones
 struct TableRowFormat {
-    int row = 0;
-    TableRowProperties properties;
+    int row = 0;                    ///< Its place in the table, from 0
+    TableRowProperties properties;  ///< Its properties
 
     bool operator==(const TableRowFormat&) const = default;
 };
 
 /// @brief A cell whose properties are not the default ones, by its top left corner
 struct TableCellFormat {
-    int row = 0;
-    int column = 0;
-    TableCellProperties properties;
+    int row = 0;                     ///< The row of its top left corner, from 0
+    int column = 0;                  ///< The column of its top left corner, from 0
+    TableCellProperties properties;  ///< Its properties
 
     bool operator==(const TableCellFormat&) const = default;
 };
@@ -252,13 +266,13 @@ struct TableSpan {
 /// @brief The shape of a table: its rows, columns, their widths, header and spans, and its
 ///        properties and those of its rows and cells
 struct TableShape {
-    int rows = 0;
-    int columns = 0;
-    std::vector<double> columnWidths;  ///< Percent of the table's width, one per column (a
-                                       ///< hundred together); empty: equal columns
-    int headerRows = 0;                ///< The rows of header cells at its top
-    std::vector<TableSpan> spans;      ///< The cells that span more than one row or column
-    TableProperties properties;
+    int rows = 0;                              ///< The number of its rows
+    int columns = 0;                           ///< The number of its columns
+    std::vector<double> columnWidths;          ///< Percent of the table's width, one per column (a
+                                               ///< hundred together); empty: equal columns
+    int headerRows = 0;                        ///< The rows of header cells at its top
+    std::vector<TableSpan> spans;              ///< The cells that span more than one row or column
+    TableProperties properties;                ///< The properties of the table
     std::vector<TableRowFormat> rowFormats;    ///< The rows of other than default properties
     std::vector<TableCellFormat> cellFormats;  ///< The cells of other than default properties
 
@@ -308,9 +322,9 @@ int cellSpanOfKml(const QXmlStreamAttributes& attributes, const QString& name);
 /// @brief The cell a paragraph of KML is in: its table (the tables numbered from 0 in the
 ///        order of the KML), its row and its column
 struct TableCellPlace {
-    int table = 0;
-    int row = 0;
-    int column = 0;
+    int table = 0;   ///< Its table, from 0
+    int row = 0;     ///< Its row, from 0
+    int column = 0;  ///< Its column, from 0
 
     bool operator==(const TableCellPlace&) const = default;
 };
@@ -410,13 +424,15 @@ void finishTableCells(QTextTable& table, const TableShape& shape);
 
 /// @brief A rectangle of cells of a table: its first and last row and column
 struct TableCellRange {
-    QTextTable* table = nullptr;
-    int firstRow = 0;
-    int lastRow = 0;
-    int firstColumn = 0;
-    int lastColumn = 0;
+    QTextTable* table = nullptr;  ///< The table; null: none
+    int firstRow = 0;             ///< The first row, from 0
+    int lastRow = 0;              ///< The last row
+    int firstColumn = 0;          ///< The first column, from 0
+    int lastColumn = 0;           ///< The last column
 
+    /// @brief The number of its rows
     [[nodiscard]] int rows() const { return lastRow - firstRow + 1; }
+    /// @brief The number of its columns
     [[nodiscard]] int columns() const { return lastColumn - firstColumn + 1; }
     bool operator==(const TableCellRange&) const = default;
 };

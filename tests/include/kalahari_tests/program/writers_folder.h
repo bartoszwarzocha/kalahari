@@ -34,6 +34,7 @@ void writeFile(const QString& path, const QByteArray& bytes);
 ///        were when the folder goes, so that each task starts with the same choices.
 class WritersFolder {
 public:
+    /// @brief A new empty folder
     WritersFolder();
 
     /// @brief The folder

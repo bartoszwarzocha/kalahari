@@ -258,8 +258,11 @@ public:
     // ========================================================================
     // Constants for special toolbar items
     // ========================================================================
+    /// A separator between the buttons
     static constexpr const char* SEPARATOR_ID = "_SEPARATOR_";
+    /// The list of fonts
     static constexpr const char* WIDGET_FONT_COMBO_ID = "_WIDGET_FONT_COMBO_";
+    /// The field of the font size
     static constexpr const char* WIDGET_FONT_SIZE_ID = "_WIDGET_FONT_SIZE_";
     /// The start of the id of a toolbar that the writer made
     static constexpr const char* USER_TOOLBAR_PREFIX = "user_";
@@ -274,7 +277,9 @@ public:
     /// place leaves them out, while its list of commands keeps them; Versions and Backups is
     /// hidden then, also in the menus of the toolbars.
     static constexpr const char* VERSION_BUTTONS_KEY = "editor.versions.buttons";
+    /// The buttons on the toolbar Versions and Backups
     static constexpr const char* VERSION_BUTTONS_OWN_TOOLBAR = "ownToolbar";
+    /// The buttons on Quick Actions
     static constexpr const char* VERSION_BUTTONS_QUICK_ACTIONS = "quickActions";
     /// Id of the toolbar Versions and Backups
     static constexpr const char* VERSIONS_TOOLBAR_ID = "versions";

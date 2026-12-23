@@ -36,6 +36,7 @@ class TimelineEventDialog : public gui::dialogs::KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief The window "Event" of @p event of @p timeline, with the names of @p index, in @p look
     TimelineEventDialog(const Timeline& timeline, const TimelineEvent& event,
                         const TimelineIndex& index, const TimelineLook& look,
                         QWidget* parent = nullptr);
@@ -70,6 +71,7 @@ class TimelinePropertiesDialog : public gui::dialogs::KalahariDialog {
     Q_OBJECT
 
 public:
+    /// @brief The window "Timeline" of @p timeline, in @p look
     TimelinePropertiesDialog(const Timeline& timeline, const TimelineLook& look,
                              QWidget* parent = nullptr);
 

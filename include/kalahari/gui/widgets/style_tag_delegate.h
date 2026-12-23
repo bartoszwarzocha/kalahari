@@ -31,12 +31,14 @@ class StyleTagDelegate : public QStyledItemDelegate {
     Q_DECLARE_TR_FUNCTIONS(StyleTagDelegate)
 
 public:
-    /// @brief The role of the text of an item's tag, and of its kind (editor::StyleOrigin)
+    /// @brief The role of the text of an item's tag
     static constexpr int TAG_ROLE = Qt::UserRole + 20;
+    /// @brief The role of the kind of its tag (editor::StyleOrigin)
     static constexpr int ORIGIN_ROLE = Qt::UserRole + 21;
     /// @brief The role that marks a style the book does not have (true)
     static constexpr int MISSING_ROLE = Qt::UserRole + 22;
 
+    /// @brief The delegate of a list of paragraph styles
     explicit StyleTagDelegate(QObject* parent = nullptr);
 
     /// @brief Give an item the tag of a style of its origin (none for a style of the type)

@@ -238,8 +238,8 @@ public:
             BookFile,     ///< An empty text file of the book outside its text, open in the editor
             OutsideFile,  ///< An empty text file outside the book, which the caller opens
         };
-        Made made = Made::Nothing;
-        QString title;  ///< Its title
+        Made made = Made::Nothing;  ///< What it made
+        QString title;              ///< Its title
     };
 
 public slots:

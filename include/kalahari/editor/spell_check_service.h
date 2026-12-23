@@ -38,6 +38,7 @@ struct SpellErrorInfo {
     QString word;     ///< The word
 
     SpellErrorInfo() = default;
+    /// @brief The misspelled word @p w, @p len characters from @p start
     SpellErrorInfo(int start, int len, const QString& w) : startPos(start), length(len), word(w) {}
 
     bool operator==(const SpellErrorInfo& other) const = default;

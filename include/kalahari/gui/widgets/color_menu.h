@@ -41,8 +41,9 @@ class ColorSwatches : public QWidget {
     Q_OBJECT
 
 public:
-    /// @brief Side of a swatch, and of its cell with the room around it
+    /// @brief Side of a swatch
     static constexpr int SWATCH_SIZE = 16;
+    /// @brief Side of its cell, with the room around it
     static constexpr int CELL_SIZE = 20;
 
     /// @param columns The swatches in a row
@@ -63,6 +64,7 @@ public:
 
     /// @brief The swatch the arrows are at; -1 for none
     [[nodiscard]] int currentIndex() const { return m_current; }
+    /// @brief Put the arrows at swatch @p index; outside the swatches (-1): at none
     void setCurrentIndex(int index);
 
     /// @brief The swatch of a color: framed, as the color of the text; an invalid color: none
@@ -160,15 +162,20 @@ public:
     /// @brief Show the palette and the recent colors as they are now (before the menu shows)
     void refresh();
 
-    /// @brief The items (for tests)
+    /// @brief The item Automatic (font colors) or No Color (highlight colors) (for tests)
     [[nodiscard]] QAction* noColorAction() const { return m_noColorAction; }
+    /// @brief The item More Colors... (for tests)
     [[nodiscard]] QAction* moreColorsAction() const { return m_moreColorsAction; }
+    /// @brief The row of the recent colors (for tests)
     [[nodiscard]] QWidgetAction* recentAction() const { return m_recentAction; }
+    /// @brief The swatches of the palette (for tests)
     [[nodiscard]] ColorSwatches* paletteSwatches() const { return m_palette; }
+    /// @brief The swatches of the recent colors (for tests)
     [[nodiscard]] ColorSwatches* recentSwatches() const { return m_recent; }
 
     /// @brief Ask for a color in the color window (More Colors...); replaced in tests
     using ColorAsker = std::function<std::optional<QColor>(const QColor& initial)>;
+    /// @brief Ask for colors with @p asker instead of the color window (for tests)
     void setColorAsker(ColorAsker asker) { m_askColor = std::move(asker); }
 
 signals:

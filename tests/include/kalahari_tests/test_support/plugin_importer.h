@@ -51,14 +51,16 @@ private:
 /// @brief The importer of a plugin registered while it lives
 class RegisteredImporter {
 public:
+    /// @brief Register the importer as a plugin's
     RegisteredImporter();
+    /// @brief Take it off the plugins again
     ~RegisteredImporter();
     RegisteredImporter(const RegisteredImporter&) = delete;
     RegisteredImporter& operator=(const RegisteredImporter&) = delete;
     RegisteredImporter(RegisteredImporter&&) = delete;
     RegisteredImporter& operator=(RegisteredImporter&&) = delete;
 
-    std::shared_ptr<ScreenplayImporter> importer;
+    std::shared_ptr<ScreenplayImporter> importer;  ///< The importer registered
 };
 
 }  // namespace kalahari::test

@@ -39,12 +39,12 @@ inline constexpr double MIN_COLUMN_WIDTH = 72.0 / 2.54 / 2.0;
 /// @brief What Table > Table Properties... shows and changes: the properties of a table, of
 ///        its rows and columns, and of the cells it was opened for
 struct TablePropertiesData {
-    TableProperties table;
+    TableProperties table;                   ///< Of the table
     double textWidth = 0.0;                  ///< Points: the widest a table is
     std::vector<double> columnWidths;        ///< Points, a column each, the table's width
                                              ///< together
     std::vector<TableRowProperties> rows;    ///< A row each
-    int headerRows = 0;
+    int headerRows = 0;                      ///< The rows repeated at the top of each page
     int row = 0;                             ///< The row shown first: the cursor's, or the
                                              ///< first selected one
     int column = 0;                          ///< The column shown first, as the row
@@ -60,16 +60,16 @@ struct TablePropertiesData {
 
 /// @brief A run of text of one character format
 struct CopiedRun {
-    QString text;
-    QTextCharFormat format;
+    QString text;            ///< Its characters
+    QTextCharFormat format;  ///< Its character format
 };
 
 /// @brief A paragraph copied with its formats: its block format, its character format
 ///        (without that of a cell it starts) and its runs of text
 struct CopiedParagraph {
-    QTextBlockFormat blockFormat;
-    QTextCharFormat charFormat;
-    std::vector<CopiedRun> runs;
+    QTextBlockFormat blockFormat;  ///< Its block format
+    QTextCharFormat charFormat;    ///< Its character format, without that of a cell it starts
+    std::vector<CopiedRun> runs;   ///< Its runs of text
 
     /// @brief Its text
     [[nodiscard]] QString text() const;

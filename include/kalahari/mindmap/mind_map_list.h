@@ -55,10 +55,13 @@ public:
     /// @brief Change the text of node @p id in its row
     void startEditing(const QString& id);
 
-    /// @brief What the delegate paints
+    /// @brief The look the delegate paints with
     [[nodiscard]] const MindMapLook& look() const { return m_look; }
+    /// @brief Whether node @p id matches the highlight (not dimmed); the main topic always does
     [[nodiscard]] bool matches(const QString& id) const;
+    /// @brief The title of element @p elementId, for the delegate; empty: none
     [[nodiscard]] QString elementTitle(const QString& elementId) const;
+    /// @brief The map, for the delegate
     [[nodiscard]] const MindMapDocument& document() const { return m_document; }
 
     /// @brief The role of the items that holds the id of their node

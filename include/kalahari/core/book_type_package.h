@@ -231,6 +231,7 @@ struct CardFieldChoice {
 struct CardField {
     QString id;                      ///< Unique among the fields of its kind: "role"
     LocalizedText name;              ///< "Role", "Rola"
+    /// @brief What it holds
     CardFieldType type = CardFieldType::Text;
     QList<CardFieldChoice> choices;  ///< Choice: the values to choose from, in order
     QString cardKind;                ///< Card: the id of the kind of the cards it names
@@ -294,6 +295,7 @@ struct ElementKind {
     static constexpr const char* CARD_EDITOR = "card";
 
     QString id;                          ///< Unique in its package, e.g. "chapter"
+    /// @brief What the program does with it
     ElementForm form = ElementForm::Text;
     LocalizedText name;                  ///< Singular name: "Chapter"
     LocalizedText plural;                ///< Plural name: "Chapters"
@@ -302,6 +304,7 @@ struct ElementKind {
     QStringList places;                  ///< "front", "main", "back", "workshop" or group kind ids
     int limit = 0;                       ///< Most elements of this kind in a book; 0: no limit
     LocalizedText title;                 ///< Default title, "%n" is the number; empty: the name
+    /// @brief How the number "%n" of the default title is written
     TitleNumbering numbering = TitleNumbering::Arabic;
     QString templateFile;                ///< Text kinds: starting .kchapter, in the package
     KindPosition position = KindPosition::Any;  ///< Where its elements stand in the main part
@@ -383,10 +386,12 @@ enum class PackageRole {
 /// the rest (kinds and styles of used packages).
 struct BookTypePackage {
     static constexpr int FORMAT = 1;  ///< Version of the package format this program reads
+    /// @brief The file of its description, in its folder
     static constexpr const char* MANIFEST_FILE = "booktype.json";
 
     QString id;                       ///< Unique id, e.g. "kalahari.novel"
     QString version;                  ///< Version of the package, e.g. "1.0"
+    /// @brief What it is for
     PackageRole role = PackageRole::Type;
     LocalizedText name;               ///< Name, e.g. "Novel"
     LocalizedText description;        ///< One sentence about the type

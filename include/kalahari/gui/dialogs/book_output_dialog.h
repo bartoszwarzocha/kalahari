@@ -105,12 +105,12 @@ public:
 
     /// @brief The choices of the tabs of the texts and of the layout
     struct Layout {
-        Content content = Content::Book;
-        QStringList chosen;         ///< Content::Chosen: the ids of the chosen texts
-        bool titles = true;         ///< The titles of the Navigator as headings
-        bool newPage = true;        ///< Each text from a new page (pages)
-        bool pageNumbers = true;    ///< Page numbers (pages)
-        QString fontFamily;         ///< The font of the text (pages); empty: the editor's
+        Content content = Content::Book;  ///< What goes to the file or to the printer
+        QStringList chosen;               ///< Content::Chosen: the ids of the chosen texts
+        bool titles = true;               ///< The titles of the Navigator as headings
+        bool newPage = true;              ///< Each text from a new page (pages)
+        bool pageNumbers = true;          ///< Page numbers (pages)
+        QString fontFamily;               ///< The font of the text (pages); empty: the editor's
         /// At the top of the pages of the texts
         editor::RunningHead runningHead = editor::RunningHead::AuthorAndTitle;
         QString volume;  ///< The volume of a series whose texts go; empty: one book
@@ -130,10 +130,13 @@ public:
     /// @brief The list Volume of a series; nullptr for one book
     [[nodiscard]] QComboBox* volumeBox() const { return m_volumeBox; }
 
-    /// @brief The radio buttons of the content
+    /// @brief The radio button of the whole book
     QRadioButton* bookButton() const { return m_bookButton; }
+    /// @brief The radio button of the texts chosen in the list
     QRadioButton* chosenButton() const { return m_chosenButton; }
+    /// @brief The radio button of the text in front
     QRadioButton* frontButton() const { return m_frontButton; }
+    /// @brief The radio button of the set for a publisher
     [[nodiscard]] QRadioButton* setButton() const { return m_setButton; }
 
     /// @brief The list of the texts of the book, with their check boxes
@@ -154,18 +157,21 @@ public:
     ///        texts checked in it, its Cancel checks the texts as they were
     void chooseTexts();
 
-    /// @brief Check every text of the list, none, or only the final ones, as the buttons beside
-    /// the list do
+    /// @brief Check every text of the list, as Check All does
     void checkAll();
+    /// @brief Check no text of the list, as Uncheck All does
     void checkNone();
+    /// @brief Check only the final texts (and the tables of contents), as Only Final does
     void checkFinal();
 
     /// @brief The tabs of the window; nullptr in a window of sections (the print)
     QTabWidget* tabs() const { return m_tabs; }
 
-    /// @brief The check boxes of the layout
+    /// @brief The check box of the titles of the Navigator as headings
     QCheckBox* titlesBox() const { return m_titlesBox; }
+    /// @brief The check box of each text from a new page
     QCheckBox* newPageBox() const { return m_newPageBox; }
+    /// @brief The check box of the page numbers at the bottom of the page
     QCheckBox* pageNumbersBox() const { return m_pageNumbersBox; }
 
     /// @brief The choice of the font of the text

@@ -37,7 +37,11 @@ namespace gui {
 struct KeyboardShortcut;
 
 /// @brief The system whose keys the rules follow
-enum class ShortcutPlatform { Windows, Linux, MacOS };
+enum class ShortcutPlatform {
+    Windows,  ///< The keys of Windows
+    Linux,    ///< The keys of the Linux desktops, and of any other system
+    MacOS     ///< The keys of macOS
+};
 
 /// @brief The system the program runs on
 [[nodiscard]] constexpr ShortcutPlatform currentShortcutPlatform() {
@@ -78,7 +82,7 @@ struct FixedKeys {
 /// @brief The fixed keys of one place of the program, or the keys of the system
 struct FixedKeyGroup {
     QString title;                ///< As the list shows it ("Fixed: in the text")
-    std::vector<FixedKeys> rows;
+    std::vector<FixedKeys> rows;  ///< The keys, a row of the list each
     bool system = false;          ///< The keys of the system: the program does not get them
     bool local = false;           ///< They work only in a list with the keys: a command may
                                   ///< have them too
@@ -86,14 +90,15 @@ struct FixedKeyGroup {
 
 /// @brief What the rules say of a key for a command
 struct KeyCheck {
+    /// @brief Whether the command may have the key
     enum class Result {
         Allowed,  ///< The command may have it
         Warning,  ///< It may not reach the program on some desktops; the user decides
         Refused   ///< The command cannot have it
     };
-    Result result = Result::Allowed;
-    QString reason;      ///< Why (Warning, Refused)
-    QString brief = {};  ///< Why, in a few words, for a summary (Refused)
+    Result result = Result::Allowed;  ///< The answer of the rules
+    QString reason;                   ///< Why (Warning, Refused)
+    QString brief = {};               ///< Why, in a few words, for a summary (Refused)
 };
 
 /// @brief The rules of the keys of the commands on one system

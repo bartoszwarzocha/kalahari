@@ -50,17 +50,28 @@ public:
     /// @brief Select a style in the list
     void selectStyle(const QString& id);
 
-    /// @brief The parts of the window (for tests)
+    // The parts of the window (for tests)
+    /// @brief The list of the styles
     [[nodiscard]] QListWidget* list() const { return m_list; }
+    /// @brief The name of the style chosen
     [[nodiscard]] QLabel* nameLabel() const { return m_name; }
+    /// @brief Whose style it is: the book's own, or of the type (changed in this book or not)
     [[nodiscard]] QLabel* kindLabel() const { return m_kind; }
+    /// @brief The preview of the style chosen
     [[nodiscard]] StylePreview* preview() const { return m_preview; }
+    /// @brief The settings of the style chosen
     [[nodiscard]] QLabel* settingsLabel() const { return m_settings; }
+    /// @brief How many paragraphs use the style chosen, in how many texts
     [[nodiscard]] QLabel* usageLabel() const { return m_usage; }
+    /// @brief What Ctrl+Z undoes; empty: nothing
     [[nodiscard]] QLabel* undoLabel() const { return m_undoHint; }
+    /// @brief New...: a new style based on the one chosen (Insert)
     [[nodiscard]] QPushButton* newButton() const { return m_newButton; }
+    /// @brief Modify...: the style chosen changed in its window (Enter, F2)
     [[nodiscard]] QPushButton* modifyButton() const { return m_modifyButton; }
+    /// @brief Delete: the style chosen deleted (Delete)
     [[nodiscard]] QPushButton* deleteButton() const { return m_deleteButton; }
+    /// @brief Reset to the Type's Style
     [[nodiscard]] QPushButton* resetButton() const { return m_resetButton; }
 
 public slots:

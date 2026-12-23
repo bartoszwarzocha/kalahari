@@ -21,6 +21,7 @@ namespace kalahari::test {
 /// (":/i18n/kalahari_pl.qm") and the names of the kinds (gui::programLanguage())
 class Polish {
 public:
+    /// @brief The program in Polish
     Polish() : m_before(gui::programLanguage()) {
         m_loaded = m_translator.load(QStringLiteral(":/i18n/kalahari_pl.qm"));
         if (m_loaded) {
@@ -28,6 +29,7 @@ public:
         }
         gui::setProgramLanguage(QStringLiteral("pl"));
     }
+    /// @brief The language it had before back
     ~Polish() {
         QCoreApplication::removeTranslator(&m_translator);
         gui::setProgramLanguage(m_before);

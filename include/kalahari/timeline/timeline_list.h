@@ -29,16 +29,31 @@ class TimelineList : public QTableWidget {
 
 public:
     /// @brief The columns
-    enum Column { When, Title, Thread, Characters, Place, Book, COLUMNS };
+    enum Column {
+        When,        ///< When it happens
+        Title,       ///< The event
+        Thread,      ///< Its thread
+        Characters,  ///< Its characters
+        Place,       ///< Its place
+        Book,        ///< The chapters that tell it
+        COLUMNS      ///< The number of the columns
+    };
 
+    /// @brief The role of a cell's data that keeps the id of its event
     static constexpr int ID_ROLE = Qt::UserRole + 1;
 
+    /// @brief The table of the events of @p document
     explicit TimelineList(TimelineDocument& document, QWidget* parent = nullptr);
 
+    /// @brief The timeline it shows
     [[nodiscard]] TimelineDocument& document() { return m_document; }
 
+    /// @brief Take the names of the characters, places and threads from @p index (nullptr: none),
+    /// and fill the table again
     void setIndex(const TimelineIndex* index);
+    /// @brief Draw the table in @p look, and fill it again
     void setLook(const TimelineLook& look);
+    /// @brief Mark the events that match @p filter, and fill the table again
     void setHighlight(const QString& filter);
     /// @brief Fill the table again, once the events are handled (not while a cell changes)
     void refresh();
@@ -52,15 +67,21 @@ public:
     /// @brief Change column @p column of event @p id to @p value, as a cell does
     void applyEdit(const QString& id, int column, const QString& value);
 
+    /// @brief Add an event after the selected one, and start typing its title
     void addAfterSelected();
+    /// @brief Delete the selected event
     void removeSelected();
 
     /// @brief What the list says while the timeline has no events: how to add the first
     [[nodiscard]] static QString emptyHint();
 
 signals:
+    /// @brief What was done or went wrong, for the window to tell; @p undoable: Undo takes it back
     void told(const QString& message, bool undoable);
+    /// @brief Enter on an event, or a change of its chapters: open the window "Event" of event @p
+    /// id
     void eventRequested(const QString& id);
+    /// @brief Ctrl+Enter on an event: open the chapter that tells event @p id
     void chapterRequested(const QString& id);
 
 protected:

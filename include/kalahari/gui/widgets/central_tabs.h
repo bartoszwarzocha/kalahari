@@ -42,8 +42,8 @@ public:
     /// @brief The setting of tabs that do not fit: ROWS_SINGLE (one row with arrows, the
     ///        default) or ROWS_WRAP (more rows)
     static constexpr const char* ROWS_KEY = "window.tabRows";
-    static constexpr const char* ROWS_SINGLE = "single";
-    static constexpr const char* ROWS_WRAP = "wrap";
+    static constexpr const char* ROWS_SINGLE = "single";  ///< One row with arrows
+    static constexpr const char* ROWS_WRAP = "wrap";      ///< More rows
 
     /// @brief Tabs in one row
     /// @param parent Parent widget
@@ -51,6 +51,7 @@ public:
 
     /// @brief Qt's tabs in one row, or the tabs in as many rows as the width needs
     void setRows(PanelTabBar::Rows rows);
+    /// @brief One row, or as many as the width needs
     [[nodiscard]] PanelTabBar::Rows rows() const;
 
     /// @brief The tabs in more rows, nullptr in one row

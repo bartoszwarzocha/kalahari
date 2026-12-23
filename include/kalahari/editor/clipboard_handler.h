@@ -54,9 +54,9 @@ enum class PasteMode {
 /// @brief Setting key of the paste mode
 constexpr const char* PASTE_MODE_KEY = "editor.paste.mode";
 /// @brief Setting values of the paste modes
-constexpr const char* PASTE_MODE_MERGE = "merge";
-constexpr const char* PASTE_MODE_SOURCE = "source";
-constexpr const char* PASTE_MODE_TEXT = "text";
+constexpr const char* PASTE_MODE_MERGE = "merge";    ///< PasteMode::Merge
+constexpr const char* PASTE_MODE_SOURCE = "source";  ///< PasteMode::Source
+constexpr const char* PASTE_MODE_TEXT = "text";      ///< PasteMode::Text
 
 // =============================================================================
 // Paste Special

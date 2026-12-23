@@ -17,7 +17,9 @@ namespace kalahari::mindmap {
 /// first relation of a card
 class MindMapModule : public core::IWindowEditorProvider {
 public:
+    /// @brief Its id among the editors of the window kinds
     static constexpr const char* EDITOR_ID = "mindmap";
+    /// @brief The extension of the files of the maps
     static constexpr const char* FILE_SUFFIX = "kmap";
 
     [[nodiscard]] std::string getPluginId() const override;

@@ -179,7 +179,9 @@ inline int answering(const std::function<void()>& command,
 /// @brief Keeps the recent books of the test run as they were
 class RecentBooks {
 public:
+    /// @brief Keeps the recent books as they are now
     RecentBooks() : m_saved(core::RecentBooksManager::getInstance().getRecentFiles()) {}
+    /// @brief Gives the recent books back as they were
     ~RecentBooks() {
         try {
             auto& recent = core::RecentBooksManager::getInstance();
@@ -201,10 +203,11 @@ private:
 
 /// @brief A new novel with a chapter of its own, open in ProjectManager until the test ends
 struct OpenNovel {
-    QTemporaryDir dir;
-    core::ProjectManager& pm = test::book();
-    QString chapterId;
+    QTemporaryDir dir;                        ///< The folder of the book
+    core::ProjectManager& pm = test::book();  ///< The book of the tests' window
+    QString chapterId;                        ///< The chapter The Storm of the book
 
+    /// @brief A new novel @p title with its chapter The Storm, open
     explicit OpenNovel(const QString& title) {
         REQUIRE(dir.isValid());
         core::ProjectManager::loadBookTypes(
@@ -217,6 +220,7 @@ struct OpenNovel {
                                   QStringLiteral("The Storm"), core::BookPlace::Main);
         REQUIRE_FALSE(chapterId.isEmpty());
     }
+    /// @brief Closes the book without saving it
     ~OpenNovel() {
         try {
             pm.closeProject(false);
@@ -241,13 +245,21 @@ struct OpenNovel {
 /// @brief The main window's tabs and panels, with the commands of the documents
 struct Window {
     // Not the window's own, as in test_dock_layout.cpp (QTBUG-137524)
+    /// @brief The status bar of the window
     QStatusBar statusBar;
+    /// @brief The window
     QMainWindow window;
+    /// @brief The tabs in its middle
     QTabWidget* tabs = new QTabWidget(&window);
+    /// @brief The Navigator panel
     gui::NavigatorPanel* navigatorPanel = new gui::NavigatorPanel(kalahari::test::book(), &window);
+    /// @brief The Properties panel
     gui::PropertiesPanel* properties = new gui::PropertiesPanel(kalahari::test::book(), &window);
+    /// @brief The Dashboard panel
     gui::DashboardPanel* dashboard = new gui::DashboardPanel(kalahari::test::commands(), &window);
+    /// @brief The notice bar under the text
     gui::StandaloneInfoBar* infoBar = new gui::StandaloneInfoBar(&window);
+    /// @brief The Navigator's coordinator
     gui::NavigatorCoordinator navigator{kalahari::test::book(),
                                         kalahari::test::commands(),
                                         navigatorPanel,
@@ -255,6 +267,7 @@ struct Window {
                                         tabs,
                                         &statusBar,
                                         &window};
+    /// @brief The coordinator of the documents
     gui::DocumentCoordinator documents{
         kalahari::test::book(),
         kalahari::test::commands(),
@@ -268,6 +281,7 @@ struct Window {
         [this]() { return !documents.unsavedDocumentNames().isEmpty(); },
         &window};
 
+    /// @brief The window with the Navigator filled
     Window() { navigator.refreshNavigator(); }
 
     /// The editors close before the coordinators, as in the main window: an editor tells the
