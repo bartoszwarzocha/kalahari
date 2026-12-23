@@ -34,6 +34,7 @@
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <ranges>
 
 namespace kalahari::gui {
 
@@ -246,16 +247,19 @@ void ImagePreviewPanel::showPicture() {
 
 void ImagePreviewPanel::zoomIn() {
     const QList<double>& steps = zoomSteps();
-    const auto next = std::find_if(steps.cbegin(), steps.cend(),
-                                   [this](double step) { return step > m_zoom + SAME_ZOOM; });
+    const auto next = std::ranges::find_if(steps, [this](double step) {
+        return step > m_zoom + SAME_ZOOM;
+    });
     setZoom(next != steps.cend() ? *next : steps.last());
 }
 
 void ImagePreviewPanel::zoomOut() {
     const QList<double>& steps = zoomSteps();
-    const auto next = std::find_if(steps.crbegin(), steps.crend(),
-                                   [this](double step) { return step < m_zoom - SAME_ZOOM; });
-    setZoom(next != steps.crend() ? *next : steps.first());
+    const auto largestFirst = std::views::reverse(steps);
+    const auto next = std::ranges::find_if(largestFirst, [this](double step) {
+        return step < m_zoom - SAME_ZOOM;
+    });
+    setZoom(next != largestFirst.end() ? *next : steps.first());
 }
 
 void ImagePreviewPanel::zoomReset() {

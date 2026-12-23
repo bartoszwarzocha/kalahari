@@ -855,8 +855,9 @@ void checkTextMenus(bool shown, QStringList& problems) {
         // and Linked Materials > Map, Clippings From Here > Show Clipping, Restore Here
         CHECK(itemCount(items) == (cards ? 5 : 4) + 6 + 2 + 3 + PASTE_SPECIAL);
         const QString paste = registry.getAction(QStringLiteral("edit.paste"))->text();
-        CHECK(std::any_of(items.cbegin(), items.cend(),
-                          [&paste](const test::MenuItem& item) { return item.text == paste; }));
+        CHECK(std::ranges::any_of(items, [&paste](const test::MenuItem& item) {
+            return item.text == paste;
+        }));
     }
 
     // The words for a misspelled one, from the dictionary, on top of the usual menu; the
@@ -980,7 +981,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
         collectProblems(items, QStringLiteral("Misspelled word of a ") + kind,
                         shown ? QStringList() : wordTexts, problems);
         const QStringList labels = labelsOf(items);
-        CHECK(std::any_of(labels.cbegin(), labels.cend(), [](const QString& label) {
+        CHECK(std::ranges::any_of(labels, [](const QString& label) {
             return withoutAccessKey(label) == QStringLiteral("Add to Your Words (All Books)") ||
                    withoutAccessKey(label) == QStringLiteral("Dodaj do Twoich słów (wszystkie "
                                                              "książki)");
@@ -1023,8 +1024,9 @@ void checkTextMenus(bool shown, QStringList& problems) {
         CHECK(suggestionsOf(items) == QStringList{none});
         CHECK(itemCount(items) == 4 + 4 + 6 + 6 + 2 + PASTE_SPECIAL);
         const QString paste = registry.getAction(QStringLiteral("edit.paste"))->text();
-        CHECK(std::any_of(items.cbegin(), items.cend(),
-                          [&paste](const test::MenuItem& item) { return item.text == paste; }));
+        CHECK(std::ranges::any_of(items, [&paste](const test::MenuItem& item) {
+            return item.text == paste;
+        }));
     }
 
     // Spelling goes before grammar: the issue below is a misspelling too

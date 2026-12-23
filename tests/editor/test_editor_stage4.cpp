@@ -291,8 +291,8 @@ TEST_CASE("Stage4 page flow: hit test on the lines of a later page",
     const auto boxes = lineBoxes(d);
 
     // The first line of the second page
-    const auto it = std::find_if(boxes.begin(), boxes.end(),
-                                 [](const LineBox& box) { return pageOf(box.top) == 1.0; });
+    const auto it = std::ranges::find_if(boxes,
+                                         [](const LineBox& box) { return pageOf(box.top) == 1.0; });
     REQUIRE(it != boxes.end());
     const QTextBlock block = d.block(it->block);
     const QTextLine line = block.layout()->lineAt(it->line);
@@ -1055,7 +1055,7 @@ TEST_CASE("Stage4 keys: Page Down moves the cursor and the view, the cursor in i
     // The first line the view does not show in full
     const double viewBottom = viewTop(*editor) + viewHeight;
     const std::vector<LineSpan> lines = lineSpans(*editor);
-    const auto cut = std::find_if(lines.begin(), lines.end(), [&](const LineSpan& line) {
+    const auto cut = std::ranges::find_if(lines, [&](const LineSpan& line) {
         return line.bottom > viewBottom + 0.5;
     });
     REQUIRE(cut != lines.end());
@@ -1332,7 +1332,7 @@ TEST_CASE("Stage4 render: page mode and the scroll modes paint at every zoom",
         for (int y = 0; y < image.height(); y += 4) {
             for (int x = 0; x < image.width(); x += 4) {
                 const QRgb color = image.pixel(x, y);
-                if (std::find(colors.begin(), colors.end(), color) == colors.end()) {
+                if (std::ranges::find(colors, color) == colors.end()) {
                     colors.push_back(color);
                 }
             }

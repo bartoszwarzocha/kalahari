@@ -708,13 +708,10 @@ void SpellingPanelCoordinator::onMenuRequested(const SpellingPanelIssue& issue,
     // A suggestion of the menu, or a word or rule ignored: the issue after it is selected
     refresh();
     const auto shown = m_panel->shownIssues();
-    const auto same = std::find_if(shown.cbegin(), shown.cend(),
-                                   [&issue](const SpellingPanelIssue& listed) {
-                                       return listed.position == issue.position &&
-                                              listed.issue.start == issue.issue.start &&
-                                              listed.issue.kind == issue.issue.kind &&
-                                              listed.issue.text == issue.issue.text;
-                                   });
+    const auto same = std::ranges::find_if(shown, [&issue](const SpellingPanelIssue& listed) {
+        return listed.position == issue.position && listed.issue.start == issue.issue.start &&
+               listed.issue.kind == issue.issue.kind && listed.issue.text == issue.issue.text;
+    });
     if (same != shown.cend()) {
         m_panel->selectIssue(same->key);  // the menu closed without a choice
     } else {
@@ -773,7 +770,7 @@ void SpellingPanelCoordinator::showNextIssue(editor::BookEditor* editor, bool fo
                    listed.issue.length == length;
         };
         const std::vector<SpellingPanelIssue>& all = m_panel->issues();
-        const auto issue = std::find_if(all.cbegin(), all.cend(), matches);
+        const auto issue = std::ranges::find_if(all, matches);
         if (issue != all.cend()) {
             m_panel->setKindShown(issue->issue.kind, true);
             m_panel->selectIssue(issue->key);

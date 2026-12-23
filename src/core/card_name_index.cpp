@@ -97,7 +97,7 @@ CardNameMatch CardNameIndex::cardAt(const QString& text, qsizetype position) con
         return {};
     }
     const QList<Word> words = wordsOf(text);
-    const auto at = std::find_if(words.cbegin(), words.cend(), [position](const Word& word) {
+    const auto at = std::ranges::find_if(words, [position](const Word& word) {
         return word.first <= position && position <= word.second;
     });
     if (at == words.cend()) {

@@ -260,8 +260,8 @@ QTextBlock BookEditor::annotationCardBlock(const QString& id) const
     QTextBlock block = m_textBuffer->findBlock(place->end);
     for (int tries = 0; tries < 2 && block.isValid(); ++tries, block = block.previous()) {
         const std::vector<AnnotationMark> marks = annotationMarksIn(block);
-        if (std::any_of(marks.cbegin(), marks.cend(),
-                        [&id](const AnnotationMark& mark) { return mark.id == id; })) {
+        if (std::ranges::any_of(marks,
+                                [&id](const AnnotationMark& mark) { return mark.id == id; })) {
             return block;
         }
     }

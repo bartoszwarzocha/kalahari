@@ -78,7 +78,7 @@ void checkKeys(const QJsonObject& object, const QString& field,
                std::initializer_list<const char*> known, QStringList& problems) {
     for (auto it = object.constBegin(); it != object.constEnd(); ++it) {
         const QString key = it.key();
-        const bool isKnown = std::any_of(known.begin(), known.end(), [&key](const char* name) {
+        const bool isKnown = std::ranges::any_of(known, [&key](const char* name) {
             return key == QLatin1String(name);
         });
         if (!isKnown) {

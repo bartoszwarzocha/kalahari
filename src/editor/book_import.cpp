@@ -49,7 +49,7 @@ bool hasContent(const ImportBlock& block) {
     if (block.kind != ImportBlock::Kind::Paragraph) {
         return false;
     }
-    return std::any_of(block.runs.begin(), block.runs.end(), [](const ImportRun& run) {
+    return std::ranges::any_of(block.runs, [](const ImportRun& run) {
         return run.kind == ImportRun::Kind::Image || run.kind == ImportRun::Kind::Note ||
                (run.kind == ImportRun::Kind::Text && !run.text.trimmed().isEmpty());
     });
@@ -419,8 +419,9 @@ QString builtInStyleOf(const QString& name) {
 // =============================================================================
 
 const ImportStyle* ImportDocument::style(const QString& key) const {
-    const auto it = std::find_if(styles.begin(), styles.end(),
-                                 [&key](const ImportStyle& style) { return style.key == key; });
+    const auto it = std::ranges::find_if(styles, [&key](const ImportStyle& style) {
+        return style.key == key;
+    });
     return it == styles.end() ? nullptr : &*it;
 }
 

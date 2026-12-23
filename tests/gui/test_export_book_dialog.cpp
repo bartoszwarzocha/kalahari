@@ -1059,8 +1059,8 @@ ExportBookDialog::Book dunesBook() {
 /// Whether the window has a label of text @p text
 bool hasLabel(const QWidget& window, const QString& text) {
     const QList<QLabel*> labels = window.findChildren<QLabel*>();
-    return std::any_of(labels.cbegin(), labels.cend(),
-                       [&text](const QLabel* label) { return label->text() == text; });
+    return std::ranges::any_of(labels,
+                               [&text](const QLabel* label) { return label->text() == text; });
 }
 
 }  // namespace
@@ -1157,10 +1157,9 @@ TEST_CASE("Export Book: a series, the keys and the window whole on a small scree
     // The label of the list Volume
     const auto volumeLabel = [](const ExportBookDialog& dialog) {
         const QList<QLabel*> labels = dialog.findChildren<QLabel*>();
-        const auto found =
-            std::find_if(labels.cbegin(), labels.cend(), [&dialog](const QLabel* label) {
-                return label->buddy() == dialog.volumeBox();
-            });
+        const auto found = std::ranges::find_if(labels, [&dialog](const QLabel* label) {
+            return label->buddy() == dialog.volumeBox();
+        });
         return found != labels.cend() ? (*found)->text() : QString();
     };
     const auto check = [&](editor::ExportFormat format) {

@@ -51,10 +51,9 @@ QList<CardFieldChoice> readChoices(const QJsonValue& value, const QString& field
         choice.id = object.value(QStringLiteral("id")).toString();
         choice.name = readText(object.value(QStringLiteral("name")),
                                choiceField + QStringLiteral(".name"), true, problems);
-        const bool taken = std::any_of(choices.cbegin(), choices.cend(),
-                                       [&choice](const CardFieldChoice& each) {
-                                           return each.id == choice.id;
-                                       });
+        const bool taken = std::ranges::any_of(choices, [&choice](const CardFieldChoice& each) {
+            return each.id == choice.id;
+        });
         if (!isIdentifier(choice.id)) {
             addProblem(problems, choiceField + QStringLiteral(".id"),
                        QStringLiteral("must be an id: lowercase letters, digits and _"));
@@ -317,10 +316,11 @@ void checkForms(const CardRelation& relation, const BookTypePackage& package,
     const CardField* gender = kind->field(QString::fromLatin1(CardRelation::GENDER_FIELD));
     for (auto it = relation.forms.cbegin(); it != relation.forms.cend(); ++it) {
         const QString& value = it.key();
-        const bool known =
-            gender != nullptr &&
-            std::any_of(gender->choices.cbegin(), gender->choices.cend(),
-                        [&value](const CardFieldChoice& choice) { return choice.id == value; });
+        const bool known = gender != nullptr &&
+                           std::ranges::any_of(gender->choices,
+                                               [&value](const CardFieldChoice& choice) {
+                                                   return choice.id == value;
+                                               });
         if (!known) {
             addProblem(problems, field + QStringLiteral(".forms.") + value,
                        QStringLiteral("'%1' is no value of the field \"%2\" of kind '%3'")
@@ -424,15 +424,14 @@ QList<CardField> readCardFields(const QJsonValue& value, const QString& field,
             continue;
         }
         const QString& fieldId = cardField->id;
-        if (std::any_of(fields.cbegin(), fields.cend(),
-                        [&fieldId](const CardField& each) { return each.id == fieldId; })) {
+        if (std::ranges::any_of(fields,
+                                [&fieldId](const CardField& each) { return each.id == fieldId; })) {
             addProblem(problems, fieldName + QStringLiteral(".id"),
                        QStringLiteral("'%1' is listed twice").arg(fieldId));
             continue;
         }
         if (cardField->subtitle &&
-            std::any_of(fields.cbegin(), fields.cend(),
-                        [](const CardField& each) { return each.subtitle; })) {
+            std::ranges::any_of(fields, [](const CardField& each) { return each.subtitle; })) {
             addProblem(problems, fieldName + QStringLiteral(".subtitle"),
                        QStringLiteral("only one field of a kind is the subtitle"));
             cardField->subtitle = false;
@@ -460,8 +459,8 @@ QList<CardRelation> readRelations(const QJsonValue& value, const QString& field,
             continue;
         }
         const QString& id = relation->id;
-        if (std::any_of(relations.cbegin(), relations.cend(),
-                        [&id](const CardRelation& each) { return each.id == id; })) {
+        if (std::ranges::any_of(relations,
+                                [&id](const CardRelation& each) { return each.id == id; })) {
             addProblem(problems, relationField + QStringLiteral(".id"),
                        QStringLiteral("'%1' is listed twice").arg(id));
             continue;
@@ -502,9 +501,9 @@ QString CardRelation::choiceText(const QString& language) const {
 }
 
 const CardRelation* BookTypePackage::relation(const QString& relationId) const {
-    const auto found =
-        std::find_if(relations.cbegin(), relations.cend(),
-                     [&relationId](const CardRelation& each) { return each.id == relationId; });
+    const auto found = std::ranges::find_if(relations, [&relationId](const CardRelation& each) {
+        return each.id == relationId;
+    });
     return found == relations.cend() ? nullptr : &*found;
 }
 

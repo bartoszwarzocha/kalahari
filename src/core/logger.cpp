@@ -134,7 +134,7 @@ void Logger::openFile(const std::string& logFilePath) {
         file_sink->flush();
         sinks.push_back(file_sink);
     }
-    sinks.erase(std::remove(sinks.begin(), sinks.end(), m_waitingSink), sinks.end());
+    std::erase(sinks, m_waitingSink);
     m_waitingSink.reset();
 
     if (m_logFilePath.empty()) {

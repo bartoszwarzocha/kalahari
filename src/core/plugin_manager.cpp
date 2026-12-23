@@ -474,7 +474,7 @@ bool PluginManager::isPluginEnabled(const std::string& pluginId) {
     if (!disabled.is_array()) {
         return true;
     }
-    return std::none_of(disabled.begin(), disabled.end(), [&pluginId](const json& each) {
+    return std::ranges::none_of(disabled, [&pluginId](const json& each) {
         return each.is_string() && each.get<std::string>() == pluginId;
     });
 }

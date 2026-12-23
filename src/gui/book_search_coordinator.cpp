@@ -480,8 +480,8 @@ BookSearchCoordinator::TextMatches BookSearchCoordinator::searchText(const QStri
 
     // The names of its notes, with their numbers, for the matches in them
     QHash<QString, QString> noteNames;
-    if (std::any_of(result.matches.cbegin(), result.matches.cend(),
-                    [](const editor::SearchMatch& match) { return match.inNote(); })) {
+    if (std::ranges::any_of(result.matches,
+                            [](const editor::SearchMatch& match) { return match.inNote(); })) {
         noteNames = noteNamesOf(paragraphs, footnoteContextOf(elementId, editor));
     }
 

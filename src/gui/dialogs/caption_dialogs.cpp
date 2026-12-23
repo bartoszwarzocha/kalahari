@@ -296,7 +296,7 @@ void InsertCaptionDialog::addLabel()
         return;
     }
     // A label the book has already, in other letters: that one
-    const auto found = std::find_if(m_labels.cbegin(), m_labels.cend(), [&label](const QString& each) {
+    const auto found = std::ranges::find_if(std::as_const(m_labels), [&label](const QString& each) {
         return each.compare(label, Qt::CaseInsensitive) == 0;
     });
     // Chosen before the list grows: an append leaves the iterator behind

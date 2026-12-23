@@ -157,7 +157,7 @@ struct Journal {
 
 bool hasBadge(const QList<EarnedBadge>& badges, BadgeKind kind, int level)
 {
-    return std::any_of(badges.cbegin(), badges.cend(), [&](const EarnedBadge& badge) {
+    return std::ranges::any_of(badges, [&](const EarnedBadge& badge) {
         return badge.kind == kind && badge.level == level;
     });
 }
@@ -629,10 +629,10 @@ TEST_CASE("Writing awards: the view Achievements shows the badge won last",
     CHECK(panel.numbers().contains(QStringLiteral("Badges: %1 of 60").arg(won)));
     CHECK(panel.numbers().contains(QStringLiteral("Challenges going on: 0")));
     const QStringList details = panel.details();
-    CHECK(std::any_of(details.begin(), details.end(), [](const QString& text) {
+    CHECK(std::ranges::any_of(details, [](const QString& text) {
         return text.startsWith(QStringLiteral("Nearest badge: "));
     }));
-    CHECK(std::any_of(details.begin(), details.end(), [](const QString& text) {
+    CHECK(std::ranges::any_of(details, [](const QString& text) {
         return text.startsWith(QStringLiteral("So far: "));
     }));
     const auto* graph = panel.findChild<QWidget*>(QStringLiteral("statsViewGraph"));

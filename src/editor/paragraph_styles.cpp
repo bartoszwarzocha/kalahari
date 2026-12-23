@@ -588,8 +588,8 @@ ParagraphStyleSet ParagraphStyleSet::forBook(const QList<core::PackageParagraphS
         if (entry.id.isEmpty()) {
             continue;
         }
-        const auto typeStyle = std::find_if(
-            merged.begin(), merged.end(),
+        const auto typeStyle = std::ranges::find_if(
+            merged,
             [&entry](const core::PackageParagraphStyle& style) { return style.id == entry.id; });
         if (typeStyle != merged.end() && !origins.contains(entry.id)) {
             typeStyle->nextStyle = entry.nextStyle;
@@ -667,10 +667,8 @@ QString successorOf(const ParagraphStyleSet& styles, const QString& id) {
 QList<core::BookParagraphStyle> withoutOwnStyle(const QList<core::BookParagraphStyle>& entries,
                                                 const ParagraphStyleSet& styles,
                                                 const QString& id) {
-    const auto deleted = std::find_if(entries.cbegin(), entries.cend(),
-                                      [&id](const core::BookParagraphStyle& entry) {
-                                          return entry.id == id;
-                                      });
+    const auto deleted = std::ranges::find_if(
+        entries, [&id](const core::BookParagraphStyle& entry) { return entry.id == id; });
     if (deleted == entries.cend()) {
         return entries;
     }
@@ -702,10 +700,9 @@ QList<core::BookParagraphStyle> withoutOwnStyle(const QList<core::BookParagraphS
 QList<core::BookParagraphStyle> withStyleEntry(const QList<core::BookParagraphStyle>& entries,
                                                const core::BookParagraphStyle& entry) {
     QList<core::BookParagraphStyle> result = entries;
-    const auto place = std::find_if(result.begin(), result.end(),
-                                    [&entry](const core::BookParagraphStyle& each) {
-                                        return each.id == entry.id;
-                                    });
+    const auto place = std::ranges::find_if(result, [&entry](const core::BookParagraphStyle& each) {
+        return each.id == entry.id;
+    });
     if (place != result.end()) {
         *place = entry;
     } else {

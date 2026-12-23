@@ -311,11 +311,10 @@ void OwnFieldsBox::addToKind() {
     }
     // The field as the book has it, by its name
     const QString name = item->text().trimmed();
-    const auto found = std::find_if(element->fields.cbegin(), element->fields.cend(),
-                                    [&name](const core::ElementField& field) {
-                                        return field.name.trimmed().compare(
-                                                   name, Qt::CaseInsensitive) == 0;
-                                    });
+    const auto found =
+        std::ranges::find_if(element->fields, [&name](const core::ElementField& field) {
+            return field.name.trimmed().compare(name, Qt::CaseInsensitive) == 0;
+        });
     if (name.isEmpty() || found == element->fields.cend()) {
         return;
     }

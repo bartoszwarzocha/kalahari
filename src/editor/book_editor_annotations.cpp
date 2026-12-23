@@ -136,12 +136,11 @@ QList<ParagraphMark> BookEditor::paragraphMarks() const
         const int paragraph = each.anchor.block().blockNumber();
         // A paragraph that took in the next one (the text between them deleted) has the
         // marks of both, one for each kind and icon
-        const auto same = std::find_if(marks.begin(), marks.end(),
-                                       [paragraph, &each](const ParagraphMark& mark) {
-                                           return mark.paragraph == paragraph &&
-                                                  mark.kind == each.mark.kind &&
-                                                  mark.icon == each.mark.icon;
-                                       });
+        const auto same =
+            std::ranges::find_if(marks, [paragraph, &each](const ParagraphMark& mark) {
+                return mark.paragraph == paragraph && mark.kind == each.mark.kind &&
+                       mark.icon == each.mark.icon;
+            });
         if (same == marks.end()) {
             ParagraphMark mark = each.mark;
             mark.paragraph = paragraph;
@@ -157,11 +156,9 @@ QList<ParagraphMark> BookEditor::paragraphMarks() const
     }
     // The marks of one paragraph: the paperclip and the signs of the cards in their order,
     // then the scissors
-    std::stable_sort(marks.begin(), marks.end(),
-                     [](const ParagraphMark& a, const ParagraphMark& b) {
-                         return a.paragraph != b.paragraph ? a.paragraph < b.paragraph
-                                                           : a.kind < b.kind;
-                     });
+    std::ranges::stable_sort(marks, [](const ParagraphMark& a, const ParagraphMark& b) {
+        return a.paragraph != b.paragraph ? a.paragraph < b.paragraph : a.kind < b.kind;
+    });
     return marks;
 }
 

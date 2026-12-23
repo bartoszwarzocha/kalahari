@@ -208,11 +208,9 @@ void SettingsCoordinator::applyInWindow(const QStringList& changedKeys) {
         logPanel->setMaxBufferSize(static_cast<size_t>(bufferSize));
         logger.info("SettingsCoordinator: Log buffer size updated to {}", bufferSize);
     }
-    const bool logColorChanged =
-        std::any_of(changedKeys.cbegin(), changedKeys.cend(), [](const QString& key) {
-            return key.startsWith(QStringLiteral("themes.")) &&
-                   key.contains(QStringLiteral(".log."));
-        });
+    const bool logColorChanged = std::ranges::any_of(changedKeys, [](const QString& key) {
+        return key.startsWith(QStringLiteral("themes.")) && key.contains(QStringLiteral(".log."));
+    });
     if (logPanel != nullptr && (changed(QStringLiteral("appearance.theme")) || logColorChanged)) {
         logPanel->applyThemeColors();
     }

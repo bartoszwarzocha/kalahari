@@ -103,8 +103,7 @@ QString deleteVolumeQuestion(qsizetype index, const QString& title, const QStrin
         return question;
     }
     const QHash<QString, core::KindWords> nouns{{QStringLiteral("bin"), dialogs::trashWords()}};
-    if (std::all_of(files.cbegin(), files.cend(),
-                    [](const QString& file) { return core::canMoveToTrash(file); })) {
+    if (std::ranges::all_of(files, core::canMoveToTrash)) {
         //: After the question of Delete Volume...; %n: the number of the files of the volume.
         //: In Polish: Pliki tomu (%n) trafią do Kosza.
         question += QStringLiteral("\n\n") +

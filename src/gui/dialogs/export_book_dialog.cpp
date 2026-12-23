@@ -614,8 +614,9 @@ QList<ExportBookDialog::Format> ExportBookDialog::formats()
             const QString extension = QLatin1Char('.') + QString::fromStdString(info.extension);
             // A format needs its id, name and extension; an id the list has already stays
             // the first one's
-            const bool listed = std::any_of(list.cbegin(), list.cend(),
-                                            [&id](const Format& each) { return each.id == id; });
+            const bool listed = std::ranges::any_of(list, [&id](const Format& each) {
+                return each.id == id;
+            });
             if (id.isEmpty() || name.isEmpty() || info.extension.empty() || listed) {
                 continue;
             }
@@ -1265,7 +1266,7 @@ QString ExportBookDialog::nameProblem() const
         //: Under an empty name of the file. In Polish: Wpisz nazwę pliku.
         return tr("Type the name of the file.");
     }
-    const bool forbidden = std::any_of(name.cbegin(), name.cend(), [](QChar character) {
+    const bool forbidden = std::ranges::any_of(name, [](QChar character) {
         return forbiddenCharacters().contains(character) ||
                character.unicode() < core::ASCII_FIRST_PRINTABLE;
     });

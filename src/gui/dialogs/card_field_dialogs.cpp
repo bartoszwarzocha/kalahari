@@ -207,7 +207,7 @@ void CardFieldDialog::update() {
     m_cardKind->setVisible(card);
     m_inverseLabel->setVisible(card);
     m_inverse->setVisible(card);
-    const bool taken = std::any_of(m_names.cbegin(), m_names.cend(), [&shown](const QString& name) {
+    const bool taken = std::ranges::any_of(std::as_const(m_names), [&shown](const QString& name) {
         return name.trimmed().compare(shown.name, Qt::CaseInsensitive) == 0;
     });
     QString note;

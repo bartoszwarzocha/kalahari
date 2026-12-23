@@ -277,13 +277,13 @@ bool ImageFilterCoordinator::canUndo() const
         openIds.insert(elementId);
     }
     const auto& editors = m_undo->editors;
-    if (std::any_of(editors.cbegin(), editors.cend(), [&openNow](editor::BookEditor* editor) {
+    if (std::ranges::any_of(editors, [&openNow](editor::BookEditor* editor) {
             return !openNow.contains(editor);
         })) {
         return false;
     }
     const auto& saved = m_undo->savedTexts;
-    return std::none_of(saved.cbegin(), saved.cend(), [&openIds](const SavedText& text) {
+    return std::ranges::none_of(saved, [&openIds](const SavedText& text) {
         return openIds.contains(text.elementId);
     });
 }

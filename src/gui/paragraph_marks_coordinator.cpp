@@ -43,10 +43,10 @@ constexpr const char* CONNECTED_PROPERTY = "paragraphMarksConnected";
 /// paragraph in @p marks, or a new mark
 void addToMark(QList<editor::ParagraphMark>& marks, int number, const QString& icon,
                const core::ProjectElement& element) {
-    const auto same = std::find_if(marks.begin(), marks.end(),
-                                   [number, &icon](const editor::ParagraphMark& mark) {
-                                       return mark.paragraph == number - 1 && mark.icon == icon;
-                                   });
+    const auto same =
+        std::ranges::find_if(marks, [number, &icon](const editor::ParagraphMark& mark) {
+            return mark.paragraph == number - 1 && mark.icon == icon;
+        });
     if (same != marks.end()) {
         same->ids << element.id;
         same->titles << element.title;
@@ -146,10 +146,10 @@ QList<editor::ParagraphMark> ParagraphMarksCoordinator::marksOf(const core::Proj
             addToMark(marks, number, icon, *element);
         }
     }
-    std::stable_sort(marks.begin(), marks.end(),
-                     [](const editor::ParagraphMark& a, const editor::ParagraphMark& b) {
-                         return a.paragraph < b.paragraph;
-                     });
+    std::ranges::stable_sort(marks,
+                             [](const editor::ParagraphMark& a, const editor::ParagraphMark& b) {
+                                 return a.paragraph < b.paragraph;
+                             });
     return marks;
 }
 

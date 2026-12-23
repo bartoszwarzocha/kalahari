@@ -89,8 +89,7 @@ QString undoKeys(const CommandRegistry& commands) {
 
 /// @brief Whether a text is one word: not empty, without spaces
 bool isOneWord(const QString& text) {
-    return !text.isEmpty() &&
-           std::none_of(text.begin(), text.end(), [](QChar c) { return c.isSpace(); });
+    return !text.isEmpty() && std::ranges::none_of(text, [](QChar c) { return c.isSpace(); });
 }
 
 /// @brief A titled group of a tab, with a form
@@ -777,7 +776,7 @@ void EditorAutoCorrectPage::removePairs()
     if (rows.isEmpty()) {
         return;
     }
-    std::sort(rows.begin(), rows.end(), std::greater<>());
+    std::ranges::sort(rows, std::greater<>());
     for (const int row : rows) {
         m_pairs->removeRow(row);
     }
@@ -863,10 +862,10 @@ void EditorAutoCorrectPage::updateSource(int row)
     const QString word = m_pairs->item(row, WORD_COLUMN)->text().trimmed();
     const QString replacement = m_pairs->item(row, REPLACEMENT_COLUMN)->text();
     const std::vector<ReplacementEntry> defaults = defaultReplacementEntries();
-    const bool builtIn = std::any_of(
-        defaults.begin(), defaults.end(), [&word, &replacement](const ReplacementEntry& pair) {
-            return pair.from == word && pair.to == replacement;
-        });
+    const bool builtIn = std::ranges::any_of(defaults,
+                                             [&word, &replacement](const ReplacementEntry& pair) {
+                                                 return pair.from == word && pair.to == replacement;
+                                             });
     //: The program's own pair of the replacement table
     m_pairs->item(row, SOURCE_COLUMN)->setText(builtIn ? tr("built-in") : tr("your own"));
 }

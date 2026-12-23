@@ -66,10 +66,9 @@ constexpr const char* SECTION_NAMES_SETTING = "project.sectionNames";
 const kalahari::core::SectionNameSet& sectionNameSet(const QString& id) {
     const QList<kalahari::core::SectionNameSet>& sets =
         kalahari::core::ProjectBook::sectionNameSets();
-    const auto found = std::find_if(sets.cbegin(), sets.cend(),
-                                    [&id](const kalahari::core::SectionNameSet& set) {
-                                        return set.id == id;
-                                    });
+    const auto found = std::ranges::find_if(sets, [&id](const kalahari::core::SectionNameSet& set) {
+        return set.id == id;
+    });
     return found != sets.cend() ? *found : sets.first();
 }
 
@@ -137,10 +136,9 @@ void NewItemDialog::setOpeningQuestion(NewBookQuestion question) {
 bool NewItemDialog::isUserProject(const QString& templateId) {
     const std::vector<TemplateInfo> templates =
         TemplateRegistry::getInstance().getProjectTemplates();
-    return std::any_of(templates.cbegin(), templates.cend(),
-                       [&templateId](const TemplateInfo& info) {
-                           return info.id == templateId && info.typeId.isEmpty();
-                       });
+    return std::ranges::any_of(templates, [&templateId](const TemplateInfo& info) {
+        return info.id == templateId && info.typeId.isEmpty();
+    });
 }
 
 // ============================================================================

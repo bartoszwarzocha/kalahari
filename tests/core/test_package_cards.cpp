@@ -270,7 +270,7 @@ TEST_CASE("Package cards: a new book has a card of each package it uses",
         CHECK(base.contains("card.json"));
         CHECK(base.contains("icons/twotone/template.chapter.svg"));
         CHECK(base.contains("icons/rounded/project.book.svg"));
-        CHECK(std::all_of(base.cbegin(), base.cend(), [](const QString& file) {
+        CHECK(std::ranges::all_of(base, [](const QString& file) {
             return file == "card.json" || file.startsWith("icons/");
         }));
 
@@ -449,7 +449,7 @@ TEST_CASE("Package cards: a book whose type the program does not have opens read
     auto& pm = kalahari::test::book();
     const Novel novel(dir.path());
     const std::vector<std::string> files = allFilesOf(novel.projectDir);
-    REQUIRE(std::any_of(files.begin(), files.end(), [](const std::string& file) {
+    REQUIRE(std::ranges::any_of(files, [](const std::string& file) {
         return file.rfind("project.db ", 0) == 0;
     }));
 
@@ -582,8 +582,9 @@ TEST_CASE("Package cards: a newer installed package refreshes the card, an older
     CHECK(pm.packageCard("kalahari.novel")->version == "1.1");
     CHECK(pm.project()->type->version == "1.1");
     const QList<ParagraphStyle> styles = pm.getDatabase()->getParagraphStyles();
-    const auto letter = std::find_if(styles.cbegin(), styles.cend(),
-                                     [](const ParagraphStyle& s) { return s.id == "letter"; });
+    const auto letter = std::ranges::find_if(styles, [](const ParagraphStyle& s) {
+        return s.id == "letter";
+    });
     REQUIRE(letter != styles.cend());
     CHECK(letter->name == "Letter");
     CHECK(letter->baseStyle == "normal");
@@ -675,7 +676,7 @@ TEST_CASE("Package cards: the archive of a book takes them to another computer",
     CHECK(entries.contains("types/kalahari.novel/card.json"));
     CHECK(entries.contains("types/kalahari.novel/icons/twotone/template.novel.svg"));
     CHECK(entries.contains("types/kalahari.base/card.json"));
-    CHECK(std::none_of(entries.cbegin(), entries.cend(), [](const QString& entry) {
+    CHECK(std::ranges::none_of(entries, [](const QString& entry) {
         return entry.endsWith(QLatin1String("booktype.json"));
     }));
 

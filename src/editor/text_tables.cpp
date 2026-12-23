@@ -366,8 +366,7 @@ bool isCellProperty(int property)
 {
     return (property >= QTextFormat::TableCellRowSpan &&
             property <= QTextFormat::TableCellRightBorderBrush) ||
-           std::find(std::begin(CELL_PROPERTIES), std::end(CELL_PROPERTIES), property) !=
-               std::end(CELL_PROPERTIES);
+           std::ranges::find(CELL_PROPERTIES, property) != std::end(CELL_PROPERTIES);
 }
 
 QTextCharFormat paragraphCharFormat(const QTextBlock& block)

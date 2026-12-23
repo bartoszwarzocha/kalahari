@@ -188,7 +188,7 @@ QString textPreview(const QString& path, editor::TextEncoding encoding, int line
 }
 
 QStringList sortedByName(QStringList paths) {
-    std::stable_sort(paths.begin(), paths.end(), [](const QString& a, const QString& b) {
+    std::ranges::stable_sort(paths, [](const QString& a, const QString& b) {
         return compareNames(QFileInfo(a).fileName(), QFileInfo(b).fileName()) < 0;
     });
     return paths;

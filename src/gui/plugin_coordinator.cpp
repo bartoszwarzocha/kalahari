@@ -239,7 +239,7 @@ void PluginCoordinator::removePlugin(const std::string& pluginId) {
     delete plugins->findChild<QMenu*>(menuNameOf(pluginId), Qt::FindDirectChildrenOnly);
     // The line above the plugins' menus goes with the last of them
     const QList<QMenu*> menus = plugins->findChildren<QMenu*>(Qt::FindDirectChildrenOnly);
-    const bool anyMenu = std::any_of(menus.cbegin(), menus.cend(), [](const QMenu* menu) {
+    const bool anyMenu = std::ranges::any_of(menus, [](const QMenu* menu) {
         return menu->objectName().startsWith(QLatin1String(MENU_NAME_PREFIX));
     });
     if (!anyMenu) {
@@ -444,7 +444,7 @@ QMenu* PluginCoordinator::existingMenu(const std::string& menuPath) const {
         return nullptr;
     }
     const std::vector<std::string>& top = MenuBuilder::topLevelMenus();
-    if (std::find(top.begin(), top.end(), parts.front()) == top.end()) {
+    if (std::ranges::find(top, parts.front()) == top.end()) {
         return nullptr;
     }
     auto* menu = m_window->menuBar()->findChild<QMenu*>(qt(parts.front() + "Menu"),

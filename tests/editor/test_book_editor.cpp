@@ -540,7 +540,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     SECTION("an annotation's text and state changed and changed back") {
         // As the annotation frame and the Annotations panel change them
         const std::vector<AnnotationPlace> places = editor.annotations();
-        const auto first = std::find_if(places.begin(), places.end(), [](const auto& place) {
+        const auto first = std::ranges::find_if(places, [](const auto& place) {
             return place.annotation.id == QStringLiteral("a1");
         });
         REQUIRE(first != places.end());

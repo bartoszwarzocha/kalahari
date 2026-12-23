@@ -76,10 +76,9 @@ void addReplacement(const QString& from, const QString& to)
 {
     std::vector<ReplacementEntry> entries = replacementEntries();
     const QString word = from.trimmed();
-    const auto found = std::find_if(entries.begin(), entries.end(),
-                                    [&word](const ReplacementEntry& entry) {
-                                        return entry.from == word;
-                                    });
+    const auto found = std::ranges::find_if(entries, [&word](const ReplacementEntry& entry) {
+        return entry.from == word;
+    });
     if (found != entries.end()) {
         found->to = to;
         found->enabled = true;

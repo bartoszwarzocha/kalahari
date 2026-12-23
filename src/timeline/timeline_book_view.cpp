@@ -564,8 +564,8 @@ void TimelineBookView::selectAcross(int direction) {
     for (const Mark& mark : m_marks) {
         sequence.append(&mark);
     }
-    std::stable_sort(sequence.begin(), sequence.end(),
-                     [](const Mark* a, const Mark* b) { return a->from < b->from; });
+    std::ranges::stable_sort(sequence,
+                             [](const Mark* a, const Mark* b) { return a->from < b->from; });
     QStringList ids;
     for (const Mark* mark : sequence) {
         if (!ids.contains(mark->id)) {

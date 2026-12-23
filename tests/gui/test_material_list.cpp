@@ -464,7 +464,7 @@ TEST_CASE("Materials list: the keys, the commands and the menu of a row",
     CHECK(menu.actions().first()->font().bold());
     CHECK(texts.contains(QStringLiteral("&Open")));
     CHECK(texts.contains(QStringLiteral("&Link...")));
-    CHECK(std::any_of(texts.cbegin(), texts.cend(), [](const QString& text) {
+    CHECK(std::ranges::any_of(texts, [](const QString& text) {
         return text.startsWith(QStringLiteral("Add Quote...\t"));
     }));
     // A quote has no file to show in its folder

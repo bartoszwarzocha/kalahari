@@ -140,8 +140,8 @@ std::vector<int> pagesOfParity(const std::vector<int>& pages, PageParity parity)
     // A page from 0 shows a number one higher: the odd numbers are on the even pages
     const int remainder = parity == PageParity::Odd ? 0 : 1;
     std::vector<int> chosen;
-    std::copy_if(pages.cbegin(), pages.cend(), std::back_inserter(chosen),
-                 [remainder](int page) { return page % 2 == remainder; });
+    std::ranges::copy_if(pages, std::back_inserter(chosen),
+                         [remainder](int page) { return page % 2 == remainder; });
     return chosen;
 }
 

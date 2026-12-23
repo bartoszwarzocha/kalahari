@@ -1240,8 +1240,9 @@ TEST_CASE("Stage3 find: the options have the keys their tooltips show",
         CHECK(keys.contains(sequence.toString(QKeySequence::PortableText)));
         const QString shown =
             QStringLiteral("(%1)").arg(sequence.toString(QKeySequence::NativeText));
-        CHECK(std::any_of(tooltips.cbegin(), tooltips.cend(),
-                          [&shown](const QString& tooltip) { return tooltip.endsWith(shown); }));
+        CHECK(std::ranges::any_of(tooltips, [&shown](const QString& tooltip) {
+            return tooltip.endsWith(shown);
+        }));
     }
 }
 
@@ -1419,8 +1420,8 @@ TEST_CASE("Stage3 find: matches are painted under the text", "[editor][stage3][s
                 ++counts[image.pixel(x, y)];
             }
         }
-        return std::max_element(counts.begin(), counts.end(),
-                                [](const auto& a, const auto& b) { return a.second < b.second; })
+        return std::ranges::max_element(counts, [](const auto& a,
+                                                   const auto& b) { return a.second < b.second; })
             ->first;
     };
     const QRgb background = mostCommon(plain);

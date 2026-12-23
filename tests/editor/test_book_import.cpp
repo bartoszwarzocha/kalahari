@@ -961,8 +961,9 @@ TEST_CASE("Import: a Word document", "[import][docx]") {
     }
 
     SECTION("The table, the field, the image and the comments") {
-        const auto table = std::find_if(read.blocks.begin(), read.blocks.end(),
-                                        [](const ImportBlock& block) { return block.kind == ImportBlock::Kind::Table; });
+        const auto table = std::ranges::find_if(read.blocks, [](const ImportBlock& block) {
+            return block.kind == ImportBlock::Kind::Table;
+        });
         REQUIRE(table != read.blocks.end());
         const ImportTable& cells = *table->table;
         CHECK(cells.align == QStringLiteral("center"));
@@ -1532,11 +1533,19 @@ TEST_CASE("Import: Markdown", "[import][markdown]") {
         if (run.format.italic) italic << run.text;
     }
     CHECK(italic == QStringList{QStringLiteral("kursywa"), QStringLiteral("też kursywa")});
-    CHECK(std::any_of(runs.begin(), runs.end(), [](const ImportRun& run) { return run.format.underline && run.text == QStringLiteral("podkreślony"); }));
-    CHECK(std::any_of(runs.begin(), runs.end(), [](const ImportRun& run) { return run.format.strike; }));
-    CHECK(std::any_of(runs.begin(), runs.end(), [](const ImportRun& run) { return run.format.subscript && run.text == QStringLiteral("2"); }));
-    CHECK(std::any_of(runs.begin(), runs.end(), [](const ImportRun& run) { return run.link == QStringLiteral("https://example.com"); }));
-    CHECK(std::count_if(runs.begin(), runs.end(), [](const ImportRun& run) { return run.kind == ImportRun::Kind::LineBreak; }) == 3);
+    CHECK(std::ranges::any_of(runs, [](const ImportRun& run) {
+        return run.format.underline && run.text == QStringLiteral("podkreślony");
+    }));
+    CHECK(std::ranges::any_of(runs, [](const ImportRun& run) { return run.format.strike; }));
+    CHECK(std::ranges::any_of(runs, [](const ImportRun& run) {
+        return run.format.subscript && run.text == QStringLiteral("2");
+    }));
+    CHECK(std::ranges::any_of(runs, [](const ImportRun& run) {
+        return run.link == QStringLiteral("https://example.com");
+    }));
+    CHECK(std::count_if(runs.begin(), runs.end(), [](const ImportRun& run) {
+              return run.kind == ImportRun::Kind::LineBreak;
+          }) == 3);
     CHECK(textOf(blocks[1]).contains(QStringLiteral("kod [^1]")));  // in code, no note
 
     const std::vector<ImportRun>& notes = blocks[2].runs;
@@ -1747,7 +1756,7 @@ TEST_CASE("Import: the files of other programs", "[import][docx][markdown][text]
             CHECK(split.partLevel == 0);
             CHECK(split.textLevel == 1);
             // The paragraph of a page break alone is the break: no empty paragraphs around it
-            const auto table = std::find_if(read->blocks.begin(), read->blocks.end(), [](const ImportBlock& block) {
+            const auto table = std::ranges::find_if(read->blocks, [](const ImportBlock& block) {
                 return block.kind == ImportBlock::Kind::Table;
             });
             REQUIRE(std::distance(table, read->blocks.end()) > 2);

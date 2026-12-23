@@ -295,10 +295,11 @@ WritingStatistics WritingStatistics::ofTexts(const QSet<QString>& elementIds) co
 {
     QList<WritingActivity> kept;
     for (const QList<WritingActivity>& day : m_byDay) {
-        std::copy_if(day.cbegin(), day.cend(), std::back_inserter(kept),
-                     [&elementIds](const WritingActivity& entry) {
-                         return !entry.elementId.isEmpty() && elementIds.contains(entry.elementId);
-                     });
+        std::ranges::copy_if(day, std::back_inserter(kept),
+                             [&elementIds](const WritingActivity& entry) {
+                                 return !entry.elementId.isEmpty() &&
+                                        elementIds.contains(entry.elementId);
+                             });
     }
     WritingStatistics texts(m_rules);
     texts.setActivity(kept);

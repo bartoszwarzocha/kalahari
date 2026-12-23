@@ -60,7 +60,7 @@ constexpr int SOURCE_ROWS = static_cast<int>(SOURCES.size());
 json sourcesValue(const json& value) {
     json sources = json::array();
     for (const char* source : SOURCES) {
-        if (value.is_array() && std::find(value.begin(), value.end(), source) != value.end()) {
+        if (value.is_array() && std::ranges::find(value, source) != value.end()) {
             sources.push_back(source);
         }
     }

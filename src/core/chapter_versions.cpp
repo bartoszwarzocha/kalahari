@@ -61,10 +61,9 @@ bool writeWhole(const QString& path, const QByteArray& data) {
 
 /// Newest first; versions kept at the same moment in the order of index.json
 void sortNewestFirst(QList<ChapterVersion>& versions) {
-    std::stable_sort(versions.begin(), versions.end(),
-                     [](const ChapterVersion& a, const ChapterVersion& b) {
-                         return a.created > b.created;
-                     });
+    std::ranges::stable_sort(versions, [](const ChapterVersion& a, const ChapterVersion& b) {
+        return a.created > b.created;
+    });
 }
 
 }  // namespace
@@ -265,11 +264,10 @@ bool ChapterVersions::rename(const QString& versionFile, const QString& name) {
 
 bool ChapterVersions::remove(const QString& versionFile) {
     Index index = read();
-    const auto found =
-        std::find_if(index.versions.begin(), index.versions.end(),
-                     [&versionFile](const ChapterVersion& version) {
-                         return version.file == versionFile;
-                     });
+    const auto found = std::ranges::find_if(index.versions,
+                                            [&versionFile](const ChapterVersion& version) {
+                                                return version.file == versionFile;
+                                            });
     if (found == index.versions.end()) {
         return false;
     }
@@ -468,11 +466,9 @@ QString ChapterVersions::newVersionFile(const QDateTime& created,
         const QString name = (number == 1 ? base : QStringLiteral("%1_%2").arg(base).arg(number)) +
                              VERSION_EXTENSION;
         const bool taken = QFileInfo::exists(folder.filePath(name)) ||
-                           std::any_of(listed.cbegin(), listed.cend(),
-                                       [&name](const ChapterVersion& version) {
-                                           return version.file.compare(
-                                                      name, Qt::CaseInsensitive) == 0;
-                                       });
+                           std::ranges::any_of(listed, [&name](const ChapterVersion& version) {
+                               return version.file.compare(name, Qt::CaseInsensitive) == 0;
+                           });
         if (!taken) {
             return name;
         }

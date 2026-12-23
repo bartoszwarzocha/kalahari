@@ -80,8 +80,7 @@ PdfHit PdfSearchModel::resultAtIndex(int index) const {
 
 QList<PdfHit> PdfSearchModel::resultsOnPage(int page) const {
     QList<PdfHit> hits;
-    auto each = std::lower_bound(m_hits.cbegin(), m_hits.cend(), page,
-                                 [](const PdfHit& hit, int wanted) { return hit.page < wanted; });
+    auto each = std::ranges::lower_bound(m_hits, page, {}, &PdfHit::page);
     for (; each != m_hits.cend() && each->page == page; ++each) {
         hits.append(*each);
     }

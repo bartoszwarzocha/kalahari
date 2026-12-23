@@ -125,16 +125,18 @@ BookCardField ownField(const char* id, const QString& name, CardFieldType type) 
 /// The relation of the writer with id @p id in the open book; nullptr when there is none
 const OwnRelation* relationOf(const ProjectManager& pm, const QString& id) {
     const QList<OwnRelation>& relations = pm.project()->workshop.relations;
-    const auto found = std::find_if(relations.cbegin(), relations.cend(),
-                                    [&id](const OwnRelation& each) { return each.id == id; });
+    const auto found = std::ranges::find_if(relations, [&id](const OwnRelation& each) {
+        return each.id == id;
+    });
     return found == relations.cend() ? nullptr : &*found;
 }
 
 /// The entry with id @p id of the set of kind @p kind of the open book
 BookCardField entryOf(const ProjectManager& pm, const KindRef& kind, const QString& id) {
     const QList<BookCardField> set = pm.cardFieldSet(kind);
-    const auto found = std::find_if(set.cbegin(), set.cend(),
-                                    [&id](const BookCardField& each) { return each.id == id; });
+    const auto found = std::ranges::find_if(set, [&id](const BookCardField& each) {
+        return each.id == id;
+    });
     REQUIRE(found != set.cend());
     return *found;
 }
@@ -552,9 +554,7 @@ TEST_CASE("Card fields: an own field of a card made a field of all the cards of 
     // taken again, since the cards keep its values
     CHECK(pm.cardValueIds(character).contains(race));
     QList<BookCardField> set = pm.cardFieldSet(character);
-    set.erase(std::remove_if(set.begin(), set.end(),
-                             [&race](const BookCardField& each) { return each.id == race; }),
-              set.end());
+    set.removeIf([&race](const BookCardField& each) { return each.id == race; });
     REQUIRE(pm.setCardFields(character, set));
     REQUIRE(pm.setFields(jan, {own("Przeszłość", "Wojna.\nPokój.")}));
     const QString past = pm.addFieldToKind(jan, 0);

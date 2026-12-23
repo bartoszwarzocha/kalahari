@@ -680,7 +680,7 @@ StatsColorsPage::StatsColorsPage(QWidget* parent)
     QStringList themes = core::ThemeManager::getInstance().getAvailableThemes();
     // The light theme first, as the Theme page lists them
     themes.sort();
-    std::stable_sort(themes.begin(), themes.end(), [](const QString& a, const QString& b) {
+    std::ranges::stable_sort(themes, [](const QString& a, const QString& b) {
         return a == QLatin1String("Light") && b != QLatin1String("Light");
     });
     for (const QString& theme : themes) {

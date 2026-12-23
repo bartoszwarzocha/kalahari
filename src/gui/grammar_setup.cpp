@@ -789,12 +789,10 @@ void GrammarSetup::trialCheck()
     // The book's language loads its rules now; another one when the server does not check it
     QString language = editor::GrammarCheckService::languageFor(m_language);
     const QStringList languages = m_server->languages();
-    const bool checked = std::any_of(languages.begin(), languages.end(),
-                                     [&language](const QString& code) {
-                                         return code.compare(language, Qt::CaseInsensitive) == 0 ||
-                                                code.startsWith(language + QLatin1Char('-'),
-                                                                Qt::CaseInsensitive);
-                                     });
+    const bool checked = std::ranges::any_of(languages, [&language](const QString& code) {
+        return code.compare(language, Qt::CaseInsensitive) == 0 ||
+               code.startsWith(language + QLatin1Char('-'), Qt::CaseInsensitive);
+    });
     if (language.isEmpty() || !checked) {
         language = QLatin1String(TRIAL_FALLBACK_LANGUAGE);
     }

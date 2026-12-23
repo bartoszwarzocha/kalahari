@@ -318,7 +318,7 @@ void RepetitionsCoordinator::skipWord(const QString& word) {
     auto& settings = core::SettingsManager::getInstance();
     std::vector<std::string> skipped = settings.get<std::vector<std::string>>(SKIPPED_KEY);
     const std::string lower = word.toLower().toStdString();
-    if (std::find(skipped.begin(), skipped.end(), lower) == skipped.end()) {
+    if (std::ranges::find(skipped, lower) == skipped.end()) {
         skipped.push_back(lower);
         settings.set<std::vector<std::string>>(SKIPPED_KEY, skipped);
     }

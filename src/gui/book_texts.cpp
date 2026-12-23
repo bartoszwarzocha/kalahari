@@ -74,7 +74,7 @@ std::optional<QString> savedTextIfChanged(const core::ProjectManager& book,
                                           const QString& elementId, QString& signature) {
     // The unsaved text the program keeps, else its file: read again only when it changed
     const std::vector<QString> dirty = book.getDirtyElements();
-    const bool unsaved = std::find(dirty.cbegin(), dirty.cend(), elementId) != dirty.cend();
+    const bool unsaved = std::ranges::find(dirty, elementId) != dirty.cend();
     QString now;
     QString kml;
     if (unsaved) {

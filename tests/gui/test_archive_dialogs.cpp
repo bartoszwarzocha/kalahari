@@ -1099,10 +1099,9 @@ TEST_CASE("Import Project Archive: a book of a type that the program does not ha
     // The type greyed out: the label of the type is not enabled
     const auto typeLabel = [&dialog](const QString& text) -> const QLabel* {
         const QList<QLabel*> labels = dialog.findChildren<QLabel*>();
-        const auto found = std::find_if(labels.cbegin(), labels.cend(),
-                                        [&text](const QLabel* label) {
-                                            return label->text() == text;
-                                        });
+        const auto found = std::ranges::find_if(labels, [&text](const QLabel* label) {
+            return label->text() == text;
+        });
         REQUIRE(found != labels.cend());
         return *found;
     };
@@ -1131,7 +1130,7 @@ TEST_CASE("Import Project Archive: a book of a type that the program does not ha
     withNovel.setArchive(withCards);
     CHECK(withNovel.bookText().contains(QStringLiteral("Type: Novel\n")));
     const QList<QLabel*> labels = withNovel.findChildren<QLabel*>();
-    CHECK(std::all_of(labels.cbegin(), labels.cend(), [](const QLabel* label) {
+    CHECK(std::ranges::all_of(labels, [](const QLabel* label) {
         return label->text() != QStringLiteral("Novel") || label->isEnabled();
     }));
 }

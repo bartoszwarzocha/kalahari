@@ -53,8 +53,8 @@ bool EventBus::unsubscribe(SubscriptionId id) {
 
     for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
         auto& listeners = it->second;
-        auto found = std::find_if(listeners.begin(), listeners.end(),
-                                  [id](const auto& entry) { return entry.first == id; });
+        auto found = std::ranges::find_if(listeners,
+                                          [id](const auto& entry) { return entry.first == id; });
         if (found == listeners.end()) {
             continue;
         }

@@ -81,8 +81,10 @@ void noteAnnotation(AnnotationList* annotations, const Annotation& annotation)
     if (annotations == nullptr) {
         return;
     }
-    const bool known = std::any_of(annotations->cbegin(), annotations->cend(),
-                                   [&annotation](const Annotation& a) { return a.id == annotation.id; });
+    const bool known =
+        std::ranges::any_of(std::as_const(*annotations), [&annotation](const Annotation& a) {
+            return a.id == annotation.id;
+        });
     if (!known) {
         annotations->append(annotation);
     }

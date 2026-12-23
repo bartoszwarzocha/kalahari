@@ -127,7 +127,7 @@ void bindToDocument(CommandRegistry& registry, const std::function<bool()>& hasD
         if (command == nullptr) {
             continue;
         }
-        if (!isReadOnly || std::find(changing.begin(), changing.end(), id) == changing.end()) {
+        if (!isReadOnly || std::ranges::find(changing, id) == changing.end()) {
             command->isEnabled = hasDocument;
             continue;
         }

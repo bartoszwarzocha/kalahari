@@ -202,7 +202,7 @@ QStringList textsOf(const QList<MenuItem>& items, bool enabled) {
 
 /// Whether each greyed out item of a menu says that the book is open read-only
 bool greyedSayWhy(const QList<MenuItem>& items) {
-    return std::all_of(items.cbegin(), items.cend(), [](const MenuItem& item) {
+    return std::ranges::all_of(items, [](const MenuItem& item) {
         return item.separator || item.enabled || item.toolTip == READ_ONLY;
     });
 }

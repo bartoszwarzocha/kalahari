@@ -63,10 +63,10 @@ QList<PublishingSetVersion> versionsOf(const core::ProjectManager& book, const Q
             versions << PublishingSetVersion{.id = version->id, .title = versionTitleOf(*version)};
         }
     }
-    const bool listed = std::any_of(versions.cbegin(), versions.cend(),
-                                    [&elementId](const PublishingSetVersion& version) {
-                                        return version.id == elementId;
-                                    });
+    const bool listed = std::ranges::any_of(versions,
+                                            [&elementId](const PublishingSetVersion& version) {
+                                                return version.id == elementId;
+                                            });
     if (!listed) {
         if (const core::ProjectElement* element = book.findElement(elementId)) {
             versions << PublishingSetVersion{.id = element->id, .title = element->title};

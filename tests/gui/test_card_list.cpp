@@ -76,10 +76,9 @@ QString addCard(const char* kindId, const QString& title) {
 /// The column @p columnId of @p list in its model
 int columnOf(const QString& list, const QString& columnId) {
     const QList<gui::MaterialColumn> columns = MaterialList::columnsOf(test::book(), list);
-    const auto found =
-        std::find_if(columns.cbegin(), columns.cend(), [&columnId](const gui::MaterialColumn& c) {
-            return c.id == columnId;
-        });
+    const auto found = std::ranges::find_if(columns, [&columnId](const gui::MaterialColumn& c) {
+        return c.id == columnId;
+    });
     // REQUIRE and not FAIL before a return, which a compiler finds unreachable
     INFO("No column " << columnId.toStdString());
     REQUIRE(found != columns.cend());
@@ -198,10 +197,9 @@ TEST_CASE("Card list: the columns are the fields of the kind, the rows the cards
           QStringList{"title", "cardField:role", "cardField:age", "cardField:occupation",
                       "description", "chapters", "relations"});
     const QList<gui::MaterialColumn> columns = MaterialList::columnsOf(pm, characters);
-    const auto appearance =
-        std::find_if(columns.cbegin(), columns.cend(), [](const gui::MaterialColumn& column) {
-            return column.id == QStringLiteral("cardField:appearance");
-        });
+    const auto appearance = std::ranges::find_if(columns, [](const gui::MaterialColumn& column) {
+        return column.id == QStringLiteral("cardField:appearance");
+    });
     REQUIRE(appearance != columns.cend());
     CHECK_FALSE(appearance->shown);
     CHECK(appearance->editable);

@@ -314,7 +314,7 @@ void append(QList<DiffPiece>& pieces, DiffPiece::Kind kind, const QString& text)
 
 /// Whether @p text has only whitespace
 bool isBlank(const QString& text) {
-    return std::all_of(text.cbegin(), text.cend(), [](QChar c) { return c.isSpace(); });
+    return std::ranges::all_of(text, [](QChar c) { return c.isSpace(); });
 }
 
 /// The end of the run of changes and spaces from piece @p first of @p pieces, a change: the
@@ -674,7 +674,7 @@ private:
 }  // namespace
 
 bool DiffParagraph::isSame() const {
-    return std::all_of(pieces.cbegin(), pieces.cend(), [](const DiffPiece& piece) {
+    return std::ranges::all_of(pieces, [](const DiffPiece& piece) {
         return piece.kind == DiffPiece::Kind::Same;
     });
 }

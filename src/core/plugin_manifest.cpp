@@ -71,13 +71,11 @@ bool PluginManifest::validate() const {
 }
 
 bool PluginManifest::implementsExtensionPoint(const std::string& point) const {
-    return std::find(extension_points.begin(), extension_points.end(), point)
-           != extension_points.end();
+    return std::ranges::find(extension_points, point) != extension_points.end();
 }
 
 bool PluginManifest::requiresPermission(const std::string& permission) const {
-    return std::find(permissions.begin(), permissions.end(), permission)
-           != permissions.end();
+    return std::ranges::find(permissions, permission) != permissions.end();
 }
 
 } // namespace kalahari::core

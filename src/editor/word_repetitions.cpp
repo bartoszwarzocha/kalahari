@@ -443,17 +443,16 @@ RepetitionAnalysis analyzeRepetitions(const QList<QStringList>& texts,
         addClusters(key, words, options.distance, analysis);
     }
 
-    std::sort(analysis.clusters.begin(), analysis.clusters.end(),
-              [](const RepetitionCluster& a, const RepetitionCluster& b) {
-                  return a.words.first() < b.words.first();
-              });
-    std::stable_sort(analysis.counts.begin(), analysis.counts.end(),
-                     [](const WordCount& a, const WordCount& b) {
-                         if (a.count != b.count) {
-                             return a.count > b.count;
-                         }
-                         return a.key < b.key;
-                     });
+    std::ranges::sort(analysis.clusters,
+                      [](const RepetitionCluster& a, const RepetitionCluster& b) {
+                          return a.words.first() < b.words.first();
+                      });
+    std::ranges::stable_sort(analysis.counts, [](const WordCount& a, const WordCount& b) {
+        if (a.count != b.count) {
+            return a.count > b.count;
+        }
+        return a.key < b.key;
+    });
     return analysis;
 }
 

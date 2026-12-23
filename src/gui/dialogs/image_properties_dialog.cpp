@@ -1107,10 +1107,9 @@ void ImagePropertiesDialog::addCaptionLabel()
         return;
     }
     // A label of the list, in other letters: that one
-    const auto found = std::find_if(m_captionLabels.cbegin(), m_captionLabels.cend(),
-                                    [&label](const QString& each) {
-                                        return each.compare(label, Qt::CaseInsensitive) == 0;
-                                    });
+    const auto found = std::ranges::find_if(
+        std::as_const(m_captionLabels),
+        [&label](const QString& each) { return each.compare(label, Qt::CaseInsensitive) == 0; });
     // Chosen before the list grows: an append leaves the iterator behind
     const QString chosen = found == m_captionLabels.cend() ? label : *found;
     if (!m_captionLabels.contains(chosen)) {

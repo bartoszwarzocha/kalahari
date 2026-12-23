@@ -437,7 +437,7 @@ void QuickInsertController::follow() {
         return;
     }
     const QString query = text.mid(m_start.offset, cursor.offset - m_start.offset);
-    if (!std::all_of(query.cbegin(), query.cend(), continuesQuickInsertQuery)) {
+    if (!std::ranges::all_of(query, continuesQuickInsertQuery)) {
         close();
         return;
     }

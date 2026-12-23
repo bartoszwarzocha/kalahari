@@ -207,10 +207,9 @@ CaptionLabelNumbering BookCaptions::numberingOf(const QString& label) const {
 
 const SectionNameSet& ProjectBook::sectionNameSet() const {
     const QList<SectionNameSet>& sets = sectionNameSets();
-    const auto found = std::find_if(sets.cbegin(), sets.cend(),
-                                    [this](const SectionNameSet& set) {
-                                        return set.id == sectionSet;
-                                    });
+    const auto found = std::ranges::find_if(sets, [this](const SectionNameSet& set) {
+        return set.id == sectionSet;
+    });
     return found != sets.cend() ? *found : sets.first();
 }
 
@@ -257,9 +256,9 @@ QStringList ProjectElement::linkTargets() const {
 }
 
 const ElementLink* ProjectElement::linkTo(const QString& target) const {
-    const auto found =
-        std::find_if(links.cbegin(), links.cend(),
-                     [&target](const ElementLink& link) { return link.to == target; });
+    const auto found = std::ranges::find_if(links, [&target](const ElementLink& link) {
+        return link.to == target;
+    });
     return found == links.cend() ? nullptr : &*found;
 }
 
@@ -337,19 +336,19 @@ const ProjectElement* BookProject::findElement(const QString& elementId) const {
 }
 
 const BookParagraphStyle* BookProject::findParagraphStyle(const QString& styleId) const {
-    const auto it =
-        std::find_if(paragraphStyles.cbegin(), paragraphStyles.cend(),
-                     [&styleId](const BookParagraphStyle& style) { return style.id == styleId; });
+    const auto it = std::ranges::find_if(paragraphStyles,
+                                         [&styleId](const BookParagraphStyle& style) {
+                                             return style.id == styleId;
+                                         });
     return it == paragraphStyles.cend() ? nullptr : &*it;
 }
 
 bool BookProject::isBookFile(const QString& elementId) const {
     return !elementId.isEmpty() &&
-           std::any_of(books.cbegin(), books.cend(), [&elementId](const ProjectBook& book) {
-               return std::any_of(book.files.cbegin(), book.files.cend(),
-                                  [&elementId](const ProjectElement& file) {
-                                      return file.id == elementId;
-                                  });
+           std::ranges::any_of(books, [&elementId](const ProjectBook& book) {
+               return std::ranges::any_of(book.files, [&elementId](const ProjectElement& file) {
+                   return file.id == elementId;
+               });
            });
 }
 

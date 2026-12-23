@@ -520,8 +520,9 @@ TEST_CASE("Notes: the grammar of the notes' texts, a paragraph at a time",
     CHECK(sent.contains(QStringLiteral("It was very unique.")));
     CHECK(sent.contains(QStringLiteral("First")));
     CHECK(sent.contains(QStringLiteral("So very unique.")));
-    CHECK(std::none_of(sent.cbegin(), sent.cend(),
-                       [](const QString& text) { return text.contains(QLatin1Char('\n')); }));
+    CHECK(std::ranges::none_of(sent, [](const QString& text) {
+        return text.contains(QLatin1Char('\n'));
+    }));
     const QStringList all{QStringLiteral("grammar 0:7 f1:7 very unique"),
                           QStringLiteral("grammar 1:3 e1:9 very unique")};
     CHECK(issuesOf(*editor) == all);

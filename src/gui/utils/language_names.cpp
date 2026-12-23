@@ -128,9 +128,9 @@ QString languageName(const QString& language) {
         ++end;
     }
     const QString code = given.left(end).toLower();
-    const auto* known =
-        std::find_if(std::begin(LANGUAGES), std::end(LANGUAGES),
-                     [&code](const Language& entry) { return code == QLatin1String(entry.code); });
+    const auto* known = std::ranges::find_if(LANGUAGES, [&code](const Language& entry) {
+        return code == QLatin1String(entry.code);
+    });
     if (known != std::end(LANGUAGES)) {
         return QCoreApplication::translate(CONTEXT, known->name);
     }

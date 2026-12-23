@@ -48,7 +48,7 @@ QString kindIdOf(const QString& path) {
 /// Index of the first of @p choices that @p fits; -1 when none does
 int indexOf(const QList<NewElementChoice>& choices,
             const std::function<bool(const NewElementChoice&)>& fits) {
-    const auto found = std::find_if(choices.cbegin(), choices.cend(), fits);
+    const auto found = std::ranges::find_if(choices, fits);
     return found != choices.cend() ? static_cast<int>(found - choices.cbegin()) : -1;
 }
 

@@ -92,7 +92,7 @@ void pressKey(BookEditor& editor, int key) {
 /// Home on Windows and Linux, Cmd+Left on macOS, where Home moves only the view
 void pressTextKey(BookEditor& editor, TextKeyAction action) {
     const std::vector<TextKey>& keys = textKeys(isMacOS());
-    const auto key = std::find_if(keys.begin(), keys.end(), [action](const TextKey& textKey) {
+    const auto key = std::ranges::find_if(keys, [action](const TextKey& textKey) {
         return textKey.action == action && !textKey.extendSelection;
     });
     REQUIRE(key != keys.end());

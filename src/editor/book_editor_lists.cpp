@@ -272,8 +272,9 @@ void BookEditor::setBlockFormats(
     const std::vector<std::pair<QTextBlock, QTextBlockFormat>>& formats)
 {
     std::vector<std::pair<QTextBlock, QTextBlockFormat>> changed;
-    std::copy_if(formats.begin(), formats.end(), std::back_inserter(changed),
-                 [](const auto& entry) { return entry.first.blockFormat() != entry.second; });
+    std::ranges::copy_if(formats, std::back_inserter(changed), [](const auto& entry) {
+        return entry.first.blockFormat() != entry.second;
+    });
     if (changed.empty()) {
         return;
     }
@@ -563,7 +564,7 @@ bool BookEditor::tabChangesListLevel() const
     const SelectionRange selection = m_selection.normalized();
     const std::vector<QTextBlock> blocks = selectedTextBlocks();
     return (selection.start.paragraph != selection.end.paragraph || selection.start.offset == 0) &&
-           !blocks.empty() && std::all_of(blocks.begin(), blocks.end(), [](const QTextBlock& block) {
+           !blocks.empty() && std::ranges::all_of(blocks, [](const QTextBlock& block) {
                return isListItem(block.blockFormat());
            });
 }

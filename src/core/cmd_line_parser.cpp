@@ -152,7 +152,7 @@ bool CmdLineParser::hasSwitch(const QString& name) const {
     }
 
     // Check if switch name is valid (was added via addSwitch)
-    auto it = std::find(m_switches.begin(), m_switches.end(), name);
+    auto it = std::ranges::find(m_switches, name);
     if (it == m_switches.end()) {
         Logger::getInstance().warn("Unknown switch: {}", name.toStdString());
         return false;
@@ -173,7 +173,7 @@ bool CmdLineParser::hasOption(const QString& name) const {
     }
 
     // Check if option name is valid (was added via addOption)
-    auto it = std::find(m_options.begin(), m_options.end(), name);
+    auto it = std::ranges::find(m_options, name);
     if (it == m_options.end()) {
         Logger::getInstance().warn("Unknown option: {}", name.toStdString());
         return false;
@@ -190,7 +190,7 @@ QString CmdLineParser::getOptionValue(const QString& name) const {
     }
 
     // Check if option name is valid
-    auto it = std::find(m_options.begin(), m_options.end(), name);
+    auto it = std::ranges::find(m_options, name);
     if (it == m_options.end()) {
         Logger::getInstance().warn("Unknown option: {}", name.toStdString());
         return QString();

@@ -203,10 +203,10 @@ TEST_CASE("Caption coordinator: the chapters of the main part and the numbers of
     // texts of the main kind in the main part are chapters, and the back part counts anew
     const std::vector<CaptionCoordinator::BookText> texts = captions.coordinator.bookTexts();
     const auto textOf = [&texts](const QString& id) {
-        const auto found = std::find_if(texts.cbegin(), texts.cend(),
-                                        [&id](const CaptionCoordinator::BookText& text) {
-                                            return text.elementId == id;
-                                        });
+        const auto found = std::ranges::find_if(texts,
+                                                [&id](const CaptionCoordinator::BookText& text) {
+                                                    return text.elementId == id;
+                                                });
         REQUIRE(found != texts.cend());
         return found;
     };
@@ -599,8 +599,8 @@ TEST_CASE("Same filter for all images: the open texts, the saved ones, with Undo
     CHECK(book.pm.chapterText(calm).contains(QStringLiteral("<img src=\"images/c.png\" filter=\"sepia\"/>")));
     CHECK(fileOf(book, calm).contains(QStringLiteral("sepia")));
     const std::vector<QString> dirty = book.pm.getDirtyElements();
-    CHECK(std::find(dirty.cbegin(), dirty.cend(), calm) == dirty.cend());
-    CHECK(std::find(dirty.cbegin(), dirty.cend(), notes) != dirty.cend());
+    CHECK(std::ranges::find(dirty, calm) == dirty.cend());
+    CHECK(std::ranges::find(dirty, notes) != dirty.cend());
     CHECK(book.pm.chapterText(notes).contains(QStringLiteral("<img src=\"images/d.png\" filter=\"sepia\"/>")));
     CHECK_FALSE(fileOf(book, notes).contains(QStringLiteral("sepia")));
     CHECK(filters.notices == QStringList{QStringLiteral("3 images have the filter \"Sepia\" now.")});

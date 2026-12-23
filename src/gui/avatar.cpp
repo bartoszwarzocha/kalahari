@@ -639,15 +639,15 @@ const QList<Avatar::Group>& Avatar::groups() {
 
 const Avatar::Part* Avatar::part(const QString& key) {
     const auto& all = parts();
-    const auto found = std::find_if(all.cbegin(), all.cend(),
-                                     [&key](const Part& each) { return each.key == key; });
+    const auto found = std::ranges::find_if(all,
+                                            [&key](const Part& each) { return each.key == key; });
     return found == all.cend() ? nullptr : &*found;
 }
 
 const Avatar::Color* Avatar::color(const QString& key) {
     const auto& all = colors();
-    const auto found = std::find_if(all.cbegin(), all.cend(),
-                                     [&key](const Color& each) { return each.key == key; });
+    const auto found = std::ranges::find_if(all,
+                                            [&key](const Color& each) { return each.key == key; });
     return found == all.cend() ? nullptr : &*found;
 }
 

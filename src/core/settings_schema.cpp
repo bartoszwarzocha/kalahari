@@ -965,7 +965,7 @@ void addDefaults(const std::map<std::string, nlohmann::json>& moduleDefaults) {
 
 const nlohmann::json* defaultValue(const std::string& key) {
     std::string normalized = key;
-    std::replace(normalized.begin(), normalized.end(), '/', '.');
+    std::ranges::replace(normalized, '/', '.');
 
     const auto& table = defaults();
     auto it = table.find(normalized);
@@ -977,7 +977,7 @@ bool requiresRestart(const std::string& key) {
     static const std::set<std::string> restartKeys = {"ui.language"};
 
     std::string normalized = key;
-    std::replace(normalized.begin(), normalized.end(), '/', '.');
+    std::ranges::replace(normalized, '/', '.');
     return restartKeys.count(normalized) > 0;
 }
 

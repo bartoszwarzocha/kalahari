@@ -42,8 +42,7 @@ QList<Cluster> clustersOf(const QList<TimeAxis::Span>& spans, const TimeAxis::Op
                                 .firstDay = span.start,
                                 .lastDay = end});
     }
-    std::sort(clusters.begin(), clusters.end(),
-              [](const Cluster& a, const Cluster& b) { return a.from < b.from; });
+    std::ranges::sort(clusters, [](const Cluster& a, const Cluster& b) { return a.from < b.from; });
     QList<Cluster> joined;
     for (const Cluster& cluster : clusters) {
         if (!joined.isEmpty() && cluster.from <= joined.last().to) {

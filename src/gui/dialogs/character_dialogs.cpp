@@ -208,10 +208,9 @@ void ReplacementDialog::updateNote()
     bool can = !typed.isEmpty();
     bool warning = true;
     const std::vector<ReplacementEntry> entries = replacementEntries();
-    const auto found = std::find_if(entries.begin(), entries.end(),
-                                    [&typed](const ReplacementEntry& entry) {
-                                        return entry.from == typed;
-                                    });
+    const auto found = std::ranges::find_if(entries, [&typed](const ReplacementEntry& entry) {
+        return entry.from == typed;
+    });
     auto& settings = core::SettingsManager::getInstance();
     if (typed.contains(QRegularExpression(QStringLiteral("\\s")))) {
         note = tr("A replacement is one word: without spaces.").toHtmlEscaped();

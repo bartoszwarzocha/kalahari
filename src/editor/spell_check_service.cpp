@@ -184,8 +184,7 @@ bool isChecked(const WordSpan& word) {
 
 /// @brief Whether a word has a hyphen
 bool hasHyphen(QStringView word) {
-    return std::any_of(word.begin(), word.end(),
-                       [](QChar c) { return isHyphen(c.unicode()); });
+    return std::ranges::any_of(word, [](QChar c) { return isHyphen(c.unicode()); });
 }
 
 /// @brief A hyphenated word with spaces in place of its hyphens: its parts as words

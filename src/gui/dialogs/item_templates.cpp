@@ -69,8 +69,7 @@ bool TemplateRegistry::unregisterTemplate(const QString& id) {
     if (projectIt != m_projectTemplates.end()) {
         m_projectTemplates.erase(projectIt);
         // Remove from order list
-        auto orderIt = std::find(m_projectTemplateOrder.begin(),
-                                  m_projectTemplateOrder.end(), id);
+        auto orderIt = std::ranges::find(m_projectTemplateOrder, id);
         if (orderIt != m_projectTemplateOrder.end()) {
             m_projectTemplateOrder.erase(orderIt);
         }
@@ -82,8 +81,7 @@ bool TemplateRegistry::unregisterTemplate(const QString& id) {
     if (fileIt != m_fileTemplates.end()) {
         m_fileTemplates.erase(fileIt);
         // Remove from order list
-        auto orderIt = std::find(m_fileTemplateOrder.begin(),
-                                  m_fileTemplateOrder.end(), id);
+        auto orderIt = std::ranges::find(m_fileTemplateOrder, id);
         if (orderIt != m_fileTemplateOrder.end()) {
             m_fileTemplateOrder.erase(orderIt);
         }

@@ -581,7 +581,7 @@ bool KalahariTextDocumentLayout::keepLines(WrapLines& wrap) const {
         if (breakBefore.front() != 0) {
             return false;
         }
-        std::fill(breakBefore.begin(), breakBefore.end(), 0);
+        std::ranges::fill(breakBefore, 0);
         breakBefore.front() = 1;
         return true;
     };

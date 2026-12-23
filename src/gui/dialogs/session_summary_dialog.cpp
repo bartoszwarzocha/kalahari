@@ -75,7 +75,7 @@ protected:
         const double max = stats_painter::niceMax(
             m_summary.pieces.isEmpty()
                 ? 0.0
-                : *std::max_element(m_summary.pieces.cbegin(), m_summary.pieces.cend()));
+                : *std::ranges::max_element(std::as_const(m_summary.pieces)));
         painter.setPen(muted);
         //: Above the graph of the summary. In Polish: Słowa na %1 min
         painter.drawText(QRect(0, 0, width() / 2, caption), Qt::AlignLeft | Qt::AlignVCenter,

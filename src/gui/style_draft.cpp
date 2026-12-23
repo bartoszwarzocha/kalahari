@@ -117,10 +117,9 @@ StyleDraft StyleDraft::newStyle(const editor::ParagraphStyleSet& styles, const Q
             //: The name of a new style of the writer's own, until it is named. In Polish: Styl %1
             const QString candidate = tr("Style %1").arg(number);
             const auto& all = styles.styles();
-            if (std::none_of(all.cbegin(), all.cend(),
-                             [&candidate](const editor::ParagraphStyle& style) {
-                                 return style.name.compare(candidate, Qt::CaseInsensitive) == 0;
-                             })) {
+            if (std::ranges::none_of(all, [&candidate](const editor::ParagraphStyle& style) {
+                    return style.name.compare(candidate, Qt::CaseInsensitive) == 0;
+                })) {
                 draft.m_name = candidate;
                 break;
             }
@@ -160,10 +159,8 @@ StyleDraft StyleDraft::existing(const editor::ParagraphStyleSet& styles,
     draft.m_next = style->nextStyle;
     draft.m_own = style->ownProperties;
     if (draft.isFixed()) {
-        const auto type = std::find_if(typeStyles.cbegin(), typeStyles.cend(),
-                                       [&id](const core::PackageParagraphStyle& each) {
-                                           return each.id == id;
-                                       });
+        const auto type = std::ranges::find_if(
+            typeStyles, [&id](const core::PackageParagraphStyle& each) { return each.id == id; });
         if (type != typeStyles.cend()) {
             draft.m_inType = true;
             draft.m_typeOwn = type->properties;

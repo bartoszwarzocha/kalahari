@@ -450,10 +450,9 @@ QString StyleCoordinator::saveDraft(const StyleDraft& draft) {
     QList<core::BookParagraphStyle> next;
     if (std::optional<core::BookParagraphStyle> entry = draft.entry(id)) {
         // What the program does not know of the entry stays in it
-        const auto old = std::find_if(now.cbegin(), now.cend(),
-                                      [&id](const core::BookParagraphStyle& each) {
-                                          return each.id == id;
-                                      });
+        const auto old = std::ranges::find_if(now, [&id](const core::BookParagraphStyle& each) {
+            return each.id == id;
+        });
         if (old != now.cend()) {
             entry->extra = old->extra;
         }
@@ -574,15 +573,15 @@ bool StyleCoordinator::canUndo() const {
     const QHash<QString, editor::BookEditor*> open = openEditors();
     const auto& editors = m_undo->editors;
     const QList<editor::BookEditor*> openNow = open.values();
-    if (std::any_of(editors.cbegin(), editors.cend(),
-                    [&openNow](const QPointer<editor::BookEditor>& editor) {
-                        return editor.isNull() || !openNow.contains(editor.data());
-                    })) {
+    if (std::ranges::any_of(editors, [&openNow](const QPointer<editor::BookEditor>& editor) {
+            return editor.isNull() || !openNow.contains(editor.data());
+        })) {
         return false;
     }
     const auto& saved = m_undo->savedTexts;
-    return std::none_of(saved.cbegin(), saved.cend(),
-                        [&open](const SavedText& text) { return open.contains(text.elementId); });
+    return std::ranges::none_of(saved, [&open](const SavedText& text) {
+        return open.contains(text.elementId);
+    });
 }
 
 QString StyleCoordinator::undoText() const {

@@ -214,20 +214,23 @@ bool earlier(const TimelineEvent* a, const TimelineEvent* b) {
 // =============================================================================
 
 const TimelineThread* Timeline::thread(const QString& id) const {
-    const auto it = std::find_if(m_threads.cbegin(), m_threads.cend(),
-                                 [&id](const TimelineThread& thread) { return thread.id == id; });
+    const auto it = std::ranges::find_if(m_threads, [&id](const TimelineThread& thread) {
+        return thread.id == id;
+    });
     return it != m_threads.cend() ? &*it : nullptr;
 }
 
 const TimelineEvent* Timeline::event(const QString& id) const {
-    const auto it = std::find_if(m_events.cbegin(), m_events.cend(),
-                                 [&id](const TimelineEvent& event) { return event.id == id; });
+    const auto it = std::ranges::find_if(m_events, [&id](const TimelineEvent& event) {
+        return event.id == id;
+    });
     return it != m_events.cend() ? &*it : nullptr;
 }
 
 TimelineEvent* Timeline::findEvent(const QString& id) {
-    const auto it = std::find_if(m_events.begin(), m_events.end(),
-                                 [&id](const TimelineEvent& event) { return event.id == id; });
+    const auto it = std::ranges::find_if(m_events, [&id](const TimelineEvent& event) {
+        return event.id == id;
+    });
     return it != m_events.end() ? &*it : nullptr;
 }
 
@@ -359,10 +362,9 @@ void Timeline::renumber() {
     for (TimelineEvent& event : m_events) {
         events.append(&event);
     }
-    std::stable_sort(events.begin(), events.end(),
-                     [](const TimelineEvent* a, const TimelineEvent* b) {
-                         return a->order < b->order;
-                     });
+    std::ranges::stable_sort(events, [](const TimelineEvent* a, const TimelineEvent* b) {
+        return a->order < b->order;
+    });
     int order = 0;
     for (TimelineEvent* event : events) {
         event->order = ++order;
@@ -374,10 +376,9 @@ QList<const TimelineEvent*> Timeline::eventsInOrder() const {
     for (const TimelineEvent& event : m_events) {
         events.append(&event);
     }
-    std::stable_sort(events.begin(), events.end(),
-                     [](const TimelineEvent* a, const TimelineEvent* b) {
-                         return a->order < b->order;
-                     });
+    std::ranges::stable_sort(events, [](const TimelineEvent* a, const TimelineEvent* b) {
+        return a->order < b->order;
+    });
     return events;
 }
 
@@ -388,7 +389,7 @@ QList<const TimelineEvent*> Timeline::eventsInTime() const {
             events.append(&event);
         }
     }
-    std::stable_sort(events.begin(), events.end(), earlier);
+    std::ranges::stable_sort(events, earlier);
     return events;
 }
 

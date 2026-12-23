@@ -234,8 +234,9 @@ struct Search {
     /// The index in found() of a text
     [[nodiscard]] int indexOf(const QString& id) const {
         const auto& found = coordinator.found();
-        const auto it = std::find_if(found.cbegin(), found.cend(),
-                                     [&id](const auto& text) { return text.elementId == id; });
+        const auto it = std::ranges::find_if(found, [&id](const auto& text) {
+            return text.elementId == id;
+        });
         REQUIRE(it != found.cend());
         return static_cast<int>(it - found.cbegin());
     }
@@ -647,7 +648,7 @@ TEST_CASE("Find in Book: the numbers of the notes the matches are in follow the 
     Search search(window);
     const auto noteOfStorm = [&search, &book]() {
         const auto& texts = search.panel.texts();
-        const auto it = std::find_if(texts.cbegin(), texts.cend(), [&book](const auto& text) {
+        const auto it = std::ranges::find_if(texts, [&book](const auto& text) {
             return text.key == book.storm;
         });
         REQUIRE(it != texts.cend());

@@ -492,7 +492,7 @@ QComboBox* SettingsPage::addChoice(QFormLayout* form, const QString& label,
     } else {
         addField(form, label, list, key);
     }
-    if (std::all_of(notes.cbegin(), notes.cend(), [](const QString& note) { return note.isEmpty(); })) {
+    if (std::ranges::all_of(notes, [](const QString& note) { return note.isEmpty(); })) {
         return list;
     }
 

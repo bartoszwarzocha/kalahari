@@ -51,8 +51,8 @@ bool PluginSettingInfo::accepts(const json& value) const {
         }
     }
     if (!choices.empty()) {
-        return std::any_of(choices.begin(), choices.end(),
-                           [&value](const auto& choice) { return choice.first == value; });
+        return std::ranges::any_of(choices,
+                                   [&value](const auto& choice) { return choice.first == value; });
     }
     return true;
 }

@@ -107,8 +107,8 @@ QString utf16Text(const Read& read) {
         bytes) {
         return {};
     }
-    const auto end = std::find(buffer.cbegin(), buffer.cend(), u'\0');
-    return QString::fromUtf16(buffer.data(), std::distance(buffer.cbegin(), end));
+    const auto end = std::ranges::find(buffer, u'\0');
+    return QString::fromUtf16(buffer.data(), std::distance(buffer.begin(), end));
 }
 
 /// The tag of @p field in the data of a PDF file

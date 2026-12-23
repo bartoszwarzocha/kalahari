@@ -81,33 +81,33 @@ void sortEntries(std::vector<AnnotationEntry>& entries, AnnotationSort sort) {
         return std::tie(a.chapterOrder, a.textOrder) < std::tie(b.chapterOrder, b.textOrder);
     };
     if (sort == AnnotationSort::TextOrder) {
-        std::stable_sort(entries.begin(), entries.end(), textOrder);
+        std::ranges::stable_sort(entries, textOrder);
         return;
     }
     if (sort == AnnotationSort::ByKind) {
         // In the order of the kinds (comments, to-dos, notes), each in the order of the text
-        std::stable_sort(entries.begin(), entries.end(),
-                         [&textOrder](const AnnotationEntry& a, const AnnotationEntry& b) {
-                             const auto kindA = static_cast<int>(a.annotation.kind);
-                             const auto kindB = static_cast<int>(b.annotation.kind);
-                             return kindA != kindB ? kindA < kindB : textOrder(a, b);
-                         });
+        std::ranges::stable_sort(entries,
+                                 [&textOrder](const AnnotationEntry& a, const AnnotationEntry& b) {
+                                     const auto kindA = static_cast<int>(a.annotation.kind);
+                                     const auto kindB = static_cast<int>(b.annotation.kind);
+                                     return kindA != kindB ? kindA < kindB : textOrder(a, b);
+                                 });
         return;
     }
 
     // The newest first; those made at an unknown time last, in the order of the text
-    std::stable_sort(entries.begin(), entries.end(),
-                     [&textOrder](const AnnotationEntry& a, const AnnotationEntry& b) {
-                         const QDateTime& timeA = a.annotation.created;
-                         const QDateTime& timeB = b.annotation.created;
-                         if (timeA.isValid() != timeB.isValid()) {
-                             return timeA.isValid();
-                         }
-                         if (timeA.isValid() && timeA != timeB) {
-                             return timeA > timeB;
-                         }
-                         return textOrder(a, b);
-                     });
+    std::ranges::stable_sort(entries,
+                             [&textOrder](const AnnotationEntry& a, const AnnotationEntry& b) {
+                                 const QDateTime& timeA = a.annotation.created;
+                                 const QDateTime& timeB = b.annotation.created;
+                                 if (timeA.isValid() != timeB.isValid()) {
+                                     return timeA.isValid();
+                                 }
+                                 if (timeA.isValid() && timeA != timeB) {
+                                     return timeA > timeB;
+                                 }
+                                 return textOrder(a, b);
+                             });
 }
 
 }  // namespace kalahari::gui

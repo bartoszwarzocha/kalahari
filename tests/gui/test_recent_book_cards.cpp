@@ -108,7 +108,7 @@ struct Card {
 /// The card of the book @p path on @p panel
 Card cardOf(const gui::DashboardPanel& panel, const QString& path) {
     const QList<QWidget*> cards = panel.findChildren<QWidget*>(QStringLiteral("recentFileCard"));
-    const auto card = std::find_if(cards.cbegin(), cards.cend(), [&path](const QWidget* widget) {
+    const auto card = std::ranges::find_if(cards, [&path](const QWidget* widget) {
         return widget->property("filePath").toString() == path;
     });
     REQUIRE(card != cards.cend());
@@ -134,8 +134,8 @@ Card cardOf(const gui::DashboardPanel& panel, const QString& path) {
 /// Whether @p panel has a label with @p text
 bool hasLabel(const gui::DashboardPanel& panel, const QString& text) {
     const QList<QLabel*> labels = panel.findChildren<QLabel*>();
-    return std::any_of(labels.cbegin(), labels.cend(),
-                       [&text](const QLabel* label) { return label->text() == text; });
+    return std::ranges::any_of(labels,
+                               [&text](const QLabel* label) { return label->text() == text; });
 }
 
 } // namespace

@@ -344,7 +344,7 @@ void PublishingTextBox::showData() {
     m_targetSpin->setReadOnly(readOnly);
     m_targetUnit->setText(CoverNames::unitName(words));
     const QList<core::PublishingSetPart> parts = m_book.publishingSetPartsOf(m_elementId);
-    const bool inSet = std::any_of(parts.cbegin(), parts.cend(), [this](const auto& part) {
+    const bool inSet = std::ranges::any_of(parts, [this](const auto& part) {
         return part.elementId == m_elementId;
     });
     //: Whether a text for publishers is in the set. In Polish: W zestawie: tak – ta wersja /

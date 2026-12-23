@@ -277,10 +277,10 @@ void RelationDialog::fillCards() {
         if (cards.isEmpty()) {
             continue;
         }
-        std::stable_sort(cards.begin(), cards.end(),
-                         [&collator](const core::ProjectElement* a, const core::ProjectElement* b) {
-                             return collator.compare(a->title, b->title) < 0;
-                         });
+        std::ranges::stable_sort(cards, [&collator](const core::ProjectElement* a,
+                                                    const core::ProjectElement* b) {
+            return collator.compare(a->title, b->title) < 0;
+        });
         auto* group = new QTreeWidgetItem(m_cards);
         group->setText(0, core::fillWords(QStringLiteral("{Kind:plural}"),
                                           {{QStringLiteral("kind"), wordsOf(kind)}}));

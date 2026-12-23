@@ -207,7 +207,7 @@ std::string PythonPlugin::iconPath(const std::string& icon) const {
     // A file of the plugin; one outside its folder is none
     const std::filesystem::path file = (m_folder / name).lexically_normal();
     const std::filesystem::path folder = m_folder.lexically_normal();
-    const auto [end, rest] = std::mismatch(folder.begin(), folder.end(), file.begin(), file.end());
+    const auto [end, rest] = std::ranges::mismatch(folder, file);
     if (end != folder.end()) {
         Logger::getInstance().warn("Plugin '{}': the icon '{}' is outside the plugin", m_id, icon);
         return {};

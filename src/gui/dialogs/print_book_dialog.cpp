@@ -234,8 +234,8 @@ PrintBookDialog::PrintBookDialog(const Book& book, const QList<Printer>& printer
     setHeading(tr("Print"));
     setMinimumWidth(WINDOW_WIDTH);
     // The default printer first, the others as the system lists them
-    std::stable_partition(m_printers.begin(), m_printers.end(),
-                          [](const Printer& printer) { return printer.isDefault; });
+    std::ranges::stable_partition(m_printers,
+                                  [](const Printer& printer) { return printer.isDefault; });
 
     // The preview at the left, the sections at the right; the progress and the result under
     // them

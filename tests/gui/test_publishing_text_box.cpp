@@ -102,8 +102,8 @@ std::string doneOf(const core::ProjectManager& pm, const QString& id) {
 /// Whether a label of @p box gives the keys to @p field with Alt and its letter
 bool hasLabel(const PublishingTextBox& box, const QWidget* field) {
     const QList<QLabel*> labels = box.findChildren<QLabel*>();
-    return std::any_of(labels.cbegin(), labels.cend(),
-                       [field](const QLabel* label) { return label->buddy() == field; });
+    return std::ranges::any_of(labels,
+                               [field](const QLabel* label) { return label->buddy() == field; });
 }
 
 /// Press and let go of @p key in @p widget

@@ -156,7 +156,7 @@ editor::AutoCorrectOptions withListsOf(editor::AutoCorrectOptions options,
 
 /// Whether a list of the settings has a text
 bool textsContain(const nlohmann::json& list, const char* text) {
-    return list.is_array() && std::find(list.begin(), list.end(), text) != list.end();
+    return list.is_array() && std::ranges::find(list, text) != list.end();
 }
 
 /// Type the text with Caps Lock on: Shift held for its small letters
@@ -864,8 +864,8 @@ TEST_CASE("Autocorrect: the settings of the words reach the editors",
     // The program's own lists
     const editor::AutoCorrectOptions& options = bookEditor->autoCorrect();
     CHECK(options.replacements.size() == 11);
-    CHECK(std::find(options.replacements.begin(), options.replacements.end(),
-                    editor::Replacement{QStringLiteral("(c)"), QStringLiteral("©")}) !=
+    CHECK(std::ranges::find(options.replacements,
+                            editor::Replacement{QStringLiteral("(c)"), QStringLiteral("©")}) !=
           options.replacements.end());
     REQUIRE(options.languageAbbreviations.contains(QStringLiteral("pl")));
     REQUIRE(options.languageAbbreviations.contains(QStringLiteral("en")));

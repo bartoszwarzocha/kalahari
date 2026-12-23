@@ -164,8 +164,8 @@ bool hasParagraphStyle(const QString& id) {
     ProjectDatabase* database = kalahari::test::book().getDatabase();
     REQUIRE(database != nullptr);
     const QList<ParagraphStyle> styles = database->getParagraphStyles();
-    return std::any_of(styles.cbegin(), styles.cend(),
-                       [&id](const ParagraphStyle& style) { return style.id == id; });
+    return std::ranges::any_of(styles,
+                               [&id](const ParagraphStyle& style) { return style.id == id; });
 }
 
 /// An archive entry: its name and its data
@@ -421,7 +421,7 @@ TEST_CASE("Closing a book backs up its database where the settings say", "[proje
         ProjectDatabase database;
         REQUIRE(database.open(restored.path()));
         const QList<ParagraphStyle> styles = database.getParagraphStyles();
-        CHECK(std::any_of(styles.cbegin(), styles.cend(), [](const ParagraphStyle& saved) {
+        CHECK(std::ranges::any_of(styles, [](const ParagraphStyle& saved) {
             return saved.id == "travel_note";
         }));
         database.close();
@@ -2960,8 +2960,9 @@ TEST_CASE("ProjectManager keeps empty text files with the book, outside its text
 
     // It is not an element of the text of the book: it has no place there and no status
     const QList<const ProjectElement*> text = pm.project()->readingOrder();
-    CHECK(std::none_of(text.cbegin(), text.cend(),
-                       [&notes](const ProjectElement* element) { return element->id == notes; }));
+    CHECK(std::ranges::none_of(text, [&notes](const ProjectElement* element) {
+        return element->id == notes;
+    }));
     CHECK(pm.movePlacesOf(notes).isEmpty());
     CHECK_FALSE(pm.setStatus(notes, "final"));
     CHECK(pm.getIncompleteElements().size() == incomplete);
@@ -3849,7 +3850,7 @@ TEST_CASE("ProjectManager exports the open book to an archive and imports it",
     CHECK(problem.kind == ArchiveProblem::Kind::None);
     CHECK(problem.lines.isEmpty());
     REQUIRE_FALSE(progress.isEmpty());
-    CHECK(std::is_sorted(progress.cbegin(), progress.cend()));
+    CHECK(std::ranges::is_sorted(progress));
     CHECK(progress.last() == 100);
     CHECK(pm.isProjectOpen());
     QStringList entries{"Travels.klh", "book/chapter_001.kchapter",

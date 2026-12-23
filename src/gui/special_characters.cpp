@@ -886,13 +886,12 @@ std::optional<char32_t> SpecialCharacters::codeOf(const QString& text) {
         return isDecimal(ch) || (ch.toLower() >= u'a' && ch.toLower() <= u'f');
     };
     if (digits.isEmpty() || digits.size() > MAX_CODE_DIGITS ||
-        !std::all_of(digits.begin(), digits.end(), isHexadecimal)) {
+        !std::ranges::all_of(digits, isHexadecimal)) {
         return std::nullopt;
     }
     // Without "U+": four digits or more, one of them decimal; a shorter number, or a word of
     // the letters a to f ("face"), is more likely a part of a name
-    if (!prefixed &&
-        (digits.size() < CODE_DIGITS || std::none_of(digits.begin(), digits.end(), isDecimal))) {
+    if (!prefixed && (digits.size() < CODE_DIGITS || std::ranges::none_of(digits, isDecimal))) {
         return std::nullopt;
     }
     const uint code = digits.toUInt(nullptr, core::HEXADECIMAL_BASE);

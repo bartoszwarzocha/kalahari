@@ -237,10 +237,9 @@ private:
     /// package that OLD_TYPES names; none for another type
     [[nodiscard]] KindRef kindOf(const QString& type) const {
         KindRef kind;
-        const auto old = std::find_if(OLD_TYPES.cbegin(), OLD_TYPES.cend(),
-                                      [&type](const OldType& known) {
-                                          return type == QLatin1String(known.type);
-                                      });
+        const auto old = std::ranges::find_if(OLD_TYPES, [&type](const OldType& known) {
+            return type == QLatin1String(known.type);
+        });
         if (old != OLD_TYPES.cend()) {
             kind = m_registry.findKind(QString::fromLatin1(old->package),
                                        QString::fromLatin1(old->kind));

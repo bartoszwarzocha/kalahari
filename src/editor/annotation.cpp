@@ -35,8 +35,7 @@ namespace {
 
 /// @brief Whether a list has the annotation with this id on a fragment (not on a place)
 bool hasFragment(const AnnotationList& list, const QString& id) {
-    return std::any_of(list.cbegin(), list.cend(),
-                       [&id](const Annotation& a) { return a.id == id && !a.point; });
+    return std::ranges::any_of(list, [&id](const Annotation& a) { return a.id == id && !a.point; });
 }
 
 /// @brief The format of the character at @p position (a character of the text, not a
@@ -440,18 +439,14 @@ std::vector<AnnotationMark> annotationMarksIn(const QTextBlock& block) {
         const int textLength = block.length() - 1;
         const AnnotationList after =
             annotationsOf(textFormatFrom(*block.document(), block.position() + block.length()));
-        marks.erase(std::remove_if(marks.begin(), marks.end(),
-                                   [textLength, &after](const AnnotationMark& mark) {
-                                       return mark.offset == textLength &&
-                                              hasFragment(after, mark.id);
-                                   }),
-                    marks.end());
+        std::erase_if(marks, [textLength, &after](const AnnotationMark& mark) {
+            return mark.offset == textLength && hasFragment(after, mark.id);
+        });
     }
 
-    std::stable_sort(marks.begin(), marks.end(),
-                     [](const AnnotationMark& a, const AnnotationMark& b) {
-                         return a.offset < b.offset;
-                     });
+    std::ranges::stable_sort(marks, [](const AnnotationMark& a, const AnnotationMark& b) {
+        return a.offset < b.offset;
+    });
     return marks;
 }
 
@@ -632,8 +627,9 @@ AnnotationList annotationsLeavingWith(const QTextDocument& document, int from, i
     const std::vector<AnnotationPlace> going = fragmentsGoing(document, from, to, fragments);
     leaving.insert(leaving.end(), going.begin(), going.end());
 
-    std::stable_sort(leaving.begin(), leaving.end(),
-                     [](const AnnotationPlace& a, const AnnotationPlace& b) { return a.end < b.end; });
+    std::ranges::stable_sort(leaving, [](const AnnotationPlace& a, const AnnotationPlace& b) {
+        return a.end < b.end;
+    });
     AnnotationList result;
     for (AnnotationPlace& place : leaving) {
         place.annotation.point = true;

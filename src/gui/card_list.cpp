@@ -73,9 +73,10 @@ QList<const core::ProjectElement*> bookElements(const core::BookProject& project
 /// The place of the value @p value of field @p field among its choices, by which the column
 /// sorts: a card without a value after the others
 int choiceOrder(const core::CardField& field, const QString& value) {
-    const auto found =
-        std::find_if(field.choices.cbegin(), field.choices.cend(),
-                     [&value](const core::CardFieldChoice& choice) { return choice.id == value; });
+    const auto found = std::ranges::find_if(field.choices,
+                                            [&value](const core::CardFieldChoice& choice) {
+                                                return choice.id == value;
+                                            });
     return static_cast<int>(std::distance(field.choices.cbegin(), found));
 }
 

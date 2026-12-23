@@ -111,8 +111,9 @@ void setGroupButtonFocus(QButtonGroup* buttons)
 {
     // None pressed (a search): the first one takes Tab
     const QList<QAbstractButton*> all = buttons->buttons();
-    const bool anyChecked = std::any_of(all.begin(), all.end(),
-                                        [](const QAbstractButton* b) { return b->isChecked(); });
+    const bool anyChecked = std::ranges::any_of(all, [](const QAbstractButton* b) {
+        return b->isChecked();
+    });
     for (QAbstractButton* button : all) {
         const bool tabStop = anyChecked ? button->isChecked() : button == all.first();
         button->setFocusPolicy(tabStop ? Qt::StrongFocus : Qt::ClickFocus);

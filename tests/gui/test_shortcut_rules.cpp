@@ -304,8 +304,9 @@ TEST_CASE("Shortcut rules: Shift+Enter starts a new line in the paragraph",
         REQUIRE_FALSE(groups.empty());
         const std::vector<FixedKeys>& rows = groups.front().rows;  // the keys of the text
         const auto rowOf = [&rows](const QString& label) -> const FixedKeys* {
-            const auto it = std::find_if(rows.cbegin(), rows.cend(),
-                                         [&label](const FixedKeys& r) { return r.label == label; });
+            const auto it = std::ranges::find_if(rows, [&label](const FixedKeys& r) {
+                return r.label == label;
+            });
             return it != rows.cend() ? &*it : nullptr;
         };
         const FixedKeys* newLine = rowOf(QStringLiteral("New line in the paragraph"));
@@ -448,10 +449,9 @@ TEST_CASE("Shortcut rules: two keys that select stand for all", "[gui][shortcuts
          {ShortcutPlatform::Windows, ShortcutPlatform::Linux, ShortcutPlatform::MacOS}) {
         const bool mac = platform == ShortcutPlatform::MacOS;
         const FixedKeyGroup text = ShortcutRules(platform).fixedGroups().front();
-        const auto selecting =
-            std::find_if(text.rows.begin(), text.rows.end(), [](const FixedKeys& row) {
-                return row.label == QStringLiteral("Selecting: Shift with the keys above");
-            });
+        const auto selecting = std::ranges::find_if(text.rows, [](const FixedKeys& row) {
+            return row.label == QStringLiteral("Selecting: Shift with the keys above");
+        });
         REQUIRE(selecting != text.rows.end());
         // A list of every key with Shift would be too long to read
         const QKeyCombination byWord = keys((mac ? ALT : CTRL) | SHIFT, Qt::Key_Right);

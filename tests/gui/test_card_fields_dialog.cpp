@@ -93,10 +93,9 @@ int rowOf(const CardFieldsDialog& dialog, const QString& fieldId) {
 core::BookCardField fieldOf(const CardFieldsDialog& dialog, const QString& kind,
                             const QString& fieldId) {
     const QList<core::BookCardField> fields = dialog.fieldsOf(kind);
-    const auto found = std::find_if(fields.cbegin(), fields.cend(),
-                                    [&fieldId](const core::BookCardField& each) {
-                                        return each.id == fieldId;
-                                    });
+    const auto found = std::ranges::find_if(fields, [&fieldId](const core::BookCardField& each) {
+        return each.id == fieldId;
+    });
     REQUIRE(found != fields.cend());
     return *found;
 }

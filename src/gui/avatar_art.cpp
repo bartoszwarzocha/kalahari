@@ -264,7 +264,7 @@ QHash<QString, QStringList> AvatarArt::drawnValues() const {
 bool AvatarArt::holds(const Condition& condition, const QJsonObject& choices) {
     const QJsonValue chosen = choices.value(condition.key);
     const QStringList values = stringsOf(chosen);
-    const bool any = std::any_of(values.cbegin(), values.cend(), [&condition](const QString& v) {
+    const bool any = std::ranges::any_of(values, [&condition](const QString& v) {
         return condition.values.contains(v);
     });
     return any != condition.negated;
@@ -278,8 +278,8 @@ bool AvatarArt::drawn(const Layer& layer, const QJsonObject& choices,
     if (!layer.frames.isEmpty() && !layer.frames.contains(frameName(look.frame))) {
         return false;
     }
-    return std::all_of(layer.when.cbegin(), layer.when.cend(),
-                       [&choices](const Condition& each) { return holds(each, choices); });
+    return std::ranges::all_of(layer.when,
+                               [&choices](const Condition& each) { return holds(each, choices); });
 }
 
 double AvatarArt::factor(const QString& fit, const QJsonObject& choices) const {

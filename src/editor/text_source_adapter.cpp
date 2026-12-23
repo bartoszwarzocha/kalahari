@@ -121,8 +121,9 @@ std::vector<TextHighlight> QTextDocumentSource::paragraphHighlights(size_t index
             highlights, block,
             qobject_cast<const KalahariTextDocumentLayout*>(m_document->documentLayout()));
     }
-    std::stable_sort(highlights.begin(), highlights.end(),
-                     [](const TextHighlight& a, const TextHighlight& b) { return a.start < b.start; });
+    std::ranges::stable_sort(highlights, [](const TextHighlight& a, const TextHighlight& b) {
+        return a.start < b.start;
+    });
     return highlights;
 }
 

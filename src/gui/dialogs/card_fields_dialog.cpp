@@ -492,10 +492,9 @@ QList<core::KindRef> CardFieldsDialog::kinds() const {
 }
 
 QList<core::BookCardField> CardFieldsDialog::fieldsOf(const QString& kind) const {
-    const auto found = std::find_if(m_kinds.cbegin(), m_kinds.cend(),
-                                    [&kind](const KindFields& each) {
-                                        return each.kind.reference() == kind;
-                                    });
+    const auto found = std::ranges::find_if(m_kinds, [&kind](const KindFields& each) {
+        return each.kind.reference() == kind;
+    });
     return found != m_kinds.cend() ? found->fields : QList<core::BookCardField>();
 }
 

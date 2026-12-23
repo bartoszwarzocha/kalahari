@@ -405,10 +405,10 @@ void CaptionCoordinator::keepCaptionsOnce() {
     if (!projects.canChange() || projects.bookCaptions()) {
         return;
     }
-    const bool numbered = std::any_of(m_attached.cbegin(), m_attached.cend(),
-                                      [](const editor::BookEditor* editor) {
-                                          return !editor->captionEntries().empty();
-                                      });
+    const bool numbered = std::ranges::any_of(std::as_const(m_attached),
+                                              [](const editor::BookEditor* editor) {
+                                                  return !editor->captionEntries().empty();
+                                              });
     if (numbered) {
         projects.setBookCaptions(settingsBookCaptions());
     }
@@ -662,10 +662,11 @@ void CaptionCoordinator::insertCrossReference() {
         const std::vector<editor::BookCaption>& before = editor->captionContext().before;
         target.before = caption.elementId.isEmpty()
                             ? caption.position < cursor
-                            : std::any_of(before.cbegin(), before.cend(),
-                                          [&caption](const editor::BookCaption& earlier) {
-                                              return earlier.id == caption.id;
-                                          });
+                            : std::ranges::any_of(
+                                  before,
+                                  [&caption](const editor::BookCaption& earlier) {
+                                      return earlier.id == caption.id;
+                                  });
         data.targets.push_back(std::move(target));
         if (!data.labels.contains(caption.label)) {
             data.labels << caption.label;

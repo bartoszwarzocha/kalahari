@@ -82,10 +82,9 @@ void setChoice(const char* key, const char* value) {
 /// The portrait beside the name of the first card of @p list of book @p pm
 QImage listPortrait(const core::ProjectManager& pm, const gui::MaterialListPanel& list) {
     const QList<gui::MaterialColumn> columns = gui::MaterialList::columnsOf(pm, list.list());
-    const auto found =
-        std::find_if(columns.cbegin(), columns.cend(), [](const gui::MaterialColumn& column) {
-            return column.id == QStringLiteral("title");
-        });
+    const auto found = std::ranges::find_if(columns, [](const gui::MaterialColumn& column) {
+        return column.id == QStringLiteral("title");
+    });
     // REQUIRE and not FAIL before a return, which a compiler finds unreachable
     REQUIRE(found != columns.cend());
     const QModelIndex name =

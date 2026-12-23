@@ -274,9 +274,9 @@ QString KindReference::toString() const {
 }
 
 const CardFieldChoice* CardField::choice(const QString& choiceId) const {
-    const auto found =
-        std::find_if(choices.cbegin(), choices.cend(),
-                     [&choiceId](const CardFieldChoice& each) { return each.id == choiceId; });
+    const auto found = std::ranges::find_if(choices, [&choiceId](const CardFieldChoice& each) {
+        return each.id == choiceId;
+    });
     return found == choices.cend() ? nullptr : &*found;
 }
 
@@ -305,14 +305,15 @@ std::optional<CardFieldType> CardField::typeFromName(const QString& name) {
 }
 
 const CardField* ElementKind::field(const QString& fieldId) const {
-    const auto found = std::find_if(fields.cbegin(), fields.cend(),
-                                    [&fieldId](const CardField& each) { return each.id == fieldId; });
+    const auto found = std::ranges::find_if(fields, [&fieldId](const CardField& each) {
+        return each.id == fieldId;
+    });
     return found == fields.cend() ? nullptr : &*found;
 }
 
 const CardField* ElementKind::subtitleField() const {
-    const auto found = std::find_if(fields.cbegin(), fields.cend(),
-                                    [](const CardField& each) { return each.subtitle; });
+    const auto found = std::ranges::find_if(fields,
+                                            [](const CardField& each) { return each.subtitle; });
     return found == fields.cend() ? nullptr : &*found;
 }
 
@@ -367,8 +368,9 @@ KindWords ElementKind::wordsIn(const QString& language) const {
 // =============================================================================
 
 const ElementKind* BookTypePackage::ownKind(const QString& kindId) const {
-    const auto it = std::find_if(kinds.cbegin(), kinds.cend(),
-                                 [&kindId](const ElementKind& kind) { return kind.id == kindId; });
+    const auto it = std::ranges::find_if(kinds, [&kindId](const ElementKind& kind) {
+        return kind.id == kindId;
+    });
     return it == kinds.cend() ? nullptr : &*it;
 }
 

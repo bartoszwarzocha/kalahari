@@ -249,10 +249,8 @@ std::string PluginSignature::computeArchiveHash(
     }
 
     // Sort entries by name (deterministic order)
-    std::sort(entries.begin(), entries.end(),
-              [](const FileEntry& a, const FileEntry& b) {
-                  return a.name < b.name;
-              });
+    std::ranges::sort(entries,
+                      [](const FileEntry& a, const FileEntry& b) { return a.name < b.name; });
 
     // Compute final hash: SHA256(name1 || hash1 || name2 || hash2 || ...)
     const DigestContext digest = newSha256();

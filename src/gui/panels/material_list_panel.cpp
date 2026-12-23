@@ -217,11 +217,11 @@ void MaterialListPanel::load() {
     const bool loading = m_loading;
     m_loading = true;
     m_columns = MaterialList::columnsOf(m_book, m_list);
-    const bool pictures = std::any_of(m_columns.cbegin(), m_columns.cend(),
-                                      [](const MaterialColumn& column) {
-                                          return column.id ==
-                                                 QLatin1String(MaterialList::THUMBNAIL);
-                                      });
+    const bool pictures = std::ranges::any_of(std::as_const(m_columns),
+                                              [](const MaterialColumn& column) {
+                                                  return column.id ==
+                                                         QLatin1String(MaterialList::THUMBNAIL);
+                                              });
     const bool cover = MaterialList::isCover(m_list);
     const bool groups = MaterialList::hasGroups(m_list);
     m_cards = CardList::isCardList(m_list);

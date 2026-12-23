@@ -63,7 +63,7 @@ std::vector<std::pair<QString, QString>> namedDictionaries() {
     }
     const QCollator collator(QLocale(
         QString::fromStdString(core::SettingsManager::getInstance().getLanguage())));
-    std::sort(named.begin(), named.end(), [&collator](const auto& first, const auto& second) {
+    std::ranges::sort(named, [&collator](const auto& first, const auto& second) {
         return collator.compare(first.first, second.first) < 0;
     });
     return named;
@@ -105,7 +105,7 @@ QStringList listedWords(const QListWidget* list) {
 ///        comment in the file of the words)
 bool canAdd(const QListWidget* list, const QString& word) {
     return !word.isEmpty() && !word.startsWith(QLatin1Char('#')) &&
-           std::none_of(word.begin(), word.end(), [](QChar c) { return c.isSpace(); }) &&
+           std::ranges::none_of(word, [](QChar c) { return c.isSpace(); }) &&
            list->findItems(word, Qt::MatchExactly | Qt::MatchCaseSensitive).isEmpty();
 }
 

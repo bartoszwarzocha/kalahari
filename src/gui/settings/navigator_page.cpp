@@ -116,7 +116,7 @@ constexpr const char* WINDOW = "window";
 /// Whether @p value (the setting core::PublishingTexts::SET_SETTING) lists @p part
 bool listsPart(const json& value, const QString& part) {
     const json name(part.toStdString());
-    return value.is_array() && std::find(value.begin(), value.end(), name) != value.end();
+    return value.is_array() && std::ranges::find(value, name) != value.end();
 }
 
 } // namespace
@@ -358,7 +358,7 @@ void NavigatorPage::bindHiddenKinds()
         for (QCheckBox* box : m_kindBoxes) {
             const std::string kind = box->property("kind").toString().toStdString();
             box->setChecked(!value.is_array() ||
-                            std::find(value.begin(), value.end(), json(kind)) == value.end());
+                            std::ranges::find(value, json(kind)) == value.end());
         }
     };
     hidden.store = [&settings](const json& value) {

@@ -210,9 +210,10 @@ TEST_CASE("Repetitions: the text of a card, its words marked", "[editor][repetit
     options.distance = 100;
     const RepetitionAnalysis farAnalysis = analyzeRepetitions({far}, options);
     // The words of the filler repeat too
-    const auto rain = std::find_if(
-        farAnalysis.clusters.cbegin(), farAnalysis.clusters.cend(),
-        [](const RepetitionCluster& cluster) { return cluster.key == QStringLiteral("deszcz"); });
+    const auto rain = std::ranges::find_if(farAnalysis.clusters,
+                                           [](const RepetitionCluster& cluster) {
+                                               return cluster.key == QStringLiteral("deszcz");
+                                           });
     REQUIRE(rain != farAnalysis.clusters.cend());
     QList<TextWord> farWords;
     for (const int i : rain->words) {

@@ -156,7 +156,7 @@ TEST_CASE("PDF: the pages of the page view, with bookmarks, links and comments",
     CHECK(result.images == 2);
     CHECK(result.missingImages == 1);
     REQUIRE_FALSE(progress.empty());
-    CHECK(std::is_sorted(progress.cbegin(), progress.cend()));
+    CHECK(std::ranges::is_sorted(progress));
     CHECK(progress.back() == 100);
 
     const QByteArray data = fileData(path);

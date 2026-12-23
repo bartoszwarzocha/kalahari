@@ -312,7 +312,7 @@ bool listsFile(const test::Window& window, const QString& path) {
 QWidget* recentBookCard(const test::Window& window, const QString& path) {
     const QList<QWidget*> cards =
         window.dashboard->findChildren<QWidget*>(QStringLiteral("recentFileCard"));
-    const auto card = std::find_if(cards.cbegin(), cards.cend(), [&path](const QWidget* widget) {
+    const auto card = std::ranges::find_if(cards, [&path](const QWidget* widget) {
         return widget->property("filePath").toString() == path;
     });
     REQUIRE(card != cards.cend());
@@ -937,7 +937,7 @@ TEST_CASE("New File: an empty text file in the open book goes to Other Files, ou
     // Its properties: its title and its words, without a status and notes
     window.properties->showChapterProperties(notes.id);
     const QList<QComboBox*> boxes = window.properties->findChildren<QComboBox*>();
-    const auto status = std::find_if(boxes.cbegin(), boxes.cend(), [](const QComboBox* box) {
+    const auto status = std::ranges::find_if(boxes, [](const QComboBox* box) {
         return box->findData(QStringLiteral("draft")) >= 0;
     });
     REQUIRE(status != boxes.cend());

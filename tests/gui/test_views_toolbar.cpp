@@ -617,7 +617,7 @@ const std::array<const char*, 3> VERSION_BUTTONS{"file.saveVersion", "file.versi
 /// Whether @p toolbar has the buttons of the versions and Backup Now
 bool hasVersionButtons(const QToolBar& toolbar) {
     const QList<QAction*> actions = toolbar.actions();
-    return std::all_of(VERSION_BUTTONS.begin(), VERSION_BUTTONS.end(), [&actions](const char* id) {
+    return std::ranges::all_of(VERSION_BUTTONS, [&actions](const char* id) {
         return actions.contains(kalahari::test::commands().getAction(std::string(id)));
     });
 }
@@ -625,11 +625,9 @@ bool hasVersionButtons(const QToolBar& toolbar) {
 /// Whether @p toolbar has none of the buttons of the versions and Backup Now
 bool hasNoVersionButtons(const QToolBar& toolbar) {
     const QList<QAction*> actions = toolbar.actions();
-    return std::none_of(VERSION_BUTTONS.begin(), VERSION_BUTTONS.end(),
-                        [&actions](const char* id) {
-                            return actions.contains(
-                                kalahari::test::commands().getAction(std::string(id)));
-                        });
+    return std::ranges::none_of(VERSION_BUTTONS, [&actions](const char* id) {
+        return actions.contains(kalahari::test::commands().getAction(std::string(id)));
+    });
 }
 
 /// Whether @p toolbar has a separator only between two buttons

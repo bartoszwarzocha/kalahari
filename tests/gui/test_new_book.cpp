@@ -303,7 +303,7 @@ QString fieldText(const QLineEdit* field) {
 bool hasCard(const test::Window& window, const QString& manifest) {
     const QList<QWidget*> cards =
         window.dashboard->findChildren<QWidget*>(QStringLiteral("recentFileCard"));
-    return std::any_of(cards.cbegin(), cards.cend(), [&manifest](const QWidget* card) {
+    return std::ranges::any_of(cards, [&manifest](const QWidget* card) {
         return QFileInfo(card->property("filePath").toString()) == QFileInfo(manifest);
     });
 }

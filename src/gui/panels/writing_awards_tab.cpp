@@ -468,10 +468,10 @@ public:
         const int chosenId = currentItem() != nullptr ? currentItem()->data(KindRole).toInt() : 0;
         clear();
         QList<core::WritingChallenge> challenges = tracker.challenges();
-        std::stable_sort(challenges.begin(), challenges.end(),
-                         [](const core::WritingChallenge& a, const core::WritingChallenge& b) {
-                             return !a.done.isValid() && b.done.isValid();
-                         });
+        std::ranges::stable_sort(challenges, [](const core::WritingChallenge& a,
+                                                const core::WritingChallenge& b) {
+            return !a.done.isValid() && b.done.isValid();
+        });
         for (const core::WritingChallenge& challenge : std::as_const(challenges)) {
             const core::ChallengeProgress progress = tracker.challengeProgress(challenge);
             auto* item = new QListWidgetItem(this);
@@ -925,8 +925,9 @@ void WritingAwardsTab::removeChallenge()
         return;
     }
     const auto& challenges = m_tracker->challenges();
-    const auto found = std::find_if(challenges.cbegin(), challenges.cend(),
-                                    [id](const core::WritingChallenge& c) { return c.id == id; });
+    const auto found = std::ranges::find_if(challenges, [id](const core::WritingChallenge& c) {
+        return c.id == id;
+    });
     if (found == challenges.cend()) {
         return;
     }

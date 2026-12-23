@@ -316,7 +316,7 @@ TEST_CASE("KmlDocumentModel - Annotation on a fragment", "[editor][KmlDocumentMo
 
     // The annotated text has a run of its own, which carries the annotation
     const auto& formats = model.paragraphFormats(0);
-    const auto run = std::find_if(formats.begin(), formats.end(), [](const FormatRun& r) {
+    const auto run = std::ranges::find_if(formats, [](const FormatRun& r) {
         return !annotationsOf(r.format).isEmpty();
     });
     REQUIRE(run != formats.end());
@@ -404,7 +404,7 @@ TEST_CASE("KmlDocumentModel - Complex Formatting", "[editor][KmlDocumentModel]")
 
         // Third paragraph should have the annotation
         const auto& formats2 = model.paragraphFormats(2);
-        REQUIRE(std::any_of(formats2.begin(), formats2.end(), [](const FormatRun& run) {
+        REQUIRE(std::ranges::any_of(formats2, [](const FormatRun& run) {
             return !annotationsOf(run.format).isEmpty();
         }));
     }

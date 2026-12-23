@@ -58,7 +58,7 @@ void choose(QComboBox* list, const QVariant& value)
 
 std::vector<std::string> sorted(std::vector<std::string> keys)
 {
-    std::sort(keys.begin(), keys.end());
+    std::ranges::sort(keys);
     return keys;
 }
 

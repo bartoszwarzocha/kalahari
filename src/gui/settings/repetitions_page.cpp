@@ -126,8 +126,7 @@ QStringList listedWords(const QListWidget* list) {
 
 /// @brief Whether a word can be added to the list: one word, not listed yet
 bool canAdd(const QListWidget* list, const QString& word) {
-    return !word.isEmpty() &&
-           std::none_of(word.begin(), word.end(), [](QChar c) { return c.isSpace(); }) &&
+    return !word.isEmpty() && std::ranges::none_of(word, [](QChar c) { return c.isSpace(); }) &&
            list->findItems(word.toLower(), Qt::MatchExactly | Qt::MatchCaseSensitive).isEmpty();
 }
 

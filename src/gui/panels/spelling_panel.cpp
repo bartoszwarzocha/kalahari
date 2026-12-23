@@ -355,14 +355,13 @@ std::optional<SpellingPanelIssue> SpellingPanel::selectedIssue() const {
 
 std::optional<SpellingPanelIssue> SpellingPanel::issueFrom(int position, int noteStart) const {
     const std::vector<SpellingPanelIssue>& shown = m_list->issues();
-    const auto found = std::find_if(shown.cbegin(), shown.cend(),
-                                    [position, noteStart](const SpellingPanelIssue& issue) {
-                                        if (noteStart < 0 || issue.position != position) {
-                                            return issue.position >= position;
-                                        }
-                                        return issue.issue.inNote() &&
-                                               issue.issue.start >= noteStart;
-                                    });
+    const auto found =
+        std::ranges::find_if(shown, [position, noteStart](const SpellingPanelIssue& issue) {
+            if (noteStart < 0 || issue.position != position) {
+                return issue.position >= position;
+            }
+            return issue.issue.inNote() && issue.issue.start >= noteStart;
+        });
     if (found == shown.cend()) {
         return std::nullopt;
     }
@@ -540,10 +539,9 @@ void SpellingPanel::rebuild() {
             shown.push_back(issue);
         }
     }
-    const bool stays = std::any_of(shown.cbegin(), shown.cend(),
-                                   [&selected](const SpellingPanelIssue& issue) {
-                                       return issue.key == selected;
-                                   });
+    const bool stays = std::ranges::any_of(shown, [&selected](const SpellingPanelIssue& issue) {
+        return issue.key == selected;
+    });
     m_list->setIssues(std::move(shown));
     if (!selected.isEmpty() && !stays) {
         const std::optional<SpellingPanelIssue> next = issueFrom(oldPosition);
@@ -627,10 +625,9 @@ QString SpellingPanel::emptyText() const {
 
     const bool spelling = m_kindChecked[SPELLING_BUTTON];
     const bool grammar = m_kindChecked[GRAMMAR_BUTTON];
-    const bool anyChecked = std::any_of(m_issues.cbegin(), m_issues.cend(),
-                                        [this](const SpellingPanelIssue& issue) {
-                                            return m_kindChecked.at(kindIndex(issue.issue.kind));
-                                        });
+    const bool anyChecked = std::ranges::any_of(m_issues, [this](const SpellingPanelIssue& issue) {
+        return m_kindChecked.at(kindIndex(issue.issue.kind));
+    });
     if (anyChecked) {
         return tr("No issue matches the filters.");
     }

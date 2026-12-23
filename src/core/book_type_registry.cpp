@@ -57,10 +57,9 @@ QList<std::pair<QString, QString>> namedPackages(const BookTypePackage& package)
         if (!reference || reference->packageId.isEmpty() || reference->packageId == package.id) {
             return;
         }
-        const bool known =
-            std::any_of(named.cbegin(), named.cend(), [&reference](const auto& entry) {
-                return entry.second == reference->packageId;
-            });
+        const bool known = std::ranges::any_of(named, [&reference](const auto& entry) {
+            return entry.second == reference->packageId;
+        });
         if (!known) {
             named.append({field, reference->packageId});
         }
@@ -199,11 +198,9 @@ void BookTypeRegistry::load(const QStringList& directories) {
         validate(*package, states);
     }
     dropDependents(states);
-    m_packages.erase(std::remove_if(m_packages.begin(), m_packages.end(),
-                                    [&states](const std::unique_ptr<BookTypePackage>& package) {
-                                        return states.value(package->id) != CheckState::Valid;
-                                    }),
-                     m_packages.end());
+    std::erase_if(m_packages, [&states](const std::unique_ptr<BookTypePackage>& package) {
+        return states.value(package->id) != CheckState::Valid;
+    });
     m_packagesById.clear();
     for (const auto& package : m_packages) {
         m_packagesById.insert(package->id, package.get());
@@ -493,7 +490,7 @@ QList<const BookTypePackage*> BookTypeRegistry::lineage(const BookTypePackage& p
             order.append(&current);
         };
     visit(package);
-    std::reverse(order.begin(), order.end());
+    std::ranges::reverse(order);
     return order;
 }
 
@@ -520,7 +517,7 @@ KindRef BookTypeRegistry::findKind(const BookTypePackage& package,
 
 bool BookTypeRegistry::namesKind(const BookTypePackage& package, const QStringList& kindNames,
                                  const ElementKind* kind) const {
-    return std::any_of(kindNames.cbegin(), kindNames.cend(), [&](const QString& kindName) {
+    return std::ranges::any_of(kindNames, [&](const QString& kindName) {
         return findKind(package, kindName).kind == kind;
     });
 }
@@ -677,9 +674,10 @@ std::optional<PublishingTemplate> BookTypeRegistry::findPublishingTemplate(
         return std::nullopt;
     }
     const QString id = reference.mid(separator + 1);
-    const auto templ = std::find_if(
-        found->publishingTemplates.cbegin(), found->publishingTemplates.cend(),
-        [&id](const PublishingTemplate& each) { return each.id == id; });
+    const auto templ = std::ranges::find_if(found->publishingTemplates,
+                                            [&id](const PublishingTemplate& each) {
+                                                return each.id == id;
+                                            });
     if (templ == found->publishingTemplates.cend()) {
         return std::nullopt;
     }

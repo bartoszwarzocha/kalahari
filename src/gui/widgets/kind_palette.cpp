@@ -319,16 +319,15 @@ void KindPalette::setChoice(const core::PaletteChoice& choice)
 {
     for (auto it = m_checked.begin(); it != m_checked.end(); ++it) {
         const core::ElementKind* kind = it.key();
-        it.value() =
-            std::any_of(choice.kinds.cbegin(), choice.kinds.cend(),
-                        [kind](const core::KindRef& chosen) { return chosen.kind == kind; });
+        it.value() = std::ranges::any_of(choice.kinds, [kind](const core::KindRef& chosen) {
+            return chosen.kind == kind;
+        });
     }
     for (const Group& group : m_groups) {
         for (KindTile* tile : group.tiles) {
             tile->showChecked(m_checked.value(tile->kind().kind));
-            tile->setCreatesNow(std::any_of(
-                choice.elements.cbegin(), choice.elements.cend(),
-                [tile](const core::StartElement& element) {
+            tile->setCreatesNow(
+                std::ranges::any_of(choice.elements, [tile](const core::StartElement& element) {
                     return element.kind.kind == tile->kind().kind && element.place == tile->place();
                 }));
         }

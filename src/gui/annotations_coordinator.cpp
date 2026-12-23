@@ -392,9 +392,9 @@ bool AnnotationsCoordinator::goToTodoInOtherChapter(bool next) {
         return false;  // a document outside the book
     }
     const std::vector<ChapterAnnotations> chapters = bookAnnotations();
-    const auto current =
-        std::find_if(chapters.cbegin(), chapters.cend(),
-                     [&currentId](const ChapterAnnotations& c) { return c.elementId == currentId; });
+    const auto current = std::ranges::find_if(chapters, [&currentId](const ChapterAnnotations& c) {
+        return c.elementId == currentId;
+    });
     if (current == chapters.cend()) {
         return false;
     }

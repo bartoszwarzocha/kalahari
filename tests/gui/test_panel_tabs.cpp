@@ -44,10 +44,10 @@ QList<PanelTabBar::Tab> tabsNamed(const QStringList& names) {
     static std::deque<QString> keys;  // in place, for the whole test run
     QList<PanelTabBar::Tab> tabs;
     for (const QString& name : names) {
-        auto key = std::find(keys.cbegin(), keys.cend(), name);
-        if (key == keys.cend()) {
+        auto key = std::ranges::find(keys, name);
+        if (key == keys.end()) {
             keys.push_back(name);
-            key = std::prev(keys.cend());
+            key = std::prev(keys.end());
         }
         tabs.append({.key = &*key, .icon = QIcon(), .name = name, .toolTip = name});
     }

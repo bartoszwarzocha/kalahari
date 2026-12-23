@@ -139,7 +139,7 @@ QStringList ruleWaves(const editor::BookEditor& bookEditor, int paragraph) {
 bool hasGrammarWave(const editor::BookEditor& bookEditor) {
     const auto highlights =
         editor::QTextDocumentSource(bookEditor.textDocument()).paragraphHighlights(0);
-    return std::any_of(highlights.begin(), highlights.end(), [](const auto& highlight) {
+    return std::ranges::any_of(highlights, [](const auto& highlight) {
         return highlight.kind == editor::HighlightKind::Grammar;
     });
 }

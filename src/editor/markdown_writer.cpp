@@ -352,7 +352,8 @@ QString MarkdownWriter::noteContent(const Footnote& note) const {
     QStringList paragraphs;
     for (const NoteParagraph& paragraph : noteParagraphs(note.content)) {
         std::vector<FormatRun> runs = paragraph.formats;
-        std::sort(runs.begin(), runs.end(), [](const FormatRun& a, const FormatRun& b) { return a.start < b.start; });
+        std::ranges::sort(runs,
+                          [](const FormatRun& a, const FormatRun& b) { return a.start < b.start; });
         QString text;
         size_t at = 0;
         const size_t length = static_cast<size_t>(paragraph.text.size());

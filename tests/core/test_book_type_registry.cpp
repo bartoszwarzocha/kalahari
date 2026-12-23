@@ -84,10 +84,9 @@ void loadBuiltIn(BookTypeRegistry& registry) {
 
 const PackageParagraphStyle* findStyle(const QList<PackageParagraphStyle>& styles,
                                        const QString& id) {
-    const auto it = std::find_if(styles.cbegin(), styles.cend(),
-                                 [&id](const PackageParagraphStyle& style) {
-                                     return style.id == id;
-                                 });
+    const auto it = std::ranges::find_if(styles, [&id](const PackageParagraphStyle& style) {
+        return style.id == id;
+    });
     return it == styles.cend() ? nullptr : &*it;
 }
 
@@ -553,8 +552,7 @@ TEST_CASE("Built-in book types: groups of the Workshop and the parts layer",
     CHECK(old.kind->isMaterial());
     CHECK_FALSE(old.offeredIn(BookPlace::Workshop));
     const QList<KindRef> all = registry.allKinds();
-    CHECK(std::none_of(all.cbegin(), all.cend(),
-                       [](const KindRef& kind) { return kind.kind->retired; }));
+    CHECK(std::ranges::none_of(all, [](const KindRef& kind) { return kind.kind->retired; }));
     CHECK(std::count_if(all.cbegin(), all.cend(), [](const KindRef& kind) {
               return kind.kind->isMaterial();
           }) == 8);

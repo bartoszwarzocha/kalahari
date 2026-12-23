@@ -594,8 +594,7 @@ TEST_CASE("Special characters: keys given to a character", "[gui][special-charac
     }
     const std::vector<std::string> registered = registerCharacterCommands(
         kalahari::test::commands(), [](const QString&) {});
-    CHECK(std::find(registered.begin(), registered.end(), "insert.character.2192") !=
-          registered.end());
+    CHECK(std::ranges::find(registered, "insert.character.2192") != registered.end());
     CHECK(kalahari::test::commands()
               .getAction(std::string("insert.character.2192"))
               ->shortcut() == keys.toQKeySequence());

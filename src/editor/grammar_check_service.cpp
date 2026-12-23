@@ -143,9 +143,9 @@ QString GrammarCheckService::languageFor(const QString& language)
         return base;
     }
     const QString variant = base + QLatin1Char('-') + code.mid(dash + 1).toUpper();
-    const bool known =
-        std::any_of(LANGUAGE_VARIANTS.begin(), LANGUAGE_VARIANTS.end(),
-                    [&variant](const char* name) { return variant == QLatin1String(name); });
+    const bool known = std::ranges::any_of(LANGUAGE_VARIANTS, [&variant](const char* name) {
+        return variant == QLatin1String(name);
+    });
     return known ? variant : base;
 }
 
@@ -254,14 +254,14 @@ quint64 GrammarCheckService::check(const QString& text)
 
 void GrammarCheckService::cancel(quint64 request)
 {
-    const auto waiting =
-        std::find_if(m_waiting.begin(), m_waiting.end(),
-                     [request](const auto& item) { return item.first == request; });
+    const auto waiting = std::ranges::find_if(m_waiting, [request](const auto& item) {
+        return item.first == request;
+    });
     if (waiting != m_waiting.end()) {
         m_waiting.erase(waiting);
         return;
     }
-    const auto sent = std::find_if(m_sent.begin(), m_sent.end(), [request](const auto& item) {
+    const auto sent = std::ranges::find_if(m_sent, [request](const auto& item) {
         return item.second.first == request;
     });
     if (sent != m_sent.end()) {

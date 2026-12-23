@@ -218,10 +218,10 @@ void MoveElementDialog::showVolume(int index)
     m_picker->setMovedFromElsewhere();
     m_picker->setOptions(edgeOptions());
     const core::KindRef kind = core::BookProject::kindOf(*m_registry, m_book.element);
-    const auto main = std::find_if(m_shown.cbegin(), m_shown.cend(),
-                                   [](const PickerSection& section) {
-                                       return section.place == core::BookPlace::Main;
-                                   });
+    const auto main =
+        std::ranges::find_if(std::as_const(m_shown), [](const PickerSection& section) {
+            return section.place == core::BookPlace::Main;
+        });
     if (kind && main != m_shown.cend()) {
         const core::ElementPlace added{
             .place = core::BookPlace::Main, .groupId = QString(),

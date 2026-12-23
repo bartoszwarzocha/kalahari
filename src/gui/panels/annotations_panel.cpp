@@ -76,7 +76,7 @@ constexpr int KIND_BUTTON_SPACING = 5;  ///< Between the buttons of the kinds, a
 
 /// @brief The index of a kind among the kind buttons
 std::size_t kindIndex(editor::AnnotationKind kind) {
-    return static_cast<std::size_t>(std::find(KINDS.begin(), KINDS.end(), kind) - KINDS.begin());
+    return static_cast<std::size_t>(std::ranges::find(KINDS, kind) - KINDS.begin());
 }
 
 /// @brief The panel's look: kind buttons as rounded chips, joined buttons of a choice (in a
@@ -475,8 +475,9 @@ void AnnotationsPanel::selectAnnotation(const QString& key) {
 }
 
 void AnnotationsPanel::revealAnnotation(const QString& key) {
-    const auto entry = std::find_if(m_entries.cbegin(), m_entries.cend(),
-                                    [&key](const AnnotationEntry& e) { return e.key() == key; });
+    const auto entry = std::ranges::find_if(m_entries, [&key](const AnnotationEntry& e) {
+        return e.key() == key;
+    });
     if (entry == m_entries.cend()) {
         return;
     }
@@ -887,7 +888,7 @@ void AnnotationsPanel::selectNeighbour(int step) {
     if (shown.empty()) {
         return;
     }
-    const auto selected = std::find_if(shown.cbegin(), shown.cend(), [this](const AnnotationEntry& e) {
+    const auto selected = std::ranges::find_if(shown, [this](const AnnotationEntry& e) {
         return e.key() == m_selectedKey;
     });
     int index = 0;
@@ -925,7 +926,7 @@ void AnnotationsPanel::actOnSelected(const std::function<void(const AnnotationEn
 
     // The card after it (or before it, for the last one) is selected when it goes
     const std::vector<AnnotationEntry> shown = shownEntries();
-    const auto it = std::find_if(shown.cbegin(), shown.cend(), [this](const AnnotationEntry& e) {
+    const auto it = std::ranges::find_if(shown, [this](const AnnotationEntry& e) {
         return e.key() == m_selectedKey;
     });
     QString neighbour;

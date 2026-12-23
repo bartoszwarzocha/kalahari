@@ -82,7 +82,7 @@ QString elementOf(const QList<PublishingSetPart>& parts, const char* part) {
 /// The element @p id of the Workshop of @p project
 const ProjectElement& elementIn(const BookProject& project, const char* id) {
     const QList<ProjectElement>& elements = project.workshop.elements;
-    const auto found = std::find_if(elements.cbegin(), elements.cend(), [id](const auto& each) {
+    const auto found = std::ranges::find_if(elements, [id](const auto& each) {
         return each.id == QLatin1String(id);
     });
     INFO("The element " << id);

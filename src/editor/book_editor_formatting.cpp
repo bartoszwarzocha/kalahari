@@ -459,7 +459,7 @@ std::optional<SelectionRange> BookEditor::formatRange() const
     // Letters or digits, with what joins them (an apostrophe); not spaces kept together
     const QStringView word = QStringView(text).mid(start, end - start);
     if (start < 0 || end < 0 ||
-        std::none_of(word.begin(), word.end(), [](QChar ch) { return ch.isLetterOrNumber(); })) {
+        std::ranges::none_of(word, [](QChar ch) { return ch.isLetterOrNumber(); })) {
         return std::nullopt;
     }
     const int paragraph = m_cursorPosition.paragraph;
@@ -590,8 +590,9 @@ void BookEditor::setFormats(const std::vector<FormatPiece>& pieces,
                             const std::vector<std::pair<QTextBlock, QTextBlockFormat>>& blocks)
 {
     std::vector<std::pair<QTextBlock, QTextBlockFormat>> changed;
-    std::copy_if(blocks.begin(), blocks.end(), std::back_inserter(changed),
-                 [](const auto& entry) { return entry.first.blockFormat() != entry.second; });
+    std::ranges::copy_if(blocks, std::back_inserter(changed), [](const auto& entry) {
+        return entry.first.blockFormat() != entry.second;
+    });
     if (pieces.empty() && changed.empty()) {
         return;
     }

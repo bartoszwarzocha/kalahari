@@ -59,8 +59,9 @@ AwardsInput input()
 
 const BadgeProgress& of(const QList<BadgeProgress>& all, BadgeKind kind)
 {
-    const auto found = std::find_if(all.cbegin(), all.cend(),
-                                    [kind](const BadgeProgress& progress) { return progress.kind == kind; });
+    const auto found = std::ranges::find_if(all, [kind](const BadgeProgress& progress) {
+        return progress.kind == kind;
+    });
     REQUIRE(found != all.cend());
     return *found;
 }

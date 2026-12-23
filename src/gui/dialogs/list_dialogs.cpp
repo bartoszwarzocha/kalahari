@@ -296,7 +296,7 @@ QValidator::State ListNumberSpinBox::validate(QString& input, int& /*position*/)
                          m_format == ListNumberFormat::UpperAlpha;
     const bool roman = m_format == ListNumberFormat::LowerRoman ||
                        m_format == ListNumberFormat::UpperRoman;
-    const bool plausible = std::all_of(written.begin(), written.end(), [&](QChar character) {
+    const bool plausible = std::ranges::all_of(written, [&](QChar character) {
         return character.isDigit() ||
                (letters && character >= QLatin1Char('a') && character <= QLatin1Char('z')) ||
                (roman && QStringLiteral("ivxlcdm").contains(character));

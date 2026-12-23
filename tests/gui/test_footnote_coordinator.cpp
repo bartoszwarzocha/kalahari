@@ -384,10 +384,10 @@ TEST_CASE("Notes in the book: anew in each chapter, through the book, at the end
     // are chapters
     const std::vector<FootnoteCoordinator::BookText> texts = notes.coordinator.bookTexts();
     const auto bookText = [&texts](const QString& id) {
-        const auto found = std::find_if(texts.cbegin(), texts.cend(),
-                                        [&id](const FootnoteCoordinator::BookText& text) {
-                                            return text.elementId == id;
-                                        });
+        const auto found = std::ranges::find_if(texts,
+                                                [&id](const FootnoteCoordinator::BookText& text) {
+                                                    return text.elementId == id;
+                                                });
         REQUIRE(found != texts.cend());
         return found;
     };
@@ -516,10 +516,9 @@ TEST_CASE("Notes in a series: each volume numbers its notes on its own, in its o
                               "<endnote id=\"de\">Dune end</endnote>.</p>")));
     const auto hasText = [](const std::vector<FootnoteCoordinator::BookText>& texts,
                             const QString& id) {
-        return std::any_of(texts.cbegin(), texts.cend(),
-                           [&id](const FootnoteCoordinator::BookText& text) {
-                               return text.elementId == id;
-                           });
+        return std::ranges::any_of(texts, [&id](const FootnoteCoordinator::BookText& text) {
+            return text.elementId == id;
+        });
     };
     CHECK_FALSE(hasText(notes.coordinator.bookTexts(), dune));
     CHECK(hasText(notes.coordinator.bookTexts(&project.books.at(1)), dune));

@@ -244,8 +244,9 @@ bool replaceCard(const QString& fresh, const QString& destination, const QString
 // =============================================================================
 
 const ElementKind* PackageCard::kind(const QString& kindId) const {
-    const auto it = std::find_if(kinds.cbegin(), kinds.cend(),
-                                 [&kindId](const ElementKind& kind) { return kind.id == kindId; });
+    const auto it = std::ranges::find_if(kinds, [&kindId](const ElementKind& kind) {
+        return kind.id == kindId;
+    });
     return it != kinds.cend() ? &*it : nullptr;
 }
 

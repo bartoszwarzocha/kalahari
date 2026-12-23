@@ -511,7 +511,7 @@ QLabel* PortraitDialog::descriptionLabel() const {
 
 QToolButton* PortraitDialog::tile(const QString& key, const QString& value) const {
     const QList<QToolButton*> tiles = optionButtons<QToolButton>();
-    const auto found = std::find_if(tiles.cbegin(), tiles.cend(), [&](const QToolButton* each) {
+    const auto found = std::ranges::find_if(tiles, [&](const QToolButton* each) {
         return each->property(PART_KEY).toString() == key &&
                each->property(VALUE_KEY).toString() == value;
     });
@@ -520,17 +520,16 @@ QToolButton* PortraitDialog::tile(const QString& key, const QString& value) cons
 
 QToolButton* PortraitDialog::swatch(const QString& key, const QString& color) const {
     const QList<QToolButton*> swatches = optionButtons<QToolButton>();
-    const auto found =
-        std::find_if(swatches.cbegin(), swatches.cend(), [&](const QToolButton* each) {
-            return each->property(COLOR_KEY).toString() == key &&
-                   each->property(VALUE_KEY).toString() == color;
-        });
+    const auto found = std::ranges::find_if(swatches, [&](const QToolButton* each) {
+        return each->property(COLOR_KEY).toString() == key &&
+               each->property(VALUE_KEY).toString() == color;
+    });
     return found == swatches.cend() ? nullptr : *found;
 }
 
 QPushButton* PortraitDialog::otherColorButton(const QString& key) const {
     const QList<QPushButton*> buttons = optionButtons<QPushButton>();
-    const auto found = std::find_if(buttons.cbegin(), buttons.cend(), [&](const QPushButton* each) {
+    const auto found = std::ranges::find_if(buttons, [&](const QPushButton* each) {
         return each->property(COLOR_KEY).toString() == key;
     });
     return found == buttons.cend() ? nullptr : *found;
@@ -730,7 +729,7 @@ void PortraitDialog::refreshOptions() {
     }
     const QJsonObject avatar = Avatar::resolved(shown().avatar);
     const QStringList& colors = Avatar::groups().at(row).colors;
-    if (std::any_of(colors.cbegin(), colors.cend(), [this, &avatar](const QString& key) {
+    if (std::ranges::any_of(colors, [this, &avatar](const QString& key) {
             return swatch(key, avatar.value(key).toString()) == nullptr;
         })) {
         buildOptions();

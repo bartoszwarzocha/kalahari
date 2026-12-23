@@ -442,8 +442,7 @@ std::vector<AnnotationMark> AnnotationCards::cardMarks(const QTextBlock& block) 
         writing.author = m_writing->author;
         writing.created = QDateTime::currentDateTime();
         const auto after =
-            std::upper_bound(marks.begin(), marks.end(), writing.offset,
-                             [](int offset, const AnnotationMark& mark) { return offset < mark.offset; });
+            std::ranges::upper_bound(marks, writing.offset, {}, &AnnotationMark::offset);
         marks.insert(after, writing);
     }
     return marks;

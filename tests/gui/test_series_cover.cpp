@@ -243,9 +243,8 @@ TEST_CASE("Series: the volume of a material of the cover and of a text for publi
     // In the set of the first volume, not of the current one
     CHECK(box.inSetLabel()->text() == QStringLiteral("In the set: yes – this version"));
     const QList<core::PublishingSetPart> current = pm.publishingSetParts();
-    CHECK(std::none_of(current.cbegin(), current.cend(), [&pitch](const auto& part) {
-        return part.elementId == pitch;
-    }));
+    CHECK(std::ranges::none_of(current,
+                               [&pitch](const auto& part) { return part.elementId == pitch; }));
 }
 
 TEST_CASE("Series: the volume of a material in the Properties panel has a key of its own, in "

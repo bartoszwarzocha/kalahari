@@ -97,10 +97,9 @@ QList<ProjectCopy> moveBookFiles(ProjectBook& book, const QString& folder,
     const QString target = targetFolder + u'/';
     QList<ProjectCopy> copies;
     // Its own files first, so that they keep their names
-    std::stable_partition(elements.begin(), elements.end(),
-                          [&prefix](const ProjectElement* element) {
-                              return element->file.startsWith(prefix);
-                          });
+    std::ranges::stable_partition(elements, [&prefix](const ProjectElement* element) {
+        return element->file.startsWith(prefix);
+    });
     for (ProjectElement* element : elements) {
         const bool own = element->file.startsWith(prefix);
         const QString rest =
@@ -261,8 +260,8 @@ void remap(ProjectElement& element, const JoinIds& ids) {
     for (ElementLink link : std::as_const(element.links)) {
         link.to = ids.element(link.to);
         link.role = ids.roles.value(link.role, link.role);
-        if (std::none_of(links.cbegin(), links.cend(),
-                         [&link](const ElementLink& each) { return each.to == link.to; })) {
+        if (std::ranges::none_of(links,
+                                 [&link](const ElementLink& each) { return each.to == link.to; })) {
             links << link;
         }
     }
@@ -331,9 +330,9 @@ QHash<QString, QString> joinRelations(QList<OwnRelation>& into,
                                       const QList<OwnRelation>& relations) {
     QHash<QString, QString> roles;
     for (const OwnRelation& relation : relations) {
-        const auto inverse = std::find_if(
-            relations.cbegin(), relations.cend(),
-            [&relation](const OwnRelation& each) { return each.id == relation.inverse; });
+        const auto inverse = std::ranges::find_if(relations, [&relation](const OwnRelation& each) {
+            return each.id == relation.inverse;
+        });
         const QString inverseName = inverse != relations.cend() ? inverse->name : relation.name;
         roles.insert(relation.id, card_links::ownRelation(into, relation.kind, relation.otherKind,
                                                           relation.name, inverseName));
@@ -345,8 +344,10 @@ QHash<QString, QString> joinRelations(QList<OwnRelation>& into,
 /// not have go to it
 void joinSettings(BookProject& project, const BookProject& book) {
     for (const BookParagraphStyle& style : book.paragraphStyles) {
-        if (std::none_of(project.paragraphStyles.cbegin(), project.paragraphStyles.cend(),
-                         [&style](const BookParagraphStyle& own) { return own.id == style.id; })) {
+        if (std::ranges::none_of(std::as_const(project.paragraphStyles),
+                                 [&style](const BookParagraphStyle& own) {
+                                     return own.id == style.id;
+                                 })) {
             project.paragraphStyles << style;
         }
     }
@@ -436,8 +437,8 @@ bool VolumeCopies::copy(const QString& fromDir, const QString& toDir,
         return !QFileInfo(from).isDir() ||
                copyFolder(from, QDir(toDir).filePath(folder.to), problems, made);
     };
-    const bool copied = std::all_of(files.cbegin(), files.cend(), copyOne) &&
-                        std::all_of(folders.cbegin(), folders.cend(), copyAll);
+    const bool copied = std::ranges::all_of(files, copyOne) &&
+                        std::ranges::all_of(folders, copyAll);
     if (written != nullptr) {
         written->append(made);
     }
@@ -453,11 +454,10 @@ JoinProblem VolumeCopies::joinProblem(const BookProject& series, const BookProje
         return JoinProblem::OtherType;
     }
     const QList<const ProjectElement*> texts = bookElementsOf(book);
-    const bool shared =
-        series.bookIndex(book.books.first().id) >= 0 ||
-        std::any_of(texts.cbegin(), texts.cend(), [&series](const ProjectElement* element) {
-            return series.findElement(element->id) != nullptr;
-        });
+    const bool shared = series.bookIndex(book.books.first().id) >= 0 ||
+                        std::ranges::any_of(texts, [&series](const ProjectElement* element) {
+                            return series.findElement(element->id) != nullptr;
+                        });
     return shared ? JoinProblem::VolumeOfSeries : JoinProblem::None;
 }
 
@@ -476,7 +476,7 @@ QList<CardPair> VolumeCopies::sameCards(const BookProject& series, const BookPro
             continue;
         }
         const QString title = card->title.trimmed();
-        const auto same = std::find_if(free.begin(), free.end(), [card, &title](const auto* own) {
+        const auto same = std::ranges::find_if(free, [card, &title](const auto* own) {
             return own->kind == card->kind &&
                    own->title.trimmed().compare(title, Qt::CaseInsensitive) == 0;
         });

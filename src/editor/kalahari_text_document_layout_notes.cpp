@@ -464,8 +464,9 @@ std::optional<QRectF> KalahariTextDocumentLayout::noteRangeRect(const NoteRange&
 
 std::optional<size_t> KalahariTextDocumentLayout::noteIndexOf(const QString& id) const {
     const std::vector<NotePlace>& notes = footnoteNumbers().notes();
-    const auto found = std::find_if(notes.begin(), notes.end(),
-                                    [&id](const NotePlace& place) { return place.note.id == id; });
+    const auto found = std::ranges::find_if(notes, [&id](const NotePlace& place) {
+        return place.note.id == id;
+    });
     if (found == notes.end()) {
         return std::nullopt;
     }

@@ -33,8 +33,9 @@ QString CardData::portraitImage() const {
 }
 
 bool CardData::hasPortrait(const QString& elementId) const {
-    return std::any_of(portraits.cbegin(), portraits.cend(),
-                       [&elementId](const CardPortrait& each) { return each.image == elementId; });
+    return std::ranges::any_of(portraits, [&elementId](const CardPortrait& each) {
+        return each.image == elementId;
+    });
 }
 
 QStringList CardColors::defaultPalette() {

@@ -66,13 +66,12 @@ bool BookGoals::isEmpty() const
 
 void BookGoals::sortDeadlines()
 {
-    std::stable_sort(deadlines.begin(), deadlines.end(),
-                     [](const WritingDeadline& a, const WritingDeadline& b) {
-                         if (a.date.isValid() != b.date.isValid()) {
-                             return a.date.isValid();
-                         }
-                         return a.date < b.date;
-                     });
+    std::ranges::stable_sort(deadlines, [](const WritingDeadline& a, const WritingDeadline& b) {
+        if (a.date.isValid() != b.date.isValid()) {
+            return a.date.isValid();
+        }
+        return a.date < b.date;
+    });
 }
 
 bool BookGoals::hasDeadlineAhead(const QDate& today) const

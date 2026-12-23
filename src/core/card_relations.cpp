@@ -136,10 +136,9 @@ std::optional<RelationInfo> CardRelations::findInPackages(const QString& relatio
     // The package of the kind first: the relations of its cards are there
     const QString packageId = kind.section(QLatin1Char(':'), 0, 0);
     QList<const BookTypePackage*> packages = ProjectManager::installedBookTypes().packages();
-    std::stable_partition(packages.begin(), packages.end(),
-                          [&packageId](const BookTypePackage* each) {
-                              return each->id == packageId;
-                          });
+    std::ranges::stable_partition(packages, [&packageId](const BookTypePackage* each) {
+        return each->id == packageId;
+    });
     for (const BookTypePackage* package : packages) {
         const CardRelation* relation = package->relation(relationId);
         if (relation != nullptr && qualified(relation->kind, *package) == kind) {
@@ -183,10 +182,9 @@ std::optional<RelationInfo> CardRelations::offered(const QString& cardId, const 
         return std::nullopt;
     }
     const QList<RelationInfo> relations = between(*card, *other);
-    const auto found = std::find_if(relations.cbegin(), relations.cend(),
-                                    [&relationId](const RelationInfo& each) {
-                                        return each.id == relationId;
-                                    });
+    const auto found = std::ranges::find_if(relations, [&relationId](const RelationInfo& each) {
+        return each.id == relationId;
+    });
     return found == relations.cend() ? std::nullopt : std::optional<RelationInfo>(*found);
 }
 
@@ -224,17 +222,16 @@ QString CardRelations::labelOf(const QString& relationId, const QString& kind,
 
 QList<ShownRelation> CardRelations::of(const QString& cardId) const {
     QList<ShownRelation> shown;
-    const auto found = std::find_if(m_cards.cbegin(), m_cards.cend(),
-                                    [&cardId](const ProjectElement* each) {
-                                        return each->id == cardId;
-                                    });
+    const auto found = std::ranges::find_if(m_cards, [&cardId](const ProjectElement* each) {
+        return each->id == cardId;
+    });
     if (found == m_cards.cend()) {
         return shown;
     }
     const ProjectElement& card = **found;
     const auto isCardId = [this](const QString& id) {
-        return std::any_of(m_cards.cbegin(), m_cards.cend(),
-                           [&id](const ProjectElement* each) { return each->id == id; });
+        return std::ranges::any_of(m_cards,
+                                   [&id](const ProjectElement* each) { return each->id == id; });
     };
     for (const ElementLink& link : card.links) {
         if (isCardId(link.to)) {
@@ -278,11 +275,10 @@ const ProjectElement* CardRelations::fieldCard(const ProjectElement& card,
 }
 
 const CardField* CardRelations::treeField(const ElementKind& kind) {
-    const auto found =
-        std::find_if(kind.fields.cbegin(), kind.fields.cend(), [&kind](const CardField& field) {
-            return field.type == CardFieldType::Card && field.cardKind == kind.id &&
-                   !field.relation.isEmpty();
-        });
+    const auto found = std::ranges::find_if(kind.fields, [&kind](const CardField& field) {
+        return field.type == CardFieldType::Card && field.cardKind == kind.id &&
+               !field.relation.isEmpty();
+    });
     return found == kind.fields.cend() ? nullptr : &*found;
 }
 
@@ -311,12 +307,10 @@ const ProjectElement* CardRelations::cardTitled(const QString& title, const QStr
     if (wanted.isEmpty()) {
         return nullptr;
     }
-    const auto found = std::find_if(m_cards.cbegin(), m_cards.cend(),
-                                    [&wanted, &kind](const ProjectElement* each) {
-                                        return kindOf(*each) == kind &&
-                                               each->title.trimmed().compare(
-                                                   wanted, Qt::CaseInsensitive) == 0;
-                                    });
+    const auto found = std::ranges::find_if(m_cards, [&wanted, &kind](const ProjectElement* each) {
+        return kindOf(*each) == kind &&
+               each->title.trimmed().compare(wanted, Qt::CaseInsensitive) == 0;
+    });
     return found == m_cards.cend() ? nullptr : *found;
 }
 
@@ -351,8 +345,9 @@ QList<ProjectElement*> workshopOf(BookProject& project) {
 
 /// The name of own relation @p id of @p relations; empty when there is none
 QString ownName(const QList<OwnRelation>& relations, const QString& id) {
-    const auto found = std::find_if(relations.cbegin(), relations.cend(),
-                                    [&id](const OwnRelation& each) { return each.id == id; });
+    const auto found = std::ranges::find_if(relations, [&id](const OwnRelation& each) {
+        return each.id == id;
+    });
     return found == relations.cend() ? QString() : found->name;
 }
 
@@ -360,11 +355,10 @@ QString ownName(const QList<OwnRelation>& relations, const QString& id) {
 /// @p otherKind named @p name, whose inverse is named @p inverseName; empty when there is none
 QString sameOwn(const QList<OwnRelation>& relations, const QString& kind,
                 const QString& otherKind, const QString& name, const QString& inverseName) {
-    const auto found =
-        std::find_if(relations.cbegin(), relations.cend(), [&](const OwnRelation& each) {
-            return each.kind == kind && each.otherKind == otherKind && each.name == name &&
-                   ownName(relations, each.inverse) == inverseName;
-        });
+    const auto found = std::ranges::find_if(relations, [&](const OwnRelation& each) {
+        return each.kind == kind && each.otherKind == otherKind && each.name == name &&
+               ownName(relations, each.inverse) == inverseName;
+    });
     return found == relations.cend() ? QString() : found->id;
 }
 
@@ -380,14 +374,12 @@ void addRelation(BookProject& project, const QString& cardId, const QString& oth
     const auto same = [](const QString& to, const QString& role) {
         return [to, role](const ElementLink& link) { return link.to == to && link.role == role; };
     };
-    const auto own = std::find_if(card->links.begin(), card->links.end(),
-                                  same(otherId, relation.id));
+    const auto own = std::ranges::find_if(card->links, same(otherId, relation.id));
     if (own != card->links.end()) {
         own->note = note;
         return;
     }
-    const auto inverse = std::find_if(other->links.begin(), other->links.end(),
-                                      same(cardId, relation.inverse));
+    const auto inverse = std::ranges::find_if(other->links, same(cardId, relation.inverse));
     if (inverse != other->links.end()) {
         inverse->note = note;
         return;

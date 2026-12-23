@@ -477,12 +477,11 @@ TEST_CASE("Toolbar fields: the font and the size typed go on the text at Enter, 
         }
         QString chosen;
         for (const QString& name : families) {
-            const bool typeable = std::all_of(name.cbegin(), name.cend(), [](QChar c) {
-                return c.isDigit() || c == QLatin1Char(' ')
-                       || (c.toUpper() >= QLatin1Char('A') && c.toUpper() <= QLatin1Char('Z'));
+            const bool typeable = std::ranges::all_of(name, [](QChar c) {
+                return c.isDigit() || c == QLatin1Char(' ') ||
+                       (c.toUpper() >= QLatin1Char('A') && c.toUpper() <= QLatin1Char('Z'));
             });
-            const bool starts = std::any_of(families.cbegin(), families.cend(),
-                                            [&name](const QString& other) {
+            const bool starts = std::ranges::any_of(families, [&name](const QString& other) {
                 return other != name && other.startsWith(name, Qt::CaseInsensitive);
             });
             if (typeable && !starts && name.compare(family, Qt::CaseInsensitive) != 0) {

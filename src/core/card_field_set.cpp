@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace kalahari::core::card_fields {
 
@@ -265,10 +266,10 @@ QList<BookCardField> keepUnknown(const ElementKind& kind, const QList<BookCardFi
     QList<BookCardField> fields = after;
     for (const BookCardField& field : before) {
         const bool known = field.isOwn() || kind.field(field.id) != nullptr;
-        const bool listed = std::any_of(fields.cbegin(), fields.cend(),
-                                        [&field](const BookCardField& each) {
-                                            return each.id == field.id;
-                                        });
+        const bool listed = std::ranges::any_of(std::as_const(fields),
+                                                [&field](const BookCardField& each) {
+                                                    return each.id == field.id;
+                                                });
         if (!known && !listed) {
             fields << field;
         }

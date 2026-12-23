@@ -254,7 +254,7 @@ void ManageStylesDialog::listStyles(const editor::ParagraphStyleSet& set) {
         }
     }
     const auto& all = set.styles();
-    if (std::any_of(all.cbegin(), all.cend(), [](const editor::ParagraphStyle& style) {
+    if (std::ranges::any_of(all, [](const editor::ParagraphStyle& style) {
             return style.origin == editor::StyleOrigin::Own;
         })) {
         //: The heading of the writer's own styles in Manage Styles. In Polish: Własne style tej

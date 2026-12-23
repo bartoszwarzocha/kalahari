@@ -43,7 +43,7 @@ namespace {
 /// Whether a style has a fixed command
 bool hasCommand(const QString& styleId) {
     const auto& commands = styleCommands();
-    return std::any_of(commands.begin(), commands.end(), [&styleId](const StyleCommand& command) {
+    return std::ranges::any_of(commands, [&styleId](const StyleCommand& command) {
         return styleId == QLatin1String(command.styleId);
     });
 }

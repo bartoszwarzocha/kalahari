@@ -64,8 +64,9 @@ QList<core::KindRef> materialKinds(const core::ProjectManager& book) {
     const core::KindRef publishing = core::ProjectManager::publishingKind();
     const auto add = [&kinds, &publishing](const core::KindRef& kind) {
         if (inMaterials(kind, publishing) &&
-            std::none_of(kinds.cbegin(), kinds.cend(),
-                         [&kind](const core::KindRef& known) { return known.kind == kind.kind; })) {
+            std::ranges::none_of(kinds, [&kind](const core::KindRef& known) {
+                return known.kind == kind.kind;
+            })) {
             kinds.append(kind);
         }
     };
@@ -482,7 +483,7 @@ void MaterialList::appendFieldColumns(QList<MaterialColumn>& columns,
             }
         }
     }
-    std::sort(fields.begin(), fields.end(), [](const QString& a, const QString& b) {
+    std::ranges::sort(fields, [](const QString& a, const QString& b) {
         return QString::localeAwareCompare(a, b) < 0;
     });
     for (const QString& field : fields) {

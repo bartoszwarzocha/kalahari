@@ -79,7 +79,7 @@ struct GroupsWithList {
 
     /// Whether every check box is as high as it needs
     [[nodiscard]] bool boxesWhole() const {
-        return std::all_of(boxes.cbegin(), boxes.cend(), [](const QCheckBox* box) {
+        return std::ranges::all_of(boxes, [](const QCheckBox* box) {
             return box->height() == box->sizeHint().height();
         });
     }

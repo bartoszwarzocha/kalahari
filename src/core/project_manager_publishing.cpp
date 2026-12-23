@@ -286,7 +286,7 @@ bool ProjectManager::pickForPublishingSet(const QString& elementId) {
     PublishingSet set = owner->publishingSet.value_or(PublishingSet::defaults());
     set.picks.remove(part);
     const QList<PublishingSetPart> parts = PublishingTexts::resolveSet(*m_project, *owner, set);
-    const bool taken = std::any_of(parts.cbegin(), parts.cend(), [&](const PublishingSetPart& p) {
+    const bool taken = std::ranges::any_of(parts, [&](const PublishingSetPart& p) {
         return p.part == part && p.elementId == elementId;
     });
     if (!taken) {

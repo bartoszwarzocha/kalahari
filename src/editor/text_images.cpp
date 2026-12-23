@@ -588,16 +588,17 @@ bool isSafeImageSource(const QString& source)
     }
     const QStringList parts = QString(source).replace(QLatin1Char('\\'), QLatin1Char('/'))
                                   .split(QLatin1Char('/'), Qt::SkipEmptyParts);
-    return !parts.isEmpty() &&
-           std::none_of(parts.cbegin(), parts.cend(),
-                        [](const QString& part) { return part == QStringLiteral(".."); });
+    return !parts.isEmpty() && std::ranges::none_of(parts, [](const QString& part) {
+        return part == QStringLiteral("..");
+    });
 }
 
 bool isImageFileName(const QString& fileName)
 {
     const QString suffix = QFileInfo(fileName).suffix().toLower();
-    return std::any_of(std::begin(IMAGE_EXTENSIONS), std::end(IMAGE_EXTENSIONS),
-                       [&suffix](const char* extension) { return suffix == QLatin1String(extension); });
+    return std::ranges::any_of(IMAGE_EXTENSIONS, [&suffix](const char* extension) {
+        return suffix == QLatin1String(extension);
+    });
 }
 
 QString imageFileFilter(const QString& imagesTitle)

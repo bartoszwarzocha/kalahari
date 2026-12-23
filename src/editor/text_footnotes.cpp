@@ -269,9 +269,7 @@ FootnoteNumbers::FootnoteNumbers(const QTextDocument& document, const FootnoteCo
 }
 
 const NotePlace* FootnoteNumbers::noteAt(int position) const {
-    const auto it = std::lower_bound(
-        m_notes.begin(), m_notes.end(), position,
-        [](const NotePlace& place, int value) { return place.position < value; });
+    const auto it = std::ranges::lower_bound(m_notes, position, {}, &NotePlace::position);
     return it != m_notes.end() && it->position == position ? &*it : nullptr;
 }
 

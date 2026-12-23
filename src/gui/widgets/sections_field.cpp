@@ -70,8 +70,8 @@ QString SectionsComboBox::itemOf(const core::BookSections& sections) {
 
 bool SectionsComboBox::isNameSet(const QString& item) {
     const QList<core::SectionNameSet>& sets = core::ProjectBook::sectionNameSets();
-    return std::any_of(sets.cbegin(), sets.cend(),
-                       [&item](const core::SectionNameSet& set) { return set.id == item; });
+    return std::ranges::any_of(sets,
+                               [&item](const core::SectionNameSet& set) { return set.id == item; });
 }
 
 void SectionsComboBox::paintEvent(QPaintEvent* /*event*/) {

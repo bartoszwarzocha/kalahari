@@ -93,8 +93,9 @@ QStringList takeTexts(QJsonObject& rest, const char* key, const QString& field,
     }
     QStringList texts;
     const QJsonArray array = value.toArray();
-    const bool allTexts = std::all_of(array.begin(), array.end(),
-                                      [](const QJsonValue& each) { return each.isString(); });
+    const bool allTexts = std::ranges::all_of(array, [](const QJsonValue& each) {
+        return each.isString();
+    });
     if (!value.isArray() || !allTexts) {
         addProblem(problems, pathOf(field, key), QStringLiteral("must be a list of texts"));
         return {};
@@ -114,8 +115,9 @@ QMap<QString, QString> takeTextMap(QJsonObject& rest, const char* key, const QSt
         return texts;
     }
     const QJsonObject object = value.toObject();
-    const bool allTexts = std::all_of(object.begin(), object.end(),
-                                      [](const QJsonValue& each) { return each.isString(); });
+    const bool allTexts = std::ranges::all_of(object, [](const QJsonValue& each) {
+        return each.isString();
+    });
     if (!value.isObject() || !allTexts) {
         addProblem(problems, pathOf(field, key),
                    QStringLiteral("must be an object of texts by their names"));
@@ -518,10 +520,9 @@ void PublishingTexts::setOwnTemplates(const QList<PublishingTemplate>& templates
 QString PublishingTexts::newOwnTemplateId(const QList<PublishingTemplate>& templates) {
     for (int number = 1;; ++number) {
         const QString id = QStringLiteral("t%1").arg(number);
-        const bool used = std::any_of(templates.cbegin(), templates.cend(),
-                                      [&id](const PublishingTemplate& each) {
-                                          return each.id == id;
-                                      });
+        const bool used = std::ranges::any_of(templates, [&id](const PublishingTemplate& each) {
+            return each.id == id;
+        });
         if (!used) {
             return id;
         }
@@ -582,10 +583,11 @@ QList<PublishingSetPart> PublishingTexts::resolveSet(const BookProject& project,
             .part = part, .elementId = {}, .on = set.includes(part), .picked = false};
         const QString pick = set.picks.value(part);
         const QList<const ProjectElement*> versions = versionsOf(project, part, &book);
-        const bool pickIsVersion =
-            !pick.isEmpty() &&
-            std::any_of(versions.cbegin(), versions.cend(),
-                        [&pick](const ProjectElement* version) { return version->id == pick; });
+        const bool pickIsVersion = !pick.isEmpty() &&
+                                   std::ranges::any_of(versions,
+                                                       [&pick](const ProjectElement* version) {
+                                                           return version->id == pick;
+                                                       });
         if (pickIsVersion) {
             each.elementId = pick;
             each.picked = true;

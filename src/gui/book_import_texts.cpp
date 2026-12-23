@@ -42,7 +42,8 @@ bool sameKind(const core::KindRef& a, const core::KindRef& b) {
 bool offeredAt(const core::ProjectManager& book, const core::KindRef& kind, core::BookPlace place,
                const QString& groupId) {
     const QList<core::KindRef> kinds = book.kindsFor(place, groupId);
-    return std::any_of(kinds.begin(), kinds.end(), [&kind](const core::KindRef& each) { return sameKind(each, kind); });
+    return std::ranges::any_of(kinds,
+                               [&kind](const core::KindRef& each) { return sameKind(each, kind); });
 }
 
 /// The place a text of a kind goes to when the writer's place is not for it: its kind's place in

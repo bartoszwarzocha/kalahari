@@ -34,8 +34,9 @@ namespace {
 
 /// The relation of the writer @p id in @p relations; nullptr when there is none
 OwnRelation* ownRelationOf(QList<OwnRelation>& relations, const QString& id) {
-    const auto found = std::find_if(relations.begin(), relations.end(),
-                                    [&id](const OwnRelation& each) { return each.id == id; });
+    const auto found = std::ranges::find_if(relations, [&id](const OwnRelation& each) {
+        return each.id == id;
+    });
     return found == relations.end() ? nullptr : &*found;
 }
 
@@ -97,10 +98,9 @@ QHash<QString, QHash<QString, QString>> choicesGone(const QList<BookCardField>& 
                                                     const QList<BookCardField>& after) {
     QHash<QString, QHash<QString, QString>> gone;
     for (const BookCardField& field : before) {
-        const auto kept = std::find_if(after.cbegin(), after.cend(),
-                                       [&field](const BookCardField& each) {
-                                           return each.id == field.id;
-                                       });
+        const auto kept = std::ranges::find_if(after, [&field](const BookCardField& each) {
+            return each.id == field.id;
+        });
         if (!field.isOwn() || field.type != CardFieldType::Choice || kept == after.cend()) {
             continue;
         }
@@ -168,7 +168,7 @@ bool isTextFieldNamed(const ElementKind& kind, const BookCardField& field, const
         return false;
     }
     const QList<QString> names = ofKind->name.values.values();
-    return std::any_of(names.cbegin(), names.cend(), [&name](const QString& each) {
+    return std::ranges::any_of(names, [&name](const QString& each) {
         return each.compare(name, Qt::CaseInsensitive) == 0;
     });
 }
@@ -231,10 +231,9 @@ void putCardFields(BookProject& project, const QString& kind, const QString& pac
 QString fieldTaking(QList<BookCardField>& set, const ElementKind& kind, const ElementField& own,
                     const QStringList& taken) {
     const QString name = own.name.trimmed();
-    const auto named =
-        std::find_if(set.begin(), set.end(), [&kind, &name](const BookCardField& field) {
-            return isTextFieldNamed(kind, field, name);
-        });
+    const auto named = std::ranges::find_if(set, [&kind, &name](const BookCardField& field) {
+        return isTextFieldNamed(kind, field, name);
+    });
     if (named != set.end()) {
         named->onCard = true;  // Shown on the card, with the values it takes
         return named->id;
@@ -270,19 +269,17 @@ const QList<CardField>& ProjectManager::cardFields(const KindRef& kind) const {
 
 const CardField* ProjectManager::cardField(const KindRef& kind, const QString& fieldId) const {
     const QList<CardField>& fields = cardFields(kind);
-    const auto found = std::find_if(fields.cbegin(), fields.cend(),
-                                    [&fieldId](const CardField& each) {
-                                        return each.id == fieldId;
-                                    });
+    const auto found = std::ranges::find_if(fields, [&fieldId](const CardField& each) {
+        return each.id == fieldId;
+    });
     return found == fields.cend() ? nullptr : &*found;
 }
 
 const CardField* ProjectManager::subtitleField(const KindRef& kind) const {
     const QList<CardField>& fields = cardFields(kind);
-    const auto found =
-        std::find_if(fields.cbegin(), fields.cend(), [](const CardField& each) {
-            return each.subtitle && (each.onCard || each.inProperties || each.inList);
-        });
+    const auto found = std::ranges::find_if(fields, [](const CardField& each) {
+        return each.subtitle && (each.onCard || each.inProperties || each.inList);
+    });
     return found == fields.cend() ? nullptr : &*found;
 }
 

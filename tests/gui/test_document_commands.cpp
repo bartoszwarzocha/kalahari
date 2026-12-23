@@ -66,7 +66,7 @@ CommandCallbacks runningCallbacks() {
 
 bool isDocumentCommand(const std::string& id) {
     const std::vector<std::string>& ids = utils::documentCommands();
-    return std::find(ids.begin(), ids.end(), id) != ids.end();
+    return std::ranges::find(ids, id) != ids.end();
 }
 
 /// The keys of the window need an active window; the offscreen platform has one without a
@@ -190,7 +190,7 @@ TEST_CASE("Document commands: over a read-only chapter those that change it are 
                                    "format.style.code"});
     const auto changes = [](const std::string& id) {
         const std::vector<std::string>& ids = utils::changingDocumentCommands();
-        return std::find(ids.begin(), ids.end(), id) != ids.end();
+        return std::ranges::find(ids, id) != ids.end();
     };
 
     // A chapter of a book open read-only in front: they are greyed out, saying why; Find,

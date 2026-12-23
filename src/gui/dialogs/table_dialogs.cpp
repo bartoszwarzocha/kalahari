@@ -657,7 +657,7 @@ TablePropertiesDialog::TablePropertiesDialog(const editor::TablePropertiesData& 
     m_column = std::clamp(m_data.column, 0, std::max(0, columns - 1));
     m_columnShares = m_data.columnWidths;
     if (std::accumulate(m_columnShares.begin(), m_columnShares.end(), 0.0) <= 0.0) {
-        std::fill(m_columnShares.begin(), m_columnShares.end(), 1.0);
+        std::ranges::fill(m_columnShares, 1.0);
     }
 
     m_tabs = new QTabWidget(this);
@@ -941,7 +941,7 @@ QWidget* TablePropertiesDialog::createColumnTab()
         }
     });
     connect(distribute, &QPushButton::clicked, this, [this]() {
-        std::fill(m_columnShares.begin(), m_columnShares.end(), 1.0);
+        std::ranges::fill(m_columnShares, 1.0);
         updateColumnTab();
     });
     return tab;

@@ -73,11 +73,6 @@ void addRegexMatches(const QRegularExpression& regex, const QString& text, bool 
     }
 }
 
-/// Matches ordered by where they start (std::lower_bound() by position)
-bool startsBefore(const SearchMatch& match, size_t position) {
-    return match.start < position;
-}
-
 /// A block as the search reads it; @p number is its block number
 SearchableParagraph searchableParagraphOf(const QTextBlock& block, int number) {
     SearchableParagraph paragraph;
@@ -682,8 +677,9 @@ void SearchEngine::onContentsChange(int position, int charsRemoved, int charsAdd
         searchBlocks(first, last, found);
     }
 
-    auto begin = std::lower_bound(m_matches.begin(), m_matches.end(), regionStart, startsBefore);
-    auto end = std::lower_bound(begin, m_matches.end(), oldRegionEnd, startsBefore);
+    auto begin = std::ranges::lower_bound(m_matches, regionStart, {}, &SearchMatch::start);
+    auto end = std::ranges::lower_bound(begin, m_matches.end(), oldRegionEnd, {},
+                                        &SearchMatch::start);
     if (shift != 0 || blockShift != 0) {
         for (auto it = end; it != m_matches.end(); ++it) {
             it->start = static_cast<size_t>(static_cast<qsizetype>(it->start) + shift);
@@ -692,7 +688,7 @@ void SearchEngine::onContentsChange(int position, int charsRemoved, int charsAdd
     }
     if (end - begin == static_cast<std::ptrdiff_t>(found.size())) {
         // As many as before (a format change, typing outside the matches): in place
-        std::move(found.begin(), found.end(), begin);
+        std::ranges::move(found, begin);
     } else {
         m_matches.insert(m_matches.erase(begin, end), std::make_move_iterator(found.begin()),
                          std::make_move_iterator(found.end()));
@@ -710,9 +706,8 @@ void SearchEngine::onContentsChange(int position, int charsRemoved, int charsAdd
 }
 
 int SearchEngine::firstMatchFrom(size_t position) const {
-    return static_cast<int>(
-        std::lower_bound(m_matches.begin(), m_matches.end(), position, startsBefore) -
-        m_matches.begin());
+    return static_cast<int>(std::ranges::lower_bound(m_matches, position, {}, &SearchMatch::start) -
+                            m_matches.begin());
 }
 
 int SearchEngine::firstMatchFrom(size_t position, const QString& noteId, int noteOffset) const {

@@ -149,10 +149,10 @@ void ParagraphCardDialog::fillCards() {
     QCollator collator{QLocale(programLanguage())};
     collator.setNumericMode(true);
     collator.setCaseSensitivity(Qt::CaseInsensitive);
-    std::stable_sort(all.begin(), all.end(),
-                     [&collator](const core::ProjectElement* a, const core::ProjectElement* b) {
-                         return collator.compare(a->title, b->title) < 0;
-                     });
+    std::ranges::stable_sort(all, [&collator](const core::ProjectElement* a,
+                                              const core::ProjectElement* b) {
+        return collator.compare(a->title, b->title) < 0;
+    });
     for (const core::ProjectElement* card : all) {
         auto* item = new QTreeWidgetItem(m_cards);
         item->setText(0, card->title);

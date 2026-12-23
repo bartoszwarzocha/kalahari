@@ -268,7 +268,7 @@ TEST_CASE("Book windows: the tab bars of the docked panels go after the parts of
     REQUIRE(MainWindow::windows().size() == 2);
     CHECK(waitFor([second]() {
         const auto bars = second->findChildren<QTabBar*>(Qt::FindDirectChildrenOnly);
-        return std::any_of(bars.cbegin(), bars.cend(), [](const QTabBar* bar) {
+        return std::ranges::any_of(bars, [](const QTabBar* bar) {
             return bar->isHidden() && bar->count() == 0;
         });
     }));

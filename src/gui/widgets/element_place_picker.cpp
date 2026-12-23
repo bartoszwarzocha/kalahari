@@ -326,10 +326,9 @@ QStringList ElementPlacePicker::warnings() const
         return {};
     }
     const core::ElementPlace at = m_places.at(m_place);
-    const auto section = std::find_if(m_sections.cbegin(), m_sections.cend(),
-                                      [&at](const PickerSection& candidate) {
-                                          return candidate.place == at.place;
-                                      });
+    const auto section = std::ranges::find_if(m_sections, [&at](const PickerSection& candidate) {
+        return candidate.place == at.place;
+    });
     if (section == m_sections.cend()) {
         return {};
     }
@@ -653,10 +652,10 @@ bool ElementPlacePicker::looksSame(const core::ElementPlace& a, const core::Elem
         return false;
     }
     const auto sectionOf = [this](core::BookPlace place) {
-        return std::find_if(m_sections.cbegin(), m_sections.cend(),
-                            [place](const PickerSection& section) {
-                                return section.place == place;
-                            }) -
+        return std::ranges::find_if(m_sections,
+                                    [place](const PickerSection& section) {
+                                        return section.place == place;
+                                    }) -
                m_sections.cbegin();
     };
     const bool aFirst = sectionOf(a.place) < sectionOf(b.place);
@@ -682,10 +681,9 @@ bool ElementPlacePicker::looksSame(const core::ElementPlace& a, const core::Elem
 bool ElementPlacePicker::isShown(const PickerSection& section) const
 {
     return section.name.isEmpty() ||
-           std::any_of(m_places.cbegin(), m_places.cend(),
-                       [&section](const core::ElementPlace& place) {
-                           return place.place == section.place;
-                       });
+           std::ranges::any_of(m_places, [&section](const core::ElementPlace& place) {
+               return place.place == section.place;
+           });
 }
 
 void ElementPlacePicker::updateHint()

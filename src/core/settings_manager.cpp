@@ -602,7 +602,7 @@ void SettingsManager::unsubscribe(int id) {
 
 void SettingsManager::notifyChanged(const std::string& key) {
     std::string normalized = key;
-    std::replace(normalized.begin(), normalized.end(), '/', '.');
+    std::ranges::replace(normalized, '/', '.');
 
     // Copy, so a listener may subscribe or unsubscribe while being called
     std::vector<ChangeListener> listeners;

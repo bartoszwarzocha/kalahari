@@ -536,8 +536,8 @@ BenchmarkResult EditorBenchmark::runBenchmark(
     result.totalMs = totalMs;
     result.avgMs = totalMs / m_iterations;
     result.opsPerSecond = m_iterations / secondsOf(totalNs);
-    result.minMs = *std::min_element(times.begin(), times.end());
-    result.maxMs = *std::max_element(times.begin(), times.end());
+    result.minMs = *std::ranges::min_element(times);
+    result.maxMs = *std::ranges::max_element(times);
 
     // Teardown
     if (teardown) {

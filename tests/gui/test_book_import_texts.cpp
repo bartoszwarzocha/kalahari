@@ -246,7 +246,7 @@ TEST_CASE("Import into a book: the images of the file, and the styles it added",
     REQUIRE(removeImported(book, added));
     CHECK_FALSE(QFileInfo::exists(image));
     const QList<core::BookParagraphStyle> left = book.paragraphStyles();
-    CHECK(std::none_of(left.begin(), left.end(), [](const core::BookParagraphStyle& style) {
+    CHECK(std::ranges::none_of(left, [](const core::BookParagraphStyle& style) {
         return style.id == QStringLiteral("imported_motto");
     }));
 }

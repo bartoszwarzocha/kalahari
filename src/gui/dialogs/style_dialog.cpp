@@ -95,11 +95,7 @@ int lineSpacingRow(double multiple) {
 
 QStringList systemFamilies() {
     QStringList families = QFontDatabase::families();
-    families.erase(std::remove_if(families.begin(), families.end(),
-                                  [](const QString& family) {
-                                      return QFontDatabase::isPrivateFamily(family);
-                                  }),
-                   families.end());
+    families.removeIf([](const QString& family) { return QFontDatabase::isPrivateFamily(family); });
     return families;
 }
 
@@ -636,8 +632,9 @@ void StyleDialog::refresh() {
     refreshTabs();
     refreshShort();
     for (const auto& [label, properties] : m_ownMarks) {
-        const bool own = std::any_of(properties.cbegin(), properties.cend(),
-                                     [this](const QString& name) { return m_draft.isOwn(name); });
+        const bool own = std::ranges::any_of(properties, [this](const QString& name) {
+            return m_draft.isOwn(name);
+        });
         if (label->font().bold() != own) {
             QFont font = label->font();
             font.setBold(own);

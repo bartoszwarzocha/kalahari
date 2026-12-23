@@ -93,10 +93,10 @@ core::KindWords wordsOfAll(const core::BookTypeRegistry& registry,
         return {};
     }
     const core::ProjectElement& first = *elements.first();
-    const bool same = std::all_of(elements.cbegin(), elements.cend(),
-                                  [&registry, &first](const core::ProjectElement* element) {
-                                      return sameKind(registry, first, *element);
-                                  });
+    const bool same = std::ranges::all_of(elements,
+                                          [&registry, &first](const core::ProjectElement* element) {
+                                              return sameKind(registry, first, *element);
+                                          });
     return same ? wordsOf(registry, first) : elementWords();
 }
 
@@ -141,10 +141,9 @@ DeleteFromBookDialog::DeleteFromBookDialog(const Content& content,
     QList<const core::ProjectElement*> all{&element};
     all.append(inside);
     QList<const core::ProjectElement*> owners;
-    std::copy_if(all.cbegin(), all.cend(), std::back_inserter(owners),
-                 [this](const core::ProjectElement* each) {
-                     return !fileOf(m_content, *each).isEmpty();
-                 });
+    std::ranges::copy_if(all, std::back_inserter(owners), [this](const core::ProjectElement* each) {
+        return !fileOf(m_content, *each).isEmpty();
+    });
     m_childWords = wordsOfAll(registry, inside);
     m_ownerWords = wordsOfAll(registry, owners);
 
