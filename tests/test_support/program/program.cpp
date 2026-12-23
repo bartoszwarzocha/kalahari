@@ -7,6 +7,8 @@
 
 #include "kalahari_tests/program/program.h"
 
+#include "kalahari_tests/program/own_process.h"
+
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/project_manager.h>
@@ -16,6 +18,8 @@
 #include <kalahari/gui/kalahari_style.h>
 #include <kalahari/gui/widget_keys.h>
 #include <kalahari/gui/widget_wheel.h>
+
+#include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -36,6 +40,8 @@ QApplication& application() {
 Program::Program()
     : m_style(QApplication::style()->name()),
       m_cursorFlashTime(QApplication::cursorFlashTime()) {
+    INFO("A test of the whole program begins with ranInOwnProcess()");
+    REQUIRE(processIsNew());
     QApplication& app = application();
     const QObjectList before = app.children();
     gui::installWidgetWheel(app);

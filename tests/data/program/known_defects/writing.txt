@@ -1,0 +1,22 @@
+# The known defects of writing with the keyboard alone (tests/program/test_writing_keys.cpp),
+# found by the tests and not mended yet: the writer decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   the task of the writer ("Ctrl+Up goes to the start of the paragraph"), or
+#            "Qt warning"
+#   window:  the class of the window: kalahari::editor::BookEditor (the text),
+#            kalahari::gui::MainWindow (the book window), kalahari::editor::FindReplaceBar;
+#            of a Qt warning the step of the task (its keys)
+#   element: what the task looks at ("the paragraphs", "the cursor"); of a Qt warning the
+#            message
+#   detail:  what was there; of a text, where it parts from the text it should be
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Qt warnings
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)

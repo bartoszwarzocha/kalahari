@@ -57,6 +57,11 @@ public:
     /// @brief The title of that chapter
     [[nodiscard]] static QString richChapterTitle();
 
+    /// @brief The title of the chapter after the part, of three plain paragraphs: "Morning
+    ///        came grey.", "The road went on to the salt flats, white and still under the
+    ///        moon.", "Nobody spoke."
+    [[nodiscard]] static QString plainChapterTitle();
+
     /// @brief What the writer wrote in the book: its names (the titles of its elements, its
     ///        title and its author) and its texts as they read, without their marks; the
     ///        program shows them as written, in every language

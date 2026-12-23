@@ -24,7 +24,8 @@ namespace kalahari::test {
 ///        the types of books, and the modules of the mind maps and the timelines
 ///
 /// The plugins (Python) are left out: the tests of the plugins start them. The cursor of the
-/// texts does not blink, so that a window looks the same at any moment.
+/// texts does not blink, so that a window looks the same at any moment. It starts only in a new
+/// process, as the program does (ranInOwnProcess()).
 class Program {
 public:
     Program();

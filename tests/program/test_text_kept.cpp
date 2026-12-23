@@ -9,14 +9,12 @@
 
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/program/book_window.h"
-#include "kalahari_tests/program/findings.h"
 #include "kalahari_tests/program/keyboard.h"
-#include "kalahari_tests/program/look.h"
-#include "kalahari_tests/program/program.h"
-#include "kalahari_tests/program/qt_messages.h"
+#include "kalahari_tests/program/own_process.h"
+#include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/sample_book.h"
-#include "kalahari_tests/program/sealed_system.h"
 #include "kalahari_tests/program/window_watch.h"
+#include "kalahari_tests/program/writers_folder.h"
 #include "kalahari_tests/test_support/export_samples.h"
 
 #include <kalahari/core/chapter_document.h>
@@ -24,11 +22,6 @@
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/gui/command.h>
-#include <kalahari/gui/dialogs/archive_dialogs.h>
-#include <kalahari/gui/dialogs/export_book_dialog.h>
-#include <kalahari/gui/dialogs/import_book_dialog.h>
-#include <kalahari/gui/dialogs/kalahari_dialog.h>
-#include <kalahari/gui/dialogs/message_dialog.h>
 #include <kalahari/gui/document_coordinator.h>
 #include <kalahari/gui/main_window.h>
 
@@ -41,11 +34,9 @@
 #include <QLatin1StringView>
 #include <QList>
 #include <QMap>
-#include <QPushButton>
 #include <QRegularExpression>
 #include <QString>
 #include <QStringList>
-#include <QTemporaryDir>
 #include <QWidget>
 #include <QXmlStreamReader>
 
@@ -55,23 +46,20 @@
 
 #include <algorithm>
 #include <array>
-#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace {
 
-using kalahari::gui::dialogs::ExportArchiveDialog;
-using kalahari::gui::dialogs::ExportBookDialog;
-using kalahari::gui::dialogs::ImportArchiveDialog;
-using kalahari::gui::dialogs::ImportBookDialog;
-using kalahari::gui::dialogs::KalahariDialog;
-using kalahari::gui::dialogs::MessageDialog;
+using kalahari::test::Answer;
+using kalahari::test::BOOK_WINDOW;
 using kalahari::test::BookWindow;
-using kalahari::test::Finding;
 using kalahari::test::Place;
+using kalahari::test::ProgramTour;
 using kalahari::test::ShownWindow;
+using kalahari::test::TEXT_WINDOW;
+using kalahari::test::WritersFolder;
 
 /// The menus of the commands that work on the text, as the menu paths of the commands
 /// begin
@@ -96,15 +84,6 @@ constexpr std::array<Place, 6> TYPING_PLACES = {Place::Text,  Place::Heading, Pl
 /// What the writer types at each place
 constexpr QLatin1StringView TYPED("salt ");
 
-/// The characters of each text shown around the place where two texts part
-constexpr qsizetype AROUND = 40;
-
-/// The editor of the texts, as a finding names it
-constexpr QLatin1StringView TEXT_WINDOW("kalahari::editor::BookEditor");
-
-/// The book window, as a finding names it
-constexpr QLatin1StringView BOOK_WINDOW("kalahari::gui::MainWindow");
-
 /// The end of the class of a window in which the program asks a question
 constexpr QLatin1StringView QUESTION_WINDOW("MessageDialog");
 
@@ -114,15 +93,6 @@ constexpr const char* IMPORT_ARCHIVE = "file.import.archive";
 
 /// The words of a finding named at most
 constexpr qsizetype MOST_WORDS = 20;
-
-/// Where text @p actual parts from text @p expected, with the text of each around it
-QString partingOf(const QString& expected, const QString& actual) {
-    const qsizetype at = std::ranges::mismatch(expected, actual).in1 - expected.cbegin();
-    const qsizetype from = std::max<qsizetype>(0, at - AROUND);
-    return QStringLiteral("at %1: %2 | against | %3")
-        .arg(at)
-        .arg(expected.mid(from, 2 * AROUND), actual.mid(from, 2 * AROUND));
-}
 
 /// The ids of the commands of the menus of the text, in the order of the registry, but Undo
 /// and Redo
@@ -140,102 +110,11 @@ std::vector<std::string> textCommands() {
     return ids;
 }
 
-/// How the writer answers a question of the program (MessageDialog)
-enum class Answer {
-    Accept,       ///< With the button that does the job: Save, Change...
-    Alternative,  ///< The other way: Don't Save
-};
-
-/// The program as the writer starts it, in the light theme and in English, its windows
-/// watched: each window the program shows is done with the button that does its job, a
-/// question answered as the tour says; another window (one that chooses a file) the watch
-/// closes with Cancel. What the tour finds is checked against the known defects of a suite.
-class TextTour {
-public:
-    /// @brief The tour of the known defects of @p suite
-    explicit TextTour(const QString& suite)
-        : m_findings(suite, m_look.name()),
-          m_watch([this](QWidget& window, const QStringList& /*way*/) { answer(window); }) {}
-
-    /// @brief What the writer does in a window before its button: chooses the files in it
-    using Preparing = std::function<void(QWidget& window)>;
-
-    /// @brief The questions of the program answered with @p answer from now on
-    void answerWith(Answer answer) { m_answer = answer; }
-
-    /// @brief Do @p action, step @p step of the writer, each window it shows prepared with
-    ///        @p prepare before its button
-    /// @return The windows it showed
-    QList<ShownWindow> run(const QString& step, const std::function<void()>& action,
-                           const Preparing& prepare = {}) {
-        m_prepare = prepare;
-        const QList<ShownWindow> shown = m_watch.run(step, action);
-        m_prepare = nullptr;
-        m_findings.add(m_messages.take(step), step);
-        return shown;
-    }
-
-    /// @brief A finding @p check in @p window of @p element when the text, @p actual, is not
-    ///        @p expected
-    void compare(const QString& check, QLatin1StringView window, const QString& element,
-                 const QString& expected, const QString& actual) {
-        if (actual != expected) {
-            note(check, window, element, partingOf(expected, actual));
-        }
-    }
-
-    /// @brief A finding @p check in @p window of @p element: @p detail
-    void note(const QString& check, QLatin1StringView window, const QString& element,
-              const QString& detail) {
-        m_findings.add({Finding{.check = check,
-                                .window = QString(window),
-                                .element = element,
-                                .detail = detail}},
-                       element);
-    }
-
-    /// @brief Report what the tour found
-    void report() const { m_findings.report(); }
-
-private:
-    /// The window @p window done as the writer does it
-    void answer(QWidget& window) const {
-        if (m_prepare) {
-            m_prepare(window);
-        }
-        const auto* question = qobject_cast<MessageDialog*>(&window);
-        if (question != nullptr && m_answer == Answer::Alternative) {
-            click(question->alternativeButton());
-            return;
-        }
-        if (const auto* own = qobject_cast<KalahariDialog*>(&window)) {
-            click(own->acceptButton());
-        }
-    }
-
-    /// Button @p button clicked, when it is there and works
-    static void click(QPushButton* button) {
-        if (button != nullptr && button->isEnabled()) {
-            button->click();
-        }
-    }
-
-    kalahari::test::Look m_look{.theme = "Light", .language = "en"};
-    kalahari::test::Program m_program;
-    kalahari::test::StartedLook m_started{m_look};
-    kalahari::test::SealedSystem m_system;
-    kalahari::test::QtMessages m_messages;
-    kalahari::test::Findings m_findings;
-    kalahari::test::WindowWatch m_watch;
-    Answer m_answer = Answer::Accept;
-    Preparing m_prepare;
-};
-
 /// Command @p id run at the first place of the text where it works, in a book window of its
 /// own: when it changed the text in front, Undo brings back the text as it was and Redo the
 /// text as the command made it
 /// @return Whether the command changed the text
-bool tryUndo(TextTour& tour, const std::string& id) {
+bool tryUndo(ProgramTour& tour, const std::string& id) {
     const BookWindow book;
     const std::optional<Place> place = book.placeFor(id);
     if (!place) {
@@ -280,7 +159,7 @@ const QList<Saving>& savings() {
 /// The writer types at each place of TYPING_PLACES in the sample book, keeps the text in way
 /// @p saving, closes the book and opens it again from the recent books: each text is as it
 /// was saved, or as before the typing when it was not saved
-void trySaving(TextTour& tour, const Saving& saving) {
+void trySaving(ProgramTour& tour, const Saving& saving) {
     INFO("The text kept by " << saving.name.toStdString());
     const BookWindow book;
     const QMap<QString, QString> before = book.texts();
@@ -467,43 +346,9 @@ const QList<Format>& formats() {
     return all;
 }
 
-/// The writer's folder of the files of the book: each window of the export and of the import
-/// takes it, or the file the last export wrote there, as Browse... does; the books the
-/// imports make go to its folder of books
-class WritersFolder {
-public:
-    WritersFolder() { REQUIRE(m_folder.isValid()); }
-
-    /// @brief The file the last export wrote; empty before it
-    [[nodiscard]] const QString& file() const { return m_file; }
-
-    /// @brief Window @p window given the folder, or the file
-    void prepare(QWidget& window) {
-        const QString books = m_folder.filePath(QStringLiteral("books"));
-        if (auto* exporting = qobject_cast<ExportBookDialog*>(&window)) {
-            exporting->setFolder(m_folder.path());
-            m_file = exporting->filePath();
-        } else if (auto* importing = qobject_cast<ImportBookDialog*>(&window)) {
-            importing->addFiles({m_file});
-            importing->setTarget(ImportBookDialog::Target::NewBook);
-            importing->setNewBookFolder(books);
-        } else if (auto* archiving = qobject_cast<ExportArchiveDialog*>(&window)) {
-            archiving->setFolder(m_folder.path());
-            m_file = archiving->archivePath();
-        } else if (auto* unpacking = qobject_cast<ImportArchiveDialog*>(&window)) {
-            unpacking->setArchive(m_file);
-            unpacking->setFolder(books);
-        }
-    }
-
-private:
-    QTemporaryDir m_folder;
-    QString m_file;
-};
-
 /// Run @p command of the export in window @p book as step @p step, @p folder taking its
 /// windows: whether it wrote its file, noted when not
-bool exported(TextTour& tour, const BookWindow& book, const QString& step,
+bool exported(ProgramTour& tour, const BookWindow& book, const QString& step,
               const char* command, WritersFolder& folder) {
     tour.run(step, [&book, command]() { book.run(command); },
              [&folder](QWidget& window) { folder.prepare(window); });
@@ -517,7 +362,7 @@ bool exported(TextTour& tour, const BookWindow& book, const QString& step,
 /// Run @p command of the import in window @p book as step @p step, @p folder taking its
 /// windows: whether the book it made opened in the place of the book of the window, noted
 /// when not
-bool imported(TextTour& tour, const BookWindow& book, const QString& step,
+bool imported(ProgramTour& tour, const BookWindow& book, const QString& step,
               const char* command, WritersFolder& folder) {
     const QFileInfo file(book.window().book().getManifestPath());
     tour.run(step, [&book, command]() { book.run(command); },
@@ -533,7 +378,7 @@ bool imported(TextTour& tour, const BookWindow& book, const QString& step,
 /// The sample book exported to @p format as the writer exports it, in a book window of its
 /// own, and read back: imported into a new book when the program reads the format, else
 /// read by the test; each word of its texts comes back
-void tryFormat(TextTour& tour, const Format& format) {
+void tryFormat(ProgramTour& tour, const Format& format) {
     INFO("The book exported to " << format.name.toStdString());
     WritersFolder folder;
     const BookWindow book;
@@ -558,7 +403,7 @@ void tryFormat(TextTour& tour, const Format& format) {
 
 /// The sample book exported to a project archive and imported from it, in the place of the
 /// book, as the writer moves a book to another computer: each text as it was
-void tryArchive(TextTour& tour) {
+void tryArchive(ProgramTour& tour) {
     const QString step = QStringLiteral("Project Archive");
     INFO("The book exported to a " << step.toStdString());
     WritersFolder folder;
@@ -580,7 +425,10 @@ void tryArchive(TextTour& tour) {
 
 TEST_CASE("Each command that changes the text is undone and done again",
           "[program][text]") {
-    TextTour tour(QStringLiteral("undo"));
+    if (kalahari::test::ranInOwnProcess()) {
+        return;
+    }
+    ProgramTour tour(QStringLiteral("undo"));
     int changing = 0;
     for (const std::string& id : textCommands()) {
         INFO("Command " << id);
@@ -594,7 +442,10 @@ TEST_CASE("Each command that changes the text is undone and done again",
 }
 
 TEST_CASE("The book keeps the text as the writer saved it", "[program][text]") {
-    TextTour tour(QStringLiteral("saving"));
+    if (kalahari::test::ranInOwnProcess()) {
+        return;
+    }
+    ProgramTour tour(QStringLiteral("saving"));
     for (const Saving& saving : savings()) {
         trySaving(tour, saving);
     }
@@ -603,7 +454,10 @@ TEST_CASE("The book keeps the text as the writer saved it", "[program][text]") {
 
 TEST_CASE("The words of the book go to each format of the export and come back",
           "[program][text]") {
-    TextTour tour(QStringLiteral("exchange"));
+    if (kalahari::test::ranInOwnProcess()) {
+        return;
+    }
+    ProgramTour tour(QStringLiteral("exchange"));
     // Each book an import makes opens in the window of the sample book, as the writer can
     // set it: the test reads it there
     const kalahari::test::ChangedSetting<std::string> sameWindow(

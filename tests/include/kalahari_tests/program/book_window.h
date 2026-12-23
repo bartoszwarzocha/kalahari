@@ -17,11 +17,14 @@
 #include <QList>
 #include <QMap>
 #include <QString>
+#include <QStringList>
 
 #include <array>
 #include <memory>
 #include <optional>
 #include <string>
+
+class QTreeWidget;
 
 namespace kalahari::editor {
 class BookEditor;
@@ -57,6 +60,9 @@ inline constexpr std::array<Place, 10> PLACES = {
 /// @brief The name of @p place: "text", "word"...
 [[nodiscard]] QString nameOf(Place place);
 
+/// @brief The paragraphs of @p text as the writer reads them, one after another with " | "
+[[nodiscard]] QString paragraphsOf(const editor::BookEditor& text);
+
 /// @brief A book window of its own, shown and active, with the sample book (sample_book.h)
 ///        open and its chapter with every kind of element in front, the keys in its text;
 ///        the clock of its statistics of writing stands, at the same moment in every window
@@ -79,6 +85,11 @@ public:
     ///        the chapter in front and the keys in its text
     /// @return Whether the text has such a place
     bool putCursor(Place place) const;
+
+    /// @brief The plain chapter of the book (SampleBook::plainChapterTitle()) in front, the
+    ///        cursor at the end of its text and the keys in it, as the writer goes on writing
+    /// @return Its text
+    editor::BookEditor& goOnWriting() const;
 
     /// @brief Whether command @p id works now
     [[nodiscard]] bool enabled(const std::string& id) const;
@@ -104,6 +115,14 @@ public:
     /// @brief The context menu of the text at each place, as the menu key opens it there
     [[nodiscard]] QList<Opener> textMenus() const;
 
+    /// @brief The messages of the info bars shown in the window
+    [[nodiscard]] QStringList notices() const;
+
+    /// @brief The keys in the Navigator and its item titled @p title chosen, as the writer
+    ///        comes to it with the keys
+    /// @return The tree of the Navigator
+    QTreeWidget& chooseInNavigator(const QString& title) const;
+
     /// @brief Each element of the book opened from the Navigator as the writer opens it, by
     ///        Enter or a double click
     [[nodiscard]] QList<Opener> elementOpeners() const;
@@ -114,6 +133,12 @@ public:
     [[nodiscard]] QList<Opener> materialOpeners() const;
 
 private:
+    /// The tree of the Navigator, every item of it shown
+    [[nodiscard]] QTreeWidget& navigatorTree() const;
+
+    /// Text @p id, titled @p title, in front, the keys in it, nothing selected
+    editor::BookEditor& keysIn(const QString& id, const QString& title) const;
+
     // The summary of the writing session would ask when the book closes
     ChangedSetting<bool> m_noSummary{"stats.sessionSummary", false};
     std::unique_ptr<gui::MainWindow> m_window;

@@ -68,6 +68,10 @@ QString SampleBook::richChapterTitle() {
     return QStringLiteral("Chapter One: The Storm");
 }
 
+QString SampleBook::plainChapterTitle() {
+    return QStringLiteral("Chapter Three: Salt");
+}
+
 SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
     REQUIRE(m_folder.isValid());
     QStringList problems;
@@ -106,7 +110,7 @@ SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
                         {.text = richKml(), .status = QString::fromLatin1(REVISION)});
     add(chapter, QStringLiteral("Chapter Two: The Well"), BookPlace::Main, part,
         {.text = dialogueKml()});
-    add(m_book.chapterKindFor(BookPlace::Main), QStringLiteral("Chapter Three: Salt"),
+    add(m_book.chapterKindFor(BookPlace::Main), plainChapterTitle(),
         BookPlace::Main, QString(), {.text = plainKml(QStringLiteral("Morning came grey."))});
     add(baseKind("afterword"), QStringLiteral("Afterword"), BookPlace::Back, QString(),
         {.text = plainKml(QStringLiteral("This story began on a journey."))});

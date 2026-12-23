@@ -10,6 +10,7 @@
 #include "kalahari_tests/program/book_window.h"
 #include "kalahari_tests/program/findings.h"
 #include "kalahari_tests/program/look.h"
+#include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program.h"
 #include "kalahari_tests/program/qt_messages.h"
 #include "kalahari_tests/program/sample_book.h"
@@ -390,8 +391,11 @@ private:
     int m_views = 0;           ///< The views of the windows checked: their tabs and pages
 };
 
-/// The tour of @p look
+/// The tour of @p look, in a process of its own
 void tour(const Look& look) {
+    if (kalahari::test::ranInOwnProcess()) {
+        return;
+    }
     WindowTour windows(look);
     for (const std::string& id : commandIds()) {
         INFO("Command " << id);
