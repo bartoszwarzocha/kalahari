@@ -23,3 +23,6 @@ Linux | * | small screen | *MainWindow |  | * | The book window needs more heigh
 Linux | * | small screen: cut off | *MainWindow | * | * in *x84 | Plot board > Outline in a book window 720 px wide and 460 px high: its bar of commands wraps into three rows and its header into two, and the window leaves them 2 to 6 px less than they need
 Linux | * | small screen: cut off | *MainWindow | * | * in 474x* | Plot board > Chronology in the same window: its bar wraps into two rows and gets 4 to 7 px less than it needs
 Linux | *, pl | small screen: cut text | *MainWindow | QLabel "Numer na karcie* | * | The same bar of the chronology in Polish: its note is 7 px lower than its lines
+
+# Screen readers
+* | * | screen reader | *IconDownloaderDialog | QTextEdit (1) | no label and no name of its own | The developer window Icon Downloader (--dev): the field of its errors has the text "Errors:" over it, but not as its label (QLabel::setBuddy()), and no name of its own, so a screen reader names it by nothing

@@ -17,6 +17,7 @@
 #include <QButtonGroup>
 #include <QCoreApplication>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QList>
 #include <QModelIndex>
 #include <QListWidget>
@@ -29,6 +30,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QWidget>
+#include <QWindow>
 
 #include <utility>
 
@@ -294,7 +296,16 @@ void catchUp() {
 
 void bringToFront(QWidget& window) {
     window.activateWindow();
-    REQUIRE(waitUntil([&window] { return window.isActiveWindow(); }));
+    // The keys go to the window of the system that has them: after a menu closes, the
+    // widget is active again while its window of the system has not got them back
+    // (QGuiApplication::focusWindow() is none), so it asks for them as a click does
+    if (QWindow* system = window.windowHandle();
+        system != nullptr && QGuiApplication::focusWindow() != system) {
+        system->requestActivate();
+    }
+    REQUIRE(waitUntil([&window] {
+        return window.isActiveWindow() && QGuiApplication::focusWindow() == window.windowHandle();
+    }));
 }
 
 void forEachView(QWidget& window, const std::function<void(const QString& view)>& look) {

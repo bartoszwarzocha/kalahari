@@ -42,6 +42,10 @@ struct WriterTask {
     std::function<void(TaskCheck& check)> run;
     /// The systems it runs on: on macOS a task of the keys of Windows and Linux is left out
     TaskKeys keys = TaskKeys::EverySystem;
+    /// The version of Qt the program needs for it (QT_VERSION_CHECK), as Qt's documentation
+    /// gives the version of what the program does it with: in a program of an older Qt the
+    /// task is left out; 0: any
+    int needsQt = 0;
 };
 
 /// @brief The checks of a task: each one that fails is a finding of the tour named after the
@@ -79,8 +83,8 @@ private:
 };
 
 /// @brief Each of @p tasks done in @p tour, in its order; each names its source and checks
-///        something. On macOS the tasks of the keys of Windows and Linux are left out, and
-///        named in a warning
+///        something. On macOS the tasks of the keys of Windows and Linux are left out, and so
+///        are the tasks a program of this version of Qt cannot do: each named in a warning
 void doTasks(ProgramTour& tour, const QList<WriterTask>& tasks);
 
 }  // namespace kalahari::test

@@ -26,11 +26,12 @@ namespace kalahari::test {
 /// @brief A novel in a folder of its own, in the language of the program, open in a book
 ///        (core::ProjectManager) until the sample book goes: a dedication; a part of two
 ///        chapters, the first with every kind of element of a text (export_samples.h,
-///        richKml()); a chapter after the part; an afterword; a chapter taken out of the book,
-///        its file left in the book's folder; and in the Workshop a character, a location and
-///        an item with their cards, a note, a clipping, a mind map, a timeline, a picture, a
-///        book read for the novel (a source with its bibliographic description, an ISBN) and
-///        words quoted from it
+///        richKml()), the second with an own field of the book (the narrator's name); a chapter
+///        after the part; an afterword; a chapter taken out of the book, its file left in the
+///        book's folder; and in the Workshop a character, a location and an item with their
+///        cards (the characters with an own field of a list of values, their role), a note, a
+///        clipping, a mind map, a timeline, a picture, a book read for the novel (a source with
+///        its bibliographic description, an ISBN) and words quoted from it, and a PDF document
 class SampleBook {
 public:
     /// @brief A text of the book: its element and its title
@@ -71,6 +72,28 @@ public:
         QLatin1StringView("The road went on to the salt flats, white and still under the moon."),
         QLatin1StringView("Nobody spoke.")};
 
+    /// @brief The title of the part of the book, of the chapter with every kind of element and
+    ///        of the chapter of dialogues
+    static constexpr QLatin1StringView PART_TITLE{"Part One: The Coast"};
+
+    /// @brief The paragraph of the dedication, and the first paragraph of the afterword
+    static constexpr QLatin1StringView DEDICATION{"For my sister."};
+    static constexpr QLatin1StringView AFTERWORD{"This story began on a journey."};
+
+    /// @brief The first paragraph of the second scene of the other chapter of the part,
+    ///        after its scene break
+    static constexpr QLatin1StringView SECOND_SCENE{"Night came quickly."};
+
+    /// @brief The title of the PDF document of the Workshop
+    static constexpr QLatin1StringView DOCUMENT_TITLE{"Notes on the Salt Trade"};
+
+    /// @brief The title of the card of the character of the Workshop, which has the own field
+    ///        Role, a list of values
+    static constexpr QLatin1StringView CHARACTER{"Leila"};
+
+    /// @brief The title of the card of the place of the Workshop
+    static constexpr QLatin1StringView PLACE{"The Old Well"};
+
     /// @brief What the writer wrote in the book: its names (the titles of its elements, its
     ///        title and its author) and its texts as they read, without their marks; the
     ///        program shows them as written, in every language
@@ -80,6 +103,16 @@ private:
     /// In the Workshop a book read for the novel, a source with its description, and words
     /// quoted from it
     void addSource();
+
+    /// The own field of the book, the narrator's name: the paragraph of a text with it
+    [[nodiscard]] QString addNarrator();
+
+    /// The own field of the cards of the characters with a list of values, their role, and
+    /// its first value on the card of @p character
+    void addRole(const QString& character);
+
+    /// In the Workshop a PDF document of one page
+    void addDocument();
 
     /// Note @p kml, a text of the writer, as it reads
     void noteText(const QString& kml);

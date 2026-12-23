@@ -20,3 +20,12 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
+
+# Mind maps (the mock-up of mind maps and timelines, the keys of the map: Ctrl+arrows in the
+# layouts A, B and C go along the siblings and change their order, in the layout D they move
+# the node a step)
+* | * | Ctrl+* moves a node * the node * it | kalahari::mindmap::MindMapEditor | the nodes of the branch | * | Ctrl+Up and Ctrl+Down on a node of a mind map in its layout Both Sides (A, the one a new map has) leave the order of the nodes under their parent as it was: in every layout they only change the place of the node by a step (mind_map_view_keys.cpp, moveSelectedBy), as the layout Free (D) should
+
+# Cards (the mock-up of the cards of characters, locations and items, part 1, point 5: "+" or
+# Insert opens the window Relation)
+* | * | Insert in the relations of a card without relations opens the window Relation | kalahari::gui::PropertiesPanel | the window Relation | * | Insert in the relations of a card that has none opens no window: the box hides its list while it is empty (relations_box.cpp, m_list->setVisible(rows > 0)) and takes Insert only in that list (its event filter), so only "+" adds the first relation, though the box says "No relations. "+" or Insert adds one."

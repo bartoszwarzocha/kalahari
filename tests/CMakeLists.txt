@@ -20,6 +20,7 @@ set(TEST_SOURCES
     test_support/program/writer_task.cpp     # The tasks of the writer, each from its source
     test_support/program/writers_folder.cpp  # The writer's folder of the files of a book
     test_support/program/word_document.cpp   # A Word document as Word reads it
+    test_support/program/ebook_file.cpp      # An e-book as a reader of e-books reads it
     test_support/program/sample_book.cpp # The sample book of the tests of the whole program
     test_support/program/sealed_system.cpp   # Nothing of the program reaches outside the test
     test_support/program/look.cpp            # The theme and the language of the program
@@ -245,6 +246,7 @@ set(TEST_SOURCES
     program/test_writing_keys.cpp                # The writer writes with the keyboard alone, as the plan says
     program/test_book_safety.cpp                 # The writer's book is safe: other versions, closing, deleting, saving
     program/test_file_exchange.cpp               # The writer's book goes to other programs as the writer wrote it
+    program/test_ebook_export.cpp                # The writer's book goes to an e-book as the window sets it
     program/test_author_tools.cpp                # The writer works on the book with its tools, from the keyboard
     gui/test_widget_wheel.cpp                    # The mouse wheel changes only the field with the focus
     gui/test_distraction_free_layout.cpp         # The window's layout for Distraction-Free writing
@@ -1364,6 +1366,8 @@ if(KALAHARI_PDF_AVAILABLE)
         ${CMAKE_SOURCE_DIR}/include/kalahari/gui/pdf_document.h              # with Q_OBJECT
         ${CMAKE_SOURCE_DIR}/include/kalahari/gui/pdf_models.h                # with Q_OBJECT
         gui/test_pdf_document.cpp  # A PDF file read by PDFium: pages, text, data, contents
+        test_support/program/pdf_file.cpp  # A PDF file as a reader of PDF shows it
+        program/test_pdf_export.cpp  # The writer's book goes to a PDF file as the window sets it
         gui/test_pdf_preview.cpp  # The preview of a PDF: pages, side panel, search, selection
     )
 endif()

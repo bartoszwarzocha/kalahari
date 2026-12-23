@@ -24,12 +24,6 @@
 # list shows as a warning in each run that finds it; a defect that is not on it fails the
 # test, and so does a defect on it that is not found any more.
 
-# Panels: the bar of the styles of Paragraph and Styles has the command of Qt that shows or hides
-# it (QToolBar::toggleViewAction()), which no menu offers (only bars of the window itself,
-# qmainwindow.cpp:1479); Qt marks it on as the bar shows (qtoolbar.cpp:973-978, Qt 6.4.2). The
-# panel moved to the Properties panel, the marks of its two places stay as each showed before
-* | * | not as in a new window | *SettingsDialog | Appearance / General, all set > commands | * | Paragraph and Styles moved to the Properties panel: the commands of its panel are on in the open window, not in a window opened after
-
 # Icons: the open window keeps the widths of its panels; a window opened after lays them out for
 # the sizes of the icons
 * | * | not as in a new window | *SettingsDialog | Appearance / Icons, all set > panel NavigatorDock | * | The sizes of the icons changed: the Navigator of the open window stays 200 px wide, of a window opened after it is 176

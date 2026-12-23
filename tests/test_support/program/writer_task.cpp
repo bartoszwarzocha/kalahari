@@ -13,7 +13,9 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QString>
 #include <QStringList>
+#include <QtGlobal>
 
 namespace kalahari::test {
 
@@ -48,22 +50,31 @@ void TaskCheck::compare(QLatin1StringView window, const QString& element,
 }
 
 void doTasks(ProgramTour& tour, const QList<WriterTask>& tasks) {
-    QStringList left;
+    QStringList left;    // Of macOS, with keys of its own
+    QStringList oldQt;   // Of a newer Qt
     for (const WriterTask& task : tasks) {
         INFO("Task: " << task.name.toStdString() << " (" << task.source.toStdString() << ")");
         REQUIRE_FALSE(task.source.isEmpty());
         if (OWN_KEYS_OF_MACOS && task.keys == TaskKeys::WindowsAndLinux) {
             left << task.name;
-            continue;
+        } else if (QT_VERSION < task.needsQt) {
+            oldQt << task.name;
+        } else {
+            TaskCheck check(tour, task);
+            task.run(check);
+            CHECK(check.made() > 0);
         }
-        TaskCheck check(tour, task);
-        task.run(check);
-        CHECK(check.made() > 0);
     }
-    QString done = QStringLiteral("%1 tasks of the writer done").arg(tasks.size() - left.size());
+    QString done = QStringLiteral("%1 tasks of the writer done")
+                       .arg(tasks.size() - left.size() - oldQt.size());
     if (!left.isEmpty()) {
         done += QStringLiteral("; left out on macOS, with keys of its own: ") +
                 left.join(QStringLiteral("; "));
+    }
+    if (!oldQt.isEmpty()) {
+        done += QStringLiteral("; left out in a program of Qt %1, which cannot do them: ")
+                    .arg(QStringLiteral(QT_VERSION_STR)) +
+                oldQt.join(QStringLiteral("; "));
     }
     WARN(done.toStdString());
 }

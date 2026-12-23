@@ -8,6 +8,8 @@
 #include "kalahari_tests/program/writers_folder.h"
 
 #include "kalahari_tests/program/book_window.h"
+#include "kalahari_tests/program/window_watch.h"
+#include "kalahari_tests/program/writer_task.h"
 
 #include <kalahari/gui/dialogs/archive_dialogs.h>
 #include <kalahari/gui/dialogs/export_book_dialog.h>
@@ -16,6 +18,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QFileInfo>
+#include <QList>
+#include <QString>
 #include <QWidget>
 
 namespace kalahari::test {
@@ -35,14 +39,28 @@ bool WritersFolder::exported() const {
 
 QList<ShownWindow> WritersFolder::run(ProgramTour& tour, const BookWindow& book,
                                       const QString& step, const char* command,
-                                      const ProgramTour::Preparing& choices) {
+                                      const ProgramTour::Preparing& choices,
+                                      const ProgramTour::Preparing& look) {
     return tour.run(step, [&book, command]() { book.run(command); },
-                    [this, &choices](QWidget& window) {
+                    [this, &choices, &look](QWidget& window) {
                         if (choices) {
                             choices(window);
                         }
                         prepare(window);
+                        if (look) {
+                            look(window);
+                        }
                     });
+}
+
+bool WritersFolder::exportBook(TaskCheck& check, const BookWindow& book, const char* command,
+                               const ProgramTour::Preparing& choices,
+                               const ProgramTour::Preparing& look) {
+    const QList<ShownWindow> shown =
+        run(check.tour(), book, QString::fromLatin1(command), command, choices, look);
+    check.expect(exported(), BOOK_WINDOW, QStringLiteral("the file of the export"),
+                 QStringLiteral("not written; ") + titlesOf(shown));
+    return exported();
 }
 
 void WritersFolder::prepare(QWidget& window) {

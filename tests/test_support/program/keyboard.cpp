@@ -52,11 +52,41 @@ void askForMenuAfter(const QKeyCombination& key) {
     QCoreApplication::sendEvent(window, &menu);
 }
 
+/// The key that @p name in braces of write() names: as QKeySequence names it, and after "="
+/// the text it gives where a layout of the system gives another than its letter
+void pressNamed(const QString& name) {
+    const qsizetype equals = name.lastIndexOf(QLatin1Char('='));
+    const bool withText = equals > 0 && equals + 1 < name.size();
+    const QKeySequence key(withText ? name.left(equals) : name, QKeySequence::PortableText);
+    INFO("The key " << name.toStdString());
+    REQUIRE(key.count() == 1);
+    if (withText) {
+        QTest::sendKeyEvent(QTest::Click, SYSTEM, key[0].key(), name.mid(equals + 1),
+                            key[0].keyboardModifiers());
+    } else {
+        press(key);
+    }
+}
+
 }  // namespace
 
 void focus(QWidget& widget) {
     bringToFront(*widget.window());
     widget.setFocus(Qt::TabFocusReason);
+}
+
+void tabInto(QWidget& area) {
+    const auto takesTab = [&area](const QWidget& widget) {
+        return area.isAncestorOf(&widget) && widget.isVisible() && widget.isEnabled() &&
+               (widget.focusPolicy() & Qt::TabFocus) != 0;
+    };
+    QWidget* widget = area.nextInFocusChain();
+    while (widget != &area && !takesTab(*widget)) {
+        widget = widget->nextInFocusChain();
+    }
+    INFO("No widget of " << area.metaObject()->className() << " takes Tab");
+    REQUIRE(widget != &area);
+    focus(*widget);
 }
 
 QWidget* keysWidget() {
@@ -107,9 +137,7 @@ void write(const QString& keys) {
             return;
         }
         type(keys.mid(from, open - from));
-        const QKeySequence key(keys.mid(open + 1, close - open - 1), QKeySequence::PortableText);
-        REQUIRE(key.count() == 1);
-        press(key);
+        pressNamed(keys.mid(open + 1, close - open - 1));
         from = close + 1;
     }
 }

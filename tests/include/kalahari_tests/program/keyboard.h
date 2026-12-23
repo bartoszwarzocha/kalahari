@@ -26,6 +26,11 @@ namespace kalahari::test {
 ///        front
 void focus(QWidget& widget);
 
+/// @brief Put the focus in the first widget of @p area that Tab comes to, as the writer comes
+///        into a group with Tab: the first one in the order of Tab that is shown, enabled and
+///        takes Tab
+void tabInto(QWidget& area);
+
 /// @brief The widget the keys go to now: the one that holds the keyboard, else a menu or a
 ///        list open over the window (its widget with the focus), else the widget with the
 ///        focus; none when no window has the focus
@@ -48,7 +53,9 @@ void press(const QKeySequence& keys);
 void type(const QString& text);
 
 /// @brief Write @p keys where the keys go: its characters typed, each key in braces pressed,
-///        as QKeySequence names it: " Then{Ctrl+Backspace}{Shift+Return}"
+///        as QKeySequence names it: " Then{Ctrl+Backspace}{Shift+Return}"; a key that a
+///        layout of the system gives with another text than its letter has the text after
+///        "=": "{Ctrl+Alt+A=ą}", AltGr and A of the Polish layout as Windows gives them
 void write(const QString& keys);
 
 /// @brief Press @p key with @p modifiers in @p widget, which has to have the keys

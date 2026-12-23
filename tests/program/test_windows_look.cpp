@@ -7,11 +7,14 @@
 ///        whether it reads whole and clearly, fits a small screen, and works from the keyboard
 ///        and with a screen reader
 
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/book_window.h"
 #include "kalahari_tests/program/findings.h"
+#include "kalahari_tests/program/keyboard.h"
 #include "kalahari_tests/program/look.h"
 #include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program.h"
+#include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/qt_messages.h"
 #include "kalahari_tests/program/sample_book.h"
 #include "kalahari_tests/program/sealed_system.h"
@@ -23,26 +26,46 @@
 #include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/test_support/program_sources.h"
 
+#include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_registry.h>
+#include <kalahari/core/material_kinds.h>
+#include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/gui/command.h>
+#include <kalahari/gui/diagnostic_menus.h>
+#include <kalahari/gui/dialogs/new_item_dialog.h>
+#include <kalahari/gui/kind_names.h>
 #include <kalahari/gui/main_window.h>
+#include <kalahari/gui/panels/navigator_panel.h>
+#include <kalahari/gui/panels/pdf_pages_view.h>
+#include <kalahari/gui/widgets/schedule_view.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <nlohmann/json.hpp>
 
+#include <QAbstractButton>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QHash>
 #include <QLatin1StringView>
+#include <QLineEdit>
+#include <QList>
+#include <QListWidget>
 #include <QMenu>
 #include <QMetaObject>
 #include <QPointer>
 #include <QSet>
 #include <QStringList>
+#include <QTableWidget>
+#include <QTreeWidget>
 #include <QWidget>
 
+#include <algorithm>
+#include <functional>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <utility>
@@ -53,6 +76,9 @@ using kalahari::test::Finding;
 using kalahari::test::Look;
 using kalahari::test::Opener;
 using kalahari::test::Place;
+using kalahari::test::ProgramTour;
+using kalahari::test::SampleBook;
+using kalahari::test::write;
 
 namespace {
 
@@ -110,6 +136,328 @@ std::vector<std::string> commandIds() {
         ids.push_back(command.id);
     }
     return ids;
+}
+
+// ============================================================================
+// The ways of the writer to the windows that no button or menu of the tour opens
+// ============================================================================
+
+/// What the writer does in a window on a way (ProgramTour::Preparing)
+using Preparing = ProgramTour::Preparing;
+
+/// What the writer does in the book window on a way
+using Act = std::function<void(const BookWindow& book)>;
+
+/// A step of the writer on a way to a window: something done in the book window, then
+/// something in each window that it shows, in turn
+struct WayStep {
+    Act act;
+    QList<Preparing> inWindows{};  ///< None: the windows it shows are toured as any other
+};
+
+/// A way of the writer to a window that no command, button or menu of the tour opens by
+/// itself, as the design of the program describes it
+struct WindowWay {
+    QLatin1StringView window;  ///< The window at its end, by its class: "TextPlanDialog"
+    QLatin1StringView source;  ///< Where the design of the program describes it
+    std::vector<WayStep> steps;
+};
+
+/// The classes of the program whose texts the ways choose and press (their contexts of
+/// translation)
+constexpr const char* NAVIGATOR_PANEL = "kalahari::gui::NavigatorPanel";
+constexpr const char* PDF_PREVIEW = "kalahari::gui::PdfPreviewPanel";
+constexpr const char* FIELD_WINDOW = "kalahari::gui::dialogs::FieldDialog";
+constexpr const char* DIAGNOSTICS = "kalahari::gui::DiagnosticController";
+constexpr const char* NEW_ITEM_WINDOW = "kalahari::gui::dialogs::NewItemDialog";
+constexpr const char* CARD_PAGE = "kalahari::gui::CardPage";
+constexpr const char* CARD_FIELDS_WINDOW = "kalahari::gui::dialogs::CardFieldsDialog";
+
+/// The timeline of the sample book, and the title of a volume or a book that the writer adds
+constexpr QLatin1StringView TIMELINE("Events");
+constexpr QLatin1StringView NEW_VOLUME("The Salt Sea");
+
+/// Text @p source of the program in @p context as the writer reads it in the language of
+/// the program, with the "&" of its access key
+QString programText(const char* context, const char* source) {
+    return QCoreApplication::translate(context, source);
+}
+
+/// Menu item @p source of the program in @p context, as ProgramTour::choosing() takes it
+QStringList item(const char* context, const char* source) {
+    return {kalahari::test::withoutAccessKey(programText(context, source))};
+}
+
+/// Command @p id run as its menu item does
+Act running(const char* id) {
+    return [id](const BookWindow& book) { book.run(id); };
+}
+
+/// The keys in the widget of class @p View that shows in the book window
+/// @return The widget
+template <typename View>
+View& keysOn(const BookWindow& book) {
+    View* view = kalahari::test::shownChild<View>(book.window());
+    REQUIRE(view != nullptr);
+    kalahari::test::focus(*view);
+    return *view;
+}
+
+/// Element @p title of the Workshop opened from the Navigator by Enter, as the writer opens
+/// it, then @p keys
+Act inWorkshop(QLatin1StringView title, QLatin1StringView keys) {
+    return [title, keys](const BookWindow& book) {
+        book.chooseInNavigator(title);
+        write(QStringLiteral("{Return}"));
+        write(keys);
+    };
+}
+
+/// The button @p text of the book window pressed as the writer presses it: Tab to it, Space
+void pressButton(const BookWindow& book, const QString& text) {
+    const QList<QAbstractButton*> buttons = book.window().findChildren<QAbstractButton*>();
+    const auto button = std::ranges::find_if(buttons, [&text](const QAbstractButton* each) {
+        return each->isVisible() &&
+               kalahari::test::withoutAccessKey(kalahari::test::shownText(*each)) == text;
+    });
+    INFO("The button " << text.toStdString());
+    REQUIRE(button != buttons.cend());
+    kalahari::test::focus(**button);
+    kalahari::test::press(Qt::Key_Space);
+}
+
+/// The PDF document of the sample book in its preview, as the writer opens it: the list of the
+/// documents by Enter in the Navigator, Enter on the document in it, then Preview on its card
+void openDocument(const BookWindow& book) {
+    const kalahari::core::KindRef documents =
+        kalahari::core::ProjectManager::installedBookTypes().findKind(
+            QStringLiteral("kalahari.base"),
+            QString::fromLatin1(kalahari::core::MaterialKinds::DOCUMENT));
+    REQUIRE(documents);
+    book.chooseInNavigator(documents.kind->plural.text(kalahari::gui::programLanguage()));
+    write(QStringLiteral("{Return}"));
+    const QList<Opener> materials = book.materialOpeners();
+    const auto document = std::ranges::find_if(materials, [](const Opener& material) {
+        return material.name.contains(SampleBook::DOCUMENT_TITLE);
+    });
+    REQUIRE(document != materials.cend());
+    document->open();
+    pressButton(book, programText("kalahari::gui::MaterialPage", "Preview"));
+}
+
+/// The menu of the page in front of the PDF document of the sample book, as the menu key
+/// opens it there
+void pdfMenu(const BookWindow& book) {
+    keysOn<kalahari::gui::PdfPagesView>(book);
+    write(QStringLiteral("{Menu}"));
+}
+
+/// The node of the last volume of the series of the book window in the Navigator
+QString lastVolume(const BookWindow& book) {
+    const QList<kalahari::core::ProjectBook>& volumes = book.window().book().project()->books;
+    REQUIRE_FALSE(volumes.isEmpty());
+    return kalahari::gui::NavigatorPanel::volumeName(volumes.constLast(), volumes.size() - 1);
+}
+
+/// In the New Book window, the title of a book typed and the user project chosen among the
+/// types of books, as the writer comes to them with the keys, then the button of the window
+/// (Next)
+void nextWithUserProject(QWidget& window) {
+    const QList<QLineEdit*> fields = window.findChildren<QLineEdit*>();
+    const QString hint = programText(NEW_ITEM_WINDOW, "Enter book title...");
+    const auto title = std::ranges::find_if(
+        fields, [&hint](const QLineEdit* field) { return field->placeholderText() == hint; });
+    REQUIRE(title != fields.cend());
+    kalahari::test::focus(**title);
+    kalahari::test::type(QString(NEW_VOLUME));
+    bool chosen = false;
+    for (QListWidget* types : window.findChildren<QListWidget*>()) {
+        for (int row = 0; row < types->count(); ++row) {
+            const QString type = types->item(row)->data(Qt::UserRole).toString();
+            if (kalahari::gui::dialogs::NewItemDialog::isUserProject(type)) {
+                kalahari::test::focus(*types);
+                types->setCurrentRow(row);
+                chosen = true;
+            }
+        }
+    }
+    REQUIRE(chosen);
+    ProgramTour::accepting()(window);
+}
+
+/// In the window Insert > Field..., the tab of the own fields, its first field chosen with
+/// the keys, then its button Delete
+void deleteFirstOwnField(QWidget& window) {
+    ProgramTour::pressing({programText(FIELD_WINDOW, "O&wn")})(window);
+    auto* fields = kalahari::test::shownChild<QTreeWidget>(window);
+    REQUIRE(fields != nullptr);
+    kalahari::test::focus(*fields);
+    write(QStringLiteral("{Home}"));
+    ProgramTour::pressing({programText(FIELD_WINDOW, "De&lete")})(window);
+}
+
+/// In the window Card Fields of the full card of the character, its own field Role (a list
+/// of values, the last of its fields) chosen with the keys, then its button List Values
+void editRoleValues(QWidget& window) {
+    auto* fields = kalahari::test::shownChild<QTableWidget>(window);
+    REQUIRE(fields != nullptr);
+    kalahari::test::focus(*fields);
+    write(QStringLiteral("{Ctrl+End}"));
+    ProgramTour::pressing({programText(CARD_FIELDS_WINDOW, "List &Values...")})(window);
+}
+
+/// The ways to the windows of the tools of the writer and of the texts
+std::vector<WindowWay> waysOfTools() {
+    std::vector<WindowWay> ways;
+    ways.push_back(
+        {.window = QLatin1StringView("TextPlanDialog"),
+         .source = QLatin1StringView("mock-up harmonogram-gantt-makieta.html: the window over "
+                                     "the schedule, Text Plan (Enter)"),
+         .steps = {{.act = [](const BookWindow& book) {
+                        book.run("tools.writingSchedule");
+                        // The writer reads the texts of the schedule, which fills its rows
+                        // as it shows, then presses the keys
+                        const auto& schedule = keysOn<kalahari::gui::ScheduleView>(book);
+                        REQUIRE(kalahari::test::waitUntil(
+                            [&schedule] { return !schedule.rows().isEmpty(); }));
+                        write(QStringLiteral("{End}{Return}"));
+                    }}}});
+    ways.push_back(
+        {.window = QLatin1StringView("TimelineEventDialog"),
+         .source = QLatin1StringView("mock-up mapy-mysli-i-osie-czasu.html: Insert makes an "
+                                     "event, its title written in place, Enter ends it; Enter "
+                                     "opens the window Event"),
+         .steps = {{.act = inWorkshop(TIMELINE,
+                                      QLatin1StringView("{Insert}The storm comes{Return}"
+                                                        "{Return}"))}}});
+    ways.push_back(
+        {.window = QLatin1StringView("NewQuoteDialog"),
+         .source = QLatin1StringView("mock-up materialy-zrodlowe.html: the text of a page of "
+                                     "a PDF selected, a quote of the selection"),
+         .steps = {{.act = openDocument},
+                   {.act = pdfMenu,
+                    .inWindows = {ProgramTour::choosing(
+                        item(PDF_PREVIEW, "Select All Text of the Page"))}},
+                   {.act = pdfMenu,
+                    .inWindows = {ProgramTour::choosing(item(PDF_PREVIEW, "Create Quote..."))}}}});
+    ways.push_back(
+        {.window = QLatin1StringView("CardChoicesDialog"),
+         .source = QLatin1StringView("mock-up karty-postaci-miejsc-przedmiotow.html: \"Fields...\" "
+                                     "of a full card opens the window Card Fields, where the "
+                                     "values of a list are set (\"List Values...\")"),
+         .steps = {{.act =
+                        [](const BookWindow& book) {
+                            book.chooseInNavigator(SampleBook::CHARACTER);
+                            write(QStringLiteral("{Return}"));
+                            pressButton(book, programText(CARD_PAGE, "Fields..."));
+                        },
+                    .inWindows = {editRoleValues}}}});
+    ways.push_back(
+        {.window = QLatin1StringView("DeleteOwnFieldDialog"),
+         .source = QLatin1StringView("mock-up listy-pola-przypisy-wstawianie.html: Delete of "
+                                     "an own field that the texts have asks what becomes of "
+                                     "its places in them"),
+         .steps = {{.act =
+                        [](const BookWindow& book) {
+                            book.goOnWriting();
+                            book.run("insert.field");
+                        },
+                    .inWindows = {deleteFirstOwnField}}}});
+    return ways;
+}
+
+/// The ways to the windows of books: another book, a new book of the writer's own type, a
+/// volume taken out of a series, the end of a session of writing
+std::vector<WindowWay> waysOfBooks(const QString& otherBook) {
+    std::vector<WindowWay> ways;
+    ways.push_back(
+        {.window = QLatin1StringView("OpenBookDialog"),
+         .source = QLatin1StringView("mock-up wiele-okien.html: a second book, the program "
+                                     "asks where it opens (Ask)"),
+         .steps = {{.act = running("file.open"),
+                    .inWindows = {ProgramTour::choosingFile(otherBook)}}}});
+    ways.push_back(
+        {.window = QLatin1StringView("UserProjectDialog"),
+         .source = QLatin1StringView("mock-up typy-ksiazek-etap4.html: for the User Project "
+                                     "the button of the New Book window is Next and opens the "
+                                     "window of the kinds"),
+         .steps = {{.act = running("file.new.project"), .inWindows = {nextWithUserProject}}}});
+    ways.push_back(
+        {.window = QLatin1StringView("TakeOutVolumeDialog"),
+         .source = QLatin1StringView("przeglad/seria/seria-propozycja.md: Book > New "
+                                     "Volume..., then a volume taken out as a book of its own "
+                                     "(D2)"),
+         .steps = {{.act = running("book.newVolume"),
+                    .inWindows = {[](QWidget& window) {
+                        ProgramTour::typing(QStringLiteral("{Ctrl+A}") + NEW_VOLUME)(window);
+                        ProgramTour::accepting()(window);
+                    }}},
+                   {.act =
+                        [](const BookWindow& book) {
+                            book.chooseInNavigator(lastVolume(book));
+                            write(QStringLiteral("{Menu}"));
+                        },
+                    .inWindows = {ProgramTour::choosing(
+                        item(NAVIGATOR_PANEL, "Take &Out as a Book..."))}}}});
+    ways.push_back(
+        {.window = QLatin1StringView("SessionSummaryDialog"),
+         .source = QLatin1StringView("mock-up statystyki-i-cele.html: the summary of the "
+                                     "session shows as the book or the program closes"),
+         .steps = {{.act =
+                        [](const BookWindow& book) {
+                            const kalahari::test::ChangedSetting<bool> summary(
+                                "stats.sessionSummary", true);
+                            book.goOnWriting();
+                            write(QStringLiteral(" The wind rose."));
+                            book.run("file.close");
+                        },
+                    // The question about the changes of the text: Save
+                    .inWindows = {ProgramTour::accepting()}}}});
+    return ways;
+}
+
+/// The ways to the tools of the developers of the program: the program started with --dev
+/// (main.cpp, enableToolModes()), and the diagnostic menu that Settings > Advanced > General
+/// adds for the session
+std::vector<WindowWay> waysOfDevelopers() {
+    std::vector<WindowWay> ways;
+    ways.push_back(
+        {.window = QLatin1StringView("IconDownloaderDialog"),
+         .source = QLatin1StringView("main.cpp: --dev adds the menu Dev Tools"),
+         .steps = {{.act =
+                        [](const BookWindow& book) {
+                            book.window().enableDevMode();
+                            ProgramTour::pressing({kalahari::gui::devToolsMenuTitle()})(
+                                book.window());
+                        },
+                    .inWindows = {ProgramTour::choosing(item(DIAGNOSTICS, "&Icon Downloader"))}},
+                   {.act = [](const BookWindow& book) { book.window().disableDevMode(); }}}});
+    ways.push_back(
+        {.window = QLatin1StringView("ProgressDialog"),
+         .source = QLatin1StringView("Settings > Advanced > General: the diagnostic menu, its "
+                                     "Performance Benchmark asked to run"),
+         .steps = {{.act =
+                        [](const BookWindow& book) {
+                            book.window().enableDiagnosticMode();
+                            book.goOnWriting();
+                            ProgramTour::pressing({kalahari::gui::diagnosticsMenuTitle()})(
+                                book.window());
+                        },
+                    .inWindows = {ProgramTour::choosing(
+                                      item(DIAGNOSTICS, "Performance Be&nchmark")),
+                                  ProgramTour::accepting()}},
+                   {.act =
+                        [](const BookWindow& book) { book.window().disableDiagnosticMode(); }}}});
+    return ways;
+}
+
+/// Every way to a window that no button or menu of the tour opens; @p otherBook is another
+/// book of the writer, closed
+std::vector<WindowWay> windowWays(const QString& otherBook) {
+    std::vector<WindowWay> ways = waysOfTools();
+    std::ranges::move(waysOfBooks(otherBook), std::back_inserter(ways));
+    std::ranges::move(waysOfDevelopers(), std::back_inserter(ways));
+    return ways;
 }
 
 /// A tour of every window of the program in a look of the program: the windows of each
@@ -189,6 +537,32 @@ public:
         settings.set(setting.key, was);
     }
 
+    /// Way @p way to a window, in a book window of its own: each step of the writer, each
+    /// window that a step shows looked at as the tour looks at a window, then done as the
+    /// step says
+    void runWay(const WindowWay& way) {
+        INFO("The way to " << way.window.data() << ": " << way.source.data());
+        const BookWindow book;
+        m_written = book.book().written();
+        noteMessages(QStringLiteral("a new book in a book window"), QString());
+        for (std::size_t at = 0; at < way.steps.size(); ++at) {
+            const WayStep& step = way.steps.at(at);
+            m_wayWindows = step.inWindows;
+            const QString name =
+                QStringLiteral("the way to %1, step %2").arg(way.window).arg(at + 1);
+            runOpener({.name = name,
+                       .key = name,
+                       .from = name,
+                       .open = [&step, &book]() { step.act(book); }});
+            if (!m_wayWindows.isEmpty()) {
+                FAIL_CHECK(name.toStdString() << ": " << m_wayWindows.size()
+                                              << " of its windows did not show");
+                m_wayWindows.clear();
+            }
+        }
+        noteMessages(QStringLiteral("the way to ") + way.window, QString());
+    }
+
     /// Report what the tour found
     void report() {
         const QString comma = QStringLiteral(", ");
@@ -233,6 +607,10 @@ private:
     /// window as it opened, then each of its tabs and pages once in the tour), and the items
     /// of a menu that open more; or the items to choose in a menu
     void visit(QWidget& window, const QStringList& way) {
+        if (!m_wayWindows.isEmpty()) {
+            onWay(window, way);
+            return;
+        }
         auto* menu = qobject_cast<QMenu*>(&window);
         if (menu != nullptr && !m_choice.isEmpty()) {
             choose(*menu, way);
@@ -256,6 +634,15 @@ private:
         if (menu != nullptr && !m_menuItems) {
             m_menuItems = kalahari::test::openingItemsOf(*menu);
         }
+    }
+
+    /// @p window, which a step of a way of the writer showed (the tour came to it by @p way),
+    /// looked at, then done as the step says
+    void onWay(QWidget& window, const QStringList& way) {
+        const Preparing step = m_wayWindows.takeFirst();
+        noteReached(window);
+        check(window, way.join(QStringLiteral(" > ")));
+        step(window);
     }
 
     /// The items of m_choice chosen in @p menu, which the tour came to by @p way; a submenu
@@ -379,6 +766,7 @@ private:
     QSet<QString> m_checkedViews;  ///< The tabs and pages checked: "<window class>/<view>"
     QSet<QString> m_reached;       ///< The classes of the windows checked, and their bases
     QStringList m_choice;          ///< The items to choose in the menu that shows next
+    QList<Preparing> m_wayWindows;  ///< What a way of the writer does in its next windows
     QStringList m_alsoOpening;     ///< The buttons, by object name, that open a window without
                                    ///< an ellipsis
     QStringList m_written;  ///< What the writer wrote in the sample book (SampleBook::written())
@@ -405,6 +793,13 @@ void tour(const Look& look) {
     for (const WindowSetting& setting : windowSettings()) {
         INFO("With the setting " << setting.key);
         windows.runWith(setting);
+    }
+    // Another book of the writer, closed, on the disk: the book the writer opens on a way
+    kalahari::core::ProjectManager shelf;
+    const SampleBook other(shelf);
+    REQUIRE(shelf.closeProject(false));
+    for (const WindowWay& way : windowWays(other.file())) {
+        windows.runWay(way);
     }
     windows.report();
 }

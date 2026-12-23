@@ -1,0 +1,28 @@
+# The known defects of the book going to a PDF file (tests/program/test_pdf_export.cpp): the
+# file as the window of the export sets it, found by the tests and not mended yet: the writer
+# decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   the task of the writer ("In a PDF file an endnote is after the text"), or
+#            "Qt warning"
+#   window:  the class of the window, or the file the task reads: "PDF file",
+#            kalahari::gui::MainWindow (the book window); of a Qt warning the step of the
+#            task (its command)
+#   element: what the task looks at ("the endnote after the text"); of a Qt warning the
+#            message
+#   detail:  what was there
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Bookmarks (the mock-up of the export of PDF, EPUB and printing, part 4: the chapters of a part
+# under the part in the bookmarks of the reader)
+* | * | The bookmarks of a PDF file have the titles of the parts, the chapters and the headings, each under the one it belongs to | PDF file | the bookmark of its chapter under it | * | The bookmarks of the chapters of a part are beside the part, at its level, not under it as the mock-up shows them; the headings of a chapter are under the chapter.
+
+# Comments (the mock-up, part 1: "Annotations as PDF comments" puts the comments, tasks and notes
+# of the text beside it in the reader)
+* | * | With Annotations as PDF Comments the annotations are comments of the PDF file, with their authors | PDF file | the comments | none | With Annotations as PDF Comments chosen the file has no comments (/Subtype /Text), though the window passes the choice on (its choice() has comments) and the links are there; the export of the same text by the editor alone writes them (tests/editor/test_pdf_export.cpp), and the Word document of the same book has its comments.

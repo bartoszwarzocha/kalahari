@@ -4,23 +4,8 @@
 #
 # A line: class | why
 #
-# By what keeps each away: content the sample book has not, a step the tour does not take, or
-# a tool for the developers only. The windows that a setting opens the tour reaches with the
-# setting so (window_settings.txt).
-
-# Content the sample book has not
-CardChoicesDialog | only for an own field of a card that is a list of values (CardFieldType::Choice) (card_fields_dialog.cpp:709); the cards of the sample book have the fields of their kind only
-DeleteOwnFieldDialog | asks when an own field that the texts use goes (field_coordinator.cpp:521); the sample book has no own field
-NewQuoteDialog | asked for by the text selected in the preview of a PDF source (pdf_preview_panel.cpp:431); the sample book has no PDF source
-TakeOutVolumeDialog | takes a volume out of a series of two volumes or more (navigator_coordinator_series.cpp:356); the sample book is a novel of one volume
-TimelineEventDialog | Event… of the timeline edits the event chosen (timeline_editor.cpp:288); the timeline of the sample book has no event
-
-# A step the tour does not take
-OpenBookDialog | asks where another book opens while one is open (document_coordinator_books.cpp:140); the tour opens no second book
-SessionSummaryDialog | shows when a book window closes after writing (writing_stats_coordinator.cpp:644); the book windows of the tests turn it off (stats.sessionSummary), as it would stop each test that closes one
-TextPlanDialog | Return, or a double click, on a text of the writing schedule (schedule_view_input.cpp:200,263); the tour opens windows by buttons and menus only
-UserProjectDialog | follows the New Book window accepted with an own type of book chosen (document_coordinator_new.cpp:131); the tour closes the New Book window without making a book
-
-# Tools for the developers only, not shown to the writer
-IconDownloaderDialog | in the developer tools, shown with --dev on the command line only (diagnostic_controller.cpp:659, main.cpp:530)
-ProgressDialog | the editor benchmark of the diagnostic tools, shown with --diag on the command line only (diagnostic_controller.cpp:399, main.cpp:526)
+# The tour reaches every window now: the commands, buttons and menus of the book window, the
+# windows that a setting opens (window_settings.txt), and the ways of the writer to the
+# windows that only a step of work opens (the ways in test_windows_look.cpp: content of the
+# sample book, a second book, the developer tools). A new window that none of them opens comes
+# here with its reason, or gets its way.

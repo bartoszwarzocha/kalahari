@@ -14,6 +14,7 @@
 /// Each task starts in a book window of its own, at the end of the plain chapter of the sample
 /// book (BookWindow::goOnWriting()).
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/book_window.h"
 #include "kalahari_tests/program/keyboard.h"
@@ -26,13 +27,17 @@
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/find_replace_bar.h>
+#include <kalahari/editor/quick_insert.h>
 #include <kalahari/editor/quick_insert_controller.h>
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/gui/command.h>
 #include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/main_window.h>
+#include <kalahari/gui/quick_insert_items.h>
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <nlohmann/json.hpp>
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -47,6 +52,7 @@
 #include <QStatusBar>
 #include <QString>
 #include <QStringList>
+#include <QStringView>
 
 #include <algorithm>
 #include <array>
@@ -67,6 +73,7 @@ using kalahari::test::keysPlace;
 using kalahari::test::keysWidget;
 using kalahari::test::paragraphsOf;
 using kalahari::test::ProgramTour;
+using kalahari::test::SampleBook;
 using kalahari::test::showed;
 using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
@@ -481,6 +488,40 @@ void quickInsert(TaskCheck& check) {
     check.compare(TEXT_WINDOW, QStringLiteral("the paragraphs"), plain(), paragraphsOf(text));
 }
 
+/// The task @p name, of @p source: after @p keys the list of quick insert is not shown, and
+/// the paragraphs of the plain chapter are @p expected
+WriterTask listClosedAfter(const QString& name, const QString& source, const QString& keys,
+                           const QString& expected) {
+    return afterKeys(name, source, keys,
+                     [expected](TaskCheck& check, const BookWindow& /*book*/, BookEditor& text,
+                                const QList<ShownWindow>& /*shown*/) {
+                         check.expect(!quickListShows(text), TEXT_WINDOW,
+                                      QStringLiteral("the list of quick insert"),
+                                      QStringLiteral("shown"));
+                         check.compare(TEXT_WINDOW, QStringLiteral("the paragraphs"), expected,
+                                       paragraphsOf(text));
+                     });
+}
+
+/// The fragment of quick insert that the writer keeps in place of those the program has
+/// (Settings > Editor > Quick Insert): a name with the marks of Polish letters, and its text
+constexpr QStringView FRAGMENT_NAME(u"Żoliborz");
+constexpr QStringView FRAGMENT_TEXT(u"ul. Mickiewicza 27, Żoliborz");
+
+/// Task @p task with the fragment FRAGMENT_NAME of quick insert, the only one the writer keeps
+WriterTask withFragment(WriterTask task) {
+    task.run = [run = std::move(task.run)](TaskCheck& check) {
+        using kalahari::gui::fragmentItem;
+        const kalahari::test::ChangedSetting<nlohmann::json> fragments(
+            kalahari::gui::quick_insert_keys::ITEMS,
+            kalahari::gui::quickInsertFragmentsValue(
+                {fragmentItem(kalahari::editor::QuickInsertSource::Fragment,
+                              FRAGMENT_NAME.toString(), FRAGMENT_TEXT.toString())}));
+        run(check);
+    };
+    return task;
+}
+
 /// The menu of the text that @p key opens, looked at by @p look
 void textMenu(TaskCheck& check, const QString& key,
               const std::function<void(const QMenu&)>& look) {
@@ -860,7 +901,7 @@ QList<WriterTask> writingToolTasks() {
     using enum TaskKeys;
     const QString quick = QStringLiteral("plan: PR #107; design: Keys Outside the Menus");
     const QString frames = QStringLiteral("design: Keys Outside the Menus (frames)");
-    const QString leila = plainWith(QStringLiteral("Nobody spoke. Leila"));
+    const QString leila = plainWith(QStringLiteral("Nobody spoke. ") + SampleBook::CHARACTER);
     return {
         {.name = QStringLiteral("Ctrl+F puts the keys in the field of the find bar"),
          .source = QStringLiteral("design: Keyboard Shortcuts (Edit > Find...)"),
@@ -914,6 +955,68 @@ QList<WriterTask> writingToolTasks() {
         textAfter(QStringLiteral("@ and the start of a name list the names of the cards, Enter "
                                  "puts the name in"),
                   quick, QStringLiteral(" @Lei{Return}"), leila),
+    };
+}
+
+/// The tasks of quick insert after @ and #, as its mock-up has them, and of the Polish letters
+/// of AltGr
+QList<WriterTask> quickInsertTasks() {
+    const QString mockUp = QStringLiteral("mock-up: Quick Insert and Repetitions, point ");
+    const QString nobody = QStringLiteral("Nobody spoke. ");
+    const QString leila = plainWith(nobody + SampleBook::CHARACTER);
+    const QString typed = plainWith(nobody + QStringLiteral("@Lei"));
+    const QString altGr = QStringLiteral("decision: no keys of Ctrl+Alt and a letter, as AltGr "
+                                         "and a letter give the Polish letters; the Polish "
+                                         "(programmer) layout of Windows");
+    return {
+        textAfter(QStringLiteral("Tab puts the name in, as Enter does"), mockUp + u'4',
+                  QStringLiteral(" @Lei{Tab}"), leila),
+        textAfter(QStringLiteral("One Ctrl+Z right after a name put in brings back what was "
+                                 "typed"),
+                  mockUp + u'4', QStringLiteral(" @Lei{Return}{Ctrl+Z}"), typed),
+        listClosedAfter(QStringLiteral("Esc closes the list and leaves the text as typed"),
+                        mockUp + u'5', QStringLiteral(" @Lei{Esc}"), typed),
+        listClosedAfter(QStringLiteral("A space closes the list and leaves the text as typed"),
+                        mockUp + u'5', QStringLiteral(" @Lei went"),
+                        plainWith(nobody + QStringLiteral("@Lei went"))),
+        listClosedAfter(QStringLiteral("A punctuation mark closes the list and leaves the text "
+                                       "as typed"),
+                        mockUp + u'5', QStringLiteral(" @Lei,"),
+                        plainWith(nobody + QStringLiteral("@Lei,"))),
+        textAfter(QStringLiteral("The letters after @ find a name by the start of any of its "
+                                 "words, in any case"),
+                  mockUp + u'3', QStringLiteral(" @old{Return}"),
+                  plainWith(nobody + SampleBook::PLACE)),
+        listClosedAfter(QStringLiteral("@ in the middle of a word opens no list"), mockUp + u'1',
+                        QStringLiteral(" jan@po"),
+                        plainWith(nobody + QStringLiteral("jan@po"))),
+        textAfter(QStringLiteral("@ right after a quotation mark opens the list"), mockUp + u'1',
+                  QStringLiteral(" \"@Lei{Return}"),
+                  plainWith(nobody + QStringLiteral("\u201C") + SampleBook::CHARACTER)),
+        textAfter(QStringLiteral("# and the start of a name list the typographic characters, "
+                                 "Enter puts the character in"),
+                  mockUp + u'2', QStringLiteral(" Then #ell{Return}"),
+                  plainWith(nobody + QStringLiteral("Then \u2026"))),
+        withFragment(textAfter(QStringLiteral("The letters after # find a fragment of the "
+                                              "writer without the marks of its letters"),
+                               mockUp + u'3', QStringLiteral(" #zol{Return}"),
+                               plainWith(nobody + FRAGMENT_TEXT.toString()))),
+        textAfter(QStringLiteral("AltGr and a letter type the Polish letters, as Windows gives "
+                                 "them (Ctrl+Alt and the letter)"),
+                  altGr,
+                  QStringLiteral(" {Ctrl+Alt+A=ą}{Ctrl+Alt+C=ć}{Ctrl+Alt+E=ę}{Ctrl+Alt+L=ł}"
+                                 "{Ctrl+Alt+N=ń}{Ctrl+Alt+O=ó}{Ctrl+Alt+S=ś}{Ctrl+Alt+X=ź}"
+                                 "{Ctrl+Alt+Z=ż}"),
+                  plainWith(nobody + QStringLiteral("ąćęłńóśźż")),
+                  TaskKeys::WindowsAndLinux),
+        textAfter(QStringLiteral("AltGr, Shift and a letter type the capital Polish letters"),
+                  altGr,
+                  QStringLiteral(" {Ctrl+Alt+Shift+A=Ą}{Ctrl+Alt+Shift+C=Ć}{Ctrl+Alt+Shift+E=Ę}"
+                                 "{Ctrl+Alt+Shift+L=Ł}{Ctrl+Alt+Shift+N=Ń}{Ctrl+Alt+Shift+O=Ó}"
+                                 "{Ctrl+Alt+Shift+S=Ś}{Ctrl+Alt+Shift+X=Ź}"
+                                 "{Ctrl+Alt+Shift+Z=Ż}"),
+                  plainWith(nobody + QStringLiteral("ĄĆĘŁŃÓŚŹŻ")),
+                  TaskKeys::WindowsAndLinux),
     };
 }
 
@@ -971,7 +1074,7 @@ TEST_CASE("The writer writes with the keyboard alone", "[program][writing][clipb
     ProgramTour tour(QStringLiteral("writing"));
     QList<WriterTask> tasks = typingTasks();
     tasks << cursorTasks() << undoAndClipboardTasks() << formattingTasks() << characterTasks()
-          << writingToolTasks() << windowTasks();
+          << writingToolTasks() << quickInsertTasks() << windowTasks();
     kalahari::test::doTasks(tour, tasks);
     tour.report();
 }

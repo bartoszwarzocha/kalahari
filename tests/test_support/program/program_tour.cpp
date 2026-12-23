@@ -7,7 +7,9 @@
 
 #include "kalahari_tests/program/program_tour.h"
 
+#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/keyboard.h"
+#include "kalahari_tests/program/window_openers.h"
 
 #include <kalahari/gui/dialogs/kalahari_dialog.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
@@ -18,8 +20,11 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QList>
+#include <QMenu>
+#include <QPointer>
 #include <QPushButton>
 #include <QStringList>
 #include <QWidget>
@@ -32,6 +37,22 @@ namespace {
 
 /// The characters of each text shown around the place where two texts part
 constexpr qsizetype AROUND = 40;
+
+/// The button of @p window with text @p text clicked, when its access key pressed it: such a
+/// button is down for a moment and clicks after it (QAbstractButton::animateClick()), and
+/// the writer waits for what it does
+void clickedAfterKey(const QWidget& window, const QString& text) {
+    const QList<QAbstractButton*> buttons = window.findChildren<QAbstractButton*>();
+    const auto down = std::ranges::find_if(buttons, [&text](const QAbstractButton* button) {
+        return button->isDown() && button->text() == text;
+    });
+    if (down == buttons.cend()) {
+        return;
+    }
+    const QPointer<QAbstractButton> button(*down);
+    INFO("The button " << text.toStdString() << " clicks after its access key");
+    REQUIRE(waitUntil([&button] { return button.isNull() || !button->isDown(); }));
+}
 
 /// Where text @p actual parts from text @p expected, with the text of each around it
 QString partingOf(const QString& expected, const QString& actual) {
@@ -83,6 +104,10 @@ void ProgramTour::answer(QWidget& window) const {
         }
         return;
     }
+    accept(window);
+}
+
+void ProgramTour::accept(QWidget& window) {
     if (const auto* own = qobject_cast<gui::dialogs::KalahariDialog*>(&window)) {
         click(own->acceptButton());
     }
@@ -113,6 +138,32 @@ ProgramTour::Preparing ProgramTour::choosingFile(const QString& path) {
 
 ProgramTour::Preparing ProgramTour::typing(const QString& keys) {
     return [keys](QWidget& /*window*/) { write(keys); };
+}
+
+ProgramTour::Preparing ProgramTour::pressing(const QStringList& texts) {
+    return [texts](QWidget& window) {
+        for (const QString& text : texts) {
+            const QKeySequence key = QKeySequence::mnemonic(text);
+            INFO("The access key of " << text.toStdString());
+            REQUIRE_FALSE(key.isEmpty());
+            press(key);
+            clickedAfterKey(window, text);
+        }
+    };
+}
+
+ProgramTour::Preparing ProgramTour::choosing(const QStringList& path) {
+    return [path](QWidget& window) {
+        auto* menu = qobject_cast<QMenu*>(&window);
+        INFO("The items " << path.join(QStringLiteral(" > ")).toStdString() << " in "
+                          << classOf(window).toStdString());
+        REQUIRE(menu != nullptr);
+        REQUIRE(chooseIn(*menu, path).has_value());
+    };
+}
+
+ProgramTour::Preparing ProgramTour::accepting() {
+    return [](QWidget& window) { accept(window); };
 }
 
 void ProgramTour::click(QPushButton* button) {

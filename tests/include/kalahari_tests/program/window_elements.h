@@ -11,9 +11,11 @@
 
 #include <QList>
 #include <QString>
+#include <QWidget>
+
+#include <algorithm>
 
 class QAction;
-class QWidget;
 
 namespace kalahari::test {
 
@@ -23,6 +25,16 @@ namespace kalahari::test {
 /// @brief The widgets of @p window that show now, in the order of the tree of the window;
 ///        none of the windows inside it (a list that opens, a menu)
 [[nodiscard]] QList<QWidget*> shownWidgets(const QWidget& window);
+
+/// @brief The widget of class @p Widget in @p window that shows now: a tool on the tab in
+///        front, a panel; nullptr when none shows
+template <typename Widget>
+[[nodiscard]] Widget* shownChild(const QWidget& window) {
+    const QList<Widget*> widgets = window.findChildren<Widget*>();
+    const auto shown =
+        std::ranges::find_if(widgets, [](const Widget* widget) { return widget->isVisible(); });
+    return shown == widgets.cend() ? nullptr : *shown;
+}
 
 /// @brief The text that @p widget shows, as the writer reads it (without the "&" of the
 ///        access keys and the tags of a rich text): of a label, a button, a group, a field

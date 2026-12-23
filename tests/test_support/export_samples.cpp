@@ -214,6 +214,24 @@ QHash<QString, QByteArray> zipEntries(const QString& path) {
     return entries;
 }
 
+void writeZip(const QString& path, const QList<std::pair<QByteArray, QByteArray>>& entries,
+              ZipWriting how) {
+    int error = 0;
+    const int mode = how == ZipWriting::Anew ? ZIP_CREATE | ZIP_TRUNCATE : 0;
+    // Not zip_open(): its narrow name is not Unicode on Windows
+    zip_t* archive =
+        kalahari::core::openZipFile(kalahari::core::pathOfText(path.toStdString()), mode, &error);
+    REQUIRE(archive != nullptr);
+    for (const auto& [name, data] : entries) {
+        zip_source_t* source = zip_source_buffer(archive, data.constData(),
+                                                 static_cast<zip_uint64_t>(data.size()), 0);
+        REQUIRE(source != nullptr);
+        REQUIRE(zip_file_add(archive, name.constData(), source,
+                             ZIP_FL_ENC_UTF_8 | ZIP_FL_OVERWRITE) >= 0);
+    }
+    REQUIRE(zip_close(archive) == 0);
+}
+
 QStringList spineOf(const QString& package) {
     static const QRegularExpression itemref(QStringLiteral("<itemref idref=\"([^\"]+)\"/>"));
     QStringList ids;

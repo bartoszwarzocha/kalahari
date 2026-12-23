@@ -12,10 +12,13 @@
 
 #include <QByteArray>
 #include <QHash>
+#include <QLatin1StringView>
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <QStringView>
 
+#include <utility>
 #include <vector>
 
 namespace kalahari::test {
@@ -25,6 +28,37 @@ editor::ParagraphStyleSet novelStyles();
 
 /// @brief A text with every kind of element the export knows (images/red.png, a missing image)
 QString richKml();
+
+/// @brief What the text of richKml() has, as the files of an export show it
+namespace rich {
+
+/// @brief The starts of its paragraphs: of the formatted letters, of the link, of the notes,
+///        and of those before its page break and its horizontal line
+inline constexpr QLatin1StringView FORMATTED("Plain");
+inline constexpr QLatin1StringView LINKED("A line");
+inline constexpr QLatin1StringView NOTED("Note here");
+inline constexpr QLatin1StringView BEFORE_PAGE_BREAK("After the table.");
+inline constexpr QLatin1StringView BEFORE_LINE("See figure");
+
+/// @brief The heading of its section, its quote, and the caption of its first image
+inline constexpr QLatin1StringView SECTION_HEADING("Section");
+inline constexpr QLatin1StringView QUOTE("A quote.");
+inline constexpr QLatin1StringView CAPTION("Figure 1. Red");
+
+/// @brief The alternative text of its first image
+inline constexpr QLatin1StringView IMAGE_TEXT("Red square");
+
+/// @brief The address of its link
+inline constexpr QLatin1StringView ADDRESS("https://example.com/a?b=1&c=2");
+
+/// @brief The texts of its footnote and its endnote, and of its comment with its author (with
+///        Polish letters, so not in Latin-1)
+inline constexpr QLatin1StringView FOOTNOTE("The first note.");
+inline constexpr QLatin1StringView ENDNOTE("The end note.");
+inline constexpr QStringView COMMENT(u"Sprawdź datę.");
+inline constexpr QLatin1StringView COMMENT_AUTHOR("Anna Nowak");
+
+}  // namespace rich
 
 /// @brief A book of a contents, a part and two chapters, its images in @p folder
 editor::BookExport sampleBook(const QString& folder);
@@ -40,6 +74,17 @@ editor::BookExport bookOf(std::vector<editor::ExportItem> items);
 
 /// @brief The files of a ZIP archive by name
 QHash<QString, QByteArray> zipEntries(const QString& path);
+
+/// @brief What writeZip() does with the archive that is there
+enum class ZipWriting {
+    Anew,  ///< The archive is made anew, with the files given only
+    Into,  ///< The files given go into the archive, each in place of the file of its name
+};
+
+/// @brief Write the ZIP archive @p path with @p entries: the name of each file (UTF-8, "/"
+///        between its folders) and its data
+void writeZip(const QString& path, const QList<std::pair<QByteArray, QByteArray>>& entries,
+              ZipWriting how = ZipWriting::Anew);
 
 /// @brief The ids of the spine of the package of an e-book, in their order
 QStringList spineOf(const QString& package);

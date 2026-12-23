@@ -198,9 +198,12 @@ WindowPicture::WindowPicture(QWidget& window) {
             part.pixels = pixelsOf(*widget);
         }
     }
+    // The commands the writer comes to: in a menu, a bar or another widget of the window; a
+    // command in none of them (the command of Qt that shows a bar of a panel, which no menu
+    // offers: qmainwindow.cpp:1479) the writer neither sees nor uses
     Part& commands = m_parts[QStringLiteral("commands")];
     for (const QAction* command : window.findChildren<QAction*>()) {
-        if (!command->isSeparator()) {
+        if (!command->isSeparator() && !command->associatedObjects().isEmpty()) {
             commands.elements.insert(freeNameIn(commands.elements, commandNameOf(*command, window)),
                                      commandOf(*command));
         }

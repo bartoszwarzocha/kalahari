@@ -20,11 +20,13 @@
 #include <QLatin1StringView>
 #include <QList>
 #include <QString>
+#include <QStringList>
+#include <QWidget>
 
 #include <functional>
+#include <utility>
 
 class QPushButton;
-class QWidget;
 
 namespace kalahari::test {
 
@@ -84,9 +86,38 @@ public:
     ///        annotations
     [[nodiscard]] static Preparing typing(const QString& keys);
 
+    /// @brief What the writer does with the access keys of a window: presses the key of each
+    ///        of @p texts in turn (a tab, a button, a menu of the menu bar), the texts as the
+    ///        program shows them, with "&" before the letter of the key
+    [[nodiscard]] static Preparing pressing(const QStringList& texts);
+
+    /// @brief What the writer does in a menu: chooses the items @p path in it from the
+    ///        keyboard (window_openers.h chooseIn()), each as the writer reads it, without
+    ///        its access key
+    [[nodiscard]] static Preparing choosing(const QStringList& path);
+
+    /// @brief What the writer does in a window of the program (KalahariDialog): the button
+    ///        that does its job, as a question is answered with Answer::Accept
+    [[nodiscard]] static Preparing accepting();
+
+    /// @brief What the writer does in a window of the kind @p Window: @p act, with the window;
+    ///        the other windows of the step are left as they are
+    template <typename Window>
+    [[nodiscard]] static Preparing inWindow(std::function<void(Window& window)> act) {
+        return [act = std::move(act)](QWidget& window) {
+            if (auto* shown = qobject_cast<Window*>(&window)) {
+                act(*shown);
+            }
+        };
+    }
+
 private:
     /// The window @p window done as the writer does it
     void answer(QWidget& window) const;
+
+    /// The button of @p window that does its job clicked, when @p window is a window of the
+    /// program
+    static void accept(QWidget& window);
 
     /// Button @p button clicked, when it is there and works
     static void click(QPushButton* button);

@@ -4,12 +4,15 @@
 
 /// @file test_file_exchange.cpp
 /// @brief The writer's book goes to other programs as the writer wrote it: the headings,
-///        styles and breaks of the text in Word, the texts the writer chose, the choices of
-///        the export kept, the headings of Markdown, and the project archive, as the plan of
-///        the program says
+///        styles, breaks and formatting of the text in Word, its links, notes, comments and
+///        properties, the texts the writer chose, the choices of the export kept, the
+///        headings, formatting, notes and images of Markdown, and the project archive, as
+///        the plan of the program and the mock-up of the export say
 ///
 /// The sources of the tasks: "plan" – an item done in the detailed plan of the phases with
-/// its change; "CommonMark" – the specification of Markdown (headings of "#"). Each task
+/// its change; "CommonMark" – the specification of Markdown (headings of "#"); "mock-up" –
+/// the mock-up of the export of the book (DOCX and Markdown), its table of what goes to the
+/// file. Each task
 /// starts in a book window of its own with the sample book, its chapter with every kind of
 /// element in front, and exports into a folder of its own. The Word document is read as Word
 /// reads it (WordDocument), not by the program's import. Each word of the texts going to each
@@ -20,10 +23,10 @@
 #include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/sample_book.h"
-#include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/program/word_document.h"
 #include "kalahari_tests/program/writer_task.h"
 #include "kalahari_tests/program/writers_folder.h"
+#include "kalahari_tests/test_support/export_samples.h"
 
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/project_manager.h>
@@ -35,37 +38,48 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QCheckBox>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
+#include <QIODevice>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLatin1StringView>
 #include <QList>
 #include <QRadioButton>
+#include <QRegularExpression>
+#include <QRegularExpressionMatch>
 #include <QString>
 #include <QStringList>
 #include <QStringView>
-#include <QWidget>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <initializer_list>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace {
 
 using kalahari::gui::dialogs::ExportArchiveDialog;
 using kalahari::gui::dialogs::ExportBookDialog;
+using kalahari::gui::dialogs::ImportArchiveDialog;
 using kalahari::test::BOOK_WINDOW;
 using kalahari::test::BookWindow;
 using kalahari::test::ProgramTour;
 using kalahari::test::SampleBook;
-using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
-using kalahari::test::titlesOf;
 using kalahari::test::WordDocument;
+using kalahari::test::WordComment;
 using kalahari::test::WordParagraph;
+using kalahari::test::WordRun;
 using kalahari::test::WriterTask;
 using kalahari::test::WritersFolder;
+
+namespace rich = kalahari::test::rich;
 
 /// The commands of the export and of the import, as their menu items run them
 constexpr const char* EXPORT_DOCX = "file.export.docx";
@@ -78,20 +92,7 @@ constexpr QLatin1StringView WORD_FILE("Word document");
 constexpr QLatin1StringView MARKDOWN_FILE("Markdown file");
 constexpr QLatin1StringView EXPORT_WINDOW("kalahari::gui::dialogs::ExportBookDialog");
 constexpr QLatin1StringView ARCHIVE_WINDOW("kalahari::gui::dialogs::ExportArchiveDialog");
-
-/// What the chapter with every kind of element has (richKml()): the heading of its section,
-/// its quote, and the starts of the paragraphs before its scene break, its page break and
-/// its horizontal line
-constexpr QLatin1StringView SECTION_HEADING("Section");
-constexpr QLatin1StringView QUOTE("A quote.");
-constexpr QLatin1StringView BEFORE_SCENE_BREAK("Note here");
-constexpr QLatin1StringView BEFORE_PAGE_BREAK("After the table.");
-constexpr QLatin1StringView BEFORE_LINE("See figure");
-
-/// The first paragraphs of the other texts of the sample book: the dedication and the
-/// afterword
-constexpr QLatin1StringView DEDICATION("For my sister.");
-constexpr QLatin1StringView AFTERWORD("This story began on a journey.");
+constexpr QLatin1StringView IMPORT_WINDOW("kalahari::gui::dialogs::ImportArchiveDialog");
 
 /// Word's own style of quotations, which Word names in its language ("Cytat" in Polish)
 constexpr QLatin1StringView WORD_QUOTE("Quote");
@@ -99,27 +100,63 @@ constexpr QLatin1StringView WORD_QUOTE("Quote");
 /// The highest level of Word's headings the export gives (Heading 1-3)
 constexpr int DEEPEST_HEADING = 3;
 
+/// The formatting of letters of that chapter as Word has it: the letters, those right before
+/// them, the element of the properties of their run (WordRun::marks) and its value; no value:
+/// a switch on
+struct WordMark {
+    QLatin1StringView text;   ///< The letters
+    QLatin1StringView after;  ///< The letters right before them
+    QLatin1StringView mark;   ///< The element of their properties
+    QLatin1StringView value;  ///< Its value; empty: a switch on
+};
+
+/// The formatting the chapter gives its letters, in Word: bold, italic, underlined, struck
+/// through, subscript, superscript, and the font (Georgia), the size (14 points: 28 halves),
+/// the colour (#aa0000), the small capitals and the spacing of "styled"
+constexpr std::array WORD_MARKS = {
+    WordMark{.text = QLatin1StringView("bold"), .after = QLatin1StringView("Plain "),
+             .mark = QLatin1StringView("b"), .value = QLatin1StringView()},
+    WordMark{.text = QLatin1StringView("italic"), .after = QLatin1StringView(", "),
+             .mark = QLatin1StringView("i"), .value = QLatin1StringView()},
+    WordMark{.text = QLatin1StringView("under"), .after = QLatin1StringView(", "),
+             .mark = QLatin1StringView("u"), .value = QLatin1StringView()},
+    WordMark{.text = QLatin1StringView("strike"), .after = QLatin1StringView(", "),
+             .mark = QLatin1StringView("strike"), .value = QLatin1StringView()},
+    WordMark{.text = QLatin1StringView("2"), .after = QLatin1StringView("H"),
+             .mark = QLatin1StringView("vertAlign"), .value = QLatin1StringView("subscript")},
+    WordMark{.text = QLatin1StringView("2"), .after = QLatin1StringView("x"),
+             .mark = QLatin1StringView("vertAlign"), .value = QLatin1StringView("superscript")},
+    WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
+             .mark = QLatin1StringView("rFonts"), .value = QLatin1StringView("Georgia")},
+    WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
+             .mark = QLatin1StringView("sz"), .value = QLatin1StringView("28")},
+    WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
+             .mark = QLatin1StringView("color"), .value = QLatin1StringView("AA0000")},
+    WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
+             .mark = QLatin1StringView("smallCaps"), .value = QLatin1StringView()},
+    WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
+             .mark = QLatin1StringView("spacing"), .value = QLatin1StringView()},
+};
+
+/// The formatting of letters of that chapter as GitHub's Markdown has it, in its first
+/// paragraph and its link
+constexpr std::array MARKDOWN_MARKS = {
+    QLatin1StringView("**bold**"),       QLatin1StringView("*italic*"),
+    QLatin1StringView("<u>under</u>"),   QLatin1StringView("~~strike~~"),
+    QLatin1StringView("H<sub>2</sub>O"), QLatin1StringView("x<sup>2</sup>"),
+    QLatin1StringView("[link](https://example.com/a?b=1&c=2)"),
+};
+
 /// Whether @p text has a letter
 bool hasLetters(const QString& text) {
     return std::ranges::any_of(text, [](QChar each) { return each.isLetter(); });
-}
-
-/// The book of @p book exported by @p command into @p folder as the writer exports it, the
-/// writer's @p choices made in its window: whether it wrote its file, a finding when not
-bool exportedTo(TaskCheck& check, const BookWindow& book, WritersFolder& folder,
-                const char* command, const ProgramTour::Preparing& choices = {}) {
-    const QList<ShownWindow> shown =
-        folder.run(check.tour(), book, QString::fromLatin1(command), command, choices);
-    check.expect(folder.exported(), BOOK_WINDOW, QStringLiteral("the file of the export"),
-                 QStringLiteral("not written; ") + titlesOf(shown));
-    return folder.exported();
 }
 
 /// The sample book exported to a Word document as the writer exports it; @p look reads it
 void inWord(TaskCheck& check, const std::function<void(const WordDocument& word)>& look) {
     WritersFolder folder;
     const BookWindow book;
-    if (exportedTo(check, book, folder, EXPORT_DOCX)) {
+    if (folder.exportBook(check, book, EXPORT_DOCX)) {
         look(WordDocument(folder.file()));
     }
 }
@@ -150,7 +187,7 @@ void headingsInWord(TaskCheck& check) {
                          QStringLiteral("the title ") + title, nameOfLevel(level));
         }
         const int chapter = levelOf(word, SampleBook::richChapterTitle());
-        const int section = levelOf(word, QString(SECTION_HEADING));
+        const int section = levelOf(word, QString(rich::SECTION_HEADING));
         check.expect(chapter > 0 && section == chapter + 1, WORD_FILE,
                      QStringLiteral("the heading of the section"),
                      nameOfLevel(section) + QStringLiteral(" under ") + nameOfLevel(chapter));
@@ -160,7 +197,7 @@ void headingsInWord(TaskCheck& check) {
 /// The quote in Word's own style of quotations
 void quoteInWord(TaskCheck& check) {
     inWord(check, [&check](const WordDocument& word) {
-        const qsizetype index = word.find(QString(QUOTE));
+        const qsizetype index = word.find(QString(rich::QUOTE));
         check.compare(WORD_FILE, QStringLiteral("the style of the quote"), QString(WORD_QUOTE),
                       index < 0 ? QStringLiteral("no quote")
                                 : word.styleName(word.paragraphs().at(index).style));
@@ -171,10 +208,10 @@ void quoteInWord(TaskCheck& check) {
 void pageBreakInWord(TaskCheck& check) {
     inWord(check, [&check](const WordDocument& word) {
         const QString text = word.text();
-        const qsizetype before = text.indexOf(BEFORE_PAGE_BREAK);
+        const qsizetype before = text.indexOf(rich::BEFORE_PAGE_BREAK);
         // From the end of that paragraph to the next text: the ends of the paragraphs, with
         // the page break among them
-        qsizetype next = before < 0 ? text.size() : before + BEFORE_PAGE_BREAK.size();
+        qsizetype next = before < 0 ? text.size() : before + rich::BEFORE_PAGE_BREAK.size();
         const qsizetype from = next;
         while (next < text.size() && (text.at(next) == u'\n' || text.at(next) == u'\f')) {
             ++next;
@@ -190,8 +227,9 @@ void pageBreakInWord(TaskCheck& check) {
 /// letters of the text: its sign, a line or an empty line, as the look of the book has it
 void sceneBreakInWord(TaskCheck& check) {
     inWord(check, [&check](const WordDocument& word) {
-        const qsizetype before = word.find(QString(BEFORE_SCENE_BREAK));
-        const qsizetype after = word.find(QString(QUOTE));
+        // The paragraph of the notes ends the first scene, the quote starts the second
+        const qsizetype before = word.find(QString(rich::NOTED));
+        const qsizetype after = word.find(QString(rich::QUOTE));
         QStringList between;
         for (qsizetype index = before + 1; before >= 0 && index < after; ++index) {
             between << word.paragraphs().at(index).text;
@@ -207,7 +245,7 @@ void sceneBreakInWord(TaskCheck& check) {
 /// The horizontal line of the chapter a line in Word, after the paragraph before it
 void lineInWord(TaskCheck& check) {
     inWord(check, [&check](const WordDocument& word) {
-        const qsizetype before = word.find(QString(BEFORE_LINE));
+        const qsizetype before = word.find(QString(rich::BEFORE_LINE));
         const QList<WordParagraph>& paragraphs = word.paragraphs();
         const bool line =
             before >= 0 && std::any_of(paragraphs.cbegin() + before + 1, paragraphs.cend(),
@@ -226,12 +264,9 @@ void textInFront(TaskCheck& check) {
     WritersFolder folder;
     const BookWindow book;
     book.goOnWriting();
-    const auto front = [](QWidget& window) {
-        if (const auto* exporting = qobject_cast<ExportBookDialog*>(&window)) {
-            exporting->frontButton()->click();
-        }
-    };
-    if (!exportedTo(check, book, folder, EXPORT_DOCX, front)) {
+    const ProgramTour::Preparing front = ProgramTour::inWindow<ExportBookDialog>(
+        [](const ExportBookDialog& exporting) { exporting.frontButton()->click(); });
+    if (!folder.exportBook(check, book, EXPORT_DOCX, front)) {
         return;
     }
     const WordDocument word(folder.file());
@@ -244,7 +279,8 @@ void textInFront(TaskCheck& check) {
     check.expect(missing.isEmpty(), WORD_FILE, QStringLiteral("the text in front"),
                  QStringLiteral("without: ") + missing.join(QStringLiteral(" | ")));
     QStringList others;
-    for (const QLatin1StringView first : {DEDICATION, QUOTE, AFTERWORD}) {
+    for (const QLatin1StringView first :
+         {SampleBook::DEDICATION, rich::QUOTE, SampleBook::AFTERWORD}) {
         if (word.find(QString(first)) >= 0) {
             others << first;
         }
@@ -267,21 +303,19 @@ void choicesKept(TaskCheck& check) {
     WritersFolder folder;
     const BookWindow book;
     std::optional<bool> chosen;
-    const auto choose = [&chosen](QWidget& window) {
-        if (const auto* exporting = qobject_cast<ExportBookDialog*>(&window)) {
-            exporting->commentsBox()->click();
-            chosen = exporting->commentsBox()->isChecked();
-        }
-    };
-    if (!exportedTo(check, book, folder, EXPORT_DOCX, choose)) {
+    const ProgramTour::Preparing choose =
+        ProgramTour::inWindow<ExportBookDialog>([&chosen](const ExportBookDialog& exporting) {
+            exporting.commentsBox()->click();
+            chosen = exporting.commentsBox()->isChecked();
+        });
+    if (!folder.exportBook(check, book, EXPORT_DOCX, choose)) {
         return;
     }
     std::optional<bool> shown;
-    const auto look = [&shown](QWidget& window) {
-        if (const auto* exporting = qobject_cast<ExportBookDialog*>(&window)) {
-            shown = exporting->commentsBox()->isChecked();
-        }
-    };
+    const ProgramTour::Preparing look =
+        ProgramTour::inWindow<ExportBookDialog>([&shown](const ExportBookDialog& exporting) {
+            shown = exporting.commentsBox()->isChecked();
+        });
     folder.run(check.tour(), book, QStringLiteral("the next export"), EXPORT_DOCX, look);
     check.compare(EXPORT_WINDOW, QStringLiteral("the comments of Word in the next export"),
                   stateOf(chosen), stateOf(shown));
@@ -305,14 +339,14 @@ int markdownLevel(const QStringList& lines, const QString& title) {
 void markdownHeadings(TaskCheck& check) {
     WritersFolder folder;
     const BookWindow book;
-    if (!exportedTo(check, book, folder, EXPORT_MARKDOWN)) {
+    if (!folder.exportBook(check, book, EXPORT_MARKDOWN)) {
         return;
     }
     QFile file(folder.file());
     REQUIRE(file.open(QIODevice::ReadOnly));
     const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n');
     const int chapter = markdownLevel(lines, SampleBook::richChapterTitle());
-    const int section = markdownLevel(lines, QString(SECTION_HEADING));
+    const int section = markdownLevel(lines, QString(rich::SECTION_HEADING));
     check.expect(chapter > 0, MARKDOWN_FILE, QStringLiteral("the title of the chapter"),
                  nameOfLevel(chapter));
     check.expect(chapter > 0 && section == chapter + 1, MARKDOWN_FILE,
@@ -325,11 +359,10 @@ void archiveWithoutBackups(TaskCheck& check) {
     WritersFolder folder;
     const BookWindow book;
     std::optional<bool> backups;
-    const auto look = [&backups](QWidget& window) {
-        if (const auto* archiving = qobject_cast<ExportArchiveDialog*>(&window)) {
-            backups = archiving->backupsBox()->isChecked();
-        }
-    };
+    const ProgramTour::Preparing look = ProgramTour::inWindow<ExportArchiveDialog>(
+        [&backups](const ExportArchiveDialog& archiving) {
+            backups = archiving.backupsBox()->isChecked();
+        });
     folder.run(check.tour(), book, QString::fromLatin1(EXPORT_ARCHIVE), EXPORT_ARCHIVE, look);
     check.compare(ARCHIVE_WINDOW, QStringLiteral("Include database backups"),
                   QStringLiteral("off"), stateOf(backups));
@@ -347,7 +380,7 @@ void archiveKeepsId(TaskCheck& check) {
     const kalahari::core::ProjectManager& opened = book.window().book();
     const QString id = opened.project()->id;
     const QFileInfo file(opened.getManifestPath());
-    if (!exportedTo(check, book, folder, EXPORT_ARCHIVE)) {
+    if (!folder.exportBook(check, book, EXPORT_ARCHIVE)) {
         return;
     }
     folder.run(check.tour(), book, QString::fromLatin1(IMPORT_ARCHIVE), IMPORT_ARCHIVE);
@@ -361,9 +394,223 @@ void archiveKeepsId(TaskCheck& check) {
     }
 }
 
+/// The project archive of the last export of @p folder as a newer version of Kalahari writes
+/// it: the book in it of the next format (core::BookProject::FORMAT + 1)
+void fromNewerVersion(const WritersFolder& folder) {
+    const QHash<QString, QByteArray> entries = kalahari::test::zipEntries(folder.file());
+    const QStringList names = entries.keys();
+    const auto manifest = std::ranges::find_if(
+        names, [](const QString& name) { return name.endsWith(QStringLiteral(".klh")); });
+    REQUIRE(manifest != names.cend());
+    QJsonObject book = QJsonDocument::fromJson(entries.value(*manifest)).object();
+    book.insert(QStringLiteral("format"), kalahari::core::BookProject::FORMAT + 1);
+    kalahari::test::writeZip(folder.file(), {{manifest->toUtf8(), QJsonDocument(book).toJson()}},
+                             kalahari::test::ZipWriting::Into);
+}
+
+/// A project archive of a book of a newer version of Kalahari: the window of its import says
+/// so, and the book does not come from it
+void newerArchive(TaskCheck& check) {
+    // A book imported would open in the window of the sample book, as the writer can set it
+    const kalahari::test::ChangedSetting<std::string> sameWindow(
+        kalahari::gui::DocumentCoordinator::OTHER_BOOK_KEY, "this");
+    WritersFolder folder;
+    const BookWindow book;
+    const kalahari::core::ProjectManager& opened = book.window().book();
+    const QFileInfo file(opened.getManifestPath());
+    if (!folder.exportBook(check, book, EXPORT_ARCHIVE)) {
+        return;
+    }
+    fromNewerVersion(folder);
+    QString note;
+    folder.run(check.tour(), book, QString::fromLatin1(IMPORT_ARCHIVE), IMPORT_ARCHIVE, {},
+               ProgramTour::inWindow<ImportArchiveDialog>(
+                   [&note](const ImportArchiveDialog& importing) {
+                       note = importing.archiveNote();
+                   }));
+    check.expect(note.contains(QStringLiteral("newer version"), Qt::CaseInsensitive),
+                 IMPORT_WINDOW, QStringLiteral("the note of the archive"),
+                 note.isEmpty() ? QStringLiteral("none") : note);
+    const bool same =
+        opened.project() != nullptr && QFileInfo(opened.getManifestPath()) == file;
+    check.expect(same, BOOK_WINDOW, QStringLiteral("the book of the window"),
+                 QStringLiteral("the book of the archive"));
+}
+
+/// Whether @p mark of @p run is as @p expected says: its value, or a switch on
+bool hasMark(const WordRun& run, const WordMark& expected) {
+    if (!run.marks.contains(expected.mark)) {
+        return false;
+    }
+    const QString value = run.marks.value(expected.mark);
+    if (!expected.value.isEmpty()) {
+        return value.compare(expected.value, Qt::CaseInsensitive) == 0;
+    }
+    return value != u"0" && value != u"false" && value != u"off" && value != u"none";
+}
+
+/// The letters of the chapter in Word with the formatting the writer gave them
+void formattingInWord(TaskCheck& check) {
+    inWord(check, [&check](const WordDocument& word) {
+        for (const WordMark& expected : WORD_MARKS) {
+            const WordRun* run =
+                word.run(QString(rich::FORMATTED), QString(expected.text),
+                         QString(expected.after));
+            const QString found = run == nullptr
+                                      ? QStringLiteral("no such letters")
+                                      : QStringList(run->marks.keys()).join(u' ');
+            check.expect(run != nullptr && hasMark(*run, expected), WORD_FILE,
+                         QStringLiteral("%1 of \"%2\"").arg(expected.mark, expected.text),
+                         found);
+        }
+    });
+}
+
+/// The link of the chapter a link of Word to its address
+void linkInWord(TaskCheck& check) {
+    inWord(check, [&check](const WordDocument& word) {
+        const WordRun* run = word.run(QString(rich::LINKED), QStringLiteral("link"));
+        check.compare(WORD_FILE, QStringLiteral("the address of the link"),
+                      QString(rich::ADDRESS),
+                      run == nullptr ? QStringLiteral("no such letters") : run->link);
+    });
+}
+
+/// Whether a run of the paragraph of @p word that starts with @p paragraph has @p reference
+bool hasReference(const WordDocument& word, const QString& paragraph, const QString& reference) {
+    const qsizetype index = word.find(paragraph);
+    return index >= 0 && std::ranges::any_of(word.paragraphs().at(index).runs,
+                                             [&reference](const WordRun& run) {
+                                                 return run.marks.contains(reference);
+                                             });
+}
+
+/// The footnote and the endnote of the chapter notes of Word: a reference in the text, the
+/// text in the notes of the document
+void notesInWord(TaskCheck& check) {
+    inWord(check, [&check](const WordDocument& word) {
+        QStringList notes;
+        for (const WordParagraph& paragraph : word.notes()) {
+            notes << paragraph.text.trimmed();
+        }
+        for (const auto& [reference, text] :
+             {std::pair(QStringLiteral("footnoteReference"), QString(rich::FOOTNOTE)),
+              std::pair(QStringLiteral("endnoteReference"), QString(rich::ENDNOTE))}) {
+            check.expect(hasReference(word, QString(rich::NOTED), reference), WORD_FILE,
+                         QStringLiteral("the ") + reference, QStringLiteral("none in the text"));
+            check.expect(notes.contains(text), WORD_FILE, QStringLiteral("the note ") + text,
+                         QStringLiteral("notes: ") + notes.join(QStringLiteral(" | ")));
+        }
+    });
+}
+
+/// The annotations of the chapter in Word, with Annotations as Word Comments chosen
+/// (@p comments) or not: the comments of the document with their authors, or none
+void commentsInWord(TaskCheck& check, bool comments) {
+    WritersFolder folder;
+    const BookWindow book;
+    const ProgramTour::Preparing choose =
+        ProgramTour::inWindow<ExportBookDialog>([comments](const ExportBookDialog& exporting) {
+            exporting.commentsBox()->setChecked(comments);
+        });
+    if (!folder.exportBook(check, book, EXPORT_DOCX, choose)) {
+        return;
+    }
+    const WordDocument word(folder.file());
+    QStringList found;
+    for (const WordComment& comment : word.comments()) {
+        found << comment.author + QStringLiteral(": ") + comment.text;
+    }
+    const QString expected =
+        QString(rich::COMMENT_AUTHOR) + QStringLiteral(": ") + rich::COMMENT.toString();
+    check.expect(found.contains(expected) == comments, WORD_FILE, QStringLiteral("the comments"),
+                 found.isEmpty() ? QStringLiteral("none") : found.join(QStringLiteral(" | ")));
+}
+
+/// The title, the author and the language of the book the properties of the Word document
+/// and the language in which Word checks its spelling
+void propertiesInWord(TaskCheck& check) {
+    WritersFolder folder;
+    const BookWindow book;
+    const kalahari::core::ProjectBook& project = *book.window().book().book();
+    if (!folder.exportBook(check, book, EXPORT_DOCX)) {
+        return;
+    }
+    const WordDocument word(folder.file());
+    check.compare(WORD_FILE, QStringLiteral("the title"), project.title,
+                  word.property(QStringLiteral("title")));
+    check.compare(WORD_FILE, QStringLiteral("the author"), project.author,
+                  word.property(QStringLiteral("creator")));
+    check.expect(word.language().startsWith(project.language, Qt::CaseInsensitive), WORD_FILE,
+                 QStringLiteral("the language of the spelling of ") + project.language,
+                 word.language());
+}
+
+/// The sample book exported to Markdown as the writer exports it; @p look reads its text
+/// and the folder of the file
+void inMarkdown(TaskCheck& check,
+                const std::function<void(const QString& text, const QDir& folder)>& look) {
+    WritersFolder folder;
+    const BookWindow book;
+    if (!folder.exportBook(check, book, EXPORT_MARKDOWN)) {
+        return;
+    }
+    QFile file(folder.file());
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    look(QString::fromUtf8(file.readAll()), QFileInfo(folder.file()).absoluteDir());
+}
+
+/// The letters of the chapter in Markdown with the formatting the writer gave them, as
+/// GitHub's Markdown writes it
+void formattingInMarkdown(TaskCheck& check) {
+    inMarkdown(check, [&check](const QString& text, const QDir& /*folder*/) {
+        for (const QLatin1StringView mark : MARKDOWN_MARKS) {
+            check.expect(text.contains(mark), MARKDOWN_FILE, QString(mark),
+                         QStringLiteral("not in the file"));
+        }
+    });
+}
+
+/// The footnote of the chapter in Markdown: its mark in the text ("[^1]"), its text after the
+/// end of the text
+void notesInMarkdown(TaskCheck& check) {
+    inMarkdown(check, [&check](const QString& text, const QDir& /*folder*/) {
+        static const QRegularExpression mark(QStringLiteral(R"(Note here\[\^([^\]]+)\])"));
+        const QRegularExpressionMatch reference = mark.match(text);
+        check.expect(reference.hasMatch(), MARKDOWN_FILE, QStringLiteral("the mark of the note"),
+                     QStringLiteral("none after \"Note here\""));
+        if (!reference.hasMatch()) {
+            return;
+        }
+        const qsizetype note = text.indexOf(QStringLiteral("\n[^") + reference.captured(1) +
+                                            QStringLiteral("]: "));
+        const qsizetype end = text.lastIndexOf(SampleBook::PLAIN_PARAGRAPHS.back());
+        check.expect(note > end && text.indexOf(u"first", note) > note, MARKDOWN_FILE,
+                     QStringLiteral("the text of the note"),
+                     note < 0 ? QStringLiteral("none") : text.mid(note, 40));
+    });
+}
+
+/// The image of the chapter in Markdown: its alternative text and the path of its file,
+/// which is beside the Markdown file
+void imageInMarkdown(TaskCheck& check) {
+    inMarkdown(check, [&check](const QString& text, const QDir& folder) {
+        static const QRegularExpression image(QStringLiteral(R"(!\[Red square\]\(<?([^>)]+)>?\))"));
+        const QRegularExpressionMatch match = image.match(text);
+        check.expect(match.hasMatch(), MARKDOWN_FILE, QStringLiteral("the image Red square"),
+                     QStringLiteral("not in the file"));
+        if (match.hasMatch()) {
+            check.expect(QFileInfo::exists(folder.filePath(match.captured(1))), MARKDOWN_FILE,
+                         QStringLiteral("the file of the image"), match.captured(1));
+        }
+    });
+}
+
 /// The tasks of the files of other programs
 QList<WriterTask> exchangeTasks() {
     const QString word = QStringLiteral("plan: PR #132 (DOCX)");
+    const QString mockUp = QStringLiteral("mock-up: Export of the Book, part 2 (what goes to "
+                                          "the file)");
     return {
         {.name = QStringLiteral("In Word the titles of the chapters are Word's headings, a "
                                 "section one level under its chapter"),
@@ -382,6 +629,29 @@ QList<WriterTask> exchangeTasks() {
         {.name = QStringLiteral("In Word the horizontal line of a chapter stays"),
          .source = word,
          .run = lineInWord},
+        {.name = QStringLiteral("In Word the letters keep their formatting: bold, italic, "
+                                "underlined, struck through, the indices, and their own font, "
+                                "size, colour, small capitals and spacing"),
+         .source = mockUp,
+         .run = formattingInWord},
+        {.name = QStringLiteral("In Word a link goes to its address"),
+         .source = mockUp,
+         .run = linkInWord},
+        {.name = QStringLiteral("In Word the footnotes and the endnotes are notes of Word"),
+         .source = mockUp,
+         .run = notesInWord},
+        {.name = QStringLiteral("With Annotations as Word Comments the annotations are comments "
+                                "of Word, with their authors"),
+         .source = mockUp,
+         .run = [](TaskCheck& check) { commentsInWord(check, true); }},
+        {.name = QStringLiteral("Without Annotations as Word Comments the Word document has no "
+                                "annotations"),
+         .source = mockUp,
+         .run = [](TaskCheck& check) { commentsInWord(check, false); }},
+        {.name = QStringLiteral("In Word the title, the author and the language of the book are "
+                                "the properties of the document and its language of spelling"),
+         .source = mockUp,
+         .run = propertiesInWord},
         {.name = QStringLiteral("The export of the text in front has its text and no other"),
          .source = QStringLiteral("plan: PR #132"),
          .run = textInFront},
@@ -392,6 +662,18 @@ QList<WriterTask> exchangeTasks() {
                                 "level under it"),
          .source = QStringLiteral("plan: PR #132 (Markdown); CommonMark: headings"),
          .run = markdownHeadings},
+        {.name = QStringLiteral("In Markdown the letters keep their formatting as GitHub's "
+                                "Markdown writes it, a link as [text](address)"),
+         .source = mockUp,
+         .run = formattingInMarkdown},
+        {.name = QStringLiteral("In Markdown a footnote is a mark in the text, its text after "
+                                "the text"),
+         .source = mockUp,
+         .run = notesInMarkdown},
+        {.name = QStringLiteral("In Markdown an image has its alternative text, its file beside "
+                                "the Markdown file"),
+         .source = mockUp,
+         .run = imageInMarkdown},
         {.name = QStringLiteral("Include database backups is off in the window of the export of "
                                 "a project archive"),
          .source = QStringLiteral("plan: PR #61"),
@@ -399,6 +681,11 @@ QList<WriterTask> exchangeTasks() {
         {.name = QStringLiteral("A book imported from a project archive keeps its id"),
          .source = QStringLiteral("plan: PR #61"),
          .run = archiveKeepsId},
+        {.name = QStringLiteral("The window of the import of a project archive of a newer "
+                                "version of Kalahari says so, and the book does not come"),
+         .source = QStringLiteral("plan: PR #61 (the window of the import of such an archive "
+                                  "says what the window Book of a Newer Version says)"),
+         .run = newerArchive},
     };
 }
 

@@ -16,12 +16,11 @@
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/export_samples.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-#include <zip.h>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -160,24 +159,9 @@ void writeFile(const QString& path, const QByteArray& data) {
     REQUIRE(file.write(data) == data.size());
 }
 
-/// @brief Write archive @p path with @p entries: the name and the data of each file
-void writeArchive(const QString& path, const QList<std::pair<QByteArray, QByteArray>>& entries) {
-    int error = 0;
-    zip_t* archive =
-        zip_open(QFile::encodeName(path).constData(), ZIP_CREATE | ZIP_TRUNCATE, &error);
-    REQUIRE(archive != nullptr);
-    for (const auto& [name, data] : entries) {
-        zip_source_t* source = zip_source_buffer(archive, data.constData(),
-                                                 static_cast<zip_uint64_t>(data.size()), 0);
-        REQUIRE(source != nullptr);
-        REQUIRE(zip_file_add(archive, name.constData(), source, ZIP_FL_ENC_UTF_8) >= 0);
-    }
-    REQUIRE(zip_close(archive) == 0);
-}
-
 /// @brief Write archive @p path with the .klh file @p name of @p project
 void writeArchive(const QString& path, const QByteArray& name, const QByteArray& data) {
-    writeArchive(path, {{name, data}});
+    test::writeZip(path, {{name, data}});
 }
 
 /// @brief An archive of the new novel "Travels" by Anna, in @p dir
@@ -1054,9 +1038,9 @@ TEST_CASE("Import Project Archive: a book of a type that the program does not ha
                         QJsonDocument(core::PackageCard::of(*package).toJson()).toJson()});
     }
     const QString withCards = QDir(dir.path()).filePath(QStringLiteral("Saga.klh.zip"));
-    writeArchive(withCards, entries);
+    test::writeZip(withCards, entries);
     const QString withoutCards = QDir(dir.path()).filePath(QStringLiteral("Earlier.klh.zip"));
-    writeArchive(withoutCards, {entries.first()});
+    test::writeZip(withoutCards, {entries.first()});
 
     // The program has no novel (nor the collection of stories, which uses it)
     QTemporaryDir installedDir;
@@ -1173,9 +1157,9 @@ TEST_CASE("Import Project Archive: the backups of the database in the archive",
                                   core::ArchiveProblem*) { return true; });
 
     const QString two = QDir(dir.path()).filePath(QStringLiteral("Two.klh.zip"));
-    writeArchive(two, {{"Two.klh", manifest},
-                       {".backups/project_20000101_000000.db", "first"},
-                       {".backups/project_20000102_000000.db", "second"}});
+    test::writeZip(two, {{"Two.klh", manifest},
+                         {".backups/project_20000101_000000.db", "first"},
+                         {".backups/project_20000102_000000.db", "second"}});
     dialog.setArchive(two);
     CHECK(dialog.bookText().endsWith(QStringLiteral("\nBackups: 2 database backups")));
     const QLabel* backups = labelWith(dialog, QStringLiteral("2 database backups"));
@@ -1185,7 +1169,8 @@ TEST_CASE("Import Project Archive: the backups of the database in the archive",
                                                "Folders)."));
 
     const QString one = QDir(dir.path()).filePath(QStringLiteral("One.klh.zip"));
-    writeArchive(one, {{"One.klh", manifest}, {".backups/project_20000101_000000.db", "first"}});
+    test::writeZip(one,
+                   {{"One.klh", manifest}, {".backups/project_20000101_000000.db", "first"}});
     dialog.setArchive(one);
     CHECK(dialog.bookText().endsWith(QStringLiteral("\nBackups: 1 database backup")));
 

@@ -9,6 +9,7 @@
 #ifndef KALAHARI_TESTS_PROGRAM_WRITERS_FOLDER_H
 #define KALAHARI_TESTS_PROGRAM_WRITERS_FOLDER_H
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/program/program_tour.h"
 
 #include <QList>
@@ -20,10 +21,13 @@ class QWidget;
 namespace kalahari::test {
 
 class BookWindow;
+class TaskCheck;
 
 /// @brief The writer's folder of the files of the book: each window of the export and of the
 ///        import takes it, or the file the last export wrote there, as Browse... does; the
-///        books the imports make go to its folder of books
+///        books the imports make go to its folder of books. The choices the writer makes in
+///        those windows, which the program keeps for the next ones, come back to what they
+///        were when the folder goes, so that each task starts with the same choices.
 class WritersFolder {
 public:
     WritersFolder();
@@ -42,12 +46,23 @@ public:
 
     /// @brief Command @p command of the export or the import run in @p book as its menu item
     ///        does, as the step @p step of @p tour: each window it shows first gets the
-    ///        writer's choices of @p choices, then the folder or the file (prepare())
+    ///        writer's choices of @p choices, then the folder or the file (prepare()), and
+    ///        then the writer reads it with @p look
     /// @return The windows it showed
     QList<ShownWindow> run(ProgramTour& tour, const BookWindow& book, const QString& step,
-                           const char* command, const ProgramTour::Preparing& choices = {});
+                           const char* command, const ProgramTour::Preparing& choices = {},
+                           const ProgramTour::Preparing& look = {});
+
+    /// @brief The book of @p book exported by @p command into the folder as the writer exports
+    ///        it, a step of the task of @p check (run()): the writer's @p choices made in its
+    ///        window, then @p look
+    /// @return Whether the export wrote its file; when not, a finding of @p check
+    bool exportBook(TaskCheck& check, const BookWindow& book, const char* command,
+                    const ProgramTour::Preparing& choices = {},
+                    const ProgramTour::Preparing& look = {});
 
 private:
+    KeptSettings m_choices{"export.", "import."};
     QTemporaryDir m_folder;
     QString m_file;
 };

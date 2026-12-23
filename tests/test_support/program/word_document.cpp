@@ -13,6 +13,7 @@
 #include <QLatin1StringView>
 #include <QSet>
 #include <QStringView>
+#include <QXmlStreamAttributes>
 #include <QXmlStreamReader>
 
 namespace kalahari::test {
@@ -21,6 +22,14 @@ namespace {
 
 /// The namespace of the elements of Word
 constexpr QLatin1StringView WORD("http://schemas.openxmlformats.org/wordprocessingml/2006/main");
+
+/// The namespace of the references of a part of a document to its other parts (r:id)
+constexpr QLatin1StringView PARTS(
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
+
+/// The kind of the references of the body that go to an address (word/_rels/document.xml.rels)
+constexpr QLatin1StringView LINK_REFERENCE(
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink");
 
 /// A page break in the text of a paragraph
 constexpr QChar PAGE_BREAK(u'\f');
@@ -61,7 +70,7 @@ int levelOfName(const QString& name) {
 
 /// The properties of a paragraph (w:pPr), where @p reader is, given to @p paragraph: its
 /// style, its page break and its line
-void readProperties(QXmlStreamReader& reader, WordParagraph& paragraph) {
+void readParagraphProperties(QXmlStreamReader& reader, WordParagraph& paragraph) {
     while (reader.readNextStartElement()) {
         if (isWord(reader, u"pStyle")) {
             paragraph.style = attributeOf(reader);
@@ -74,27 +83,148 @@ void readProperties(QXmlStreamReader& reader, WordParagraph& paragraph) {
     }
 }
 
-/// The element of a paragraph where @p reader is given to @p paragraph: its properties and
-/// the text of its runs
-void readInParagraph(QXmlStreamReader& reader, WordParagraph& paragraph) {
-    if (isWord(reader, u"pPr")) {
-        readProperties(reader, paragraph);
-    } else if (isWord(reader, u"t")) {
-        paragraph.text += reader.readElementText();
+/// The properties of a run (w:rPr), where @p reader is, given to @p run: each element by name
+/// with its value, of w:rFonts the font of the Latin letters
+void readRunProperties(QXmlStreamReader& reader, WordRun& run) {
+    while (reader.readNextStartElement()) {
+        const QLatin1StringView value =
+            isWord(reader, u"rFonts") ? QLatin1StringView("ascii") : QLatin1StringView("val");
+        run.marks.insert(reader.name().toString(), attributeOf(reader, value));
+        reader.skipCurrentElement();
+    }
+}
+
+/// @p text added to @p paragraph and to its last run
+void addText(WordParagraph& paragraph, const QString& text) {
+    paragraph.text += text;
+    if (!paragraph.runs.isEmpty()) {
+        paragraph.runs.last().text += text;
+    }
+}
+
+/// The text of the element of a run where @p reader is (w:t, w:tab, w:br) given to
+/// @p paragraph
+void readText(QXmlStreamReader& reader, WordParagraph& paragraph) {
+    if (isWord(reader, u"t")) {
+        addText(paragraph, reader.readElementText());
     } else if (isWord(reader, u"tab")) {
-        paragraph.text += u'\t';
+        addText(paragraph, QStringLiteral("\t"));
     } else if (isWord(reader, u"br")) {
         const bool page = attributeOf(reader, QLatin1StringView("type")) == u"page";
-        paragraph.text += page ? PAGE_BREAK : QChar(u'\n');
+        addText(paragraph, page ? QString(PAGE_BREAK) : QStringLiteral("\n"));
     }
+}
+
+/// The element of a run where @p reader is given to @p run: its formatting or its reference to
+/// a note; false for any other element
+bool readInRun(QXmlStreamReader& reader, WordRun& run) {
+    if (isWord(reader, u"rPr")) {
+        readRunProperties(reader, run);
+        return true;
+    }
+    if (isWord(reader, u"footnoteReference") || isWord(reader, u"endnoteReference")) {
+        run.marks.insert(reader.name().toString(), attributeOf(reader, QLatin1StringView("id")));
+        return true;
+    }
+    return false;
+}
+
+/// The element of a paragraph where @p reader is given to @p paragraph: its properties, its
+/// runs, their formatting, their references to notes and their text; a new run goes to
+/// @p link
+void readInParagraph(QXmlStreamReader& reader, WordParagraph& paragraph, const QString& link) {
+    if (isWord(reader, u"pPr")) {
+        readParagraphProperties(reader, paragraph);
+    } else if (isWord(reader, u"r")) {
+        paragraph.runs.append(WordRun{.text = QString(), .marks = {}, .link = link});
+    } else if (paragraph.runs.isEmpty() || !readInRun(reader, paragraph.runs.last())) {
+        readText(reader, paragraph);
+    }
+}
+
+/// The paragraphs of a part of a Word document (its body, its notes) as Word reads them, the
+/// addresses of its links by the ids of their references
+class PartReader {
+public:
+    PartReader(const QByteArray& xml, const QHash<QString, QString>& links)
+        : m_reader(xml), m_links(links) {}
+
+    /// The paragraphs of the part, in their order, those of the tables too
+    QList<WordParagraph> read() {
+        while (!m_reader.atEnd()) {
+            m_reader.readNext();
+            if (m_reader.isStartElement()) {
+                start();
+            } else if (m_reader.isEndElement()) {
+                end();
+            }
+        }
+        return m_paragraphs;
+    }
+
+private:
+    /// The element that starts where the reader is
+    void start() {
+        if (isWord(m_reader, u"p")) {
+            m_open.append(m_paragraphs.size());
+            m_paragraphs.append(WordParagraph{});
+        } else if (isWord(m_reader, u"hyperlink")) {
+            m_link = m_links.value(
+                m_reader.attributes().value(PARTS, QLatin1StringView("id")).toString());
+        } else if (!m_open.isEmpty()) {
+            readInParagraph(m_reader, m_paragraphs[m_open.constLast()], m_link);
+        }
+    }
+
+    /// The element that ends where the reader is
+    void end() {
+        if (isWord(m_reader, u"p") && !m_open.isEmpty()) {
+            m_open.removeLast();
+        } else if (isWord(m_reader, u"hyperlink")) {
+            m_link.clear();
+        }
+    }
+
+    QXmlStreamReader m_reader;
+    QHash<QString, QString> m_links;  ///< The addresses of the links by their ids
+    QList<WordParagraph> m_paragraphs;
+    /// The paragraphs being read, the innermost last: a text box has its own in a paragraph
+    QList<qsizetype> m_open;
+    QString m_link;  ///< The address of the link being read; empty: none
+};
+
+/// The addresses of the links of the body by the ids of their references (@p xml:
+/// word/_rels/document.xml.rels)
+QHash<QString, QString> linksOf(const QByteArray& xml) {
+    QHash<QString, QString> links;
+    QXmlStreamReader reader(xml);
+    while (!reader.atEnd()) {
+        reader.readNext();
+        const QXmlStreamAttributes attributes = reader.attributes();
+        if (reader.isStartElement() &&
+            attributes.value(QLatin1StringView("Type")) == LINK_REFERENCE) {
+            links.insert(attributes.value(QLatin1StringView("Id")).toString(),
+                         attributes.value(QLatin1StringView("Target")).toString());
+        }
+    }
+    return links;
 }
 
 }  // namespace
 
 WordDocument::WordDocument(const QString& path) {
     const QHash<QString, QByteArray> entries = zipEntries(path);
-    readBody(entries.value(QStringLiteral("word/document.xml")));
+    m_paragraphs =
+        PartReader(entries.value(QStringLiteral("word/document.xml")),
+                   linksOf(entries.value(QStringLiteral("word/_rels/document.xml.rels"))))
+            .read();
+    for (const QString& notes :
+         {QStringLiteral("word/footnotes.xml"), QStringLiteral("word/endnotes.xml")}) {
+        m_notes << PartReader(entries.value(notes), {}).read();
+    }
     readStyles(entries.value(QStringLiteral("word/styles.xml")));
+    readComments(entries.value(QStringLiteral("word/comments.xml")));
+    readProperties(entries.value(QStringLiteral("docProps/core.xml")));
 }
 
 qsizetype WordDocument::find(const QString& text) const {
@@ -135,21 +265,20 @@ QString WordDocument::styleName(const QString& id) const {
     return m_styles.value(id).name;
 }
 
-void WordDocument::readBody(const QByteArray& xml) {
-    QXmlStreamReader reader(xml);
-    // The paragraphs being read, the innermost last: a text box has its own in a paragraph
-    QList<qsizetype> open;
-    while (!reader.atEnd()) {
-        reader.readNext();
-        if (reader.isStartElement() && isWord(reader, u"p")) {
-            open.append(m_paragraphs.size());
-            m_paragraphs.append(WordParagraph{});
-        } else if (reader.isEndElement() && isWord(reader, u"p") && !open.isEmpty()) {
-            open.removeLast();
-        } else if (reader.isStartElement() && !open.isEmpty()) {
-            readInParagraph(reader, m_paragraphs[open.constLast()]);
-        }
+const WordRun* WordDocument::run(const QString& paragraph, const QString& text,
+                                 const QString& after) const {
+    const qsizetype index = find(paragraph);
+    if (index < 0) {
+        return nullptr;
     }
+    QString read;  // The letters of the runs before
+    for (const WordRun& each : m_paragraphs.at(index).runs) {
+        if (each.text == text && read.endsWith(after)) {
+            return &each;
+        }
+        read += each.text;
+    }
+    return nullptr;
 }
 
 void WordDocument::readStyles(const QByteArray& xml) {
@@ -164,7 +293,41 @@ void WordDocument::readStyles(const QByteArray& xml) {
             m_styles.insert(id, {});
         } else if (reader.isStartElement() && !id.isEmpty()) {
             readStyleElement(reader, m_styles[id]);
+        } else if (reader.isStartElement() && isWord(reader, u"lang") && m_language.isEmpty()) {
+            // Outside the styles: the default formatting of the document
+            m_language = attributeOf(reader);
         }
+    }
+}
+
+void WordDocument::readComments(const QByteArray& xml) {
+    QXmlStreamReader reader(xml);
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (!reader.isStartElement()) {
+            continue;
+        }
+        if (isWord(reader, u"comment")) {
+            m_comments.append(
+                {.author = attributeOf(reader, QLatin1StringView("author")), .text = QString()});
+        } else if (m_comments.isEmpty()) {
+            continue;
+        } else if (isWord(reader, u"t")) {
+            m_comments.last().text += reader.readElementText();
+        } else if (isWord(reader, u"p") && !m_comments.last().text.isEmpty()) {
+            m_comments.last().text += u'\n';
+        }
+    }
+}
+
+void WordDocument::readProperties(const QByteArray& xml) {
+    QXmlStreamReader reader(xml);
+    // The properties are the elements in the root one (cp:coreProperties)
+    if (!reader.readNextStartElement()) {
+        return;
+    }
+    while (reader.readNextStartElement()) {
+        m_properties.insert(reader.name().toString(), reader.readElementText());
     }
 }
 
