@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 using namespace kalahari::editor;
@@ -211,6 +212,38 @@ QHash<QString, QByteArray> zipEntries(const QString& path) {
     }
     zip_close(archive);
     return entries;
+}
+
+QStringList spineOf(const QString& package) {
+    static const QRegularExpression itemref(QStringLiteral("<itemref idref=\"([^\"]+)\"/>"));
+    QStringList ids;
+    for (auto it = itemref.globalMatch(package); it.hasNext();) {
+        ids << it.next().captured(1);
+    }
+    return ids;
+}
+
+QList<QByteArray> ebookPages(const QHash<QString, QByteArray>& entries) {
+    static const QRegularExpression rootFile(QStringLiteral("full-path=\"([^\"]+)\""));
+    static const QRegularExpression item(QStringLiteral("<item id=\"([^\"]+)\" href=\"([^\"]+)\""));
+    const QString packagePath =
+        rootFile.match(QString::fromUtf8(entries.value(QStringLiteral("META-INF/container.xml"))))
+            .captured(1);
+    REQUIRE(entries.contains(packagePath));
+    const QString package = QString::fromUtf8(entries.value(packagePath));
+    // The files of the package by their ids, their names from the folder of the package
+    const QString folder = packagePath.left(packagePath.lastIndexOf(QLatin1Char('/')) + 1);
+    QHash<QString, QString> files;
+    for (auto it = item.globalMatch(package); it.hasNext();) {
+        const QRegularExpressionMatch match = it.next();
+        files.insert(match.captured(1), folder + match.captured(2));
+    }
+    QList<QByteArray> pages;
+    for (const QString& id : spineOf(package)) {
+        REQUIRE(entries.contains(files.value(id)));
+        pages << entries.value(files.value(id));
+    }
+    return pages;
 }
 
 /// Whether the XML is well-formed

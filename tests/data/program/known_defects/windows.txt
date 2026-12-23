@@ -28,7 +28,9 @@
 * | * | screen reader | *MainWindow | QToolButton #materialList* | * | The buttons of the bar of the lists of materials show an icon only and have no name
 * | * | screen reader | *MainWindow | QToolButton #recentBookRemove | * | The button that removes a book from the recent books shows an icon only and has no name
 * | * | screen reader | *MainWindow | QToolButton tooltip * | * | The buttons of the titles of the panels (Float, Close), of the Navigator (Expand All, Collapse All, Add...) and of the bar of messages (Dismiss) show an icon only and have no name
-* | * | screen reader | *MainWindow | QLineEdit * | * | The filter of the Navigator has no label and no name
+* | *, en | screen reader | *MainWindow | QLineEdit "Filter tree..." | * | The filter of the Navigator has no label and no name
+* | *, pl | screen reader | *MainWindow | QLineEdit "Filtruj drzewo..." | * | The filter of the Navigator has no label and no name
+* | * | screen reader | *MainWindow | QLineEdit #quotePageEdit | * | The field of the page of a quote, on its card: its label is not beside it among its siblings (source_boxes.cpp:651), so Qt does not find it
 * | * | screen reader | *MainWindow | QSpinBox #formatFontSize | * | The size of the font on the toolbar has no label and no name
 * | * | screen reader | *MainWindow | QTreeWidget * | * | The lists of the book dictionary and the tree of the Navigator have no label and no name
 * | * | screen reader | *SettingsDialog | QTreeWidget (1) | * | The tree of the pages of Settings has no label and no name
@@ -73,6 +75,9 @@ Linux | * | small screen | *MainWindow |  | * | The book window needs more heigh
 
 # Elements over each other
 * | * | covered | *MainWindow | * | and QToolButton #materialListSettings by * | The gear of the lists of materials and cards is in no layout: it lies over the icon, the title and the first button of the list, not at the right (material_list_panel_layout.cpp:141; its place, toolsRow->addWidget(m_settingsButton, 0, Qt::AlignTop), went in bac77d66)
+
+# Translation (Polish)
+* | *, pl | not translated | kalahari::gui::StatusBarPage | %1% | * | The zoom of the status bar (status_bar_page.cpp:54) went from MainWindow to StatusBarPage in 54a91e49, and kalahari_pl.ts has no text of that class: it reads the same in Polish
 
 # Other
 * | * | window for a moment | QCheckBox |  | * | New Style shows a check box as a window of its own for a moment (style_dialog.cpp:185)

@@ -12,17 +12,24 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QColor>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDockWidget>
+#include <QEvent>
 #include <QImage>
 #include <QKeySequence>
+#include <QList>
 #include <QMainWindow>
+#include <QMenu>
 #include <QMenuBar>
 #include <QPalette>
 #include <QPixmap>
+#include <QPointer>
+#include <QShowEvent>
 #include <QStatusBar>
 #include <QToolBar>
 #include <QWidget>
+#include <QWidgetAction>
 
 #include <array>
 
@@ -104,12 +111,20 @@ QMap<QString, QString> elementOf(const QWidget& widget) {
     return seen;
 }
 
+/// Whether @p command shows a widget in its menu (QWidgetAction), as a row of colors: the
+/// writer sees the widget, not the text of the command, nor the tip Qt makes of the text
+bool showsWidget(const QAction& command) {
+    const auto* shown = qobject_cast<const QWidgetAction*>(&command);
+    return shown != nullptr && shown->defaultWidget() != nullptr;
+}
+
 /// What the writer sees of @p command: its text, its keys, and whether it shows, works and
 /// is on
 QMap<QString, QString> commandOf(const QAction& command) {
-    return {{QStringLiteral("text"), command.text()},
+    const bool widget = showsWidget(command);
+    return {{QStringLiteral("text"), widget ? QString() : command.text()},
             {QStringLiteral("keys"), command.shortcut().toString()},
-            {QStringLiteral("tip"), command.toolTip()},
+            {QStringLiteral("tip"), widget ? QString() : command.toolTip()},
             {QStringLiteral("shows"), yesOrNo(command.isVisible())},
             {QStringLiteral("works"), yesOrNo(command.isEnabled())},
             {QStringLiteral("on"), yesOrNo(command.isChecked())}};
@@ -128,7 +143,8 @@ QString commandNameOf(const QAction& command, const QWidget& window) {
     }
     QString name = command.objectName();
     if (name.isEmpty()) {
-        name = command.text().isEmpty() ? command.shortcut().toString() : command.text();
+        const QString text = showsWidget(command) ? QString() : command.text();
+        name = text.isEmpty() ? command.shortcut().toString() : text;
     }
     return place + QStringLiteral(": ") + name;
 }
@@ -151,6 +167,24 @@ QByteArray pixelsOf(QWidget& widget) {
 }
 
 }  // namespace
+
+void openMenusOf(const QWidget& window) {
+    QList<QPointer<QMenu>> menus;
+    for (QMenu* menu : window.findChildren<QMenu*>()) {
+        menus << menu;
+    }
+    for (const QPointer<QMenu>& menu : menus) {
+        if (!menu.isNull()) {
+            emit menu->aboutToShow();
+        }
+        if (!menu.isNull()) {
+            QShowEvent shown;
+            QCoreApplication::sendEvent(menu, &shown);
+        }
+    }
+    // The items a menu made before go, as the program asked (deleteLater())
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
 
 WindowPicture::WindowPicture(QWidget& window) {
     for (QWidget* widget : window.findChildren<QWidget*>()) {
@@ -190,8 +224,9 @@ QStringList WindowPicture::partsChangedIn(const WindowPicture& other) const {
     return parts;
 }
 
-QStringList WindowPicture::changesIn(const WindowPicture& other, qsizetype most) const {
-    QStringList changes;
+QMap<QString, QStringList> WindowPicture::changesIn(const WindowPicture& other,
+                                                    qsizetype most) const {
+    QMap<QString, QStringList> changes;
     for (const QString& name : partsChangedIn(other)) {
         const Part mine = m_parts.value(name);
         const Part theirs = other.m_parts.value(name);
@@ -209,9 +244,7 @@ QStringList WindowPicture::changesIn(const WindowPicture& other, qsizetype most)
         if (elements.isEmpty()) {
             elements << QStringLiteral("its pixels");
         }
-        for (const QString& element : elements.mid(0, most)) {
-            changes << name + QStringLiteral(": ") + element;
-        }
+        changes.insert(name, elements.mid(0, most));
     }
     return changes;
 }

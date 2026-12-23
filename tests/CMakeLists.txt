@@ -14,6 +14,8 @@ set(TEST_SOURCES
     test_support/program/sample_book.cpp # The sample book of the tests of the whole program
     test_support/program/sealed_system.cpp   # Nothing of the program reaches outside the test
     test_support/program/look.cpp            # The theme and the language of the program
+    test_support/program/program_translation.cpp # The translation of the program, its file
+    test_support/program/untranslated_texts.cpp # The texts the translation misses
     test_support/program/book_window.cpp     # The book window with the sample book, its places
     test_support/program/qt_messages.cpp     # The warnings of Qt while a test runs
     test_support/program/window_watch.cpp    # The windows the program shows, looked at and closed
@@ -25,6 +27,7 @@ set(TEST_SOURCES
     test_support/program/window_checks.cpp   # Texts and elements cut, a small screen
     test_support/program/contrast_check.cpp  # The contrast of the texts
     test_support/program/access_checks.cpp   # Access keys, names for screen readers
+    test_support/program/language_checks.cpp # Texts in English in the program in Polish
     test_support/program/keyboard.cpp        # The keys the writer presses
     test_support/program/options.cpp         # The options of a window and their values
     test_support/program/settings_window.cpp # The Settings window and the settings kept
@@ -229,6 +232,7 @@ set(TEST_SOURCES
     gui/test_own_windows.cpp                     # Only own windows, on their common base
     program/test_windows_look.cpp                # Every window in each theme and language: read whole, small screen, keys
     program/test_settings_work.cpp               # Every option of Settings: kept, shown again, its effect, set back
+    program/test_text_kept.cpp                   # The text kept: Undo and Redo of each command, saving, export and import
     gui/test_widget_wheel.cpp                    # The mouse wheel changes only the field with the focus
     gui/test_distraction_free_layout.cpp         # The window's layout for Distraction-Free writing
     gui/test_tab_focus.cpp                       # The keys go to the page in front of the tabs

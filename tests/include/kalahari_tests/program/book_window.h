@@ -15,10 +15,12 @@
 #include <kalahari/gui/command_registry.h>
 
 #include <QList>
+#include <QMap>
 #include <QString>
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace kalahari::editor {
@@ -57,7 +59,7 @@ inline constexpr std::array<Place, 10> PLACES = {
 
 /// @brief A book window of its own, shown and active, with the sample book (sample_book.h)
 ///        open and its chapter with every kind of element in front, the keys in its text;
-///        the clock of its statistics of writing stands at the moment it opened
+///        the clock of its statistics of writing stands, at the same moment in every window
 class BookWindow {
 public:
     BookWindow();
@@ -81,8 +83,20 @@ public:
     /// @brief Whether command @p id works now
     [[nodiscard]] bool enabled(const std::string& id) const;
 
+    /// @brief The cursor at the first place of PLACES where command @p id works
+    /// @return The place; none when the command works nowhere in the text
+    std::optional<Place> placeFor(const std::string& id) const;
+
     /// @brief Run command @p id as its menu item does
     gui::CommandExecutionResult run(const std::string& id) const;
+
+    /// @brief The texts of the book as the editor shows them, by their titles: each opened in
+    ///        front in turn, then the chapter with every kind of element in front again
+    [[nodiscard]] QMap<QString, QString> texts() const;
+
+    /// @brief Open the book again from File > Recent Books, as the writer does after closing
+    ///        it, the chapter with every kind of element in front
+    void openAgain() const;
 
     /// @brief The tab in front among the tabs of the texts and the tools of the window
     [[nodiscard]] const QWidget* frontTab() const;
@@ -93,6 +107,11 @@ public:
     /// @brief Each element of the book opened from the Navigator as the writer opens it, by
     ///        Enter or a double click
     [[nodiscard]] QList<Opener> elementOpeners() const;
+
+    /// @brief Each material of the book opened on its card from its list as the writer opens
+    ///        it, by Enter: the materials of the lists open in the window (elementOpeners()
+    ///        opens them), each once
+    [[nodiscard]] QList<Opener> materialOpeners() const;
 
 private:
     // The summary of the writing session would ask when the book closes

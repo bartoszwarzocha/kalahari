@@ -20,20 +20,29 @@ QString Look::name() const {
 }
 
 StartedLook::StartedLook(const Look& look)
-    : m_theme(core::ThemeManager::getInstance().getCurrentTheme().name) {
-    // As the program starts: the theme of the settings, then the translation
+    : m_theme(core::ThemeManager::getInstance().getCurrentTheme().name),
+      m_themeSetting("appearance.theme", look.theme),
+      m_languageSetting("ui.language", look.language) {
+    // As the program starts: the theme of the settings, then the translation of its language
     REQUIRE(core::ThemeManager::getInstance().reloadTheme(QString::fromLatin1(look.theme)));
-    if (QString::fromLatin1(look.language) == QStringLiteral("pl")) {
+    if (const QString language = QString::fromLatin1(look.language);
+        language == QStringLiteral("pl")) {
+        m_untranslated.emplace(language);
         REQUIRE(m_polish.emplace().loaded());
     }
 }
 
 StartedLook::~StartedLook() {
     m_polish.reset();
+    m_untranslated.reset();
     if (!core::ThemeManager::getInstance().reloadTheme(QString::fromStdString(m_theme))) {
         // A destructor may not throw: the later tests then have the theme of this one
         static_cast<void>(std::fputs("StartedLook: the theme of the test stays\n", stderr));
     }
+}
+
+QList<Finding> StartedLook::untranslatedTexts() const {
+    return m_untranslated ? m_untranslated->findings() : QList<Finding>();
 }
 
 }  // namespace kalahari::test

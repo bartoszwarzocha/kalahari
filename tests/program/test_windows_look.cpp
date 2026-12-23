@@ -12,6 +12,7 @@
 #include "kalahari_tests/program/look.h"
 #include "kalahari_tests/program/program.h"
 #include "kalahari_tests/program/qt_messages.h"
+#include "kalahari_tests/program/sample_book.h"
 #include "kalahari_tests/program/sealed_system.h"
 #include "kalahari_tests/program/test_data.h"
 #include "kalahari_tests/program/window_checks.h"
@@ -21,15 +22,19 @@
 #include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/test_support/program_sources.h"
 
+#include <kalahari/core/settings_manager.h>
 #include <kalahari/gui/command.h>
 #include <kalahari/gui/main_window.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <nlohmann/json.hpp>
+
 #include <QDir>
 #include <QFile>
 #include <QHash>
+#include <QLatin1StringView>
 #include <QMenu>
 #include <QMetaObject>
 #include <QPointer>
@@ -38,8 +43,8 @@
 #include <QWidget>
 
 #include <optional>
-#include <utility>
 #include <string>
+#include <utility>
 #include <vector>
 
 using kalahari::test::BookWindow;
@@ -65,6 +70,37 @@ QHash<QString, QString> windowsNotReached() {
     return windows;
 }
 
+/// The way to the windows of a setting that is the book window, as runBookWindow() tours it
+constexpr QLatin1StringView BOOK_WINDOW_WAY("the book window");
+
+/// A setting that makes the program open a window of its own, and the way to that window
+struct WindowSetting {
+    std::string key;        ///< The setting: "editor.clippings.cut"
+    nlohmann::json value;   ///< Its value that opens the window
+    QString way;            ///< A command, or BOOK_WINDOW_WAY
+    QStringList buttons;    ///< The buttons on the way, by their object names, that open the
+                            ///< window without an ellipsis
+};
+
+/// The settings that make the program open windows of their own
+/// (tests/data/program/window_settings.txt)
+std::vector<WindowSetting> windowSettings() {
+    std::vector<WindowSetting> settings;
+    const QString list = QStringLiteral("window_settings.txt");
+    for (const QStringList& row : kalahari::test::rowsOf(list, 3)) {
+        const nlohmann::json value =
+            nlohmann::json::parse(row.at(1).toStdString(), nullptr, false);
+        INFO("The value " << row.at(1).toStdString() << " of " << row.at(0).toStdString());
+        REQUIRE_FALSE(value.is_discarded());
+        QStringList way = row.at(2).split(QStringLiteral(" > "));
+        settings.push_back({.key = row.at(0).toStdString(),
+                            .value = value,
+                            .way = way.takeFirst(),
+                            .buttons = way});
+    }
+    return settings;
+}
+
 /// The ids of the commands of a book window, in the order of the registry
 std::vector<std::string> commandIds() {
     const BookWindow window;
@@ -77,8 +113,8 @@ std::vector<std::string> commandIds() {
 
 /// A tour of every window of the program in a look of the program: the windows of each
 /// command, run in a book window of its own in the first place of the text where it works,
-/// and the book window itself with each element of the book open; in each window each view
-/// is checked, and the windows and the menus it opens are toured in turn
+/// and the book window itself with each element and each material of the book open; in each
+/// window each view is checked, and the windows and the menus it opens are toured in turn
 class WindowTour {
 public:
     explicit WindowTour(const Look& look)
@@ -89,9 +125,10 @@ public:
     /// Run command @p id as the writer does, in the first place where it works
     void runCommand(const std::string& id) {
         const BookWindow book;
+        m_written = book.book().written();
         // The window and the book, as the writer makes a book and opens it
         noteMessages(QStringLiteral("a new book in a book window"), QString());
-        const std::optional<Place> place = placeFor(book, id);
+        const std::optional<Place> place = book.placeFor(id);
         if (!place) {
             m_nowhere << QString::fromStdString(id);
             return;
@@ -115,10 +152,11 @@ public:
     }
 
     /// Tour the book window as the writer works in it: the menus of the text at each place,
-    /// then each element of the book opened from the Navigator, then the window with all of
-    /// them open
+    /// then each element of the book opened from the Navigator, then each material on its
+    /// card from its list, then the window with all of them open
     void runBookWindow() {
         const BookWindow book;
+        m_written = book.book().written();
         noteMessages(QStringLiteral("a new book in a book window"), QString());
         for (const Opener& menu : book.textMenus()) {
             runOpener(menu);
@@ -126,8 +164,28 @@ public:
         for (const Opener& element : book.elementOpeners()) {
             runOpener(element);
         }
+        for (const Opener& material : book.materialOpeners()) {
+            runOpener(material);
+        }
         noteMessages(QStringLiteral("opening the elements of the book"), QString());
         m_watch.look(QStringLiteral("the book window"), book.window());
+    }
+
+    /// The way of @p setting again with the setting so, as the program has it when the
+    /// writer chose it earlier, and the buttons it names that open a window; then the setting
+    /// as it was
+    void runWith(const WindowSetting& setting) {
+        auto& settings = kalahari::core::SettingsManager::getInstance();
+        const auto was = settings.get<nlohmann::json>(setting.key);
+        settings.set(setting.key, setting.value);
+        m_alsoOpening = setting.buttons;
+        if (setting.way == BOOK_WINDOW_WAY) {
+            runBookWindow();
+        } else {
+            runCommand(setting.way.toStdString());
+        }
+        m_alsoOpening.clear();
+        settings.set(setting.key, was);
     }
 
     /// Report what the tour found
@@ -138,6 +196,7 @@ public:
              << " views; the commands that work nowhere in the sample book: "
              << m_nowhere.join(comma).toStdString()
              << "; the commands not made yet: " << m_notMade.join(comma).toStdString());
+        m_findings.add(m_started.untranslatedTexts(), QString());
         m_findings.report();
         reportReach();
     }
@@ -167,16 +226,6 @@ private:
              meta = meta->superClass()) {
             m_reached.insert(kalahari::test::bareName(meta->className()));
         }
-    }
-
-    /// The first place of the text of @p book where command @p id works
-    static std::optional<Place> placeFor(const BookWindow& book, const std::string& id) {
-        for (const Place place : kalahari::test::PLACES) {
-            if (book.putCursor(place) && book.enabled(id)) {
-                return place;
-            }
-        }
-        return std::nullopt;
     }
 
     /// The checks of each view of @p window, the windows and menus each view opens (the
@@ -211,7 +260,14 @@ private:
     /// The items of m_choice chosen in @p menu, which the tour came to by @p way; a submenu
     /// they end in is checked, and its items that open more are noted
     void choose(QMenu& menu, const QStringList& way) {
-        if (QMenu* submenu = kalahari::test::chooseIn(menu, std::exchange(m_choice, {}))) {
+        const QStringList path = std::exchange(m_choice, {});
+        const std::optional<QMenu*> chosen = kalahari::test::chooseIn(menu, path);
+        if (!chosen) {
+            // An item chosen before in the menu changed the book, and with it the menu: Create
+            // Card adds the card of the word at once, and the word is a name then
+            WARN("Gone from its menu after an earlier step: "
+                 << path.join(QStringLiteral(" > ")).toStdString());
+        } else if (QMenu* submenu = *chosen) {
             check(*submenu, (way + QStringList{submenu->title()}).join(QStringLiteral(" > ")));
             m_menuItems = kalahari::test::openingItemsOf(*submenu);
         }
@@ -226,6 +282,10 @@ private:
         m_findings.add(kalahari::test::accessKeyProblems(window), where);
         m_findings.add(kalahari::test::unnamedControls(window), where);
         m_findings.add(kalahari::test::smallScreenProblems(window), where);
+        if (const QString language = QString::fromLatin1(m_look.language);
+            language != QStringLiteral("en")) {
+            m_findings.add(kalahari::test::englishTexts(window, language, m_written), where);
+        }
         noteMessages(kalahari::test::classOf(window), where);
         keepShot(window, where);
         ++m_views;
@@ -234,7 +294,7 @@ private:
     /// The windows and menus that @p window opens as it shows now, each way once in the tour
     void runOpeners(QWidget& window) {
         const QPointer<QWidget> still(&window);
-        for (const Opener& opener : kalahari::test::openersOf(window)) {
+        for (const Opener& opener : kalahari::test::openersOf(window, m_alsoOpening)) {
             if (still.isNull() || !still->isVisible()) {
                 return;  // An opener closed the window
             }
@@ -253,7 +313,8 @@ private:
         const std::optional<QStringList> keptItems = std::exchange(m_menuItems, std::nullopt);
         const QString step = (QStringList{opener.name} + choice).join(QStringLiteral(" > "));
         INFO("The tour runs " << step.toStdString());
-        note(m_watch.run(step, opener.open));
+        const QList<kalahari::test::ShownWindow> shown = m_watch.run(step, opener.open);
+        note(shown);
         const QStringList items = std::exchange(m_menuItems, keptItems).value_or(QStringList());
         m_choice = keptChoice;
         const QString menu = opener.from + QStringLiteral("/menu ") + items.join(QLatin1Char('|'));
@@ -317,6 +378,9 @@ private:
     QSet<QString> m_checkedViews;  ///< The tabs and pages checked: "<window class>/<view>"
     QSet<QString> m_reached;       ///< The classes of the windows checked, and their bases
     QStringList m_choice;          ///< The items to choose in the menu that shows next
+    QStringList m_alsoOpening;     ///< The buttons, by object name, that open a window without
+                                   ///< an ellipsis
+    QStringList m_written;  ///< What the writer wrote in the sample book (SampleBook::written())
     /// The items that open more of the first menu that the opener running now opened
     std::optional<QStringList> m_menuItems;
     QStringList m_nowhere;     ///< The commands that work in no place of the sample book
@@ -334,6 +398,10 @@ void tour(const Look& look) {
         windows.runCommand(id);
     }
     windows.runBookWindow();
+    for (const WindowSetting& setting : windowSettings()) {
+        INFO("With the setting " << setting.key);
+        windows.runWith(setting);
+    }
     windows.report();
 }
 

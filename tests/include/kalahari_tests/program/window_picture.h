@@ -18,6 +18,13 @@ class QWidget;
 
 namespace kalahari::test {
 
+/// @brief Each menu of @p window as when the writer opens it: a menu may make its items anew
+///        as it shows (the recent colors of Format > Font Color, the sets of Format > Lists,
+///        the windows of the program in the Window menu, the one in front marked), and its
+///        items get their access keys as it shows (WidgetKeys); a picture of the window then
+///        has the items the writer sees
+void openMenusOf(const QWidget& window);
+
 /// @brief A picture of a window as it shows now, part by part: its menus, each of its bars of
 ///        tools, each panel, its middle, its status bar, its commands and its focus (where
 ///        the keys of the writer go)
@@ -34,10 +41,12 @@ public:
     /// @brief The parts that are not the same in @p other: "panel navigatorDock", "menus"...
     [[nodiscard]] QStringList partsChangedIn(const WindowPicture& other) const;
 
-    /// @brief What is not the same in @p other, part by part: "status bar: its pixels",
-    ///        "toolbar edit: QToolBar#edit/QToolButton (works: yes > no)" (each element where
-    ///        it is in the window, and what of it changed), at most @p most of each part
-    [[nodiscard]] QStringList changesIn(const WindowPicture& other, qsizetype most) const;
+    /// @brief What is not the same in @p other, by the parts that are not ("status bar",
+    ///        "toolbar edit"): "its pixels", or each element where it is in the window and
+    ///        what of it changed ("QToolBar#edit/QToolButton (works: yes > no)"), at most
+    ///        @p most of each part
+    [[nodiscard]] QMap<QString, QStringList> changesIn(const WindowPicture& other,
+                                                       qsizetype most) const;
 
 private:
     /// What the writer sees of an element: each of its traits ("text", "works"...) by name

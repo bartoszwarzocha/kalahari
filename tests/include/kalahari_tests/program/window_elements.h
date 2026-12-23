@@ -12,6 +12,7 @@
 #include <QList>
 #include <QString>
 
+class QAction;
 class QWidget;
 
 namespace kalahari::test {
@@ -28,6 +29,11 @@ namespace kalahari::test {
 ///        (its placeholder when it is empty) and a list to choose from; empty for another
 ///        widget
 [[nodiscard]] QString shownText(const QWidget& widget);
+
+/// @brief The text of menu item @p action as the writer reads it: without the "&" of its
+///        access key, which the program may give another letter as the items around it
+///        change, and without the keys shown after it
+[[nodiscard]] QString shownText(const QAction& action);
 
 /// @brief The name a screen reader gives @p widget: its own name, its text, or the label
 ///        beside it among its siblings (QAccessibleWidget::text); empty: it has none

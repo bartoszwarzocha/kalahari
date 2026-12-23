@@ -10,9 +10,14 @@
 #include <kalahari/gui/utils/file_associations.h>
 #include <kalahari/gui/utils/file_location.h>
 
+#include <QCoreApplication>
 #include <QDesktopServices>
+#include <QEvent>
+#include <QGuiApplication>
 #include <QObject>
 #include <QUrl>
+#include <QWidget>
+#include <QWindow>
 
 namespace kalahari::test {
 
@@ -57,9 +62,46 @@ private:
     QStringList m_given;
 };
 
+/// @brief The window manager of the system: a window that closes in front puts the window it
+///        was over in front again, so the keys go back where they were, as every system does
+///        (Qt's offscreen platform leaves the closed window in front: qoffscreenwindow.cpp,
+///        setVisible(), Qt 6.9)
+class WindowManager : public QObject {
+public:
+    WindowManager() { QCoreApplication::instance()->installEventFilter(this); }
+    ~WindowManager() override = default;
+    WindowManager(const WindowManager&) = delete;
+    WindowManager& operator=(const WindowManager&) = delete;
+    WindowManager(WindowManager&&) = delete;
+    WindowManager& operator=(WindowManager&&) = delete;
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (event->type() == QEvent::Hide) {
+            frontAfter(qobject_cast<const QWidget*>(watched));
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    /// The window under @p closed in front, when @p closed, a window over another, was in
+    /// front; a menu gives the keys back itself
+    static void frontAfter(const QWidget* closed) {
+        if (closed == nullptr || !closed->isWindow() || closed->windowType() == Qt::Popup ||
+            closed->parentWidget() == nullptr) {
+            return;
+        }
+        if (closed->windowHandle() != nullptr &&
+            QGuiApplication::focusWindow() == closed->windowHandle()) {
+            closed->parentWidget()->window()->activateWindow();
+        }
+    }
+};
+
 SealedSystem::SealedSystem()
     : m_associations(gui::fileAssociationSystem().hasSettingsWindow()),
-      m_addresses(std::make_unique<AddressBook>()) {
+      m_addresses(std::make_unique<AddressBook>()),
+      m_windows(std::make_unique<WindowManager>()) {
     AddressBook* addresses = m_addresses.get();
     gui::setBrowserForTests([addresses](const QUrl& url) {
         addresses->note(QStringLiteral("browser: ") + url.toString());

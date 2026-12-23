@@ -62,6 +62,12 @@ StoredSettings StoredSettings::inProgram() {
     return inFile();
 }
 
+void StoredSettings::readAgain() {
+    auto& settings = core::SettingsManager::getInstance();
+    REQUIRE(settings.save());
+    REQUIRE(settings.load());
+}
+
 StoredSettings StoredSettings::inFile() {
     StoredSettings settings;
     for (const auto& [key, value] : core::settings_schema::defaults()) {

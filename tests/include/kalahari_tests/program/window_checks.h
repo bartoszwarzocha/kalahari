@@ -13,6 +13,8 @@
 #include "kalahari_tests/program/findings.h"
 
 #include <QList>
+#include <QString>
+#include <QStringList>
 
 class QWidget;
 
@@ -49,6 +51,14 @@ namespace kalahari::test {
 /// @brief The fields, lists and buttons without a text of @p window that a screen reader has
 ///        no name for: no label of theirs, no name of their own (check "screen reader")
 [[nodiscard]] QList<Finding> unnamedControls(const QWidget& window);
+
+/// @brief The texts of @p window in English in the program in @p language: its title, the
+///        texts and the tips of its elements, the tabs of its bars of tabs and the items of a
+///        menu that are a text of the program in English (ProgramTranslation::isEnglish()),
+///        but a piece of what the writer wrote, @p written, which shows as it is written
+///        (check "in English")
+[[nodiscard]] QList<Finding> englishTexts(const QWidget& window, const QString& language,
+                                          const QStringList& written);
 
 }  // namespace kalahari::test
 

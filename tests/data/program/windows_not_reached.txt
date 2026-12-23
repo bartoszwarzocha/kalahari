@@ -4,13 +4,9 @@
 #
 # A line: class | why
 #
-# By what keeps each away: a setting that is not the default, content the sample book has
-# not, a step the tour does not take, or a tool for the developers only.
-
-# A setting that is not the default
-CutClippingDialog | Edit > Cut to Clippings opens it only with Settings > Clippings > "first opens a small window" (editor.clippings.cut, clippings_coordinator.cpp:243)
-NotificationDialog | the notifications show in it only with Settings > Notifications > "In the program's window" (notifications.cpp:345)
-SourceLookupDialog | Look Up of a source works only with the looking up of sources allowed in the Settings (SourceCatalogs::lookupAllowed(), off by default) and a source with a DOI or an ISBN (source_description_box.cpp:587)
+# By what keeps each away: content the sample book has not, a step the tour does not take, or
+# a tool for the developers only. The windows that a setting opens the tour reaches with the
+# setting so (window_settings.txt).
 
 # Content the sample book has not
 CardChoicesDialog | only for an own field of a card that is a list of values (CardFieldType::Choice) (card_fields_dialog.cpp:709); the cards of the sample book have the fields of their kind only

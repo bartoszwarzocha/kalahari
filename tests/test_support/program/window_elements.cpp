@@ -8,6 +8,7 @@
 #include "kalahari_tests/program/window_elements.h"
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QAccessible>
 #include <QAccessibleInterface>
 #include <QAbstractScrollArea>
@@ -102,6 +103,10 @@ QList<QWidget*> shownWidgets(const QWidget& window) {
         }
     }
     return shown;
+}
+
+QString shownText(const QAction& action) {
+    return withoutAccessKey(action.text().section(QLatin1Char('\t'), 0, 0));
 }
 
 QString shownText(const QWidget& widget) {

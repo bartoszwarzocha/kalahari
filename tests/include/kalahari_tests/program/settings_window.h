@@ -40,6 +40,10 @@ public:
     ///        starts
     [[nodiscard]] static StoredSettings inFile();
 
+    /// @brief The settings written in their file, as the program writes them when it closes,
+    ///        and read from it, as the program reads them when it starts again
+    static void readAgain();
+
     /// @brief The keys whose value is not the same in @p other
     [[nodiscard]] QStringList changedIn(const StoredSettings& other) const;
 

@@ -19,6 +19,7 @@
 namespace kalahari::test {
 
 class AddressBook;
+class WindowManager;
 
 /// @brief The system around the program while it lives: what the program would give the
 ///        system is noted instead, in the order it came
@@ -27,7 +28,8 @@ class AddressBook;
 /// system would open and the folders its file manager would show. Files are chosen in Qt's
 /// own windows, which a test answers on every system. The programs of the files are a
 /// stand-in that has the window of the system's settings when the system has one, so the
-/// windows look as on that system.
+/// windows look as on that system. A window that closes in front puts the window it was over
+/// in front again, as the window manager of every system does.
 class SealedSystem {
 public:
     SealedSystem();
@@ -46,6 +48,7 @@ private:
     OwnFileDialogs m_fileDialogs;
     AssociationStandInGuard m_associations;
     std::unique_ptr<AddressBook> m_addresses;
+    std::unique_ptr<WindowManager> m_windows;
 };
 
 }  // namespace kalahari::test

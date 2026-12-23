@@ -10,6 +10,8 @@
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/window_elements.h"
 
+#include <catch2/catch_test_macros.hpp>
+
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QButtonGroup>
@@ -288,6 +290,11 @@ void layOutNow() {
 void catchUp() {
     runEventLoop(CATCH_UP_MS);
     layOutNow();
+}
+
+void bringToFront(QWidget& window) {
+    window.activateWindow();
+    REQUIRE(waitUntil([&window] { return window.isActiveWindow(); }));
 }
 
 void forEachView(QWidget& window, const std::function<void(const QString& view)>& look) {

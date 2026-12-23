@@ -7,15 +7,12 @@
 
 #include "kalahari_tests/program/window_openers.h"
 
-#include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/window_elements.h"
+#include "kalahari_tests/program/window_views.h"
 #include "kalahari_tests/program/window_watch.h"
-
-#include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractItemView>
 #include <QAction>
-#include <QApplication>
 #include <QContextMenuEvent>
 #include <QCoreApplication>
 #include <QHeaderView>
@@ -42,13 +39,6 @@ constexpr int MOST_ITEMS = 64;
 bool opensWindow(const QString& text) {
     const QString trimmed = text.trimmed();
     return trimmed.endsWith(QStringLiteral("...")) || trimmed.endsWith(QChar(0x2026));
-}
-
-/// The text of menu item @p action as the writer reads it: without the "&" of its access key,
-/// which the program may give another letter as the items around it change, and without the
-/// keys shown after it
-QString itemText(const QAction& action) {
-    return withoutAccessKey(action.text().section(QLatin1Char('\t'), 0, 0));
 }
 
 /// The menu of @p button, if it has one
@@ -78,10 +68,8 @@ void showMenuOf(QAbstractButton* button) {
 /// that another closed gave the front back to stays behind otherwise; a popup, as a menu,
 /// is in front while it shows)
 void askForMenu(QWidget& widget, const QPoint& at, QContextMenuEvent::Reason reason) {
-    const QWidget* window = widget.window();
-    if (window->windowType() != Qt::Popup) {
-        widget.activateWindow();
-        CHECK(waitUntil([window] { return QApplication::activeWindow() == window; }));
+    if (QWidget* window = widget.window(); window->windowType() != Qt::Popup) {
+        bringToFront(*window);
     }
     if (widget.focusPolicy() != Qt::NoFocus) {
         widget.setFocus(Qt::OtherFocusReason);
@@ -90,8 +78,8 @@ void askForMenu(QWidget& widget, const QPoint& at, QContextMenuEvent::Reason rea
     QCoreApplication::sendEvent(&widget, &event);
 }
 
-/// The openers of the buttons of @p window
-void addButtons(QWidget& window, QList<Opener>& openers) {
+/// The openers of the buttons of @p window, and of those that @p alsoOpening names
+void addButtons(QWidget& window, const QStringList& alsoOpening, QList<Opener>& openers) {
     for (QWidget* widget : shownWidgets(window)) {
         auto* button = qobject_cast<QAbstractButton*>(widget);
         if (button == nullptr || !button->isEnabled()) {
@@ -108,7 +96,8 @@ void addButtons(QWidget& window, QList<Opener>& openers) {
                               .key = key,
                               .from = key,
                               .open = [press]() { showMenuOf(press.data()); }};
-        } else if (opensWindow(shownText(*button))) {
+        } else if (opensWindow(shownText(*button)) ||
+                   alsoOpening.contains(button->objectName())) {
             openers << Opener{.name = shownText(*button),
                               .key = key,
                               .from = key,
@@ -242,16 +231,16 @@ void addViewMenus(QWidget& window, QList<Opener>& openers) {
 QAction* itemOf(const QMenu& menu, const QString& text) {
     const QList<QAction*> actions = menu.actions();
     const auto found = std::ranges::find_if(actions, [&text](const QAction* action) {
-        return action->isVisible() && action->isEnabled() && itemText(*action) == text;
+        return action->isVisible() && action->isEnabled() && shownText(*action) == text;
     });
     return found == actions.cend() ? nullptr : *found;
 }
 
 }  // namespace
 
-QList<Opener> openersOf(QWidget& window) {
+QList<Opener> openersOf(QWidget& window, const QStringList& alsoOpening) {
     QList<Opener> openers;
-    addButtons(window, openers);
+    addButtons(window, alsoOpening, openers);
     addItemMenus(window, openers);
     addViewMenus(window, openers);
     return openers;
@@ -264,7 +253,7 @@ void pressMenuKey(QWidget& widget) {
 QStringList openingItemsOf(const QMenu& menu) {
     QStringList items;
     for (const QAction* action : menu.actions()) {
-        const QString text = itemText(*action);
+        const QString text = shownText(*action);
         const bool opens = action->menu() != nullptr || opensWindow(text);
         if (opens && action->isVisible() && action->isEnabled() && !action->isSeparator()) {
             items << text;
@@ -273,14 +262,12 @@ QStringList openingItemsOf(const QMenu& menu) {
     return items;
 }
 
-QMenu* chooseIn(QMenu& menu, const QStringList& path) {
+std::optional<QMenu*> chooseIn(QMenu& menu, const QStringList& path) {
     QMenu* in = &menu;
     for (const QString& text : path) {
         QAction* item = itemOf(*in, text);
         if (item == nullptr) {
-            FAIL_CHECK("The menu " << classOf(*in).toStdString() << " has no item "
-                                   << text.toStdString() << " any more");
-            return nullptr;
+            return std::nullopt;
         }
         in->setActiveAction(item);
         QMenu* submenu = item->menu();

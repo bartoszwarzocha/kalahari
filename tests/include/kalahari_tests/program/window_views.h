@@ -28,6 +28,10 @@ void layOutNow();
 ///        status bar (2 s)
 void catchUp();
 
+/// @brief Bring @p window to the front, as the system does when the writer clicks it: it gets
+///        the keys (the tests have no system that does it when a window over it closes)
+void bringToFront(QWidget& window);
+
 /// @brief Show each view of @p window in turn and call @p look in each, with the name of the
 ///        view: the window as it opened (an empty name), each tab of the tabs it shows, each
 ///        page of a list of pages (a list beside pages that the list chooses, as the tree of

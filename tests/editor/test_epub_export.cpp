@@ -50,16 +50,6 @@ QString text(const QHash<QString, QByteArray>& entries, const char* name) {
     return QString::fromUtf8(entries.value(QString::fromLatin1(name)));
 }
 
-/// The ids of the spine of a package, in their order
-QStringList spineOf(const QString& package) {
-    static const QRegularExpression itemref(QStringLiteral("<itemref idref=\"([^\"]+)\"/>"));
-    QStringList ids;
-    for (auto it = itemref.globalMatch(package); it.hasNext();) {
-        ids << it.next().captured(1);
-    }
-    return ids;
-}
-
 }  // namespace
 
 TEST_CASE("EPUB: an archive readers open, with the book's data and its reading order",

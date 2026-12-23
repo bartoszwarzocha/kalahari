@@ -7,9 +7,7 @@
 
 #include "kalahari_tests/program/keyboard.h"
 
-#include "kalahari_tests/editor/editor_test_utils.h"
-
-#include <catch2/catch_test_macros.hpp>
+#include "kalahari_tests/program/window_views.h"
 
 #include <QCoreApplication>
 #include <QKeyEvent>
@@ -31,10 +29,7 @@ void pressTyping(QWidget& widget, int key, Qt::KeyboardModifiers modifiers, cons
 }  // namespace
 
 void focus(QWidget& widget) {
-    // Its window in front, as the system puts it there (the tests have no system that does
-    // it when a window over it closes)
-    widget.activateWindow();
-    REQUIRE(waitUntil([&widget] { return widget.isActiveWindow(); }));
+    bringToFront(*widget.window());
     widget.setFocus(Qt::TabFocusReason);
 }
 

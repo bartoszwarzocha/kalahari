@@ -8,8 +8,12 @@
 #ifndef KALAHARI_TESTS_PROGRAM_LOOK_H
 #define KALAHARI_TESTS_PROGRAM_LOOK_H
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/polish.h"
+#include "kalahari_tests/program/findings.h"
+#include "kalahari_tests/program/untranslated_texts.h"
 
+#include <QList>
 #include <QString>
 
 #include <optional>
@@ -37,8 +41,17 @@ public:
     StartedLook(StartedLook&&) = delete;
     StartedLook& operator=(StartedLook&&) = delete;
 
+    /// @brief The texts of the program its translation did not translate until now, each a
+    ///        finding "not translated" (UntranslatedTexts); none in English
+    [[nodiscard]] QList<Finding> untranslatedTexts() const;
+
 private:
     std::string m_theme;            ///< The theme before, back at the end
+    /// The theme and the language in the settings, as the program has them after the restart
+    ChangedSetting<std::string> m_themeSetting;
+    ChangedSetting<std::string> m_languageSetting;
+    /// The texts the translation of the program does not translate, asked after it
+    std::optional<UntranslatedTexts> m_untranslated;
     std::optional<Polish> m_polish;  ///< The translation of the program into Polish
 };
 

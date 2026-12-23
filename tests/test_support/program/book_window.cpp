@@ -8,23 +8,32 @@
 #include "kalahari_tests/program/book_window.h"
 
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/program/keyboard.h"
 #include "kalahari_tests/program/sample_book.h"
 #include "kalahari_tests/program/window_elements.h"
 
+#include <kalahari/core/project_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_places.h>
 #include <kalahari/gui/command.h>
 #include <kalahari/gui/main_window.h>
 #include <kalahari/gui/panels/editor_panel.h>
+#include <kalahari/gui/panels/material_list_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
+#include <kalahari/gui/recent_books_menu.h>
 #include <kalahari/gui/writing_stats_model.h>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAbstractItemModel>
+#include <QAbstractItemView>
+#include <QAction>
 #include <QApplication>
 #include <QDateTime>
+#include <QFileInfo>
 #include <QPointer>
+#include <QSet>
 #include <QStringList>
 #include <QTabWidget>
 #include <QTextBlock>
@@ -32,6 +41,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <algorithm>
 #include <optional>
 
 namespace kalahari::test {
@@ -61,6 +71,13 @@ std::optional<PlaceKind> placeKindOf(Place place) {
         break;
     }
     return std::nullopt;
+}
+
+/// The moment the clock of the statistics of writing stands at in every book window of the
+/// tests: the first book window's opening
+QDateTime statisticsClock() {
+    static const QDateTime opened = QDateTime::currentDateTime();
+    return opened;
 }
 
 /// The paragraph of the first list item of the text of @p editor
@@ -123,11 +140,11 @@ QString nameOf(Place place) {
 }
 
 BookWindow::BookWindow() : m_window(std::make_unique<gui::MainWindow>()) {
-    // The clock of the statistics of writing stands at the moment the window opens: the bar
-    // of the day shows the same in each picture of the window
+    // The clock of the statistics of writing stands, at the same moment in every window: the
+    // bar of the day shows the same in each picture of a window and in each window
     auto* statistics = m_window->findChild<gui::WritingStatsModel*>();
     REQUIRE(statistics != nullptr);
-    statistics->setClock([opened = QDateTime::currentDateTime()]() { return opened; });
+    statistics->setClock(statisticsClock);
     m_window->show();
     m_window->activateWindow();
     REQUIRE(waitUntil([this] { return QApplication::activeWindow() == m_window.get(); }));
@@ -142,6 +159,30 @@ editor::BookEditor& BookWindow::text() const {
     REQUIRE(panel != nullptr);
     REQUIRE(panel->getBookEditor() != nullptr);
     return *panel->getBookEditor();
+}
+
+QMap<QString, QString> BookWindow::texts() const {
+    QMap<QString, QString> texts;
+    for (const SampleBook::Text& each : m_book->texts()) {
+        m_window->openChapter(each.id, each.title);
+        texts.insert(each.title, text().toKml());
+    }
+    REQUIRE(putCursor(Place::Text));
+    return texts;
+}
+
+void BookWindow::openAgain() const {
+    auto* recentBooks = m_window->findChild<gui::RecentBooksMenu*>();
+    REQUIRE(recentBooks != nullptr);
+    const QList<QAction*> items = recentBooks->actions();
+    const QFileInfo file(m_book->file());
+    const auto item = std::ranges::find_if(items, [&file](const QAction* action) {
+        return QFileInfo(action->data().toString()) == file;
+    });
+    REQUIRE(item != items.cend());
+    (*item)->trigger();
+    REQUIRE(waitUntil([this] { return m_window->book().isProjectOpen(); }));
+    REQUIRE(putCursor(Place::Text));
 }
 
 bool BookWindow::putCursor(Place place) const {
@@ -186,6 +227,15 @@ bool BookWindow::enabled(const std::string& id) const {
     const gui::Command* command = m_window->commands().getCommand(id);
     REQUIRE(command != nullptr);
     return command->checkEnabled();
+}
+
+std::optional<Place> BookWindow::placeFor(const std::string& id) const {
+    for (const Place place : PLACES) {
+        if (putCursor(place) && enabled(id)) {
+            return place;
+        }
+    }
+    return std::nullopt;
 }
 
 gui::CommandExecutionResult BookWindow::run(const std::string& id) const {
@@ -233,6 +283,36 @@ QList<Opener> BookWindow::elementOpeners() const {
                                   emit tree->itemActivated(item, 0);
                               }
                           }};
+    }
+    return openers;
+}
+
+QList<Opener> BookWindow::materialOpeners() const {
+    QList<Opener> openers;
+    QSet<QString> listed;  // A material in several lists opens once
+    for (gui::MaterialListPanel* each : m_window->findChildren<gui::MaterialListPanel*>()) {
+        const QPointer<gui::MaterialListPanel> list(each);
+        const QAbstractItemModel& rows = *each->view()->model();
+        for (int row = 0; row < rows.rowCount(); ++row) {
+            const QString id =
+                rows.index(row, 0).data(gui::MaterialListPanel::ID_ROLE).toString();
+            // The row of a volume names no material
+            const core::ProjectElement* material = m_window->book().findElement(id);
+            if (material == nullptr || listed.contains(id)) {
+                continue;
+            }
+            listed.insert(id);
+            const QString name = steady(material->title);
+            openers << Opener{.name = QStringLiteral("open \"%1\" on its card from its list")
+                                          .arg(name),
+                              .key = QStringLiteral("material/") + name,
+                              .from = QStringLiteral("materials"),
+                              .open = [list, id]() {
+                                  if (!list.isNull() && list->selectMaterial(id)) {
+                                      press(*list->view(), Qt::Key_Return);
+                                  }
+                              }};
+        }
     }
     return openers;
 }

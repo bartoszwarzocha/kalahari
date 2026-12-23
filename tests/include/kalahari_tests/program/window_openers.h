@@ -14,6 +14,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <optional>
 
 class QMenu;
 class QWidget;
@@ -34,7 +35,9 @@ struct Opener {
 ///        ellipsis (they open a window) or that have a menu, the context menu of each item
 ///        of its lists (a click with the right button), and the context menus of the views of
 ///        the program (the menu key, and a click with the right button in their middle)
-[[nodiscard]] QList<Opener> openersOf(QWidget& window);
+/// @param alsoOpening The buttons, by their object names, that open a window without an
+///        ellipsis in their text, as the window asks nothing ("notificationsSample")
+[[nodiscard]] QList<Opener> openersOf(QWidget& window, const QStringList& alsoOpening = {});
 
 /// @brief The menu key pressed in @p widget: the context menu of what is chosen in it
 void pressMenuKey(QWidget& widget);
@@ -46,9 +49,10 @@ void pressMenuKey(QWidget& widget);
 
 /// @brief Choose @p path in @p menu as the writer does from the keyboard: each item, then
 ///        Right for a submenu, Enter for the last item (the menu closes and the item does its
-///        work); a missing item fails the test
-/// @return The submenu the path ends in, which shows; nullptr when it ends in an item
-QMenu* chooseIn(QMenu& menu, const QStringList& path);
+///        work)
+/// @return The submenu the path ends in, which shows; nullptr when it ends in an item; none
+///         when the menu has an item of the path no more
+std::optional<QMenu*> chooseIn(QMenu& menu, const QStringList& path);
 
 }  // namespace kalahari::test
 
