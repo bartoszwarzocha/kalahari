@@ -7,10 +7,13 @@
 
 #include "kalahari_tests/program/untranslated_texts.h"
 
+#include "kalahari_tests/program/findings.h"
 #include "kalahari_tests/program/program_translation.h"
 
 #include <QCoreApplication>
 #include <QLatin1StringView>
+
+#include <mutex>
 
 namespace kalahari::test {
 

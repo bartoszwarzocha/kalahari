@@ -12,8 +12,10 @@
 #include <kalahari/core/logger.h>
 #include <kalahari/core/plugin_archive.h>
 #include <kalahari/core/plugin_manifest.h>
+#include <kalahari/core/plugin_settings.h>
 #include <kalahari/core/plugin_signature.h>
 #include <kalahari/core/python_interpreter.h>
+#include <kalahari/core/python_plugin.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/unicode_paths.h>
 #include <kalahari/core/zip_handles.h>
@@ -27,7 +29,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
-#include <fstream>
+#include <ios>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -35,6 +37,8 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 

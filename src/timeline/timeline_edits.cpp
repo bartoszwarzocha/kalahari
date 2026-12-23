@@ -9,6 +9,7 @@
 
 #include <kalahari/editor/render_context.h>
 #include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_index.h>
 #include <kalahari/timeline/timeline_look.h>
@@ -18,7 +19,10 @@
 #include <QPainter>
 #include <QPixmap>
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::timeline {
 

@@ -9,6 +9,8 @@
 
 #include "kalahari/core/settings_manager.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <algorithm>
 
 namespace kalahari::core {

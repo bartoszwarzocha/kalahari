@@ -23,7 +23,6 @@
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_fields.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <kalahari/editor/text_keys.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/text_tables.h>
 #include <kalahari/editor/view_modes.h>

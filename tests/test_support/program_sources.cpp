@@ -16,6 +16,7 @@
 #include <QSet>
 
 #include <optional>
+#include <utility>
 
 namespace kalahari::test {
 

@@ -9,7 +9,9 @@
 
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/render_context.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_document.h>
+#include <kalahari/mindmap/mind_map_look.h>
 
 #include <QClipboard>
 #include <QGuiApplication>
@@ -21,6 +23,8 @@
 #include <QRectF>
 
 #include <array>
+#include <cstddef>
+#include <utility>
 
 namespace kalahari::mindmap {
 

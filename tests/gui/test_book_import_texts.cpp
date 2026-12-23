@@ -6,12 +6,14 @@
 /// @brief The texts of an imported file added to a book at the writer's place and at their
 ///        kinds' places, as files outside the text, the images of the file, and Undo import
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_project.h>
+#include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/project_manager.h>
-#include <kalahari/editor/image_store.h>
+#include <kalahari/editor/book_import.h>
 #include <kalahari/gui/book_import_texts.h>
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -24,6 +26,7 @@
 #include <algorithm>
 #include <optional>
 #include <utility>
+#include <vector>
 
 using namespace kalahari;
 using namespace kalahari::gui;

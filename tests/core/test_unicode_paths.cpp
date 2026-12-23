@@ -32,10 +32,11 @@
 #include <iterator>
 #include <optional>
 #include <string>
+
+#ifdef _WIN32
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
 #include <windows.h>
 #else
 #include <cstdlib>  // std::getenv, setenv, unsetenv

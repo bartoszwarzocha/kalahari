@@ -13,6 +13,8 @@
 #include <QFile>
 #include <QTextStream>
 
+#include <utility>
+
 namespace kalahari::test {
 
 QList<QStringList> rowsOf(const QString& name, qsizetype columns) {

@@ -15,11 +15,11 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 
-#include <cstddef>
 #include <functional>
 #include <utility>
 
 #if defined(Q_OS_WIN)
+#include <cstddef>
 #include <string>
 
 #include <windows.h>

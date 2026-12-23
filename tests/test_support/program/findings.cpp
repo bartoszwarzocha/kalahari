@@ -16,6 +16,7 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 namespace kalahari::test {

@@ -32,6 +32,7 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -41,6 +42,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 
 namespace kalahari::mindmap {
 

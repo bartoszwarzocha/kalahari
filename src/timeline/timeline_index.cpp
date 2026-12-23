@@ -10,6 +10,8 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_look.h>
 
 #include <functional>

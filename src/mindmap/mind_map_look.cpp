@@ -8,10 +8,17 @@
 #include <kalahari/mindmap/mind_map_look.h>
 
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/theme.h>
 #include <kalahari/core/theme_manager.h>
 #include <kalahari/mindmap/mind_map.h>
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <map>
+#include <string>
 
 namespace kalahari::mindmap {
 

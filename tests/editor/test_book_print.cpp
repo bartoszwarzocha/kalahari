@@ -7,6 +7,7 @@
 ///        of each layout (a booklet too), where the pages go on a sheet, and the sides drawn
 ///        on a picture and on a PDF writer
 
+#include <kalahari/editor/book_export.h>
 #include "kalahari_tests/test_support/export_samples.h"
 #include <kalahari/editor/book_pages.h>
 #include <kalahari/editor/book_print.h>
@@ -24,6 +25,8 @@
 #include <QTemporaryDir>
 
 #include <cmath>
+#include <initializer_list>
+#include <vector>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

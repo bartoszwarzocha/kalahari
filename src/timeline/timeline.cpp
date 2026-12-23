@@ -17,7 +17,8 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <utility>
+#include <initializer_list>
+#include <optional>
 
 namespace kalahari::timeline {
 

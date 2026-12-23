@@ -19,6 +19,7 @@
 #include <kalahari/gui/settings/settings_page.h>
 #include <kalahari/gui/widgets/card_bar.h>
 #include <kalahari/gui/widgets/info_bar.h>
+#include <kalahari/timeline/story_time.h>
 #include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_axis_view.h>
 #include <kalahari/timeline/timeline_book_view.h>
@@ -56,6 +57,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 using namespace kalahari::timeline;

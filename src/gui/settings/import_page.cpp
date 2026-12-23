@@ -11,8 +11,8 @@
 /// and the headings, the dialogue and the cleanups of each format. The window keeps the writer's
 /// choices in the same settings.
 
+#include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
-#include "kalahari/core/settings_manager.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -22,6 +22,7 @@
 #include <QWidget>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <array>
 #include <string>

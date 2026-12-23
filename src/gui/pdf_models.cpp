@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/pdf_models.h"
 
+#include "kalahari/gui/pdf_document.h"
+
 #include <QElapsedTimer>
 #include <QTimerEvent>
 

@@ -7,6 +7,7 @@
 
 #include <kalahari/mindmap/mind_map_settings_page.h>
 
+#include <kalahari/gui/settings/settings_page.h>
 #include <kalahari/mindmap/mind_map_look.h>
 
 #include <QCheckBox>
@@ -16,6 +17,7 @@
 #include <QVBoxLayout>
 
 #include <array>
+#include <cstddef>
 #include <utility>
 
 namespace kalahari::mindmap {

@@ -9,6 +9,7 @@
 ///        and the text after it fills that rest
 
 #include <kalahari/editor/detail/layout_flow_internal.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/render_context.h>

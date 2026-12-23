@@ -25,6 +25,7 @@
 #include "kalahari/gui/settings/shortcuts_page.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari_tests/gui/dialog_checks.h"
+#include "kalahari_tests/polish.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QAbstractButton>

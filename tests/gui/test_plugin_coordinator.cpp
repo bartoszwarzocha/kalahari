@@ -11,6 +11,7 @@
 #include "kalahari/core/plugin_host.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/editor/book_export.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registrar.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/menu_builder.h"

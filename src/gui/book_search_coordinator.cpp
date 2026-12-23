@@ -20,7 +20,6 @@
 #include "kalahari/gui/book_texts.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
-#include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/search_panel.h"

@@ -11,6 +11,8 @@
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/project_manager.h>
+#include <kalahari/editor/book_import.h>
+#include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/gui/book_import_plan.h>
 #include <kalahari/gui/book_import_texts.h>
 #include <kalahari/gui/book_styles.h>
@@ -22,6 +24,8 @@
 #include <QFile>
 #include <QTemporaryDir>
 
+#include <memory>
+#include <utility>
 #include <vector>
 
 using namespace kalahari;

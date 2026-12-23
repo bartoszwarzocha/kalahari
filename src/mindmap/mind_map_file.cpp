@@ -16,10 +16,11 @@
 #include <QSaveFile>
 #include <QSet>
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
+#include <optional>
 #include <utility>
 
 namespace kalahari::mindmap {

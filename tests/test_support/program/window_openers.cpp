@@ -26,6 +26,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <optional>
 
 namespace kalahari::test {
 

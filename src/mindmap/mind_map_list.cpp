@@ -8,6 +8,7 @@
 #include <kalahari/mindmap/mind_map_list.h>
 
 #include <kalahari/editor/render_context.h>
+#include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_menus.h>

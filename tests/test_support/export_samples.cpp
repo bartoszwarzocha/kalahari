@@ -9,6 +9,9 @@
 
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/unicode_paths.h>
+#include <kalahari/editor/annotation.h>
+#include <kalahari/editor/book_export.h>
+#include <kalahari/editor/paragraph_styles.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -20,7 +23,11 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QRegularExpression>
+#include <QString>
 #include <QXmlStreamReader>
+
+#include <utility>
+#include <vector>
 
 using namespace kalahari::editor;
 

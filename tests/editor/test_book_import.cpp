@@ -7,15 +7,18 @@
 ///        division into texts and parts, the book's styles, the cleanups and the KML, and the
 ///        files of the export read back
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/unicode_paths.h>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
 
 #include <QBuffer>
@@ -32,7 +35,11 @@
 #include <zip.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <iterator>
+#include <map>
 #include <memory>
+#include <utility>
 #include <vector>
 
 using namespace kalahari::editor;

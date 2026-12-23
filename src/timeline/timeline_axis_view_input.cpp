@@ -7,8 +7,11 @@
 
 #include <kalahari/timeline/timeline_axis_view.h>
 
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
+#include <kalahari/timeline/timeline_index.h>
+#include <kalahari/timeline/timeline_scene.h>
 
 #include <QAction>
 #include <QApplication>
@@ -23,6 +26,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 
 namespace kalahari::timeline {
 

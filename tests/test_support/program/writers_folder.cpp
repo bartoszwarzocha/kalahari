@@ -8,6 +8,7 @@
 #include "kalahari_tests/program/writers_folder.h"
 
 #include "kalahari_tests/program/book_window.h"
+#include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/program/writer_task.h"
 
@@ -18,6 +19,7 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QByteArray>
 #include <QFile>
 #include <QFileInfo>
 #include <QList>

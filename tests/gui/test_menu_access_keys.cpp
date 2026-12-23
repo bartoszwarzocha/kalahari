@@ -79,6 +79,7 @@
 #include <QPair>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRectF>
 #include <QSet>
 #include <QSpinBox>
 #include <QStatusBar>

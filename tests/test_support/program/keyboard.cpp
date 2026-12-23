@@ -9,6 +9,7 @@
 
 #include "kalahari_tests/program/window_views.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>

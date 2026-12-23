@@ -18,6 +18,8 @@
 #include <QStringList>
 #include <QTemporaryDir>
 
+#include <utility>
+
 using namespace kalahari::mindmap;
 
 namespace {

@@ -14,6 +14,7 @@
 #include <kalahari/core/card_data.h>
 #include <kalahari/core/card_field_set.h>
 #include <kalahari/core/card_relations.h>
+#include <kalahari/core/localized_text.h>
 #include <kalahari/core/project_manager.h>
 
 #include "kalahari_tests/changed_setting.h"

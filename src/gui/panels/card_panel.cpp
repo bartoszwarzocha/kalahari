@@ -13,6 +13,7 @@
 #include "kalahari/gui/panels/editor_panel.h"
 
 #include <QLayout>
+#include <QString>
 
 namespace kalahari::gui {
 

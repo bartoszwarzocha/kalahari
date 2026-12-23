@@ -12,12 +12,14 @@
 /// (project_docs/08_gui_design.md). Each task starts in a book window of its own with the
 /// sample book; the books and files of other versions are in a folder of the task.
 
+#include "kalahari/core/book_project.h"
 #include "kalahari_tests/program/book_window.h"
 #include "kalahari_tests/program/keyboard.h"
 #include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/sample_book.h"
 #include "kalahari_tests/program/system_keys.h"
+#include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/program/writer_task.h"
 #include "kalahari_tests/program/writers_folder.h"
 
@@ -26,6 +28,7 @@
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/gui/main_window.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>

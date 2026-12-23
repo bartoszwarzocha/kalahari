@@ -7,7 +7,12 @@
 
 #include <kalahari/timeline/timeline_dialogs.h>
 
+#include <kalahari/gui/dialogs/kalahari_dialog.h>
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_edits.h>
+#include <kalahari/timeline/timeline_index.h>
+#include <kalahari/timeline/timeline_look.h>
 
 #include <QComboBox>
 #include <QCompleter>
@@ -23,6 +28,8 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::timeline {
 

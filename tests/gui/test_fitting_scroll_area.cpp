@@ -29,7 +29,6 @@
 #include <QWidget>
 
 #include <algorithm>
-#include <utility>
 
 using namespace kalahari::gui;
 using kalahari::gui::dialogs::KalahariDialog;

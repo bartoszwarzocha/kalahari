@@ -29,7 +29,6 @@
 #include <functional>
 #include <map>
 #include <memory>
-#include <utility>
 #include <vector>
 
 namespace gui = kalahari::gui;

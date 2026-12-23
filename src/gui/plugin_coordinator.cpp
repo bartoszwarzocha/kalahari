@@ -9,15 +9,19 @@
 #include "kalahari/gui/plugin_coordinator.h"
 
 #include "kalahari/core/chapter_document.h"
+#include "kalahari/core/extension_points.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/logger.h"
+#include "kalahari/core/plugin_host.h"
 #include "kalahari/core/plugin_manager.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/trusted_keys.h"
 #include "kalahari/editor/book_export.h"
 #include "kalahari/gui/book_export_coordinator.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/export_book_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dock_coordinator.h"
 #include "kalahari/gui/main_window.h"
@@ -39,7 +43,14 @@
 #include <QUrl>
 
 #include <algorithm>
-#include <set>
+#include <cstddef>
+#include <exception>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 

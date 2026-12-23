@@ -24,7 +24,6 @@
 #include <QWidget>
 
 #include <optional>
-#include <utility>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -47,6 +46,7 @@
 #include <iterator>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 #endif
 

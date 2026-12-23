@@ -23,6 +23,7 @@
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/settings_dialog.h>
 #include <kalahari/gui/widgets/color_menu.h>
+#include <kalahari_tests/own_file_dialogs.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>

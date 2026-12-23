@@ -36,7 +36,6 @@
 #include <algorithm>
 #include <functional>
 #include <optional>
-#include <ranges>
 
 namespace kalahari::core {
 

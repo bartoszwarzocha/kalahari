@@ -8,10 +8,13 @@
 
 #include "kalahari/gui/dialogs/import_book_dialog.h"
 
+#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/book_import_plan.h"
+#include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/detail/import_book_dialog_internal.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/kind_names.h"

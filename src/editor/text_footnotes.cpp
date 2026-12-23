@@ -8,6 +8,7 @@
 #include "kalahari/editor/text_footnotes.h"
 
 #include "kalahari/core/ascii_characters.h"
+#include "kalahari/editor/format_run.h"
 #include "kalahari/editor/kml_document_model.h"
 #include "kalahari/editor/kml_serializer.h"
 #include "kalahari/editor/paragraph_styles.h"

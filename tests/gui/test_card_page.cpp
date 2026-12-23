@@ -73,6 +73,7 @@
 #include <QPalette>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRect>
 #include <QStringListModel>
 #include <QTableWidget>
 #include <QTimer>
@@ -86,7 +87,6 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace kalahari {

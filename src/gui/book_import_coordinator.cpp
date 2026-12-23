@@ -18,6 +18,7 @@
 #include "kalahari/gui/book_import_plan.h"
 #include "kalahari/gui/book_import_texts.h"
 #include "kalahari/gui/book_styles.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/import_book_dialog.h"

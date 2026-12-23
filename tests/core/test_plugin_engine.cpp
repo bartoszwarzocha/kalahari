@@ -6,6 +6,8 @@
 /// @brief Tests of the plugin engine: Python plugins behind the extension points, their
 ///        settings, turning them on and off, installing and removing them
 
+#include <kalahari/core/plugin_manifest.h>
+#include <kalahari/core/python_plugin.h>
 #include "kalahari_tests/test_support/plugin_signing.h"
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/plugin_host.h>
@@ -16,9 +18,11 @@
 #include <kalahari/core/unicode_paths.h>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <pybind11/embed.h>
 #include <pybind11/stl.h>
 #include <zip.h>
@@ -27,7 +31,10 @@
 
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>

@@ -7,12 +7,14 @@
 
 #include <kalahari/timeline/timeline_settings_page.h>
 
+#include <kalahari/gui/settings/settings_page.h>
 #include <kalahari/timeline/timeline_look.h>
 
 #include <QComboBox>
 #include <QFormLayout>
 #include <QVBoxLayout>
 
+#include <cstddef>
 #include <utility>
 
 namespace kalahari::timeline {

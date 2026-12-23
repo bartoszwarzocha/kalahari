@@ -25,7 +25,6 @@
 #include <kalahari/gui/document_windows.h>
 #include <kalahari/gui/grammar_coordinator.h>
 #include <kalahari/gui/main_window.h>
-#include <kalahari/gui/menu_builder.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
 #include <kalahari/gui/settings_coordinator.h>

@@ -27,6 +27,7 @@
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/own_file_dialogs.h"
 
 #include <QApplication>
 #include <QCheckBox>

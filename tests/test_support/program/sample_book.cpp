@@ -12,7 +12,6 @@
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/card_field_set.h>
-#include <kalahari/core/clipping.h>
 #include <kalahari/core/localized_text.h>
 #include <kalahari/core/material_kinds.h>
 #include <kalahari/core/project_manager.h>
@@ -20,6 +19,7 @@
 #include <kalahari/gui/kind_names.h>
 #include <kalahari/gui/own_fields.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QBuffer>

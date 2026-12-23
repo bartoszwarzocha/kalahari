@@ -10,11 +10,13 @@
 #include "kalahari/editor/detail/book_import_kml_internal.h"
 
 #include <kalahari/core/page_start.h>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/paragraph_format.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_footnotes.h>
+#include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>

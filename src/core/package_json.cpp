@@ -8,7 +8,7 @@
 
 #include "kalahari/core/package_json.h"
 
-#include "kalahari/core/book_type_package.h"
+#include "kalahari/core/localized_text.h"
 
 #include <QDir>
 #include <QFile>

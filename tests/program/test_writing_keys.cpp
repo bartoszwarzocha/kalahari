@@ -31,14 +31,15 @@
 #include <kalahari/editor/quick_insert.h>
 #include <kalahari/editor/quick_insert_controller.h>
 #include <kalahari/editor/text_footnotes.h>
-#include <kalahari/gui/command.h>
 #include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/main_window.h>
 #include <kalahari/gui/quick_insert_items.h>
+#include <kalahari_tests/program/window_watch.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -57,8 +58,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <functional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 

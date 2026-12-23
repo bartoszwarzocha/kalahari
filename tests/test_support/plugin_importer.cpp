@@ -15,7 +15,10 @@
 #include <QString>
 #include <QWidget>
 
+#include <memory>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace kalahari::test {
 

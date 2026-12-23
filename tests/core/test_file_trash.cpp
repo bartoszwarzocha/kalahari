@@ -16,13 +16,13 @@
 #include <QStringList>
 #include <QTemporaryDir>
 
-#include <cstddef>
 #include <functional>
 #include <utility>
 
 #if defined(Q_OS_WIN)
 #include <QStorageInfo>
 
+#include <cstddef>
 #include <string>
 
 #include <windows.h>

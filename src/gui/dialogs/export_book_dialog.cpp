@@ -8,20 +8,18 @@
 
 #include "kalahari/gui/dialogs/export_book_dialog.h"
 
-#include "kalahari/core/art_provider.h"
 #include "kalahari/core/ascii_characters.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_export.h"
-#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
 #include "kalahari/gui/dialogs/archive_dialogs.h"
+#include "kalahari/gui/dialogs/book_output_dialog.h"
 #include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/utils/program_folders.h"
-#include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -53,7 +51,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <exception>
 #include <memory>
 #include <string>

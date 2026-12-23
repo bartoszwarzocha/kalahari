@@ -34,6 +34,7 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QImageWriter>
+#include <QLatin1Char>
 #include <QLatin1String>
 #include <QPainter>
 #include <QPen>

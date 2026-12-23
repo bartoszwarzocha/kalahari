@@ -10,6 +10,10 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/version.h"
 
+#include <optional>
+#include <string>
+#include <utility>
+
 namespace kalahari::core {
 
 PluginHost& PluginHost::getInstance() {

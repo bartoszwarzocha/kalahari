@@ -10,6 +10,7 @@
 #include "kalahari/editor/detail/book_editor_checking_internal.h"
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/editor/book_editor.h>
+#include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/grammar_check_service.h>
 #include <kalahari/editor/grammar_error.h>
 #include <kalahari/editor/paragraph_data.h>

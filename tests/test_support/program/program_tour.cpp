@@ -8,12 +8,15 @@
 #include "kalahari_tests/program/program_tour.h"
 
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/program/findings.h"
 #include "kalahari_tests/program/keyboard.h"
 #include "kalahari_tests/program/window_openers.h"
+#include "kalahari_tests/program/window_watch.h"
 
 #include <kalahari/gui/dialogs/kalahari_dialog.h>
 #include <kalahari/gui/dialogs/message_dialog.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
@@ -30,6 +33,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
 
 namespace kalahari::test {
 

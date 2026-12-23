@@ -13,6 +13,7 @@
 #include <QAbstractItemView>
 #include <QBoxLayout>
 #include <QLineEdit>
+#include <QRect>
 #include <QSignalBlocker>
 #include <QStyleOptionComboBox>
 #include <QStylePainter>

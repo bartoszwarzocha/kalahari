@@ -24,6 +24,7 @@
 #include "kalahari/gui/panels/pdf_preview_panel.h"
 #include "kalahari/gui/panels/source_boxes.h"
 #include "kalahari/gui/pdf_files.h"
+#include "kalahari/gui/pdf_models.h"
 #include "kalahari/gui/source_names.h"
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/color_menu.h"

@@ -15,8 +15,11 @@
 #include <pybind11/stl.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <memory>
 #include <set>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace py = pybind11;

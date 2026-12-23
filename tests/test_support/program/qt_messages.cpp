@@ -7,6 +7,8 @@
 
 #include "kalahari_tests/program/qt_messages.h"
 
+#include "kalahari_tests/program/findings.h"
+
 #include <utility>
 
 namespace kalahari::test {

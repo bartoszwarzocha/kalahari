@@ -13,6 +13,7 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/theme_manager.h>
+#include <kalahari/core/window_editor_provider.h>
 #include <kalahari/gui/widgets/card_bar.h>
 #include <kalahari/gui/widgets/flow_layout.h>
 #include <kalahari/gui/widgets/info_bar.h>
@@ -22,6 +23,7 @@
 #include <kalahari/timeline/timeline_dialogs.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
+#include <kalahari/timeline/timeline_index.h>
 #include <kalahari/timeline/timeline_list.h>
 #include <kalahari/timeline/timeline_look.h>
 
@@ -33,14 +35,18 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPointer>
+#include <QShowEvent>
 #include <QStackedWidget>
+#include <QString>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <optional>
+#include <string>
 
 namespace kalahari::timeline {
 

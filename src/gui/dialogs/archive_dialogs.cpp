@@ -8,20 +8,13 @@
 
 #include "kalahari/gui/dialogs/archive_dialogs.h"
 
-#include "kalahari/core/art_provider.h"
-#include "kalahari/core/book_type_registry.h"
-#include "kalahari/core/kind_words.h"
-#include "kalahari/core/package_card.h"
-#include "kalahari/core/project_manager.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
-#include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/file_location.h"
-#include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 
 #include <QCoreApplication>

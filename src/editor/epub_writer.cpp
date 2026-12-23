@@ -19,6 +19,7 @@
 #include <kalahari/core/ascii_characters.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_tables.h>
@@ -26,6 +27,7 @@
 #include <QFileInfo>
 #include <QList>
 #include <QRegularExpression>
+#include <QString>
 #include <QTextTable>
 
 #include <algorithm>

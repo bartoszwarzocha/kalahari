@@ -8,6 +8,7 @@
 #include "kalahari_tests/program/look.h"
 
 #include <kalahari/core/theme_manager.h>
+#include "kalahari_tests/program/findings.h"
 
 #include <catch2/catch_test_macros.hpp>
 

@@ -9,8 +9,6 @@
 #include "kalahari/gui/plot_board_coordinator.h"
 
 #include "kalahari/core/book_project.h"
-#include "kalahari/core/book_type_package.h"
-#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/panels/editor_panel.h"

@@ -11,6 +11,7 @@
 #include "kalahari/editor/detail/book_pages_internal.h"
 #include <kalahari/core/page_start.h>
 #include <kalahari/editor/book_export.h>
+#include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/editor_render_pipeline.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/image_store.h>
@@ -18,6 +19,7 @@
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/spread_look.h>
+#include <kalahari/editor/view_modes.h>
 
 #include <QFontMetricsF>
 #include <QPainter>

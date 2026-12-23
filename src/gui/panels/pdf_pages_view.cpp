@@ -7,6 +7,9 @@
 
 #include "kalahari/gui/panels/pdf_pages_view.h"
 
+#include "kalahari/gui/pdf_document.h"
+#include "kalahari/gui/pdf_models.h"
+
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QGuiApplication>

@@ -32,6 +32,7 @@
 #include <QWidget>
 #include <QWindow>
 
+#include <functional>
 #include <utility>
 
 namespace kalahari::test {

@@ -17,6 +17,7 @@
 #include <kalahari/editor/text_lists.h>
 #include <kalahari/editor/text_places.h>
 #include <kalahari/gui/command.h>
+#include <kalahari/gui/command_registry.h>
 #include <kalahari/gui/main_window.h>
 #include <kalahari/gui/panels/editor_panel.h>
 #include <kalahari/gui/panels/material_list_panel.h>
@@ -24,7 +25,9 @@
 #include <kalahari/gui/recent_books_menu.h>
 #include <kalahari/gui/widgets/info_bar.h>
 #include <kalahari/gui/writing_stats_model.h>
+#include <kalahari_tests/program/window_openers.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractItemModel>
@@ -43,6 +46,8 @@
 #include <QTreeWidgetItemIterator>
 
 #include <algorithm>
+#include <cstddef>
+#include <memory>
 #include <optional>
 
 namespace kalahari::test {

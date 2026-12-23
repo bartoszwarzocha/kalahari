@@ -134,3 +134,5 @@ QStringList SealedSystem::given() const {
 }  // namespace kalahari::test
 
 #include "sealed_system.moc"
+
+#include <memory>

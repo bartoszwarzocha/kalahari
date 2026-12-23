@@ -18,6 +18,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <QMetaObject>
 #include <QPushButton>
 #include <QScrollArea>
@@ -27,6 +29,8 @@
 #include <QTreeWidgetItemIterator>
 
 #include <fstream>
+#include <map>
+#include <string>
 
 namespace kalahari::test {
 

@@ -17,7 +17,9 @@
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/material_file.h"
 #include "kalahari/gui/panels/pdf_pages_view.h"
+#include "kalahari/gui/pdf_document.h"
 #include "kalahari/gui/pdf_files.h"
+#include "kalahari/gui/pdf_models.h"
 #include "kalahari/gui/source_names.h"
 #include "kalahari/gui/widgets/color_menu.h"
 

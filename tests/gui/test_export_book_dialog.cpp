@@ -16,7 +16,6 @@
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/spread.h"
-#include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/book_export.h"
 #include "kalahari/editor/book_pages.h"
 #include "kalahari/editor/editor_appearance.h"
@@ -29,9 +28,11 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/polish.h"
 #include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QAbstractButton>
@@ -61,7 +62,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <map>
 #include <memory>
 #include <string>
 #include <utility>

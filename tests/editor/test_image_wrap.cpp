@@ -6,6 +6,7 @@
 /// @brief The text flowing around an image: KML, which images it flows around, the lines
 ///        beside an image, an image above and below the text on the pages, the commands
 
+#include <kalahari/editor/view_modes.h>
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include <kalahari/editor/block_space.h>
 #include <kalahari/editor/book_editor.h>
@@ -15,6 +16,7 @@
 #include <kalahari/editor/text_images.h>
 
 #include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
@@ -27,6 +29,7 @@
 #include <QXmlStreamReader>
 
 #include <memory>
+#include <optional>
 #include <utility>
 
 using namespace kalahari::editor;

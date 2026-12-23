@@ -11,6 +11,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/gui/add_target.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/publishing_choice.h"
@@ -34,6 +35,8 @@
 #include <QStringList>
 #include <QTimer>
 #include <QVBoxLayout>
+
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 

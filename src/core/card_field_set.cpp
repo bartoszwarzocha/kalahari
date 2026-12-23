@@ -8,6 +8,7 @@
 #include "kalahari/core/card_field_set.h"
 
 #include "kalahari/core/book_type_package.h"
+#include "kalahari/core/localized_text.h"
 #include "kalahari/core/settings_manager.h"
 
 #include <QJsonArray>

@@ -13,6 +13,7 @@
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/kind_words.h>
+#include <kalahari/core/localized_text.h>
 #include <kalahari/core/logger.h>
 
 #include <QDir>

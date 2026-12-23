@@ -11,6 +11,7 @@
 #include "kalahari_tests/core/other_program.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include <kalahari_tests/own_file_dialogs.h>
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/chapter_document.h>

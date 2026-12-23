@@ -9,9 +9,11 @@
 /// With the environment variable KALAHARI_EXPORT_SAMPLES set to a folder, the files are copied
 /// there, to be opened in an e-book reader or checked with EPUBCheck.
 
+#include "kalahari/editor/paragraph_styles.h"
 #include "kalahari_tests/test_support/export_samples.h"
 #include <kalahari/editor/book_export.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QDir>
@@ -21,8 +23,11 @@
 #include <QFontInfo>
 #include <QImage>
 #include <QRegularExpression>
+#include <QString>
 #include <QTemporaryDir>
 #include <QTimeZone>
+
+#include <utility>
 
 using namespace kalahari::editor;
 using namespace kalahari::test;

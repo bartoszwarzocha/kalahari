@@ -15,7 +15,6 @@
 #include <QLocale>
 #include <QRegularExpression>
 
-#include <algorithm>
 #include <functional>
 #include <map>
 #include <optional>

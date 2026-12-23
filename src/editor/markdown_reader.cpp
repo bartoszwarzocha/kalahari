@@ -10,6 +10,8 @@
 
 #include "kalahari/editor/detail/markdown_marks.h"
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_lists.h>
 
 #include <QDir>
 #include <QFile>
@@ -24,7 +26,9 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <cstddef>
 #include <map>
+#include <memory>
 #include <utility>
 #include <vector>
 

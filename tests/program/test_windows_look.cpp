@@ -7,6 +7,8 @@
 ///        whether it reads whole and clearly, fits a small screen, and works from the keyboard
 ///        and with a screen reader
 
+#include "kalahari/gui/command_registry.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/program/book_window.h"
 #include "kalahari_tests/program/findings.h"
@@ -46,6 +48,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QByteArray>
@@ -69,6 +72,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <functional>
 #include <iterator>
 #include <optional>

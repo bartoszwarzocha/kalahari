@@ -9,10 +9,13 @@
 
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
+#include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/project_manager.h>
+#include <kalahari/editor/book_import.h>
 #include <kalahari/editor/image_store.h>
+#include <kalahari/editor/text_images.h>
 
 #include <QDir>
 #include <QFile>
@@ -24,6 +27,7 @@
 #include <cstddef>
 #include <optional>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 namespace kalahari::gui {

@@ -12,6 +12,7 @@
 #include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
+#include <kalahari/timeline/timeline_index.h>
 
 #include <QFontMetricsF>
 #include <QHelpEvent>

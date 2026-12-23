@@ -8,8 +8,11 @@
 #include <kalahari/timeline/timeline_document.h>
 
 #include <kalahari/core/logger.h>
+#include <kalahari/timeline/timeline.h>
 
 #include <QFileInfo>
+
+#include <functional>
 
 namespace kalahari::timeline {
 

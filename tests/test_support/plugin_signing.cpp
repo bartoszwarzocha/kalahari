@@ -11,11 +11,17 @@
 #include <kalahari/core/trusted_keys.h>
 
 #include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <openssl/evp.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
 #include <fstream>
+#include <ios>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace kalahari::test {

@@ -26,6 +26,7 @@
 #include "kalahari/editor/quick_insert_controller.h"
 #include "kalahari/editor/statistics_collector.h"
 #include "kalahari/editor/table_editing.h"
+#include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/editor/text_issue.h"
 #include "kalahari/editor/text_link.h"

@@ -24,6 +24,7 @@
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/dialog_checks.h"
+#include "kalahari_tests/polish.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QAction>

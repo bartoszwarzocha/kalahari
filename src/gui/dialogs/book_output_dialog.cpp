@@ -10,8 +10,10 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/editor/book_export.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/dialogs/add_to_book_dialog.h"
+#include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/book_output_parts.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
@@ -28,12 +30,14 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
+#include <QString>
 #include <QTabWidget>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <array>
+#include <string>
 #include <utility>
 
 namespace kalahari {

@@ -20,6 +20,8 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <functional>
+#include <utility>
 
 namespace kalahari::test {
 

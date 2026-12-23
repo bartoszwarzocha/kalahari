@@ -21,7 +21,6 @@
 #include "kalahari/gui/settings/settings_pages.h"
 
 #include "kalahari/core/bibliography.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/core/source_catalogs.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/pdf_files.h"

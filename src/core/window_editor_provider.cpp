@@ -8,6 +8,8 @@
 #include <kalahari/core/window_editor_provider.h>
 
 #include <algorithm>
+#include <memory>
+#include <vector>
 
 namespace kalahari::core {
 

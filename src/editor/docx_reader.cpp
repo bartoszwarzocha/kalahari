@@ -8,6 +8,7 @@
 
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/detail/docx_reader_internal.h>
+#include <kalahari/editor/text_images.h>
 
 #include <QFileInfo>
 #include <QLatin1String>

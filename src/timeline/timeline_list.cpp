@@ -9,8 +9,10 @@
 
 #include <kalahari/core/theme.h>
 #include <kalahari/gui/utils/text_flags.h>
+#include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
+#include <kalahari/timeline/timeline_index.h>
 
 #include <QAction>
 #include <QComboBox>
@@ -24,8 +26,11 @@
 #include <QStyledItemDelegate>
 #include <QTimer>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <optional>
 
 namespace kalahari::timeline {
 

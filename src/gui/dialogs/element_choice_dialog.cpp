@@ -12,6 +12,7 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/element_tree.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/panels/navigator_panel.h"
 
 #include <QHeaderView>
@@ -21,6 +22,8 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
+
+#include <functional>
 
 namespace kalahari {
 namespace gui {

@@ -17,8 +17,6 @@
 #include <QList>
 #include <QLocale>
 
-#include <optional>
-
 namespace kalahari::gui {
 
 using core::PublishingTexts;

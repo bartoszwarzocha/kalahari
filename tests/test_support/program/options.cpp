@@ -32,6 +32,7 @@
 #include <QTextEdit>
 
 #include <optional>
+#include <vector>
 
 namespace kalahari::test {
 

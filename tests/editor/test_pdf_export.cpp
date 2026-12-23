@@ -15,6 +15,7 @@
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QFile>
@@ -23,6 +24,8 @@
 #include <QRegularExpression>
 #include <QTemporaryDir>
 
+#include <algorithm>
+#include <utility>
 #include <vector>
 
 #ifdef KALAHARI_HAS_PDF

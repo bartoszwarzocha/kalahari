@@ -6,7 +6,9 @@
 /// @brief The time of a story: what the writer types, its text in dates and in days of the
 /// story, its place on a time axis and its object in a file
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <kalahari/timeline/story_time.h>
 

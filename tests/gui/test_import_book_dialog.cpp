@@ -10,6 +10,7 @@
 ///        Internet addresses, and the choices kept for the next import
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/chapter_versions.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
@@ -17,9 +18,12 @@
 #include "kalahari/editor/book_import.h"
 #include "kalahari/editor/scrivener_import.h"
 #include "kalahari/gui/book_import_coordinator.h"
+#include "kalahari/gui/book_import_plan.h"
+#include "kalahari/gui/book_import_texts.h"
 #include "kalahari/gui/book_styles.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
+#include "kalahari/gui/dialogs/archive_dialogs.h"
 #include "kalahari/gui/dialogs/import_book_dialog.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_pages.h"
@@ -59,7 +63,6 @@
 #include <QTranslator>
 #include <QTreeWidget>
 
-#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <map>

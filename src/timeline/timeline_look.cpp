@@ -8,12 +8,21 @@
 #include <kalahari/timeline/timeline_look.h>
 
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/theme.h>
 #include <kalahari/core/theme_manager.h>
+#include <kalahari/timeline/story_time.h>
+#include <kalahari/timeline/timeline.h>
+
+#include <nlohmann/json_fwd.hpp>
 
 #include <QPainter>
 #include <QPen>
 #include <QPointF>
 #include <QRectF>
+
+#include <cstddef>
+#include <map>
+#include <string>
 
 namespace kalahari::timeline {
 

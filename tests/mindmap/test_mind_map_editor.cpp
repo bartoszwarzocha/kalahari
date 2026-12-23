@@ -6,6 +6,7 @@
 /// @brief The editor of mind maps: the map open on its tab with Undo, its drawing, the map and
 /// the list worked with the keys and the mouse, Node Properties and the module the program knows
 
+#include <kalahari/core/book_type_package.h>
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>

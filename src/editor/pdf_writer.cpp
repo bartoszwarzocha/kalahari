@@ -11,8 +11,10 @@
 #include "kalahari/editor/detail/book_export_internal.h"
 
 #include <kalahari/core/ascii_characters.h>
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
+#include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/render_context.h>
 
 #include <QBuffer>

@@ -19,6 +19,8 @@
 #include <QStringList>
 #include <QtGlobal>
 
+#include <functional>
+
 namespace kalahari::test {
 
 QList<ShownWindow> TaskCheck::write(const QString& keys,

@@ -9,6 +9,9 @@
 
 #include <kalahari/timeline/story_time.h>
 #include <kalahari/timeline/time_axis.h>
+#include <kalahari/timeline/timeline.h>
+#include <kalahari/timeline/timeline_index.h>
+#include <kalahari/timeline/timeline_look.h>
 
 #include <QFontMetricsF>
 #include <QHash>

@@ -7,6 +7,7 @@
 
 #include "kalahari_tests/program/window_checks.h"
 
+#include "kalahari_tests/program/findings.h"
 #include "kalahari_tests/program/window_elements.h"
 #include "kalahari_tests/program/window_views.h"
 #include "kalahari_tests/program/window_watch.h"

@@ -25,6 +25,7 @@
 #include <QEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QToolButton>
 
 #include <algorithm>
