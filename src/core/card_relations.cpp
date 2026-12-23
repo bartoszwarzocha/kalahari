@@ -303,7 +303,7 @@ const ProjectElement* CardRelations::cardTitled(const QString& title, const QStr
         return nullptr;
     }
     const auto found = std::find_if(m_cards.cbegin(), m_cards.cend(),
-                                    [this, &wanted, &kind](const ProjectElement* each) {
+                                    [&wanted, &kind](const ProjectElement* each) {
                                         return kindOf(*each) == kind &&
                                                each->title.trimmed().compare(
                                                    wanted, Qt::CaseInsensitive) == 0;

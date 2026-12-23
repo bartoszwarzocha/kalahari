@@ -597,7 +597,8 @@ TEST_CASE("Annotation cards: a click on a card's text writes it there, from the 
     editor->setCursorPosition({2, 0});
     const qreal x = comment.center().x();
     std::optional<qreal> textTop;
-    for (qreal y = comment.top() + 1.0; y < comment.bottom() && !textTop; y += 1.0) {
+    for (int step = 1; comment.top() + step < comment.bottom() && !textTop; ++step) {
+        const qreal y = comment.top() + step;
         hover(*editor, QPointF(x, y));
         if (editor->cursor().shape() == Qt::IBeamCursor) {
             textTop = y;
@@ -622,7 +623,8 @@ TEST_CASE("Annotation cards: a click on a card's text writes it there, from the 
     const QRectF zoomed = editor->annotationCardRect(QStringLiteral("c1"));
     REQUIRE_FALSE(zoomed.isEmpty());
     std::optional<qreal> zoomedTop;
-    for (qreal y = zoomed.top() + 1.0; y < zoomed.bottom() && !zoomedTop; y += 1.0) {
+    for (int step = 1; zoomed.top() + step < zoomed.bottom() && !zoomedTop; ++step) {
+        const qreal y = zoomed.top() + step;
         hover(*editor, QPointF(zoomed.center().x(), y));
         if (editor->cursor().shape() == Qt::IBeamCursor) {
             zoomedTop = y;

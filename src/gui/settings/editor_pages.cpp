@@ -174,7 +174,10 @@ protected:
                                sheet.width() - (left + right) * scale,
                                sheet.height() - (m_top + m_bottom) * scale);
             if (frame.width() > 0.0 && frame.height() > 0.0) {
-                for (qreal y = frame.top(); y + pitch / 2.0 <= frame.bottom(); y += pitch) {
+                // The lines of text down to the last one whose upper half is in the frame
+                const qreal lastTop = frame.bottom() - pitch / 2.0;
+                for (int line = 0; frame.top() + line * pitch <= lastTop; ++line) {
+                    const qreal y = frame.top() + line * pitch;
                     painter.fillRect(QRectF(frame.left(), y, frame.width(), pitch * 0.4), lines);
                 }
             }
@@ -516,7 +519,7 @@ void EditorGeneralPage::createText()
         preview->setLook(editor::sceneBreakLookFromName(sceneBreak->currentData().toString()));
     });
     connect(family, &QFontComboBox::currentFontChanged, preview,
-            [preview](const QFont& font) { preview->setFamily(font.family()); });
+            [preview](const QFont& chosen) { preview->setFamily(chosen.family()); });
     whenLoaded([sceneBreak, family, preview]() {
         preview->setLook(editor::sceneBreakLookFromName(sceneBreak->currentData().toString()));
         preview->setFamily(family->currentFont().family());

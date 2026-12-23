@@ -69,6 +69,7 @@ void writeArchive(const fs::path& path, const std::vector<Entry>& entries, bool 
     REQUIRE(archive != nullptr);
     for (const auto& [name, contents] : entries) {
         zip_source_t* source = zip_source_buffer(archive, contents.data(), contents.size(), 0);
+        REQUIRE(source != nullptr);
         const zip_int64_t index = zip_file_add(archive, name.c_str(), source, ZIP_FL_ENC_UTF_8);
         REQUIRE(index >= 0);
         if (stored) {

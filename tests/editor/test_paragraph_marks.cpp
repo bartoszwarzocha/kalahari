@@ -318,9 +318,10 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
     const QRectF line = caretAt(*editor, {1, 0});
     editorImage(*editor);  // shown: the marks of the paragraphs in view are found
     QPointF point;
-    for (double x = line.left() - 1.0; x > 0.0 && point.isNull(); x -= 1.0) {
-        if (editor->paragraphMarkAt(QPointF(x, line.center().y()))) {
-            point = QPointF(x, line.center().y());
+    for (int step = 1; line.left() - step > 0.0 && point.isNull(); ++step) {
+        const QPointF at(line.left() - step, line.center().y());
+        if (editor->paragraphMarkAt(at)) {
+            point = at;
         }
     }
     REQUIRE_FALSE(point.isNull());

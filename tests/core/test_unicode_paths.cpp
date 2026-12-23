@@ -73,8 +73,10 @@ void writePlugin(const fs::path& path, const std::u8string& dataFile) {
     zip_t* archive = openZipFile(path, ZIP_CREATE | ZIP_TRUNCATE, &error);
     REQUIRE(archive != nullptr);
     zip_source_t* manifestSource = zip_source_buffer(archive, manifest.data(), manifest.size(), 0);
+    REQUIRE(manifestSource != nullptr);
     REQUIRE(zip_file_add(archive, "manifest.json", manifestSource, ZIP_FL_ENC_UTF_8) >= 0);
     zip_source_t* dataSource = zip_source_buffer(archive, data.data(), data.size(), 0);
+    REQUIRE(dataSource != nullptr);
     REQUIRE(zip_file_add(archive, utf8(dataFile).c_str(), dataSource, ZIP_FL_ENC_UTF_8) >= 0);
     REQUIRE(zip_close(archive) == 0);
 }

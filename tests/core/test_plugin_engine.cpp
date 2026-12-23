@@ -134,6 +134,7 @@ void writePlugin(const fs::path& path, const std::string& id, const std::string&
     // libzip reads the contents when the archive is closed: entries keeps them until then
     for (const auto& [name, contents] : entries) {
         zip_source_t* source = zip_source_buffer(archive, contents.data(), contents.size(), 0);
+        REQUIRE(source != nullptr);
         REQUIRE(zip_file_add(archive, name.c_str(), source, ZIP_FL_ENC_UTF_8) >= 0);
     }
     REQUIRE(zip_close(archive) == 0);

@@ -106,18 +106,8 @@ bool SplitEditorPanel::splitVertical()
 
 bool SplitEditorPanel::closeSplit()
 {
-    if (!isSplit()) {
-        return false;
-    }
-
-    // Determine which editor to keep (the active one, preferring primary)
-    if (m_activeEditor == m_secondaryEditor) {
-        // Keep primary, remove secondary
-        return closeSplit(1);
-    } else {
-        // Default: remove secondary
-        return closeSplit(1);
-    }
+    // The secondary editor goes, whichever is active: only it can be closed
+    return closeSplit(1);
 }
 
 bool SplitEditorPanel::closeSplit(int index)

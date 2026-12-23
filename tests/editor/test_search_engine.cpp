@@ -903,7 +903,9 @@ TEST_CASE("SearchEngine matches follow edits of the document", "[editor][search_
     QObject::connect(&doc, &QTextDocument::contentsChange, [&reported]() { ++reported; });
     QObject::connect(&engine, &SearchEngine::matchesChanged, [&followed]() { ++followed; });
 
-    std::mt19937 random(20261004);
+    // The same sequence in every run, so that a failure can be repeated
+    constexpr std::mt19937::result_type SEED = 20261004;
+    std::mt19937 random(SEED);
     const auto number = [&random](int from, int to) {
         return std::uniform_int_distribution<int>(from, to)(random);
     };
