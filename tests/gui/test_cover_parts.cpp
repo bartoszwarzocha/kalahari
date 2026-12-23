@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2025 Bartosz W. Warzocha
+// Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
+
 /// @file test_cover_parts.cpp
 /// @brief The parts of the cover on its plan: the flaps, the jacket and the endpapers – their
 /// switches, sheets and places, the fills of the endpapers, their Properties, the card of a
