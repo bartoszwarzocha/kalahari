@@ -3,641 +3,628 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file icon_registrar.cpp
-/// @brief Application icon registration with IconRegistry
-///
-/// This module is extracted from MainWindow to reduce its size (OpenSpec #00038).
-/// Contains all icon registrations for the application.
+/// @brief The icons of the program, in one table, and their registration with IconRegistry
 
 #include "kalahari/gui/icon_registrar.h"
 
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/core/logger.h"
 
+#include <QString>
+
+#include <array>
+
 namespace kalahari::gui {
 
-void registerAllIcons() {
-    auto& logger = core::Logger::getInstance();
-    logger.debug("Registering icons with IconRegistry");
+namespace {
 
-    auto& iconRegistry = core::IconRegistry::getInstance();
+/// @brief An icon of the program, of the Material Design icons (twotone)
+struct ProgramIcon {
+    const char* id;    ///< The command or the place that shows it
+    const char* file;  ///< Its file in resources/icons/twotone/, without ".svg"
+    const char* name;  ///< Its name in the list of the icons
+};
 
+/// @brief All the icons of the program, by the menus and the places that show them
+constexpr auto ICONS = std::to_array<ProgramIcon>({
     // -------------------------------------------------------------------------
     // FILE MENU ICONS (Material Design twotone style)
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("file.new", "resources/icons/twotone/note_add.svg", "New File");
-    iconRegistry.registerIcon("file.new.project", "resources/icons/twotone/create_new_folder.svg", "New Book");
-    iconRegistry.registerIcon("file.open", "resources/icons/twotone/folder_open.svg", "Open File");
-    iconRegistry.registerIcon("file.close", "resources/icons/twotone/close.svg", "Close Book");
-    iconRegistry.registerIcon("file.save", "resources/icons/twotone/save.svg", "Save");
-    iconRegistry.registerIcon("file.saveAs", "resources/icons/twotone/save_as.svg", "Save As");
-    iconRegistry.registerIcon("file.saveAll", "resources/icons/twotone/save_all.svg", "Save All");
-    iconRegistry.registerIcon("file.saveVersion", "resources/icons/twotone/update.svg", "Save Version");
-    iconRegistry.registerIcon("file.versionHistory", "resources/icons/twotone/history.svg", "Version History");
+    {.id = "file.new", .file = "note_add", .name = "New File"},
+    {.id = "file.new.project", .file = "create_new_folder", .name = "New Book"},
+    {.id = "file.open", .file = "folder_open", .name = "Open File"},
+    {.id = "file.close", .file = "close", .name = "Close Book"},
+    {.id = "file.save", .file = "save", .name = "Save"},
+    {.id = "file.saveAs", .file = "save_as", .name = "Save As"},
+    {.id = "file.saveAll", .file = "save_all", .name = "Save All"},
+    {.id = "file.saveVersion", .file = "update", .name = "Save Version"},
+    {.id = "file.versionHistory", .file = "history", .name = "Version History"},
     // The versions in the list of Version History, by where they come from
-    iconRegistry.registerIcon("version.manual", "resources/icons/twotone/draw.svg", "Version Saved by the Writer");
-    iconRegistry.registerIcon("version.save", "resources/icons/twotone/schedule.svg", "Version Kept on Saving");
-    iconRegistry.registerIcon("version.replaceAll", "resources/icons/twotone/find_replace.svg", "Version Kept before Replace All");
-    iconRegistry.registerIcon("version.restore", "resources/icons/twotone/history.svg", "Version Kept before Restoring");
-    iconRegistry.registerIcon("file.exit", "resources/icons/twotone/logout.svg", "Exit");
-    iconRegistry.registerIcon("file.open.file", "resources/icons/twotone/description.svg", "Open File");
-    iconRegistry.registerIcon("file.import.docx", "resources/icons/twotone/upload_file.svg", "Import DOCX");
-    iconRegistry.registerIcon("file.import.markdown", "resources/icons/twotone/article.svg", "Import Markdown");
-    iconRegistry.registerIcon("file.import.pdf", "resources/icons/twotone/picture_as_pdf.svg", "Import PDF");
-    iconRegistry.registerIcon("file.import.text", "resources/icons/twotone/text_snippet.svg", "Import Text");
-    iconRegistry.registerIcon("file.import.plugin", "resources/icons/twotone/extension.svg", "Import Other Formats");
-    iconRegistry.registerIcon("file.import.scrivener", "resources/icons/twotone/integration_instructions.svg", "Import Scrivener");
-    iconRegistry.registerIcon("file.import.archive", "resources/icons/twotone/folder_open.svg", "Import Project Archive");
-    iconRegistry.registerIcon("file.export.docx", "resources/icons/twotone/download.svg", "Export DOCX");
-    iconRegistry.registerIcon("file.export.pdf", "resources/icons/twotone/picture_as_pdf.svg", "Export PDF");
-    iconRegistry.registerIcon("file.export.markdown", "resources/icons/twotone/code.svg", "Export Markdown");
-    iconRegistry.registerIcon("file.export.epub", "resources/icons/twotone/auto_stories.svg", "Export EPUB");
-    iconRegistry.registerIcon("file.export.latex", "resources/icons/twotone/functions.svg", "Export LaTeX");
-    iconRegistry.registerIcon("file.export.icml", "resources/icons/twotone/view_quilt.svg", "Export InDesign ICML");
-    iconRegistry.registerIcon("file.export.settings", "resources/icons/twotone/tune.svg", "Export Settings");
-    iconRegistry.registerIcon("file.export.archive", "resources/icons/twotone/drive_file_move.svg", "Export Project Archive");
-    iconRegistry.registerIcon("file.print", "resources/icons/twotone/print.svg", "Print");
+    {.id = "version.manual", .file = "draw", .name = "Version Saved by the Writer"},
+    {.id = "version.save", .file = "schedule", .name = "Version Kept on Saving"},
+    {.id = "version.replaceAll", .file = "find_replace", .name = "Version Kept before Replace All"},
+    {.id = "version.restore", .file = "history", .name = "Version Kept before Restoring"},
+    {.id = "file.exit", .file = "logout", .name = "Exit"},
+    {.id = "file.open.file", .file = "description", .name = "Open File"},
+    {.id = "file.import.docx", .file = "upload_file", .name = "Import DOCX"},
+    {.id = "file.import.markdown", .file = "article", .name = "Import Markdown"},
+    {.id = "file.import.pdf", .file = "picture_as_pdf", .name = "Import PDF"},
+    {.id = "file.import.text", .file = "text_snippet", .name = "Import Text"},
+    {.id = "file.import.plugin", .file = "extension", .name = "Import Other Formats"},
+    {.id = "file.import.scrivener", .file = "integration_instructions", .name = "Import Scrivener"},
+    {.id = "file.import.archive", .file = "folder_open", .name = "Import Project Archive"},
+    {.id = "file.export.docx", .file = "download", .name = "Export DOCX"},
+    {.id = "file.export.pdf", .file = "picture_as_pdf", .name = "Export PDF"},
+    {.id = "file.export.markdown", .file = "code", .name = "Export Markdown"},
+    {.id = "file.export.epub", .file = "auto_stories", .name = "Export EPUB"},
+    {.id = "file.export.latex", .file = "functions", .name = "Export LaTeX"},
+    {.id = "file.export.icml", .file = "view_quilt", .name = "Export InDesign ICML"},
+    {.id = "file.export.settings", .file = "tune", .name = "Export Settings"},
+    {.id = "file.export.archive", .file = "drive_file_move", .name = "Export Project Archive"},
+    {.id = "file.print", .file = "print", .name = "Print"},
 
     // -------------------------------------------------------------------------
     // EDIT MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("edit.undo", "resources/icons/twotone/undo.svg", "Undo");
-    iconRegistry.registerIcon("edit.redo", "resources/icons/twotone/redo.svg", "Redo");
-    iconRegistry.registerIcon("edit.cut", "resources/icons/twotone/content_cut.svg", "Cut");
-    iconRegistry.registerIcon("edit.cutToClippings", "resources/icons/twotone/move_to_inbox.svg",
-                              "Cut to Clippings");
-    iconRegistry.registerIcon("edit.copy", "resources/icons/twotone/content_copy.svg", "Copy");
-    iconRegistry.registerIcon("edit.paste", "resources/icons/twotone/content_paste.svg", "Paste");
+    {.id = "edit.undo", .file = "undo", .name = "Undo"},
+    {.id = "edit.redo", .file = "redo", .name = "Redo"},
+    {.id = "edit.cut", .file = "content_cut", .name = "Cut"},
+    {.id = "edit.cutToClippings", .file = "move_to_inbox", .name = "Cut to Clippings"},
+    {.id = "edit.copy", .file = "content_copy", .name = "Copy"},
+    {.id = "edit.paste", .file = "content_paste", .name = "Paste"},
     // As Word's paste options: a brush keeps the source's look, plain text leaves it
-    iconRegistry.registerIcon("edit.pasteSourceFormatting", "resources/icons/twotone/brush.svg", "Paste with Source Formatting");
-    iconRegistry.registerIcon("edit.pasteMergeFormatting", "resources/icons/twotone/style.svg", "Paste and Merge Formatting");
-    iconRegistry.registerIcon("edit.pasteTextOnly", "resources/icons/twotone/text_snippet.svg", "Paste Text Only");
-    iconRegistry.registerIcon("edit.pasteSpecial","resources/icons/twotone/content_paste_go.svg", "Paste Special");
-    iconRegistry.registerIcon("edit.delete", "resources/icons/twotone/delete.svg", "Delete");
+    {.id = "edit.pasteSourceFormatting", .file = "brush", .name = "Paste with Source Formatting"},
+    {.id = "edit.pasteMergeFormatting", .file = "style", .name = "Paste and Merge Formatting"},
+    {.id = "edit.pasteTextOnly", .file = "text_snippet", .name = "Paste Text Only"},
+    {.id = "edit.pasteSpecial", .file = "content_paste_go", .name = "Paste Special"},
+    {.id = "edit.delete", .file = "delete", .name = "Delete"},
     // The pencil: the icon set has no icon of its own for renaming
-    iconRegistry.registerIcon("edit.rename", "resources/icons/twotone/edit.svg", "Rename");
-    iconRegistry.registerIcon("edit.selectAll", "resources/icons/twotone/select_all.svg", "Select All");
-    iconRegistry.registerIcon("edit.selectWord", "resources/icons/twotone/highlight_alt.svg", "Select Word");
-    iconRegistry.registerIcon("edit.selectParagraph", "resources/icons/twotone/segment.svg", "Select Paragraph");
-    iconRegistry.registerIcon("edit.find", "resources/icons/twotone/search.svg", "Find");
-    iconRegistry.registerIcon("edit.findNext", "resources/icons/twotone/navigate_next.svg", "Find Next");
-    iconRegistry.registerIcon("edit.findPrevious", "resources/icons/twotone/navigate_before.svg", "Find Previous");
-    iconRegistry.registerIcon("edit.findReplace", "resources/icons/twotone/find_replace.svg", "Find & Replace");
-    iconRegistry.registerIcon("edit.findInBook", "resources/icons/twotone/search.svg", "Find in Book");
-    iconRegistry.registerIcon("edit.goTo", "resources/icons/twotone/arrow_forward.svg", "Go To");
-    iconRegistry.registerIcon("edit.nextTodo", "resources/icons/twotone/navigate_next.svg", "Next To Do");
-    iconRegistry.registerIcon("edit.previousTodo", "resources/icons/twotone/navigate_before.svg", "Previous To Do");
-    iconRegistry.registerIcon("edit.preferences", "resources/icons/twotone/settings.svg", "Preferences");
-    iconRegistry.registerIcon("edit.settings", "resources/icons/twotone/settings.svg", "Settings");
+    {.id = "edit.rename", .file = "edit", .name = "Rename"},
+    {.id = "edit.selectAll", .file = "select_all", .name = "Select All"},
+    {.id = "edit.selectWord", .file = "highlight_alt", .name = "Select Word"},
+    {.id = "edit.selectParagraph", .file = "segment", .name = "Select Paragraph"},
+    {.id = "edit.find", .file = "search", .name = "Find"},
+    {.id = "edit.findNext", .file = "navigate_next", .name = "Find Next"},
+    {.id = "edit.findPrevious", .file = "navigate_before", .name = "Find Previous"},
+    {.id = "edit.findReplace", .file = "find_replace", .name = "Find & Replace"},
+    {.id = "edit.findInBook", .file = "search", .name = "Find in Book"},
+    {.id = "edit.goTo", .file = "arrow_forward", .name = "Go To"},
+    {.id = "edit.nextTodo", .file = "navigate_next", .name = "Next To Do"},
+    {.id = "edit.previousTodo", .file = "navigate_before", .name = "Previous To Do"},
+    {.id = "edit.preferences", .file = "settings", .name = "Preferences"},
+    {.id = "edit.settings", .file = "settings", .name = "Settings"},
 
     // -------------------------------------------------------------------------
     // BOOK MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("book.addElement", "resources/icons/twotone/add_box.svg", "Add Element");
-    iconRegistry.registerIcon("book.newChapter", "resources/icons/twotone/article.svg", "New Chapter");
-    iconRegistry.registerIcon("book.newVolume", "resources/icons/twotone/book.svg", "New Volume");
-    iconRegistry.registerIcon("book.takeOutVolume", "resources/icons/twotone/create_new_folder.svg",
-                              "Take Out as a Book");
-    iconRegistry.registerIcon("book.joinVolume", "resources/icons/twotone/layers.svg",
-                              "Join Book as Volume");
-    iconRegistry.registerIcon("book.newSpread", "resources/icons/twotone/auto_stories.svg", "New Spread");
-    iconRegistry.registerIcon("book.spread", "resources/icons/twotone/auto_stories.svg", "Spread");
-    iconRegistry.registerIcon("spread.fold", "resources/icons/twotone/align_horizontal_center.svg",
-                              "Spine Band");
-    iconRegistry.registerIcon("spread.guides", "resources/icons/twotone/text_frame.svg",
-                              "Picture Area");
-    iconRegistry.registerIcon("book.newScene", "resources/icons/twotone/theaters.svg", "New Scene");
-    iconRegistry.registerIcon("book.newCharacter", "resources/icons/twotone/person.svg", "New Character");
-    iconRegistry.registerIcon("book.newLocation", "resources/icons/twotone/place.svg", "New Location");
-    iconRegistry.registerIcon("book.newItem", "resources/icons/twotone/add_box.svg", "New Item");
-    iconRegistry.registerIcon("book.newMindMap", "resources/icons/twotone/account_tree.svg", "New Mind Map");
-    iconRegistry.registerIcon("book.newTimeline", "resources/icons/twotone/timeline.svg", "New Timeline");
-    iconRegistry.registerIcon("book.linkParagraphCard", "resources/icons/twotone/link.svg", "Link Paragraph with Card");
-    iconRegistry.registerIcon("book.openCardAtCursor", "resources/icons/twotone/folder_open.svg", "Open Card at Cursor");
-    iconRegistry.registerIcon("book.chapterBreak", "resources/icons/twotone/horizontal_split.svg", "Chapter Break");
-    iconRegistry.registerIcon("book.sceneBreak", "resources/icons/twotone/more_horiz.svg", "Scene Break");
-    iconRegistry.registerIcon("book.dictionary", "resources/icons/twotone/abc.svg", "Book Dictionary");
-    iconRegistry.registerIcon("book.properties", "resources/icons/twotone/tune.svg", "Book Properties");
+    {.id = "book.addElement", .file = "add_box", .name = "Add Element"},
+    {.id = "book.newChapter", .file = "article", .name = "New Chapter"},
+    {.id = "book.newVolume", .file = "book", .name = "New Volume"},
+    {.id = "book.takeOutVolume", .file = "create_new_folder", .name = "Take Out as a Book"},
+    {.id = "book.joinVolume", .file = "layers", .name = "Join Book as Volume"},
+    {.id = "book.newSpread", .file = "auto_stories", .name = "New Spread"},
+    {.id = "book.spread", .file = "auto_stories", .name = "Spread"},
+    {.id = "spread.fold", .file = "align_horizontal_center", .name = "Spine Band"},
+    {.id = "spread.guides", .file = "text_frame", .name = "Picture Area"},
+    {.id = "book.newScene", .file = "theaters", .name = "New Scene"},
+    {.id = "book.newCharacter", .file = "person", .name = "New Character"},
+    {.id = "book.newLocation", .file = "place", .name = "New Location"},
+    {.id = "book.newItem", .file = "add_box", .name = "New Item"},
+    {.id = "book.newMindMap", .file = "account_tree", .name = "New Mind Map"},
+    {.id = "book.newTimeline", .file = "timeline", .name = "New Timeline"},
+    {.id = "book.linkParagraphCard", .file = "link", .name = "Link Paragraph with Card"},
+    {.id = "book.openCardAtCursor", .file = "folder_open", .name = "Open Card at Cursor"},
+    {.id = "book.chapterBreak", .file = "horizontal_split", .name = "Chapter Break"},
+    {.id = "book.sceneBreak", .file = "more_horiz", .name = "Scene Break"},
+    {.id = "book.dictionary", .file = "abc", .name = "Book Dictionary"},
+    {.id = "book.properties", .file = "tune", .name = "Book Properties"},
 
     // -------------------------------------------------------------------------
     // INSERT MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("insert.image", "resources/icons/twotone/add_photo_alternate.svg", "Insert Image");
-    iconRegistry.registerIcon("insert.table", "resources/icons/twotone/table_chart.svg", "Insert Table");
-    iconRegistry.registerIcon("insert.caption", "resources/icons/twotone/subtitles.svg", "Insert Caption");
-    iconRegistry.registerIcon("insert.crossReference", "resources/icons/twotone/shortcut.svg", "Insert Cross-Reference");
-    iconRegistry.registerIcon("insert.figureList", "resources/icons/twotone/photo_library.svg", "Insert List of Figures");
-    iconRegistry.registerIcon("insert.link", "resources/icons/twotone/link.svg", "Insert Link");
-    iconRegistry.registerIcon("insert.footnote", "resources/icons/twotone/short_text.svg", "Insert Footnote");
-    iconRegistry.registerIcon("insert.endnote", "resources/icons/twotone/notes.svg", "Insert Endnote");
-    iconRegistry.registerIcon("insert.footnoteSettings", "resources/icons/twotone/format_list_numbered.svg", "Footnote Layout");
-    iconRegistry.registerIcon("insert.annotation", "resources/icons/twotone/edit_note.svg", "Add Annotation");
-    iconRegistry.registerIcon("insert.comment", "resources/icons/twotone/add_comment.svg", "Add Comment");
-    iconRegistry.registerIcon("insert.todo", "resources/icons/twotone/check_circle.svg", "Add To Do");
-    iconRegistry.registerIcon("insert.note", "resources/icons/twotone/sticky_note_2.svg", "Add Note");
-    iconRegistry.registerIcon("insert.specialChar", "resources/icons/twotone/emoji_symbols.svg", "Insert Special Character");
-    iconRegistry.registerIcon("insert.quickCharacter", "resources/icons/twotone/bolt.svg", "Quick Character");
-    iconRegistry.registerIcon("insert.quickInsert", "resources/icons/twotone/text_snippet.svg", "Quick Insert");
-    iconRegistry.registerIcon("insert.clipping", "resources/icons/twotone/outbox.svg",
-                              "Clipping from the Workshop");
-    iconRegistry.registerIcon("clipping.restore", "resources/icons/twotone/input.svg",
-                              "Restore to Its Place");
-    iconRegistry.registerIcon("clipping.showOrigin", "resources/icons/twotone/place.svg",
-                              "Go to Its Place");
-    iconRegistry.registerIcon("insert.dateTime", "resources/icons/twotone/schedule.svg", "Insert Date/Time");
-    iconRegistry.registerIcon("insert.field", "resources/icons/twotone/data_object.svg", "Insert Field");
-    iconRegistry.registerIcon("insert.date", "resources/icons/twotone/event.svg", "Today's Date as Text");
-    iconRegistry.registerIcon("insert.time", "resources/icons/twotone/schedule.svg", "Current Time as Text");
-    iconRegistry.registerIcon("insert.horizontalLine", "resources/icons/twotone/horizontal_rule.svg", "Insert Horizontal Line");
-    iconRegistry.registerIcon("insert.sceneBreak", "resources/icons/twotone/more_horiz.svg", "Insert Scene Break");
-    iconRegistry.registerIcon("insert.pageBreak", "resources/icons/twotone/horizontal_split.svg", "Insert Page Break");
+    {.id = "insert.image", .file = "add_photo_alternate", .name = "Insert Image"},
+    {.id = "insert.table", .file = "table_chart", .name = "Insert Table"},
+    {.id = "insert.caption", .file = "subtitles", .name = "Insert Caption"},
+    {.id = "insert.crossReference", .file = "shortcut", .name = "Insert Cross-Reference"},
+    {.id = "insert.figureList", .file = "photo_library", .name = "Insert List of Figures"},
+    {.id = "insert.link", .file = "link", .name = "Insert Link"},
+    {.id = "insert.footnote", .file = "short_text", .name = "Insert Footnote"},
+    {.id = "insert.endnote", .file = "notes", .name = "Insert Endnote"},
+    {.id = "insert.footnoteSettings", .file = "format_list_numbered", .name = "Footnote Layout"},
+    {.id = "insert.annotation", .file = "edit_note", .name = "Add Annotation"},
+    {.id = "insert.comment", .file = "add_comment", .name = "Add Comment"},
+    {.id = "insert.todo", .file = "check_circle", .name = "Add To Do"},
+    {.id = "insert.note", .file = "sticky_note_2", .name = "Add Note"},
+    {.id = "insert.specialChar", .file = "emoji_symbols", .name = "Insert Special Character"},
+    {.id = "insert.quickCharacter", .file = "bolt", .name = "Quick Character"},
+    {.id = "insert.quickInsert", .file = "text_snippet", .name = "Quick Insert"},
+    {.id = "insert.clipping", .file = "outbox", .name = "Clipping from the Workshop"},
+    {.id = "clipping.restore", .file = "input", .name = "Restore to Its Place"},
+    {.id = "clipping.showOrigin", .file = "place", .name = "Go to Its Place"},
+    {.id = "insert.dateTime", .file = "schedule", .name = "Insert Date/Time"},
+    {.id = "insert.field", .file = "data_object", .name = "Insert Field"},
+    {.id = "insert.date", .file = "event", .name = "Today's Date as Text"},
+    {.id = "insert.time", .file = "schedule", .name = "Current Time as Text"},
+    {.id = "insert.horizontalLine", .file = "horizontal_rule", .name = "Insert Horizontal Line"},
+    {.id = "insert.sceneBreak", .file = "more_horiz", .name = "Insert Scene Break"},
+    {.id = "insert.pageBreak", .file = "horizontal_split", .name = "Insert Page Break"},
     // Material has no icons of the hyphen and the dashes: theirs are the program's own, of
     // their lengths, the non-breaking hyphen with a tie under it
-    iconRegistry.registerIcon("insert.noBreakSpace", "resources/icons/twotone/space_bar.svg", "Insert Non-breaking Space");
-    iconRegistry.registerIcon("insert.nonBreakingHyphen", "resources/icons/twotone/non_breaking_hyphen.svg", "Insert Non-breaking Hyphen");
-    iconRegistry.registerIcon("insert.optionalHyphen", "resources/icons/twotone/wrap_text.svg", "Insert Optional Hyphen");
-    iconRegistry.registerIcon("insert.enDash", "resources/icons/twotone/en_dash.svg", "Insert En Dash");
-    iconRegistry.registerIcon("insert.emDash", "resources/icons/twotone/em_dash.svg", "Insert Em Dash");
+    {.id = "insert.noBreakSpace", .file = "space_bar", .name = "Insert Non-breaking Space"},
+    {.id = "insert.nonBreakingHyphen",
+     .file = "non_breaking_hyphen",
+     .name = "Insert Non-breaking Hyphen"},
+    {.id = "insert.optionalHyphen", .file = "wrap_text", .name = "Insert Optional Hyphen"},
+    {.id = "insert.enDash", .file = "en_dash", .name = "Insert En Dash"},
+    {.id = "insert.emDash", .file = "em_dash", .name = "Insert Em Dash"},
 
     // -------------------------------------------------------------------------
     // FORMAT MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("format.font", "resources/icons/twotone/text_format.svg", "Font");
-    iconRegistry.registerIcon("format.style.heading1", "resources/icons/twotone/looks_one.svg", "Heading 1");
-    iconRegistry.registerIcon("format.style.heading2", "resources/icons/twotone/looks_two.svg", "Heading 2");
-    iconRegistry.registerIcon("format.style.heading3", "resources/icons/twotone/looks_3.svg", "Heading 3");
-    iconRegistry.registerIcon("format.style.body", "resources/icons/twotone/subject.svg", "Normal");
-    iconRegistry.registerIcon("format.style.quote", "resources/icons/twotone/format_quote.svg", "Block Quote");
-    iconRegistry.registerIcon("format.style.dialogue", "resources/icons/twotone/forum.svg", "Dialogue");
-    iconRegistry.registerIcon("format.style.code", "resources/icons/twotone/code.svg", "Code Block");
-    iconRegistry.registerIcon("format.style.new", "resources/icons/twotone/add_box.svg", "New Style");
-    iconRegistry.registerIcon("format.style.modify", "resources/icons/twotone/edit.svg", "Modify Style");
-    iconRegistry.registerIcon("format.style.delete", "resources/icons/twotone/delete.svg", "Delete Style");
-    iconRegistry.registerIcon("format.style.manage", "resources/icons/twotone/style.svg", "Manage Styles");
-    iconRegistry.registerIcon("format.bold", "resources/icons/twotone/format_bold.svg", "Bold");
-    iconRegistry.registerIcon("format.italic", "resources/icons/twotone/format_italic.svg", "Italic");
-    iconRegistry.registerIcon("format.underline", "resources/icons/twotone/format_underlined.svg", "Underline");
-    iconRegistry.registerIcon("format.strikethrough", "resources/icons/twotone/strikethrough_s.svg", "Strikethrough");
-    iconRegistry.registerIcon("format.superscript", "resources/icons/twotone/superscript.svg", "Superscript");
-    iconRegistry.registerIcon("format.subscript", "resources/icons/twotone/subscript.svg", "Subscript");
-    iconRegistry.registerIcon("format.smallCaps", "resources/icons/twotone/text_fields.svg", "Small Caps");
-    iconRegistry.registerIcon("format.allCaps", "resources/icons/twotone/abc.svg", "All Caps");
-    iconRegistry.registerIcon("format.case.sentence", "resources/icons/twotone/short_text.svg", "Sentence case");
-    iconRegistry.registerIcon("format.case.lower", "resources/icons/twotone/text_decrease.svg", "lowercase");
-    iconRegistry.registerIcon("format.case.upper", "resources/icons/twotone/text_increase.svg", "UPPERCASE");
-    iconRegistry.registerIcon("format.case.capitalize", "resources/icons/twotone/title.svg", "Capitalize Each Word");
-    iconRegistry.registerIcon("format.case.toggle", "resources/icons/twotone/swap_vert.svg", "tOGGLE cASE");
-    iconRegistry.registerIcon("format.alignLeft", "resources/icons/twotone/format_align_left.svg", "Align Left");
-    iconRegistry.registerIcon("format.alignCenter", "resources/icons/twotone/format_align_center.svg", "Align Center");
-    iconRegistry.registerIcon("format.alignRight", "resources/icons/twotone/format_align_right.svg", "Align Right");
-    iconRegistry.registerIcon("format.justify", "resources/icons/twotone/format_align_justify.svg", "Justify");
-    iconRegistry.registerIcon("format.tabGuide.toggle", "resources/icons/twotone/align_horizontal_center.svg", "Set or Remove Tab Guide");
-    iconRegistry.registerIcon("format.tabGuide.moveLeft", "resources/icons/twotone/arrow_back.svg", "Move Tab Guide Left");
-    iconRegistry.registerIcon("format.tabGuide.moveRight", "resources/icons/twotone/arrow_forward.svg", "Move Tab Guide Right");
-    iconRegistry.registerIcon("format.tabGuide.removeAll", "resources/icons/twotone/close.svg", "Remove All Tab Guides");
-    iconRegistry.registerIcon("format.increaseIndent", "resources/icons/twotone/format_indent_increase.svg", "Increase Indent");
-    iconRegistry.registerIcon("format.decreaseIndent", "resources/icons/twotone/format_indent_decrease.svg", "Decrease Indent");
-    iconRegistry.registerIcon("format.bullets", "resources/icons/twotone/format_list_bulleted.svg", "Bullets");
-    iconRegistry.registerIcon("format.numbering", "resources/icons/twotone/format_list_numbered.svg", "Numbering");
-    iconRegistry.registerIcon("format.bulletsNumbering", "resources/icons/twotone/format_list_numbered.svg", "Bullets and Numbering");
-    iconRegistry.registerIcon("format.page", "resources/icons/twotone/fit_page.svg", "Page Size and Margins");
-    iconRegistry.registerIcon("format.listSets", "resources/icons/twotone/view_list.svg", "Pick List Set");
-    iconRegistry.registerIcon("format.fontColor", "resources/icons/twotone/format_color_text.svg", "Font Color");
-    iconRegistry.registerIcon("format.highlightColor", "resources/icons/twotone/border_color.svg", "Highlight Color");
-    iconRegistry.registerIcon("format.copyFormatting", "resources/icons/twotone/format_paint.svg", "Copy Formatting");
-    iconRegistry.registerIcon("format.pasteFormatting", "resources/icons/twotone/brush.svg", "Paste Formatting");
+    {.id = "format.font", .file = "text_format", .name = "Font"},
+    {.id = "format.style.heading1", .file = "looks_one", .name = "Heading 1"},
+    {.id = "format.style.heading2", .file = "looks_two", .name = "Heading 2"},
+    {.id = "format.style.heading3", .file = "looks_3", .name = "Heading 3"},
+    {.id = "format.style.body", .file = "subject", .name = "Normal"},
+    {.id = "format.style.quote", .file = "format_quote", .name = "Block Quote"},
+    {.id = "format.style.dialogue", .file = "forum", .name = "Dialogue"},
+    {.id = "format.style.code", .file = "code", .name = "Code Block"},
+    {.id = "format.style.new", .file = "add_box", .name = "New Style"},
+    {.id = "format.style.modify", .file = "edit", .name = "Modify Style"},
+    {.id = "format.style.delete", .file = "delete", .name = "Delete Style"},
+    {.id = "format.style.manage", .file = "style", .name = "Manage Styles"},
+    {.id = "format.bold", .file = "format_bold", .name = "Bold"},
+    {.id = "format.italic", .file = "format_italic", .name = "Italic"},
+    {.id = "format.underline", .file = "format_underlined", .name = "Underline"},
+    {.id = "format.strikethrough", .file = "strikethrough_s", .name = "Strikethrough"},
+    {.id = "format.superscript", .file = "superscript", .name = "Superscript"},
+    {.id = "format.subscript", .file = "subscript", .name = "Subscript"},
+    {.id = "format.smallCaps", .file = "text_fields", .name = "Small Caps"},
+    {.id = "format.allCaps", .file = "abc", .name = "All Caps"},
+    {.id = "format.case.sentence", .file = "short_text", .name = "Sentence case"},
+    {.id = "format.case.lower", .file = "text_decrease", .name = "lowercase"},
+    {.id = "format.case.upper", .file = "text_increase", .name = "UPPERCASE"},
+    {.id = "format.case.capitalize", .file = "title", .name = "Capitalize Each Word"},
+    {.id = "format.case.toggle", .file = "swap_vert", .name = "tOGGLE cASE"},
+    {.id = "format.alignLeft", .file = "format_align_left", .name = "Align Left"},
+    {.id = "format.alignCenter", .file = "format_align_center", .name = "Align Center"},
+    {.id = "format.alignRight", .file = "format_align_right", .name = "Align Right"},
+    {.id = "format.justify", .file = "format_align_justify", .name = "Justify"},
+    {.id = "format.tabGuide.toggle",
+     .file = "align_horizontal_center",
+     .name = "Set or Remove Tab Guide"},
+    {.id = "format.tabGuide.moveLeft", .file = "arrow_back", .name = "Move Tab Guide Left"},
+    {.id = "format.tabGuide.moveRight", .file = "arrow_forward", .name = "Move Tab Guide Right"},
+    {.id = "format.tabGuide.removeAll", .file = "close", .name = "Remove All Tab Guides"},
+    {.id = "format.increaseIndent", .file = "format_indent_increase", .name = "Increase Indent"},
+    {.id = "format.decreaseIndent", .file = "format_indent_decrease", .name = "Decrease Indent"},
+    {.id = "format.bullets", .file = "format_list_bulleted", .name = "Bullets"},
+    {.id = "format.numbering", .file = "format_list_numbered", .name = "Numbering"},
+    {.id = "format.bulletsNumbering",
+     .file = "format_list_numbered",
+     .name = "Bullets and Numbering"},
+    {.id = "format.page", .file = "fit_page", .name = "Page Size and Margins"},
+    {.id = "format.listSets", .file = "view_list", .name = "Pick List Set"},
+    {.id = "format.fontColor", .file = "format_color_text", .name = "Font Color"},
+    {.id = "format.highlightColor", .file = "border_color", .name = "Highlight Color"},
+    {.id = "format.copyFormatting", .file = "format_paint", .name = "Copy Formatting"},
+    {.id = "format.pasteFormatting", .file = "brush", .name = "Paste Formatting"},
     // The items of the color submenus (gui/widgets/color_menu.h)
-    iconRegistry.registerIcon("format.noColor", "resources/icons/twotone/format_color_reset.svg", "No Color");
-    iconRegistry.registerIcon("format.moreColors", "resources/icons/twotone/palette.svg", "More Colors");
-    iconRegistry.registerIcon("format.clearFormatting", "resources/icons/twotone/format_clear.svg", "Clear Formatting");
-    iconRegistry.registerIcon("format.paragraph", "resources/icons/twotone/notes.svg", "Paragraph");
+    {.id = "format.noColor", .file = "format_color_reset", .name = "No Color"},
+    {.id = "format.moreColors", .file = "palette", .name = "More Colors"},
+    {.id = "format.clearFormatting", .file = "format_clear", .name = "Clear Formatting"},
+    {.id = "format.paragraph", .file = "notes", .name = "Paragraph"},
 
     // -------------------------------------------------------------------------
     // TABLE MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("table.insert", "resources/icons/twotone/table_chart.svg", "Insert Table");
-    iconRegistry.registerIcon("table.insertRowsAbove", "resources/icons/twotone/arrow_upward.svg", "Insert Rows Above");
-    iconRegistry.registerIcon("table.insertRowsBelow", "resources/icons/twotone/arrow_downward.svg", "Insert Rows Below");
-    iconRegistry.registerIcon("table.insertColumnsLeft", "resources/icons/twotone/arrow_back.svg", "Insert Columns to the Left");
-    iconRegistry.registerIcon("table.insertColumnsRight", "resources/icons/twotone/arrow_forward.svg", "Insert Columns to the Right");
-    iconRegistry.registerIcon("table.deleteRows", "resources/icons/twotone/delete.svg", "Delete Rows");
-    iconRegistry.registerIcon("table.deleteColumns", "resources/icons/twotone/delete.svg", "Delete Columns");
-    iconRegistry.registerIcon("table.deleteTable", "resources/icons/twotone/delete.svg", "Delete Table");
-    iconRegistry.registerIcon("table.selectCell", "resources/icons/twotone/highlight_alt.svg", "Select Cell");
-    iconRegistry.registerIcon("table.selectRow", "resources/icons/twotone/view_list.svg", "Select Row");
-    iconRegistry.registerIcon("table.selectColumn", "resources/icons/twotone/view_module.svg", "Select Column");
-    iconRegistry.registerIcon("table.selectTable", "resources/icons/twotone/select_all.svg", "Select Table");
-    iconRegistry.registerIcon("table.mergeCells", "resources/icons/twotone/zoom_out_map.svg", "Merge Cells");
-    iconRegistry.registerIcon("table.splitCells", "resources/icons/twotone/horizontal_split.svg", "Split Cells");
-    iconRegistry.registerIcon("table.distributeRows", "resources/icons/twotone/swap_vert.svg", "Distribute Rows Evenly");
-    iconRegistry.registerIcon("table.distributeColumns", "resources/icons/twotone/swap_horiz.svg", "Distribute Columns Evenly");
-    iconRegistry.registerIcon("table.headerRows", "resources/icons/twotone/view_headline.svg", "Repeat Header Rows");
-    iconRegistry.registerIcon("table.sort", "resources/icons/twotone/sort.svg", "Sort");
-    iconRegistry.registerIcon("table.textToTable", "resources/icons/twotone/grid_on.svg", "Text to Table");
-    iconRegistry.registerIcon("table.tableToText", "resources/icons/twotone/subject.svg", "Table to Text");
-    iconRegistry.registerIcon("table.caption", "resources/icons/twotone/subtitles.svg", "Insert Caption");
-    iconRegistry.registerIcon("table.properties", "resources/icons/twotone/tune.svg", "Table Properties");
+    {.id = "table.insert", .file = "table_chart", .name = "Insert Table"},
+    {.id = "table.insertRowsAbove", .file = "arrow_upward", .name = "Insert Rows Above"},
+    {.id = "table.insertRowsBelow", .file = "arrow_downward", .name = "Insert Rows Below"},
+    {.id = "table.insertColumnsLeft", .file = "arrow_back", .name = "Insert Columns to the Left"},
+    {.id = "table.insertColumnsRight",
+     .file = "arrow_forward",
+     .name = "Insert Columns to the Right"},
+    {.id = "table.deleteRows", .file = "delete", .name = "Delete Rows"},
+    {.id = "table.deleteColumns", .file = "delete", .name = "Delete Columns"},
+    {.id = "table.deleteTable", .file = "delete", .name = "Delete Table"},
+    {.id = "table.selectCell", .file = "highlight_alt", .name = "Select Cell"},
+    {.id = "table.selectRow", .file = "view_list", .name = "Select Row"},
+    {.id = "table.selectColumn", .file = "view_module", .name = "Select Column"},
+    {.id = "table.selectTable", .file = "select_all", .name = "Select Table"},
+    {.id = "table.mergeCells", .file = "zoom_out_map", .name = "Merge Cells"},
+    {.id = "table.splitCells", .file = "horizontal_split", .name = "Split Cells"},
+    {.id = "table.distributeRows", .file = "swap_vert", .name = "Distribute Rows Evenly"},
+    {.id = "table.distributeColumns", .file = "swap_horiz", .name = "Distribute Columns Evenly"},
+    {.id = "table.headerRows", .file = "view_headline", .name = "Repeat Header Rows"},
+    {.id = "table.sort", .file = "sort", .name = "Sort"},
+    {.id = "table.textToTable", .file = "grid_on", .name = "Text to Table"},
+    {.id = "table.tableToText", .file = "subject", .name = "Table to Text"},
+    {.id = "table.caption", .file = "subtitles", .name = "Insert Caption"},
+    {.id = "table.properties", .file = "tune", .name = "Table Properties"},
 
     // -------------------------------------------------------------------------
     // IMAGE MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("image.properties", "resources/icons/twotone/image.svg", "Image Properties");
-    iconRegistry.registerIcon("image.addCaption", "resources/icons/twotone/subtitles.svg", "Insert Caption");
-    iconRegistry.registerIcon("image.altText", "resources/icons/twotone/notes.svg", "Alternative Text");
-    iconRegistry.registerIcon("image.wrapInline", "resources/icons/twotone/view_agenda.svg", "In the Text");
-    iconRegistry.registerIcon("image.wrapSquareLeft", "resources/icons/twotone/format_align_right.svg", "Image on the Left");
-    iconRegistry.registerIcon("image.wrapSquareRight", "resources/icons/twotone/format_align_left.svg", "Image on the Right");
-    iconRegistry.registerIcon("image.wrapTopBottom", "resources/icons/twotone/horizontal_split.svg", "Text Above and Below");
-    iconRegistry.registerIcon("image.rotateRight", "resources/icons/twotone/rotate_right.svg", "Rotate Right 90°");
-    iconRegistry.registerIcon("image.rotateLeft", "resources/icons/twotone/rotate_left.svg", "Rotate Left 90°");
-    iconRegistry.registerIcon("image.flipHorizontal", "resources/icons/twotone/swap_horiz.svg", "Flip Horizontally");
-    iconRegistry.registerIcon("image.flipVertical", "resources/icons/twotone/swap_vert.svg", "Flip Vertically");
-    iconRegistry.registerIcon("image.rotateOptions", "resources/icons/twotone/tune.svg", "More Rotation Options");
-    iconRegistry.registerIcon("image.filterNone", "resources/icons/twotone/image.svg", "Original");
-    iconRegistry.registerIcon("image.filterGrayscale", "resources/icons/twotone/contrast.svg", "Grayscale");
-    iconRegistry.registerIcon("image.filterSepia", "resources/icons/twotone/brush.svg", "Sepia");
-    iconRegistry.registerIcon("image.filterBlackWhite", "resources/icons/twotone/contrast_square.svg", "Black and White");
-    iconRegistry.registerIcon("image.filterWash", "resources/icons/twotone/format_color_reset.svg", "Washout");
-    iconRegistry.registerIcon("image.colorOptions", "resources/icons/twotone/tune.svg", "Colors and Brightness");
-    iconRegistry.registerIcon("image.filterAll", "resources/icons/twotone/photo_filter.svg", "Same Filter for All Images");
-    iconRegistry.registerIcon("image.crop", "resources/icons/twotone/crop.svg", "Crop");
-    iconRegistry.registerIcon("image.originalSize", "resources/icons/twotone/fit_screen.svg", "Original Size");
-    iconRegistry.registerIcon("image.change", "resources/icons/twotone/swap_horizontal_circle.svg", "Change Image");
-    iconRegistry.registerIcon("image.saveAs", "resources/icons/twotone/save_as.svg", "Save as Image");
+    {.id = "image.properties", .file = "image", .name = "Image Properties"},
+    {.id = "image.addCaption", .file = "subtitles", .name = "Insert Caption"},
+    {.id = "image.altText", .file = "notes", .name = "Alternative Text"},
+    {.id = "image.wrapInline", .file = "view_agenda", .name = "In the Text"},
+    {.id = "image.wrapSquareLeft", .file = "format_align_right", .name = "Image on the Left"},
+    {.id = "image.wrapSquareRight", .file = "format_align_left", .name = "Image on the Right"},
+    {.id = "image.wrapTopBottom", .file = "horizontal_split", .name = "Text Above and Below"},
+    {.id = "image.rotateRight", .file = "rotate_right", .name = "Rotate Right 90°"},
+    {.id = "image.rotateLeft", .file = "rotate_left", .name = "Rotate Left 90°"},
+    {.id = "image.flipHorizontal", .file = "swap_horiz", .name = "Flip Horizontally"},
+    {.id = "image.flipVertical", .file = "swap_vert", .name = "Flip Vertically"},
+    {.id = "image.rotateOptions", .file = "tune", .name = "More Rotation Options"},
+    {.id = "image.filterNone", .file = "image", .name = "Original"},
+    {.id = "image.filterGrayscale", .file = "contrast", .name = "Grayscale"},
+    {.id = "image.filterSepia", .file = "brush", .name = "Sepia"},
+    {.id = "image.filterBlackWhite", .file = "contrast_square", .name = "Black and White"},
+    {.id = "image.filterWash", .file = "format_color_reset", .name = "Washout"},
+    {.id = "image.colorOptions", .file = "tune", .name = "Colors and Brightness"},
+    {.id = "image.filterAll", .file = "photo_filter", .name = "Same Filter for All Images"},
+    {.id = "image.crop", .file = "crop", .name = "Crop"},
+    {.id = "image.originalSize", .file = "fit_screen", .name = "Original Size"},
+    {.id = "image.change", .file = "swap_horizontal_circle", .name = "Change Image"},
+    {.id = "image.saveAs", .file = "save_as", .name = "Save as Image"},
 
     // -------------------------------------------------------------------------
     // TOOLS MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("tools.stats.full", "resources/icons/twotone/analytics.svg", "Full Statistics");
-    iconRegistry.registerIcon("tools.stats.wordCount", "resources/icons/twotone/label.svg", "Word Count");
-    iconRegistry.registerIcon("tools.spellcheck", "resources/icons/twotone/spellcheck.svg", "Spellcheck");
-    iconRegistry.registerIcon("tools.nextMisspelling", "resources/icons/twotone/fact_check.svg", "Next Misspelling");
-    iconRegistry.registerIcon("tools.grammar", "resources/icons/twotone/grading.svg", "Grammar Check");
-    iconRegistry.registerIcon("tools.autocorrect", "resources/icons/twotone/auto_fix_normal.svg", "Auto-correct");
-    iconRegistry.registerIcon("tools.repetitions", "resources/icons/twotone/repeat.svg", "Word Repetitions");
-    iconRegistry.registerIcon("tools.nextRepetition", "resources/icons/twotone/repeat.svg", "Next Repetition");
-    iconRegistry.registerIcon("tools.backupNow", "resources/icons/twotone/backup.svg", "Backup Now");
-    iconRegistry.registerIcon("tools.autoSaveSettings", "resources/icons/twotone/sync.svg", "Auto-Save Settings");
-    iconRegistry.registerIcon("tools.plugins.manager", "resources/icons/twotone/extension.svg", "Plugin Manager");
-    iconRegistry.registerIcon("tools.plugins.updates", "resources/icons/twotone/system_update.svg", "Plugin Updates");
-    iconRegistry.registerIcon("tools.plugins.reload", "resources/icons/twotone/refresh.svg", "Reload Plugins");
-    iconRegistry.registerIcon("tools.challenges", "resources/icons/twotone/emoji_events.svg", "Writing Challenges");
-    iconRegistry.registerIcon("tools.addChallenge", "resources/icons/twotone/add_challenge.svg", "Add Challenge");
-    iconRegistry.registerIcon("tools.writingGoals", "resources/icons/twotone/track_changes.svg", "Writing Goals");
-    iconRegistry.registerIcon("tools.writingSchedule", "resources/icons/twotone/calendar_month.svg", "Writing Schedule");
-    iconRegistry.registerIcon("tools.statsSettings", "resources/icons/twotone/tune.svg", "Statistics Settings");
+    {.id = "tools.stats.full", .file = "analytics", .name = "Full Statistics"},
+    {.id = "tools.stats.wordCount", .file = "label", .name = "Word Count"},
+    {.id = "tools.spellcheck", .file = "spellcheck", .name = "Spellcheck"},
+    {.id = "tools.nextMisspelling", .file = "fact_check", .name = "Next Misspelling"},
+    {.id = "tools.grammar", .file = "grading", .name = "Grammar Check"},
+    {.id = "tools.autocorrect", .file = "auto_fix_normal", .name = "Auto-correct"},
+    {.id = "tools.repetitions", .file = "repeat", .name = "Word Repetitions"},
+    {.id = "tools.nextRepetition", .file = "repeat", .name = "Next Repetition"},
+    {.id = "tools.backupNow", .file = "backup", .name = "Backup Now"},
+    {.id = "tools.autoSaveSettings", .file = "sync", .name = "Auto-Save Settings"},
+    {.id = "tools.plugins.manager", .file = "extension", .name = "Plugin Manager"},
+    {.id = "tools.plugins.updates", .file = "system_update", .name = "Plugin Updates"},
+    {.id = "tools.plugins.reload", .file = "refresh", .name = "Reload Plugins"},
+    {.id = "tools.challenges", .file = "emoji_events", .name = "Writing Challenges"},
+    {.id = "tools.addChallenge", .file = "add_challenge", .name = "Add Challenge"},
+    {.id = "tools.writingGoals", .file = "track_changes", .name = "Writing Goals"},
+    {.id = "tools.writingSchedule", .file = "calendar_month", .name = "Writing Schedule"},
+    {.id = "tools.statsSettings", .file = "tune", .name = "Statistics Settings"},
     // The button on the graph of the statistics bar that puts now in the middle
-    iconRegistry.registerIcon("stats.nowInMiddle", "resources/icons/twotone/align_horizontal_center.svg", "Now in the Middle");
-    iconRegistry.registerIcon("tools.readability", "resources/icons/twotone/auto_stories.svg", "Readability Analysis");
-    iconRegistry.registerIcon("tools.publishing.linkPoint", "resources/icons/twotone/link.svg",
-                              "Link to a Point");
-    iconRegistry.registerIcon("publishing.changeTemplate", "resources/icons/twotone/edit.svg",
-                              "Change Template");
-    iconRegistry.registerIcon("tools.toolbarManager", "resources/icons/twotone/build.svg", "Toolbar Manager");
+    {.id = "stats.nowInMiddle", .file = "align_horizontal_center", .name = "Now in the Middle"},
+    {.id = "tools.readability", .file = "auto_stories", .name = "Readability Analysis"},
+    {.id = "tools.publishing.linkPoint", .file = "link", .name = "Link to a Point"},
+    {.id = "publishing.changeTemplate", .file = "edit", .name = "Change Template"},
+    {.id = "tools.toolbarManager", .file = "build", .name = "Toolbar Manager"},
 
     // -------------------------------------------------------------------------
     // ASSISTANT MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("assistant", "resources/icons/twotone/pets.svg", "AI Assistant");
-    iconRegistry.registerIcon("assistant.ask", "resources/icons/twotone/psychology.svg", "Ask Assistant");
-    iconRegistry.registerIcon("assistant.switch", "resources/icons/twotone/swap_horiz.svg", "Switch Assistant");
-    iconRegistry.registerIcon("assistant.action.style", "resources/icons/twotone/brush.svg", "Style Suggestions");
-    iconRegistry.registerIcon("assistant.action.plot", "resources/icons/twotone/auto_graph.svg", "Plot Analysis");
-    iconRegistry.registerIcon("assistant.action.research", "resources/icons/twotone/science.svg", "Research Help");
-    iconRegistry.registerIcon("assistant.action.speedDraft", "resources/icons/twotone/flash_on.svg", "Speed Draft");
-    iconRegistry.registerIcon("assistant.action.grammar", "resources/icons/twotone/fact_check.svg", "Grammar Assistant");
-    iconRegistry.registerIcon("assistant.settings", "resources/icons/twotone/settings.svg", "Assistant Settings");
+    {.id = "assistant", .file = "pets", .name = "AI Assistant"},
+    {.id = "assistant.ask", .file = "psychology", .name = "Ask Assistant"},
+    {.id = "assistant.switch", .file = "swap_horiz", .name = "Switch Assistant"},
+    {.id = "assistant.action.style", .file = "brush", .name = "Style Suggestions"},
+    {.id = "assistant.action.plot", .file = "auto_graph", .name = "Plot Analysis"},
+    {.id = "assistant.action.research", .file = "science", .name = "Research Help"},
+    {.id = "assistant.action.speedDraft", .file = "flash_on", .name = "Speed Draft"},
+    {.id = "assistant.action.grammar", .file = "fact_check", .name = "Grammar Assistant"},
+    {.id = "assistant.settings", .file = "settings", .name = "Assistant Settings"},
 
     // -------------------------------------------------------------------------
     // VIEW MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("view.dashboard", "resources/icons/twotone/home.svg", "Dashboard");
-    iconRegistry.registerIcon("view.plotBoard", "resources/icons/twotone/view_module.svg", "Plot Board");
-    iconRegistry.registerIcon("book.publishing", "resources/icons/twotone/outbox.svg", "For Publishers");
-    iconRegistry.registerIcon("view.outline", "resources/icons/twotone/table_chart.svg", "Outline");
+    {.id = "view.dashboard", .file = "home", .name = "Dashboard"},
+    {.id = "view.plotBoard", .file = "view_module", .name = "Plot Board"},
+    {.id = "book.publishing", .file = "outbox", .name = "For Publishers"},
+    {.id = "view.outline", .file = "table_chart", .name = "Outline"},
     // The point of view, the place and the time of the action on the cards of the plot board
-    iconRegistry.registerIcon("plotBoard.pov", "resources/icons/twotone/visibility.svg", "Point of View");
-    iconRegistry.registerIcon("plotBoard.place", "resources/icons/twotone/place.svg", "Place");
-    iconRegistry.registerIcon("plotBoard.time", "resources/icons/twotone/schedule.svg", "Time of the Action");
+    {.id = "plotBoard.pov", .file = "visibility", .name = "Point of View"},
+    {.id = "plotBoard.place", .file = "place", .name = "Place"},
+    {.id = "plotBoard.time", .file = "schedule", .name = "Time of the Action"},
     // The commands of the bar over the plan of the book
-    iconRegistry.registerIcon("plotBoard.planText", "resources/icons/twotone/add_box.svg", "Chapter in the Plan");
-    iconRegistry.registerIcon("plotBoard.planScene", "resources/icons/twotone/view_agenda.svg", "Scene in the Plan");
-    iconRegistry.registerIcon("plotBoard.createFile", "resources/icons/twotone/note_add.svg", "Create the Chapter File");
-    iconRegistry.registerIcon("plotBoard.writeScene", "resources/icons/twotone/edit_note.svg", "Write the Scene");
-    iconRegistry.registerIcon("plotBoard.state", "resources/icons/twotone/label.svg", "State");
-    iconRegistry.registerIcon("plotBoard.chronology", "resources/icons/twotone/timeline.svg", "Chronology");
-    iconRegistry.registerIcon("plotBoard.periods", "resources/icons/twotone/calendar_month.svg", "Periods of the Story");
-    iconRegistry.registerIcon("plotBoard.outside", "resources/icons/twotone/event.svg", "Event outside the Text");
-    iconRegistry.registerIcon("view.navigator", "resources/icons/twotone/import_contacts.svg", "Navigator");
-    iconRegistry.registerIcon("view.search", "resources/icons/twotone/search.svg", "Search Panel");
-    iconRegistry.registerIcon("view.properties", "resources/icons/twotone/tune.svg", "Properties");
+    {.id = "plotBoard.planText", .file = "add_box", .name = "Chapter in the Plan"},
+    {.id = "plotBoard.planScene", .file = "view_agenda", .name = "Scene in the Plan"},
+    {.id = "plotBoard.createFile", .file = "note_add", .name = "Create the Chapter File"},
+    {.id = "plotBoard.writeScene", .file = "edit_note", .name = "Write the Scene"},
+    {.id = "plotBoard.state", .file = "label", .name = "State"},
+    {.id = "plotBoard.chronology", .file = "timeline", .name = "Chronology"},
+    {.id = "plotBoard.periods", .file = "calendar_month", .name = "Periods of the Story"},
+    {.id = "plotBoard.outside", .file = "event", .name = "Event outside the Text"},
+    {.id = "view.navigator", .file = "import_contacts", .name = "Navigator"},
+    {.id = "view.search", .file = "search", .name = "Search Panel"},
+    {.id = "view.properties", .file = "tune", .name = "Properties"},
     // The icon of Format > Text Style: the styles are the panel's
-    iconRegistry.registerIcon("view.paragraph", "resources/icons/twotone/format_shapes.svg", "Paragraph and Styles");
-    iconRegistry.registerIcon("view.assistant", "resources/icons/twotone/pets.svg", "Assistant");
-    iconRegistry.registerIcon("view.log", "resources/icons/twotone/description.svg", "Log");
-    iconRegistry.registerIcon("view.annotations", "resources/icons/twotone/comment.svg", "Annotations");
-    iconRegistry.registerIcon("view.footnotes", "resources/icons/twotone/superscript.svg", "Footnotes");
-    iconRegistry.registerIcon("view.figures", "resources/icons/twotone/photo_library.svg", "Images and Tables");
-    iconRegistry.registerIcon("view.spelling", "resources/icons/twotone/spellcheck.svg",
-                              "Spelling and Grammar");
-    iconRegistry.registerIcon("view.repetitionsPanel", "resources/icons/twotone/repeat.svg", "Repetitions");
-    iconRegistry.registerIcon("view.statistics", "resources/icons/twotone/bar_chart.svg", "Statistics");
-    iconRegistry.registerIcon("view.notifications", "resources/icons/twotone/notifications.svg",
-                              "Notifications");
-    iconRegistry.registerIcon("view.perspectives.writer", "resources/icons/twotone/edit.svg", "Writer Perspective");
-    iconRegistry.registerIcon("view.perspectives.editor", "resources/icons/twotone/rate_review.svg", "Editor Perspective");
-    iconRegistry.registerIcon("view.perspectives.researcher", "resources/icons/twotone/science.svg", "Researcher Perspective");
-    iconRegistry.registerIcon("view.perspectives.planner", "resources/icons/twotone/event_note.svg", "Planner Perspective");
-    iconRegistry.registerIcon("view.perspectives.manage", "resources/icons/twotone/dashboard.svg", "Manage Perspectives");
-    iconRegistry.registerIcon("view.perspectives.save", "resources/icons/twotone/save_as.svg", "Save Current Perspective");
-    iconRegistry.registerIcon("view.toolbars.standard", "resources/icons/twotone/view_headline.svg", "Standard Toolbar");
-    iconRegistry.registerIcon("view.toolbars.format", "resources/icons/twotone/text_format.svg", "Format Toolbar");
-    iconRegistry.registerIcon("view.toolbars.book", "resources/icons/twotone/menu_book.svg", "Book Toolbar");
-    iconRegistry.registerIcon("view.toolbars.quickAccess", "resources/icons/twotone/bolt.svg", "Quick Access");
-    iconRegistry.registerIcon("view.toolbars.customize", "resources/icons/twotone/build.svg", "Customize Toolbars");
-    iconRegistry.registerIcon("view.showStatusBar", "resources/icons/twotone/horizontal_split.svg", "Status Bar");
-    iconRegistry.registerIcon("view.showStatsBar", "resources/icons/twotone/insert_chart.svg", "Stats Bar");
-    iconRegistry.registerIcon("view.showFormattingMarks", "resources/icons/twotone/format_paragraph.svg", "Formatting Marks");
-    iconRegistry.registerIcon("view.repetitionMarks", "resources/icons/twotone/repeat.svg", "Repetitions in Text");
-    iconRegistry.registerIcon("view.zoomIn", "resources/icons/twotone/zoom_in.svg", "Zoom In");
-    iconRegistry.registerIcon("view.zoomOut", "resources/icons/twotone/zoom_out.svg", "Zoom Out");
-    iconRegistry.registerIcon("view.resetZoom", "resources/icons/twotone/fit_screen.svg", "Reset Zoom");
-    iconRegistry.registerIcon("view.zoomPageWidth", "resources/icons/twotone/fit_page_width.svg", "Page Width");
-    iconRegistry.registerIcon("view.zoomWholePage", "resources/icons/twotone/fit_page.svg", "Whole Page");
-    iconRegistry.registerIcon("view.mode.continuous", "resources/icons/twotone/view_headline.svg", "Continuous");
-    iconRegistry.registerIcon("view.mode.page", "resources/icons/twotone/text_snippet.svg", "Page Layout");
-    iconRegistry.registerIcon("view.mode.distraction-free", "resources/icons/twotone/edit_note.svg", "Distraction-Free");
-    iconRegistry.registerIcon("view.focus", "resources/icons/twotone/center_focus_strong.svg", "Focus");
-    iconRegistry.registerIcon("view.typewriter", "resources/icons/twotone/keyboard_alt.svg", "Typewriter Scrolling");
-    iconRegistry.registerIcon("view.darkPaper", "resources/icons/twotone/contrast_square.svg", "Dark Paper");
+    {.id = "view.paragraph", .file = "format_shapes", .name = "Paragraph and Styles"},
+    {.id = "view.assistant", .file = "pets", .name = "Assistant"},
+    {.id = "view.log", .file = "description", .name = "Log"},
+    {.id = "view.annotations", .file = "comment", .name = "Annotations"},
+    {.id = "view.footnotes", .file = "superscript", .name = "Footnotes"},
+    {.id = "view.figures", .file = "photo_library", .name = "Images and Tables"},
+    {.id = "view.spelling", .file = "spellcheck", .name = "Spelling and Grammar"},
+    {.id = "view.repetitionsPanel", .file = "repeat", .name = "Repetitions"},
+    {.id = "view.statistics", .file = "bar_chart", .name = "Statistics"},
+    {.id = "view.notifications", .file = "notifications", .name = "Notifications"},
+    {.id = "view.perspectives.writer", .file = "edit", .name = "Writer Perspective"},
+    {.id = "view.perspectives.editor", .file = "rate_review", .name = "Editor Perspective"},
+    {.id = "view.perspectives.researcher", .file = "science", .name = "Researcher Perspective"},
+    {.id = "view.perspectives.planner", .file = "event_note", .name = "Planner Perspective"},
+    {.id = "view.perspectives.manage", .file = "dashboard", .name = "Manage Perspectives"},
+    {.id = "view.perspectives.save", .file = "save_as", .name = "Save Current Perspective"},
+    {.id = "view.toolbars.standard", .file = "view_headline", .name = "Standard Toolbar"},
+    {.id = "view.toolbars.format", .file = "text_format", .name = "Format Toolbar"},
+    {.id = "view.toolbars.book", .file = "menu_book", .name = "Book Toolbar"},
+    {.id = "view.toolbars.quickAccess", .file = "bolt", .name = "Quick Access"},
+    {.id = "view.toolbars.customize", .file = "build", .name = "Customize Toolbars"},
+    {.id = "view.showStatusBar", .file = "horizontal_split", .name = "Status Bar"},
+    {.id = "view.showStatsBar", .file = "insert_chart", .name = "Stats Bar"},
+    {.id = "view.showFormattingMarks", .file = "format_paragraph", .name = "Formatting Marks"},
+    {.id = "view.repetitionMarks", .file = "repeat", .name = "Repetitions in Text"},
+    {.id = "view.zoomIn", .file = "zoom_in", .name = "Zoom In"},
+    {.id = "view.zoomOut", .file = "zoom_out", .name = "Zoom Out"},
+    {.id = "view.resetZoom", .file = "fit_screen", .name = "Reset Zoom"},
+    {.id = "view.zoomPageWidth", .file = "fit_page_width", .name = "Page Width"},
+    {.id = "view.zoomWholePage", .file = "fit_page", .name = "Whole Page"},
+    {.id = "view.mode.continuous", .file = "view_headline", .name = "Continuous"},
+    {.id = "view.mode.page", .file = "text_snippet", .name = "Page Layout"},
+    {.id = "view.mode.distraction-free", .file = "edit_note", .name = "Distraction-Free"},
+    {.id = "view.focus", .file = "center_focus_strong", .name = "Focus"},
+    {.id = "view.typewriter", .file = "keyboard_alt", .name = "Typewriter Scrolling"},
+    {.id = "view.darkPaper", .file = "contrast_square", .name = "Dark Paper"},
     // The preview of a picture: turned by a right angle, or as a negative
-    iconRegistry.registerIcon("view.rotateLeft", "resources/icons/twotone/rotate_left.svg", "Rotate Left");
-    iconRegistry.registerIcon("view.rotateRight", "resources/icons/twotone/rotate_right.svg", "Rotate Right");
-    iconRegistry.registerIcon("view.negative", "resources/icons/twotone/contrast.svg", "Negative");
-    iconRegistry.registerIcon("view.textFrameBorder", "resources/icons/twotone/text_frame.svg", "Text Frame Border");
-    iconRegistry.registerIcon("view.marginNumbers.none", "resources/icons/twotone/margin_numbers_off.svg", "No Numbering");
-    iconRegistry.registerIcon("view.marginNumbers.lines", "resources/icons/twotone/margin_line_numbers.svg", "Line Numbers");
-    iconRegistry.registerIcon("view.marginNumbers.paragraphs", "resources/icons/twotone/margin_paragraph_numbers.svg", "Paragraph Numbers");
-    iconRegistry.registerIcon("view.marginNumbers.settings", "resources/icons/twotone/tune.svg", "Numbering Settings");
-    iconRegistry.registerIcon("view.annotationCards", "resources/icons/twotone/annotation_cards.svg", "Annotation Cards Under Paragraphs");
-    iconRegistry.registerIcon("view.collapseAllAnnotations", "resources/icons/twotone/unfold_less.svg", "Collapse All Annotations");
-    iconRegistry.registerIcon("view.expandAllAnnotations", "resources/icons/twotone/unfold_more.svg", "Expand All Annotations");
-    iconRegistry.registerIcon("view.resetLayout", "resources/icons/twotone/dashboard.svg", "Reset Layout");
-    iconRegistry.registerIcon("view.fullScreen", "resources/icons/twotone/fullscreen.svg", "Full Screen");
+    {.id = "view.rotateLeft", .file = "rotate_left", .name = "Rotate Left"},
+    {.id = "view.rotateRight", .file = "rotate_right", .name = "Rotate Right"},
+    {.id = "view.negative", .file = "contrast", .name = "Negative"},
+    {.id = "view.textFrameBorder", .file = "text_frame", .name = "Text Frame Border"},
+    {.id = "view.marginNumbers.none", .file = "margin_numbers_off", .name = "No Numbering"},
+    {.id = "view.marginNumbers.lines", .file = "margin_line_numbers", .name = "Line Numbers"},
+    {.id = "view.marginNumbers.paragraphs",
+     .file = "margin_paragraph_numbers",
+     .name = "Paragraph Numbers"},
+    {.id = "view.marginNumbers.settings", .file = "tune", .name = "Numbering Settings"},
+    {.id = "view.annotationCards",
+     .file = "annotation_cards",
+     .name = "Annotation Cards Under Paragraphs"},
+    {.id = "view.collapseAllAnnotations",
+     .file = "unfold_less",
+     .name = "Collapse All Annotations"},
+    {.id = "view.expandAllAnnotations", .file = "unfold_more", .name = "Expand All Annotations"},
+    {.id = "view.resetLayout", .file = "dashboard", .name = "Reset Layout"},
+    {.id = "view.fullScreen", .file = "fullscreen", .name = "Full Screen"},
 
     // -------------------------------------------------------------------------
     // WINDOW MENU ICONS (DocumentWindows)
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("window.new", "resources/icons/twotone/open_in_new.svg", "New Window");
-    iconRegistry.registerIcon("window.moveTabToNewWindow", "resources/icons/twotone/move_to_end.svg", "Move Tab to New Window");
-    iconRegistry.registerIcon("window.returnTab", "resources/icons/twotone/move_to_start.svg", "Return Tab to Book Window");
-    iconRegistry.registerIcon("window.next", "resources/icons/twotone/navigate_next.svg", "Next Window");
-    iconRegistry.registerIcon("window.previous", "resources/icons/twotone/navigate_before.svg", "Previous Window");
-    iconRegistry.registerIcon("window.settings", "resources/icons/twotone/settings.svg", "Window Settings");
+    {.id = "window.new", .file = "open_in_new", .name = "New Window"},
+    {.id = "window.moveTabToNewWindow", .file = "move_to_end", .name = "Move Tab to New Window"},
+    {.id = "window.returnTab", .file = "move_to_start", .name = "Return Tab to Book Window"},
+    {.id = "window.next", .file = "navigate_next", .name = "Next Window"},
+    {.id = "window.previous", .file = "navigate_before", .name = "Previous Window"},
+    {.id = "window.settings", .file = "settings", .name = "Window Settings"},
 
     // -------------------------------------------------------------------------
     // SUBMENU ICONS (MenuBuilder::submenuIconId)
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("menu.import", "resources/icons/twotone/input.svg", "Import");
-    iconRegistry.registerIcon("menu.export", "resources/icons/twotone/share.svg", "Export");
-    iconRegistry.registerIcon("menu.recentBooks", "resources/icons/twotone/history.svg", "Recent Books");
-    iconRegistry.registerIcon("menu.formattingCharacter", "resources/icons/twotone/format_paragraph.svg", "Formatting Character");
-    iconRegistry.registerIcon("menu.textStyle", "resources/icons/twotone/format_shapes.svg", "Text Style");
-    iconRegistry.registerIcon("menu.textEffects", "resources/icons/twotone/format_strikethrough.svg", "Text Effects");
-    iconRegistry.registerIcon("menu.changeCase", "resources/icons/twotone/format_size.svg", "Change Case");
-    iconRegistry.registerIcon("menu.alignText", "resources/icons/twotone/format_align_left.svg", "Align Text");
-    iconRegistry.registerIcon("menu.tableInsert", "resources/icons/twotone/add_box.svg", "Insert");
-    iconRegistry.registerIcon("menu.tableDelete", "resources/icons/twotone/delete.svg", "Delete");
-    iconRegistry.registerIcon("menu.tableSelect", "resources/icons/twotone/select_all.svg", "Select");
-    iconRegistry.registerIcon("menu.tableConvert", "resources/icons/twotone/swap_horiz.svg", "Convert");
-    iconRegistry.registerIcon("menu.imageWrap", "resources/icons/twotone/wrap_text.svg", "Wrap Text");
-    iconRegistry.registerIcon("menu.imageRotate", "resources/icons/twotone/rotate_right.svg", "Rotate");
-    iconRegistry.registerIcon("menu.imageFilter", "resources/icons/twotone/palette.svg", "Filter");
-    iconRegistry.registerIcon("menu.statistics", "resources/icons/twotone/bar_chart.svg", "Statistics");
-    iconRegistry.registerIcon("menu.plugins", "resources/icons/twotone/extension.svg", "Plugins");
-    iconRegistry.registerIcon("menu.assistantActions", "resources/icons/twotone/lightbulb.svg", "Assistant Actions");
-    iconRegistry.registerIcon("menu.viewMode", "resources/icons/twotone/visibility.svg", "View Mode");
-    iconRegistry.registerIcon("menu.zoom", "resources/icons/twotone/zoom_in.svg", "Zoom");
-    iconRegistry.registerIcon("menu.marginNumbers", "resources/icons/twotone/margin_line_numbers.svg", "Margin Numbering");
-    iconRegistry.registerIcon("menu.panels", "resources/icons/twotone/view_sidebar.svg", "Panels");
-    iconRegistry.registerIcon("menu.perspectives", "resources/icons/twotone/view_quilt.svg", "Perspectives");
-    iconRegistry.registerIcon("menu.toolbars", "resources/icons/twotone/build.svg", "Toolbars");
-    iconRegistry.registerIcon("menu.toDos", "resources/icons/twotone/check_circle.svg", "To Dos");
+    {.id = "menu.import", .file = "input", .name = "Import"},
+    {.id = "menu.export", .file = "share", .name = "Export"},
+    {.id = "menu.recentBooks", .file = "history", .name = "Recent Books"},
+    {.id = "menu.formattingCharacter", .file = "format_paragraph", .name = "Formatting Character"},
+    {.id = "menu.textStyle", .file = "format_shapes", .name = "Text Style"},
+    {.id = "menu.textEffects", .file = "format_strikethrough", .name = "Text Effects"},
+    {.id = "menu.changeCase", .file = "format_size", .name = "Change Case"},
+    {.id = "menu.alignText", .file = "format_align_left", .name = "Align Text"},
+    {.id = "menu.tableInsert", .file = "add_box", .name = "Insert"},
+    {.id = "menu.tableDelete", .file = "delete", .name = "Delete"},
+    {.id = "menu.tableSelect", .file = "select_all", .name = "Select"},
+    {.id = "menu.tableConvert", .file = "swap_horiz", .name = "Convert"},
+    {.id = "menu.imageWrap", .file = "wrap_text", .name = "Wrap Text"},
+    {.id = "menu.imageRotate", .file = "rotate_right", .name = "Rotate"},
+    {.id = "menu.imageFilter", .file = "palette", .name = "Filter"},
+    {.id = "menu.statistics", .file = "bar_chart", .name = "Statistics"},
+    {.id = "menu.plugins", .file = "extension", .name = "Plugins"},
+    {.id = "menu.assistantActions", .file = "lightbulb", .name = "Assistant Actions"},
+    {.id = "menu.viewMode", .file = "visibility", .name = "View Mode"},
+    {.id = "menu.zoom", .file = "zoom_in", .name = "Zoom"},
+    {.id = "menu.marginNumbers", .file = "margin_line_numbers", .name = "Margin Numbering"},
+    {.id = "menu.panels", .file = "view_sidebar", .name = "Panels"},
+    {.id = "menu.perspectives", .file = "view_quilt", .name = "Perspectives"},
+    {.id = "menu.toolbars", .file = "build", .name = "Toolbars"},
+    {.id = "menu.toDos", .file = "check_circle", .name = "To Dos"},
 
     // -------------------------------------------------------------------------
     // LOG PANEL TOOLBAR ICONS (OpenSpec #00024)
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("log.options", "resources/icons/twotone/settings.svg", "Log Options");
-    iconRegistry.registerIcon("log.openFolder", "resources/icons/twotone/folder_open.svg", "Open Log Folder");
-    iconRegistry.registerIcon("log.copy", "resources/icons/twotone/content_copy.svg", "Copy Log");
-    iconRegistry.registerIcon("log.clear", "resources/icons/twotone/delete.svg", "Clear Log");
+    {.id = "log.options", .file = "settings", .name = "Log Options"},
+    {.id = "log.openFolder", .file = "folder_open", .name = "Open Log Folder"},
+    {.id = "log.copy", .file = "content_copy", .name = "Copy Log"},
+    {.id = "log.clear", .file = "delete", .name = "Clear Log"},
 
     // -------------------------------------------------------------------------
     // HELP MENU ICONS
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("help.help", "resources/icons/twotone/help.svg", "Help");
-    iconRegistry.registerIcon("help.manual", "resources/icons/twotone/help.svg", "Kalahari Help");  // OpenSpec #00037: help toolbar icon
-    iconRegistry.registerIcon("help.about", "resources/icons/twotone/info.svg", "About");
-    iconRegistry.registerIcon("help.tutorial", "resources/icons/twotone/school.svg", "Tutorial");
-    iconRegistry.registerIcon("help.shortcuts", "resources/icons/twotone/keyboard.svg", "Keyboard Shortcuts");
-    iconRegistry.registerIcon("help.tipsTricks", "resources/icons/twotone/tips_and_updates.svg", "Tips & Tricks");
-    iconRegistry.registerIcon("help.whatsNew", "resources/icons/twotone/new_releases.svg", "What's New");
-    iconRegistry.registerIcon("help.reportBug", "resources/icons/twotone/bug_report.svg", "Report Bug");
-    iconRegistry.registerIcon("help.suggestFeature", "resources/icons/twotone/feedback.svg", "Suggest Feature");
-    iconRegistry.registerIcon("help.communityForum", "resources/icons/twotone/forum.svg", "Community Forum");
-    iconRegistry.registerIcon("help.checkUpdates", "resources/icons/twotone/update.svg", "Check for Updates");
+    {.id = "help.help", .file = "help", .name = "Help"},
+    // OpenSpec #00037: help toolbar icon
+    {.id = "help.manual", .file = "help", .name = "Kalahari Help"},
+    {.id = "help.about", .file = "info", .name = "About"},
+    {.id = "help.tutorial", .file = "school", .name = "Tutorial"},
+    {.id = "help.shortcuts", .file = "keyboard", .name = "Keyboard Shortcuts"},
+    {.id = "help.tipsTricks", .file = "tips_and_updates", .name = "Tips & Tricks"},
+    {.id = "help.whatsNew", .file = "new_releases", .name = "What's New"},
+    {.id = "help.reportBug", .file = "bug_report", .name = "Report Bug"},
+    {.id = "help.suggestFeature", .file = "feedback", .name = "Suggest Feature"},
+    {.id = "help.communityForum", .file = "forum", .name = "Community Forum"},
+    {.id = "help.checkUpdates", .file = "update", .name = "Check for Updates"},
 
     // -------------------------------------------------------------------------
     // COMMON/UTILITY ICONS (for UI elements, dialogs, etc.)
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("common.palette", "resources/icons/twotone/palette.svg", "Color");
-    iconRegistry.registerIcon("common.check", "resources/icons/twotone/check.svg", "Check");
-    iconRegistry.registerIcon("common.checkCircle", "resources/icons/twotone/check_circle.svg", "Check Circle");
-    iconRegistry.registerIcon("common.cancel", "resources/icons/twotone/cancel.svg", "Cancel");
-    iconRegistry.registerIcon("common.error", "resources/icons/twotone/error.svg", "Error");
-    iconRegistry.registerIcon("common.warning", "resources/icons/twotone/warning.svg", "Warning");
-    iconRegistry.registerIcon("common.notifications", "resources/icons/twotone/notifications.svg", "Notifications");
-    iconRegistry.registerIcon("common.home", "resources/icons/twotone/home.svg", "Home");
-    iconRegistry.registerIcon("common.menu", "resources/icons/twotone/menu.svg", "Menu");
-    iconRegistry.registerIcon("common.moreVert", "resources/icons/twotone/more_vert.svg", "More Options");
-    iconRegistry.registerIcon("common.moreHoriz", "resources/icons/twotone/more_horiz.svg", "More Options Horizontal");
-    iconRegistry.registerIcon("common.expandMore", "resources/icons/twotone/expand_more.svg", "Expand More");
-    iconRegistry.registerIcon("common.expandLess", "resources/icons/twotone/expand_less.svg", "Expand Less");
-    iconRegistry.registerIcon("common.chevronRight", "resources/icons/twotone/chevron_right.svg", "Chevron Right");
-    iconRegistry.registerIcon("common.chevronLeft", "resources/icons/twotone/chevron_left.svg", "Chevron Left");
-    iconRegistry.registerIcon("common.arrowBack", "resources/icons/twotone/arrow_back.svg", "Arrow Back");
-    iconRegistry.registerIcon("common.arrowForward", "resources/icons/twotone/arrow_forward.svg", "Arrow Forward");
-    iconRegistry.registerIcon("common.arrowUpward", "resources/icons/twotone/arrow_upward.svg", "Arrow Up");
-    iconRegistry.registerIcon("common.arrowDownward", "resources/icons/twotone/arrow_downward.svg", "Arrow Down");
-    iconRegistry.registerIcon("common.delete", "resources/icons/twotone/delete.svg", "Delete");
+    {.id = "common.palette", .file = "palette", .name = "Color"},
+    {.id = "common.check", .file = "check", .name = "Check"},
+    {.id = "common.checkCircle", .file = "check_circle", .name = "Check Circle"},
+    {.id = "common.cancel", .file = "cancel", .name = "Cancel"},
+    {.id = "common.error", .file = "error", .name = "Error"},
+    {.id = "common.warning", .file = "warning", .name = "Warning"},
+    {.id = "common.notifications", .file = "notifications", .name = "Notifications"},
+    {.id = "common.home", .file = "home", .name = "Home"},
+    {.id = "common.menu", .file = "menu", .name = "Menu"},
+    {.id = "common.moreVert", .file = "more_vert", .name = "More Options"},
+    {.id = "common.moreHoriz", .file = "more_horiz", .name = "More Options Horizontal"},
+    {.id = "common.expandMore", .file = "expand_more", .name = "Expand More"},
+    {.id = "common.expandLess", .file = "expand_less", .name = "Expand Less"},
+    {.id = "common.chevronRight", .file = "chevron_right", .name = "Chevron Right"},
+    {.id = "common.chevronLeft", .file = "chevron_left", .name = "Chevron Left"},
+    {.id = "common.arrowBack", .file = "arrow_back", .name = "Arrow Back"},
+    {.id = "common.arrowForward", .file = "arrow_forward", .name = "Arrow Forward"},
+    {.id = "common.arrowUpward", .file = "arrow_upward", .name = "Arrow Up"},
+    {.id = "common.arrowDownward", .file = "arrow_downward", .name = "Arrow Down"},
+    {.id = "common.delete", .file = "delete", .name = "Delete"},
     // The views of a window: Insert > Special Character...
-    iconRegistry.registerIcon("common.gridView", "resources/icons/twotone/grid_view.svg", "Grid");
-    iconRegistry.registerIcon("common.listView", "resources/icons/twotone/view_list.svg", "List");
+    {.id = "common.gridView", .file = "grid_view", .name = "Grid"},
+    {.id = "common.listView", .file = "view_list", .name = "List"},
     // A favorite (the characters of Insert > Special Character...)
-    iconRegistry.registerIcon("common.favorite", "resources/icons/twotone/star.svg", "Favorite");
+    {.id = "common.favorite", .file = "star", .name = "Favorite"},
     // Small "+" and "-" buttons of a list: add a row, take it out
-    iconRegistry.registerIcon("common.add", "resources/icons/twotone/add.svg", "Add");
-    iconRegistry.registerIcon("common.remove", "resources/icons/twotone/remove.svg", "Remove");
-    iconRegistry.registerIcon("common.link", "resources/icons/twotone/link.svg", "Link");
-    iconRegistry.registerIcon("common.image", "resources/icons/twotone/image.svg", "Picture");
+    {.id = "common.add", .file = "add", .name = "Add"},
+    {.id = "common.remove", .file = "remove", .name = "Remove"},
+    {.id = "common.link", .file = "link", .name = "Link"},
+    {.id = "common.image", .file = "image", .name = "Picture"},
     // Where a material comes from: a web page, a picture on the web, neither a file nor an
     // address (a paper book, a talk, a quotation)
-    iconRegistry.registerIcon("material.page", "resources/icons/twotone/public.svg", "Web Page");
-    iconRegistry.registerIcon("material.webPicture", "resources/icons/twotone/web_picture.svg",
-                              "Picture on the Web");
-    iconRegistry.registerIcon("material.noFile", "resources/icons/twotone/quote_card.svg",
-                              "Material Without a File");
+    {.id = "material.page", .file = "public", .name = "Web Page"},
+    {.id = "material.webPicture", .file = "web_picture", .name = "Picture on the Web"},
+    {.id = "material.noFile", .file = "quote_card", .name = "Material Without a File"},
     // Kinds of materials: a book or an article, a sound or a film
-    iconRegistry.registerIcon("material.publication", "resources/icons/twotone/menu_book.svg",
-                              "Publication");
-    iconRegistry.registerIcon("material.recording", "resources/icons/twotone/play_circle.svg",
-                              "Recording");
+    {.id = "material.publication", .file = "menu_book", .name = "Publication"},
+    {.id = "material.recording", .file = "play_circle", .name = "Recording"},
     // The materials of the cover: the kind, and what each material is
-    iconRegistry.registerIcon("material.cover", "resources/icons/twotone/book_cover.svg",
-                              "Cover");
+    {.id = "material.cover", .file = "book_cover", .name = "Cover"},
     // The texts for publishers: the kind, a sentence about the book, a synopsis, the set
-    iconRegistry.registerIcon("material.publishing", "resources/icons/twotone/outbox.svg",
-                              "Texts for Publishers");
-    iconRegistry.registerIcon("material.publishingPitch", "resources/icons/twotone/subtitles.svg",
-                              "Sentence About the Book");
-    iconRegistry.registerIcon("material.publishingSynopsis",
-                              "resources/icons/twotone/article.svg", "Synopsis");
-    iconRegistry.registerIcon("material.publishingSet", "resources/icons/twotone/view_agenda.svg",
-                              "Set for Publishers");
-    iconRegistry.registerIcon("material.coverBlurb", "resources/icons/twotone/subject.svg",
-                              "Cover Description");
-    iconRegistry.registerIcon("material.coverTagline", "resources/icons/twotone/short_text.svg",
-                              "Tagline");
-    iconRegistry.registerIcon("material.coverOpinion", "resources/icons/twotone/rate_review.svg",
-                              "Opinion or Recommendation");
-    iconRegistry.registerIcon("material.coverDesign", "resources/icons/twotone/brush.svg",
-                              "Cover Design or Sketch");
-    iconRegistry.registerIcon("material.coverNote", "resources/icons/twotone/edit_note.svg",
-                              "Cover Note");
-    iconRegistry.registerIcon("material.coverBio", "resources/icons/twotone/person.svg",
-                              "Author Bio");
-    iconRegistry.registerIcon("material.coverAuthorPhoto",
-                              "resources/icons/twotone/photo_library.svg", "Author Photo");
+    {.id = "material.publishing", .file = "outbox", .name = "Texts for Publishers"},
+    {.id = "material.publishingPitch", .file = "subtitles", .name = "Sentence About the Book"},
+    {.id = "material.publishingSynopsis", .file = "article", .name = "Synopsis"},
+    {.id = "material.publishingSet", .file = "view_agenda", .name = "Set for Publishers"},
+    {.id = "material.coverBlurb", .file = "subject", .name = "Cover Description"},
+    {.id = "material.coverTagline", .file = "short_text", .name = "Tagline"},
+    {.id = "material.coverOpinion", .file = "rate_review", .name = "Opinion or Recommendation"},
+    {.id = "material.coverDesign", .file = "brush", .name = "Cover Design or Sketch"},
+    {.id = "material.coverNote", .file = "edit_note", .name = "Cover Note"},
+    {.id = "material.coverBio", .file = "person", .name = "Author Bio"},
+    {.id = "material.coverAuthorPhoto", .file = "photo_library", .name = "Author Photo"},
     // The sheets of the plan of the cover: the cover and the jacket, the endpapers
-    iconRegistry.registerIcon("cover.sheet", "resources/icons/twotone/book_cover.svg",
-                              "Sheet of the Cover Plan");
-    iconRegistry.registerIcon("cover.endpapers", "resources/icons/twotone/menu_book.svg",
-                              "Endpapers");
+    {.id = "cover.sheet", .file = "book_cover", .name = "Sheet of the Cover Plan"},
+    {.id = "cover.endpapers", .file = "menu_book", .name = "Endpapers"},
     // Chosen for the cover, rejected
-    iconRegistry.registerIcon("cover.choose", "resources/icons/twotone/star.svg",
-                              "Choose for the Cover");
-    iconRegistry.registerIcon("cover.reject", "resources/icons/twotone/cancel.svg", "Reject");
+    {.id = "cover.choose", .file = "star", .name = "Choose for the Cover"},
+    {.id = "cover.reject", .file = "cancel", .name = "Reject"},
     // A file opened in the program the system gives it
-    iconRegistry.registerIcon("common.openExternal", "resources/icons/twotone/open_in_new.svg",
-                              "Open in System Program");
+    {.id = "common.openExternal", .file = "open_in_new", .name = "Open in System Program"},
     // Aliases for dialog buttons (navigation.up, navigation.down, action.delete)
-    iconRegistry.registerIcon("navigation.up", "resources/icons/twotone/arrow_upward.svg", "Move Up");
-    iconRegistry.registerIcon("navigation.down", "resources/icons/twotone/arrow_downward.svg", "Move Down");
-    iconRegistry.registerIcon("navigation.top", "resources/icons/twotone/move_to_start.svg", "Move to Start");
-    iconRegistry.registerIcon("navigation.bottom", "resources/icons/twotone/move_to_end.svg", "Move to End");
-    iconRegistry.registerIcon("action.delete", "resources/icons/twotone/delete.svg", "Delete");
-    iconRegistry.registerIcon("common.firstPage", "resources/icons/twotone/first_page.svg", "First Page");
-    iconRegistry.registerIcon("common.lastPage", "resources/icons/twotone/last_page.svg", "Last Page");
+    {.id = "navigation.up", .file = "arrow_upward", .name = "Move Up"},
+    {.id = "navigation.down", .file = "arrow_downward", .name = "Move Down"},
+    {.id = "navigation.top", .file = "move_to_start", .name = "Move to Start"},
+    {.id = "navigation.bottom", .file = "move_to_end", .name = "Move to End"},
+    {.id = "action.delete", .file = "delete", .name = "Delete"},
+    {.id = "common.firstPage", .file = "first_page", .name = "First Page"},
+    {.id = "common.lastPage", .file = "last_page", .name = "Last Page"},
     // The preview of a PDF file: its bar, its side panel and the commands of a selection
-    iconRegistry.registerIcon("material.pdf", "resources/icons/twotone/picture_as_pdf.svg", "PDF File");
-    iconRegistry.registerIcon("pdf.sidePanel", "resources/icons/twotone/view_sidebar.svg", "Side Panel");
-    iconRegistry.registerIcon("pdf.layoutContinuous", "resources/icons/twotone/view_agenda.svg", "Pages One under Another");
-    iconRegistry.registerIcon("pdf.layoutSingle", "resources/icons/twotone/description.svg", "One Page at a Time");
-    iconRegistry.registerIcon("pdf.layoutTwo", "resources/icons/twotone/import_contacts.svg", "Two Pages Side by Side");
-    iconRegistry.registerIcon("pdf.bookmarks", "resources/icons/twotone/bookmark.svg", "Bookmarks");
-    iconRegistry.registerIcon("pdf.contents", "resources/icons/twotone/toc.svg", "Contents");
-    iconRegistry.registerIcon("pdf.thumbnails", "resources/icons/twotone/grid_view.svg", "Thumbnails");
-    iconRegistry.registerIcon("pdf.results", "resources/icons/twotone/search.svg", "Search Results");
-    iconRegistry.registerIcon("pdf.quote", "resources/icons/twotone/format_quote.svg", "Create Quote");
-    iconRegistry.registerIcon("pdf.card", "resources/icons/twotone/edit.svg", "Material Card");
-    iconRegistry.registerIcon("pdf.highlight", "resources/icons/twotone/border_color.svg", "Highlight");
-    iconRegistry.registerIcon("common.sort", "resources/icons/twotone/sort.svg", "Sort");
-    iconRegistry.registerIcon("common.filterList", "resources/icons/twotone/filter_list.svg", "Filter");
-    iconRegistry.registerIcon("common.lock", "resources/icons/twotone/lock.svg", "Lock");
-    iconRegistry.registerIcon("common.lockOpen", "resources/icons/twotone/lock_open.svg", "Unlock");
-    iconRegistry.registerIcon("common.print", "resources/icons/twotone/print.svg", "Print");
-    iconRegistry.registerIcon("common.share", "resources/icons/twotone/share.svg", "Share");
-    iconRegistry.registerIcon("common.attachFile", "resources/icons/twotone/attach_file.svg", "Attach File");
-    iconRegistry.registerIcon("common.file", "resources/icons/twotone/description.svg", "File");
-    iconRegistry.registerIcon("common.filePresent", "resources/icons/twotone/file_present.svg", "File Present");
-    iconRegistry.registerIcon("common.folder", "resources/icons/twotone/folder.svg", "Folder");
-    iconRegistry.registerIcon("common.createNewFolder", "resources/icons/twotone/create_new_folder.svg", "Create Folder");
-    iconRegistry.registerIcon("common.driveFileMove", "resources/icons/twotone/drive_file_move.svg", "Move File");
-    iconRegistry.registerIcon("common.fileCopy", "resources/icons/twotone/file_copy.svg", "Copy File");
-    iconRegistry.registerIcon("common.preview", "resources/icons/twotone/visibility.svg",
-                              "Preview");
-    iconRegistry.registerIcon("common.download", "resources/icons/twotone/download.svg",
-                              "Download");
+    {.id = "material.pdf", .file = "picture_as_pdf", .name = "PDF File"},
+    {.id = "pdf.sidePanel", .file = "view_sidebar", .name = "Side Panel"},
+    {.id = "pdf.layoutContinuous", .file = "view_agenda", .name = "Pages One under Another"},
+    {.id = "pdf.layoutSingle", .file = "description", .name = "One Page at a Time"},
+    {.id = "pdf.layoutTwo", .file = "import_contacts", .name = "Two Pages Side by Side"},
+    {.id = "pdf.bookmarks", .file = "bookmark", .name = "Bookmarks"},
+    {.id = "pdf.contents", .file = "toc", .name = "Contents"},
+    {.id = "pdf.thumbnails", .file = "grid_view", .name = "Thumbnails"},
+    {.id = "pdf.results", .file = "search", .name = "Search Results"},
+    {.id = "pdf.quote", .file = "format_quote", .name = "Create Quote"},
+    {.id = "pdf.card", .file = "edit", .name = "Material Card"},
+    {.id = "pdf.highlight", .file = "border_color", .name = "Highlight"},
+    {.id = "common.sort", .file = "sort", .name = "Sort"},
+    {.id = "common.filterList", .file = "filter_list", .name = "Filter"},
+    {.id = "common.lock", .file = "lock", .name = "Lock"},
+    {.id = "common.lockOpen", .file = "lock_open", .name = "Unlock"},
+    {.id = "common.print", .file = "print", .name = "Print"},
+    {.id = "common.share", .file = "share", .name = "Share"},
+    {.id = "common.attachFile", .file = "attach_file", .name = "Attach File"},
+    {.id = "common.file", .file = "description", .name = "File"},
+    {.id = "common.filePresent", .file = "file_present", .name = "File Present"},
+    {.id = "common.folder", .file = "folder", .name = "Folder"},
+    {.id = "common.createNewFolder", .file = "create_new_folder", .name = "Create Folder"},
+    {.id = "common.driveFileMove", .file = "drive_file_move", .name = "Move File"},
+    {.id = "common.fileCopy", .file = "file_copy", .name = "Copy File"},
+    {.id = "common.preview", .file = "visibility", .name = "Preview"},
+    {.id = "common.download", .file = "download", .name = "Download"},
     // Dock title bar button icons (OpenSpec #00032)
-    iconRegistry.registerIcon("dock.float", "resources/icons/twotone/fullscreen_exit.svg", "Float");
-    iconRegistry.registerIcon("dock.close", "resources/icons/twotone/close.svg", "Close");
+    {.id = "dock.float", .file = "fullscreen_exit", .name = "Float"},
+    {.id = "dock.close", .file = "close", .name = "Close"},
     // The settings of a panel
-    iconRegistry.registerIcon("dock.settings", "resources/icons/twotone/settings.svg",
-                              "Panel Settings");
+    {.id = "dock.settings", .file = "settings", .name = "Panel Settings"},
     // The button that puts the tabs in the middle of the window in more rows
-    iconRegistry.registerIcon("tabs.rows", "resources/icons/twotone/view_agenda.svg",
-                              "Tabs in More Rows");
+    {.id = "tabs.rows", .file = "view_agenda", .name = "Tabs in More Rows"},
     // The button that lists all the tabs in the middle of the window, and Window > Tab List
-    iconRegistry.registerIcon("tabs.list", "resources/icons/twotone/expand_more.svg",
-                              "All Tabs");
-    iconRegistry.registerIcon("window.tabList", "resources/icons/twotone/expand_more.svg",
-                              "Tab List");
+    {.id = "tabs.list", .file = "expand_more", .name = "All Tabs"},
+    {.id = "window.tabList", .file = "expand_more", .name = "Tab List"},
 
     // -------------------------------------------------------------------------
     // NEW ITEM DIALOG ICONS (OpenSpec #00033)
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("template.novel", "resources/icons/twotone/auto_stories.svg", "Novel");
-    iconRegistry.registerIcon("template.shortStories", "resources/icons/twotone/book.svg", "Short Stories");
-    iconRegistry.registerIcon("template.nonfiction", "resources/icons/twotone/menu_book.svg", "Non-fiction");
-    iconRegistry.registerIcon("template.screenplay", "resources/icons/twotone/theaters.svg", "Screenplay");
-    iconRegistry.registerIcon("template.poetry", "resources/icons/twotone/edit_note.svg", "Poetry");
-    iconRegistry.registerIcon("template.empty", "resources/icons/twotone/folder_open.svg", "User Project");
-    iconRegistry.registerIcon("template.chapter", "resources/icons/twotone/article.svg", "Chapter");
-    iconRegistry.registerIcon("template.mindmap", "resources/icons/twotone/account_tree.svg", "Mind Map");
-    iconRegistry.registerIcon("template.timeline", "resources/icons/twotone/timeline.svg", "Timeline");
-    iconRegistry.registerIcon("template.note", "resources/icons/twotone/sticky_note_2.svg", "Note");
-    iconRegistry.registerIcon("template.clipping", "resources/icons/twotone/content_cut.svg",
-                              "Clipping");
-    iconRegistry.registerIcon("template.character", "resources/icons/twotone/person.svg", "Character");
-    iconRegistry.registerIcon("template.location", "resources/icons/twotone/place.svg", "Location");
+    {.id = "template.novel", .file = "auto_stories", .name = "Novel"},
+    {.id = "template.shortStories", .file = "book", .name = "Short Stories"},
+    {.id = "template.nonfiction", .file = "menu_book", .name = "Non-fiction"},
+    {.id = "template.screenplay", .file = "theaters", .name = "Screenplay"},
+    {.id = "template.poetry", .file = "edit_note", .name = "Poetry"},
+    {.id = "template.empty", .file = "folder_open", .name = "User Project"},
+    {.id = "template.chapter", .file = "article", .name = "Chapter"},
+    {.id = "template.mindmap", .file = "account_tree", .name = "Mind Map"},
+    {.id = "template.timeline", .file = "timeline", .name = "Timeline"},
+    {.id = "template.note", .file = "sticky_note_2", .name = "Note"},
+    {.id = "template.clipping", .file = "content_cut", .name = "Clipping"},
+    {.id = "template.character", .file = "person", .name = "Character"},
+    {.id = "template.location", .file = "place", .name = "Location"},
     // The window Card Fields: the fields of the cards of characters, locations and items
-    iconRegistry.registerIcon("card.fields", "resources/icons/twotone/toc.svg", "Card Fields");
+    {.id = "card.fields", .file = "toc", .name = "Card Fields"},
 
     // -------------------------------------------------------------------------
     // STRUCTURE ICONS (OpenSpec #00034)
     // Navigator panel section differentiation
     // -------------------------------------------------------------------------
-    iconRegistry.registerIcon("structure.book", "resources/icons/twotone/book.svg", "Book");
-    iconRegistry.registerIcon("structure.workshop", "resources/icons/twotone/build.svg", "Workshop");
-    iconRegistry.registerIcon("structure.libraries", "resources/icons/twotone/import_contacts.svg",
-                              "Libraries");
-    iconRegistry.registerIcon("structure.materials", "resources/icons/twotone/attach_file.svg",
-                              "Materials");
-    iconRegistry.registerIcon("structure.frontmatter", "resources/icons/twotone/first_page.svg", "Front Matter");
-    iconRegistry.registerIcon("structure.body", "resources/icons/twotone/menu_book.svg", "Body");
-    iconRegistry.registerIcon("structure.backmatter", "resources/icons/twotone/last_page.svg", "Back Matter");
-    iconRegistry.registerIcon("structure.part", "resources/icons/twotone/folder_open.svg", "Part");
-    iconRegistry.registerIcon("structure.otherfiles", "resources/icons/twotone/folder_open.svg", "Other Files");
-    iconRegistry.registerIcon("structure.unassigned", "resources/icons/twotone/folder.svg",
-                              "Unassigned Files");
-    iconRegistry.registerIcon("project.book", "resources/icons/twotone/auto_stories.svg", "Book Project");
+    {.id = "structure.book", .file = "book", .name = "Book"},
+    {.id = "structure.workshop", .file = "build", .name = "Workshop"},
+    {.id = "structure.libraries", .file = "import_contacts", .name = "Libraries"},
+    {.id = "structure.materials", .file = "attach_file", .name = "Materials"},
+    {.id = "structure.frontmatter", .file = "first_page", .name = "Front Matter"},
+    {.id = "structure.body", .file = "menu_book", .name = "Body"},
+    {.id = "structure.backmatter", .file = "last_page", .name = "Back Matter"},
+    {.id = "structure.part", .file = "folder_open", .name = "Part"},
+    {.id = "structure.otherfiles", .file = "folder_open", .name = "Other Files"},
+    {.id = "structure.unassigned", .file = "folder", .name = "Unassigned Files"},
+    {.id = "project.book", .file = "auto_stories", .name = "Book Project"},
 
     // The views of a list of materials on its tab
-    iconRegistry.registerIcon("materials.table", "resources/icons/twotone/table_chart.svg", "Table");
-    iconRegistry.registerIcon("materials.tiles", "resources/icons/twotone/view_module.svg", "Tiles");
-    iconRegistry.registerIcon("materials.columns", "resources/icons/twotone/view_quilt.svg",
-                              "Columns");
+    {.id = "materials.table", .file = "table_chart", .name = "Table"},
+    {.id = "materials.tiles", .file = "view_module", .name = "Tiles"},
+    {.id = "materials.columns", .file = "view_quilt", .name = "Columns"},
     // The list of the cover: its materials in groups by what they are, and the plan of the
     // cover; a kind of materials shown again in the Navigator
-    iconRegistry.registerIcon("materials.groups", "resources/icons/twotone/view_agenda.svg",
-                              "Group by Kind");
-    iconRegistry.registerIcon("materials.coverPlan", "resources/icons/twotone/import_contacts.svg",
-                              "Cover Plan");
-    iconRegistry.registerIcon("materials.publishingSet", "resources/icons/twotone/outbox.svg",
-                              "Set for the Publisher");
-    iconRegistry.registerIcon("materials.showKind", "resources/icons/twotone/visibility.svg",
-                              "Show the Kind");
+    {.id = "materials.groups", .file = "view_agenda", .name = "Group by Kind"},
+    {.id = "materials.coverPlan", .file = "import_contacts", .name = "Cover Plan"},
+    {.id = "materials.publishingSet", .file = "outbox", .name = "Set for the Publisher"},
+    {.id = "materials.showKind", .file = "visibility", .name = "Show the Kind"},
+});
 
-    logger.debug("Registered {} icons with IconRegistry", 189);
+}  // namespace
+
+void registerAllIcons() {
+    auto& logger = core::Logger::getInstance();
+    logger.debug("Registering icons with IconRegistry");
+    auto& iconRegistry = core::IconRegistry::getInstance();
+    for (const ProgramIcon& icon : ICONS) {
+        iconRegistry.registerIcon(
+            QString::fromUtf8(icon.id),
+            QStringLiteral("resources/icons/twotone/%1.svg").arg(QString::fromUtf8(icon.file)),
+            QString::fromUtf8(icon.name));
+    }
+    logger.debug("Registered {} icons with IconRegistry", ICONS.size());
 }
 
 } // namespace kalahari::gui

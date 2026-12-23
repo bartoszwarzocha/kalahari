@@ -34,7 +34,9 @@ constexpr int SYNOPSIS_WORDS = 300;
 constexpr int BIO_CHARACTERS = 500;
 constexpr int BIO_WORDS = 80;
 
-std::map<std::string, json> buildDefaults() {
+/// The window of the program: its size and panels, the look, the icons, the toolbars,
+/// the keys, the log and what opens at startup
+std::map<std::string, json> windowDefaults() {
     return {
         // Main window
         {"window.width", 1280},
@@ -105,6 +107,60 @@ std::map<std::string, json> buildDefaults() {
         {"icons.sizes.button", 20},
         {"icons.sizes.comboBox", 16},
 
+        // Toolbars
+        {"toolbars.locked", false},
+        {"toolbars.configurations", "{}"},
+        // The commands added to the built-in toolbars that the saved toolbars have: a
+        // customized toolbar gets the later ones once (ToolbarManager)
+        {"toolbars.addedCommands", 0},
+        {"toolbars.configVersion", 0},
+
+        // Keyboard shortcuts the user changed: command id -> keys ("Ctrl+Shift+F", "" for
+        // none); the other commands have the program's (Settings > Keyboard Shortcuts)
+        {"keyboard.shortcuts", json::object()},
+
+        // Insert > Special Character...: the writer's favorite characters (at first those a
+        // writer of fiction uses most), the ones inserted last (the last first), whether
+        // the window stays open after Insert, and the view it opens in: the one shown last
+        // ("grid" or "list")
+        {"specialCharacters.favorites",
+         json::array({"—", "–", "…", "„", "”", "⁂", "❦", "→", "°", "§"})},
+        {"specialCharacters.recent", json::array()},
+        {"specialCharacters.keepOpen", true},
+        {"specialCharacters.view", "grid"},
+
+        // Log panel
+        {"log.bufferSize", 500},
+
+        // Dashboard and startup
+        {"dashboard.maxItems", 5},
+        {"dashboard.iconSize", 48},
+        {"dashboard.showKalahariNews", true},
+        {"dashboard.showRecentFiles", true},
+        {"startup.autoLoadLastProject", false},
+        // The book opened last (its .klh file), opened at startup with the option above. A book
+        // created or imported without opening is the first of the recent books but not this
+        // one. Empty: the first of the recent books
+        {"startup.lastBook", ""},
+        // With the option above: the books of the last work open, each in its window ("all"),
+        // or only the book opened last ("last"); the books open when the program ended last
+        // (their .klh files, the one in front last)
+        {"startup.books", "all"},
+        {"startup.openBooks", json::array()},
+        // A book opened while another one is open in the window: the question Opening a Book
+        // ("ask"), a new window ("new") or in place of the open book ("this")
+        {"window.otherBook", "ask"},
+        // A tab moved to a window of its own: the window shows the menus and the toolbars of the
+        // book window ("full") or the Format toolbar ("writing"); closing it takes its texts back
+        // to the book window ("return") or closes them ("close")
+        {"window.detached.look", "full"},
+        {"window.detached.close", "return"},
+    };
+}
+
+/// The statistics and goals of writing, and the notifications
+std::map<std::string, json> statisticsDefaults() {
+    return {
         // Statistics and goals of writing (Settings > Statistics and Goals, core::WritingRules).
         // A writing day ends at dayStart (minutes after midnight) of the next morning; the time
         // of writing stops after a pause of idleMinutes. The words pasted or dropped are kept
@@ -176,56 +232,13 @@ std::map<std::string, json> buildDefaults() {
         {"stats.sessionSummary", true},
         {"stats.badges", true},
         {"stats.challenges", false},
+    };
+}
 
-        // Toolbars
-        {"toolbars.locked", false},
-        {"toolbars.configurations", "{}"},
-        // The commands added to the built-in toolbars that the saved toolbars have: a
-        // customized toolbar gets the later ones once (ToolbarManager)
-        {"toolbars.addedCommands", 0},
-        {"toolbars.configVersion", 0},
-
-        // Keyboard shortcuts the user changed: command id -> keys ("Ctrl+Shift+F", "" for
-        // none); the other commands have the program's (Settings > Keyboard Shortcuts)
-        {"keyboard.shortcuts", json::object()},
-
-        // Insert > Special Character...: the writer's favorite characters (at first those a
-        // writer of fiction uses most), the ones inserted last (the last first), whether
-        // the window stays open after Insert, and the view it opens in: the one shown last
-        // ("grid" or "list")
-        {"specialCharacters.favorites",
-         json::array({"—", "–", "…", "„", "”", "⁂", "❦", "→", "°", "§"})},
-        {"specialCharacters.recent", json::array()},
-        {"specialCharacters.keepOpen", true},
-        {"specialCharacters.view", "grid"},
-
-        // Log panel
-        {"log.bufferSize", 500},
-
-        // Dashboard and startup
-        {"dashboard.maxItems", 5},
-        {"dashboard.iconSize", 48},
-        {"dashboard.showKalahariNews", true},
-        {"dashboard.showRecentFiles", true},
-        {"startup.autoLoadLastProject", false},
-        // The book opened last (its .klh file), opened at startup with the option above. A book
-        // created or imported without opening is the first of the recent books but not this
-        // one. Empty: the first of the recent books
-        {"startup.lastBook", ""},
-        // With the option above: the books of the last work open, each in its window ("all"),
-        // or only the book opened last ("last"); the books open when the program ended last
-        // (their .klh files, the one in front last)
-        {"startup.books", "all"},
-        {"startup.openBooks", json::array()},
-        // A book opened while another one is open in the window: the question Opening a Book
-        // ("ask"), a new window ("new") or in place of the open book ("this")
-        {"window.otherBook", "ask"},
-        // A tab moved to a window of its own: the window shows the menus and the toolbars of the
-        // book window ("full") or the Format toolbar ("writing"); closing it takes its texts back
-        // to the book window ("return") or closes them ("close")
-        {"window.detached.look", "full"},
-        {"window.detached.close", "return"},
-
+/// The annotations, the materials, the Navigator, the cards of the Workshop and the plot
+/// board
+std::map<std::string, json> materialsDefaults() {
+    return {
         // Annotations: the name new ones are made with. Empty: by no one named
         {"annotations.author", ""},
 
@@ -383,7 +396,12 @@ std::map<std::string, json> buildDefaults() {
         {"plotBoard.outline.time", true},
         {"plotBoard.outline.words", true},
         {"plotBoard.outline.status", true},
+    };
+}
 
+/// New books and their folders, export, print, import and the plugins
+std::map<std::string, json> filesDefaults() {
+    return {
         // New projects
         {"project.defaultAuthor", ""},
         // Language of new books ("pl"); empty: the language of the program
@@ -536,7 +554,12 @@ std::map<std::string, json> buildDefaults() {
         {"plugins.disabled", json::array()},
         // The values of the plugins' own settings: {plugin id: {setting id: value}}
         {"plugins.settings", json::object()},
+    };
+}
 
+/// The editor: the text, the images, the tables and the checking of the text
+std::map<std::string, json> editorTextDefaults() {
+    return {
         // Editor: text
         {"editor.fontFamily", "Georgia"},
         {"editor.fontSize", 14},
@@ -650,7 +673,12 @@ std::map<std::string, json> buildDefaults() {
         // the word in the book's dictionary ("book") or in the writer's own words ("user")
         {"bookDictionary.markRules", true},
         {"bookDictionary.panelAddsTo", "book"},
+    };
+}
 
+/// The editor: the colors, the pages and what the view shows
+std::map<std::string, json> editorViewDefaults() {
+    return {
         // Editor: the paper, light or dark whatever the theme, and the colors. The user's values
         // of the theme's editor colors (both papers and their text, the desk around them, the
         // selection, the search's hits, the underlines of the misspelled words and grammar
@@ -785,7 +813,13 @@ std::map<std::string, json> buildDefaults() {
         // of the images and the drawings of the tables, and the lines of a caption (1-6)
         {"editor.figures.panelPictures", true},
         {"editor.figures.panelLines", 2},
+    };
+}
 
+/// The editor: what it does as the writer types – auto-correct, quick insert, the
+/// repetitions and the versions
+std::map<std::string, json> editorTypingDefaults() {
+    return {
         // Editor: autocorrect, the changes of the text as it is typed (Settings > Editor >
         // Auto-correct): on or off as a whole (also Tools > Auto-correct as You Type), and
         // each replacement. The dialogue dash is "emDash" (—) or "enDash" (–).
@@ -898,6 +932,16 @@ std::map<std::string, json> buildDefaults() {
         {"editor.versions.keepAutomatic", 20},
         {"editor.versions.buttons", "ownToolbar"},
     };
+}
+
+/// All the defaults of the program, part by part
+std::map<std::string, json> buildDefaults() {
+    std::map<std::string, json> all;
+    for (const auto& part : {windowDefaults, statisticsDefaults, materialsDefaults, filesDefaults,
+                             editorTextDefaults, editorViewDefaults, editorTypingDefaults}) {
+        all.merge(part());
+    }
+    return all;
 }
 
 /// The table of the defaults, with the settings of the modules that addDefaults() added
