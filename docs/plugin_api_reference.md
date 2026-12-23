@@ -105,21 +105,18 @@ plugin.do_something()
 
 ## Testing the API
 
-### Manual Test (Python Script)
+### Python Tests of the Module
+
+Two unittest scripts load the `kalahari_api` module the build copies to `bin/`: the logger
+(`tests/test_python_bindings.py`) and the event bus (`tests/test_event_bus.py`). CTest runs
+both (`python.test_python_bindings`, `python.test_event_bus`); by hand:
 
 ```bash
-cd build-linux
-python3 ../tests/test_python_bindings.py
+PYTHONPATH=build-linux/bin python3 tests/test_python_bindings.py
+PYTHONPATH=build-linux/bin python3 tests/test_event_bus.py
 ```
 
-Expected output:
-```
-✅ Successfully imported kalahari_api
-✅ Logger.info() works
-✅ Logger.debug() works
-✅ Logger.warn() works
-✅ Logger.error() works
-```
+Each ends with `OK` when every test passes.
 
 ### Automated Tests (C++)
 

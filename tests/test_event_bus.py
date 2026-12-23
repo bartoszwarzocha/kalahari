@@ -1,196 +1,87 @@
 #!/usr/bin/env python3
 """
-Test Python integration with EventBus via pybind11 bindings
+Tests of the event bus of the kalahari_api module (the pybind11 bindings of core::EventBus)
+used from Python: events, subscriptions, publishing (also asynchronous), the questions about
+subscribers, and the logger beside the bus. Plain unittest, run by CTest
+(python.test_event_bus), which puts the folder of the module on PYTHONPATH:
 
-Tests cover:
-- Import kalahari_api module
-- Create Event objects
-- Subscribe to events from Python
-- Publish events from Python and C++
-- Verify callbacks are called
+    PYTHONPATH=build-linux/bin python3 tests/test_event_bus.py
 """
 
-import sys
-import os
+import unittest
 
-# Add build directory to path to find kalahari_api module
-build_path = os.path.join(os.path.dirname(__file__), '..', 'build-linux', 'lib', 'python')
-if os.path.exists(build_path):
-    sys.path.insert(0, build_path)
+import kalahari_api
 
-# Also try WSL build path
-build_path_wsl = os.path.join(os.path.dirname(__file__), '..', 'build-linux-wsl', 'lib', 'python')
-if os.path.exists(build_path_wsl):
-    sys.path.insert(0, build_path_wsl)
 
-try:
-    import kalahari_api
-    print("✅ Successfully imported kalahari_api")
-except ImportError as e:
-    print(f"❌ Failed to import kalahari_api: {e}")
-    sys.exit(1)
+class EventBusTest(unittest.TestCase):
+    """The bus is one object for the whole program: every test starts and ends with no
+    subscriber left."""
 
-# =============================================================================
-# Test 1: Event Creation
-# =============================================================================
+    def setUp(self):
+        self.bus = kalahari_api.EventBus.get_instance()
+        self.bus.clear_all()
 
-try:
-    # Create event with type only
-    evt1 = kalahari_api.Event("test:event1")
-    assert evt1.type == "test:event1"
-    print("✅ Event(type) constructor works")
+    def tearDown(self):
+        self.bus.clear_all()
 
-    # Note: Event(type, data) constructor is supported but requires special handling
-    # for std::any type conversion. Will test via subscription instead.
-except Exception as e:
-    print(f"❌ Event creation failed: {e}")
-    sys.exit(1)
+    def test_event_keeps_its_type(self):
+        self.assertEqual(kalahari_api.Event("test:event1").type, "test:event1")
 
-# =============================================================================
-# Test 2: EventBus Singleton
-# =============================================================================
+    def test_bus_is_one_object(self):
+        self.assertIs(kalahari_api.EventBus.get_instance(), self.bus)
 
-try:
-    bus1 = kalahari_api.EventBus.get_instance()
-    bus2 = kalahari_api.EventBus.get_instance()
-    assert bus1 is bus2
-    print("✅ EventBus.get_instance() returns singleton")
-except Exception as e:
-    print(f"❌ EventBus singleton test failed: {e}")
-    sys.exit(1)
+    def test_publish_calls_python_callback(self):
+        received = []
+        self.bus.subscribe("test:python", lambda event: received.append(event.type))
 
-# =============================================================================
-# Test 3: Event Subscription and Publishing
-# =============================================================================
+        self.bus.publish(kalahari_api.Event("test:python"))
 
-try:
-    bus = kalahari_api.EventBus.get_instance()
-    bus.clear_all()
+        self.assertEqual(received, ["test:python"])
 
-    # Track received events
-    events_received = []
+    def test_every_subscriber_gets_the_event(self):
+        first = []
+        second = []
+        self.bus.subscribe("multi:event", lambda event: first.append(event.type))
+        self.bus.subscribe("multi:event", lambda event: second.append(event.type))
 
-    def on_event(event):
-        """Callback for event handler"""
-        events_received.append({'type': event.type})
+        self.bus.publish(kalahari_api.Event("multi:event"))
 
-    # Subscribe to event
-    bus.subscribe("test:python", on_event)
-    print("✅ EventBus.subscribe() works")
+        self.assertEqual(first, ["multi:event"])
+        self.assertEqual(second, ["multi:event"])
 
-    # Publish event synchronously
-    evt = kalahari_api.Event("test:python")
-    bus.publish(evt)
+    def test_unsubscribe_removes_only_the_given_callback(self):
+        first = []
+        second = []
+        subscription = self.bus.subscribe("multi:unsub", lambda event: first.append(event.type))
+        self.bus.subscribe("multi:unsub", lambda event: second.append(event.type))
 
-    assert len(events_received) == 1
-    assert events_received[0]['type'] == "test:python"
-    print("✅ EventBus.publish() calls Python callback")
+        self.assertTrue(self.bus.unsubscribe(subscription))
+        self.assertFalse(self.bus.unsubscribe(subscription))
+        self.bus.publish(kalahari_api.Event("multi:unsub"))
 
-except Exception as e:
-    print(f"❌ Event publishing/subscription test failed: {e}")
-    import traceback
-    traceback.print_exc()
-    sys.exit(1)
+        self.assertEqual(first, [])
+        self.assertEqual(second, ["multi:unsub"])
 
-# =============================================================================
-# Test 4: Multiple Subscriptions
-# =============================================================================
+    def test_publish_async_takes_the_event(self):
+        self.bus.subscribe("async:test", lambda event: None)
 
-try:
-    bus.clear_all()
-    count1 = [0]
-    count2 = [0]
+        self.bus.publish_async(kalahari_api.Event("async:test"))   # raises nothing
 
-    def callback1(event):
-        count1[0] += 1
+    def test_questions_about_subscribers(self):
+        self.assertEqual(self.bus.get_subscriber_count("nonexistent:event"), 0)
+        self.assertFalse(self.bus.has_subscribers("nonexistent:event"))
 
-    def callback2(event):
-        count2[0] += 1
+        self.bus.subscribe("query:test", lambda event: None)
 
-    bus.subscribe("multi:event", callback1)
-    bus.subscribe("multi:event", callback2)
-    print("✅ Multiple subscriptions work")
+        self.assertEqual(self.bus.get_subscriber_count("query:test"), 1)
+        self.assertTrue(self.bus.has_subscribers("query:test"))
 
-    evt = kalahari_api.Event("multi:event")
-    bus.publish(evt)
+    def test_logger_works_beside_the_bus(self):
+        logger = kalahari_api.Logger
+        for log in (logger.info, logger.debug, logger.warn, logger.error):
+            with self.subTest(level=log.__name__):
+                log(f"Test {log.__name__} message")   # raises nothing
 
-    assert count1[0] == 1
-    assert count2[0] == 1
-    print("✅ Both callbacks received event")
 
-    # Unsubscribing one callback leaves the other one subscribed
-    sub_id = bus.subscribe("multi:unsub", callback1)
-    bus.subscribe("multi:unsub", callback2)
-    assert bus.unsubscribe(sub_id)
-    assert not bus.unsubscribe(sub_id)
-    bus.publish(kalahari_api.Event("multi:unsub"))
-    assert count1[0] == 1
-    assert count2[0] == 2
-    print("✅ unsubscribe() removes only the given callback")
-
-except Exception as e:
-    print(f"❌ Multiple subscriptions test failed: {e}")
-    sys.exit(1)
-
-# =============================================================================
-# Test 5: Async Publishing
-# =============================================================================
-
-try:
-    bus.clear_all()
-
-    def on_async(event):
-        pass  # Simple callback
-
-    bus.subscribe("async:test", on_async)
-    evt = kalahari_api.Event("async:test")
-    bus.publish_async(evt)
-    print("✅ EventBus.publish_async() works (no exception)")
-
-except Exception as e:
-    print(f"❌ Async publishing test failed: {e}")
-    sys.exit(1)
-
-# =============================================================================
-# Test 6: Subscriber Queries
-# =============================================================================
-
-try:
-    bus.clear_all()
-
-    assert bus.get_subscriber_count("nonexistent:event") == 0
-    print("✅ get_subscriber_count() returns 0 for non-existent type")
-
-    bus.subscribe("query:test", lambda evt: None)
-    assert bus.get_subscriber_count("query:test") == 1
-    print("✅ get_subscriber_count() returns correct count")
-
-    assert bus.has_subscribers("query:test")
-    assert not bus.has_subscribers("nonexistent:event")
-    print("✅ has_subscribers() works correctly")
-
-except Exception as e:
-    print(f"❌ Subscriber query test failed: {e}")
-    sys.exit(1)
-
-# =============================================================================
-# Test 7: Logger Integration (verify it still works)
-# =============================================================================
-
-try:
-    kalahari_api.Logger.info("Test info message")
-    kalahari_api.Logger.debug("Test debug message")
-    kalahari_api.Logger.warn("Test warning message")
-    kalahari_api.Logger.error("Test error message")
-    print("✅ Logger methods work alongside EventBus")
-except Exception as e:
-    print(f"❌ Logger test failed: {e}")
-    sys.exit(1)
-
-# =============================================================================
-# Summary
-# =============================================================================
-
-print("\n" + "="*60)
-print("✅ All EventBus Python integration tests PASSED!")
-print("="*60)
+if __name__ == "__main__":
+    unittest.main()
