@@ -93,7 +93,7 @@ public:
         if (m_ready) {
             RegOverridePredefKey(HKEY_CURRENT_USER, nullptr);
         }
-        if (m_key) {
+        if (m_key != nullptr) {
             RegCloseKey(m_key);
             RegDeleteTreeW(HKEY_CURRENT_USER, m_name.c_str());
             RegDeleteKeyW(HKEY_CURRENT_USER, m_name.c_str());

@@ -134,7 +134,7 @@ void layOutNow(QTextDocument& document, qreal width, int first, int last)
     }
     for (int i = first; i <= last && i < document.blockCount(); ++i) {
         const QTextBlock block = document.findBlockByNumber(i);
-        if (block.isValid() && (block.layout() != nullptr) && block.layout()->lineCount() == 0) {
+        if (block.isValid() && block.layout() != nullptr && block.layout()->lineCount() == 0) {
             layOutLines(*block.layout(), width);
         }
     }

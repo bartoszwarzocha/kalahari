@@ -40,7 +40,7 @@ size_t __std_find_last_not_ch_pos_1(
     size_t haystackSize,
     char needle
 ) {
-    if (!haystack || haystackSize == 0) {
+    if (haystack == nullptr || haystackSize == 0) {
         return SIZE_MAX;
     }
 
@@ -82,7 +82,7 @@ size_t __std_find_first_not_of_trivial_pos_1(
     const char* needles,
     size_t needlesSize
 ) {
-    if (!haystack || !needles || haystackSize == 0) {
+    if (haystack == nullptr || needles == nullptr || haystackSize == 0) {
         return SIZE_MAX;
     }
 
@@ -114,7 +114,7 @@ size_t __std_find_last_not_of_trivial_pos_1(
     const char* needles,
     size_t needlesSize
 ) {
-    if (!haystack || !needles || haystackSize == 0) {
+    if (haystack == nullptr || needles == nullptr || haystackSize == 0) {
         return SIZE_MAX;
     }
 

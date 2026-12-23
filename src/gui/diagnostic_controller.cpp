@@ -88,14 +88,14 @@ void DiagnosticController::enableDiagnosticMode() {
     logger.setLevel(spdlog::level::trace);
 
     // Show log panel and enable all log levels (OpenSpec #00024)
-    if (m_logPanel) {
+    if (m_logPanel != nullptr) {
         m_logPanel->setDiagnosticMode(true);
     }
-    if (m_logDock) {
+    if (m_logDock != nullptr) {
         m_logDock->show();
     }
 
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Diagnostic mode enabled"), MESSAGE_MS);
     }
 
@@ -119,15 +119,15 @@ void DiagnosticController::disableDiagnosticMode() {
 #endif
 
         // Hide log panel and filter to INFO+ only (OpenSpec #00024)
-        if (m_logPanel) {
+        if (m_logPanel != nullptr) {
             m_logPanel->setDiagnosticMode(false);
         }
-        if (m_logDock) {
+        if (m_logDock != nullptr) {
             m_logDock->hide();
         }
     }
 
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Diagnostic mode disabled"), MESSAGE_MS);
     }
 
@@ -147,12 +147,12 @@ void DiagnosticController::createDiagnosticMenu() {
     logger.debug("Creating Diagnostics menu");
 
     // Don't create if already exists
-    if (m_diagnosticMenu) {
+    if (m_diagnosticMenu != nullptr) {
         logger.warn("Diagnostics menu already exists");
         return;
     }
 
-    if (!m_mainWindow) {
+    if (m_mainWindow == nullptr) {
         logger.error("Cannot create Diagnostics menu: mainWindow is null");
         return;
     }
@@ -174,12 +174,12 @@ void DiagnosticController::removeDiagnosticMenu() {
     auto& logger = core::Logger::getInstance();
     logger.debug("Removing Diagnostics menu");
 
-    if (!m_diagnosticMenu) {
+    if (m_diagnosticMenu == nullptr) {
         logger.debug("Diagnostics menu doesn't exist, nothing to remove");
         return;
     }
 
-    if (!m_mainWindow) {
+    if (m_mainWindow == nullptr) {
         logger.error("Cannot remove Diagnostics menu: mainWindow is null");
         return;
     }
@@ -205,7 +205,7 @@ void DiagnosticController::onDiagSystemInfo() {
     logger.info("Kernel: {}", QSysInfo::kernelType().toStdString() + " " + QSysInfo::kernelVersion().toStdString());
     logger.info("CPU Architecture: {}", QSysInfo::currentCpuArchitecture().toStdString());
     logger.info("Build ABI: {}", QSysInfo::buildAbi().toStdString());
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("System information logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -225,7 +225,7 @@ void DiagnosticController::onDiagQtEnvironment() {
         QCoreApplication::applicationName().toStdString(),
         QCoreApplication::applicationVersion().toStdString());
     logger.info("Organization: {}", QCoreApplication::organizationName().toStdString());
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Qt environment logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -237,7 +237,7 @@ void DiagnosticController::onDiagFileSystemCheck() {
     logger.info("Application Path: {}", QCoreApplication::applicationDirPath().toStdString());
     logger.info("Temp Path: {}", QDir::tempPath().toStdString());
     logger.info("Home Path: {}", QDir::homePath().toStdString());
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("File system check logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -254,7 +254,7 @@ void DiagnosticController::onDiagSettingsDump() {
             logger.info("{}: {}", key, settings.get<nlohmann::json>(key, defaultValue).dump());
         }
     }
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Settings dumped to log"), LOGGED_MESSAGE_MS);
     }
 }
@@ -264,7 +264,7 @@ void DiagnosticController::onDiagMemoryStats() {
     logger.info("=== DIAGNOSTIC: Memory Statistics ===");
     logger.info("NOTE: Detailed memory stats require platform-specific code");
     logger.info("Memory statistics logged (basic info only)");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Memory statistics logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -274,7 +274,7 @@ void DiagnosticController::onDiagOpenDocsStats() {
     logger.info("=== DIAGNOSTIC: Open Documents Statistics ===");
     logger.info("NOTE: Document statistics require MainWindow access");
     logger.info("Open documents statistics logged (basic info only)");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Document statistics logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -288,7 +288,7 @@ void DiagnosticController::onDiagLoggerTest() {
     logger.error("ERROR level message");
     logger.critical("CRITICAL level message");
     logger.info("Logger test complete - check Log Panel for all levels");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Logger test complete"), LOGGED_MESSAGE_MS);
     }
 }
@@ -298,7 +298,7 @@ void DiagnosticController::onDiagEventBusTest() {
     logger.info("=== DIAGNOSTIC: Event Bus Test ===");
     logger.info("NOTE: Event Bus implementation pending (Phase 1)");
     logger.info("Event Bus test will be implemented when Event Bus is ready");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Event Bus test logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -308,7 +308,7 @@ void DiagnosticController::onDiagPluginCheck() {
     logger.info("=== DIAGNOSTIC: Plugin Manager Check ===");
     logger.info("NOTE: Plugin Manager implementation pending (Phase 2)");
     logger.info("Plugin check will be implemented when Plugin Manager is ready");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Plugin check logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -318,7 +318,7 @@ void DiagnosticController::onDiagCommandRegistryDump() {
     logger.info("=== DIAGNOSTIC: Command Registry Dump ===");
     logger.info("NOTE: CommandRegistry::dump() not yet implemented");
     logger.info("Command Registry diagnostic will be enhanced in future");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Command Registry dump logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -328,7 +328,7 @@ void DiagnosticController::onDiagPythonEnvironment() {
     logger.info("=== DIAGNOSTIC: Python Environment ===");
     logger.info("NOTE: Python environment check requires pybind11 integration");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Python environment check logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -338,7 +338,7 @@ void DiagnosticController::onDiagPythonImportTest() {
     logger.info("=== DIAGNOSTIC: Python Import Test ===");
     logger.info("NOTE: Python import test requires embedded interpreter");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Python import test logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -348,7 +348,7 @@ void DiagnosticController::onDiagPythonMemoryTest() {
     logger.info("=== DIAGNOSTIC: Python Memory Test ===");
     logger.info("NOTE: Python memory test requires embedded interpreter");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Python memory test logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -358,7 +358,7 @@ void DiagnosticController::onDiagEmbeddedInterpreterStatus() {
     logger.info("=== DIAGNOSTIC: Embedded Interpreter Status ===");
     logger.info("NOTE: Embedded interpreter check requires pybind11 integration");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Interpreter status logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -369,16 +369,16 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
 
     // Get current editor through MainWindow
     auto* mainWindow = qobject_cast<MainWindow*>(m_mainWindow);
-    if (!mainWindow) {
+    if (mainWindow == nullptr) {
         logger.error("Cannot run benchmark: MainWindow not available");
-        if (m_statusBar) {
+        if (m_statusBar != nullptr) {
             m_statusBar->showMessage(tr("Benchmark failed: No main window"), MESSAGE_MS);
         }
         return;
     }
 
     EditorPanel* editorPanel = mainWindow->getCurrentEditor();
-    if (!editorPanel) {
+    if (editorPanel == nullptr) {
         logger.error("Cannot run benchmark: No editor open");
         dialogs::MessageDialog::warning(m_mainWindow, tr("Benchmark"),
             tr("Please open a document before running the benchmark."));
@@ -386,7 +386,7 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
     }
 
     editor::BookEditor* bookEditor = editorPanel->getBookEditor();
-    if (!bookEditor) {
+    if (bookEditor == nullptr) {
         logger.error("Cannot run benchmark: BookEditor not available");
         dialogs::MessageDialog::warning(m_mainWindow, tr("Benchmark"),
             tr("BookEditor not available."));
@@ -454,7 +454,7 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
 
     dialogs::MessageDialog::information(m_mainWindow, tr("Benchmark Complete"), summary);
 
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Performance benchmark complete - see log"),
                                  BENCHMARK_MESSAGE_MS);
     }
@@ -465,7 +465,7 @@ void DiagnosticController::onDiagRenderStats() {
     logger.info("=== DIAGNOSTIC: Render Statistics ===");
     logger.info("NOTE: Render statistics require Qt rendering metrics");
     logger.info("This diagnostic will show FPS, paint events, update regions, etc.");
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Render statistics logged"), LOGGED_MESSAGE_MS);
     }
 }
@@ -475,12 +475,12 @@ void DiagnosticController::onDiagClearLog() {
     logger.info("=== DIAGNOSTIC: Clear Log ===");
 
     // Clear log panel
-    if (m_logPanel) {
+    if (m_logPanel != nullptr) {
         m_logPanel->clear();
         logger.info("Log Panel cleared");
     }
 
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Log cleared"), LOGGED_MESSAGE_MS);
     }
 }
@@ -542,14 +542,14 @@ void DiagnosticController::enableDevMode() {
     logger.setLevel(spdlog::level::trace);
 
     // Show log panel and enable all log levels
-    if (m_logPanel) {
+    if (m_logPanel != nullptr) {
         m_logPanel->setDiagnosticMode(true);
     }
-    if (m_logDock) {
+    if (m_logDock != nullptr) {
         m_logDock->show();
     }
 
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Dev mode enabled"), MESSAGE_MS);
     }
 
@@ -573,15 +573,15 @@ void DiagnosticController::disableDevMode() {
 #endif
 
         // Hide log panel and filter to INFO+ only
-        if (m_logPanel) {
+        if (m_logPanel != nullptr) {
             m_logPanel->setDiagnosticMode(false);
         }
-        if (m_logDock) {
+        if (m_logDock != nullptr) {
             m_logDock->hide();
         }
     }
 
-    if (m_statusBar) {
+    if (m_statusBar != nullptr) {
         m_statusBar->showMessage(tr("Dev mode disabled"), MESSAGE_MS);
     }
 
@@ -593,12 +593,12 @@ void DiagnosticController::createDevToolsMenu() {
     logger.debug("Creating Dev Tools menu");
 
     // Don't create if already exists
-    if (m_devToolsMenu) {
+    if (m_devToolsMenu != nullptr) {
         logger.warn("Dev Tools menu already exists");
         return;
     }
 
-    if (!m_mainWindow) {
+    if (m_mainWindow == nullptr) {
         logger.error("Cannot create Dev Tools menu: mainWindow is null");
         return;
     }
@@ -614,12 +614,12 @@ void DiagnosticController::removeDevToolsMenu() {
     auto& logger = core::Logger::getInstance();
     logger.debug("Removing Dev Tools menu");
 
-    if (!m_devToolsMenu) {
+    if (m_devToolsMenu == nullptr) {
         logger.debug("Dev Tools menu doesn't exist, nothing to remove");
         return;
     }
 
-    if (!m_mainWindow) {
+    if (m_mainWindow == nullptr) {
         logger.error("Cannot remove Dev Tools menu: mainWindow is null");
         return;
     }

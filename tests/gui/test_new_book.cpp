@@ -198,7 +198,7 @@ bool is(const QDialog& dialog) {
 /// @brief Press @p button after the step that presses it, in the loop of its window
 void later(QAbstractButton* button) {
     CHECK(button != nullptr);
-    if (button) {
+    if (button != nullptr) {
         QMetaObject::invokeMethod(button, "click", Qt::QueuedConnection);
     }
 }
@@ -248,7 +248,7 @@ void fillNewBook(QDialog& dialog, const char* templateId, const QString& title,
                  const QString& folder) {
     auto* templates = dialog.findChild<QListWidget*>();
     CHECK(templates != nullptr);
-    for (int i = 0; templates && i < templates->count(); ++i) {
+    for (int i = 0; templates != nullptr && i < templates->count(); ++i) {
         if (templates->item(i)->data(Qt::UserRole).toString() == QLatin1String(templateId)) {
             templates->setCurrentRow(i);
         }
@@ -276,7 +276,7 @@ QLineEdit* titleField(const QDialog& dialog) {
 /// window
 QPushButton* createButton(const QDialog& dialog) {
     const auto* box = dialog.findChild<QDialogButtonBox*>();
-    if (!box) {
+    if (box == nullptr) {
         return nullptr;
     }
     for (QAbstractButton* button : box->buttons()) {
@@ -290,13 +290,13 @@ QPushButton* createButton(const QDialog& dialog) {
 /// @brief The text of @p button; empty without a button
 QString buttonText(const QAbstractButton* button) {
     CHECK(button != nullptr);
-    return button ? button->text() : QString();
+    return button != nullptr ? button->text() : QString();
 }
 
 /// @brief The text of @p field; empty without a field
 QString fieldText(const QLineEdit* field) {
     CHECK(field != nullptr);
-    return field ? field->text() : QString();
+    return field != nullptr ? field->text() : QString();
 }
 
 /// @brief Whether the Dashboard of @p window has the card of the book @p manifest

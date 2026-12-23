@@ -19,7 +19,7 @@ namespace kalahari::editor {
 
 int calculateAbsolutePosition(const QTextDocument* document, int blockNumber, int offset)
 {
-    if (!document) {
+    if (document == nullptr) {
         return 0;
     }
 
@@ -39,7 +39,7 @@ int calculateAbsolutePosition(const QTextDocument* document, const CursorPositio
 
 CursorPosition absoluteToCursorPosition(const QTextDocument* document, int absolutePos)
 {
-    if (!document) {
+    if (document == nullptr) {
         return CursorPosition{.paragraph = 0, .offset = 0};
     }
 
@@ -61,7 +61,7 @@ CursorPosition absoluteToCursorPosition(const QTextDocument* document, int absol
 
 QTextCursor createCursor(QTextDocument* document, const CursorPosition& pos)
 {
-    if (!document) {
+    if (document == nullptr) {
         return QTextCursor();
     }
 
@@ -73,7 +73,7 @@ QTextCursor createCursor(QTextDocument* document, const CursorPosition& pos)
 
 QTextCursor createCursor(QTextDocument* document, const CursorPosition& start, const CursorPosition& end)
 {
-    if (!document) {
+    if (document == nullptr) {
         return QTextCursor();
     }
 

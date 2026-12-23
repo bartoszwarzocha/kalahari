@@ -200,7 +200,7 @@ void ToolbarManager::showToolbar(const std::string& id, bool visible) {
     auto& logger = core::Logger::getInstance();
 
     QToolBar* toolbar = getToolbar(id);
-    if (!toolbar) {
+    if (toolbar == nullptr) {
         logger.warn("ToolbarManager: Toolbar '{}' not found", id);
         return;
     }
@@ -301,7 +301,7 @@ void ToolbarManager::updateIconSizes() {
     // cut off and the arrow of the rest in the middle (QToolBarLayout::setGeometry). A bar
     // tells the window of its new size only as it lays itself out, so it tells it here
     for (auto& [id, toolbar] : m_toolbars) {
-        if (toolbar) {
+        if (toolbar != nullptr) {
             toolbar->setIconSize(iconSize);
             toolbar->updateGeometry();
         }
@@ -336,7 +336,7 @@ void ToolbarManager::setToolbarsLocked(bool locked) {
     m_toolbarsLocked = locked;
 
     for (auto& [id, toolbar] : m_toolbars) {
-        if (toolbar) {
+        if (toolbar != nullptr) {
             toolbar->setMovable(!locked);
         }
     }

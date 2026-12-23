@@ -55,7 +55,7 @@ QAccessible::State BookEditorAccessible::state() const
     QAccessible::State s = QAccessibleWidget::state();
 
     BookEditor* editor = bookEditor();
-    if (editor) {
+    if (editor != nullptr) {
         // Mark as editable
         s.editable = true;
 
@@ -83,7 +83,7 @@ QAccessible::State BookEditorAccessible::state() const
 QString BookEditorAccessible::text(QAccessible::Text t) const
 {
     BookEditor* editor = bookEditor();
-    if (!editor) {
+    if (editor == nullptr) {
         return QString();
     }
 
@@ -128,7 +128,7 @@ void* BookEditorAccessible::interface_cast(QAccessible::InterfaceType t)
 int BookEditorAccessible::selectionCount() const
 {
     BookEditor* editor = bookEditor();
-    if (editor && editor->hasSelection()) {
+    if (editor != nullptr && editor->hasSelection()) {
         return 1;
     }
     return 0;
@@ -137,7 +137,7 @@ int BookEditorAccessible::selectionCount() const
 void BookEditorAccessible::addSelection(int startOffset, int endOffset)
 {
     BookEditor* editor = bookEditor();
-    if (!editor || !editor->textDocument()) {
+    if (editor == nullptr || editor->textDocument() == nullptr) {
         return;
     }
 
@@ -157,7 +157,7 @@ void BookEditorAccessible::addSelection(int startOffset, int endOffset)
 void BookEditorAccessible::removeSelection(int /*selectionIndex*/)
 {
     BookEditor* editor = bookEditor();
-    if (editor) {
+    if (editor != nullptr) {
         editor->clearSelection();
     }
 }
@@ -170,7 +170,7 @@ void BookEditorAccessible::setSelection(int /*selectionIndex*/, int startOffset,
 int BookEditorAccessible::cursorPosition() const
 {
     BookEditor* editor = bookEditor();
-    if (!editor) {
+    if (editor == nullptr) {
         return 0;
     }
 
@@ -181,7 +181,7 @@ int BookEditorAccessible::cursorPosition() const
 void BookEditorAccessible::setCursorPosition(int position)
 {
     BookEditor* editor = bookEditor();
-    if (!editor) {
+    if (editor == nullptr) {
         return;
     }
 
@@ -209,8 +209,8 @@ int BookEditorAccessible::characterCount() const
 QRect BookEditorAccessible::characterRect(int offset) const
 {
     BookEditor* editor = bookEditor();
-    auto* doc = editor ? editor->textDocument() : nullptr;
-    if (!doc) {
+    auto* doc = editor != nullptr ? editor->textDocument() : nullptr;
+    if (doc == nullptr) {
         return QRect();
     }
 
@@ -224,7 +224,7 @@ QRect BookEditorAccessible::characterRect(int offset) const
     }
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-    if (!layout) {
+    if (layout == nullptr) {
         return QRect();
     }
 
@@ -254,7 +254,7 @@ QRect BookEditorAccessible::characterRect(int offset) const
 int BookEditorAccessible::offsetAtPoint(const QPoint& point) const
 {
     BookEditor* editor = bookEditor();
-    if (!editor) {
+    if (editor == nullptr) {
         return -1;
     }
 
@@ -271,7 +271,7 @@ int BookEditorAccessible::offsetAtPoint(const QPoint& point) const
 void BookEditorAccessible::scrollToSubstring(int startOffset, int /*endOffset*/)
 {
     BookEditor* editor = bookEditor();
-    if (!editor) {
+    if (editor == nullptr) {
         return;
     }
 
@@ -286,14 +286,14 @@ void BookEditorAccessible::scrollToSubstring(int startOffset, int /*endOffset*/)
 
 void BookEditorAccessible::selection(int selectionIndex, int* startOffset, int* endOffset) const
 {
-    if (selectionIndex != 0 || !startOffset || !endOffset) {
-        if (startOffset) *startOffset = 0;
-        if (endOffset) *endOffset = 0;
+    if (selectionIndex != 0 || startOffset == nullptr || endOffset == nullptr) {
+        if (startOffset != nullptr) *startOffset = 0;
+        if (endOffset != nullptr) *endOffset = 0;
         return;
     }
 
     BookEditor* editor = bookEditor();
-    if (!editor || !editor->hasSelection()) {
+    if (editor == nullptr || !editor->hasSelection()) {
         *startOffset = 0;
         *endOffset = 0;
         return;
@@ -307,10 +307,10 @@ void BookEditorAccessible::selection(int selectionIndex, int* startOffset, int* 
 QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endOffset) const
 {
     BookEditor* editor = bookEditor();
-    auto* doc = editor ? editor->textDocument() : nullptr;
-    if (!doc) {
-        if (startOffset) *startOffset = offset;
-        if (endOffset) *endOffset = offset;
+    auto* doc = editor != nullptr ? editor->textDocument() : nullptr;
+    if (doc == nullptr) {
+        if (startOffset != nullptr) *startOffset = offset;
+        if (endOffset != nullptr) *endOffset = offset;
         return QString();
     }
 
@@ -320,8 +320,8 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     // Get block for style info (Phase 11: QTextDocument)
     const QTextBlock block = doc->findBlockByNumber(paraIndex);
     if (!block.isValid()) {
-        if (startOffset) *startOffset = offset;
-        if (endOffset) *endOffset = offset;
+        if (startOffset != nullptr) *startOffset = offset;
+        if (endOffset != nullptr) *endOffset = offset;
         return QString();
     }
 
@@ -329,8 +329,8 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     const int paraStart = toAbsoluteOffset(paraIndex, 0);
     const int paraEnd = toAbsoluteOffset(paraIndex, block.text().length());
 
-    if (startOffset) *startOffset = paraStart;
-    if (endOffset) *endOffset = paraEnd;
+    if (startOffset != nullptr) *startOffset = paraStart;
+    if (endOffset != nullptr) *endOffset = paraEnd;
 
     // Return basic style attributes from QTextBlockFormat
     // Format: "key1:value1;key2:value2"
@@ -350,8 +350,8 @@ BookEditor* BookEditorAccessible::bookEditor() const
 int BookEditorAccessible::toAbsoluteOffset(int paragraphIndex, int charOffset) const
 {
     BookEditor* editor = bookEditor();
-    auto* doc = editor ? editor->textDocument() : nullptr;
-    if (!doc) {
+    auto* doc = editor != nullptr ? editor->textDocument() : nullptr;
+    if (doc == nullptr) {
         return 0;
     }
 
@@ -372,8 +372,8 @@ int BookEditorAccessible::toAbsoluteOffset(int paragraphIndex, int charOffset) c
 void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraphIndex, int& charOffset) const
 {
     BookEditor* editor = bookEditor();
-    auto* doc = editor ? editor->textDocument() : nullptr;
-    if (!doc) {
+    auto* doc = editor != nullptr ? editor->textDocument() : nullptr;
+    if (doc == nullptr) {
         paragraphIndex = 0;
         charOffset = 0;
         return;
@@ -419,8 +419,8 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
 QString BookEditorAccessible::documentText() const
 {
     BookEditor* editor = bookEditor();
-    const QTextDocument* doc = editor ? editor->textDocument() : nullptr;
-    if (!doc) {
+    const QTextDocument* doc = editor != nullptr ? editor->textDocument() : nullptr;
+    if (doc == nullptr) {
         return QString();
     }
 
@@ -439,9 +439,10 @@ QString BookEditorAccessible::documentText() const
 
 static QAccessibleInterface* bookEditorAccessibleFactory(const QString& classname, QObject* object)
 {
-    if (classname == QLatin1String("kalahari::editor::BookEditor") && object && object->isWidgetType()) {
+    if (classname == QLatin1String("kalahari::editor::BookEditor") && object != nullptr &&
+        object->isWidgetType()) {
         BookEditor* editor = qobject_cast<BookEditor*>(object);
-        if (editor) {
+        if (editor != nullptr) {
             return new BookEditorAccessible(editor);
         }
     }

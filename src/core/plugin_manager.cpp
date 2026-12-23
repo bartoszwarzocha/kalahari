@@ -698,7 +698,7 @@ std::optional<PluginManifest> PluginManager::readManifestFromArchive(const std::
     // Open ZIP archive
     zip_t* archive = openZipFile(kpluginPath, ZIP_RDONLY, &zip_error);
 
-    if (!archive) {
+    if (archive == nullptr) {
         zip_error_t error;
         zip_error_init_with_code(&error, zip_error);
         Logger::getInstance().error("PluginManager: Failed to open archive {}: {}",
@@ -721,7 +721,7 @@ std::optional<PluginManifest> PluginManager::readManifestFromArchive(const std::
     // Open manifest.json for reading
     zip_file_t* manifest_file = zip_fopen_index(archive, manifest_index, 0);
 
-    if (!manifest_file) {
+    if (manifest_file == nullptr) {
         Logger::getInstance().error("PluginManager: Failed to open manifest.json in {}",
                                    pathText(kpluginPath.filename()));
         zip_close(archive);

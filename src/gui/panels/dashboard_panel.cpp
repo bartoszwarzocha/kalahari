@@ -959,17 +959,17 @@ void DashboardPanel::applyThemeColors()
     m_contentWidget->setStyleSheet(QString("background: %1;").arg(bgColor));
 
     // Title styling
-    if (m_titleLabel) {
+    if (m_titleLabel != nullptr) {
         m_titleLabel->setStyleSheet(QString("color: %1;").arg(primaryColor));
     }
 
     // Tagline styling
-    if (m_taglineLabel) {
+    if (m_taglineLabel != nullptr) {
         m_taglineLabel->setStyleSheet(QString("color: %1;").arg(mutedColor));
     }
 
     // Shortcuts frame styling - uniform background for entire frame
-    if (m_shortcutsFrame) {
+    if (m_shortcutsFrame != nullptr) {
         m_shortcutsFrame->setStyleSheet(QString(
             "QFrame#shortcutsFrame { background: %1; border: 0px solid %2; border-radius: 0px; }"
             "QFrame#shortcutsFrame QLabel { background: transparent; }"
@@ -978,7 +978,7 @@ void DashboardPanel::applyThemeColors()
     }
 
     // Shortcuts title
-    if (m_shortcutsTitleLabel) {
+    if (m_shortcutsTitleLabel != nullptr) {
         m_shortcutsTitleLabel->setStyleSheet(QString("color: %1; background: transparent;").arg(mutedOnFrame));
     }
 
@@ -986,17 +986,17 @@ void DashboardPanel::applyThemeColors()
     styleShortcutLabels();
 
     // Column divider - simple vertical line with explicit background color
-    if (m_columnDivider) {
+    if (m_columnDivider != nullptr) {
         // Use palette.placeholderText - visible in both light and dark themes
         const QString dividerColor = theme.palette.placeholderText.name();
         m_columnDivider->setStyleSheet(QString("background-color: %1;").arg(dividerColor));
     }
 
     // Column titles
-    if (m_newsTitle) {
+    if (m_newsTitle != nullptr) {
         m_newsTitle->setStyleSheet(QString("color: %1;").arg(textColor));
     }
-    if (m_filesTitle) {
+    if (m_filesTitle != nullptr) {
         m_filesTitle->setStyleSheet(QString("color: %1;").arg(textColor));
     }
     styleIconFrames();
@@ -1094,11 +1094,11 @@ void DashboardPanel::refreshIcons()
     const int iconSize = getIconSize();
 
     // The column icons, in the icon colors as the book icons
-    if (m_newsIcon) {
+    if (m_newsIcon != nullptr) {
         m_newsIcon->setPixmap(bookIcon("book.newChapter").pixmap(iconSize, iconSize));
     }
 
-    if (m_filesIcon) {
+    if (m_filesIcon != nullptr) {
         m_filesIcon->setPixmap(bookIcon("file.open").pixmap(iconSize, iconSize));
     }
 
@@ -1215,7 +1215,7 @@ void DashboardPanel::resizeEvent(QResizeEvent* event)
     QWidget::resizeEvent(event);
 
     // On a low screen the logo leaves room for the shortcuts and the recent books
-    if (m_headerLayout) {
+    if (m_headerLayout != nullptr) {
         m_headerLayout->setLargestLogo(
             static_cast<int>(event->size().height() * LOGO_SHARE_OF_HEIGHT));
     }
@@ -1231,7 +1231,8 @@ void DashboardPanel::resizeEvent(QResizeEvent* event)
 
 void DashboardPanel::reorganizeLayout(bool singleColumn)
 {
-    if (!m_columnsGridLayout || !m_newsColumn || !m_recentFilesColumn || !m_columnDivider) {
+    if (m_columnsGridLayout == nullptr || m_newsColumn == nullptr ||
+        m_recentFilesColumn == nullptr || m_columnDivider == nullptr) {
         return;
     }
 
@@ -1333,24 +1334,24 @@ void DashboardPanel::updateColumnVisibility()
                 m_showNews, m_showRecentFiles);
 
     // Update column visibility
-    if (m_newsColumn) {
+    if (m_newsColumn != nullptr) {
         m_newsColumn->setVisible(m_showNews);
     }
-    if (m_recentFilesColumn) {
+    if (m_recentFilesColumn != nullptr) {
         m_recentFilesColumn->setVisible(m_showRecentFiles);
     }
 
     // Update divider visibility:
     // - Show divider only when BOTH columns are visible AND we're in dual column mode
     // - Hide divider when only one column visible, or in single column mode
-    if (m_columnDivider) {
+    if (m_columnDivider != nullptr) {
         bool showDivider = m_showNews && m_showRecentFiles && !m_singleColumnMode;
         m_columnDivider->setVisible(showDivider);
         logger.debug("DashboardPanel: Divider visibility set to {}", showDivider);
     }
 
     // Adjust grid layout column stretch based on visibility
-    if (m_columnsGridLayout) {
+    if (m_columnsGridLayout != nullptr) {
         // When both visible: equal stretch (1:0:1)
         // When only news visible: news gets all stretch (1:0:0)
         // When only recent files visible: files gets all stretch (0:0:1)

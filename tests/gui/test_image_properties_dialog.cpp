@@ -165,7 +165,8 @@ QString sameKeys(const QWidget& root, const QWidget* skipped = nullptr,
         if (inSkipped) {
             continue;
         }
-        if (const auto* label = qobject_cast<const QLabel*>(widget); label && label->buddy()) {
+        if (const auto* label = qobject_cast<const QLabel*>(widget);
+            label != nullptr && label->buddy() != nullptr) {
             add(label->text());
         } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
             add(button->text());

@@ -382,8 +382,9 @@ double BookEditor::paperScale() const
 
 double BookEditor::paperScaleOf(const QScreen* screen)
 {
-    return screen ? paperScaleFor(screen->physicalDotsPerInch(), screen->logicalDotsPerInch())
-                  : 1.0;
+    return screen != nullptr
+               ? paperScaleFor(screen->physicalDotsPerInch(), screen->logicalDotsPerInch())
+               : 1.0;
 }
 
 double BookEditor::paperScaleFor(double physicalDpi, double logicalDpi)
@@ -699,7 +700,8 @@ void BookEditor::updateHorizontalScrollBar()
     m_updatingScrollBar = false;
 
     const int barHeight = m_horizontalScrollBar->sizeHint().height();
-    const int barRight = m_verticalScrollBar ? m_verticalScrollBar->sizeHint().width() : 0;
+    const int barRight = m_verticalScrollBar != nullptr ? m_verticalScrollBar->sizeHint().width()
+                                                        : 0;
     m_horizontalScrollBar->setGeometry(0, height() - barHeight, std::max(0, width() - barRight),
                                        barHeight);
     m_horizontalScrollBar->setVisible(needed && !m_distractionFree);
@@ -808,7 +810,7 @@ qreal BookEditor::getCursorDocumentY() const
     }
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-    if (!layout) {
+    if (layout == nullptr) {
         return 0.0;
     }
 

@@ -149,7 +149,7 @@ std::optional<TableCellRange> BookEditor::tableCells() const
     const CursorPosition place = hasSelection() ? m_selection.normalized().start : m_cursorPosition;
     const int position = calculateAbsolutePosition(place);
     QTextTable* table = tableAt(*m_textBuffer, position);
-    if (!table) {
+    if (table == nullptr) {
         return std::nullopt;
     }
     const QTextTableCell cell = table->cellAt(position);
@@ -390,7 +390,7 @@ int BookEditor::splitCellParagraphs(bool mergeFirst) const
     }
     const int position = calculateAbsolutePosition(m_cursorPosition);
     const QTextTable* table = tableAt(*m_textBuffer, position);
-    return table ? static_cast<int>(cellParagraphs(table->cellAt(position)).size()) : 0;
+    return table != nullptr ? static_cast<int>(cellParagraphs(table->cellAt(position)).size()) : 0;
 }
 
 void BookEditor::splitTableCells(int columns, int rows, bool mergeFirst, bool distribute)
@@ -403,7 +403,7 @@ void BookEditor::splitTableCells(int columns, int rows, bool mergeFirst, bool di
     const std::optional<TableCellRange> selected = mergeFirst ? selectedCellRange() : std::nullopt;
     const int position = calculateAbsolutePosition(m_cursorPosition);
     QTextTable* table = selected ? selected->table : tableAt(*m_textBuffer, position);
-    if (!table || (columns == 1 && rows == 1 && !selected)) {
+    if (table == nullptr || (columns == 1 && rows == 1 && !selected)) {
         return;
     }
     QTextCursor cursor(m_textBuffer.get());
@@ -435,7 +435,7 @@ void BookEditor::distributeTableRows()
     }
     const std::optional<TableCellRange> cells = tableCells();
     const auto* layout = layoutOf(m_textBuffer.get());
-    if (!cells || !layout) {
+    if (!cells || layout == nullptr) {
         return;
     }
     QTextTable& table = *cells->table;
@@ -601,7 +601,7 @@ bool BookEditor::moveSelectedParagraphs(bool down)
     // Paragraphs outside a table, past the paragraph, the object or the table next to them
     const auto [first, last] = selectedBlockRange();
     for (int number = first; number <= last; ++number) {
-        if (tableOf(m_textBuffer->findBlockByNumber(number))) {
+        if (tableOf(m_textBuffer->findBlockByNumber(number)) != nullptr) {
             return false;
         }
     }
@@ -637,7 +637,8 @@ QStringList BookEditor::paragraphsForTable() const
     QStringList texts;
     for (int number = first; number <= last; ++number) {
         const QTextBlock block = m_textBuffer->findBlockByNumber(number);
-        if (!block.isValid() || tableOf(block) || blockObject(block) != TextObject::None) {
+        if (!block.isValid() || tableOf(block) != nullptr ||
+            blockObject(block) != TextObject::None) {
             return {};
         }
         texts << block.text();
@@ -653,7 +654,8 @@ bool BookEditor::canConvertTextToTable() const
     const auto [first, last] = selectedBlockRange();
     for (int number = first; number <= last; ++number) {
         const QTextBlock block = m_textBuffer->findBlockByNumber(number);
-        if (!block.isValid() || tableOf(block) || blockObject(block) != TextObject::None) {
+        if (!block.isValid() || tableOf(block) != nullptr ||
+            blockObject(block) != TextObject::None) {
             return false;
         }
     }
@@ -686,7 +688,8 @@ void BookEditor::convertTextToTable(QChar separator, int columns, bool headerRow
         setTableProperties(format, properties);
         table->setFormat(format);
     }
-    endTableStep(cursor, table ? table->cellAt(0, 0).firstPosition() : cursor.position());
+    endTableStep(cursor,
+                 table != nullptr ? table->cellAt(0, 0).firstPosition() : cursor.position());
 }
 
 std::vector<QStringList> BookEditor::tableTexts() const
@@ -733,7 +736,7 @@ std::optional<TablePropertiesData> BookEditor::tablePropertiesData() const
 {
     const std::optional<TableCellRange> cells = tableCells();
     const auto* layout = layoutOf(m_textBuffer.get());
-    if (!cells || !layout || layout->pixelsPerPoint() <= 0) {
+    if (!cells || layout == nullptr || layout->pixelsPerPoint() <= 0) {
         return std::nullopt;
     }
     const QTextTable& table = *cells->table;
@@ -793,7 +796,7 @@ void BookEditor::setColumnEdge(QTextTable& table, int column, qreal x)
         return;
     }
     const auto* layout = layoutOf(m_textBuffer.get());
-    if (!layout || column < 1 || column >= table.columns()) {
+    if (layout == nullptr || column < 1 || column >= table.columns()) {
         return;
     }
     std::vector<qreal> edges = layout->tableColumnEdges(table);

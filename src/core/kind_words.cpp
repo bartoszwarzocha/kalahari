@@ -219,7 +219,7 @@ QStringList wordMarkerProblems(const QString& text, QStringList* nouns) {
             problems << QStringLiteral("'{%1}' does not name a noun").arg(inside);
             continue;
         }
-        if (nouns && !nouns->contains(marker->noun)) {
+        if (nouns != nullptr && !nouns->contains(marker->noun)) {
             *nouns << marker->noun;
         }
         addSpecProblem(*marker, inside, problems);

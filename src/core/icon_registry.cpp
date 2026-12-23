@@ -322,7 +322,7 @@ const IconDescriptor* IconRegistry::getIconDescriptor(const QString& actionId) c
 
 QString IconRegistry::getIconLabel(const QString& actionId) const {
     const IconDescriptor* desc = getIconDescriptor(actionId);
-    if (desc) {
+    if (desc != nullptr) {
         return desc->label;
     }
     return QString();
@@ -639,7 +639,7 @@ QIcon IconRegistry::createIconFromSVG(const QString& svgContent) const {
 
 QColor IconRegistry::getEffectivePrimaryColor(const QString& actionId) const {
     const IconDescriptor* desc = getIconDescriptor(actionId);
-    if (desc && desc->primaryOverride.has_value()) {
+    if (desc != nullptr && desc->primaryOverride.has_value()) {
         // Per-icon override
         return *desc->primaryOverride;
     }
@@ -650,7 +650,7 @@ QColor IconRegistry::getEffectivePrimaryColor(const QString& actionId) const {
 
 QColor IconRegistry::getEffectiveSecondaryColor(const QString& actionId) const {
     const IconDescriptor* desc = getIconDescriptor(actionId);
-    if (desc && desc->secondaryOverride.has_value()) {
+    if (desc != nullptr && desc->secondaryOverride.has_value()) {
         // Per-icon override
         return *desc->secondaryOverride;
     }

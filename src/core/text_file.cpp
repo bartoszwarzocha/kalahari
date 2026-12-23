@@ -55,14 +55,14 @@ TextFileFormat TextFileFormat::newFile() {
 std::optional<TextFileContent> readTextFile(const QString& path, QString* error) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
-        if (error) {
+        if (error != nullptr) {
             *error = file.errorString();
         }
         return std::nullopt;
     }
     const QByteArray data = file.readAll();
     if (file.error() != QFileDevice::NoError) {
-        if (error) {
+        if (error != nullptr) {
             *error = file.errorString();
         }
         return std::nullopt;
@@ -117,7 +117,7 @@ bool writeTextFile(const QString& path, const QString& text, TextFileFormat& for
 
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
-        if (error) {
+        if (error != nullptr) {
             *error = file.errorString();
         }
         return false;

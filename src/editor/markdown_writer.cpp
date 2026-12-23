@@ -671,7 +671,7 @@ bool MarkdownWriter::build(QString* markdown, ExportResult* result, ExportProble
     }
     m_out += QLatin1Char('\n');
     *markdown = m_out;
-    if (result) {
+    if (result != nullptr) {
         result->images = m_images.written();
         result->missingImages = m_images.missing();
         result->imagesFolder = m_images.madeFolder();
@@ -684,7 +684,7 @@ bool MarkdownWriter::build(QString* markdown, ExportResult* result, ExportProble
 bool exportMarkdown(const BookExport& book, const QString& path, const QString& imagesFolderName,
                     const ExportProgress& progress, ExportResult* result, ExportProblem* problem) {
     ExportProblem ignored;
-    ExportProblem* reported = problem ? problem : &ignored;
+    ExportProblem* reported = problem != nullptr ? problem : &ignored;
     *reported = ExportProblem();
     ExportResult written;
     MarkdownWriter writer(book, path, imagesFolderName, progress);
@@ -696,7 +696,7 @@ bool exportMarkdown(const BookExport& book, const QString& path, const QString& 
         return false;
     }
     written.file = path;
-    if (result) {
+    if (result != nullptr) {
         *result = written;
     }
     if (progress) {

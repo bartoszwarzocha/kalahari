@@ -93,7 +93,7 @@ bool waitFor(const std::function<bool()>& done) {
 QString nameInNavigator(const Window& window, const QString& path) {
     auto* tree = window.navigatorPanel->findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == path) {
             return (*it)->text(0);
         }

@@ -1251,7 +1251,7 @@ LaidOut laidOut(const BookEditor& editor) {
             }
         }
         result.blocks.push_back(entry);
-        if (const QTextTable* table = tableOf(block); table && table != lastTable) {
+        if (const QTextTable* table = tableOf(block); table != nullptr && table != lastTable) {
             lastTable = table;
             for (const qreal top : layout->headerRepeats(*table)) {
                 result.repeats.push_back(top);

@@ -192,7 +192,7 @@ void NavigatorCoordinator::countWords() {
     }
     for (QWidget* page : DocumentWindows::of(*m_centralTabs).pages()) {
         auto* editor = qobject_cast<EditorPanel*>(page);
-        if (!editor) {
+        if (editor == nullptr) {
             continue;
         }
         // A chapter saved or with its changes discarded meanwhile has the words of its file
@@ -219,7 +219,7 @@ void NavigatorCoordinator::countWords() {
 // =============================================================================
 
 EditorPanel* NavigatorCoordinator::getCurrentEditor() const {
-    if (!m_centralTabs) {
+    if (m_centralTabs == nullptr) {
         return nullptr;
     }
     // The text in front, in the book window or in a window of its own
@@ -253,7 +253,7 @@ void NavigatorCoordinator::refreshCardTrees() {
 
 void NavigatorCoordinator::refreshTabTitle(const QString& elementId) {
     const core::ProjectElement* element = m_book.findElement(elementId);
-    if (!element) {
+    if (element == nullptr) {
         return;
     }
     // The "*" dirty indicator stays

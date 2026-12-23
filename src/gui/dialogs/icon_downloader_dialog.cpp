@@ -330,7 +330,7 @@ QStringList IconDownloaderDialog::getSelectedThemes() const {
 }
 
 void IconDownloaderDialog::updatePreview(const QString& svgData) {
-    if (!m_previewWidget) {
+    if (m_previewWidget == nullptr) {
         return;
     }
 

@@ -171,7 +171,7 @@ bool BookEditor::moveToCell(bool back)
     }
     const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
     QTextTable* table = tableOf(block);
-    if (!table) {
+    if (table == nullptr) {
         return false;
     }
 
@@ -231,7 +231,7 @@ std::optional<int> BookEditor::verticalNeighbourInTable(const QTextBlock& block,
     }
     // Into a table from the paragraph before or after it: its first or last row
     const QTextTable* table = tableOf(neighbour);
-    if (!table) {
+    if (table == nullptr) {
         return std::nullopt;
     }
     return cellBlockNumber(
@@ -249,7 +249,7 @@ bool BookEditor::deleteAtTableEdge(bool backward)
     if (!atBreak || !neighbour.isValid() || !isTableBreakAt(*m_textBuffer, breakPosition)) {
         return false;
     }
-    if (tableOf(block)) {
+    if (tableOf(block) != nullptr) {
         return true;  // a cell keeps its text: cells do not join, nor a cell and a paragraph
     }
 
@@ -278,7 +278,7 @@ std::optional<BookEditor::ColumnEdge> BookEditor::columnEdgeAt(const QPointF& wi
         return std::nullopt;
     }
     const auto* layout = layoutOf(m_textBuffer.get());
-    if (!layout) {
+    if (layout == nullptr) {
         return std::nullopt;
     }
     // The table under the point: in one of its rows
@@ -286,7 +286,7 @@ std::optional<BookEditor::ColumnEdge> BookEditor::columnEdgeAt(const QPointF& wi
     const int position =
         layout->hitTest(QPointF(std::max(0.0, point.x()), std::max(0.0, point.y())), Qt::FuzzyHit);
     QTextTable* table = position >= 0 ? tableAt(*m_textBuffer, position) : nullptr;
-    if (!table || table->columns() < 2) {
+    if (table == nullptr || table->columns() < 2) {
         return std::nullopt;
     }
     if (!inTableRow(*layout, *table, point.y())) {
@@ -324,7 +324,7 @@ void BookEditor::dragColumnEdge(const QPointF& widgetPos)
 {
     const auto* layout = layoutOf(m_textBuffer.get());
     QTextTable* table = columnDragTable();
-    if (!m_columnDrag || !table || !layout) {
+    if (!m_columnDrag || table == nullptr || layout == nullptr) {
         return;
     }
     // Between the edges next to it, the columns at least as wide as the narrowest
@@ -344,7 +344,7 @@ void BookEditor::paintColumnGuide(QPainter& painter) const
 {
     const auto* layout = layoutOf(m_textBuffer.get());
     QTextTable* table = columnDragTable();
-    if (!table || !layout) {
+    if (table == nullptr || layout == nullptr) {
         return;
     }
     // A dashed line in the color of the text, down the table's rows on each page

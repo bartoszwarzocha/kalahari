@@ -199,7 +199,8 @@ void TimelineAxisView::zoomTo(int step, double anchorX) {
     m_document.changeView([to](TimelineView& view) { view.zoom = to; });
     const double x = m_scene->xOfDay(day) - (anchorX - TimelineScene::HEAD_WIDTH);
     horizontalScrollBar()->setValue(static_cast<int>(std::lround(x)));
-    if (!m_document.selected().isEmpty() && m_scene->itemOf(m_document.selected(), QString())) {
+    if (!m_document.selected().isEmpty() &&
+        m_scene->itemOf(m_document.selected(), QString()) != nullptr) {
         ensureShown(m_document.selected());
     }
 }

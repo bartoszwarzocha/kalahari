@@ -50,7 +50,7 @@ StatisticsCollector::~StatisticsCollector()
     }
 
     // Disconnect from editor
-    if (m_editor) {
+    if (m_editor != nullptr) {
         disconnect(m_editor, nullptr, this, nullptr);
     }
 
@@ -68,7 +68,7 @@ void StatisticsCollector::setBookEditor(BookEditor* editor)
     }
 
     // The edits in the previous editor are counted already, in its text
-    if (m_editor) {
+    if (m_editor != nullptr) {
         disconnect(m_editor, nullptr, this, nullptr);
         // Its pastes keep their words while it keeps their undo: until it shows another text
         // or is closed
@@ -82,7 +82,7 @@ void StatisticsCollector::setBookEditor(BookEditor* editor)
     m_elementId = elementIdOf(editor);
     m_recorder.setPlace(m_bookId, m_elementId);
 
-    if (m_editor) {
+    if (m_editor != nullptr) {
         connect(m_editor, &BookEditor::contentChanged,
                 this, &StatisticsCollector::onContentChanged);
         // The words pasted are kept apart from the words written
@@ -116,7 +116,7 @@ void StatisticsCollector::setDatabase(core::ProjectDatabase* database)
     }
     m_database = database;
 
-    if (m_database) {
+    if (m_database != nullptr) {
         core::Logger::getInstance().debug("StatisticsCollector connected to database");
     }
 }
@@ -233,12 +233,13 @@ void StatisticsCollector::flush()
     // The record goes to the book and to the journal of all the books; what one of them
     // cannot take is lost to it only, and the other keeps it
     const QList<core::WritingActivity> activity = m_recorder.takePending();
-    if (m_database && m_database->isOpen() && !m_database->addWritingActivity(activity)) {
+    if (m_database != nullptr && m_database->isOpen() &&
+        !m_database->addWritingActivity(activity)) {
         core::Logger::getInstance().warn("StatisticsCollector: the record of writing was not "
                                          "saved in the book: {}",
                                          m_database->lastError().toStdString());
     }
-    if (m_journal && m_journal->isOpen() && !m_journal->add(activity)) {
+    if (m_journal != nullptr && m_journal->isOpen() && !m_journal->add(activity)) {
         core::Logger::getInstance().warn("StatisticsCollector: the record of writing was not "
                                          "saved in the journal: {}",
                                          m_journal->lastError().toStdString());
@@ -406,7 +407,7 @@ void StatisticsCollector::onEditorDestroyed(QObject* object)
 
 void StatisticsCollector::recalculateStats()
 {
-    if (!m_editor) {
+    if (m_editor == nullptr) {
         m_wordCount = 0;
         m_characterCount = 0;
         m_characterCountNoSpaces = 0;

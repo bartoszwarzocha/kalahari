@@ -144,7 +144,8 @@ QStringList endsOf(const QAbstractSpinBox& field) {
 
 /// The text to type in @p field for @p value: the least number for its special text
 QString typedNumber(const QAbstractSpinBox& field, const QString& value) {
-    if (value != field.specialValueText() || qobject_cast<const QDateTimeEdit*>(&field)) {
+    if (value != field.specialValueText() ||
+        qobject_cast<const QDateTimeEdit*>(&field) != nullptr) {
         return value;
     }
     return plainNumber(field, numbersOf(field).least);

@@ -807,7 +807,7 @@ void ParagraphPanel::showStyleLook() {
     const QFont base = m_styleList->font();
     for (int i = 0; i < m_styleList->count(); ++i) {
         QListWidgetItem* item = m_styleList->item(i);
-        item->setFont(preview && m_editor
+        item->setFont(preview && m_editor != nullptr
                           ? styleFont(base, m_editor->paragraphStyles(),
                                       item->data(Qt::UserRole).toString())
                           : base);
@@ -822,7 +822,7 @@ void ParagraphPanel::applyStyle(QListWidgetItem* item) {
 }
 
 void ParagraphPanel::giveStyle(const QString& id) {
-    if (!m_editor) {
+    if (m_editor == nullptr) {
         return;
     }
     // As Format > Text Style: the paragraphs of the cursor or the selection (a chapter of a

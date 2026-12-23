@@ -212,7 +212,7 @@ void MenuBuilder::showSubmenuIcon(QMenu* menu, const QString& iconId) {
 }
 
 void MenuBuilder::buildMenuBar(CommandRegistry& registry, QMainWindow* parent) {
-    if (!parent) {
+    if (parent == nullptr) {
         throw std::runtime_error("MenuBuilder::buildMenuBar: parent cannot be null");
     }
 
@@ -310,14 +310,14 @@ void MenuBuilder::fillMenu(QMenu* topMenu, std::vector<Command> commands,
 }
 
 QMenu* MenuBuilder::getOrCreateSubmenu(QMenu* parent, const std::string& technicalName) {
-    if (!parent) {
+    if (parent == nullptr) {
         return nullptr;
     }
 
     // Check if submenu already exists
     const QString title = menuText(technicalName);
     for (QAction* action : parent->actions()) {
-        if (action->menu() && action->text() == title) {
+        if (action->menu() != nullptr && action->text() == title) {
             return action->menu();
         }
     }
@@ -332,7 +332,7 @@ QMenu* MenuBuilder::getOrCreateSubmenu(QMenu* parent, const std::string& technic
 void MenuBuilder::createMenuAction(QMenu* menu,
                                     const Command& command,
                                     CommandRegistry& registry) {
-    if (!menu) {
+    if (menu == nullptr) {
         return;
     }
 
@@ -342,7 +342,7 @@ void MenuBuilder::createMenuAction(QMenu* menu,
     // - Tooltip, shortcut, checkable state
     // - triggered signal connection to executeCommand()
     QAction* action = registry.getAction(command.id);
-    if (action) {
+    if (action != nullptr) {
         menu->addAction(action);
     }
 }
@@ -367,7 +367,7 @@ void MenuBuilder::updateDynamicMenus() {
         }
 
         QMenu* menu = it->second;
-        if (!menu) {
+        if (menu == nullptr) {
             continue;
         }
 

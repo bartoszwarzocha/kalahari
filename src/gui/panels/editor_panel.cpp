@@ -333,7 +333,7 @@ EditorPanel::~EditorPanel() {
 }
 
 void EditorPanel::setText(const QString& text) {
-    if (!m_bookEditor) {
+    if (m_bookEditor == nullptr) {
         return;
     }
 
@@ -352,14 +352,14 @@ void EditorPanel::setText(const QString& text) {
 
 QString EditorPanel::getText() const {
     // Use BookEditor's new API which reads from QTextDocument
-    if (m_bookEditor) {
+    if (m_bookEditor != nullptr) {
         return m_bookEditor->plainText();
     }
     return QString();
 }
 
 bool EditorPanel::setContent(const QString& content) {
-    if (!m_bookEditor) {
+    if (m_bookEditor == nullptr) {
         return true;
     }
 
@@ -376,7 +376,7 @@ bool EditorPanel::setContent(const QString& content) {
 
 void EditorPanel::warnDamagedChapter(QWidget* parent, const QString& name,
                                      const core::KindWords* kind) {
-    if (!kind) {
+    if (kind == nullptr) {
         dialogs::MessageDialog::warning(
             parent, tr("Damaged File"),
             tr("The file \"%1\" is damaged, so only its text before the damaged place is "
@@ -403,18 +403,18 @@ void EditorPanel::warnDamagedChapter(QWidget* parent, const QString& name,
 
 QString EditorPanel::getContent() const {
     // Phase 11: Use BookEditor::toKml() - QTextDocument-based architecture
-    if (m_bookEditor) {
+    if (m_bookEditor != nullptr) {
         return m_bookEditor->toKml();
     }
     return QString();
 }
 
 bool EditorPanel::isModified() const {
-    return m_bookEditor && m_bookEditor->isModified();
+    return m_bookEditor != nullptr && m_bookEditor->isModified();
 }
 
 void EditorPanel::setUnmodified() {
-    if (m_bookEditor) {
+    if (m_bookEditor != nullptr) {
         m_bookEditor->setUnmodified();
     }
 }
@@ -543,7 +543,7 @@ editor::EditorColors EditorPanel::themeColors() {
 }
 
 void EditorPanel::applySettings() {
-    if (!m_bookEditor) {
+    if (m_bookEditor == nullptr) {
         return;
     }
 
@@ -1126,14 +1126,14 @@ void EditorPanel::applyPaperScale() {
     }
     core::Logger::getInstance().info(
         "EditorPanel: pages at their size on paper, scale {:.3f} (screen {:.1f} dpi, logical {:.1f})",
-        scale, panelScreen ? panelScreen->physicalDotsPerInch() : 0.0,
-        panelScreen ? panelScreen->logicalDotsPerInch() : 0.0);
+        scale, panelScreen != nullptr ? panelScreen->physicalDotsPerInch() : 0.0,
+        panelScreen != nullptr ? panelScreen->logicalDotsPerInch() : 0.0);
 }
 
 bool EditorPanel::event(QEvent* event) {
     // Shown, or moved to another screen, the pages keep their size on paper
     if ((event->type() == QEvent::Show || event->type() == QEvent::ScreenChangeInternal) &&
-        m_bookEditor) {
+        m_bookEditor != nullptr) {
         applyPaperScale();
     }
     // Shown, the tab is the one in front: the words written in it count to the session
@@ -1151,7 +1151,7 @@ void EditorPanel::setStatisticsCollector(editor::StatisticsCollector* collector)
 void EditorPanel::trackStatistics() {
     // The collector follows the chapter in front; a tab behind the others keeps it on the
     // chapter it follows until it is shown
-    if (m_statisticsCollector && m_bookEditor && isVisible()) {
+    if (m_statisticsCollector != nullptr && m_bookEditor != nullptr && isVisible()) {
         m_statisticsCollector->setBookEditor(m_bookEditor);
         core::Logger::getInstance().debug("EditorPanel: StatisticsCollector follows this editor");
     }

@@ -321,7 +321,7 @@ KalahariTextDocumentLayout::LineFrame KalahariTextDocumentLayout::lineFrame(
     const qreal width = cell != nullptr ? cell->width : textWidth;
     const qreal lineWidth = std::max<qreal>(1.0, width - metrics.leftMargin - metrics.rightMargin);
     const Qt::Alignment own = ownAlignment(block.blockFormat());
-    const Qt::Alignment alignment = own ? own : metrics.alignment;
+    const Qt::Alignment alignment = own != Qt::Alignment() ? own : metrics.alignment;
     const bool leadingAligned = !(alignment & (Qt::AlignRight | Qt::AlignHCenter));
     const qreal ownIndent = metrics.listItem ? markerOverflow(block, metrics)
                             : cell != nullptr ? 0.0

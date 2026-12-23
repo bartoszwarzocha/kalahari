@@ -159,7 +159,8 @@ void MaterialsPage::addOpening() {
                              .note = systemNote}});
     m_openPdf->setObjectName(QStringLiteral("materialsOpenPdf"));
     // Without the preview of PDF files they open in the system program, whatever is chosen
-    if (auto* items = qobject_cast<QStandardItemModel*>(m_openPdf->model()); !preview && items) {
+    if (auto* items = qobject_cast<QStandardItemModel*>(m_openPdf->model());
+        !preview && items != nullptr) {
         items->item(0)->setEnabled(false);
     }
 }

@@ -61,13 +61,13 @@ LoadedKml loadKml(const QString& kml) {
 /// @brief Get plain text from a QTextDocument
 static QString getPlainText(QTextDocument* doc)
 {
-    return doc ? doc->toPlainText() : QString();
+    return doc != nullptr ? doc->toPlainText() : QString();
 }
 
 /// @brief Get character format at a specific position
 static QTextCharFormat getFormatAt(QTextDocument* doc, int position)
 {
-    if (!doc) {
+    if (doc == nullptr) {
         return QTextCharFormat();
     }
     QTextCursor cursor(doc);
@@ -79,13 +79,13 @@ static QTextCharFormat getFormatAt(QTextDocument* doc, int position)
 /// @brief Count number of blocks (paragraphs) in document
 static int blockCount(QTextDocument* doc)
 {
-    return doc ? doc->blockCount() : 0;
+    return doc != nullptr ? doc->blockCount() : 0;
 }
 
 /// @brief Get text of a specific block
 static QString blockText(QTextDocument* doc, int index)
 {
-    if (!doc || index < 0) {
+    if (doc == nullptr || index < 0) {
         return QString();
     }
     QTextBlock block = doc->begin();

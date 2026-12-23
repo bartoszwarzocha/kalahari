@@ -153,7 +153,7 @@ QStringList menuTexts(const QMenu& menu) {
 
 /// The node of the Navigator with the id or the type @p idOrType
 QTreeWidgetItem* navigatorItem(const QTreeWidget* tree, const QString& idOrType) {
-    for (QTreeWidgetItemIterator it(const_cast<QTreeWidget*>(tree)); *it; ++it) {
+    for (QTreeWidgetItemIterator it(const_cast<QTreeWidget*>(tree)); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == idOrType ||
             (*it)->data(0, Qt::UserRole + 1).toString() == idOrType) {
             return *it;

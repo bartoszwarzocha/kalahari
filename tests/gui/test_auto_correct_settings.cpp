@@ -81,7 +81,7 @@ QWidget* openAutoCorrectPage(SettingsDialog& dialog) {
     const QString group = QCoreApplication::translate("kalahari::gui::SettingsDialog", "Editor");
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->text(0) == page && (*it)->parent() != nullptr &&
             (*it)->parent()->text(0) == group) {
             tree->setCurrentItem(*it);

@@ -182,7 +182,7 @@ FormattingMark paragraphEndMark(const QTextBlock& block, const QTextLayout& layo
                                 const QFont& font) {
     const QTextLine last = layout.lineAt(layout.lineCount() - 1);
     const QTextTable* table = tableOf(block);
-    const bool cellEnd = (table != nullptr) && table->cellAt(block.position()).lastPosition() ==
+    const bool cellEnd = table != nullptr && table->cellAt(block.position()).lastPosition() ==
                                       block.position() + block.length() - 1;
     return {.glyph = QChar(cellEnd ? CELL_MARK : PARAGRAPH_MARK),
             .position = QPointF(last.cursorToX(block.length() - 1), baselineOf(last)), .font = font};

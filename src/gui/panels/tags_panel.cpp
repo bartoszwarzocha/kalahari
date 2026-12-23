@@ -119,14 +119,14 @@ void TagsPanel::setEditor(editor::BookEditor* editor)
     m_editor = editor;
 
     // If we own a detector, clean it up
-    if (m_ownsDetector && m_detector) {
+    if (m_ownsDetector && m_detector != nullptr) {
         disconnectFromDetector();
         delete m_detector;
         m_detector = nullptr;
         m_ownsDetector = false;
     }
 
-    if (m_editor) {
+    if (m_editor != nullptr) {
         // Create a new detector for this editor
         m_detector = new editor::TagDetector(this);
         m_ownsDetector = true;
@@ -160,7 +160,7 @@ void TagsPanel::setTagDetector(editor::TagDetector* detector)
     disconnectFromDetector();
 
     // If we owned the old detector, delete it
-    if (m_ownsDetector && m_detector) {
+    if (m_ownsDetector && m_detector != nullptr) {
         delete m_detector;
     }
 

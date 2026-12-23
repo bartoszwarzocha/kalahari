@@ -71,7 +71,7 @@ bool WritingStatsModel::openJournal(const QString& path)
         return false;
     }
     m_journalRecord.setActivity(m_journal.activity(FIRST_DAY, LAST_DAY));
-    if (m_collector) {
+    if (m_collector != nullptr) {
         m_collector->setJournal(&m_journal);
     }
     schedule();
@@ -83,11 +83,11 @@ void WritingStatsModel::setCollector(editor::StatisticsCollector* collector)
     if (m_collector == collector) {
         return;
     }
-    if (m_collector) {
+    if (m_collector != nullptr) {
         disconnect(m_collector, nullptr, this, nullptr);
     }
     m_collector = collector;
-    if (m_collector) {
+    if (m_collector != nullptr) {
         m_collector->setJournal(m_journal.isOpen() ? &m_journal : nullptr);
         m_collector->setRules(m_rules);
         m_collector->setBookId(m_bookId);
@@ -123,7 +123,7 @@ void WritingStatsModel::setBook(core::ProjectDatabase* database, const QString& 
     // One book until setVolume() says which volume of a series
     m_goalsKey.clear();
     m_volumeTexts.clear();
-    if (m_collector) {
+    if (m_collector != nullptr) {
         m_collector->setBookId(m_bookId);
     }
     readBook();
@@ -260,7 +260,7 @@ void WritingStatsModel::reloadRules()
     m_rules = rules;
     m_journalRecord.setRules(rules);
     m_bookRecord.setRules(rules);
-    if (m_collector) {
+    if (m_collector != nullptr) {
         m_collector->setRules(rules);
     }
     schedule();
@@ -274,7 +274,7 @@ core::WritingStatistics WritingStatsModel::goalStatistics() const
 core::WritingStatistics WritingStatsModel::bookStatistics() const
 {
     core::WritingStatistics statistics = m_bookRecord;
-    if (m_database != nullptr && m_collector) {
+    if (m_database != nullptr && m_collector != nullptr) {
         statistics.addActivity(m_collector->pendingActivity());
     }
     return statistics;
@@ -283,7 +283,7 @@ core::WritingStatistics WritingStatsModel::bookStatistics() const
 core::WritingStatistics WritingStatsModel::journalStatistics() const
 {
     core::WritingStatistics statistics = m_journalRecord;
-    if (m_collector) {
+    if (m_collector != nullptr) {
         statistics.addActivity(m_collector->pendingActivity());
     }
     return statistics;

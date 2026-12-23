@@ -181,7 +181,7 @@ std::pair<int, int> cornersOf(const QTextTable& table, int firstRow, int firstCo
 std::vector<QTextTableCell> startingCellsOf(const TableCellRange& range)
 {
     std::vector<QTextTableCell> cells;
-    if (!range.table) {
+    if (range.table == nullptr) {
         return cells;
     }
     for (int row = range.firstRow; row <= range.lastRow; ++row) {
@@ -533,7 +533,7 @@ int removeWholeTable(QTextCursor& cursor, QTextTable& table)
 void mergeTableCells(QTextCursor& cursor, const TableCellRange& range)
 {
     QTextTable* table = range.table;
-    if (!table || (range.rows() <= 1 && range.columns() <= 1)) {
+    if (table == nullptr || (range.rows() <= 1 && range.columns() <= 1)) {
         return;
     }
     const QTextTableCell target = table->cellAt(range.firstRow, range.firstColumn);

@@ -148,7 +148,7 @@ bool hasGrammarWave(const editor::BookEditor& bookEditor) {
 void openPage(SettingsDialog& dialog, const QString& category, const QString& title) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         QTreeWidgetItem* parent = (*it)->parent();
         if ((*it)->text(0) == title && parent != nullptr && parent->text(0) == category) {
             tree->setCurrentItem(*it);

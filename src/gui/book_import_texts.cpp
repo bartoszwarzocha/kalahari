@@ -293,7 +293,7 @@ QStringList newBookStart(const core::ProjectManager& book, const core::ProjectBo
 
 std::vector<editor::KindTitle> importKindTitles(const core::ProjectManager& book) {
     const core::BookProject* project = book.project();
-    if (!project) {
+    if (project == nullptr) {
         return {};
     }
     QList<core::KindRef> kinds;
@@ -346,7 +346,8 @@ std::vector<QString> saveImportedImages(const core::ProjectManager& book, const 
         }
         sources[i] = store.addData(image.data, name);
         const QString file = QFileInfo(sources[i]).fileName();
-        if (written && !sources[i].isEmpty() && !before.contains(file) && !written->contains(sources[i])) {
+        if (written != nullptr && !sources[i].isEmpty() && !before.contains(file) &&
+            !written->contains(sources[i])) {
             written->append(sources[i]);
         }
     }
@@ -355,12 +356,12 @@ std::vector<QString> saveImportedImages(const core::ProjectManager& book, const 
 
 bool addImportedTexts(core::ProjectManager& book, const std::vector<ImportedText>& texts, const ImportPlace& place,
                       ImportedElements* added) {
-    if (!book.project()) {
+    if (book.project() == nullptr) {
         return false;
     }
     QStringList ids;
     const bool done = place.otherFiles ? addFiles(book, texts, &ids) : addTexts(book, texts, place.at, true, &ids);
-    if (added) {
+    if (added != nullptr) {
         added->elements += ids;
     }
     return done;
@@ -411,7 +412,7 @@ int addImportedMaterials(core::ProjectManager& book, const std::vector<ImportedM
 
 void clearNewBookStart(core::ProjectManager& book, const std::vector<ImportedText>& texts) {
     const core::ProjectBook* first = book.book();
-    if (!first) {
+    if (first == nullptr) {
         return;
     }
     for (const QString& id : newBookStart(book, *first, kindsOf(texts))) {

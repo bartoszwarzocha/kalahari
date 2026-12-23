@@ -108,7 +108,7 @@ FindReplaceBar* openReplaceBar(BookEditor& editor, const QString& find,
                                const QString& replace) {
     editor.showFindReplace();
     auto* bar = editor.findChild<FindReplaceBar*>();
-    if (bar) {
+    if (bar != nullptr) {
         for (QLineEdit* input : bar->findChildren<QLineEdit*>()) {
             if (input->placeholderText() == QStringLiteral("Replace...")) {
                 input->setText(replace);

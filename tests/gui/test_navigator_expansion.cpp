@@ -69,7 +69,7 @@ core::BookProject makeProject() {
 }
 
 QTreeWidgetItem* findItem(QTreeWidget* tree, const QString& id) {
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == id) {
             return *it;
         }
@@ -78,7 +78,7 @@ QTreeWidgetItem* findItem(QTreeWidget* tree, const QString& id) {
 }
 
 QTreeWidgetItem* findSection(QTreeWidget* tree, const QString& type) {
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole + 1).toString() == type) {
             return *it;
         }
@@ -130,7 +130,7 @@ TEST_CASE("Navigator restores a fully collapsed tree", "[gui][navigator]") {
     panel.loadProject(project, registry());
     panel.restoreExpansionState(projectId);
 
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         INFO((*it)->text(0).toStdString());
         CHECK_FALSE((*it)->isExpanded());
     }

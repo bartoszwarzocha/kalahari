@@ -831,13 +831,13 @@ QString ShortcutRules::typingReason(QKeyCombination keys) const {
     const Qt::KeyboardModifiers modifiers = keys.keyboardModifiers();
     if (m_platform == ShortcutPlatform::MacOS) {
         // Option (Alt) with a key types a character too
-        if (modifiers & (CTRL | META)) {
+        if (modifiers.testAnyFlags(CTRL | META)) {
             return {};
         }
         return tr("%1 types text. Add ⌘ or ⌃ to it, or choose one of the keys F1–F12.")
             .arg(keysText(keys));
     }
-    if (modifiers & (CTRL | ALT | META)) {
+    if (modifiers.testAnyFlags(CTRL | ALT | META)) {
         return {};
     }
     return tr("%1 types text. Add Ctrl or Alt to it, or choose one of the keys F1–F12.")

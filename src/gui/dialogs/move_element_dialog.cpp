@@ -237,7 +237,7 @@ QString MoveElementDialog::placeText(const core::ElementPlace& place) const
 {
     if (!place.groupId.isEmpty()) {
         const core::ProjectElement* group = groupOf(place.groupId);
-        if (!group) {
+        if (group == nullptr) {
             return QString();
         }
         if (group->elements.isEmpty()) {
@@ -260,7 +260,7 @@ QString MoveElementDialog::placeText(const core::ElementPlace& place) const
     }
 
     const PickerSection* section = sectionOf(place.place);
-    if (!section) {
+    if (section == nullptr) {
         return QString();
     }
     if (section->elements.isEmpty()) {
@@ -337,7 +337,7 @@ QString MoveElementDialog::named(const QString& text, const core::ProjectElement
 {
     QHash<QString, core::KindWords> nouns{
         {QStringLiteral("kind"), wordsOf(*m_registry, m_book.element)}};
-    if (group) {
+    if (group != nullptr) {
         nouns.insert(QStringLiteral("group"), wordsOf(*m_registry, *group));
     }
     return core::fillWords(text, nouns);

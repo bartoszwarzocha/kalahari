@@ -143,7 +143,7 @@ QListWidgetItem* tileOf(const NewFileDialog& dialog, const QString& name) {
 /// @brief A click on the tile of the kind named @p name, as the writer chooses a kind
 void choose(const NewFileDialog& dialog, const QString& name) {
     QListWidgetItem* tile = tileOf(dialog, name);
-    if (tile) {
+    if (tile != nullptr) {
         dialog.kindList()->setCurrentItem(tile);
     }
 }
@@ -268,7 +268,7 @@ QStringList navigatorItems(const test::Window& window, const char* type) {
     auto* tree = window.navigatorPanel->findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
     QStringList texts;
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole + 1).toString() == QLatin1String(type)) {
             texts << (*it)->text(0);
         }
@@ -280,7 +280,7 @@ QStringList navigatorItems(const test::Window& window, const char* type) {
 QTreeWidgetItem* navigatorItem(const test::Window& window, const QString& text) {
     auto* tree = window.navigatorPanel->findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->text(0) == text) {
             return *it;
         }
@@ -299,7 +299,7 @@ void typeInto(gui::EditorPanel& panel, QChar ch) {
 bool listsFile(const test::Window& window, const QString& path) {
     auto* tree = window.navigatorPanel->findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == path) {
             return true;
         }
@@ -1686,7 +1686,7 @@ namespace {
 /// @brief The texts of the buttons at the top of Add Element, with their underlined letters
 QStringList choicesOf(const NewFileDialog& dialog) {
     QStringList texts;
-    if (dialog.chooserButtons()) {
+    if (dialog.chooserButtons() != nullptr) {
         for (const QAbstractButton* button : dialog.chooserButtons()->buttons()) {
             texts << button->text();
         }
@@ -1697,8 +1697,8 @@ QStringList choicesOf(const NewFileDialog& dialog) {
 /// @brief The button at the top of Add Element chosen now: its text without the underline
 QString chosenOf(const NewFileDialog& dialog) {
     const QAbstractButton* button =
-        dialog.chooserButtons() ? dialog.chooserButtons()->checkedButton() : nullptr;
-    return button ? gui::withoutAccessKey(button->text()) : QString();
+        dialog.chooserButtons() != nullptr ? dialog.chooserButtons()->checkedButton() : nullptr;
+    return button != nullptr ? gui::withoutAccessKey(button->text()) : QString();
 }
 
 /// @brief The button at the top of Add Element named @p name, without the underline
@@ -1714,7 +1714,7 @@ QAbstractButton* choiceOf(const NewFileDialog& dialog, const QString& name) {
 /// @brief The tile chosen in the list of @p dialog
 QString chosenTileOf(const NewFileDialog& dialog) {
     const QListWidgetItem* item = dialog.kindList()->currentItem();
-    return item ? item->text() : QString();
+    return item != nullptr ? item->text() : QString();
 }
 
 /// @brief Add Element on @p target with the sections of the book and the Workshop at its top

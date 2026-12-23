@@ -323,7 +323,7 @@ void ToolbarManagerDialog::loadToolbarConfigs() {
     m_originalConfigs.clear();
     m_toolbarNames.clear();
 
-    if (!m_toolbarManager) {
+    if (m_toolbarManager == nullptr) {
         return;
     }
 
@@ -341,7 +341,7 @@ void ToolbarManagerDialog::loadToolbarConfigs() {
 }
 
 void ToolbarManagerDialog::saveToolbarConfigs() {
-    if (!m_toolbarManager) {
+    if (m_toolbarManager == nullptr) {
         setModified(false);
         return;
     }
@@ -488,7 +488,7 @@ void ToolbarManagerDialog::populateAvailableCommands() {
         // Get icon from shared QAction (OpenSpec #00040 - Phase 3)
         // QAction icons auto-refresh on theme change via ArtProvider
         QAction* action = registry.getAction(cmdId);
-        if (action && !action->icon().isNull()) {
+        if (action != nullptr && !action->icon().isNull()) {
             cmdItem->setIcon(0, action->icon());
         }
     }
@@ -594,7 +594,7 @@ void ToolbarManagerDialog::filterAvailableCommands() {
 void ToolbarManagerDialog::onToolbarSelected(QListWidgetItem* current, QListWidgetItem* previous) {
     Q_UNUSED(previous)
 
-    if (!current) {
+    if (current == nullptr) {
         m_selectedToolbarId.clear();
         m_currentToolbar->clear();
         updateButtonStates();
@@ -622,7 +622,7 @@ void ToolbarManagerDialog::onToolbarSelected(QListWidgetItem* current, QListWidg
 void ToolbarManagerDialog::onCommandDoubleClicked(QTreeWidgetItem* item, int column) {
     Q_UNUSED(column)
 
-    if (!item || !item->parent()) {
+    if (item == nullptr || item->parent() == nullptr) {
         // Category item or no item - ignore
         return;
     }
@@ -636,7 +636,7 @@ void ToolbarManagerDialog::onAddCommand() {
     }
 
     QTreeWidgetItem* selectedItem = m_availableCommands->currentItem();
-    if (!selectedItem || !selectedItem->parent()) {
+    if (selectedItem == nullptr || selectedItem->parent() == nullptr) {
         // No command selected or category selected
         return;
     }
@@ -753,7 +753,7 @@ void ToolbarManagerDialog::onSearchTextChanged(const QString& text) {
 // ============================================================================
 
 void ToolbarManagerDialog::onNewToolbar() {
-    if (!m_toolbarManager) {
+    if (m_toolbarManager == nullptr) {
         return;
     }
 
@@ -789,7 +789,7 @@ void ToolbarManagerDialog::onDeleteToolbar() {
         return;
     }
 
-    if (!m_toolbarManager) {
+    if (m_toolbarManager == nullptr) {
         return;
     }
 
@@ -856,7 +856,7 @@ void ToolbarManagerDialog::onApply() {
 }
 
 void ToolbarManagerDialog::onReset() {
-    if (!m_toolbarManager) {
+    if (m_toolbarManager == nullptr) {
         return;
     }
 
@@ -911,8 +911,8 @@ void ToolbarManagerDialog::updateButtonStates() {
     m_renameToolbarBtn->setEnabled(isUser);
 
     // Command buttons
-    m_addCommandBtn->setEnabled(hasToolbar && m_availableCommands->currentItem() &&
-                                 m_availableCommands->currentItem()->parent());
+    m_addCommandBtn->setEnabled(hasToolbar && m_availableCommands->currentItem() != nullptr &&
+                                 m_availableCommands->currentItem()->parent() != nullptr);
     m_removeBtn->setEnabled(hasToolbar && hasSelection);
     m_moveUpBtn->setEnabled(hasToolbar && hasSelection && currentRow > 0);
     m_moveDownBtn->setEnabled(hasToolbar && hasSelection && currentRow < itemCount - 1);

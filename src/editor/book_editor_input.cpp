@@ -643,7 +643,7 @@ void BookEditor::mouseReleaseEvent(QMouseEvent* event)
         const int column = m_columnDrag->column;
         QTextTable* table = columnDragTable();
         m_columnDrag.reset();
-        if (table) {
+        if (table != nullptr) {
             setColumnEdge(*table, column, m_columnDragX);
         }
         updatePointerShape(event->position(), event->modifiers());

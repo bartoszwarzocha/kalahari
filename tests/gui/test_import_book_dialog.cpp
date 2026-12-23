@@ -313,7 +313,8 @@ QStringList keyTexts(const ImportBookDialog& dialog, int tab) {
         if (!shown) {
             continue;
         }
-        if (const auto* label = qobject_cast<const QLabel*>(widget); label && label->buddy()) {
+        if (const auto* label = qobject_cast<const QLabel*>(widget);
+            label != nullptr && label->buddy() != nullptr) {
             texts << label->text();
         } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
             texts << button->text();
@@ -434,7 +435,8 @@ QString pageKeyProblems(const QWidget& page) {
             continue;
         }
         QString text;
-        if (const auto* label = qobject_cast<const QLabel*>(widget); label && label->buddy()) {
+        if (const auto* label = qobject_cast<const QLabel*>(widget);
+            label != nullptr && label->buddy() != nullptr) {
             text = label->text();
         } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
             text = button->text();

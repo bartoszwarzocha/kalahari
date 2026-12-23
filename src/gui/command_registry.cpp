@@ -427,7 +427,7 @@ QList<QAction*> CommandRegistry::getActionsByCategory(const std::string& categor
     // Get/create actions for each command
     for (const auto& cmdId : commandIds) {
         QAction* action = getAction(cmdId);
-        if (action) {
+        if (action != nullptr) {
             result.append(action);
         }
     }

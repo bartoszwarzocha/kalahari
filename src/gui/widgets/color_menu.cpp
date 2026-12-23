@@ -234,7 +234,7 @@ void ColorSwatches::paintEvent(QPaintEvent* /*event*/)
 
 void ColorSwatches::keyPressEvent(QKeyEvent* event)
 {
-    if (event->modifiers() & ~Qt::KeypadModifier) {
+    if ((event->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) {
         event->ignore();
         return;
     }

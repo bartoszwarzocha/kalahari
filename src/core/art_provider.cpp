@@ -526,7 +526,7 @@ QMap<QString, QString> ArtProvider::getGenreMappings() const {
 // ============================================================================
 
 void ArtProvider::refreshAction(QAction* action) {
-    if (!action) {
+    if (action == nullptr) {
         return;
     }
 

@@ -216,7 +216,7 @@ std::optional<Piece> objectPiece(const QTextCharFormat& format, int position,
 void addTextPiece(std::vector<Piece>& pieces, const QString& part, const QTextCharFormat& format,
                   int position, const QString& link) {
     if (Piece* last = pieces.empty() ? nullptr : &pieces.back();
-        (last != nullptr) && last->kind == Piece::Kind::Text && last->format == format &&
+        last != nullptr && last->kind == Piece::Kind::Text && last->format == format &&
         last->position + last->length == position) {
         last->text += part;
         last->length += static_cast<int>(part.size());
@@ -291,7 +291,7 @@ int headingLevelOfStyle(const ParagraphStyleSet& styles, const QString& id) {
             return level;
         }
         const ParagraphStyle* style = styles.find(current);
-        if (!style) {
+        if (style == nullptr) {
             return 0;
         }
         current = style->baseStyle;
@@ -306,7 +306,7 @@ bool isStyleBasedOn(const ParagraphStyleSet& styles, const QString& id, const QS
             return true;
         }
         const ParagraphStyle* style = styles.find(current);
-        if (!style) {
+        if (style == nullptr) {
             return false;
         }
         current = style->baseStyle;
@@ -658,7 +658,7 @@ QByteArray zipped(const std::vector<std::pair<QString, QByteArray>>& files,
     zip_error_t error;
     zip_error_init(&error);
     zip_source_t* buffer = zip_source_buffer_create(nullptr, 0, 0, &error);
-    if (!buffer) {
+    if (buffer == nullptr) {
         problem->kind = ExportProblem::Kind::Other;
         problem->lines << QString::fromUtf8(zip_error_strerror(&error));
         zip_error_fini(&error);
@@ -666,7 +666,7 @@ QByteArray zipped(const std::vector<std::pair<QString, QByteArray>>& files,
     }
     zip_source_keep(buffer);
     zip_t* archive = zip_open_from_source(buffer, ZIP_TRUNCATE, &error);
-    if (!archive) {
+    if (archive == nullptr) {
         problem->kind = ExportProblem::Kind::Other;
         problem->lines << QString::fromUtf8(zip_error_strerror(&error));
         zip_source_free(buffer);

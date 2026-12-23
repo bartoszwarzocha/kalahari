@@ -226,8 +226,8 @@ QSize FittingScrollArea::minimumSizeHint() const
     // where wrapped texts take the fewest lines; the hint at its own, narrower width would
     // leave a gap under them in a wider window
     const int lines = fontMetrics().lineSpacing() * m_minimumLines + borders().height();
-    const int widest = screen() ? screen()->availableGeometry().width()
-                                : m_content->sizeHint().width() + borders().width();
+    const int widest = screen() != nullptr ? screen()->availableGeometry().width()
+                                           : m_content->sizeHint().width() + borders().width();
     return {m_content->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width() +
                 borders().width(),
             qMin(contentHeightForWidth(widest), lines)};
@@ -250,14 +250,14 @@ int FittingScrollArea::contentHeightForWidth(int width) const
 void FittingScrollArea::keepInView(QWidget* widget, QWidget* first)
 {
     stopKeeping();
-    if (!widget) {
+    if (widget == nullptr) {
         return;
     }
     m_kept = widget;
     m_keptFirst = first;
     // A widget deleted meanwhile is kept no longer
     m_keptGone = connect(widget, &QObject::destroyed, this, &FittingScrollArea::stopKeeping);
-    if (first) {
+    if (first != nullptr) {
         m_keptFirstGone =
             connect(first, &QObject::destroyed, this, &FittingScrollArea::stopKeeping);
     }
@@ -266,11 +266,11 @@ void FittingScrollArea::keepInView(QWidget* widget, QWidget* first)
 
 void FittingScrollArea::scrollToKept()
 {
-    if (!m_kept || !m_kept->isVisibleTo(this)) {
+    if (m_kept == nullptr || !m_kept->isVisibleTo(this)) {
         return;
     }
     ensureWidgetVisible(m_kept, 0, 0);
-    if (m_keptFirst && m_keptFirst->isVisibleTo(this)) {
+    if (m_keptFirst != nullptr && m_keptFirst->isVisibleTo(this)) {
         ensureWidgetVisible(m_keptFirst, 0, 0);
     }
 }

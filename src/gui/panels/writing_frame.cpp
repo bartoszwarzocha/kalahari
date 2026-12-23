@@ -59,7 +59,7 @@ constexpr qreal SAME_HEIGHT = 0.01;
 /// @brief Ctrl+Enter (Cmd+Return on macOS): keep the text
 bool isSaveKey(const QKeyEvent* event) {
     const bool enter = event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
-    return enter && (event->modifiers() & Qt::ControlModifier);
+    return enter && event->modifiers().testFlag(Qt::ControlModifier);
 }
 
 /// @brief Esc: drop the text

@@ -95,7 +95,7 @@ public:
     /// @brief Data of a block, created when it has none
     static ParagraphData* of(QTextBlock block) {
         ParagraphData* data = find(block);
-        if (!data && block.isValid()) {
+        if (data == nullptr && block.isValid()) {
             data = new ParagraphData;
             block.setUserData(data);  // the document takes ownership
         }

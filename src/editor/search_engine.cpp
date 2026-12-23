@@ -180,7 +180,7 @@ void SearchEngine::setDocument(QTextDocument* document) {
         m_matches.clear();
         m_announceAfterLayout = false;
 
-        if (m_document) {
+        if (m_document != nullptr) {
             // The matches follow the edits: only the edited paragraphs are searched again
             // (searching the whole chapter on every keystroke made typing slow while the
             // find bar was open)
@@ -359,7 +359,7 @@ bool SearchEngine::setCurrentMatchIndex(int index) {
 }
 
 void SearchEngine::setOrigin(size_t start, size_t end, const std::optional<NoteRange>& note) {
-    if (!m_document) {
+    if (m_document == nullptr) {
         return;
     }
     m_originNote = note;
@@ -387,7 +387,7 @@ void SearchEngine::setOrigin(size_t start, size_t end, const std::optional<NoteR
 // =============================================================================
 
 bool SearchEngine::replaceCurrent() {
-    if (!m_document || m_currentMatchIndex < 0 ||
+    if (m_document == nullptr || m_currentMatchIndex < 0 ||
         m_currentMatchIndex >= static_cast<int>(m_matches.size())) {
         return false;
     }
@@ -447,7 +447,7 @@ int SearchEngine::replaceAll() {
         rebuildMatches();
     }
 
-    if (!m_document || m_matches.empty()) {
+    if (m_document == nullptr || m_matches.empty()) {
         return 0;
     }
 
@@ -528,10 +528,10 @@ bool SearchEngine::isActive() const {
 void SearchEngine::rebuildMatches() {
     m_matches.clear();
     m_matchesDirty = false;
-    m_characterCount = m_document ? m_document->characterCount() : 0;
-    m_blockCount = m_document ? m_document->blockCount() : 0;
+    m_characterCount = m_document != nullptr ? m_document->characterCount() : 0;
+    m_blockCount = m_document != nullptr ? m_document->blockCount() : 0;
 
-    if (m_document && prepareSearch()) {
+    if (m_document != nullptr && prepareSearch()) {
         searchBlocks(m_document->begin(), m_document->lastBlock(), m_matches);
     }
 
@@ -646,7 +646,7 @@ std::vector<std::pair<qsizetype, qsizetype>> SearchEngine::matchesIn(
 
 void SearchEngine::onContentsChange(int position, int charsRemoved, int charsAdded) {
     m_changeReported = true;
-    if (m_matchesDirty || !m_document) {
+    if (m_matchesDirty || m_document == nullptr) {
         m_currentMatchIndex = -1;
         return;  // searched again when needed
     }
@@ -782,7 +782,7 @@ SearchMatch SearchEngine::selectMatch(int index) {
 }
 
 SearchMatch SearchEngine::findMatch(size_t fromPosition, bool forward) {
-    if (!m_document || m_searchText.isEmpty()) {
+    if (m_document == nullptr || m_searchText.isEmpty()) {
         return SearchMatch{};
     }
 

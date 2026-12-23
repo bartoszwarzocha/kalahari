@@ -330,11 +330,12 @@ void KalahariStyle::drawPrimitive(PrimitiveElement element,
 
 void KalahariStyle::drawCheckBox(const QStyleOption* option, QPainter* painter) {
     const QPalette::ColorGroup group =
-        (option->state & State_Enabled) ? QPalette::Active : QPalette::Disabled;
+        option->state.testFlag(State_Enabled) ? QPalette::Active : QPalette::Disabled;
     const QPalette& palette = option->palette;
     const bool checked = (option->state & State_On) != 0;
     const bool partial = (option->state & State_NoChange) != 0;
-    const bool hovered = (option->state & State_MouseOver) && (option->state & State_Enabled);
+    const bool hovered = option->state.testFlag(State_MouseOver) &&
+                         option->state.testFlag(State_Enabled);
 
     const QRectF box = QRectF(option->rect).adjusted(1.5, 1.5, -1.5, -1.5);
     const QColor highlight = palette.color(group, QPalette::Highlight);

@@ -356,14 +356,14 @@ void FindReplaceBar::setFormsOf(FormsOf formsOf)
 void FindReplaceBar::setSearchEngine(editor::SearchEngine* engine)
 {
     // Disconnect from old engine
-    if (m_searchEngine) {
+    if (m_searchEngine != nullptr) {
         disconnect(m_searchEngine, nullptr, this, nullptr);
     }
 
     m_searchEngine = engine;
 
     // Connect to new engine
-    if (m_searchEngine) {
+    if (m_searchEngine != nullptr) {
         connect(m_searchEngine, &editor::SearchEngine::matchesChanged,
                 this, &FindReplaceBar::onMatchesChanged);
         connect(m_searchEngine, &editor::SearchEngine::currentMatchChanged,
@@ -394,7 +394,7 @@ void FindReplaceBar::searchAgain()
 {
     // Closing the bar clears the search engine, while the field keeps its text: search
     // for it again, so the matches show and Enter finds them
-    if (m_searchEngine && m_searchEngine->searchText() != m_searchInput->text()) {
+    if (m_searchEngine != nullptr && m_searchEngine->searchText() != m_searchInput->text()) {
         onSearchTextChanged(m_searchInput->text());
     }
 }
@@ -534,7 +534,7 @@ void FindReplaceBar::hideEvent(QHideEvent* event)
 
 void FindReplaceBar::onSearchTextChanged(const QString& text)
 {
-    if (m_searchEngine) {
+    if (m_searchEngine != nullptr) {
         m_searchEngine->setSearchText(text);
         applySearchOptions();
         m_searchEngine->findAll();  // Trigger search
@@ -546,7 +546,7 @@ void FindReplaceBar::onSearchTextChanged(const QString& text)
 
 void FindReplaceBar::onFindNext()
 {
-    if (!m_searchEngine || m_searchInput->text().isEmpty()) {
+    if (m_searchEngine == nullptr || m_searchInput->text().isEmpty()) {
         return;
     }
 
@@ -560,7 +560,7 @@ void FindReplaceBar::onFindNext()
 
 void FindReplaceBar::onFindPrevious()
 {
-    if (!m_searchEngine || m_searchInput->text().isEmpty()) {
+    if (m_searchEngine == nullptr || m_searchInput->text().isEmpty()) {
         return;
     }
 
@@ -574,7 +574,7 @@ void FindReplaceBar::onFindPrevious()
 
 void FindReplaceBar::onReplaceCurrent()
 {
-    if (!m_searchEngine) {
+    if (m_searchEngine == nullptr) {
         return;
     }
 
@@ -603,7 +603,7 @@ void FindReplaceBar::onReplaceCurrent()
 
 void FindReplaceBar::onReplaceAll()
 {
-    if (!m_searchEngine) {
+    if (m_searchEngine == nullptr) {
         return;
     }
 
@@ -629,7 +629,7 @@ void FindReplaceBar::onOptionsChanged()
     applySearchOptions();
 
     // Re-run search with new options
-    if (m_searchEngine && !m_searchInput->text().isEmpty()) {
+    if (m_searchEngine != nullptr && !m_searchInput->text().isEmpty()) {
         m_searchEngine->findAll();
     }
     updateButtonStates();
@@ -638,7 +638,7 @@ void FindReplaceBar::onOptionsChanged()
 void FindReplaceBar::onClose()
 {
     // Clear search highlights
-    if (m_searchEngine) {
+    if (m_searchEngine != nullptr) {
         m_searchEngine->clear();
     }
 
@@ -652,7 +652,7 @@ void FindReplaceBar::onClose()
 
 void FindReplaceBar::updateMatchCountLabel()
 {
-    if (!m_searchEngine || m_searchInput->text().isEmpty()) {
+    if (m_searchEngine == nullptr || m_searchInput->text().isEmpty()) {
         m_matchCountLabel->setText(tr("No results"));
         return;
     }
@@ -673,7 +673,7 @@ void FindReplaceBar::updateMatchCountLabel()
 
 void FindReplaceBar::updateButtonStates()
 {
-    const bool hasMatches = m_searchEngine && m_searchEngine->totalMatchCount() > 0;
+    const bool hasMatches = m_searchEngine != nullptr && m_searchEngine->totalMatchCount() > 0;
     const bool canReplace = hasMatches;
     // One replacement of every form would break the declension
     const bool allForms = m_allFormsBtn->isChecked();
@@ -710,7 +710,7 @@ void FindReplaceBar::updateButtonStates()
 
 void FindReplaceBar::applySearchOptions()
 {
-    if (!m_searchEngine) {
+    if (m_searchEngine == nullptr) {
         return;
     }
 

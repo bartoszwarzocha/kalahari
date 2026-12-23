@@ -117,7 +117,7 @@ void StyleResolver::setDatabase(core::ProjectDatabase* database)
     m_database = database;
     invalidateCache();
 
-    if (m_database) {
+    if (m_database != nullptr) {
         core::Logger::getInstance().debug("StyleResolver connected to database");
     }
 }
@@ -235,7 +235,7 @@ void StyleResolver::reloadFromDatabase()
 {
     invalidateCache();
 
-    if (m_database && m_database->isOpen()) {
+    if (m_database != nullptr && m_database->isOpen()) {
         ensureStylesLoaded();
         core::Logger::getInstance().info("StyleResolver reloaded {} paragraph styles, {} character styles",
                                          m_paragraphStyles.size(), m_characterStyles.size());
@@ -289,7 +289,7 @@ ResolvedCharacterStyle StyleResolver::resolveCharWithInheritance(const QString& 
 
     // Find the style definition
     const core::CharacterStyle* style = findCharacterStyle(styleId);
-    if (!style) {
+    if (style == nullptr) {
         core::Logger::getInstance().debug(
             "Character style not found: {}, using default", styleId.toStdString());
         return defaultCharacterStyle();
@@ -466,7 +466,7 @@ void StyleResolver::ensureStylesLoaded() const
         return;
     }
 
-    if (!m_database || !m_database->isOpen()) {
+    if (m_database == nullptr || !m_database->isOpen()) {
         m_paragraphStyles.clear();
         m_characterStyles.clear();
         m_stylesLoaded = true;

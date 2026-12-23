@@ -295,14 +295,14 @@ bool PluginSignature::verifyEd25519(
         publicKey.size()
     );
 
-    if (!pkey) {
+    if (pkey == nullptr) {
         Logger::getInstance().error("PluginSignature: Failed to create EVP_PKEY");
         return false;
     }
 
     // Create verification context
     EVP_MD_CTX* mdCtx = EVP_MD_CTX_new();
-    if (!mdCtx) {
+    if (mdCtx == nullptr) {
         EVP_PKEY_free(pkey);
         Logger::getInstance().error("PluginSignature: Failed to create EVP_MD_CTX");
         return false;
@@ -403,7 +403,7 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
 
     // Use OpenSSL's EVP_DecodeBlock
     EVP_ENCODE_CTX* ctx = EVP_ENCODE_CTX_new();
-    if (!ctx) {
+    if (ctx == nullptr) {
         return {};
     }
 
@@ -444,7 +444,7 @@ std::string PluginSignature::base64Encode(const std::vector<uint8_t>& data) {
     std::vector<unsigned char> encoded(outputLen);
 
     EVP_ENCODE_CTX* ctx = EVP_ENCODE_CTX_new();
-    if (!ctx) {
+    if (ctx == nullptr) {
         return "";
     }
 

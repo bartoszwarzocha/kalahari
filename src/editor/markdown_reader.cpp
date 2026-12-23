@@ -132,7 +132,7 @@ public:
         // The lists of Qt one after another are one list of the document, each of a level of
         // it; another list of a level that has one starts a new list
         const auto owner = m_levelOwners.find(level);
-        if (!m_lastList || (owner != m_levelOwners.end() && owner->second != &list)) {
+        if (m_lastList == nullptr || (owner != m_levelOwners.end() && owner->second != &list)) {
             m_document->lists.push_back(ListDefinition::numbered());
             m_currentList = static_cast<int>(m_document->lists.size()) - 1;
             m_levelLists.clear();
@@ -407,7 +407,7 @@ private:
         paragraph.align = alignmentOf(format);
         m_runs.readRuns(block, paragraph, inNote, header);
 
-        if (QTextList* list = block.textList(); list && !inNote) {
+        if (QTextList* list = block.textList(); list != nullptr && !inNote) {
             m_lists.addItem(*list, format, paragraph);
         } else {
             m_lists.interrupt();

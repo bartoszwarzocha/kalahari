@@ -349,12 +349,12 @@ std::filesystem::path PluginArchive::getTempPluginDir() {
 #ifdef __linux__
     // XDG Base Directory specification
     const char* xdg_data_home = std::getenv("XDG_DATA_HOME");
-    if (xdg_data_home && xdg_data_home[0] != '\0') {
+    if (xdg_data_home != nullptr && xdg_data_home[0] != '\0') {
         return std::filesystem::path(xdg_data_home) / "Kalahari" / "plugins" / "temp";
     }
 
     const char* home = std::getenv("HOME");
-    if (home) {
+    if (home != nullptr) {
         return std::filesystem::path(home) / ".local" / "share" / "Kalahari" / "plugins" / "temp";
     }
 
@@ -363,7 +363,7 @@ std::filesystem::path PluginArchive::getTempPluginDir() {
 
 #elif __APPLE__
     const char* home = std::getenv("HOME");
-    if (home) {
+    if (home != nullptr) {
         return std::filesystem::path(home) / "Library" / "Application Support" / "Kalahari" / "plugins" / "temp";
     }
 

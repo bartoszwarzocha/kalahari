@@ -328,7 +328,7 @@ LinkDialog::LinkDialog(const core::ProjectManager& book, Mode mode, const QStrin
 
     // The first item that can be checked is the current one, and the tree has the keys
     for (QTreeWidgetItem* item : allItems(m_tree)) {
-        if (item->flags() & Qt::ItemIsUserCheckable) {
+        if (item->flags().testFlag(Qt::ItemIsUserCheckable)) {
             m_tree->setCurrentItem(item);
             break;
         }
@@ -481,7 +481,7 @@ void LinkDialog::fillMaterials(const QString& link) {
 QStringList LinkDialog::checkedLinks() const {
     QStringList links;
     for (const QTreeWidgetItem* item : allItems(m_tree)) {
-        if ((item->flags() & Qt::ItemIsUserCheckable) && item->checkState(0) == Qt::Checked) {
+        if (item->flags().testFlag(Qt::ItemIsUserCheckable) && item->checkState(0) == Qt::Checked) {
             links << item->data(0, LINK_ROLE).toString();
         }
     }
@@ -546,7 +546,7 @@ void LinkDialog::itemChecked(QTreeWidgetItem* item) {
 
 void LinkDialog::showLink(QTreeWidgetItem* item) {
     const QScopedValueRollback<bool> showing(m_showing, true);
-    const bool checkable = item != nullptr && (item->flags() & Qt::ItemIsUserCheckable);
+    const bool checkable = item != nullptr && item->flags().testFlag(Qt::ItemIsUserCheckable);
     const bool checked = checkable && item->checkState(0) == Qt::Checked;
     const QString id = checked ? item->data(0, LINK_ROLE).toString() : QString();
     m_shown = id;

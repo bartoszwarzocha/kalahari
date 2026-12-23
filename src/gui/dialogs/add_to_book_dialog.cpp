@@ -97,7 +97,7 @@ AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& proj
     Book book;
     const core::BookProject* project = projects.project();
     const core::ProjectBook* projectBook = projects.book();
-    if (!project || !projectBook) {
+    if (project == nullptr || projectBook == nullptr) {
         return book;
     }
 
@@ -247,7 +247,7 @@ core::ElementPlace AddToBookDialog::place() const
 
 bool AddToBookDialog::copy() const
 {
-    return !m_copyButton || m_copyButton->isChecked();
+    return m_copyButton == nullptr || m_copyButton->isChecked();
 }
 
 QString AddToBookDialog::statusName(const QString& status)

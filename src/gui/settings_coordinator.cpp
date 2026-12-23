@@ -130,12 +130,12 @@ void SettingsCoordinator::runSettingsDialog(const QString& page, QWidget* parent
 
     if (result == QDialog::Accepted) {
         logger.info("Settings dialog: OK clicked");
-        if (m_statusBar) {
+        if (m_statusBar != nullptr) {
             m_statusBar->showMessage(QObject::tr("Settings applied"), SETTINGS_MESSAGE_MS);
         }
     } else {
         logger.info("Settings dialog: Cancel clicked (changes discarded)");
-        if (m_statusBar) {
+        if (m_statusBar != nullptr) {
             m_statusBar->showMessage(QObject::tr("Settings changes discarded"),
                                      SETTINGS_MESSAGE_MS);
         }
@@ -203,7 +203,7 @@ void SettingsCoordinator::applyInWindow(const QStringList& changedKeys) {
     // Log panel: buffer size and colors (theme switch or per-theme log colors, not the editor
     // colors kept for each theme as well)
     LogPanel* logPanel = m_dockCoordinator->logPanel();
-    if (logPanel && changed(QStringLiteral("log.bufferSize"))) {
+    if (logPanel != nullptr && changed(QStringLiteral("log.bufferSize"))) {
         const int bufferSize = core::SettingsManager::getInstance().get<int>("log.bufferSize");
         logPanel->setMaxBufferSize(static_cast<size_t>(bufferSize));
         logger.info("SettingsCoordinator: Log buffer size updated to {}", bufferSize);
@@ -213,13 +213,13 @@ void SettingsCoordinator::applyInWindow(const QStringList& changedKeys) {
             return key.startsWith(QStringLiteral("themes.")) &&
                    key.contains(QStringLiteral(".log."));
         });
-    if (logPanel && (changed(QStringLiteral("appearance.theme")) || logColorChanged)) {
+    if (logPanel != nullptr && (changed(QStringLiteral("appearance.theme")) || logColorChanged)) {
         logPanel->applyThemeColors();
     }
 
     // Dashboard: only its own options (it follows theme changes by itself)
     DashboardPanel* dashboardPanel = m_dockCoordinator->dashboardPanel();
-    if (dashboardPanel && changed(QStringLiteral("dashboard."))) {
+    if (dashboardPanel != nullptr && changed(QStringLiteral("dashboard."))) {
         dashboardPanel->onSettingsChanged();
     }
 

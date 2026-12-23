@@ -126,10 +126,10 @@ struct KalahariTextDocumentLayout::RangeEntries {
 
 KalahariTextDocumentLayout::KalahariTextDocumentLayout(QTextDocument* doc)
     : QAbstractTextDocumentLayout(doc)
-    , m_layoutWidth(doc ? doc->textWidth() : -1)
-    , m_layoutFont(doc ? doc->defaultFont() : QFont())
+    , m_layoutWidth(doc != nullptr ? doc->textWidth() : -1)
+    , m_layoutFont(doc != nullptr ? doc->defaultFont() : QFont())
     , m_backgroundTimer(new QTimer(this)) {
-    if (doc) {
+    if (doc != nullptr) {
         updateEstimateMetrics();
 
         // Qt announces a change of the text (contentsChange) before it has the changed
@@ -514,7 +514,7 @@ qreal KalahariTextDocumentLayout::layoutBlock(const QTextBlock& block, qreal* ex
                                               bool keepGlyphs, qreal* lead,
                                               const CellPlacement* cell) const {
     QTextLayout* layout = block.layout();
-    if (!layout) {
+    if (layout == nullptr) {
         return QFontMetricsF(document()->defaultFont()).height() + paragraphSpacing();
     }
     const BlockMetrics& metrics = blockMetrics(block);
@@ -562,10 +562,10 @@ qreal KalahariTextDocumentLayout::layoutBlock(const QTextBlock& block, qreal* ex
         textLength += line.naturalTextWidth();
     }
     layout->endLayout();
-    if (extent) {
+    if (extent != nullptr) {
         *extent = textLength / m_averageCharWidth;
     }
-    if (lead) {
+    if (lead != nullptr) {
         *lead = metrics.spaceBefore + keptBoxHeight(block, firstBox);
     }
     return y + metrics.spaceAfter;

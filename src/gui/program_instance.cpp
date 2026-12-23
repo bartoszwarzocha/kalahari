@@ -99,7 +99,7 @@ bool ProgramInstance::eventFilter(QObject* watched, QEvent* event)
 
 ProgramInstance::~ProgramInstance()
 {
-    if (m_server) {
+    if (m_server != nullptr) {
         m_server->close();
     }
 }
@@ -240,7 +240,7 @@ bool ProgramInstance::listen()
 
 bool ProgramInstance::isListening() const
 {
-    return m_server && m_server->isListening();
+    return m_server != nullptr && m_server->isListening();
 }
 
 void ProgramInstance::readRequest(QLocalSocket* socket)

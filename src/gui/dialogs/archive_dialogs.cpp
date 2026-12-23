@@ -487,7 +487,7 @@ bool ArchiveDialog::event(QEvent* event)
 void ArchiveDialog::fitHeight()
 {
     const auto* area = findChild<FittingScrollArea*>(QString(), Qt::FindDirectChildrenOnly);
-    if (!isVisible() || !area) {
+    if (!isVisible() || area == nullptr) {
         return;
     }
     // The content's own height at the width it has, in place of the height the area of the
@@ -511,7 +511,7 @@ void ArchiveDialog::fitHeight()
 void ArchiveDialog::bringIntoView(QWidget* widget)
 {
     auto* area = findChild<FittingScrollArea*>(QString(), Qt::FindDirectChildrenOnly);
-    if (!isVisible() || !area) {
+    if (!isVisible() || area == nullptr) {
         return;
     }
     // The window grows for what it shows now (fitHeight()) and the content takes its place,

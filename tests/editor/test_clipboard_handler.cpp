@@ -256,7 +256,7 @@ static bool isClipboardFunctional() {
         return false;
     }
     QClipboard* clipboard = QGuiApplication::clipboard();
-    if (!clipboard) {
+    if (clipboard == nullptr) {
         return false;
     }
     // Try a roundtrip test to verify clipboard actually works

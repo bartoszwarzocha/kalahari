@@ -351,7 +351,7 @@ void TimelineAxisView::mouseMoveEvent(QMouseEvent* event) {
         verticalScrollBar()->setValue(m_scrollFrom.y() - moved.y());
         return;
     }
-    if (m_drag && (event->buttons() & Qt::LeftButton)) {
+    if (m_drag && event->buttons().testFlag(Qt::LeftButton)) {
         if (!m_drag->started &&
             (at - m_drag->pressedAt).manhattanLength() < QApplication::startDragDistance()) {
             return;

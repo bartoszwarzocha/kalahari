@@ -58,7 +58,7 @@ inline QDialog* shownDialog() {
     }
     for (QWidget* widget : QApplication::topLevelWidgets()) {
         auto* dialog = qobject_cast<QDialog*>(widget);
-        if (dialog && dialog->isVisible()) {
+        if (dialog != nullptr && dialog->isVisible()) {
             return dialog;
         }
     }

@@ -497,7 +497,7 @@ std::filesystem::path SettingsManager::getSettingsDirectoryPath() const {
     // macOS: ~/Library/Application Support/Kalahari
 
     const char* home = std::getenv("HOME");
-    if (home) {
+    if (home != nullptr) {
         return std::filesystem::path(home) / "Library" / "Application Support" / "Kalahari";
     }
 
@@ -509,12 +509,12 @@ std::filesystem::path SettingsManager::getSettingsDirectoryPath() const {
     // Follows XDG Base Directory Specification
 
     const char* xdg_config = std::getenv("XDG_CONFIG_HOME");
-    if (xdg_config) {
+    if (xdg_config != nullptr) {
         return std::filesystem::path(xdg_config) / "kalahari";
     }
 
     const char* home = std::getenv("HOME");
-    if (home) {
+    if (home != nullptr) {
         return std::filesystem::path(home) / ".config" / "kalahari";
     }
 

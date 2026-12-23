@@ -455,7 +455,7 @@ std::vector<int> lineStarts(BookEditor& editor, int blocks) {
     QTextBlock block = editor.textDocument()->begin();
     for (int i = 0; i < blocks && block.isValid(); ++i, block = block.next()) {
         const QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-        for (int line = 0; layout && line < layout->lineCount(); ++line) {
+        for (int line = 0; layout != nullptr && line < layout->lineCount(); ++line) {
             starts.push_back(block.position() + layout->lineAt(line).textStart());
         }
     }
@@ -475,7 +475,7 @@ std::vector<LineSpan> lineSpans(BookEditor& editor) {
          block = block.next()) {
         const QTextLayout* blockLayout = KalahariTextDocumentLayout::blockLayout(block);
         const double blockTop = layout->blockBoundingRect(block).top();
-        for (int i = 0; blockLayout && i < blockLayout->lineCount(); ++i) {
+        for (int i = 0; blockLayout != nullptr && i < blockLayout->lineCount(); ++i) {
             const QTextLine line = blockLayout->lineAt(i);
             lines.push_back(
                 {.top = blockTop + line.y(), .bottom = blockTop + line.y() + line.height()});

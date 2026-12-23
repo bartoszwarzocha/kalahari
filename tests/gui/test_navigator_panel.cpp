@@ -72,7 +72,7 @@ core::BookProject novel(const QList<core::ProjectElement>& front,
 }
 
 QTreeWidgetItem* findItem(QTreeWidget* tree, const QString& id) {
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == id) {
             return *it;
         }
@@ -81,7 +81,7 @@ QTreeWidgetItem* findItem(QTreeWidget* tree, const QString& id) {
 }
 
 QTreeWidgetItem* findSection(QTreeWidget* tree, const QString& type) {
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole + 1).toString() == type) {
             return *it;
         }

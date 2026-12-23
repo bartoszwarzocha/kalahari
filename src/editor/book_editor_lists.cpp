@@ -411,7 +411,8 @@ void BookEditor::changeIndent(int direction, bool otherParagraphs)
             // From the indent it is shown with; the one of its style is not its own
             ParagraphFormat own = paragraphFormatOf(format);
             const qreal styleIndent =
-                layout ? layout->styleParagraphFormat(block).leftIndent.value_or(0.0) : 0.0;
+                layout != nullptr ? layout->styleParagraphFormat(block).leftIndent.value_or(0.0)
+                                  : 0.0;
             const qreal indent = steppedIndent(own.leftIndent.value_or(styleIndent), direction);
             if (sameValue(indent, styleIndent)) {
                 own.leftIndent.reset();
@@ -674,8 +675,8 @@ ParagraphFormat BookEditor::shownParagraphFormat() const
     }
     const auto* layout = layoutOf(m_textBuffer.get());
     const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
-    return layout && block.isValid() ? layout->shownParagraphFormat(block)
-                                     : paragraphFormatOf(block.blockFormat());
+    return layout != nullptr && block.isValid() ? layout->shownParagraphFormat(block)
+                                                : paragraphFormatOf(block.blockFormat());
 }
 
 void BookEditor::applyParagraphFormat(const ParagraphFormat& changes,
@@ -688,7 +689,8 @@ void BookEditor::applyParagraphFormat(const ParagraphFormat& changes,
     std::vector<std::pair<QTextBlock, QTextBlockFormat>> formats;
     for (const QTextBlock& block : selectedTextBlocks()) {
         QTextBlockFormat format = block.blockFormat();
-        const ParagraphFormat style = layout ? layout->styleParagraphFormat(block) : ParagraphFormat{};
+        const ParagraphFormat style = layout != nullptr ? layout->styleParagraphFormat(block)
+                                                        : ParagraphFormat{};
         ParagraphFormat own = paragraphFormatOf(format);
         // The indents of a list item are those of its level
         if (!isListItem(format)) {

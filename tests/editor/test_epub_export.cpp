@@ -38,7 +38,7 @@ QHash<QString, QByteArray> exported(const BookExport& book, const QString& path,
     REQUIRE(exportEpub(book, path, {}, &written, &problem));
     CHECK(problem.kind == ExportProblem::Kind::None);
     keepSample(path, sample);
-    if (result) {
+    if (result != nullptr) {
         *result = written;
     }
     return zipEntries(path);

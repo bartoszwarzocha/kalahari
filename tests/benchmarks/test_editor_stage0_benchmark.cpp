@@ -191,7 +191,7 @@ KalahariTextDocumentLayout* layoutOf(const BookEditor& editor) {
 double residentMemoryMb() {
 #if defined(Q_OS_WIN)
     PROCESS_MEMORY_COUNTERS counters{};
-    if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) {
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)) != FALSE) {
         return static_cast<double>(counters.WorkingSetSize) / (1024.0 * 1024.0);
     }
 #elif defined(Q_OS_LINUX)
@@ -403,7 +403,7 @@ int paragraphWithNote(const BookEditor& editor, int from) {
 /// The first table with at least @p rows rows
 QTextTable* tableWithRows(const BookEditor& editor, int rows) {
     for (QTextBlock block = editor.textDocument()->begin(); block.isValid(); block = block.next()) {
-        if (QTextTable* table = tableOf(block); table && table->rows() >= rows) {
+        if (QTextTable* table = tableOf(block); table != nullptr && table->rows() >= rows) {
             return table;
         }
     }

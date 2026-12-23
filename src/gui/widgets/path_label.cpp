@@ -63,9 +63,9 @@ void PathLabel::paintEvent(QPaintEvent* /*event*/) {
     QTextLayout layout(text(), font(), this);
     const QSizeF lines = layOut(layout, area.width());
     QPointF origin = area.topLeft();
-    if (alignment() & Qt::AlignVCenter) {
+    if (alignment().testFlag(Qt::AlignVCenter)) {
         origin.ry() += (area.height() - lines.height()) / 2;
-    } else if (alignment() & Qt::AlignBottom) {
+    } else if (alignment().testFlag(Qt::AlignBottom)) {
         origin.ry() += area.height() - lines.height();
     }
     // The color of the label's palette, which its style sheet sets

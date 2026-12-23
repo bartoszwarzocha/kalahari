@@ -53,7 +53,7 @@ inline QStringList keyTexts(const QWidget& root) {
     QStringList texts;
     for (const QWidget* widget : root.findChildren<QWidget*>()) {
         if (const auto* label = qobject_cast<const QLabel*>(widget);
-            (label != nullptr) && (label->buddy() != nullptr)) {
+            label != nullptr && label->buddy() != nullptr) {
             texts << label->text();
         } else if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
             texts << button->text();

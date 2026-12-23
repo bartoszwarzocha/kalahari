@@ -95,7 +95,7 @@ ElementChoiceDialog::ElementChoiceDialog(const core::ProjectManager& book, const
 
 QString ElementChoiceDialog::chosen() const {
     const QTreeWidgetItem* item = m_tree->currentItem();
-    return item != nullptr && (item->flags() & Qt::ItemIsSelectable)
+    return item != nullptr && item->flags().testFlag(Qt::ItemIsSelectable)
                ? item->data(0, ID_ROLE).toString()
                : QString();
 }
@@ -150,7 +150,7 @@ void ElementChoiceDialog::applyFilter(const QString& text) {
     QTreeWidgetItem* current = m_tree->currentItem();
     if (current == nullptr || current->isHidden() || !(current->flags() & Qt::ItemIsSelectable)) {
         for (QTreeWidgetItemIterator it(m_tree); *it != nullptr; ++it) {
-            if (!(*it)->isHidden() && ((*it)->flags() & Qt::ItemIsSelectable)) {
+            if (!(*it)->isHidden() && (*it)->flags().testFlag(Qt::ItemIsSelectable)) {
                 m_tree->setCurrentItem(*it);
                 break;
             }

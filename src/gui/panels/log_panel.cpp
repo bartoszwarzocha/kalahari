@@ -110,7 +110,7 @@ LogPanel::LogPanel(QWidget* parent, bool diagnosticMode)
 
 void LogPanel::clear() {
     m_logBuffer.clear();
-    if (m_logEdit) {
+    if (m_logEdit != nullptr) {
         m_logEdit->clear();
     }
     core::Logger::getInstance().debug("LogPanel: Cleared");
@@ -140,7 +140,7 @@ void LogPanel::applyThemeColors() {
     refreshColorCache();
 
     // Apply background color from cache
-    if (m_logEdit) {
+    if (m_logEdit != nullptr) {
         m_logEdit->setStyleSheet(QString("QTextEdit { background-color: %1; }").arg(m_colorBackground.name()));
     }
     rebuildDisplay();
@@ -305,7 +305,7 @@ void LogPanel::createToolbar() {
 }
 
 void LogPanel::rebuildDisplay() {
-    if (!m_logEdit) return;
+    if (m_logEdit == nullptr) return;
 
     // Block signals during rebuild
     m_logEdit->blockSignals(true);

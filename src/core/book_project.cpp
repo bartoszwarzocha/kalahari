@@ -327,13 +327,13 @@ QList<const ProjectElement*> BookProject::readingOrder(qsizetype book) const {
 ProjectElement* BookProject::findElement(const QString& elementId) {
     qsizetype index = -1;
     QList<ProjectElement>* list = findList(*this, elementId, index);
-    return list ? &(*list)[index] : nullptr;
+    return list != nullptr ? &(*list)[index] : nullptr;
 }
 
 const ProjectElement* BookProject::findElement(const QString& elementId) const {
     qsizetype index = -1;
     const QList<ProjectElement>* list = findList(*this, elementId, index);
-    return list ? &list->at(index) : nullptr;
+    return list != nullptr ? &list->at(index) : nullptr;
 }
 
 const BookParagraphStyle* BookProject::findParagraphStyle(const QString& styleId) const {
@@ -384,7 +384,7 @@ bool BookProject::hasLinkTarget(const QString& link) const {
 QList<ProjectElement>* BookProject::listOf(const QString& elementId, qsizetype* index) {
     qsizetype found = -1;
     QList<ProjectElement>* list = findList(*this, elementId, found);
-    if (list && index) {
+    if (list != nullptr && index != nullptr) {
         *index = found;
     }
     return list;
@@ -394,7 +394,7 @@ const QList<ProjectElement>* BookProject::listOf(const QString& elementId,
                                                  qsizetype* index) const {
     qsizetype found = -1;
     const QList<ProjectElement>* list = findList(*this, elementId, found);
-    if (list && index) {
+    if (list != nullptr && index != nullptr) {
         *index = found;
     }
     return list;
@@ -420,7 +420,7 @@ std::optional<ElementPlace> BookProject::placeOf(const QString& elementId) const
 std::optional<ProjectElement> BookProject::takeElement(const QString& elementId) {
     qsizetype index = -1;
     QList<ProjectElement>* list = findList(*this, elementId, index);
-    if (!list) {
+    if (list == nullptr) {
         return std::nullopt;
     }
     return list->takeAt(index);
@@ -429,7 +429,7 @@ std::optional<ProjectElement> BookProject::takeElement(const QString& elementId)
 bool BookProject::moveElement(const QString& elementId, qsizetype index) {
     qsizetype from = -1;
     QList<ProjectElement>* list = findList(*this, elementId, from);
-    if (!list || index < 0 || index >= list->size()) {
+    if (list == nullptr || index < 0 || index >= list->size()) {
         return false;
     }
     list->move(from, index);

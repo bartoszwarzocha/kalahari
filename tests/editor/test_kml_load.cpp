@@ -36,12 +36,12 @@ struct Loaded {
 
     QTextDocument* doc() const { return editor.textDocument(); }
 
-    QString text() const { return doc() ? doc()->toPlainText() : QString(); }
+    QString text() const { return doc() != nullptr ? doc()->toPlainText() : QString(); }
 
-    int blockCount() const { return doc() ? doc()->blockCount() : 0; }
+    int blockCount() const { return doc() != nullptr ? doc()->blockCount() : 0; }
 
     QString blockText(int index) const {
-        return doc() ? doc()->findBlockByNumber(index).text() : QString();
+        return doc() != nullptr ? doc()->findBlockByNumber(index).text() : QString();
     }
 
     /// Format of the character at @p position

@@ -17,7 +17,7 @@ SectionWords SectionWords::forPart(const core::ProjectBook* book, core::BookPlac
     using core::BookPlace;
 
     // A book without sections: the parts are named after their place in the book
-    if (book && !book->partsLayer) {
+    if (book != nullptr && !book->partsLayer) {
         switch (place) {
         case BookPlace::Front:
             //: A book without sections, its first elements (a title page, a dedication):
@@ -53,7 +53,7 @@ SectionWords SectionWords::forPart(const core::ProjectBook* book, core::BookPlac
     }
 
     // The writer's own names, quoted after the word for a section
-    if (book && book->sectionSet == QLatin1String(core::ProjectBook::CUSTOM_SECTIONS)) {
+    if (book != nullptr && book->sectionSet == QLatin1String(core::ProjectBook::CUSTOM_SECTIONS)) {
         const QString own = book->sectionName(place);
         //: The writer's own name of a part of the book: "The chapter is added as the last one
         //: in the section "Story"". In Polish: w sekcji „%1”

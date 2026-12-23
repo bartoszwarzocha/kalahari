@@ -946,7 +946,7 @@ TEST_CASE("SearchEngine matches follow edits of the document", "[editor][search_
             cursor.beginEditBlock();
             for (int i = number(2, 3); i > 0; --i) {
                 randomRange(cursor);
-                cursor.insertText(i % 2 ? randomText() : QString());
+                cursor.insertText(i % 2 != 0 ? randomText() : QString());
             }
             cursor.endEditBlock();
             break;

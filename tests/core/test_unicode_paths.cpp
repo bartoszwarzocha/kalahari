@@ -98,7 +98,7 @@ public:
         }
 #else
         const char* value = std::getenv("TMPDIR");
-        m_before = value ? std::optional<std::string>(value) : std::nullopt;
+        m_before = value != nullptr ? std::optional<std::string>(value) : std::nullopt;
         setenv("TMPDIR", folder.c_str(), 1);
 #endif
     }

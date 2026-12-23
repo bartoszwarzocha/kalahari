@@ -216,7 +216,7 @@ KmlSerializer::KmlSerializer() = default;
 
 QString KmlSerializer::toKml(const QTextDocument* document) const
 {
-    if (!document) {
+    if (document == nullptr) {
         return QString();
     }
 
@@ -242,7 +242,7 @@ QString KmlSerializer::toKml(const QTextDocument* document) const
 
 QString KmlSerializer::toKml(const QTextDocument* document, int from, int to) const
 {
-    if (!document) {
+    if (document == nullptr) {
         return QString();
     }
 
@@ -255,7 +255,7 @@ QString KmlSerializer::toKml(const QTextDocument* document, int from, int to) co
 
     // A range inside one cell of a table is text: the paragraphs of the cell
     const QTextTable* fromTable = tableAt(*document, from);
-    const bool oneCell = fromTable && fromTable == tableAt(*document, to) &&
+    const bool oneCell = fromTable != nullptr && fromTable == tableAt(*document, to) &&
                          fromTable->cellAt(from) == fromTable->cellAt(to);
     AnnotationList annotations;
     const QString paragraphs =
@@ -573,7 +573,7 @@ QString KmlSerializer::cellContentToKml(const QTextTable& table, const QTextTabl
 
 QString KmlSerializer::toKml(const TableCellRange& cells) const
 {
-    if (!cells.table) {
+    if (cells.table == nullptr) {
         return QString();
     }
     const QString newline = m_indented ? QStringLiteral("\n") : QString();
@@ -626,13 +626,13 @@ QString KmlSerializer::serializeBlockAttributes(const QTextBlock& block) const
 
     const Qt::Alignment align = ownAlignment(block.blockFormat());
 
-    if (align & Qt::AlignHCenter) {
+    if (align.testFlag(Qt::AlignHCenter)) {
         attrs += QStringLiteral(" align=\"center\"");
-    } else if (align & Qt::AlignRight) {
+    } else if (align.testFlag(Qt::AlignRight)) {
         attrs += QStringLiteral(" align=\"right\"");
-    } else if (align & Qt::AlignJustify) {
+    } else if (align.testFlag(Qt::AlignJustify)) {
         attrs += QStringLiteral(" align=\"justify\"");
-    } else if (align & Qt::AlignLeft) {
+    } else if (align.testFlag(Qt::AlignLeft)) {
         attrs += QStringLiteral(" align=\"left\"");
     }
     // No attribute: a paragraph without its own alignment, shown with the default

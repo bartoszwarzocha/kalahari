@@ -86,7 +86,8 @@ QWidget* openPage(SettingsDialog& dialog, const QString& category, const QString
     QTreeWidgetItem* found = nullptr;
     for (QTreeWidgetItemIterator it(tree); *it != nullptr && found == nullptr; ++it) {
         QTreeWidgetItem* parent = (*it)->parent();
-        if ((*it)->text(0) == title && (parent ? parent->text(0) : QString()) == category) {
+        if ((*it)->text(0) == title &&
+            (parent != nullptr ? parent->text(0) : QString()) == category) {
             found = *it;
         }
     }

@@ -92,7 +92,7 @@ constexpr const char* STATISTICS_PLACED_SETTING = "window.statisticsPanelPlaced"
 /// taskbar); empty without a screen
 QRect screenArea(const QWidget* window) {
     const QScreen* screen = window->screen();
-    return screen ? screen->availableGeometry() : QRect();
+    return screen != nullptr ? screen->availableGeometry() : QRect();
 }
 
 /// @brief Lines of text a panel keeps in a low window: the panels on the right one under
@@ -815,7 +815,7 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
 
     // Float button (if dock is floatable)
     const QDockWidget::DockWidgetFeatures features = dock->features();
-    if (features & QDockWidget::DockWidgetFloatable) {
+    if (features.testFlag(QDockWidget::DockWidgetFloatable)) {
         QToolButton* floatButton =
             titleBarButton(row, QStringLiteral("dock.float"), QObject::tr("Float"));
         QObject::connect(floatButton, &QToolButton::clicked, dock, [dock]() {
@@ -825,7 +825,7 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
     }
 
     // Close button (if dock is closable)
-    if (features & QDockWidget::DockWidgetClosable) {
+    if (features.testFlag(QDockWidget::DockWidgetClosable)) {
         QToolButton* closeButton =
             titleBarButton(row, QStringLiteral("dock.close"), QObject::tr("Close"));
         QObject::connect(closeButton, &QToolButton::clicked, dock, &QDockWidget::close);
@@ -836,7 +836,7 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
 }
 
 void DockCoordinator::refreshTabIcons() {
-    if (!m_centralTabs) {
+    if (m_centralTabs == nullptr) {
         return;
     }
     auto& artProvider = core::ArtProvider::getInstance();
@@ -863,7 +863,7 @@ void DockCoordinator::refreshDockIcons() {
 
     // Refresh icon labels (panel icons)
     for (QLabel* label : m_dockIconLabels) {
-        if (label) {
+        if (label != nullptr) {
             const QString iconId = label->property("iconId").toString();
             if (!iconId.isEmpty()) {
                 label->setPixmap(
@@ -875,7 +875,7 @@ void DockCoordinator::refreshDockIcons() {
 
     // Refresh tool buttons (float/close buttons)
     for (QToolButton* button : m_dockToolButtons) {
-        if (button) {
+        if (button != nullptr) {
             const QString iconId = button->property("iconId").toString();
             if (!iconId.isEmpty()) {
                 button->setIcon(artProvider.getIcon(iconId));
@@ -961,7 +961,7 @@ void DockCoordinator::connectLinkPoint() {
 void DockCoordinator::connectPanelCommand(const std::string& cmdId, QDockWidget* dock) {
     auto& registry = m_commands;
     Command* cmd = registry.getCommand(cmdId);
-    if (cmd) {
+    if (cmd != nullptr) {
         // The command opens a closed panel on top, brings one under another tab on top and
         // closes the one on top
         cmd->execute = [dock]() {
@@ -983,7 +983,7 @@ QAction* DockCoordinator::createPanelAction(const std::string& cmdId, QDockWidge
     // Get action from CommandRegistry (single source of truth)
     // Action is already configured with icon, shortcut, checkable state from command
     QAction* action = registry.getAction(cmdId);
-    if (!action) {
+    if (action == nullptr) {
         logger.warn("DockCoordinator: Action not found for command: {}", cmdId);
         return nullptr;
     }

@@ -274,8 +274,9 @@ TEST_CASE("Panels: the Annotations panel's controls never cover each other", "[g
         }
         std::vector<QWidget*> controls;
         for (QWidget* child : panel.findChildren<QWidget*>()) {
-            const bool control = qobject_cast<QAbstractButton*>(child) ||
-                                 qobject_cast<QComboBox*>(child) || qobject_cast<QLineEdit*>(child);
+            const bool control = qobject_cast<QAbstractButton*>(child) != nullptr ||
+                                 qobject_cast<QComboBox*>(child) != nullptr ||
+                                 qobject_cast<QLineEdit*>(child) != nullptr;
             if (control && child->isVisible() && !child->parentWidget()->inherits("QComboBox")) {
                 controls.push_back(child);
             }
@@ -337,7 +338,7 @@ TEST_CASE("Settings: the planned pages are muted and readable in both themes",
         const QColor base = themes.getCurrentTheme().palette.base;
         const QColor text = themes.getCurrentTheme().palette.text;
         int planned = 0;
-        for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
             if ((*it)->data(0, Qt::ForegroundRole).isValid()) {
                 ++planned;
                 const QColor color = (*it)->foreground(0).color();
@@ -353,7 +354,7 @@ TEST_CASE("Settings: the planned pages are muted and readable in both themes",
         const char* other = std::string(themeName) == "Light" ? "Dark" : "Light";
         REQUIRE(themes.reloadTheme(QString::fromLatin1(other)));
         const QColor otherBase = themes.getCurrentTheme().palette.base;
-        for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
             if ((*it)->data(0, Qt::ForegroundRole).isValid()) {
                 INFO((*it)->text(0).toStdString() << " after the change to " << other);
                 CHECK(contrastRatio((*it)->foreground(0).color(), otherBase) >= MIN_TEXT_CONTRAST);

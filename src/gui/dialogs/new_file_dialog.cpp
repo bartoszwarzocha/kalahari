@@ -328,7 +328,7 @@ void NewFileDialog::setTitle(const QString& title)
 void NewFileDialog::changeEvent(QEvent* event)
 {
     KalahariDialog::changeEvent(event);
-    if (event->type() == QEvent::FontChange && m_kindList) {
+    if (event->type() == QEvent::FontChange && m_kindList != nullptr) {
         sizeTiles();
     }
 }

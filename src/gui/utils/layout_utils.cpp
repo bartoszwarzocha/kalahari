@@ -17,7 +17,7 @@
 namespace kalahari::gui::utils {
 
 void clearLayout(QLayout* layout) {
-    if (!layout) {
+    if (layout == nullptr) {
         return;
     }
 
@@ -46,7 +46,7 @@ void clearLayout(QLayout* layout) {
 }
 
 void resizeWithinScreen(QWidget* window, const QSize& preferred) {
-    if (!window) {
+    if (window == nullptr) {
         return;
     }
     constexpr double SCREEN_SHARE = 0.9;   ///< Room left for the title bar and the taskbar

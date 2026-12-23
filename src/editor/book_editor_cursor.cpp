@@ -138,7 +138,7 @@ void BookEditor::moveCursorUp()
     if (!block.isValid()) return;
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-    if (!layout || layout->lineCount() == 0) return;
+    if (layout == nullptr || layout->lineCount() == 0) return;
 
     // Find current line within this paragraph
     const int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
@@ -164,7 +164,7 @@ void BookEditor::moveCursorUp()
                                .value_or(newPos.paragraph - 1);
         QTextLayout* prevLayout = KalahariTextDocumentLayout::blockLayout(
             m_textBuffer->findBlockByNumber(newPos.paragraph));
-        if (prevLayout && prevLayout->lineCount() > 0) {
+        if (prevLayout != nullptr && prevLayout->lineCount() > 0) {
             const QTextLine lastLine = prevLayout->lineAt(prevLayout->lineCount() - 1);
             newPos.offset = lastLine.xToCursor(m_preferredCursorX);
         } else {
@@ -191,7 +191,7 @@ void BookEditor::moveCursorDown()
     if (!block.isValid()) return;
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-    if (!layout || layout->lineCount() == 0) return;
+    if (layout == nullptr || layout->lineCount() == 0) return;
 
     // Find current line within this paragraph
     const int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
@@ -217,7 +217,7 @@ void BookEditor::moveCursorDown()
                                .value_or(newPos.paragraph + 1);
         QTextLayout* nextLayout = KalahariTextDocumentLayout::blockLayout(
             m_textBuffer->findBlockByNumber(newPos.paragraph));
-        if (nextLayout && nextLayout->lineCount() > 0) {
+        if (nextLayout != nullptr && nextLayout->lineCount() > 0) {
             const QTextLine firstLine = nextLayout->lineAt(0);
             newPos.offset = firstLine.xToCursor(m_preferredCursorX);
         } else {
@@ -482,7 +482,7 @@ CursorPosition BookEditor::positionFromPoint(const QPointF& widgetPos) const
     }
 
     QTextDocument* doc = m_textBuffer.get();
-    if (!doc) {
+    if (doc == nullptr) {
         return {.paragraph = 0, .offset = 0};
     }
 

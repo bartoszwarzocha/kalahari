@@ -62,11 +62,11 @@ StatusBarStatistics::StatusBarStatistics(QStatusBar* statusBar, QObject* parent)
 void StatusBarStatistics::setEditor(editor::BookEditor* bookEditor)
 {
     if (bookEditor != m_editor) {
-        if (m_editor) {
+        if (m_editor != nullptr) {
             disconnect(m_editor, nullptr, this, nullptr);
         }
         m_editor = bookEditor;
-        if (m_editor) {
+        if (m_editor != nullptr) {
             // An edit, a new selection or new rules of counting change the counts
             connect(m_editor, &editor::BookEditor::contentChanged,
                     this, &StatusBarStatistics::schedule);
@@ -86,7 +86,7 @@ void StatusBarStatistics::update()
     m_words->setVisible(m_editor != nullptr);
     m_characters->setVisible(m_editor != nullptr);
     m_readingTime->setVisible(m_editor != nullptr);
-    if (!m_editor) {
+    if (m_editor == nullptr) {
         return;
     }
 

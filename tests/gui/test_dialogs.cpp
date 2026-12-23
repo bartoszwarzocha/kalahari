@@ -139,7 +139,7 @@ QRadioButton* option(const QDialog& dialog, const QString& text) {
 QTreeWidgetItem* listItem(const QDialog& dialog, const QString& text) {
     auto* list = dialog.findChild<QTreeWidget*>();
     REQUIRE(list != nullptr);
-    for (QTreeWidgetItemIterator it(list); *it; ++it) {
+    for (QTreeWidgetItemIterator it(list); *it != nullptr; ++it) {
         if ((*it)->text(0) == text) {
             return *it;
         }
@@ -157,13 +157,12 @@ std::string shownPlace(const QDialog& dialog, const QString& title) {
     CHECK(shown->isSelected());
     const QTreeWidgetItem* parent = shown->parent();
     const QTreeWidget* list = shown->treeWidget();
-    const int index = parent ? parent->indexOfChild(shown) : list->indexOfTopLevelItem(shown);
-    const int count = parent ? parent->childCount() : list->topLevelItemCount();
-    const QString in = parent ? parent->text(0) : QString();
-    const QString next = index + 1 < count
-                             ? (parent ? parent->child(index + 1) : list->topLevelItem(index + 1))
-                                   ->text(0)
-                             : QString();
+    const int index = parent != nullptr ? parent->indexOfChild(shown)
+                                        : list->indexOfTopLevelItem(shown);
+    const QTreeWidgetItem* after =
+        parent != nullptr ? parent->child(index + 1) : list->topLevelItem(index + 1);
+    const QString in = parent != nullptr ? parent->text(0) : QString();
+    const QString next = after != nullptr ? after->text(0) : QString();
     return (in + QStringLiteral(" > ") + next).trimmed().toStdString();
 }
 
@@ -213,7 +212,7 @@ QList<PickerSection> bookSections(const QList<ProjectElement>& front,
                                   const QList<ProjectElement>& main,
                                   const QList<ProjectElement>& back,
                                   const kalahari::core::ProjectBook* book = nullptr) {
-    const bool rows = !book || book->partsLayer;
+    const bool rows = book == nullptr || book->partsLayer;
     const auto section = [rows, book](BookPlace place, const char* name,
                                       const QList<ProjectElement>& elements) {
         return PickerSection{.place = place, .name = rows ? QString::fromLatin1(name) : QString(),

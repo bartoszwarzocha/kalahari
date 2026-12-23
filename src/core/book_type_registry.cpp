@@ -158,7 +158,7 @@ KindReference KindRef::kindReference() const {
 }
 
 bool KindRef::offeredIn(BookPlace place) const {
-    if (!package || !kind || kind->retired || !kind->allows(place)) {
+    if (package == nullptr || kind == nullptr || kind->retired || !kind->allows(place)) {
         return false;
     }
     const QString own = reference();
@@ -278,7 +278,7 @@ const BookTypePackage* BookTypeRegistry::nextUnchecked(
         const QString& usedId = uses.at(checking.nextUse);
         const BookTypePackage* used = m_packagesById.value(usedId);
         const CheckState state = states.value(usedId, CheckState::Unchecked);
-        if (!used) {
+        if (used == nullptr) {
             checking.problems << QStringLiteral("uses: package '%1' is not installed or could "
                                                 "not be loaded")
                                      .arg(usedId);
@@ -506,7 +506,7 @@ KindRef BookTypeRegistry::findKind(const BookTypePackage& package,
     const BookTypePackage* owner = &package;
     if (!reference->packageId.isEmpty() && reference->packageId != package.id) {
         owner = m_packagesById.value(reference->packageId);
-        if (!owner) {
+        if (owner == nullptr) {
             return {};
         }
     }
@@ -565,7 +565,7 @@ const BookTypePackage* BookTypeRegistry::package(const QString& id) const {
 
 KindRef BookTypeRegistry::findKind(const QString& packageId, const QString& kindId) const {
     const BookTypePackage* found = package(packageId);
-    return found ? findKind(*found, kindId) : KindRef{};
+    return found != nullptr ? findKind(*found, kindId) : KindRef{};
 }
 
 QList<KindRef> BookTypeRegistry::kindsIn(const QString& packageId, BookPlace place) const {
@@ -584,13 +584,13 @@ QList<KindRef> BookTypeRegistry::kindsIn(const QString& packageId, BookPlace pla
 QList<KindRef> BookTypeRegistry::kindsInside(const QString& packageId,
                                              const QString& groupKindId) const {
     const BookTypePackage* found = package(packageId);
-    return found ? kindsInside(*found, groupKindId) : QList<KindRef>{};
+    return found != nullptr ? kindsInside(*found, groupKindId) : QList<KindRef>{};
 }
 
 QList<StartElement> BookTypeRegistry::startElements(const QString& packageId) const {
     QList<StartElement> elements;
     const BookTypePackage* found = package(packageId);
-    if (!found) {
+    if (found == nullptr) {
         return elements;
     }
     for (const QString& kindId : found->startKinds) {
@@ -637,14 +637,14 @@ QList<const ElementKind*> BookTypeRegistry::ownKindOrder(const BookTypePackage& 
 
 QList<PackageParagraphStyle> BookTypeRegistry::paragraphStyles(const QString& packageId) const {
     const BookTypePackage* found = package(packageId);
-    return found ? mergeStyles(lineage(*found), &BookTypePackage::paragraphStyles)
-                 : QList<PackageParagraphStyle>{};
+    return found != nullptr ? mergeStyles(lineage(*found), &BookTypePackage::paragraphStyles)
+                            : QList<PackageParagraphStyle>{};
 }
 
 QList<PackageCharacterStyle> BookTypeRegistry::characterStyles(const QString& packageId) const {
     const BookTypePackage* found = package(packageId);
-    return found ? mergeStyles(lineage(*found), &BookTypePackage::characterStyles)
-                 : QList<PackageCharacterStyle>{};
+    return found != nullptr ? mergeStyles(lineage(*found), &BookTypePackage::characterStyles)
+                            : QList<PackageCharacterStyle>{};
 }
 
 QList<PublishingTemplate> BookTypeRegistry::publishingTemplates(const QString& packageId) const {

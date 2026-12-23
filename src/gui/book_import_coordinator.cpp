@@ -168,7 +168,7 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
     if (choice.target == Target::NewBook) {
         clearNewBookStart(book, texts);
         place.at = {.place = core::BookPlace::Main, .groupId = QString(),
-                    .index = book.book() ? book.book()->mainElements.size() : 0};
+                    .index = book.book() != nullptr ? book.book()->mainElements.size() : 0};
     }
     countTexts(texts, &outcome.texts, &outcome.parts);
     if (place.otherFiles) {

@@ -113,7 +113,7 @@ Geometry geometryOf(const QTextDocument* doc) {
         const QRectF r = layout->blockBoundingRect(b);
         g.y.push_back(r.y());
         g.height.push_back(r.height());
-        g.lineCount.push_back(b.layout() ? b.layout()->lineCount() : 0);
+        g.lineCount.push_back(b.layout() != nullptr ? b.layout()->lineCount() : 0);
     }
     return g;
 }

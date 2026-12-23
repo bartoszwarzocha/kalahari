@@ -44,7 +44,7 @@ ViewportManager::ViewportManager(QObject* parent)
 }
 
 ViewportManager::~ViewportManager() {
-    if (m_document) {
+    if (m_document != nullptr) {
         disconnect(m_document, nullptr, this, nullptr);
     }
 }
@@ -54,7 +54,7 @@ ViewportManager::~ViewportManager() {
 // =============================================================================
 
 void ViewportManager::setDocument(QTextDocument* doc) {
-    if (m_document) {
+    if (m_document != nullptr) {
         disconnect(m_document, nullptr, this, nullptr);
         disconnect(m_document->documentLayout(), nullptr, this, nullptr);
     }
@@ -62,7 +62,7 @@ void ViewportManager::setDocument(QTextDocument* doc) {
     m_document = doc;
     m_anchor = ScrollAnchor{};
 
-    if (m_document) {
+    if (m_document != nullptr) {
         connect(m_document, &QTextDocument::contentsChanged,
                 this, &ViewportManager::onDocumentChanged);
         // Re-wrapping after a width or font change alters block heights without a
@@ -175,7 +175,7 @@ void ViewportManager::scrollBy(double delta) {
 }
 
 double ViewportManager::scrollToMakeParagraphVisible(size_t index) {
-    if (!m_document || static_cast<int>(index) >= m_document->blockCount()) {
+    if (m_document == nullptr || static_cast<int>(index) >= m_document->blockCount()) {
         return m_scrollY;
     }
 
@@ -238,8 +238,9 @@ void ViewportManager::setScrollAnchoringEnabled(bool enabled) {
 
 void ViewportManager::captureAnchor() {
     m_anchor = ScrollAnchor{};
-    const KalahariTextDocumentLayout* layout = m_document ? kalahariLayout(m_document) : nullptr;
-    const int block = layout ? layout->blockNumberAtY(m_scrollY) : -1;
+    const KalahariTextDocumentLayout* layout = m_document != nullptr ? kalahariLayout(m_document)
+                                                                     : nullptr;
+    const int block = layout != nullptr ? layout->blockNumberAtY(m_scrollY) : -1;
     if (block < 0) {
         return;
     }
@@ -299,7 +300,7 @@ size_t ViewportManager::bufferStart() const {
 }
 
 size_t ViewportManager::bufferEnd() const {
-    if (!m_document) return 0;
+    if (m_document == nullptr) return 0;
 
     const size_t count = static_cast<size_t>(m_document->blockCount());
     const size_t end = m_lastVisible + m_bufferSize;
@@ -316,7 +317,7 @@ bool ViewportManager::isParagraphInBuffer(size_t index) const {
 }
 
 void ViewportManager::updateVisibleRange() {
-    if (!m_document || m_document->blockCount() == 0) {
+    if (m_document == nullptr || m_document->blockCount() == 0) {
         m_firstVisible = 0;
         m_lastVisible = 0;
         return;
@@ -389,12 +390,12 @@ QRectF ViewportManager::viewportRect() const {
 }
 
 double ViewportManager::totalDocumentHeight() const {
-    if (!m_document) return 0.0;
+    if (m_document == nullptr) return 0.0;
     return m_document->documentLayout()->documentSize().height();
 }
 
 size_t ViewportManager::paragraphAtY(double y) const {
-    if (!m_document) return 0;
+    if (m_document == nullptr) return 0;
 
     // The editor's layout keeps cumulative block positions: binary search there
     if (const auto* layout = kalahariLayout(m_document)) {
@@ -417,7 +418,7 @@ size_t ViewportManager::paragraphAtY(double y) const {
 }
 
 double ViewportManager::paragraphY(size_t index) const {
-    if (!m_document) return 0.0;
+    if (m_document == nullptr) return 0.0;
 
     const QTextBlock block = m_document->findBlockByNumber(static_cast<int>(index));
     if (!block.isValid()) {
@@ -427,7 +428,7 @@ double ViewportManager::paragraphY(size_t index) const {
 }
 
 double ViewportManager::paragraphHeight(size_t index) const {
-    if (!m_document) return 0.0;
+    if (m_document == nullptr) return 0.0;
 
     const QTextBlock block = m_document->findBlockByNumber(static_cast<int>(index));
     if (!block.isValid()) return 0.0;

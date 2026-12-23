@@ -65,7 +65,7 @@ IconSet IconSet::fromStandardIcon(QStyle::StandardPixmap icon) {
     IconSet iconSet;
     QStyle* style = QApplication::style();
 
-    if (!style) {
+    if (style == nullptr) {
         return iconSet;  // Empty IconSet if no style
     }
 
@@ -207,16 +207,16 @@ QString KeyboardShortcut::toString() const {
     QString result;
 
     // Add modifiers
-    if (modifiers & Qt::ControlModifier) {
+    if (modifiers.testFlag(Qt::ControlModifier)) {
         result += "Ctrl+";
     }
-    if (modifiers & Qt::AltModifier) {
+    if (modifiers.testFlag(Qt::AltModifier)) {
         result += "Alt+";
     }
-    if (modifiers & Qt::ShiftModifier) {
+    if (modifiers.testFlag(Qt::ShiftModifier)) {
         result += "Shift+";
     }
-    if (modifiers & Qt::MetaModifier) {
+    if (modifiers.testFlag(Qt::MetaModifier)) {
         result += "Meta+";
     }
 

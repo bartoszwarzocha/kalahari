@@ -56,7 +56,8 @@ QTreeWidgetItem* itemOf(const SettingsDialog& dialog, const QString& category,
     QTreeWidgetItem* page = nullptr;
     for (QTreeWidgetItemIterator it(tree); *it != nullptr && page == nullptr; ++it) {
         const QTreeWidgetItem* parent = (*it)->parent();
-        if ((*it)->text(0) == title && ((parent != nullptr) ? parent->text(0) : QString()) == category) {
+        if ((*it)->text(0) == title &&
+            (parent != nullptr ? parent->text(0) : QString()) == category) {
             page = *it;
         }
     }
@@ -75,9 +76,10 @@ bool shown(const QTreeWidgetItem* item) {
 QStringList shownPages(const SettingsDialog& dialog) {
     QStringList pages;
     auto* tree = dialog.findChild<QTreeWidget*>();
-    for (QTreeWidgetItemIterator it(tree); (*it) != nullptr; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->childCount() == 0 && shown(*it)) {
-            pages << (((*it)->parent() != nullptr) ? (*it)->parent()->text(0) + QStringLiteral(" > ") : QString()) +
+            pages << ((*it)->parent() != nullptr ? (*it)->parent()->text(0) + QStringLiteral(" > ")
+                                                 : QString()) +
                          (*it)->text(0);
         }
     }

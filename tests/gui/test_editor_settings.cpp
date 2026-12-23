@@ -84,7 +84,7 @@ QCheckBox* checkBoxOf(const gui::SettingsDialog& dialog, const QString& text) {
 void openEveryPage(gui::SettingsDialog& dialog) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         tree->setCurrentItem(*it);
     }
 }
@@ -337,7 +337,7 @@ TEST_CASE("Editor settings: View > Text Frame Border and the Settings dialog sho
     const gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         tree->setCurrentItem(*it);  // Pages are built when first opened
     }
     QCheckBox* show = checkBoxOf(dialog, QStringLiteral("Show text frame border"));
@@ -649,8 +649,8 @@ TEST_CASE("Settings dialog: the dialogue dashes counted as words, in the open ed
     const gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
-        if ((*it)->text(0) == QStringLiteral("Writing") && (*it)->parent() &&
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
+        if ((*it)->text(0) == QStringLiteral("Writing") && (*it)->parent() != nullptr &&
             (*it)->parent()->text(0) == QStringLiteral("Editor")) {
             tree->setCurrentItem(*it);
         }

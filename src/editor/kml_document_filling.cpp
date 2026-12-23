@@ -82,7 +82,7 @@ private:
     /// of a cell into its (empty) block, the next ones after it
     void enterCellOf(size_t i) {
         const std::optional<TableCellPlace> cell = m_model->paragraphCell(i);
-        if ((m_table != nullptr) && (!cell || cell->table != m_tableIndex)) {
+        if (m_table != nullptr && (!cell || cell->table != m_tableIndex)) {
             leaveTable();
         }
         if (!cell) {
@@ -96,7 +96,7 @@ private:
             m_table = insertTable(*m_cursor, m_model->table(static_cast<size_t>(cell->table)));
             m_tableIndex = cell->table;
         }
-        if ((m_table != nullptr) && m_lastCell != cell) {
+        if (m_table != nullptr && m_lastCell != cell) {
             m_cursor->setPosition(m_table->cellAt(cell->row, cell->column).firstPosition());
             m_emptyBlock = true;
         }

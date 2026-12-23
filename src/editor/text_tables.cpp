@@ -51,7 +51,7 @@ std::vector<QTextTableCell> cellsStartingIn(const QTextTable& table, int row) {
 
 QTextTable* tableOf(const QTextBlock& block)
 {
-    if (!block.isValid() || !block.document()) {
+    if (!block.isValid() || block.document() == nullptr) {
         return nullptr;
     }
     return tableAt(*block.document(), block.position());
@@ -97,9 +97,9 @@ TableProperties tablePropertiesOf(const QTextTableFormat& format)
         properties.width = width.rawValue();
     }
     const Qt::Alignment alignment = format.alignment() & Qt::AlignHorizontal_Mask;
-    properties.alignment = (alignment & Qt::AlignHCenter) ? TableAlignment::Center
-                           : (alignment & Qt::AlignRight) ? TableAlignment::Right
-                                                          : TableAlignment::Left;
+    properties.alignment = alignment.testFlag(Qt::AlignHCenter) ? TableAlignment::Center
+                           : alignment.testFlag(Qt::AlignRight) ? TableAlignment::Right
+                                                                : TableAlignment::Left;
     properties.indent = std::max(0.0, format.doubleProperty(TABLE_INDENT_PROPERTY));
     if (format.hasProperty(TABLE_BORDER_LINES_PROPERTY)) {
         properties.borders.lines = format.intProperty(TABLE_BORDER_LINES_PROPERTY) & BORDER_GRID;
@@ -246,7 +246,7 @@ TableShape tableShapeOf(const QTextTable& table)
 
 QTextTable* insertTable(QTextCursor& cursor, const TableShape& shape)
 {
-    if (shape.rows <= 0 || shape.columns <= 0 || !cursor.document()) {
+    if (shape.rows <= 0 || shape.columns <= 0 || cursor.document() == nullptr) {
         return nullptr;
     }
 
@@ -400,7 +400,7 @@ void setParagraphCharFormat(QTextCursor& cursor, const QTextCharFormat& format)
     // The first paragraph of a cell keeps the cell's format: its span, its properties
     const QTextBlock block = cursor.block();
     const QTextTable* table = tableOf(block);
-    if (table && table->cellAt(block.position()).firstPosition() == block.position()) {
+    if (table != nullptr && table->cellAt(block.position()).firstPosition() == block.position()) {
         const QTextCharFormat cell = block.charFormat();
         const QMap<int, QVariant> properties = cell.properties();
         for (auto it = properties.cbegin(); it != properties.cend(); ++it) {
@@ -460,7 +460,7 @@ bool growOver(TableCellRange& range, const QTextTableCell& cell)
 TableCellRange wholeCells(const TableCellRange& range)
 {
     TableCellRange whole = range;
-    if (!whole.table) {
+    if (whole.table == nullptr) {
         return whole;
     }
     // Each merged cell crossing an edge moves the edge out, until none does
@@ -483,7 +483,7 @@ std::optional<TableCellRange> selectedCells(const QTextDocument& document, int a
         return std::nullopt;
     }
     QTextTable* table = tableAt(document, anchor);
-    if (!table || tableAt(document, position) != table) {
+    if (table == nullptr || tableAt(document, position) != table) {
         return std::nullopt;
     }
     const QTextTableCell from = table->cellAt(anchor);

@@ -535,8 +535,8 @@ TEST_CASE("Paste: Settings > Editor > Writing gives the editors the mode",
                                                nullptr);
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
-        if ((*it)->text(0) == QStringLiteral("Writing") && (*it)->parent() &&
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
+        if ((*it)->text(0) == QStringLiteral("Writing") && (*it)->parent() != nullptr &&
             (*it)->parent()->text(0) == QStringLiteral("Editor")) {
             tree->setCurrentItem(*it);
         }

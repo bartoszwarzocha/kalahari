@@ -59,7 +59,7 @@ MaterialFile MaterialFile::of(const QString& path) {
         file.readable = true;
         file.format = QString::fromLatin1(reader.format()).toUpper();
         file.size = reader.size();
-        if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
+        if (reader.transformation().testFlag(QImageIOHandler::TransformationRotate90)) {
             file.size.transpose();
         }
     } else if (file.picture) {

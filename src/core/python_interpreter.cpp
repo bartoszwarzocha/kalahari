@@ -179,8 +179,8 @@ void PythonInterpreter::initialize() {
         const PyStatus status = Py_InitializeFromConfig(&config);
         PyConfig_Clear(&config);
 
-        if (PyStatus_Exception(status)) {
-            const std::string error = status.err_msg ? status.err_msg : "Unknown error";
+        if (PyStatus_Exception(status) != 0) {
+            const std::string error = status.err_msg != nullptr ? status.err_msg : "Unknown error";
             throw std::runtime_error("Py_InitializeFromConfig failed: " + error);
         }
 
@@ -222,7 +222,7 @@ void PythonInterpreter::finalize() {
         // Step 2: Check Python thread state
         Logger::getInstance().debug("[FINALIZE STEP 2/6] Checking Python thread state...");
         PyThreadState* mainThreadState = PyThreadState_Get();
-        if (mainThreadState) {
+        if (mainThreadState != nullptr) {
             Logger::getInstance().debug("[FINALIZE STEP 2/6] Main thread state: {}", static_cast<void*>(mainThreadState));
         } else {
             Logger::getInstance().warn("[FINALIZE STEP 2/6] No main thread state found!");

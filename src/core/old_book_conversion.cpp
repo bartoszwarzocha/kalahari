@@ -393,7 +393,7 @@ OldBookConversion OldBookConversion::convert(const QJsonObject& json, const QStr
                                              const BookTypeRegistry& registry) {
     OldBookConversion result;
     const BookTypePackage* novel = registry.package(QString::fromLatin1(NOVEL));
-    if (!novel) {
+    if (novel == nullptr) {
         result.problems.append(QStringLiteral("%1: the book type is not installed")
                                    .arg(QString::fromLatin1(NOVEL)));
         return result;

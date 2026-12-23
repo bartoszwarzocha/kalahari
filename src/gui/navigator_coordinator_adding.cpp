@@ -306,7 +306,7 @@ void NavigatorCoordinator::onRequestNewSpread() {
     const core::KindRef spread = core::ProjectManager::installedBookTypes().findKind(
         QString::fromLatin1(core::ProjectManager::BASE_PACKAGE),
         QString::fromLatin1(core::SpreadData::KIND));
-    if ((project == nullptr) || !spread) {
+    if (project == nullptr || !spread) {
         core::Logger::getInstance().warn(
             "NavigatorCoordinator: New spread requested but no project open or no kind of it");
         return;

@@ -129,7 +129,7 @@ MainWindow::~MainWindow() {
     m_book->closeProject();
 
     // The windows of their own of the tabs go with the window, saying nothing meanwhile
-    if (m_documentWindows) {
+    if (m_documentWindows != nullptr) {
         m_documentWindows->blockSignals(true);
     }
 
@@ -158,19 +158,19 @@ MainWindow::~MainWindow() {
 
 void MainWindow::stopCoordinators() {
     // Disconnect from coordinators (they may have timers or async operations)
-    if (m_documentCoordinator) {
+    if (m_documentCoordinator != nullptr) {
         disconnect(m_documentCoordinator, nullptr, this, nullptr);
     }
-    if (m_settingsCoordinator) {
+    if (m_settingsCoordinator != nullptr) {
         disconnect(m_settingsCoordinator, nullptr, this, nullptr);
     }
-    if (m_dockCoordinator) {
+    if (m_dockCoordinator != nullptr) {
         disconnect(m_dockCoordinator, nullptr, this, nullptr);
     }
-    if (m_navigatorCoordinator) {
+    if (m_navigatorCoordinator != nullptr) {
         disconnect(m_navigatorCoordinator, nullptr, this, nullptr);
     }
-    if (m_annotationsCoordinator) {
+    if (m_annotationsCoordinator != nullptr) {
         disconnect(m_annotationsCoordinator, nullptr, this, nullptr);
     }
     // The edit commands and Go To stop following the keys before the widgets go: Go To asks
@@ -186,10 +186,10 @@ void MainWindow::stopCoordinators() {
     // The Repetitions panel too: it follows the texts and marks them
     delete m_repetitionsCoordinator;
     m_repetitionsCoordinator = nullptr;
-    if (m_spellingCoordinator) {
+    if (m_spellingCoordinator != nullptr) {
         disconnect(m_spellingCoordinator, nullptr, this, nullptr);
     }
-    if (m_grammarCoordinator) {
+    if (m_grammarCoordinator != nullptr) {
         disconnect(m_grammarCoordinator, nullptr, this, nullptr);
     }
 }
@@ -336,7 +336,7 @@ void MainWindow::onLaterStart(const QString& path) {
         }
         return;
     }
-    if (!path.isEmpty() && m_documentCoordinator) {
+    if (!path.isEmpty() && m_documentCoordinator != nullptr) {
         // As from the recent books: a question about the open book comes in its turn
         QTimer::singleShot(0, this, [this, path]() { openRecentBook(path); });
     }
@@ -353,7 +353,7 @@ void MainWindow::updateWindowTitle() {
     // The open book, as when it is opened: "Rain - Kalahari"; without a book, the name of
     // the program alone, as when a book is closed
     const auto& pm = book();
-    if (pm.isProjectOpen() && pm.book() && !pm.book()->title.isEmpty()) {
+    if (pm.isProjectOpen() && pm.book() != nullptr && !pm.book()->title.isEmpty()) {
         QString title = pm.book()->title;
         if (pm.isSeries()) {
             //: The title bar of the window with a volume of a series: %1 the title of the
@@ -375,35 +375,35 @@ void MainWindow::updateWindowTitle() {
 }
 
 void MainWindow::enableDiagnosticMode() {
-    if (m_diagnosticController) {
+    if (m_diagnosticController != nullptr) {
         m_diagnosticController->enableDiagnosticMode();
     }
 }
 
 void MainWindow::disableDiagnosticMode() {
-    if (m_diagnosticController) {
+    if (m_diagnosticController != nullptr) {
         m_diagnosticController->disableDiagnosticMode();
     }
 }
 
 bool MainWindow::isDiagnosticMode() const {
-    return m_diagnosticController ? m_diagnosticController->isDiagnosticMode() : false;
+    return m_diagnosticController != nullptr ? m_diagnosticController->isDiagnosticMode() : false;
 }
 
 void MainWindow::enableDevMode() {
-    if (m_diagnosticController) {
+    if (m_diagnosticController != nullptr) {
         m_diagnosticController->enableDevMode();
     }
 }
 
 void MainWindow::disableDevMode() {
-    if (m_diagnosticController) {
+    if (m_diagnosticController != nullptr) {
         m_diagnosticController->disableDevMode();
     }
 }
 
 bool MainWindow::isDevMode() const {
-    return m_diagnosticController ? m_diagnosticController->isDevMode() : false;
+    return m_diagnosticController != nullptr ? m_diagnosticController->isDevMode() : false;
 }
 
 void MainWindow::onThemeChanged(const core::Theme& theme) {

@@ -290,7 +290,7 @@ void KalahariDialog::growForContent()
 void KalahariDialog::resizeOnScreen(const QSize& wanted)
 {
     const QScreen* screen = this->screen();
-    if (!screen) {
+    if (screen == nullptr) {
         resize(wanted);
         return;
     }
@@ -316,7 +316,7 @@ QMargins KalahariDialog::frameMargins() const
     // The system knows its frame once the window exists (a title bar of about 31 px and a
     // border of 8 px on Windows); before that, or without a frame, the style's guess
     const QWindow* window = windowHandle();
-    if (window) {
+    if (window != nullptr) {
         const QMargins margins = window->frameMargins();
         if (!margins.isNull()) {
             return margins;

@@ -428,7 +428,7 @@ bool BookEditor::event(QEvent* event)
     case QEvent::LayoutRequest:
         // The rows of the find/replace bar changed (a longer count of the matches goes on in
         // the next row of a narrow bar): it gets the height they need
-        if ((m_findReplaceBar != nullptr) && !m_findReplaceBar->isHidden()) {
+        if (m_findReplaceBar != nullptr && !m_findReplaceBar->isHidden()) {
             placeFindReplaceBar();
         }
         break;
@@ -476,7 +476,7 @@ void BookEditor::resizeEvent(QResizeEvent* event)
     updateViewport();
 
     // Position FindReplaceBar at top if open (also in a tab behind the others)
-    if (m_findReplaceBar && !m_findReplaceBar->isHidden()) {
+    if (m_findReplaceBar != nullptr && !m_findReplaceBar->isHidden()) {
         placeFindReplaceBar();
     }
 
@@ -559,7 +559,8 @@ void BookEditor::syncPipelineState()
         m_renderPipeline->setViewMode(m_viewMode);
         // Logical DPI: the one Qt converts the font's points with (display scaling is
         // applied on top through the device pixel ratio)
-        m_renderPipeline->setScreenDpi(screen() ? screen()->logicalDotsPerInch() : DEFAULT_DPI);
+        m_renderPipeline->setScreenDpi(screen() != nullptr ? screen()->logicalDotsPerInch()
+                                                           : DEFAULT_DPI);
         m_renderPipeline->setViewportSize(QSizeF(width(), height()));
         m_renderPipeline->setConfigZoom(m_appearance.pageLayout.zoomLevel);
         m_renderPipeline->setConfigFont(m_appearance.typography.textFont);
@@ -627,7 +628,7 @@ void BookEditor::setupPipelineTextSource()
 
     if (m_textBuffer) {
         auto* existingSource = dynamic_cast<QTextDocumentSource*>(m_renderPipeline->textSource());
-        if (!existingSource || existingSource->document() != m_textBuffer.get()) {
+        if (existingSource == nullptr || existingSource->document() != m_textBuffer.get()) {
             m_renderPipeline->setTextSource(
                 std::make_unique<QTextDocumentSource>(m_textBuffer.get()));
         }

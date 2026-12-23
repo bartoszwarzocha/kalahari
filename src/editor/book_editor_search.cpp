@@ -141,7 +141,7 @@ void BookEditor::takeSearchTextFromSelection()
 
 void BookEditor::showFind()
 {
-    if (!m_findReplaceBar) {
+    if (m_findReplaceBar == nullptr) {
         setupFindReplace();
     }
 
@@ -152,7 +152,7 @@ void BookEditor::showFind()
 
 void BookEditor::showFindReplace()
 {
-    if (!m_findReplaceBar) {
+    if (m_findReplaceBar == nullptr) {
         setupFindReplace();
     }
 
@@ -180,7 +180,7 @@ bool BookEditor::resumeSearch()
     }
 
     // Without a search term, open the bar to type one
-    if (!m_findReplaceBar || m_findReplaceBar->searchText().isEmpty()) {
+    if (m_findReplaceBar == nullptr || m_findReplaceBar->searchText().isEmpty()) {
         showFind();
         return false;
     }
@@ -193,7 +193,9 @@ bool BookEditor::resumeSearch()
 
 void BookEditor::placeFindReplaceBar()
 {
-    const int scrollBarWidth = m_verticalScrollBar ? m_verticalScrollBar->sizeHint().width() : 0;
+    const int scrollBarWidth = m_verticalScrollBar != nullptr
+                                   ? m_verticalScrollBar->sizeHint().width()
+                                   : 0;
     const int barWidth = qMax(0, width() - scrollBarWidth);
     const int barHeight = m_findReplaceBar->hasHeightForWidth()
                               ? m_findReplaceBar->heightForWidth(barWidth)
@@ -204,7 +206,8 @@ void BookEditor::placeFindReplaceBar()
 
 int BookEditor::findReplaceBarHeight() const
 {
-    return m_findReplaceBar && !m_findReplaceBar->isHidden() ? m_findReplaceBar->height() : 0;
+    return m_findReplaceBar != nullptr && !m_findReplaceBar->isHidden() ? m_findReplaceBar->height()
+                                                                        : 0;
 }
 
 void BookEditor::setTopBarHeight(int height)
@@ -241,7 +244,7 @@ void BookEditor::findPrevious()
 
 void BookEditor::hideFindReplace()
 {
-    if (m_findReplaceBar) {
+    if (m_findReplaceBar != nullptr) {
         m_findReplaceBar->hide();
     }
     setTopBarHeight(0);

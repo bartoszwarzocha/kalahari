@@ -48,7 +48,7 @@ QTextDocumentSource::QTextDocumentSource(QTextDocument* document)
 }
 
 size_t QTextDocumentSource::paragraphCount() const {
-    if (!m_document) return 0;
+    if (m_document == nullptr) return 0;
     return static_cast<size_t>(m_document->blockCount());
 }
 
@@ -65,12 +65,12 @@ size_t QTextDocumentSource::paragraphLength(size_t index) const {
 }
 
 QString QTextDocumentSource::plainText() const {
-    if (!m_document) return QString();
+    if (m_document == nullptr) return QString();
     return m_document->toPlainText();
 }
 
 size_t QTextDocumentSource::characterCount() const {
-    if (!m_document) return 0;
+    if (m_document == nullptr) return 0;
     return static_cast<size_t>(m_document->characterCount());
 }
 
@@ -79,7 +79,7 @@ namespace {
 /// The check results of a paragraph: only those made for its current text
 void addCheckHighlights(std::vector<TextHighlight>& highlights, const QTextBlock& block) {
     const ParagraphData* data = ParagraphData::find(block);
-    if ((data == nullptr) || (data->spelling.issues.empty() && data->grammar.issues.empty())) {
+    if (data == nullptr || (data->spelling.issues.empty() && data->grammar.issues.empty())) {
         return;
     }
     const QString text = block.text();
@@ -155,7 +155,8 @@ std::vector<ColoredText> QTextDocumentSource::paragraphColors(size_t index) cons
 }
 
 void QTextDocumentSource::drawListMarker(QPainter* painter, size_t index) const {
-    if (const KalahariTextDocumentLayout* layout = kalahariLayout(); layout != nullptr && painter) {
+    if (const KalahariTextDocumentLayout* layout = kalahariLayout();
+        layout != nullptr && painter != nullptr) {
         layout->drawListMarker(painter, blockAt(index), QPointF(0, 0), painter->pen().color());
     }
 }
@@ -180,14 +181,14 @@ void QTextDocumentSource::ensureLayouted(size_t first, size_t last) {
 }
 
 double QTextDocumentSource::paragraphY(size_t index) const {
-    if (!m_document) return 0.0;
+    if (m_document == nullptr) return 0.0;
 
     const QTextBlock block = blockAt(index);
     if (!block.isValid()) return 0.0;
 
     // Use document layout for accurate positioning
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
-    if (docLayout) {
+    if (docLayout != nullptr) {
         const QRectF rect = docLayout->blockBoundingRect(block);
         return rect.y();
     }
@@ -197,7 +198,7 @@ double QTextDocumentSource::paragraphY(size_t index) const {
     QTextBlock b = m_document->begin();
     while (b.isValid() && b.blockNumber() < static_cast<int>(index)) {
         QTextLayout* lay = b.layout();
-        if (lay && lay->lineCount() > 0) {
+        if (lay != nullptr && lay->lineCount() > 0) {
             y += lay->boundingRect().height();
         } else {
             y += GUESSED_PARAGRAPH_HEIGHT;
@@ -208,21 +209,21 @@ double QTextDocumentSource::paragraphY(size_t index) const {
 }
 
 double QTextDocumentSource::paragraphHeight(size_t index) const {
-    if (!m_document) return GUESSED_PARAGRAPH_HEIGHT;
+    if (m_document == nullptr) return GUESSED_PARAGRAPH_HEIGHT;
 
     const QTextBlock block = blockAt(index);
     if (!block.isValid()) return GUESSED_PARAGRAPH_HEIGHT;
 
     // Use document layout for accurate height
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
-    if (docLayout) {
+    if (docLayout != nullptr) {
         const QRectF rect = docLayout->blockBoundingRect(block);
         return rect.height();
     }
 
     // Fallback: use layout bounding rect
     QTextLayout* lay = block.layout();
-    if (lay && lay->lineCount() > 0) {
+    if (lay != nullptr && lay->lineCount() > 0) {
         return lay->boundingRect().height();
     }
 
@@ -230,11 +231,11 @@ double QTextDocumentSource::paragraphHeight(size_t index) const {
 }
 
 double QTextDocumentSource::totalHeight() const {
-    if (!m_document) return 0.0;
+    if (m_document == nullptr) return 0.0;
 
     // Use document layout for accurate total height
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
-    if (docLayout) {
+    if (docLayout != nullptr) {
         return docLayout->documentSize().height();
     }
 
@@ -251,14 +252,15 @@ double QTextDocumentSource::totalHeight() const {
 size_t QTextDocumentSource::firstParagraphAtY(double y) const {
     // In a row of a table its first block; an image the text flows around reaching y from a
     // block above
-    if (const auto* layout = kalahariLayout(); layout && m_document) {
+    if (const auto* layout = kalahariLayout(); layout != nullptr && m_document != nullptr) {
         return static_cast<size_t>(std::max(0, layout->firstBlockShownAtY(y)));
     }
     return paragraphAtY(y);
 }
 
 size_t QTextDocumentSource::paragraphAt(const QPointF& point) const {
-    if (const auto* layout = kalahariLayout(); layout && m_document && point.y() >= 0) {
+    if (const auto* layout = kalahariLayout();
+        layout != nullptr && m_document != nullptr && point.y() >= 0) {
         return static_cast<size_t>(std::max(0, layout->blockNumberAt(point)));
     }
     return paragraphAtY(point.y());
@@ -377,13 +379,13 @@ TableGrid gridOf(const QTextDocument& document, const KalahariTextDocumentLayout
 std::vector<TableGrid> QTextDocumentSource::tablesIn(size_t first, size_t last) const {
     std::vector<TableGrid> grids;
     const auto* layout = kalahariLayout();
-    if (!layout || !m_document) {
+    if (layout == nullptr || m_document == nullptr) {
         return grids;
     }
     QTextBlock block = blockAt(first);
     for (size_t index = first; index <= last && block.isValid();) {
         const QTextTable* table = tableOf(block);
-        if (!table) {
+        if (table == nullptr) {
             ++index;
             block = block.next();
             continue;
@@ -399,7 +401,7 @@ std::vector<TableGrid> QTextDocumentSource::tablesIn(size_t first, size_t last) 
 
 std::optional<TableCellSelection> QTextDocumentSource::cellSelection(
     const SelectionRange& selection) const {
-    if (!m_document || selection.isEmpty()) {
+    if (m_document == nullptr || selection.isEmpty()) {
         return std::nullopt;
     }
     const QTextBlock anchorBlock = m_document->findBlockByNumber(selection.start.paragraph);
@@ -425,7 +427,7 @@ std::optional<TableCellSelection> QTextDocumentSource::cellSelection(
 
 
 size_t QTextDocumentSource::paragraphAtY(double y) const {
-    if (!m_document || y < 0) return 0;
+    if (m_document == nullptr || y < 0) return 0;
 
     // The editor's layout finds the block from its cached positions
     if (const auto* layout = kalahariLayout()) {
@@ -434,7 +436,7 @@ size_t QTextDocumentSource::paragraphAtY(double y) const {
 
     // Use document layout for accurate hit testing
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
-    if (docLayout) {
+    if (docLayout != nullptr) {
         const int pos = docLayout->hitTest(QPointF(0, y), Qt::FuzzyHit);
         if (pos >= 0) {
             const QTextBlock block = m_document->findBlock(pos);
@@ -462,24 +464,24 @@ size_t QTextDocumentSource::paragraphAtY(double y) const {
 void QTextDocumentSource::setTextWidth(double width) {
     // The document's text width is what the layout wraps at. QTextDocument re-lays out
     // the whole document on every setTextWidth() call, even for an unchanged width.
-    if (m_document && m_document->textWidth() != width) {
+    if (m_document != nullptr && m_document->textWidth() != width) {
         m_document->setTextWidth(width);
     }
 }
 
 double QTextDocumentSource::textWidth() const {
-    return m_document ? m_document->textWidth() : 0.0;
+    return m_document != nullptr ? m_document->textWidth() : 0.0;
 }
 
 void QTextDocumentSource::setFont(const QFont& font) {
     // setDefaultFont() re-lays out every block (also for an unchanged font)
-    if (m_document && m_document->defaultFont() != font) {
+    if (m_document != nullptr && m_document->defaultFont() != font) {
         m_document->setDefaultFont(font);
     }
 }
 
 QFont QTextDocumentSource::font() const {
-    if (m_document) {
+    if (m_document != nullptr) {
         return m_document->defaultFont();
     }
     return QFont();
@@ -499,7 +501,7 @@ QRectF QTextDocumentSource::lineBox(size_t index, const QTextLine& line) const {
 
 double QTextDocumentSource::paragraphSpacing() const {
     const auto* layout = kalahariLayout();
-    return layout ? layout->paragraphSpacing() : 0.0;
+    return layout != nullptr ? layout->paragraphSpacing() : 0.0;
 }
 
 void QTextDocumentSource::setPageFlow(const PageFlow& flow) {
@@ -511,7 +513,7 @@ void QTextDocumentSource::setPageFlow(const PageFlow& flow) {
 
 int QTextDocumentSource::pageCount() const {
     const auto* layout = kalahariLayout();
-    return layout ? layout->pageCount() : 1;
+    return layout != nullptr ? layout->pageCount() : 1;
 }
 
 std::vector<double> QTextDocumentSource::tabGuidePositions() const {
@@ -532,12 +534,13 @@ bool QTextDocumentSource::isNumberedParagraph(size_t index) const {
 }
 
 KalahariTextDocumentLayout* QTextDocumentSource::kalahariLayout() const {
-    return m_document ? qobject_cast<KalahariTextDocumentLayout*>(m_document->documentLayout())
-                      : nullptr;
+    return m_document != nullptr
+               ? qobject_cast<KalahariTextDocumentLayout*>(m_document->documentLayout())
+               : nullptr;
 }
 
 QTextBlock QTextDocumentSource::blockAt(size_t index) const {
-    if (!m_document) return QTextBlock();
+    if (m_document == nullptr) return QTextBlock();
     return m_document->findBlockByNumber(static_cast<int>(index));
 }
 

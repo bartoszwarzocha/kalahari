@@ -163,8 +163,8 @@ QStringList cutOff(DashboardPanel& dashboard, QSize size) {
                      .arg(shownWidth);
     }
     for (QWidget* widget : content->findChildren<QWidget*>()) {
-        if (!widget->isVisibleTo(content) ||
-            (!qobject_cast<QLabel*>(widget) && !qobject_cast<QAbstractButton*>(widget))) {
+        if (!widget->isVisibleTo(content) || (qobject_cast<QLabel*>(widget) == nullptr &&
+                                              qobject_cast<QAbstractButton*>(widget) == nullptr)) {
             continue;
         }
         const QString name = nameOf(widget);
@@ -686,7 +686,7 @@ namespace {
 void openSettingsPage(SettingsDialog& dialog, const QString& category, const QString& title) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         QTreeWidgetItem* parent = (*it)->parent();
         if ((*it)->text(0) == title && parent != nullptr && parent->text(0) == category) {
             tree->setCurrentItem(*it);

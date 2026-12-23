@@ -154,11 +154,11 @@ bool ProjectLock::isProcessAlive(qint64 pid)
     }
 
     DWORD exitCode;
-    bool alive = GetExitCodeProcess(process, &exitCode) && (exitCode == STILL_ACTIVE);
+    bool alive = GetExitCodeProcess(process, &exitCode) != FALSE && exitCode == STILL_ACTIVE;
     if (alive) {
         wchar_t program[MAX_PATH] = {};
         DWORD size = MAX_PATH;
-        if (QueryFullProcessImageNameW(process, 0, program, &size)) {
+        if (QueryFullProcessImageNameW(process, 0, program, &size) != FALSE) {
             alive = isKalahari(QString::fromWCharArray(program, static_cast<qsizetype>(size)));
         }
     }

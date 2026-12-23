@@ -359,7 +359,7 @@ void removeBlock(QTextCursor& cursor, const QTextBlock& block) {
         cursor.setPosition(end, QTextCursor::KeepAnchor);
         cursor.removeSelectedText();
         cursor.setBlockFormat(paragraphBlockFormat());
-        if (!tableOf(block)) {
+        if (tableOf(block) == nullptr) {
             cursor.setBlockCharFormat(QTextCharFormat());
         }
     }

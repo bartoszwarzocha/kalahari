@@ -176,7 +176,7 @@ const PageInView* pageInView(const QString& page) {
 
 /// @brief Every page of @p tree in a plain font again
 void unboldPages(QTreeWidget* tree) {
-    for (QTreeWidgetItemIterator it(tree); (*it) != nullptr; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         QFont font = (*it)->font(0);
         if (font.bold()) {
             font.setBold(false);
@@ -504,7 +504,7 @@ void SettingsDialog::createNavigationTree() {
 
 QTreeWidgetItem* SettingsDialog::addPage(QTreeWidgetItem* parent, const QString& title,
                                          PageFactory factory) {
-    auto* item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_navTree);
+    auto* item = parent != nullptr ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_navTree);
     item->setText(0, title);
     m_factories[item] = std::move(factory);
     return item;
@@ -552,7 +552,7 @@ void SettingsDialog::updatePlannedItemColors() {
 }
 
 void SettingsDialog::showPage(QTreeWidgetItem* item) {
-    if (!item) {
+    if (item == nullptr) {
         return;
     }
     if (!m_factories.contains(item)) {
@@ -643,7 +643,7 @@ void SettingsDialog::search() {
     const bool searching = !m_searchWords.isEmpty();
     if (searching) {
         // The options of every page: the pages not opened yet are built once, for the search
-        for (QTreeWidgetItemIterator it(m_navTree); (*it) != nullptr; ++it) {
+        for (QTreeWidgetItemIterator it(m_navTree); *it != nullptr; ++it) {
             buildPage(*it);
         }
     }
@@ -694,7 +694,7 @@ void SettingsDialog::showSearchedPage() {
 }
 
 QTreeWidgetItem* SettingsDialog::firstShownPage() const {
-    for (QTreeWidgetItemIterator it(m_navTree); (*it) != nullptr; ++it) {
+    for (QTreeWidgetItemIterator it(m_navTree); *it != nullptr; ++it) {
         if (m_factories.contains(*it) && isShownItem(*it)) {
             return *it;
         }
@@ -851,7 +851,7 @@ void SettingsDialog::setLengthUnit(LengthUnit unit) {
 }
 
 void SettingsDialog::connectPages() {
-    if (!m_iconsPage) {
+    if (m_iconsPage == nullptr) {
         return;
     }
     // The icon preview shows the colors chosen on the Theme page, once it is opened
@@ -859,7 +859,7 @@ void SettingsDialog::connectPages() {
         const auto [primary, secondary] = m_themePage->iconColors();
         m_iconsPage->setPreviewColors(primary, secondary);
     };
-    if (m_themePage) {
+    if (m_themePage != nullptr) {
         connect(m_themePage, &ThemePage::iconColorsChanged, m_iconsPage, updatePreview);
         updatePreview();
     } else {
@@ -910,7 +910,7 @@ bool SettingsDialog::changesCanBeWritten() {
                 break;
             }
         }
-        if (problem.field) {
+        if (problem.field != nullptr) {
             problem.field->setFocus();
         }
         dialogs::MessageDialog::warning(this, title, problem.text);
@@ -930,8 +930,8 @@ QStringList SettingsDialog::applyChanges() {
     auto& artProvider = core::ArtProvider::getInstance();
 
     // Only theme and icon changes take noticeable time (palette, icon re-render)
-    const bool visualChange = (m_themePage && m_themePage->isChanged()) ||
-                              (m_iconsPage && m_iconsPage->isChanged());
+    const bool visualChange = (m_themePage != nullptr && m_themePage->isChanged()) ||
+                              (m_iconsPage != nullptr && m_iconsPage->isChanged());
     if (visualChange) {
         QApplication::setOverrideCursor(Qt::WaitCursor);
         // One icon refresh at the end instead of one per changed property

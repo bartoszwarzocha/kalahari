@@ -123,7 +123,7 @@ QDialog* shownDialog() {
     }
     for (QWidget* widget : QApplication::topLevelWidgets()) {
         auto* dialog = qobject_cast<QDialog*>(widget);
-        if (dialog && dialog->isVisible()) {
+        if (dialog != nullptr && dialog->isVisible()) {
             return dialog;
         }
     }
@@ -534,7 +534,7 @@ private:
     /// @brief Read the menu that is about to show, and close it once it is open
     void read() {
         auto* menu = qobject_cast<QMenu*>(sender());
-        if (!menu) {
+        if (menu == nullptr) {
             return;
         }
         menu->setAttribute(Qt::WA_DontShowOnScreen);
@@ -589,7 +589,7 @@ struct Navigator {
     [[nodiscard]] QTreeWidgetItem* item(const QString& id) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
-        for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
             if ((*it)->data(0, Qt::UserRole).toString() == id) {
                 return *it;
             }
@@ -601,8 +601,9 @@ struct Navigator {
     [[nodiscard]] QString current() const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
-        return tree->currentItem() ? tree->currentItem()->data(0, Qt::UserRole).toString()
-                                   : QString();
+        return tree->currentItem() != nullptr
+                   ? tree->currentItem()->data(0, Qt::UserRole).toString()
+                   : QString();
     }
 
     /// The texts of the items under the item of element @p id
@@ -620,7 +621,7 @@ struct Navigator {
     [[nodiscard]] QTreeWidgetItem* section(const QString& type) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
-        for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
             if ((*it)->data(0, Qt::UserRole + 1).toString() == type) {
                 return *it;
             }
@@ -770,7 +771,7 @@ struct Navigator {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
         const QTreeWidgetItem* section = nullptr;
-        for (QTreeWidgetItemIterator it(tree); *it && !section; ++it) {
+        for (QTreeWidgetItemIterator it(tree); *it != nullptr && section == nullptr; ++it) {
             if ((*it)->data(0, Qt::UserRole + 1).toString() == type) {
                 section = *it;
             }

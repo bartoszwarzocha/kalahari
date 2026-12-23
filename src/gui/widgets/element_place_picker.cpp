@@ -231,7 +231,7 @@ void ElementPlacePicker::fillPlaces()
     // A new element where its kind is offered; one that is moved, anywhere its kind can be (a
     // chapter also in the front section)
     m_places.clear();
-    if (m_registry && m_kind) {
+    if (m_registry != nullptr && m_kind) {
         for (const PickerSection& section : std::as_const(m_sections)) {
             addPlacesIn(section.place, section.elements,
                         m_moved ? m_kind.kind->allows(section.place)
@@ -247,7 +247,7 @@ void ElementPlacePicker::fillPlaces()
 void ElementPlacePicker::setTitle(const QString& title)
 {
     m_title = title;
-    if (m_elementItem) {
+    if (m_elementItem != nullptr) {
         m_elementItem->setText(0, title);
     }
     m_warningText->setText(warnings().join(QLatin1Char('\n')));
@@ -322,7 +322,7 @@ core::ElementPlace ElementPlacePicker::place() const
 
 QStringList ElementPlacePicker::warnings() const
 {
-    if (!m_registry || !m_kind || m_place < 0) {
+    if (m_registry == nullptr || !m_kind || m_place < 0) {
         return {};
     }
     const core::ElementPlace at = m_places.at(m_place);
@@ -342,7 +342,7 @@ QStringList ElementPlacePicker::warnings() const
     placed.elements = m_inside;
     QList<core::ProjectElement> after = section->elements;
     QList<core::ProjectElement>* list = listIn(after, at.groupId);
-    if (!list) {
+    if (list == nullptr) {
         return {};
     }
     list->insert(qBound(qsizetype(0), at.index, list->size()), placed);
@@ -479,7 +479,7 @@ void ElementPlacePicker::addPlacesIn(core::BookPlace part,
 
 bool ElementPlacePicker::canBeInside(const core::ProjectElement& element) const
 {
-    return m_registry && m_kind &&
+    return m_registry != nullptr && m_kind &&
            core::BookProject::formOf(*m_registry, element) == core::ElementForm::Group &&
            m_kind.kind->allowsInside(element.kind.kindId);
 }
@@ -510,7 +510,7 @@ void ElementPlacePicker::showPlace()
     m_list->clear();
     m_elementItem = nullptr;
 
-    if (m_registry) {
+    if (m_registry != nullptr) {
         for (const PickerSection& section : std::as_const(m_sections)) {
             if (!isShown(section)) {
                 continue;
@@ -519,7 +519,7 @@ void ElementPlacePicker::showPlace()
         }
     }
     m_list->expandAll();
-    if (m_elementItem) {
+    if (m_elementItem != nullptr) {
         m_list->setCurrentItem(m_elementItem);
         m_list->scrollToItem(m_elementItem);
     }
@@ -591,7 +591,7 @@ void ElementPlacePicker::addItems(QTreeWidgetItem* parent, core::BookPlace part,
 void ElementPlacePicker::addElementItem(QTreeWidgetItem* parent)
 {
     auto& artProvider = core::ArtProvider::getInstance();
-    auto* item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_list);
+    auto* item = parent != nullptr ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_list);
     item->setText(0, m_title);
     const QString iconId = m_kind && !m_kind.kind->icon.isEmpty()
                                ? m_kind.kind->icon
@@ -721,7 +721,7 @@ void ElementPlacePicker::focusList()
 
 void ElementPlacePicker::onItemClicked(QTreeWidgetItem* item)
 {
-    if (!m_preview && item && item != m_elementItem) {
+    if (!m_preview && item != nullptr && item != m_elementItem) {
         moveTo(item->data(0, PLACE_ROLE).toLongLong());
     }
 }

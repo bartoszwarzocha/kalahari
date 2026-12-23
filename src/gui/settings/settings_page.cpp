@@ -597,7 +597,7 @@ void SettingsPage::showEvent(QShowEvent* event) {
 void SettingsPage::markNotUsedYet(QWidget* field, QLabel* label) {
     field->setEnabled(false);
     field->setToolTip(tr("Coming in future version"));
-    if (label) {
+    if (label != nullptr) {
         label->setEnabled(false);
     }
 }

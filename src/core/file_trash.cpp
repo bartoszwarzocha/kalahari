@@ -69,7 +69,7 @@ bool recycleBinSwitchedOff(const std::wstring& root) {
     // The settings of a drive are under the GUID of its volume, the part in braces of the name
     // of the volume
     wchar_t volume[MAX_PATH] = {};
-    if (!GetVolumeNameForVolumeMountPointW(root.c_str(), volume, MAX_PATH)) {
+    if (GetVolumeNameForVolumeMountPointW(root.c_str(), volume, MAX_PATH) == FALSE) {
         return false;
     }
     const std::wstring name(volume);

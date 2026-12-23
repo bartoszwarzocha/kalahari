@@ -115,7 +115,7 @@ void EventBus::publishAsync(const Event& event) {
 
     // Qt6 GUI thread marshalling via QMetaObject::invokeMethod
     QCoreApplication* app = QCoreApplication::instance();
-    if (app) {
+    if (app != nullptr) {
         // Schedule event processing on GUI thread (Qt::QueuedConnection)
         QMetaObject::invokeMethod(
             app,

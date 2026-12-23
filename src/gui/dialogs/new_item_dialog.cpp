@@ -502,7 +502,7 @@ void NewItemDialog::validateInput() {
     }
 
     // Template must be selected
-    if (!m_templateList->currentItem()) {
+    if (m_templateList->currentItem() == nullptr) {
         valid = false;
     }
 
@@ -598,7 +598,7 @@ void NewItemDialog::loadSectionDefaults() {
 }
 
 void NewItemDialog::populateSections() {
-    if (!m_sectionsCombo) {
+    if (m_sectionsCombo == nullptr) {
         return;
     }
     const QString language = m_languageCombo->currentData().toString();
@@ -618,11 +618,11 @@ bool NewItemDialog::showsSections(const QString& templateId) {
 }
 
 void NewItemDialog::showSectionsChoice() {
-    if (!m_sectionsCombo) {
+    if (m_sectionsCombo == nullptr) {
         return;
     }
     const QListWidgetItem* current = m_templateList->currentItem();
-    const bool shown = current && showsSections(current->data(Qt::UserRole).toString());
+    const bool shown = current != nullptr && showsSections(current->data(Qt::UserRole).toString());
     {
         const QSignalBlocker blocker(m_sectionsCombo);
         m_sectionsCombo->choose(shown ? m_sectionsShown : m_sectionsHidden);
@@ -633,7 +633,7 @@ void NewItemDialog::showSectionsChoice() {
 void NewItemDialog::onSectionsChosen() {
     const QString chosen = m_sectionsCombo->choice();
     const QListWidgetItem* current = m_templateList->currentItem();
-    if (current && showsSections(current->data(Qt::UserRole).toString())) {
+    if (current != nullptr && showsSections(current->data(Qt::UserRole).toString())) {
         m_sectionsShown = chosen;
     } else {
         m_sectionsHidden = chosen;
@@ -649,7 +649,7 @@ void NewItemDialog::onSectionsChosen() {
 }
 
 void NewItemDialog::fillSectionNames() {
-    if (m_sectionNamesTyped || !m_sectionsCombo) {
+    if (m_sectionNamesTyped || m_sectionsCombo == nullptr) {
         return;
     }
     const QString language = m_languageCombo->currentData().toString();
@@ -677,7 +677,7 @@ kalahari::core::BookSections NewItemDialog::chosenSections() const {
 
 void NewItemDialog::saveSectionsChoice() const {
     const QListWidgetItem* current = m_templateList->currentItem();
-    if (!current || !showsSections(current->data(Qt::UserRole).toString())) {
+    if (current == nullptr || !showsSections(current->data(Qt::UserRole).toString())) {
         return;  // the others start without sections
     }
     auto& settings = kalahari::core::SettingsManager::getInstance();
@@ -699,7 +699,7 @@ void NewItemDialog::saveSectionsChoice() const {
 void NewItemDialog::onTemplateSelected(QListWidgetItem* current, QListWidgetItem* previous) {
     Q_UNUSED(previous)
 
-    if (!current) {
+    if (current == nullptr) {
         updateDescription(QString());
         validateInput();
         return;
@@ -717,7 +717,7 @@ void NewItemDialog::updateCreateButton() {
         return;
     }
     const QListWidgetItem* current = m_templateList->currentItem();
-    if (current && isUserProject(current->data(Qt::UserRole).toString())) {
+    if (current != nullptr && isUserProject(current->data(Qt::UserRole).toString())) {
         //: The button of the New Book window for a user project, whose kinds the writer
         //: chooses in the next window. In Polish: Dalej
         setAcceptText(tr("Next"));
@@ -761,7 +761,7 @@ void NewItemDialog::accept() {
 
     // Get selected template
     QListWidgetItem* current = m_templateList->currentItem();
-    if (current) {
+    if (current != nullptr) {
         m_result.templateId = current->data(Qt::UserRole).toString();
     }
 
@@ -803,7 +803,7 @@ void NewItemDialog::onThemeChanged() {
 
     // Refresh description icon
     QListWidgetItem* current = m_templateList->currentItem();
-    if (current) {
+    if (current != nullptr) {
         const QString templateId = current->data(Qt::UserRole).toString();
         updateDescription(templateId);
     }

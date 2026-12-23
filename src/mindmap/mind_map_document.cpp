@@ -322,7 +322,7 @@ bool MindMapDocument::toggleMarker(const QString& id, const QString& marker) {
         return false;
     }
     MindMapNode changed = *node;
-    if (!changed.markers.removeAll(marker)) {
+    if (changed.markers.removeAll(marker) == 0) {
         changed.markers.append(marker);
     }
     //: What Undo undoes in a mind map. In Polish: zmiana znaczników

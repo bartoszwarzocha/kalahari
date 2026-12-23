@@ -644,7 +644,7 @@ bool isIsbn(const QString& text) {
 bool exportEpub(const BookExport& book, const QString& path, const ExportProgress& progress,
                 ExportResult* result, ExportProblem* problem) {
     ExportProblem ignored;
-    ExportProblem* reported = problem ? problem : &ignored;
+    ExportProblem* reported = problem != nullptr ? problem : &ignored;
     *reported = ExportProblem();
     ExportResult written;
     EpubWriter writer(book, QFileInfo(path).completeBaseName(), progress);
@@ -656,7 +656,7 @@ bool exportEpub(const BookExport& book, const QString& path, const ExportProgres
         return false;
     }
     written.file = path;
-    if (result) {
+    if (result != nullptr) {
         *result = written;
     }
     if (progress) {

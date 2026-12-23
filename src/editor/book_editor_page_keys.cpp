@@ -47,8 +47,8 @@ public:
     [[nodiscard]] QTextLine textLine(const Line& line) const
     {
         QTextLayout* layout = layoutOf(line.block);
-        return (layout != nullptr) && line.index < layout->lineCount() ? layout->lineAt(line.index)
-                                                          : QTextLine();
+        return layout != nullptr && line.index < layout->lineCount() ? layout->lineAt(line.index)
+                                                                     : QTextLine();
     }
 
     /// @brief The top of a line in the document; lays the line's block out first
@@ -73,7 +73,7 @@ private:
     bool down(Line& line) const
     {
         if (QTextLayout* layout = layoutOf(line.block);
-            (layout != nullptr) && line.index + 1 < layout->lineCount()) {
+            layout != nullptr && line.index + 1 < layout->lineCount()) {
             ++line.index;
             return true;
         }
@@ -138,7 +138,7 @@ public:
         const CursorPosition cursor = m_editor->m_cursorPosition;
         QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(
             m_editor->m_textBuffer->findBlockByNumber(cursor.paragraph));
-        if ((layout == nullptr) || layout->lineCount() == 0) {
+        if (layout == nullptr || layout->lineCount() == 0) {
             return;
         }
         const QTextLine cursorLine = layout->lineForTextPosition(cursor.offset);

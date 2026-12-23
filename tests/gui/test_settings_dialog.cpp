@@ -102,7 +102,7 @@ QColor groupFillOn(const QColor& window) {
 void openAllPages(SettingsDialog& dialog) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         tree->setCurrentItem(*it);
     }
 }
@@ -111,9 +111,10 @@ void openAllPages(SettingsDialog& dialog) {
 void openPage(SettingsDialog& dialog, const QString& category, const QString& title) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         QTreeWidgetItem* parent = (*it)->parent();
-        if ((*it)->text(0) == title && (parent ? parent->text(0) : QString()) == category) {
+        if ((*it)->text(0) == title &&
+            (parent != nullptr ? parent->text(0) : QString()) == category) {
             tree->setCurrentItem(*it);
             return;
         }
@@ -354,7 +355,7 @@ TEST_CASE("Settings dialog: every page fits the narrowest window, in English and
         REQUIRE(stack != nullptr);
 
         int pages = 0;
-        for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+        for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
             INFO("page " << (*it)->text(0).toStdString());
             tree->setCurrentItem(*it);
             settle();

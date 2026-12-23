@@ -33,7 +33,7 @@ TagDetector::TagDetector(QObject* parent)
 TagDetector::~TagDetector()
 {
     // Disconnect from editor before destruction
-    if (m_editor) {
+    if (m_editor != nullptr) {
         disconnect(m_editor, nullptr, this, nullptr);
     }
 }
@@ -43,7 +43,7 @@ void TagDetector::setBookEditor(BookEditor* editor)
     auto& logger = core::Logger::getInstance();
 
     // Disconnect from old editor
-    if (m_editor) {
+    if (m_editor != nullptr) {
         disconnect(m_editor, nullptr, this, nullptr);
         logger.debug("TagDetector: Disconnected from previous editor");
     }
@@ -52,7 +52,7 @@ void TagDetector::setBookEditor(BookEditor* editor)
     m_tags.clear();
 
     // Connect to new editor
-    if (m_editor) {
+    if (m_editor != nullptr) {
         connect(m_editor, &BookEditor::paragraphModified,
                 this, &TagDetector::onParagraphModified);
         connect(m_editor, &BookEditor::paragraphInserted,

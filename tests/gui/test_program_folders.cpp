@@ -78,9 +78,10 @@ bool waitUntil(const std::function<bool()>& done) {
 void openPage(gui::SettingsDialog& dialog, const QString& category, const QString& title) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         QTreeWidgetItem* parent = (*it)->parent();
-        if ((*it)->text(0) == title && (parent ? parent->text(0) : QString()) == category) {
+        if ((*it)->text(0) == title &&
+            (parent != nullptr ? parent->text(0) : QString()) == category) {
             tree->setCurrentItem(*it);
             return;
         }
@@ -92,7 +93,7 @@ void openPage(gui::SettingsDialog& dialog, const QString& category, const QStrin
 QString shownPage(gui::SettingsDialog& dialog) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    return tree->currentItem() ? tree->currentItem()->text(0) : QString();
+    return tree->currentItem() != nullptr ? tree->currentItem()->text(0) : QString();
 }
 
 /// @brief Run @p command and close the message it shows

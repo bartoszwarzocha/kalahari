@@ -214,7 +214,7 @@ bool DocumentWindows::canDetach(const QWidget* page) {
 
 QTabWidget* DocumentWindows::tabsOf(const QWidget* page) {
     // A page is in the stack of its tabs (QTabWidget > QStackedWidget > page)
-    for (QWidget* parent = page ? page->parentWidget() : nullptr; parent != nullptr;
+    for (QWidget* parent = page != nullptr ? page->parentWidget() : nullptr; parent != nullptr;
          parent = parent->parentWidget()) {
         if (auto* tabs = qobject_cast<QTabWidget*>(parent)) {
             return tabs->indexOf(const_cast<QWidget*>(page)) >= 0 ? tabs : nullptr;
@@ -225,7 +225,7 @@ QTabWidget* DocumentWindows::tabsOf(const QWidget* page) {
 
 QString DocumentWindows::tabText(const QWidget* page) {
     QTabWidget* tabs = tabsOf(page);
-    return tabs ? tabs->tabText(tabs->indexOf(const_cast<QWidget*>(page))) : QString();
+    return tabs != nullptr ? tabs->tabText(tabs->indexOf(const_cast<QWidget*>(page))) : QString();
 }
 
 QString DocumentWindows::tabName(const QWidget* page) {

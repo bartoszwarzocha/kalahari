@@ -192,7 +192,7 @@ int levelOf(const ImportDocument& document, const ImportBlock& block) {
 ImportPiece pieceOf(const ImportDocument& document, size_t from, size_t to, bool headingAsTitle,
                     bool* fromHeading = nullptr) {
     ImportPiece piece;
-    if (fromHeading) {
+    if (fromHeading != nullptr) {
         *fromHeading = false;
     }
     piece.from = from;
@@ -207,7 +207,7 @@ ImportPiece pieceOf(const ImportDocument& document, size_t from, size_t to, bool
             if (headingAsTitle) {
                 piece.from = i + 1;
             }
-            if (fromHeading) {
+            if (fromHeading != nullptr) {
                 *fromHeading = true;
             }
         } else if (hasText(block)) {
@@ -426,7 +426,7 @@ int ImportDocument::headingLevelOf(const ImportBlock& block) const {
         return block.headingLevel;
     }
     const ImportStyle* own = style(block.style);
-    return own ? own->headingLevel : 0;
+    return own != nullptr ? own->headingLevel : 0;
 }
 
 ImportDocument withChangesResolved(const ImportDocument& document, bool reject) {
@@ -540,7 +540,8 @@ bool hasParts(const ImportDocument& document, int partLevel, int textLevel) {
     const ImportBlock* previous = nullptr;
     for (const ImportBlock& block : document.blocks) {
         const int level = levelOf(document, block);
-        if (level == textLevel && (previous != nullptr) && levelOf(document, *previous) == partLevel &&
+        if (level == textLevel && previous != nullptr &&
+            levelOf(document, *previous) == partLevel &&
             (document.fromKalahari || isPartTitle(titleOf(*previous)))) {
             return true;
         }
@@ -644,7 +645,7 @@ QString suggestedBookStyle(const ImportDocument& document, const QString& key, c
             return exported;  // exported from the book
         }
         const ImportStyle* style = document.style(current);
-        if (!style) {
+        if (style == nullptr) {
             break;
         }
         if (const QString own = bookStyleOf(*style, book); !own.isEmpty()) {

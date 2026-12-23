@@ -214,7 +214,7 @@ bool shows(const QWidget& window, const QString& text) {
 void openPage(SettingsDialog& dialog, const QString& category, const QString& title) {
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         const QTreeWidgetItem* parent = (*it)->parent();
         if ((*it)->text(0) == title && parent != nullptr && parent->text(0) == category) {
             tree->setCurrentItem(*it);
@@ -1270,7 +1270,7 @@ TEST_CASE("Grammar settings: the page is under Editor, after Spelling",
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
     QStringList editorPages;
-    for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         const QTreeWidgetItem* parent = (*it)->parent();
         if (parent != nullptr && parent->text(0) == QStringLiteral("Editor")) {
             editorPages.append((*it)->text(0));
