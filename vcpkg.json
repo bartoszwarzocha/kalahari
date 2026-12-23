@@ -15,12 +15,12 @@
           "name": "qtbase",
           "version>=": "6.5.0",
           "default-features": false,
-          "features": ["widgets", "gui", "harfbuzz", "jpeg", "network", "openssl", "sql"]
+          "features": ["widgets", "gui", "freetype", "harfbuzz", "jpeg", "network", "openssl", "sql"]
         },
         {
           "name": "qtbase",
           "default-features": false,
-          "features": ["xcb", "xcb-xlib", "xkbcommon-x11", "fontconfig", "freetype"],
+          "features": ["xcb", "xcb-xlib", "xkbcommon-x11", "fontconfig"],
           "platform": "linux"
         },
         {

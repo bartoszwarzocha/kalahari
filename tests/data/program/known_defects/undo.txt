@@ -1,0 +1,27 @@
+# The known defects of Undo and Redo of the commands of the text
+# (tests/program/test_text_kept.cpp), found by the tests and not mended yet: the writer
+# decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   "not undone" (Undo after a command does not bring back the text as it was),
+#            "not redone" (Redo then does not bring back the text as the command made it),
+#            "Qt warning"
+#   window:  the editor of the text; of a Qt warning the step
+#   element: the command and the place of the text where it ran: "format.bold@word"; of a
+#            Qt warning the message
+#   detail:  where the text parts from the text it should be, with the text of each around
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Qt warnings
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)
+
+# Notes: a new note opens its frame, where the writer writes it (FootnoteCoordinator::openFrame(),
+# footnote_coordinator.cpp), and the keys are in the frame's text (NoteTextEdit, note_frame.cpp)
+* | * | not undone | kalahari::editor::BookEditor | insert.footnote@* | * | Undo right after Insert Footnote leaves the new, empty note in the text: Undo works on the frame of the note, which has nothing to undo yet, and Esc takes the note out (cancelNewNote()); in Word and LibreOffice Undo takes the new note out
+* | * | not undone | kalahari::editor::BookEditor | insert.endnote@* | * | Undo right after Insert Endnote leaves the new, empty note in the text: Undo works on the frame of the note, which has nothing to undo yet, and Esc takes the note out (cancelNewNote()); in Word and LibreOffice Undo takes the new note out

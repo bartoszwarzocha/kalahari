@@ -1,0 +1,23 @@
+# The known defects of the keeping of the text as the writer saves it
+# (tests/program/test_text_kept.cpp), found by the tests and not mended yet: the writer
+# decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   "not kept" (a text opened again is not as the writer saved it, or as it was
+#            before the changes the writer did not save), "not asked" (Close Book does not ask
+#            whether to save a changed book), "asked" (it asks about a saved book),
+#            "Qt warning"
+#   window:  the book window; of a Qt warning the way of saving
+#   element: the way of saving and the title of the text: "Close Book > Save > Afterword";
+#            of a Qt warning the message
+#   detail:  where the text parts from the text it should be, with the text of each around
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Qt warnings
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)

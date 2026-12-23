@@ -1,0 +1,25 @@
+# The known defects of the words of the book in the export and the import
+# (tests/program/test_text_kept.cpp), found by the tests and not mended yet: the writer
+# decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   "words lost" (words of the texts, of their paragraphs and notes as the program
+#            counts them, not in the file of the export in their order, or not in the book
+#            imported back from it), "not exported" (the export wrote no file), "not opened"
+#            (the book an import made did not open in the window), "not kept" (a text of the
+#            book imported from its project archive is not as it was), "Qt warning"
+#   window:  the book window; of a Qt warning the format
+#   element: the format ("DOCX", "Project Archive"), of "not kept" with the title of the text;
+#            of a Qt warning the message
+#   detail:  the words lost, how many and the first of them; where a text parts from the text
+#            it should be
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Qt warnings
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)

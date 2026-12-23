@@ -1,0 +1,16 @@
+# The settings that make the program open a window of its own, which the tour of every window
+# (tests/program/test_windows_look.cpp) reaches after the windows of the program as it starts:
+# with the setting so, as the writer chose it earlier, it takes the way to the window again.
+#
+# A line: setting | its value, as JSON writes it | the way: a command, or "the book window"
+#         (its elements open, as the tour opens them), then after " > " each button, by its
+#         object name, that opens the window without an ellipsis in its text, as the window
+#         asks nothing
+
+# Settings > Clippings > "first opens a small window" (clippings_coordinator.cpp:243)
+editor.clippings.cut | "window" | edit.cutToClippings
+# Settings > Materials > "Descriptions from the web by ISBN and DOI": the button of the
+# description of a source shows (source_description_box.cpp:483)
+materials.sources.lookup | true | the book window
+# Settings > Notifications > "In the program's window", and its sample (notifications_page.cpp:90)
+notifications.place | "window" | window.settings > notificationsSample

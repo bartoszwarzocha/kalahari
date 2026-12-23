@@ -12,7 +12,9 @@
 
 #include <QByteArray>
 #include <QHash>
+#include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <vector>
 
@@ -38,6 +40,13 @@ editor::BookExport bookOf(std::vector<editor::ExportItem> items);
 
 /// @brief The files of a ZIP archive by name
 QHash<QString, QByteArray> zipEntries(const QString& path);
+
+/// @brief The ids of the spine of the package of an e-book, in their order
+QStringList spineOf(const QString& package);
+
+/// @brief The pages of the e-book of @p entries (zipEntries()) in their reading order: the
+///        files of the spine of its package, as its container names the package
+QList<QByteArray> ebookPages(const QHash<QString, QByteArray>& entries);
 
 /// @brief Whether the XML is well-formed
 bool wellFormed(const QByteArray& xml);

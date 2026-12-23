@@ -12,6 +12,7 @@
 #include "kalahari_tests/polish.h"
 
 #include <QFont>
+#include <QSize>
 #include <QString>
 
 class QTabWidget;
@@ -38,10 +39,18 @@ QString keyProblems(const QWidget& dialog, const QTabWidget& tabs);
 ///        Alt and the key go from one to the other
 QString sectionKeyProblems(const QWidget& dialog);
 
-/// @brief The window fits a small screen whole, so nothing in it scrolls: on Windows and
-///        Linux 1366x768 at 150%, 911 pixels wide and 460 high. A Mac has no such scaling: its
+/// @brief The texts with the same access key, or with a key that is not a Latin letter or
+///        digit, among the labels of the fields, the buttons, the groups and the tabs of
+///        @p window that show now; empty when each key is the only one
+QString shownKeyProblems(const QWidget& window);
+
+/// @brief The room a window has on the smallest screen it has to fit: on Windows and Linux
+///        1366x768 at 150%, 911 pixels wide and 460 high. A Mac has no such scaling: its
 ///        smallest screen is 1366x768 at 100% (the 11-inch MacBook Air), 640 pixels high under
 ///        the menu bar, the title bar and the Dock, and its controls and spacing are larger
+QSize smallScreen();
+
+/// @brief The window fits a small screen whole (smallScreen()), so nothing in it scrolls
 void checkFitsSmallScreen(const QWidget& dialog);
 
 /// @brief The font of the program of @p pixels while it lives: the window fits with the font

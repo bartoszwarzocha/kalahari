@@ -9,6 +9,7 @@
 #ifndef KALAHARI_TESTS_GUI_DOCUMENT_WINDOW_H
 #define KALAHARI_TESTS_GUI_DOCUMENT_WINDOW_H
 
+#include "kalahari_tests/own_file_dialogs.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
@@ -89,22 +90,6 @@ inline bool onScreen(const QDialog& dialog) {
     const QWindow* window = dialog.windowHandle();
     return window != nullptr && window->isExposed();
 }
-
-/// @brief The program's own window that saves a file, not the one of the system, until the
-/// test ends: a test can choose the file in it on every system
-class OwnFileDialogs {
-public:
-    OwnFileDialogs()
-        : m_saved(QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs)) {
-        QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
-    }
-    ~OwnFileDialogs() { QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, m_saved); }
-    OwnFileDialogs(const OwnFileDialogs&) = delete;
-    OwnFileDialogs& operator=(const OwnFileDialogs&) = delete;
-
-private:
-    bool m_saved;
-};
 
 /// @brief Run @p command, accepting each dialog it shows with the button that does its job;
 /// the title and the texts of each dialog go to @p said, one dialog a line

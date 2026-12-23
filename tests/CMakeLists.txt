@@ -8,7 +8,30 @@ set(TEST_SOURCES
     test_support/plugin_signing.cpp    # The tests' own publisher key (only signed plugins load)
     test_support/export_samples.cpp    # The sample book of the export tests
     test_support/dialog_checks.cpp     # The keys and the size of the windows of the tests
+    test_support/program_sources.cpp   # The code of the program as the tests read it
     test_support/scrivener_project.cpp # A project of Scrivener the tests of its import read
+    test_support/program/program.cpp     # The program as the writer starts it (tests of the whole program)
+    test_support/program/sample_book.cpp # The sample book of the tests of the whole program
+    test_support/program/sealed_system.cpp   # Nothing of the program reaches outside the test
+    test_support/program/look.cpp            # The theme and the language of the program
+    test_support/program/program_translation.cpp # The translation of the program, its file
+    test_support/program/untranslated_texts.cpp # The texts the translation misses
+    test_support/program/book_window.cpp     # The book window with the sample book, its places
+    test_support/program/qt_messages.cpp     # The warnings of Qt while a test runs
+    test_support/program/window_watch.cpp    # The windows the program shows, looked at and closed
+    test_support/program/test_data.cpp       # The lists the tests keep in tests/data/program
+    test_support/program/findings.cpp        # What the checks found, against the known defects
+    test_support/program/window_elements.cpp # The elements of a window as the writer sees them
+    test_support/program/window_views.cpp    # The views of a window: its tabs and its pages
+    test_support/program/window_openers.cpp  # The buttons and the menus that open more
+    test_support/program/window_checks.cpp   # Texts and elements cut, a small screen
+    test_support/program/contrast_check.cpp  # The contrast of the texts
+    test_support/program/access_checks.cpp   # Access keys, names for screen readers
+    test_support/program/language_checks.cpp # Texts in English in the program in Polish
+    test_support/program/keyboard.cpp        # The keys the writer presses
+    test_support/program/options.cpp         # The options of a window and their values
+    test_support/program/settings_window.cpp # The Settings window and the settings kept
+    test_support/program/window_picture.cpp  # A window part by part, to tell what changed
     core/test_settings_manager.cpp
     core/test_cmd_line_parser.cpp
     core/test_svg_converter.cpp
@@ -207,6 +230,9 @@ set(TEST_SOURCES
     gui/test_notifications.cpp                   # Notifications in the bar, a window, the system, their panel
     gui/test_notice_bar.cpp                      # The bar under the text: its colors, its button, its gear
     gui/test_own_windows.cpp                     # Only own windows, on their common base
+    program/test_windows_look.cpp                # Every window in each theme and language: read whole, small screen, keys
+    program/test_settings_work.cpp               # Every option of Settings: kept, shown again, its effect, set back
+    program/test_text_kept.cpp                   # The text kept: Undo and Redo of each command, saving, export and import
     gui/test_widget_wheel.cpp                    # The mouse wheel changes only the field with the focus
     gui/test_distraction_free_layout.cpp         # The window's layout for Distraction-Free writing
     gui/test_tab_focus.cpp                       # The keys go to the page in front of the tabs
@@ -1489,13 +1515,17 @@ add_custom_command(TARGET kalahari-tests POST_BUILD
     COMMENT "Copying plugins/ to build directory for tests"
 )
 
-# OpenSpec #00041: Copy Qt SQL drivers for database tests
+# OpenSpec #00041: Copy Qt SQL drivers for database tests, and the platforms of Qt: the tests
+# run on its offscreen platform (test_main.cpp), also when only the tests are built
 if(WIN32)
     add_custom_command(TARGET kalahari-tests POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/$<IF:$<CONFIG:Debug>,debug,>/Qt6/plugins/sqldrivers"
             "$<TARGET_FILE_DIR:kalahari-tests>/sqldrivers"
-        COMMENT "Copying Qt SQL drivers for tests"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/$<IF:$<CONFIG:Debug>,debug,>/Qt6/plugins/platforms"
+            "$<TARGET_FILE_DIR:kalahari-tests>/platforms"
+        COMMENT "Copying Qt SQL drivers and platforms for tests"
     )
 endif()
 
