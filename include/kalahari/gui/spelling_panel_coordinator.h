@@ -63,20 +63,24 @@ class SpellingPanelCoordinator : public QObject {
     Q_OBJECT
 
 public:
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        SpellingPanel* panel = nullptr;     ///< The panel
+        QDockWidget* dock = nullptr;        ///< The panel's dock
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the documents
+    };
+
     /// @brief Constructor: the coordinator shows the next issue for the spelling coordinator
     ///        (SpellingCoordinator::setNextIssueHandler())
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param panel The panel
-    /// @param dock The panel's dock
-    /// @param centralTabs The tabs of the documents
+    /// @param parts The parts of its window
     /// @param spelling The spelling as you type
     /// @param grammar The grammar as you type (may be null)
     /// @param parent Parent object
     SpellingPanelCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                             SpellingPanel* panel, QDockWidget* dock, QTabWidget* centralTabs,
-                             SpellingCoordinator* spelling, GrammarCoordinator* grammar,
-                             QObject* parent = nullptr);
+                             const WindowParts& parts, SpellingCoordinator* spelling,
+                             GrammarCoordinator* grammar, QObject* parent = nullptr);
 
     /// @brief Destructor: the spelling coordinator shows the next issue in its menu again
     ~SpellingPanelCoordinator() override;

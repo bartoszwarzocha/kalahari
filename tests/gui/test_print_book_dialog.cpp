@@ -1180,9 +1180,10 @@ TEST_CASE("Print: the pages of the book as the program has it, and the page of t
     }
     storm->setContent(kml + QStringLiteral("</kml>"));
     BookExportCoordinator coordinator(
-        novel.pm, kalahari::test::commands(), window.tabs,
+        novel.pm, kalahari::test::commands(),
+        {.centralTabs = window.tabs, .window = &window.window},
         [&window]() { return qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget()); },
-        nullptr, nullptr, &window.window);
+        nullptr, nullptr);
     CHECK(coordinator.whyNotPrint().isEmpty());
 
     PrintBookDialog::Layout layout;
@@ -1237,8 +1238,8 @@ TEST_CASE("Print: the sheets on a printer: the paper, its side, both sides, the 
         kml += QStringLiteral("<p>The storm of the night, line %1.</p>").arg(i);
     }
     novel.pm.setChapterContent(novel.chapterId, kml + QStringLiteral("</kml>"));
-    BookExportCoordinator coordinator(novel.pm, kalahari::test::commands(), nullptr,
-                                      []() { return nullptr; }, nullptr, nullptr, nullptr);
+    BookExportCoordinator coordinator(novel.pm, kalahari::test::commands(), {},
+                                      []() { return nullptr; }, nullptr, nullptr);
     PrintBookDialog::Layout layout;
     const PrintBookDialog::LaidOut laidOut = coordinator.printedPages(layout);
     REQUIRE(laidOut.pages != nullptr);
@@ -1337,7 +1338,7 @@ TEST_CASE("Print: the printers of the system", "[gui][print]") {
 }
 
 TEST_CASE("Print: the command waits for a book or a text", "[gui][print]") {
-    BookExportCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                      []() { return nullptr; }, nullptr, nullptr, nullptr);
+    BookExportCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), {},
+                                      []() { return nullptr; }, nullptr, nullptr);
     CHECK(coordinator.whyNotPrint() == QStringLiteral("Open a book or a text to print"));
 }

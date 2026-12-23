@@ -249,12 +249,10 @@ ImportBookDialog::Actions intoBook() {
                         ImportBookDialog::Report* report) {
         if (choice.target == ImportBookDialog::Target::NewBook) {
             return BookImportCoordinator::importIntoNewBook(choice, files, rows, kinds, progress,
-                                                            &report->outcome, &report->problem,
-                                                            &report->details);
+                                                            report);
         }
         return BookImportCoordinator::importInto(test::book(), choice, files, rows, kinds, progress,
-                                                 &report->outcome, &report->problem,
-                                                 &report->details);
+                                                 report);
     };
     actions.undo = [](const ImportBookDialog::Outcome& outcome) {
         return gui::removeImported(test::book(), outcome.added);

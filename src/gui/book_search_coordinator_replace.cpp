@@ -203,12 +203,13 @@ void BookSearchCoordinator::showReplaced(int changed) {
             ? qobject_cast<EditorPanel*>(DocumentWindows::of(*m_centralTabs).frontPage())
             : nullptr;
     //: In Polish: Cofn&ij / Cofnij zamianę w książce
-    const NoticeButton undoButton{.text = tr("&Undo"),
-                                  .toolTip = tr("Undo the replacement in the book"),
-                                  .action = [this]() { undo(); }};
+    const DocumentCoordinator::NoticeAction undoButton{
+        .text = tr("&Undo"),
+        .toolTip = tr("Undo the replacement in the book"),
+        .action = [this]() { undo(); }};
     //: The second button of the bar after Replace All in Book, as File > Save All. In
     //: Polish: &Zapisz wszystko / Zapisz wszystkie zmienione teksty i dane książki
-    const NoticeButton saveAllButton{
+    const DocumentCoordinator::NoticeAction saveAllButton{
         .text = tr("&Save All"),
         .toolTip = tr("Save all the changed texts and data of the book"),
         .action = [this]() { saveAll(); }};

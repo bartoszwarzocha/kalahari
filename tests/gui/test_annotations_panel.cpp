@@ -200,9 +200,9 @@ struct Desk {
         document->setContent(kml);
         tabs.addTab(document, QStringLiteral("Notes"));
         panel.show();  // the panel lists the annotations while it can be seen
-        coordinator = std::make_unique<AnnotationsCoordinator>(kalahari::test::book(),
-                                                               kalahari::test::commands(), &panel,
-                                                               nullptr, &tabs, nullptr, nullptr);
+        coordinator = std::make_unique<AnnotationsCoordinator>(
+            kalahari::test::book(), kalahari::test::commands(),
+            AnnotationsCoordinator::WindowParts{.panel = &panel, .centralTabs = &tabs}, nullptr);
     }
 
     editor::BookEditor& editor() { return *document->getBookEditor(); }
@@ -1166,12 +1166,14 @@ TEST_CASE("Annotations: a click on the text of a card writes it there, in the ca
         return text.cursor().shape() == Qt::IBeamCursor;
     };
     qreal top = -1.0;
-    for (qreal y = card.top() + 1.0; y < card.bottom() && top < 0.0; y += 1.0) {
+    for (int step = 1; card.top() + step < card.bottom() && top < 0.0; ++step) {
+        const qreal y = card.top() + step;
         top = hoverAt(QPointF(card.center().x(), y)) ? y : -1.0;
     }
     REQUIRE(top > 0.0);
     qreal left = -1.0;
-    for (qreal x = card.left() + 1.0; x < card.center().x() && left < 0.0; x += 1.0) {
+    for (int step = 1; card.left() + step < card.center().x() && left < 0.0; ++step) {
+        const qreal x = card.left() + step;
         left = hoverAt(QPointF(x, top + 4.0)) ? x : -1.0;
     }
     REQUIRE(left > 0.0);
@@ -1658,8 +1660,9 @@ TEST_CASE("Annotations: F9 goes to the panel and back to the text", "[gui][annot
     auto* panel = new AnnotationsPanel(kalahari::test::commands());
     dock->setWidget(panel);
     window.addDockWidget(Qt::RightDockWidgetArea, dock);
-    AnnotationsCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), panel,
-                                       dock, tabs, nullptr, nullptr);
+    AnnotationsCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                       {.panel = panel, .dock = dock, .centralTabs = tabs},
+                                       nullptr);
     window.show();
     window.activateWindow();
     REQUIRE(test::waitUntil([&window] { return QApplication::activeWindow() == &window; }));
@@ -1712,8 +1715,9 @@ TEST_CASE("Annotations: the keys going elsewhere in the program close the frame,
     auto* panel = new AnnotationsPanel(kalahari::test::commands());
     dock->setWidget(panel);
     window.addDockWidget(Qt::RightDockWidgetArea, dock);
-    AnnotationsCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), panel,
-                                       dock, tabs, nullptr, nullptr);
+    AnnotationsCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                       {.panel = panel, .dock = dock, .centralTabs = tabs},
+                                       nullptr);
     window.show();
     window.activateWindow();
     REQUIRE(test::waitUntil([&window] { return QApplication::activeWindow() == &window; }));

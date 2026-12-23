@@ -339,8 +339,10 @@ struct Desk {
                 kalahari::test::book(), kalahari::test::commands(), tabs, nullptr);
         }
         coordinator = std::make_unique<SpellingPanelCoordinator>(
-            kalahari::test::book(), kalahari::test::commands(), panel, dock, tabs, spelling.get(),
-            grammar.get());
+            kalahari::test::book(), kalahari::test::commands(),
+            SpellingPanelCoordinator::WindowParts{
+                .panel = panel, .dock = dock, .centralTabs = tabs},
+            spelling.get(), grammar.get());
         window.resize(1000, 700);
         window.show();
         QApplication::processEvents();

@@ -58,19 +58,21 @@ void MainWindow::createChecking() {
     // The Spelling and Grammar panel: the issues of the text in front, where Next Spelling or
     // Grammar Issue shows the one it finds
     m_spellingPanelCoordinator = new SpellingPanelCoordinator(
-        *m_book, *m_commands, m_dockCoordinator->spellingPanel(), m_dockCoordinator->spellingDock(),
-        m_dockCoordinator->centralTabs(), m_spellingCoordinator, m_grammarCoordinator, this);
+        *m_book, *m_commands,
+        {.panel = m_dockCoordinator->spellingPanel(), .dock = m_dockCoordinator->spellingDock(),
+         .centralTabs = m_dockCoordinator->centralTabs()},
+        m_spellingCoordinator, m_grammarCoordinator, this);
     createBookDictionary();
     createCardNames();
 
     // The Repetitions panel, the marks of the repeated words and Next Repetition; a chapter
     // is opened as from the Navigator
     m_repetitionsCoordinator = new RepetitionsCoordinator(
-        *m_book, *m_commands, m_dockCoordinator->repetitionsPanel(),
-        m_dockCoordinator->repetitionsDock(), m_dockCoordinator->centralTabs(),
-        m_spellingCoordinator,
-        std::bind_front(&MainWindow::openElement, this),
-        statusBar(), this);
+        *m_book, *m_commands,
+        {.panel = m_dockCoordinator->repetitionsPanel(),
+         .dock = m_dockCoordinator->repetitionsDock(),
+         .centralTabs = m_dockCoordinator->centralTabs(), .statusBar = statusBar()},
+        m_spellingCoordinator, std::bind_front(&MainWindow::openElement, this), this);
     m_repetitionsCoordinator->connectCommands();
 }
 

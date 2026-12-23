@@ -12,6 +12,7 @@
 #include "kalahari/editor/search_engine.h"
 #include "kalahari/editor/shared_history.h"
 #include "kalahari/editor/text_footnotes.h"
+#include "kalahari/gui/document_coordinator.h"
 #include "kalahari/gui/panels/search_panel.h"
 
 #include <QElapsedTimer>
@@ -92,18 +93,11 @@ public:
     /// @brief Shows the Search panel in front
     using PanelShower = std::function<void()>;
 
-    /// @brief A button of a notice: its text with a mnemonic, its tooltip and what it does
-    struct NoticeButton {
-        QString text;                  ///< With a mnemonic
-        QString toolTip;               ///< Its tooltip
-        std::function<void()> action;  ///< What it does
-    };
-
     /// @brief Says something under the text of a tab, with two buttons; without a tab under
     ///        any tab (DocumentCoordinator::showNotice())
     using NoticeShower = std::function<void(EditorPanel* editor, const QString& message,
-                                            const NoticeButton& first,
-                                            const NoticeButton& second)>;
+                                            const DocumentCoordinator::NoticeAction& first,
+                                            const DocumentCoordinator::NoticeAction& second)>;
 
     /// @brief Answers whether to replace @p matches matches in @p texts texts (the window asks)
     using Confirmer = std::function<bool(int matches, int texts)>;
@@ -125,24 +119,33 @@ public:
         QList<SearchPanelHit> hits;  ///< As the panel lists them: of the first matches
     };
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the book window (DocumentWindows
+                                            ///< gives all the texts)
+        SearchPanel* panel = nullptr;       ///< The Search panel
+        QStatusBar* statusBar = nullptr;    ///< Where short messages go (may be null)
+        QWidget* window = nullptr;          ///< Over which the window asking opens
+    };
+
+    /// @brief What the coordinator asks of the book window about the texts of the book
+    struct BookTexts {
+        TextWithKeys withKeys;      ///< The text that has the keys
+        ChapterOpener open;         ///< Opens a text of the book
+        NoteContexts noteContexts;  ///< The numbering of the notes of a text in the book
+    };
+
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param centralTabs The tabs of the book window (DocumentWindows gives all the texts)
-    /// @param panel The Search panel
+    /// @param parts The parts of its window
     /// @param showPanel Shows the panel in front
-    /// @param textWithKeys The text that has the keys
-    /// @param openChapter Opens a text of the book
-    /// @param noteContexts The numbering of the notes of a text in the book
+    /// @param texts What it asks of the book window about the texts of the book
     /// @param showNotice Says under the text how many matches changed, with Undo (none: the
     ///        status bar says it, without Undo)
-    /// @param statusBar Where short messages go (may be null)
-    /// @param window Over which the window asking opens
     /// @param parent Parent object
     BookSearchCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                          QTabWidget* centralTabs, SearchPanel* panel, PanelShower showPanel,
-                          TextWithKeys textWithKeys, ChapterOpener openChapter,
-                          NoteContexts noteContexts, NoticeShower showNotice,
-                          QStatusBar* statusBar, QWidget* window, QObject* parent = nullptr);
+                          const WindowParts& parts, PanelShower showPanel, BookTexts texts,
+                          NoticeShower showNotice, QObject* parent = nullptr);
     BookSearchCoordinator(const BookSearchCoordinator&) = delete;
     BookSearchCoordinator& operator=(const BookSearchCoordinator&) = delete;
 

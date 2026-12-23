@@ -71,20 +71,26 @@ public:
     /// @brief The text that has the keys (none: the keys are elsewhere)
     using TextWithKeys = std::function<editor::BookEditor*()>;
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the book window (DocumentWindows
+                                            ///< gives all the texts)
+        QStatusBar* statusBar = nullptr;    ///< Where short messages go (may be null)
+        QWidget* window = nullptr;          ///< Over which the warnings open
+    };
+
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param centralTabs The tabs of the book window (DocumentWindows gives all the texts)
+    /// @param parts The parts of its window
     /// @param navigator Saves the texts, shows the new one and closes its tabs again
     /// @param textWithKeys The text that has the keys
     /// @param showNotice Says under the new text where the text went, with Undo (none: the
     ///        status bar says it, without Undo)
-    /// @param statusBar Where short messages go (may be null)
-    /// @param window Over which the warnings open
     /// @param parent Parent object
     ChapterBreakCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                            QTabWidget* centralTabs, NavigatorCoordinator* navigator,
+                            const WindowParts& parts, NavigatorCoordinator* navigator,
                             TextWithKeys textWithKeys, NoticeShower showNotice,
-                            QStatusBar* statusBar, QWidget* window, QObject* parent = nullptr);
+                            QObject* parent = nullptr);
     ChapterBreakCoordinator(const ChapterBreakCoordinator&) = delete;
     ChapterBreakCoordinator& operator=(const ChapterBreakCoordinator&) = delete;
 

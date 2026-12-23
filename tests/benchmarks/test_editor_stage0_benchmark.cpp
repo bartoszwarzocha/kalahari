@@ -1310,8 +1310,10 @@ TEST_CASE("Chapter Break benchmark: a 150k-word chapter with notes split in the 
     BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
     text->setCursorPosition(middle);
     ChapterBreakCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
-                                        window.tabs, &window.navigator, {}, {},
-                                        &window.statusBar, &window.window);
+                                        {.centralTabs = window.tabs,
+                                         .statusBar = &window.statusBar,
+                                         .window = &window.window},
+                                        &window.navigator, {}, {});
     QString added;
     rows.push_back({QStringLiteral("Książka > Podział rozdziału – całość"),
                     timeMs([&] { added = coordinator.breakText(text); }),

@@ -81,7 +81,8 @@ class BookImportCoordinator : public QObject {
     dialogs::ImportBookDialog::Book dialogBook() const;
 
     /// @brief Add the texts of the checked @p rows to @p book as @p choice says (the open book
-    ///        or its Other Files): the new styles, the images and the texts
+    ///        or its Other Files): the new styles, the images and the texts; what they added,
+    ///        or what went wrong, in @p report (ImportBookDialog::Importer)
     ///
     /// When a text cannot be added, what the import added before goes, and the book is as it
     /// was.
@@ -90,17 +91,15 @@ class BookImportCoordinator : public QObject {
                            const std::vector<ImportFile>& files, const std::vector<ImportRow>& rows,
                            const ImportKinds& kinds,
                            const dialogs::ArchiveDialog::Progress& progress,
-                           dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
-                           QStringList* details);
+                           dialogs::ImportBookDialog::Report* report);
 
     /// @brief Make the new book of @p choice and add the texts to it; the book is closed after
-    ///        it, and the outcome names its .klh file
+    ///        it, and the outcome in @p report names its .klh file
     static bool importIntoNewBook(const dialogs::ImportBookDialog::Choice& choice,
                                   const std::vector<ImportFile>& files,
                                   const std::vector<ImportRow>& rows, const ImportKinds& kinds,
                                   const dialogs::ArchiveDialog::Progress& progress,
-                                  dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
-                                  QStringList* details);
+                                  dialogs::ImportBookDialog::Report* report);
 
    private:
     /// @brief Import the texts of the checked @p rows as @p choice says: into a new book, or

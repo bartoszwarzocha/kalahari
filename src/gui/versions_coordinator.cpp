@@ -73,15 +73,14 @@ QString titleOf(const core::ProjectManager& book, const QString& elementId) {
 }  // namespace
 
 VersionsCoordinator::VersionsCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                                         QTabWidget* centralTabs, ChapterOpener openChapter,
-                                         NoticeShower showNotice, QStatusBar* statusBar,
-                                         QWidget* window, QObject* parent)
+                                         const WindowParts& parts, ChapterOpener openChapter,
+                                         NoticeShower showNotice, QObject* parent)
     : QObject(parent),
-      m_centralTabs(centralTabs),
+      m_centralTabs(parts.centralTabs),
       m_openChapter(std::move(openChapter)),
       m_showNotice(std::move(showNotice)),
-      m_statusBar(statusBar),
-      m_window(window),
+      m_statusBar(parts.statusBar),
+      m_window(parts.window),
       m_book(book),
       m_commands(commands) {
     // The commands follow the text in front and the open book

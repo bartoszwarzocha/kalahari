@@ -64,9 +64,9 @@ void MainWindow::createBookTools() {
     // File > Export > DOCX and Markdown: the book, some of its texts or the text in front, with
     // the numbers of the captions and notes of the book
     m_bookExportCoordinator = new BookExportCoordinator(
-        book(), commands(), m_dockCoordinator->centralTabs(),
-        [this]() { return getCurrentEditor(); },
-        m_captionCoordinator, m_footnoteCoordinator, this, this);
+        book(), commands(), {.centralTabs = m_dockCoordinator->centralTabs(), .window = this},
+        [this]() { return getCurrentEditor(); }, m_captionCoordinator, m_footnoteCoordinator,
+        this);
     m_bookExportCoordinator->connectCommands();
     // The card of a spread: its print, its gear and the numbers of its caption
     connect(m_navigatorCoordinator, &NavigatorCoordinator::spreadCardCreated, this,
@@ -117,22 +117,19 @@ void MainWindow::createBookTools() {
     // text not open opens it, as from the Navigator, and the bar under the text says how many
     // matches Replace All in Book changed, with Undo and Save All
     m_bookSearchCoordinator = new BookSearchCoordinator(
-        book(), commands(), m_dockCoordinator->centralTabs(), m_dockCoordinator->searchPanel(),
+        book(), commands(),
+        {.centralTabs = m_dockCoordinator->centralTabs(),
+         .panel = m_dockCoordinator->searchPanel(), .statusBar = statusBar(), .window = this},
         [this]() { utils::showPanel(m_dockCoordinator->searchDock(), true); },
-        [this]() { return textWithKeys(); },
-        std::bind_front(&MainWindow::openElement, this),
-        [this](const QString& elementId) { return m_footnoteCoordinator->contextFor(elementId); },
+        {.withKeys = [this]() { return textWithKeys(); },
+         .open = std::bind_front(&MainWindow::openElement, this),
+         .noteContexts = std::bind_front(&FootnoteCoordinator::contextFor, m_footnoteCoordinator)},
         [this](EditorPanel* editor, const QString& message,
-               const BookSearchCoordinator::NoticeButton& first,
-               const BookSearchCoordinator::NoticeButton& second) {
-            m_documentCoordinator->showNotice(
-                editor, message,
-                DocumentCoordinator::NoticeAction{
-                    .text = first.text, .toolTip = first.toolTip, .action = first.action},
-                DocumentCoordinator::NoticeAction{
-                    .text = second.text, .toolTip = second.toolTip, .action = second.action});
+               const DocumentCoordinator::NoticeAction& first,
+               const DocumentCoordinator::NoticeAction& second) {
+            m_documentCoordinator->showNotice(editor, message, first, second);
         },
-        statusBar(), this, this);
+        this);
     m_bookSearchCoordinator->connectCommands();
     // The texts not open that Replace All in Book changed are not saved: a "*" in the Navigator
     connect(m_bookSearchCoordinator, &BookSearchCoordinator::unsavedTextChanged,

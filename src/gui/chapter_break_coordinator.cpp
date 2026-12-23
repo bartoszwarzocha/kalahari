@@ -111,20 +111,19 @@ QString chapterBreakTitle(const QTextDocument& document, int from) {
 
 ChapterBreakCoordinator::ChapterBreakCoordinator(core::ProjectManager& book,
                                                  CommandRegistry& commands,
-                                                 QTabWidget* centralTabs,
+                                                 const WindowParts& parts,
                                                  NavigatorCoordinator* navigator,
                                                  TextWithKeys textWithKeys,
-                                                 NoticeShower showNotice, QStatusBar* statusBar,
-                                                 QWidget* window, QObject* parent)
+                                                 NoticeShower showNotice, QObject* parent)
     : QObject(parent),
       m_book(book),
       m_commands(commands),
-      m_centralTabs(centralTabs),
+      m_centralTabs(parts.centralTabs),
       m_navigator(navigator),
       m_textWithKeys(std::move(textWithKeys)),
       m_showNotice(std::move(showNotice)),
-      m_statusBar(statusBar),
-      m_window(window) {
+      m_statusBar(parts.statusBar),
+      m_window(parts.window) {
     // Another book, or none: the last break was in the old one
     auto& projects = m_book;
     connect(&projects, &core::ProjectManager::projectOpened, this,

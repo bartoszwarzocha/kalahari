@@ -118,18 +118,16 @@ const editor::TextWord* wordAfter(const editor::RepetitionAnalysis& analysis,
 }  // namespace
 
 RepetitionsCoordinator::RepetitionsCoordinator(core::ProjectManager& book,
-                                               CommandRegistry& commands, RepetitionsPanel* panel,
-                                               QDockWidget* dock, QTabWidget* centralTabs,
+                                               CommandRegistry& commands, const WindowParts& parts,
                                                SpellingCoordinator* spelling,
-                                               ChapterOpener openChapter, QStatusBar* statusBar,
-                                               QObject* parent)
+                                               ChapterOpener openChapter, QObject* parent)
     : QObject(parent),
-      m_panel(panel),
-      m_dock(dock),
-      m_centralTabs(centralTabs),
+      m_panel(parts.panel),
+      m_dock(parts.dock),
+      m_centralTabs(parts.centralTabs),
       m_spelling(spelling),
       m_openChapter(std::move(openChapter)),
-      m_statusBar(statusBar),
+      m_statusBar(parts.statusBar),
       m_book(book),
       m_commands(commands) {
     // The text in front is counted again a moment after the writing stops

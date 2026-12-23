@@ -182,28 +182,30 @@ struct Search {
 
     explicit Search(Window& window)
         : coordinator(
-              test::book(), test::commands(), window.tabs, &panel, []() {},
-              [this]() { return keys; },
-              [&window](const QString& id) {
-                  const core::ProjectElement* element = test::book().findElement(id);
-                  window.navigator.onElementSelected(id, element != nullptr ? element->title
-                                                                            : QString());
-              },
-              [this](const QString&) { return noteContext; },
+              test::book(), test::commands(),
+              {.centralTabs = window.tabs,
+               .panel = &panel,
+               .statusBar = &window.statusBar,
+               .window = &window.window},
+              []() {},
+              {.withKeys = [this]() { return keys; },
+               .open =
+                   [&window](const QString& id) {
+                       const core::ProjectElement* element = test::book().findElement(id);
+                       window.navigator.onElementSelected(id, element != nullptr ? element->title
+                                                                                 : QString());
+                   },
+               .noteContexts = [this](const QString&) { return noteContext; }},
               [this, &window](gui::EditorPanel* editor, const QString& message,
-                              const BookSearchCoordinator::NoticeButton& first,
-                              const BookSearchCoordinator::NoticeButton& second) {
+                              const gui::DocumentCoordinator::NoticeAction& first,
+                              const gui::DocumentCoordinator::NoticeAction& second) {
                   notices.append(message);
                   undoButtons.append(first.action);
                   secondButtons.append(second.text);
                   if (barOfWindow) {
-                      window.documents.showNotice(
-                          editor, message,
-                          {.text=first.text, .toolTip=first.toolTip, .action=first.action},
-                          {.text=second.text, .toolTip=second.toolTip, .action=second.action});
+                      window.documents.showNotice(editor, message, first, second);
                   }
-              },
-              &window.statusBar, &window.window) {
+              }) {
         coordinator.setConfirmer([this](int matches, int texts) {
             asked << QStringLiteral("%1 in %2").arg(matches).arg(texts);
             return answer;

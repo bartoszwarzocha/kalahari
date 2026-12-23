@@ -97,23 +97,25 @@ public:
 
     /// @brief The parts of its window that it works with
     struct WindowParts {
-        QMainWindow* mainWindow;                     ///< Parent of its dialogs
-        QTabWidget* centralTabs;                     ///< The tabs of the texts
-        NavigatorPanel* navigatorPanel;              ///< The structure of the book
-        NavigatorCoordinator* navigatorCoordinator;  ///< Opens the elements, keeps their changes
-        StandaloneInfoBar* standaloneInfoBar;        ///< The info bar under the tabs
-        QStatusBar* statusBar;                       ///< For the messages of the commands
+        QMainWindow* mainWindow = nullptr;                     ///< Parent of its dialogs
+        QTabWidget* centralTabs = nullptr;                     ///< The tabs of the texts
+        NavigatorPanel* navigatorPanel = nullptr;              ///< The structure of the book
+        NavigatorCoordinator* navigatorCoordinator = nullptr;  ///< Opens the elements, keeps
+                                                               ///< their changes
+        StandaloneInfoBar* standaloneInfoBar = nullptr;        ///< The info bar under the tabs
+        QStatusBar* statusBar = nullptr;                       ///< For the messages of the
+                                                               ///< commands
     };
 
     /// @brief Constructor
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param window The parts of its window
+    /// @param parts The parts of its window
     /// @param updateTitle Callback to update window title
     /// @param hasUnsavedChanges Callback that tells whether anything has unsaved changes
     /// @param parent Parent QObject
     explicit DocumentCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                                 const WindowParts& window, WindowTitleUpdater updateTitle,
+                                 const WindowParts& parts, WindowTitleUpdater updateTitle,
                                  HasUnsavedChangesGetter hasUnsavedChanges,
                                  QObject* parent = nullptr);
 

@@ -548,8 +548,8 @@ TEST_CASE("Series: the set for the publisher and the export of each volume, with
 
     test::Window window;
     const gui::BookExportCoordinator coordinator(
-        pm, test::commands(), window.tabs, []() -> gui::EditorPanel* { return nullptr; },
-        nullptr, nullptr, &window.window);
+        pm, test::commands(), {.centralTabs = window.tabs, .window = &window.window},
+        []() -> gui::EditorPanel* { return nullptr; }, nullptr, nullptr);
 
     // The window of the export: the set of each volume
     const ExportBookDialog::Book ofDunes = coordinator.dialogBook(dunes);

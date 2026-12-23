@@ -149,23 +149,21 @@ SearchPanelHit noteSearchHit(const editor::SearchableParagraph& paragraph,
 // =============================================================================
 
 BookSearchCoordinator::BookSearchCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                                             QTabWidget* centralTabs, SearchPanel* panel,
-                                             PanelShower showPanel, TextWithKeys textWithKeys,
-                                             ChapterOpener openChapter, NoteContexts noteContexts,
-                                             NoticeShower showNotice, QStatusBar* statusBar,
-                                             QWidget* window, QObject* parent)
+                                             const WindowParts& parts, PanelShower showPanel,
+                                             BookTexts texts, NoticeShower showNotice,
+                                             QObject* parent)
     : QObject(parent),
       m_book(book),
       m_commands(commands),
-      m_centralTabs(centralTabs),
-      m_panel(panel),
+      m_centralTabs(parts.centralTabs),
+      m_panel(parts.panel),
       m_showPanel(std::move(showPanel)),
-      m_textWithKeys(std::move(textWithKeys)),
-      m_openChapter(std::move(openChapter)),
-      m_noteContexts(std::move(noteContexts)),
+      m_textWithKeys(std::move(texts.withKeys)),
+      m_openChapter(std::move(texts.open)),
+      m_noteContexts(std::move(texts.noteContexts)),
       m_showNotice(std::move(showNotice)),
-      m_statusBar(statusBar),
-      m_window(window)
+      m_statusBar(parts.statusBar),
+      m_window(parts.window)
 {
     m_sliceTimer.setSingleShot(true);
     m_sliceTimer.setInterval(0);

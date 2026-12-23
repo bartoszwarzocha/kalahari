@@ -592,7 +592,7 @@ struct VersionsWindow {
     gui::VersionsCoordinator versions{
         kalahari::test::book(),
         kalahari::test::commands(),
-        window.tabs,
+        {.centralTabs = window.tabs, .statusBar = &window.statusBar, .window = &window.window},
         [this](const QString& elementId) {
             window.navigator.onElementSelected(elementId, QStringLiteral("The Storm"));
         },
@@ -600,9 +600,7 @@ struct VersionsWindow {
                const QString& actionToolTip, std::function<void()> action) {
             window.documents.showNotice(editor, message, actionText, actionToolTip,
                                         std::move(action));
-        },
-        &window.statusBar,
-        &window.window};
+        }};
 
     /// The chapter open in its tab with @p text
     gui::EditorPanel* chapter(const QString& text) {

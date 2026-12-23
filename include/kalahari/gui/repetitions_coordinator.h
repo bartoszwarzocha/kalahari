@@ -79,22 +79,28 @@ public:
     /// @brief Opens a chapter of the book in a tab of its own, or brings its tab to the front
     using ChapterOpener = std::function<void(const QString& elementId)>;
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        RepetitionsPanel* panel = nullptr;  ///< The panel Repetitions
+        QDockWidget* dock = nullptr;        ///< The panel's dock
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the documents of the book window
+                                            ///< (DocumentWindows: with the texts in the
+                                            ///< windows of their own)
+        QStatusBar* statusBar = nullptr;    ///< Where the commands say what they found (may
+                                            ///< be null)
+    };
+
     /// @brief Constructor
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param panel The panel Repetitions
-    /// @param dock The panel's dock
-    /// @param centralTabs The tabs of the documents of the book window (DocumentWindows: with
-    ///        the texts in the windows of their own)
+    /// @param parts The parts of its window
     /// @param spelling The spelling as you type, whose dictionary gives the base forms of the
     ///        words of the chapters not open (may be null)
     /// @param openChapter Opens a chapter whose card the writer goes to
-    /// @param statusBar Where the commands say what they found (may be null)
     /// @param parent Parent object
     RepetitionsCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                           RepetitionsPanel* panel, QDockWidget* dock, QTabWidget* centralTabs,
-                           SpellingCoordinator* spelling, ChapterOpener openChapter,
-                           QStatusBar* statusBar, QObject* parent = nullptr);
+                           const WindowParts& parts, SpellingCoordinator* spelling,
+                           ChapterOpener openChapter, QObject* parent = nullptr);
 
     /// @brief Destructor: the commands have no callbacks any more
     ~RepetitionsCoordinator() override;

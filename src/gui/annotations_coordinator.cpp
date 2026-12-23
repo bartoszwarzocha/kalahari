@@ -91,16 +91,14 @@ QTextCursor rangeCursor(QTextDocument* document, int start, int end) {
 }  // namespace
 
 AnnotationsCoordinator::AnnotationsCoordinator(core::ProjectManager& book,
-                                               CommandRegistry& commands, AnnotationsPanel* panel,
-                                               QDockWidget* dock, QTabWidget* centralTabs,
-                                               ChapterOpener openChapter, QStatusBar* statusBar,
-                                               QObject* parent)
+                                               CommandRegistry& commands, const WindowParts& parts,
+                                               ChapterOpener openChapter, QObject* parent)
     : QObject(parent),
-      m_panel(panel),
-      m_dock(dock),
-      m_centralTabs(centralTabs),
+      m_panel(parts.panel),
+      m_dock(parts.dock),
+      m_centralTabs(parts.centralTabs),
       m_openChapter(std::move(openChapter)),
-      m_statusBar(statusBar),
+      m_statusBar(parts.statusBar),
       m_book(book),
       m_commands(commands) {
     m_refreshTimer = new QTimer(this);

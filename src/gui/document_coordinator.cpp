@@ -83,16 +83,16 @@ QString standaloneIconId(const QString& path) {
 }  // namespace documents
 
 DocumentCoordinator::DocumentCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                                         const WindowParts& window, WindowTitleUpdater updateTitle,
+                                         const WindowParts& parts, WindowTitleUpdater updateTitle,
                                          HasUnsavedChangesGetter hasUnsavedChanges,
                                          QObject* parent)
     : QObject(parent),
-      m_mainWindow(window.mainWindow),
-      m_centralTabs(window.centralTabs),
-      m_navigatorPanel(window.navigatorPanel),
-      m_navigatorCoordinator(window.navigatorCoordinator),
-      m_standaloneInfoBar(window.standaloneInfoBar),
-      m_statusBar(window.statusBar),
+      m_mainWindow(parts.mainWindow),
+      m_centralTabs(parts.centralTabs),
+      m_navigatorPanel(parts.navigatorPanel),
+      m_navigatorCoordinator(parts.navigatorCoordinator),
+      m_standaloneInfoBar(parts.standaloneInfoBar),
+      m_statusBar(parts.statusBar),
       m_updateWindowTitle(std::move(updateTitle)),
       m_hasUnsavedChanges(std::move(hasUnsavedChanges)),
       m_book(book),

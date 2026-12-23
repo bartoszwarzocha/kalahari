@@ -72,8 +72,8 @@ TEST_CASE("Set for the publisher: the fourth source of the export, with the head
     (void)addSetTexts(pm);
     test::Window window;
     const gui::BookExportCoordinator coordinator(
-        pm, test::commands(), window.tabs, []() -> gui::EditorPanel* { return nullptr; },
-        nullptr, nullptr, &window.window);
+        pm, test::commands(), {.centralTabs = window.tabs, .window = &window.window},
+        []() -> gui::EditorPanel* { return nullptr; }, nullptr, nullptr);
 
     // The window of the export: the set as one text, with the parts that have a text
     const ExportBookDialog::Book shown = coordinator.dialogBook();

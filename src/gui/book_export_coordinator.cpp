@@ -353,18 +353,17 @@ CoverOfBook coverOfBook(const core::ProjectManager& projects, const core::Projec
 }  // namespace book_export
 
 BookExportCoordinator::BookExportCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                                             QTabWidget* centralTabs, CurrentEditor currentEditor,
+                                             const WindowParts& parts, CurrentEditor currentEditor,
                                              const CaptionCoordinator* captions,
-                                             const FootnoteCoordinator* footnotes, QWidget* window,
-                                             QObject* parent)
+                                             const FootnoteCoordinator* footnotes, QObject* parent)
     : QObject(parent),
       m_book(book),
       m_commands(commands),
-      m_centralTabs(centralTabs),
+      m_centralTabs(parts.centralTabs),
       m_currentEditor(std::move(currentEditor)),
       m_captions(captions),
       m_footnotes(footnotes),
-      m_window(window) {}
+      m_window(parts.window) {}
 
 void BookExportCoordinator::connectCommands() {
     for (const auto& [id, format] : {std::pair{DOCX_COMMAND, editor::ExportFormat::Docx},

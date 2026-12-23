@@ -65,18 +65,24 @@ public:
     /// @brief The editor of the tab in front; nullptr: none
     using CurrentEditor = std::function<EditorPanel*()>;
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the book window (DocumentWindows
+                                            ///< gives all the texts)
+        QWidget* window = nullptr;          ///< Over which the window of the export opens
+    };
+
     /// @param book The book of the window
     /// @param commands The commands of the window
-    /// @param centralTabs The tabs of the book window (DocumentWindows gives all the texts)
+    /// @param parts The parts of its window
     /// @param currentEditor The editor of the tab in front
     /// @param captions The numbers of the captions of the book
     /// @param footnotes The numbers of the notes of the book
-    /// @param window Over which the window opens
     /// @param parent Parent object
     BookExportCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                          QTabWidget* centralTabs, CurrentEditor currentEditor,
+                          const WindowParts& parts, CurrentEditor currentEditor,
                           const CaptionCoordinator* captions, const FootnoteCoordinator* footnotes,
-                          QWidget* window, QObject* parent = nullptr);
+                          QObject* parent = nullptr);
 
     BookExportCoordinator(const BookExportCoordinator&) = delete;
     BookExportCoordinator& operator=(const BookExportCoordinator&) = delete;

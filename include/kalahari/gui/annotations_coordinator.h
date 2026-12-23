@@ -80,19 +80,24 @@ public:
     /// @brief Opens a chapter of the book in a tab of its own, or brings its tab to the front
     using ChapterOpener = std::function<void(const QString& elementId)>;
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        AnnotationsPanel* panel = nullptr;  ///< The Annotations panel
+        QDockWidget* dock = nullptr;        ///< The panel's dock (F9 shows and hides it)
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the documents
+        QStatusBar* statusBar = nullptr;    ///< Where a short message tells there is no
+                                            ///< further to-do (may be null)
+    };
+
     /// @brief Constructor
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param panel The Annotations panel
-    /// @param dock The panel's dock (F9 shows and hides it)
-    /// @param centralTabs The tabs of the documents
+    /// @param parts The parts of its window
     /// @param openChapter Opens a chapter of the book (none: annotations of chapters not
     ///        open cannot be gone to or changed)
-    /// @param statusBar Where a short message tells there is no further to-do (may be null)
     /// @param parent Parent object
     AnnotationsCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                           AnnotationsPanel* panel, QDockWidget* dock, QTabWidget* centralTabs,
-                           ChapterOpener openChapter, QStatusBar* statusBar,
+                           const WindowParts& parts, ChapterOpener openChapter,
                            QObject* parent = nullptr);
 
     /// @brief Destructor

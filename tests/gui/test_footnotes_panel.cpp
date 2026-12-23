@@ -62,33 +62,24 @@ using test::Window;
 
 namespace {
 
-/// A note of a text, as the panel is given it
-FootnoteEntry entryOf(const QString& elementId, const QString& title, int order,
-                      const QString& id, NoteKind kind, const QString& number,
-                      const QString& text, const QString& before = QString()) {
-    FootnoteEntry entry;
-    entry.elementId = elementId;
-    entry.textTitle = title;
-    entry.textOrder = order;
-    entry.id = id;
-    entry.kind = kind;
-    entry.number = number;
-    entry.text = text;
-    entry.before = before;
-    return entry;
-}
-
 /// Two footnotes and an endnote of one text, a footnote of the next one
 std::vector<FootnoteEntry> someNotes() {
-    return {entryOf(QStringLiteral("storm"), QStringLiteral("The Storm"), 0, QStringLiteral("s1"),
-                    NoteKind::Footnote, QStringLiteral("1"), QStringLiteral("A name of the guide"),
-                    QStringLiteral("called Hilary")),
-            entryOf(QStringLiteral("storm"), QStringLiteral("The Storm"), 0, QStringLiteral("s2"),
-                    NoteKind::Footnote, QStringLiteral("2"), QStringLiteral("Nine camels")),
-            entryOf(QStringLiteral("storm"), QStringLiteral("The Storm"), 0, QStringLiteral("se"),
-                    NoteKind::Endnote, QStringLiteral("i"), QStringLiteral("And a donkey")),
-            entryOf(QStringLiteral("calm"), QStringLiteral("The Calm"), 1, QStringLiteral("c1"),
-                    NoteKind::Footnote, QStringLiteral("3"), QStringLiteral("Still water"))};
+    const QString storm = QStringLiteral("storm");
+    const QString stormTitle = QStringLiteral("The Storm");
+    return {{.elementId = storm, .textTitle = stormTitle, .textOrder = 0,
+             .id = QStringLiteral("s1"), .kind = NoteKind::Footnote, .number = QStringLiteral("1"),
+             .text = QStringLiteral("A name of the guide"),
+             .before = QStringLiteral("called Hilary")},
+            {.elementId = storm, .textTitle = stormTitle, .textOrder = 0,
+             .id = QStringLiteral("s2"), .kind = NoteKind::Footnote, .number = QStringLiteral("2"),
+             .text = QStringLiteral("Nine camels"), .before = QString()},
+            {.elementId = storm, .textTitle = stormTitle, .textOrder = 0,
+             .id = QStringLiteral("se"), .kind = NoteKind::Endnote, .number = QStringLiteral("i"),
+             .text = QStringLiteral("And a donkey"), .before = QString()},
+            {.elementId = QStringLiteral("calm"), .textTitle = QStringLiteral("The Calm"),
+             .textOrder = 1, .id = QStringLiteral("c1"), .kind = NoteKind::Footnote,
+             .number = QStringLiteral("3"), .text = QStringLiteral("Still water"),
+             .before = QString()}};
 }
 
 /// The ids of the notes the panel shows, parted by " "

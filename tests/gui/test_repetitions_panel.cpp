@@ -208,12 +208,14 @@ struct Desk {
         dock->hide();
         annotations->raise();
         coordinator = std::make_unique<RepetitionsCoordinator>(
-            kalahari::test::book(), kalahari::test::commands(), panel, dock, tabs, nullptr,
+            kalahari::test::book(), kalahari::test::commands(),
+            RepetitionsCoordinator::WindowParts{
+                .panel = panel, .dock = dock, .centralTabs = tabs, .statusBar = &statusBar},
+            nullptr,
             [this](const QString& elementId) {
                 opened.append(elementId);
                 openChapter(elementId);
-            },
-            &statusBar);
+            });
         coordinator->connectCommands();
         window.resize(1000, 700);
         window.show();

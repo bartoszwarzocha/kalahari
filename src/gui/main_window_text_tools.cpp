@@ -67,10 +67,11 @@ void MainWindow::createAnnotations() {
     // The annotation commands and the Annotations panel; a chapter is opened as from the
     // Navigator
     m_annotationsCoordinator = new AnnotationsCoordinator(
-        *m_book, *m_commands, m_dockCoordinator->annotationsPanel(),
-        m_dockCoordinator->annotationsDock(), m_dockCoordinator->centralTabs(),
-        std::bind_front(&MainWindow::openElement, this),
-        statusBar(), this);
+        *m_book, *m_commands,
+        {.panel = m_dockCoordinator->annotationsPanel(),
+         .dock = m_dockCoordinator->annotationsDock(),
+         .centralTabs = m_dockCoordinator->centralTabs(), .statusBar = statusBar()},
+        std::bind_front(&MainWindow::openElement, this), this);
     m_annotationsCoordinator->connectCommands();
     // Card Appearance and Colors... in the menu of a card opens the Annotations page
     connect(m_annotationsCoordinator, &AnnotationsCoordinator::settingsPageRequested, this,
@@ -81,10 +82,10 @@ void MainWindow::createBookTextTools() {
     // Save Version and Version History of the text in front; a text is opened as from the
     // Navigator, and the bar under it says that a version was restored
     m_versionsCoordinator = new VersionsCoordinator(
-        *m_book, *m_commands, m_dockCoordinator->centralTabs(),
+        *m_book, *m_commands,
+        {.centralTabs = m_dockCoordinator->centralTabs(), .statusBar = statusBar(), .window = this},
         std::bind_front(&MainWindow::openElement, this),
-        std::bind_front(&MainWindow::showNotice, this),
-        statusBar(), this, this);
+        std::bind_front(&MainWindow::showNotice, this), this);
     m_versionsCoordinator->connectCommands();
     // Format > Text Style: new styles of the book, the one at the cursor changed or deleted,
     // Manage Styles...; the bar under the text says that a style was deleted, with Undo
@@ -198,10 +199,10 @@ void MainWindow::createTextCommands() {
     // Book > Chapter Break: the text from the cursor to a new text right after the text with
     // the keys; the bar under the new text says where the text went, with Undo
     m_chapterBreakCoordinator = new ChapterBreakCoordinator(
-        book(), commands(), m_dockCoordinator->centralTabs(), m_navigatorCoordinator,
-        [this]() { return textWithKeys(); },
-        std::bind_front(&MainWindow::showNotice, this),
-        statusBar(), this, this);
+        book(), commands(),
+        {.centralTabs = m_dockCoordinator->centralTabs(), .statusBar = statusBar(), .window = this},
+        m_navigatorCoordinator, [this]() { return textWithKeys(); },
+        std::bind_front(&MainWindow::showNotice, this), this);
     m_chapterBreakCoordinator->connectCommands();
     m_editCoordinator->addTextCommands(
         {ChapterBreakCoordinator::COMMAND}, [this](const editor::BookEditor& text) {

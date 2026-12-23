@@ -1175,10 +1175,9 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
     // An unsaved change of the open text
     storm->setContent(QStringLiteral("<kml><p>Storm, not saved yet.</p></kml>"));
     BookExportCoordinator coordinator(
-        pm, kalahari::test::commands(), window.tabs,
+        pm, kalahari::test::commands(), {.centralTabs = window.tabs, .window = &window.window},
         [&window]() { return qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget()); },
-        nullptr,
-        nullptr, &window.window);
+        nullptr, nullptr);
     CHECK(coordinator.whyNotExport().isEmpty());
 
     SECTION("The whole book: the part with its texts, the open one as its editor has it") {
@@ -1332,9 +1331,9 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
 
     Window window;
     const BookExportCoordinator coordinator(
-        pm, kalahari::test::commands(), window.tabs,
+        pm, kalahari::test::commands(), {.centralTabs = window.tabs, .window = &window.window},
         [&window]() { return qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget()); },
-        nullptr, nullptr, &window.window);
+        nullptr, nullptr);
 
     // In a PDF of the whole book: its look, its caption, its picture from the Workshop under a
     // name of its own
@@ -1414,9 +1413,9 @@ TEST_CASE("Export Book: a volume of a series, its texts, its data and its e-book
 
     Window window;
     const BookExportCoordinator coordinator(
-        pm, kalahari::test::commands(), window.tabs,
+        pm, kalahari::test::commands(), {.centralTabs = window.tabs, .window = &window.window},
         [&window]() { return qobject_cast<gui::EditorPanel*>(window.tabs->currentWidget()); },
-        nullptr, nullptr, &window.window);
+        nullptr, nullptr);
 
     // The window: the volumes of the series in their order, the current one chosen
     const ExportBookDialog::Book current = coordinator.dialogBook();
@@ -1505,8 +1504,8 @@ TEST_CASE("Export Book: a PDF and an EPUB of the book: the colors, the cover and
              CoverMaterial::CHOSEN, QString(), QStringLiteral("Three days from the last well."));
     REQUIRE(pm.setBookPublication(QStringLiteral("978-3-16-148410-0"), QStringLiteral("Dunes")));
 
-    BookExportCoordinator coordinator(pm, kalahari::test::commands(), nullptr,
-                                      []() { return nullptr; }, nullptr, nullptr, nullptr);
+    BookExportCoordinator coordinator(pm, kalahari::test::commands(), {},
+                                      []() { return nullptr; }, nullptr, nullptr);
 
     // The window: the data of the book, its cover and its description
     const ExportBookDialog::Book rows = coordinator.dialogBook();
@@ -1572,7 +1571,7 @@ TEST_CASE("Export Book: a PDF and an EPUB of the book: the colors, the cover and
 }
 
 TEST_CASE("Export Book: the commands wait for a book or a text", "[gui][export]") {
-    BookExportCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                      []() { return nullptr; }, nullptr, nullptr, nullptr);
+    BookExportCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), {},
+                                      []() { return nullptr; }, nullptr, nullptr);
     CHECK(coordinator.whyNotExport() == QStringLiteral("Open a book or a text to export"));
 }

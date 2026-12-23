@@ -59,18 +59,24 @@ public:
                                             const QString& actionToolTip,
                                             std::function<void()> action)>;
 
+    /// @brief The parts of its window that it works with
+    struct WindowParts {
+        QTabWidget* centralTabs = nullptr;  ///< The tabs of the documents
+        QStatusBar* statusBar = nullptr;    ///< Where short messages go (may be null)
+        QWidget* window = nullptr;          ///< The window of the program, over which the
+                                            ///< windows of the versions open
+    };
+
     /// @brief Constructor
     /// @param book The book of its window
     /// @param commands The commands of its window
-    /// @param centralTabs The tabs of the documents
+    /// @param parts The parts of its window
     /// @param openChapter Opens a text of the book (none: only texts open in tabs)
     /// @param showNotice Says that a version was restored (none: nothing says it)
-    /// @param statusBar Where short messages go (may be null)
-    /// @param window The window of the program, over which the windows of the versions open
     /// @param parent Parent object
     VersionsCoordinator(core::ProjectManager& book, CommandRegistry& commands,
-                        QTabWidget* centralTabs, ChapterOpener openChapter, NoticeShower showNotice,
-                        QStatusBar* statusBar, QWidget* window, QObject* parent = nullptr);
+                        const WindowParts& parts, ChapterOpener openChapter,
+                        NoticeShower showNotice, QObject* parent = nullptr);
 
     /// @brief Destructor
     ~VersionsCoordinator() override;

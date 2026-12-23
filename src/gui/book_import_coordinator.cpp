@@ -90,40 +90,38 @@ QString firstTextOf(const core::ProjectManager& book, const QStringList& added) 
     return QString();
 }
 
-/// Add the new styles @p made to @p book, as @p outcome says; false, with @p problem and
-/// @p details, when they cannot be saved
+/// Add the new styles @p made to @p book, as the outcome of @p report says; false, with what
+/// went wrong in @p report, when they cannot be saved
 bool addNewStyles(core::ProjectManager& book, const QList<core::BookParagraphStyle>& made,
-                  dialogs::ImportBookDialog::Outcome* outcome, QString* problem,
-                  QStringList* details) {
+                  dialogs::ImportBookDialog::Report* report) {
     QList<core::BookParagraphStyle> entries = book.paragraphStyles();
     entries += made;
     if (!book.setParagraphStyles(entries)) {
         //: In Polish: Kalahari nie może dodać nowych stylów do książki.
-        *problem = BookImportCoordinator::tr("Kalahari cannot add the new styles to the book.");
-        *details << QStringLiteral("Import: the new styles could not be saved");
+        report->problem =
+            BookImportCoordinator::tr("Kalahari cannot add the new styles to the book.");
+        report->details << QStringLiteral("Import: the new styles could not be saved");
         return false;
     }
     for (const core::BookParagraphStyle& style : made) {
-        outcome->added.styles << style.id;
+        report->outcome.added.styles << style.id;
     }
-    outcome->styles = static_cast<int>(made.size());
+    report->outcome.styles = static_cast<int>(made.size());
     return true;
 }
 
-/// How the texts of each of @p files are written: as @p kml says, with the styles @p styles of
-/// the book and @p mapping of the styles of the files; the images of each file go to the
-/// book's folder of images, and their sources to @p images
+/// How the texts of each of @p files are written: as @p kml says, with its styles of the book,
+/// and with @p mapping of the styles of the files; the images of each file go to the book's
+/// folder of images, and their sources to @p images
 std::vector<editor::ImportKmlOptions> fileOptions(const core::ProjectManager& book,
                                                   const editor::ImportKmlOptions& kml,
                                                   const std::vector<ImportFile>& files,
-                                                  const editor::ParagraphStyleSet& styles,
                                                   const QHash<QString, QString>& mapping,
                                                   const dialogs::ArchiveDialog::Progress& progress,
                                                   QStringList* images) {
     std::vector<editor::ImportKmlOptions> options;
     for (size_t i = 0; i < files.size(); ++i) {
         editor::ImportKmlOptions each = kml;
-        each.bookStyles = styles;
         if (files[i].isRead()) {
             each.imageSources = saveImportedImages(book, *files[i].document, images);
             each.styles = fileMapping(*files[i].document, mapping);
@@ -137,73 +135,76 @@ std::vector<editor::ImportKmlOptions> fileOptions(const core::ProjectManager& bo
 }
 
 /// Add the texts to @p book: the new styles of the mapping, the images of the files, then the
-/// texts at @p place; with @p newBook, in place of the elements a new book starts with
+/// texts where @p choice puts them - at its place in the book, in its Other Files, or in a new
+/// book in place of the elements the book starts with; what they added in @p report
 bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choice& choice,
               const std::vector<ImportFile>& files, const std::vector<ImportRow>& rows,
-              const ImportKinds& kinds, ImportPlace place, bool newBook,
-              const dialogs::ArchiveDialog::Progress& progress,
-              dialogs::ImportBookDialog::Outcome* outcome, QString* problem, QStringList* details) {
+              const ImportKinds& kinds, const dialogs::ArchiveDialog::Progress& progress,
+              dialogs::ImportBookDialog::Report* report) {
+    using Target = dialogs::ImportBookDialog::Target;
     auto& logger = core::Logger::getInstance();
-    ImportedElements& added = outcome->added;
+    dialogs::ImportBookDialog::Outcome& outcome = report->outcome;
+    ImportedElements& added = outcome.added;
 
     // The new styles of the book the writer chose for styles of the files
     QHash<QString, QString> mapping = choice.styles;
-    editor::ParagraphStyleSet styles = choice.kml.bookStyles;
-    const QList<core::BookParagraphStyle> made = newBookStyles(files, &mapping, styles);
+    editor::ImportKmlOptions kml = choice.kml;
+    const QList<core::BookParagraphStyle> made = newBookStyles(files, &mapping, kml.bookStyles);
     if (!made.isEmpty()) {
-        if (!addNewStyles(book, made, outcome, problem, details)) {
+        if (!addNewStyles(book, made, report)) {
             return false;
         }
-        styles = bookParagraphStyles(book);
+        kml.bookStyles = bookParagraphStyles(book);
     }
 
     // The images of each file in the book's folder of images, and how its texts are written
     const std::vector<editor::ImportKmlOptions> options =
-        fileOptions(book, choice.kml, files, styles, mapping, progress, &added.images);
-    outcome->images = static_cast<int>(added.images.size());
+        fileOptions(book, kml, files, mapping, progress, &added.images);
+    outcome.images = static_cast<int>(added.images.size());
 
     const std::vector<ImportedText> texts =
         importedTexts(files, rows, kinds, options, choice.details);
-    if (newBook) {
+    ImportPlace place{.otherFiles = choice.target == Target::OtherFiles, .at = choice.place};
+    if (choice.target == Target::NewBook) {
         clearNewBookStart(book, texts);
         place.at = {core::BookPlace::Main, QString(),
                     book.book() ? book.book()->mainElements.size() : 0};
     }
-    countTexts(texts, &outcome->texts, &outcome->parts);
+    countTexts(texts, &outcome.texts, &outcome.parts);
     if (place.otherFiles) {
-        outcome->parts = 0;  // the texts of the parts one after another
+        outcome.parts = 0;  // the texts of the parts one after another
     }
     if (!addImportedTexts(book, texts, place, &added)) {
         // What the import added before goes: the book is as it was
         //: In Polish: Nie udało się dodać do książki wszystkich tekstów, więc to, co import
         //: dodał, zostało usunięte. Import przerywa rodzaj tekstu, którego książka nie może mieć
         //: w tym miejscu, albo plik, którego nie można zapisać.
-        *problem = BookImportCoordinator::tr(
+        report->problem = BookImportCoordinator::tr(
             "Kalahari could not add every text to the book, so it took out those it had added. A "
             "kind of text "
             "the book cannot have there, or a file that cannot be written, stops the import.");
-        *details << QStringLiteral(
+        report->details << QStringLiteral(
             "Import: addImportedTexts() failed at a text; the log has which");
         logger.error("Import: a text could not be added; the import is taken out");
         removeImported(book, added);
-        *outcome = dialogs::ImportBookDialog::Outcome();
+        outcome = dialogs::ImportBookDialog::Outcome();
         return false;
     }
-    outcome->versions = countVersions(texts);
-    outcome->firstText = firstTextOf(book, added.elements);
+    outcome.versions = countVersions(texts);
+    outcome.firstText = firstTextOf(book, added.elements);
     // The research of a project in the Workshop: one that cannot be added does not stop the
     // import, the result says so
     if (choice.research) {
         const std::vector<ImportedMaterial> materials = importedMaterials(files, options);
-        outcome->lostMaterials = addImportedMaterials(book, materials, &added);
-        outcome->materials = static_cast<int>(materials.size()) - outcome->lostMaterials;
+        outcome.lostMaterials = addImportedMaterials(book, materials, &added);
+        outcome.materials = static_cast<int>(materials.size()) - outcome.lostMaterials;
     }
     if (progress) {
         progress(100);
     }
     logger.info("Import: {} texts in {} parts, {} versions, {} images, {} new styles, {} materials",
-                outcome->texts, outcome->parts, outcome->versions, outcome->images,
-                outcome->styles, outcome->materials);
+                outcome.texts, outcome.parts, outcome.versions, outcome.images,
+                outcome.styles, outcome.materials);
     return true;
 }
 
@@ -296,11 +297,9 @@ bool BookImportCoordinator::importChosen(const dialogs::ImportBookDialog::Choice
                                          const dialogs::ArchiveDialog::Progress& progress,
                                          dialogs::ImportBookDialog::Report* report) {
     if (choice.target == dialogs::ImportBookDialog::Target::NewBook) {
-        return importIntoNewBook(choice, files, rows, kinds, progress, &report->outcome,
-                                 &report->problem, &report->details);
+        return importIntoNewBook(choice, files, rows, kinds, progress, report);
     }
-    const bool done = importInto(m_book, choice, files, rows, kinds, progress, &report->outcome,
-                                 &report->problem, &report->details);
+    const bool done = importInto(m_book, choice, files, rows, kinds, progress, report);
     if (done && m_window.refresh) {
         m_window.refresh();
     }
@@ -362,18 +361,13 @@ bool BookImportCoordinator::importInto(core::ProjectManager& book,
                                        const std::vector<ImportFile>& files,
                                        const std::vector<ImportRow>& rows, const ImportKinds& kinds,
                                        const dialogs::ArchiveDialog::Progress& progress,
-                                       dialogs::ImportBookDialog::Outcome* outcome,
-                                       QString* problem, QStringList* details) {
+                                       dialogs::ImportBookDialog::Report* report) {
     if (!book.canChange()) {
         //: In Polish: Żadna książka nie jest otwarta do zmian.
-        *problem = tr("No book is open for changes.");
+        report->problem = tr("No book is open for changes.");
         return false;
     }
-    ImportPlace place;
-    place.otherFiles = choice.target == dialogs::ImportBookDialog::Target::OtherFiles;
-    place.at = choice.place;
-    return addTexts(book, choice, files, rows, kinds, place, false, progress, outcome, problem,
-                    details);
+    return addTexts(book, choice, files, rows, kinds, progress, report);
 }
 
 bool BookImportCoordinator::importIntoNewBook(const dialogs::ImportBookDialog::Choice& choice,
@@ -381,8 +375,7 @@ bool BookImportCoordinator::importIntoNewBook(const dialogs::ImportBookDialog::C
                                               const std::vector<ImportRow>& rows,
                                               const ImportKinds& kinds,
                                               const dialogs::ArchiveDialog::Progress& progress,
-                                              dialogs::ImportBookDialog::Outcome* outcome,
-                                              QString* problem, QStringList* details) {
+                                              dialogs::ImportBookDialog::Report* report) {
     core::NewProject request;
     request.parentDir = choice.newBook.folder;
     request.title = choice.newBook.title;
@@ -396,26 +389,26 @@ bool BookImportCoordinator::importIntoNewBook(const dialogs::ImportBookDialog::C
     QStringList problems;
     if (!book.createProject(request, &problems)) {
         //: %1: the title of the new book. In Polish: Kalahari nie może utworzyć książki „%1”.
-        *problem = tr("Kalahari cannot make the book \"%1\".").arg(request.title);
-        *details = problems;
+        report->problem = tr("Kalahari cannot make the book \"%1\".").arg(request.title);
+        report->details = problems;
         return false;
     }
     const QString manifest = book.getManifestPath();
     ProgramFolders::remember(ProgramFolders::Operation::NewBook, choice.newBook.folder);
-    ImportPlace place;
-    const bool done = addTexts(book, choice, files, rows, kinds, place, true, progress, outcome,
-                               problem, details);
+    const bool done = addTexts(book, choice, files, rows, kinds, progress, report);
     book.closeProject(true);
     if (!done) {
         //: After the texts that could not be added to a new book; %1: its folder. In Polish:
         //: Książka powstała w folderze %1 bez tych tekstów.
-        problem->append(QLatin1Char(' ') +
-                        tr("The book was made in the folder %1 without them.")
-                            .arg(QDir::toNativeSeparators(QFileInfo(manifest).absolutePath())));
+        report->problem.append(
+            QLatin1Char(' ') +
+            tr("The book was made in the folder %1 without them.")
+                .arg(QDir::toNativeSeparators(QFileInfo(manifest).absolutePath())));
         return false;
     }
-    outcome->bookFile = manifest;
-    outcome->added = ImportedElements();  // a new book has no Undo Import: it can be deleted
+    report->outcome.bookFile = manifest;
+    // A new book has no Undo Import: it can be deleted
+    report->outcome.added = ImportedElements();
     return true;
 }
 
