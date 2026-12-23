@@ -11,6 +11,7 @@
 #include "kalahari_tests/program/book_window.h"
 #include "kalahari_tests/program/findings.h"
 #include "kalahari_tests/program/look.h"
+#include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/options.h"
 #include "kalahari_tests/program/program.h"
 #include "kalahari_tests/program/qt_messages.h"
@@ -552,8 +553,11 @@ private:
     bool m_languageApplied = false;  ///< The Settings window that shows applied the language
 };
 
-/// The tour of @p look
+/// The tour of @p look, in a process of its own
 void tour(const Look& look) {
+    if (kalahari::test::ranInOwnProcess()) {
+        return;
+    }
     SettingsTour settings(look);
     settings.run();
     settings.report();

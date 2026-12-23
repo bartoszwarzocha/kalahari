@@ -3,13 +3,20 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file keyboard.h
-/// @brief The keys the writer presses in a widget, for the tests of the whole program
+/// @brief The keys the writer presses, for the tests of the whole program
+///
+/// Each key comes as the system gives it (Qt Test, to the window with the focus): the presses
+/// of its modifiers first, then the key as a shortcut (ShortcutOverride to the widget with the
+/// keys, then the shortcuts of Qt: the commands of the window, QShortcut), else to the widget
+/// with the keys: the one that holds the keyboard, a menu or a list open over the window, or
+/// the widget with the focus. A key of a command runs the command, as the writer's key does.
 
 #ifndef KALAHARI_TESTS_PROGRAM_KEYBOARD_H
 #define KALAHARI_TESTS_PROGRAM_KEYBOARD_H
 
 #include <Qt>
 
+class QKeySequence;
 class QString;
 class QWidget;
 
@@ -19,14 +26,39 @@ namespace kalahari::test {
 ///        front
 void focus(QWidget& widget);
 
-/// @brief Press and release @p key with @p modifiers in @p widget, which has the focus
+/// @brief The widget the keys go to now: the one that holds the keyboard, else a menu or a
+///        list open over the window (its widget with the focus), else the widget with the
+///        focus; none when no window has the focus
+[[nodiscard]] QWidget* keysWidget();
+
+/// @brief Where the keys go now (keysWidget()), as a finding names it: the class of the
+///        widget, or "nowhere"
+[[nodiscard]] QString keysPlace();
+
+/// @brief Press and release @p key with @p modifiers where the keys go now
+void press(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+
+/// @brief Press the keys of @p keys one after another where the keys go:
+///        QKeySequence(QStringLiteral("Ctrl+Shift+M")); after the Menu key the system asks for
+///        the context menu, as Windows and X11 do
+void press(const QKeySequence& keys);
+
+/// @brief Type @p text where the keys go, key by key: a capital letter with Shift; the
+///        characters of the text, Return and Tab are pressed with press()
+void type(const QString& text);
+
+/// @brief Write @p keys where the keys go: its characters typed, each key in braces pressed,
+///        as QKeySequence names it: " Then{Ctrl+Backspace}{Shift+Return}"
+void write(const QString& keys);
+
+/// @brief Press @p key with @p modifiers in @p widget, which has to have the keys
 void press(QWidget& widget, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
 
-/// @brief Type @p text in @p widget, which has the focus, key by key
+/// @brief Type @p text in @p widget, which has to have the keys
 void type(QWidget& widget, const QString& text);
 
-/// @brief Type @p text over all the text of field @p widget, which has the focus: Ctrl+A,
-///        then the text
+/// @brief Type @p text over all the text of field @p widget, which has to have the keys:
+///        Ctrl+A, then the text
 void typeOver(QWidget& widget, const QString& text);
 
 }  // namespace kalahari::test

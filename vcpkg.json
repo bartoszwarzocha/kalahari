@@ -15,7 +15,8 @@
           "name": "qtbase",
           "version>=": "6.5.0",
           "default-features": false,
-          "features": ["widgets", "gui", "freetype", "harfbuzz", "jpeg", "network", "openssl", "sql"]
+          "features": ["widgets", "gui", "freetype", "harfbuzz", "jpeg", "network", "openssl", "sql",
+                       "testlib"]
         },
         {
           "name": "qtbase",

@@ -9,10 +9,13 @@
 #ifndef KALAHARI_TESTS_PROGRAM_SAMPLE_BOOK_H
 #define KALAHARI_TESTS_PROGRAM_SAMPLE_BOOK_H
 
+#include <QLatin1StringView>
 #include <QList>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
+
+#include <array>
 
 namespace kalahari::core {
 class ProjectManager;
@@ -56,6 +59,17 @@ public:
 
     /// @brief The title of that chapter
     [[nodiscard]] static QString richChapterTitle();
+
+    /// @brief The title of the chapter after the part, of three plain paragraphs
+    ///        (PLAIN_PARAGRAPHS)
+    [[nodiscard]] static QString plainChapterTitle();
+
+    /// @brief The paragraphs of the chapter after the part; the afterword has the last two
+    ///        too
+    static constexpr std::array<QLatin1StringView, 3> PLAIN_PARAGRAPHS = {
+        QLatin1StringView("Morning came grey."),
+        QLatin1StringView("The road went on to the salt flats, white and still under the moon."),
+        QLatin1StringView("Nobody spoke.")};
 
     /// @brief What the writer wrote in the book: its names (the titles of its elements, its
     ///        title and its author) and its texts as they read, without their marks; the

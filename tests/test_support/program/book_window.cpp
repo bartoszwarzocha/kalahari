@@ -22,6 +22,7 @@
 #include <kalahari/gui/panels/material_list_panel.h>
 #include <kalahari/gui/panels/navigator_panel.h>
 #include <kalahari/gui/recent_books_menu.h>
+#include <kalahari/gui/widgets/info_bar.h>
 #include <kalahari/gui/writing_stats_model.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -101,6 +102,20 @@ QStringList wayTo(const QTreeWidgetItem& item) {
     return way;
 }
 
+/// The title of @p item of the Navigator as the writer reads it: without the "*" of the
+/// changes not saved before it and the status after it ("Chapter One [Draft]")
+QString titleOf(const QTreeWidgetItem& item) {
+    QString title = item.text(0);
+    if (title.startsWith(QLatin1Char('*'))) {
+        title.remove(0, 1);
+    }
+    if (const qsizetype status = title.lastIndexOf(QStringLiteral(" ["));
+        status > 0 && title.endsWith(QLatin1Char(']'))) {
+        title.truncate(status);
+    }
+    return title;
+}
+
 /// The item of @p tree at @p way (wayTo()), if it has one
 QTreeWidgetItem* itemAt(QTreeWidget& tree, const QStringList& way) {
     for (QTreeWidgetItemIterator each(&tree); *each != nullptr; ++each) {
@@ -137,6 +152,14 @@ QString nameOf(Place place) {
         return QStringLiteral("typed");
     }
     return {};
+}
+
+QString paragraphsOf(const editor::BookEditor& text) {
+    QStringList paragraphs;
+    for (size_t index = 0; index < text.paragraphCount(); ++index) {
+        paragraphs << text.paragraphPlainText(index);
+    }
+    return paragraphs.join(QStringLiteral(" | "));
 }
 
 BookWindow::BookWindow() : m_window(std::make_unique<gui::MainWindow>()) {
@@ -185,15 +208,40 @@ void BookWindow::openAgain() const {
     REQUIRE(putCursor(Place::Text));
 }
 
-bool BookWindow::putCursor(Place place) const {
-    // The chapter with every kind of element in front, as the writer goes back to it from
-    // the card or the text that the last step put in front
-    m_window->openChapter(m_book->richChapter(), SampleBook::richChapterTitle());
+QTreeWidget& BookWindow::navigatorTree() const {
+    auto* navigator = m_window->findChild<gui::NavigatorPanel*>();
+    REQUIRE(navigator != nullptr);
+    QTreeWidget& tree = *navigator->tree();
+    tree.expandAll();
+    return tree;
+}
+
+editor::BookEditor& BookWindow::keysIn(const QString& id, const QString& title) const {
+    m_window->openChapter(id, title);
     editor::BookEditor& editor = text();
     m_window->activateWindow();
     editor.setFocus(Qt::OtherFocusReason);
     REQUIRE(waitUntil([&editor] { return QApplication::focusWidget() == &editor; }));
     editor.clearSelection();
+    return editor;
+}
+
+editor::BookEditor& BookWindow::goOnWriting() const {
+    const QString title = SampleBook::plainChapterTitle();
+    const auto text = std::ranges::find(m_book->texts(), title, &SampleBook::Text::title);
+    REQUIRE(text != m_book->texts().cend());
+    editor::BookEditor& editor = keysIn(text->id, title);
+    const auto last = static_cast<int>(editor.paragraphCount()) - 1;
+    editor.setCursorPosition(
+        {.paragraph = last,
+         .offset = static_cast<int>(editor.paragraphPlainText(static_cast<size_t>(last)).size())});
+    return editor;
+}
+
+bool BookWindow::putCursor(Place place) const {
+    // The chapter with every kind of element in front, as the writer goes back to it from
+    // the card or the text that the last step put in front
+    editor::BookEditor& editor = keysIn(m_book->richChapter(), SampleBook::richChapterTitle());
     editor.setCursorPosition({.paragraph = 0, .offset = 0});
     if (place == Place::Word) {
         editor.selectWord();
@@ -243,9 +291,18 @@ gui::CommandExecutionResult BookWindow::run(const std::string& id) const {
 }
 
 const QWidget* BookWindow::frontTab() const {
+    return centralTabs().currentWidget();
+}
+
+QString BookWindow::frontTabTitle() const {
+    const QTabWidget& tabs = centralTabs();
+    return tabs.tabText(tabs.currentIndex());
+}
+
+const QTabWidget& BookWindow::centralTabs() const {
     const auto* tabs = m_window->findChild<QTabWidget*>(QStringLiteral("centralTabs"));
     REQUIRE(tabs != nullptr);
-    return tabs->currentWidget();
+    return *tabs;
 }
 
 QList<Opener> BookWindow::textMenus() const {
@@ -263,11 +320,34 @@ QList<Opener> BookWindow::textMenus() const {
     return openers;
 }
 
+QStringList BookWindow::notices() const {
+    QStringList messages;
+    for (const gui::InfoBar* bar : m_window->findChildren<gui::InfoBar*>()) {
+        if (bar->isVisible()) {
+            messages << bar->message();
+        }
+    }
+    return messages;
+}
+
+QTreeWidget& BookWindow::chooseInNavigator(const QString& title) const {
+    QTreeWidget& tree = navigatorTree();
+    QTreeWidgetItem* item = nullptr;
+    for (QTreeWidgetItemIterator each(&tree); *each != nullptr && item == nullptr; ++each) {
+        if (titleOf(**each) == title) {
+            item = *each;
+        }
+    }
+    INFO("The item " << title.toStdString() << " in the Navigator");
+    REQUIRE(item != nullptr);
+    focus(tree);
+    tree.setCurrentItem(item);
+    REQUIRE(waitUntil([&tree] { return QApplication::focusWidget() == &tree; }));
+    return tree;
+}
+
 QList<Opener> BookWindow::elementOpeners() const {
-    auto* navigator = m_window->findChild<gui::NavigatorPanel*>();
-    REQUIRE(navigator != nullptr);
-    const QPointer<QTreeWidget> tree(navigator->tree());
-    tree->expandAll();
+    const QPointer<QTreeWidget> tree(&navigatorTree());
     QList<Opener> openers;
     for (QTreeWidgetItemIterator each(tree); *each != nullptr; ++each) {
         const QStringList way = wayTo(**each);
@@ -308,7 +388,9 @@ QList<Opener> BookWindow::materialOpeners() const {
                               .key = QStringLiteral("material/") + name,
                               .from = QStringLiteral("materials"),
                               .open = [list, id]() {
+                                  // The writer comes to the list, then Enter on the material
                                   if (!list.isNull() && list->selectMaterial(id)) {
+                                      focus(*list->view());
                                       press(*list->view(), Qt::Key_Return);
                                   }
                               }};

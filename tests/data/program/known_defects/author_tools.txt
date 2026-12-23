@@ -1,0 +1,25 @@
+# The known defects of working on the book with its tools (tests/program/test_author_tools.cpp):
+# the Navigator, the tabs, the Plot Board, the Annotations panel, the versions, mind maps,
+# timelines, the cards and the windows, found by the tests and not mended yet: the writer
+# decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   the task of the writer ("End chooses the last card of the board"), or
+#            "Qt warning"
+#   window:  the tool: kalahari::gui::NavigatorPanel, kalahari::gui::PlotBoardPanel,
+#            kalahari::gui::AnnotationsPanel, kalahari::gui::dialogs::VersionHistoryDialog,
+#            kalahari::mindmap::MindMapEditor, kalahari::timeline::TimelineEditor,
+#            kalahari::gui::MainWindow (the book window); of a Qt warning the step of the
+#            task (its keys)
+#   element: what the task looks at ("the card chosen"); of a Qt warning the message
+#   detail:  what was there
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Qt warnings
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)

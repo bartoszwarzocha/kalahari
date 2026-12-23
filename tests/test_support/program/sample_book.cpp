@@ -52,11 +52,10 @@ QString dialogueKml() {
         "same.</p><scene-break/><p>Night came quickly.</p></kml>");
 }
 
-/// A text of a few plain paragraphs
-QString plainKml(const QString& first) {
-    return QStringLiteral("<kml><p>%1</p><p>The road went on to the salt flats, white and "
-                          "still under the moon.</p><p>Nobody spoke.</p></kml>")
-        .arg(first);
+/// A text of a few plain paragraphs: @p first, then the last two of the plain chapter
+QString plainKml(QLatin1StringView first) {
+    return QStringLiteral("<kml><p>%1</p><p>%2</p><p>%3</p></kml>")
+        .arg(first, SampleBook::PLAIN_PARAGRAPHS[1], SampleBook::PLAIN_PARAGRAPHS[2]);
 }
 
 /// The status of a text that the writer has revised
@@ -66,6 +65,10 @@ constexpr const char* REVISION = "revision";
 
 QString SampleBook::richChapterTitle() {
     return QStringLiteral("Chapter One: The Storm");
+}
+
+QString SampleBook::plainChapterTitle() {
+    return QStringLiteral("Chapter Three: Salt");
 }
 
 SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
@@ -106,13 +109,13 @@ SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
                         {.text = richKml(), .status = QString::fromLatin1(REVISION)});
     add(chapter, QStringLiteral("Chapter Two: The Well"), BookPlace::Main, part,
         {.text = dialogueKml()});
-    add(m_book.chapterKindFor(BookPlace::Main), QStringLiteral("Chapter Three: Salt"),
-        BookPlace::Main, QString(), {.text = plainKml(QStringLiteral("Morning came grey."))});
+    add(m_book.chapterKindFor(BookPlace::Main), plainChapterTitle(),
+        BookPlace::Main, QString(), {.text = plainKml(PLAIN_PARAGRAPHS[0])});
     add(baseKind("afterword"), QStringLiteral("Afterword"), BookPlace::Back, QString(),
-        {.text = plainKml(QStringLiteral("This story began on a journey."))});
+        {.text = plainKml(QLatin1StringView("This story began on a journey."))});
     // A chapter taken out of the book: its file stays in the book's folder, outside the book
     const QString draft = add(chapter, QStringLiteral("An Old Draft"), BookPlace::Main, part,
-                              {.text = plainKml(QStringLiteral("It was a dark night."))});
+                              {.text = plainKml(QLatin1StringView("It was a dark night."))});
     REQUIRE(m_book.removeElement(draft));
     m_texts.removeIf([&draft](const Text& text) { return text.id == draft; });
 
@@ -123,7 +126,7 @@ SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
         add(baseKind(kindId), QString::fromLatin1(title), BookPlace::Workshop, QString(), {});
     }
     const QString clipping = QStringLiteral("A Saying");
-    const QString saying = plainKml(QStringLiteral("Salt keeps."));
+    const QString saying = plainKml(QLatin1StringView("Salt keeps."));
     REQUIRE_FALSE(m_book.addClipping(clipping, saying, {}).isEmpty());
     noteText(saying);
     const QString picture = QStringLiteral("Red Square");

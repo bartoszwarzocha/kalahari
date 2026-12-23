@@ -1,5 +1,9 @@
 # Kalahari test suite (Catch2)
 
+# Qt Test: the keys of the tests of the whole program come as the system gives them, through
+# the shortcuts of Qt (QTest::keyClick)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+
 # Test source files
 set(TEST_SOURCES
     test_main.cpp
@@ -11,6 +15,11 @@ set(TEST_SOURCES
     test_support/program_sources.cpp   # The code of the program as the tests read it
     test_support/scrivener_project.cpp # A project of Scrivener the tests of its import read
     test_support/program/program.cpp     # The program as the writer starts it (tests of the whole program)
+    test_support/program/own_process.cpp # Each test of the whole program in a process of its own
+    test_support/program/program_tour.cpp    # The writer at work: the windows done, the findings
+    test_support/program/writer_task.cpp     # The tasks of the writer, each from its source
+    test_support/program/writers_folder.cpp  # The writer's folder of the files of a book
+    test_support/program/word_document.cpp   # A Word document as Word reads it
     test_support/program/sample_book.cpp # The sample book of the tests of the whole program
     test_support/program/sealed_system.cpp   # Nothing of the program reaches outside the test
     test_support/program/look.cpp            # The theme and the language of the program
@@ -233,6 +242,10 @@ set(TEST_SOURCES
     program/test_windows_look.cpp                # Every window in each theme and language: read whole, small screen, keys
     program/test_settings_work.cpp               # Every option of Settings: kept, shown again, its effect, set back
     program/test_text_kept.cpp                   # The text kept: Undo and Redo of each command, saving, export and import
+    program/test_writing_keys.cpp                # The writer writes with the keyboard alone, as the plan says
+    program/test_book_safety.cpp                 # The writer's book is safe: other versions, closing, deleting, saving
+    program/test_file_exchange.cpp               # The writer's book goes to other programs as the writer wrote it
+    program/test_author_tools.cpp                # The writer works on the book with its tools, from the keyboard
     gui/test_widget_wheel.cpp                    # The mouse wheel changes only the field with the focus
     gui/test_distraction_free_layout.cpp         # The window's layout for Distraction-Free writing
     gui/test_tab_focus.cpp                       # The keys go to the page in front of the tabs
@@ -1450,6 +1463,7 @@ target_link_libraries(kalahari-tests PRIVATE
     Qt6::Svg        # For IconRegistry (QSvgRenderer) used by ArtProvider
     Qt6::SvgWidgets # For the preview of the Icon Downloader
     Qt6::PrintSupport  # The print of the book
+    Qt6::Test       # The keys of the tests of the whole program
     spdlog::spdlog
     nlohmann_json::nlohmann_json
     libzip::zip
