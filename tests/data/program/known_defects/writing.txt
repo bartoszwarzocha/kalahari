@@ -17,6 +17,3 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
-
-# Qt warnings
-* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)

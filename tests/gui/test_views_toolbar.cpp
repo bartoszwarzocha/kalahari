@@ -29,11 +29,15 @@
 #include <QApplication>
 #include <QByteArray>
 #include <QColor>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QEvent>
 #include <QFile>
 #include <QImage>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QMenu>
@@ -41,6 +45,7 @@
 #include <QPainter>
 #include <QPoint>
 #include <QPushButton>
+#include <QRect>
 #include <QSize>
 #include <QStatusBar>
 #include <QString>
@@ -49,6 +54,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeWidget>
+#include <QWidget>
 
 #include <algorithm>
 #include <array>
@@ -1266,6 +1272,83 @@ TEST_CASE("Toolbar manager: the next window has the writer's toolbars, a right c
     }
     art.setIconSize(kalahari::core::IconContext::Toolbar, size);
     CHECK(manager.deleteUserToolbar(mine));
+}
+
+namespace {
+
+/// A window as narrow as on a small screen: its toolbars do not fit in their rows (px)
+constexpr int NARROW_WINDOW = 720;
+/// The height of that window (px)
+constexpr int WINDOW_HEIGHT = 400;
+
+/// The size of the toolbar icons for the time of a test, the size before back at its end
+class ToolbarIcons {
+public:
+    explicit ToolbarIcons(int size) { art().setIconSize(kalahari::core::IconContext::Toolbar, size); }
+    ~ToolbarIcons() { art().setIconSize(kalahari::core::IconContext::Toolbar, m_before); }
+    ToolbarIcons(const ToolbarIcons&) = delete;
+    ToolbarIcons& operator=(const ToolbarIcons&) = delete;
+    ToolbarIcons(ToolbarIcons&&) = delete;
+    ToolbarIcons& operator=(ToolbarIcons&&) = delete;
+
+    /// The size before the test
+    [[nodiscard]] static int now() {
+        return art().getIconSize(kalahari::core::IconContext::Toolbar);
+    }
+
+private:
+    static kalahari::core::ArtProvider& art() { return kalahari::core::ArtProvider::getInstance(); }
+
+    int m_before = now();
+};
+
+/// Where the arrow of the rest of bar @p bar is, an empty place when it is hidden
+QRect arrowOf(const QToolBar& bar) {
+    const auto* arrow = bar.findChild<QWidget*>(QStringLiteral("qt_toolbar_ext_button"));
+    REQUIRE(arrow != nullptr);
+    return arrow->isVisible() ? arrow->geometry() : QRect();
+}
+
+}  // namespace
+
+TEST_CASE("Toolbars: after a new size of the icons each bar is laid out for its own width",
+          "[gui][toolbar]") {
+    // Regression: a bar that laid out its buttons before the window laid out the bars showed
+    // a button, Qt then laid out the window at once (QWidgetPrivate::setVisible activates the
+    // layouts of the parents) and gave the bar its new width, and the bar ended laying out
+    // for its old width: buttons cut off, the arrow of the rest in the middle of the bar
+    registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
+    registerAllIcons();
+    QMainWindow listed;
+    const QStringList ids = ToolbarManager(kalahari::test::commands(), &listed).getToolbarIds();
+    REQUIRE_FALSE(ids.isEmpty());
+    for (const QString& id : ids) {
+        INFO("The bar laid out first: " << id.toStdString());
+        QMainWindow window;
+        window.resize(NARROW_WINDOW, WINDOW_HEIGHT);
+        ToolbarManager manager(kalahari::test::commands(), &window);
+        manager.createToolbars();
+        window.show();
+        // The window laid out, as before the writer changes the size of the icons
+        window.layout()->activate();
+        QApplication::processEvents();
+
+        const ToolbarIcons smaller(ToolbarIcons::now() / 2);
+        manager.updateIconSizes();
+        QToolBar* first = manager.getToolbar(id.toStdString());
+        REQUIRE(first != nullptr);
+        QCoreApplication::sendPostedEvents(first, QEvent::LayoutRequest);
+        QApplication::processEvents();
+
+        for (QToolBar* bar :
+             window.findChildren<QToolBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+            INFO(bar->objectName().toStdString());
+            const QRect arrow = arrowOf(*bar);
+            bar->layout()->invalidate();
+            bar->layout()->activate();
+            CHECK(arrowOf(*bar) == arrow);
+        }
+    }
 }
 
 TEST_CASE("Statistics toolbar: the statistics of writing in one place, shown at the start",

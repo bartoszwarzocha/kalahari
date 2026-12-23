@@ -23,6 +23,7 @@
 #include "kalahari/gui/utils/access_keys.h"
 
 #include <QFontComboBox>
+#include <QLayout>
 #include <QSpinBox>
 #include <QTimer>
 #include <QToolButton>
@@ -293,10 +294,20 @@ void ToolbarManager::updateIconSizes() {
 
     logger.debug("ToolbarManager: Updating icon sizes to {}x{}", newSize, newSize);
 
+    // The window lays out its bars for their new sizes before each bar lays out its buttons.
+    // In the other order a bar that shows a button makes Qt lay out the window at once
+    // (QWidgetPrivate::setVisible activates the layouts of the parents): the bar gets its new
+    // width in the middle of laying out for the old one and ends with the old one, its buttons
+    // cut off and the arrow of the rest in the middle (QToolBarLayout::setGeometry). A bar
+    // tells the window of its new size only as it lays itself out, so it tells it here
     for (auto& [id, toolbar] : m_toolbars) {
         if (toolbar) {
             toolbar->setIconSize(iconSize);
+            toolbar->updateGeometry();
         }
+    }
+    if (QLayout* windowLayout = m_mainWindow->layout(); windowLayout != nullptr) {
+        windowLayout->activate();
     }
 
     logger.info("ToolbarManager: Updated {} toolbars to icon size {}x{}",

@@ -1576,6 +1576,7 @@ Rules for a new shortcut:
 | Insert > Caption... | Ctrl+Shift+G (also with the cursor just after the image) |
 | Insert > Footnote | Alt+Shift+F (macOS: Cmd+Option+Shift+F) |
 | Insert > Endnote | Alt+Shift+E (macOS: Cmd+Option+Shift+E) |
+| Insert > Page Break | Ctrl+Enter |
 | Today's Date as Text (no menu; Insert in Settings > Keyboard Shortcuts) | Alt+Shift+D (macOS: Cmd+Option+Shift+D) |
 | Current Time as Text (no menu; Insert in Settings > Keyboard Shortcuts) | Alt+Shift+T (macOS: Cmd+Option+Shift+T) |
 | Format > Bold | Ctrl+B |
@@ -1617,9 +1618,9 @@ may have them too.
   paragraph (there already: of the one before), Ctrl+Down – to the start of the next one;
   Home and End – the line; Ctrl+Home and Ctrl+End – the text; Page Up and Page Down – a
   screen; with Shift they select. Backspace (also Shift+Backspace) and Delete delete a
-  character, Ctrl+Backspace and Ctrl+Delete a word; a selection goes whole. Enter and
-  Ctrl+Enter start a paragraph, Shift+Enter a new line in the paragraph (a line break, `<br/>`
-  in KML). The second keys of the text fields of Windows: Ctrl+Shift+Z
+  character, Ctrl+Backspace and Ctrl+Delete a word; a selection goes whole. Enter starts a
+  paragraph, Shift+Enter a new line in the paragraph (a line break, `<br/>` in KML); Ctrl+Enter
+  is Insert > Page Break, as in Word and LibreOffice. The second keys of the text fields of Windows: Ctrl+Shift+Z
   and Alt+Shift+Backspace – redo, Alt+Backspace – undo, Shift+Delete – cut, Ctrl+Insert –
   copy, Shift+Insert – paste; Shift+F10 and the Menu key – the context menu. The table is
   `src/editor/text_keys.cpp`.
@@ -1824,8 +1825,8 @@ Option+Delete delete a word, Cmd+Backspace to the start of the line, Control+Bac
 last mark of a character. The Control keys: A and E – the start and the end of the
 paragraph; B, F, P, N – a character or a line; V – a screen down; H and D – delete; K – cut
 to the end of the paragraph, Y – paste it; T – swap the characters; O – a paragraph after
-the cursor; L – the line to the middle of the view. Return, Cmd+Return and Option+Return
-start a paragraph, Shift+Return a new line in the paragraph. Cmd+Tab belongs to the system, so
+the cursor; L – the line to the middle of the view. Return and Option+Return start a
+paragraph, Shift+Return a new line in the paragraph; Cmd+Return is Insert > Page Break. Cmd+Tab belongs to the system, so
 the tabs of the texts have no keys there.
 
 On Apple laptops the F keys are pressed with Fn.

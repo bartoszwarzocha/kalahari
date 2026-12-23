@@ -381,9 +381,9 @@ Kontrolka wspiera **3 tryby widoku** z szybkim przełączaniem.
 **Klawisze tekstu** (Windows i Linux; tabela: `src/editor/text_keys.cpp`; w programie lista w Ustawieniach > Skróty klawiszowe, żadne polecenie nie może ich dostać):
 - Strzałki – znak i wiersz; Ctrl+← i Ctrl+→ – wyraz; Ctrl+↑ – początek akapitu (gdy kursor już tam jest – poprzedniego), Ctrl+↓ – początek następnego akapitu; Home i End – wiersz; Ctrl+Home i Ctrl+End – cały tekst; Page Up i Page Down – ekran. Z Shiftem zaznaczają.
 - Backspace (także Shift+Backspace) i Delete usuwają znak, Ctrl+Backspace i Ctrl+Delete – wyraz; zaznaczenie znika w całości.
-- Enter i Ctrl+Enter tworzą nowy akapit; Shift+Enter zaczyna nowy wiersz w akapicie (złamanie wiersza, w KML `<br/>`).
+- Enter tworzy nowy akapit, Shift+Enter zaczyna nowy wiersz w akapicie (złamanie wiersza, w KML `<br/>`), a Ctrl+Enter to polecenie Wstaw > Podział strony, jak w Wordzie i LibreOffice.
 - Drugie skróty pól tekstowych Windows: Ctrl+Shift+Z i Alt+Shift+Backspace – ponów, Alt+Backspace – cofnij, Shift+Delete – wytnij, Ctrl+Insert – kopiuj, Shift+Insert – wklej; Shift+F10 i klawisz menu – menu kontekstowe.
-- macOS: klawisze pól tekstowych systemu (Option+←/→ – wyraz, Cmd+←/→ – wiersz, Option+↑/↓ – akapit, Cmd+↑/↓ – tekst; Home, End, Page Up i Page Down przesuwają tylko widok; klawisze z Control: A, E, K, Y, T, O, L i inne; Return, Cmd+Return i Option+Return – nowy akapit, Shift+Return – nowy wiersz w akapicie). Pełna lista: `08_gui_design.md`, Keyboard Shortcuts.
+- macOS: klawisze pól tekstowych systemu (Option+←/→ – wyraz, Cmd+←/→ – wiersz, Option+↑/↓ – akapit, Cmd+↑/↓ – tekst; Home, End, Page Up i Page Down przesuwają tylko widok; klawisze z Control: A, E, K, Y, T, O, L i inne; Return i Option+Return – nowy akapit, Shift+Return – nowy wiersz w akapicie, Cmd+Return – Wstaw > Podział strony). Pełna lista: `08_gui_design.md`, Keyboard Shortcuts.
 
 **Model pozycjonowania kursora:**
 
