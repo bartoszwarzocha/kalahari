@@ -377,9 +377,11 @@ int registerEditMenu(CommandRegistry& registry, const CommandCallbacks& callback
     // Text of other programs in each of the paste modes, whatever Paste does (Settings >
     // Editor > General): without formatting with Ctrl+Shift+V, as in LibreOffice and the
     // browsers, the others with Alt+Shift (Option+Shift+Cmd on macOS); Ctrl+Alt is AltGr
-    REG_CMD_KEY_CB("edit.pasteSourceFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste with Source Formatt&ing"), "EDIT/Paste with Source Formatting", 52, false, 0,
+    REG_CMD_KEY_CB("edit.pasteSourceFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste with Source Formatt&ing"),
+                   "EDIT/Paste with Source Formatting", 52, false, 0,
                    KeyboardShortcut(Qt::Key_V, keys.pasteModifiers), callbacks.onPasteSourceFormatting);
-    REG_CMD_KEY_CB("edit.pasteMergeFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste and &Merge Formatting"), "EDIT/Paste and Merge Formatting", 54, false, 0,
+    REG_CMD_KEY_CB("edit.pasteMergeFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste and &Merge Formatting"),
+                   "EDIT/Paste and Merge Formatting", 54, false, 0,
                    KeyboardShortcut(Qt::Key_M, keys.pasteModifiers), callbacks.onPasteMergeFormatting);
     REG_CMD_KEY_CB("edit.pasteTextOnly", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste Text Onl&y"), "EDIT/Paste Text Only", 51, false, 0,
                    KeyboardShortcut(Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier), callbacks.onPasteTextOnly);
@@ -532,7 +534,8 @@ int registerBookMenu(CommandRegistry& registry, const CommandCallbacks& callback
     // at the cursor linked with a card, and the card whose name the cursor is in, else the
     // first card of its paragraph, opened. Alt+Shift with a letter, as the other commands of
     // the text (Option+Shift+Cmd on macOS): free in the program and in the systems
-    REG_CMD_KEY("book.linkParagraphCard", QT_TRANSLATE_NOOP("CommandRegistrar", "Link Paragraph &with Card..."), "BOOK/Link Paragraph with Card...", 75, false, 0,
+    REG_CMD_KEY("book.linkParagraphCard", QT_TRANSLATE_NOOP("CommandRegistrar", "Link Paragraph &with Card..."),
+                "BOOK/Link Paragraph with Card...", 75, false, 0,
                 KeyboardShortcut(Qt::Key_K, keys.pasteModifiers));
     REG_CMD_KEY("book.openCardAtCursor", QT_TRANSLATE_NOOP("CommandRegistrar", "&Open Card at Cursor"), "BOOK/Open Card at Cursor", 76, true, 0,
                 KeyboardShortcut(Qt::Key_O, keys.pasteModifiers));
@@ -636,10 +639,12 @@ int registerInsertMenu(CommandRegistry& registry, const CommandCallbacks& callba
         }
         return [onInsert = callbacks.onInsertCharacters, characters]() { onInsert(characters); };
     };
-    REG_CMD_KEY_CB("insert.noBreakSpace", QT_TRANSLATE_NOOP("CommandRegistrar", "&Non-breaking Space"), "INSERT/Formatting Character/Non-breaking Space", 82, false, 0,
+    REG_CMD_KEY_CB("insert.noBreakSpace", QT_TRANSLATE_NOOP("CommandRegistrar", "&Non-breaking Space"),
+                   "INSERT/Formatting Character/Non-breaking Space", 82, false, 0,
                    KeyboardShortcut(Qt::Key_Space, Qt::ControlModifier | Qt::ShiftModifier),
                    insertCharacters(QString(QChar(0x00A0))));
-    REG_CMD_KEY_CB("insert.nonBreakingHyphen", QT_TRANSLATE_NOOP("CommandRegistrar", "Non-breaking &Hyphen"), "INSERT/Formatting Character/Non-breaking Hyphen", 83, false, 0,
+    REG_CMD_KEY_CB("insert.nonBreakingHyphen", QT_TRANSLATE_NOOP("CommandRegistrar", "Non-breaking &Hyphen"),
+                   "INSERT/Formatting Character/Non-breaking Hyphen", 83, false, 0,
                    KeyboardShortcut(Qt::Key_Underscore, Qt::ControlModifier),
                    insertCharacters(QString(QChar(0x2011))));
     REG_CMD_CB("insert.optionalHyphen", QT_TRANSLATE_NOOP("CommandRegistrar", "&Optional Hyphen"), "INSERT/Formatting Character/Optional Hyphen", 84, true, 0,
@@ -802,7 +807,8 @@ int registerFormatMenu(CommandRegistry& registry, const CommandCallbacks& callba
                toCase(editor::CaseChange::Lower));
     REG_CMD_CB("format.case.upper", QT_TRANSLATE_NOOP("CommandRegistrar", "&UPPERCASE"), "FORMAT/Change Case/UPPERCASE", 133, false, 0,
                toCase(editor::CaseChange::Upper));
-    REG_CMD_CB("format.case.capitalize", QT_TRANSLATE_NOOP("CommandRegistrar", "&Capitalize Each Word"), "FORMAT/Change Case/Capitalize Each Word", 134, false, 0,
+    REG_CMD_CB("format.case.capitalize", QT_TRANSLATE_NOOP("CommandRegistrar", "&Capitalize Each Word"),
+               "FORMAT/Change Case/Capitalize Each Word", 134, false, 0,
                toCase(editor::CaseChange::Capitalize));
     REG_CMD_CB("format.case.toggle", QT_TRANSLATE_NOOP("CommandRegistrar", "&tOGGLE cASE"), "FORMAT/Change Case/tOGGLE cASE", 135, true, 0,
                toCase(editor::CaseChange::Toggle));
@@ -998,11 +1004,14 @@ int registerImageMenu(CommandRegistry& registry, const CommandCallbacks& callbac
     // How the text flows around an image alone in its paragraph (the one checked: MainWindow)
     REG_CMD_CB("image.wrapInline", QT_TRANSLATE_NOOP("CommandRegistrar", "&In the Text"), "IMAGE/Wrap Text/In the Text", 35, true, 0,
                image(ImageCommand::WrapInline));
-    REG_CMD_CB("image.wrapSquareLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Left, Text Beside It"), "IMAGE/Wrap Text/Image on the Left, Text Beside It", 36, false, 0,
+    REG_CMD_CB("image.wrapSquareLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Left, Text Beside It"),
+               "IMAGE/Wrap Text/Image on the Left, Text Beside It", 36, false, 0,
                image(ImageCommand::WrapSquareLeft));
-    REG_CMD_CB("image.wrapSquareRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Right, Text Beside It"), "IMAGE/Wrap Text/Image on the Right, Text Beside It", 37, false, 0,
+    REG_CMD_CB("image.wrapSquareRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Right, Text Beside It"),
+               "IMAGE/Wrap Text/Image on the Right, Text Beside It", 37, false, 0,
                image(ImageCommand::WrapSquareRight));
-    REG_CMD_CB("image.wrapTopBottom", QT_TRANSLATE_NOOP("CommandRegistrar", "Text &Above and Below the Image"), "IMAGE/Wrap Text/Text Above and Below the Image", 38, false, 0,
+    REG_CMD_CB("image.wrapTopBottom", QT_TRANSLATE_NOOP("CommandRegistrar", "Text &Above and Below the Image"),
+               "IMAGE/Wrap Text/Text Above and Below the Image", 38, false, 0,
                image(ImageCommand::WrapTopBottom));
     REG_CMD_CB("image.rotateRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Rotate &Right 90°"), "IMAGE/Rotate/Rotate Right 90°", 40, false, 0,
                image(ImageCommand::RotateRight));
@@ -1025,7 +1034,8 @@ int registerImageMenu(CommandRegistry& registry, const CommandCallbacks& callbac
     REG_CMD_CB("image.filterWash", QT_TRANSLATE_NOOP("CommandRegistrar", "&Washout"), "IMAGE/Filter/Washout", 54, true, 0,
                image(ImageCommand::FilterWash));
     // The filter of the selected image for every image of the book (open texts and closed)
-    REG_CMD_CB("image.filterAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Same Filter for &All Images..."), "IMAGE/Filter/Same Filter for All Images...", 55, false, 0,
+    REG_CMD_CB("image.filterAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Same Filter for &All Images..."),
+               "IMAGE/Filter/Same Filter for All Images...", 55, false, 0,
                image(ImageCommand::FilterAll));
     REG_CMD_CB("image.colorOptions", QT_TRANSLATE_NOOP("CommandRegistrar", "&Colors and Brightness..."), "IMAGE/Filter/Colors and Brightness...", 56, false, 0,
                image(ImageCommand::ColorOptions));
@@ -1066,7 +1076,8 @@ int registerToolsMenu(CommandRegistry& registry, const CommandCallbacks& callbac
                       nullptr);
 
     // Turns the spelling as you type on and off (SpellingCoordinator gives it its callback)
-    REG_CMD_TOOL_ICON("tools.spellcheck", QT_TRANSLATE_NOOP("CommandRegistrar", "Check S&pelling as You Type"), "TOOLS/Check Spelling as You Type", 40, false, 0,
+    REG_CMD_TOOL_ICON("tools.spellcheck", QT_TRANSLATE_NOOP("CommandRegistrar", "Check S&pelling as You Type"),
+                      "TOOLS/Check Spelling as You Type", 40, false, 0,
                       KeyboardShortcut(Qt::Key_F7, Qt::ShiftModifier),
                       IconSet(),
                       nullptr);
@@ -1166,8 +1177,10 @@ int registerAssistantMenu(CommandRegistry& registry) {
     REG_CMD("assistant.action.grammar", QT_TRANSLATE_NOOP("CommandRegistrar", "Check &Grammar"), "ASSISTANT/Assistant Actions/Check Grammar", 30, false, 2);
     REG_CMD("assistant.action.style", QT_TRANSLATE_NOOP("CommandRegistrar", "&Improve Style"), "ASSISTANT/Assistant Actions/Improve Style", 40, false, 2);
     REG_CMD("assistant.action.plot", QT_TRANSLATE_NOOP("CommandRegistrar", "&Analyze Plot"), "ASSISTANT/Assistant Actions/Analyze Plot", 50, false, 2);
-    REG_CMD("assistant.action.research", QT_TRANSLATE_NOOP("CommandRegistrar", "&Research Topic..."), "ASSISTANT/Assistant Actions/Research Topic...", 60, false, 2);
-    REG_CMD("assistant.action.speedDraft", QT_TRANSLATE_NOOP("CommandRegistrar", "&Speed Draft Mode"), "ASSISTANT/Assistant Actions/Speed Draft Mode", 70, false, 2);
+    REG_CMD("assistant.action.research", QT_TRANSLATE_NOOP("CommandRegistrar", "&Research Topic..."),
+            "ASSISTANT/Assistant Actions/Research Topic...", 60, false, 2);
+    REG_CMD("assistant.action.speedDraft", QT_TRANSLATE_NOOP("CommandRegistrar", "&Speed Draft Mode"),
+            "ASSISTANT/Assistant Actions/Speed Draft Mode", 70, false, 2);
 
     REG_CMD("assistant.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Assistant Se&ttings..."), "ASSISTANT/Assistant Settings...", 80, false, 2);
     return count;

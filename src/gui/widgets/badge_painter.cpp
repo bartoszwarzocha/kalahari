@@ -39,15 +39,21 @@ const char* glyphOf(core::BadgeKind kind)
     static constexpr const char* PEN =
         R"(<path d="M10.8 2.7 13.3 5.2 5.6 12.9 2.6 13.4l.5-3z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>)";
     static constexpr const char* CALENDAR =
-        R"(<rect x="2.5" y="3.5" width="11" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.2"/>)";
+        R"(<rect x="2.5" y="3.5" width="11" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>)"
+        R"(<path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.2"/>)";
     static constexpr const char* FLAME =
-        R"(<path d="M8 1.5c.4 2.2 3.8 3.7 3.8 7.4A3.8 3.8 0 0 1 8 12.8a3.8 3.8 0 0 1-3.8-3.9c0-1.7.9-2.8 1.6-3.6.2 1.2.8 1.9 1.4 2.2C7.3 5.6 7.2 3.4 8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>)";
+        R"(<path d="M8 1.5c.4 2.2 3.8 3.7 3.8 7.4A3.8 3.8 0 0 1 8 12.8a3.8 3.8 0 0 1-3.8-3.9c0-1.7.9-2.8 1.6-3.6.2 1.2.8 1.9 1.4 2.2C7.3 5.6 7.2 3.4 8 1.5Z")"
+        R"( fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>)";
     static constexpr const char* TARGET =
-        R"(<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1" fill="currentColor"/>)";
+        R"(<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/>)"
+        R"(<circle cx="8" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.3"/>)"
+        R"(<circle cx="8" cy="8" r="1" fill="currentColor"/>)";
     static constexpr const char* CHECK =
         R"(<path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/>)";
     static constexpr const char* SUN =
-        R"(<circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.2"/>)";
+        R"(<circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.2"/>)"
+        R"(<path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4")"
+        R"( stroke="currentColor" stroke-width="1.2"/>)";
     static constexpr const char* MOON =
         R"(<path d="M10.5 2.5a5.8 5.8 0 1 0 3 9.4 5 5 0 0 1-3-9.4Z" fill="none" stroke="currentColor" stroke-width="1.2"/>)";
     static constexpr const char* BOOK =
@@ -55,7 +61,9 @@ const char* glyphOf(core::BadgeKind kind)
     static constexpr const char* DOCUMENT =
         R"(<path d="M4 1.5h5.5L12.5 4.5v10h-8.5zM9.5 1.5v3h3M6 8h4.5M6 10.5h4.5" fill="none" stroke="currentColor" stroke-width="1.2"/>)";
     static constexpr const char* RUNNER =
-        R"(<circle cx="9.5" cy="2.8" r="1.3" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M5 14l2.2-4 2 1.6V14M7.2 10 8 6.2l2.6 2.3 2.4.4M8 6.2 5.6 7 4.4 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>)";
+        R"(<circle cx="9.5" cy="2.8" r="1.3" fill="none" stroke="currentColor" stroke-width="1.1"/>)"
+        R"(<path d="M5 14l2.2-4 2 1.6V14M7.2 10 8 6.2l2.6 2.3 2.4.4M8 6.2 5.6 7 4.4 9")"
+        R"( fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>)";
     switch (kind) {
     case core::BadgeKind::Words:
     case core::BadgeKind::MonthWords:
@@ -87,7 +95,8 @@ const char* glyphOf(core::BadgeKind kind)
 }
 
 constexpr const char* TROPHY =
-    R"(<path d="M5 2.5h6v3.8a3 3 0 0 1-6 0V2.5ZM5 3.5H2.8c0 2 .9 3 2.4 3.2M11 3.5h2.2c0 2-.9 3-2.4 3.2M8 9.3v2.4M5.5 13.5h5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>)";
+    R"(<path d="M5 2.5h6v3.8a3 3 0 0 1-6 0V2.5ZM5 3.5H2.8c0 2 .9 3 2.4 3.2M11 3.5h2.2c0 2-.9 3-2.4 3.2M8 9.3v2.4M5.5 13.5h5")"
+    R"( fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>)";
 
 /// @brief A mark in @p color in @p rect; the renderers are kept, there are few of them
 void drawSvg(QPainter& painter, const char* body, const QColor& color, const QRectF& rect)
