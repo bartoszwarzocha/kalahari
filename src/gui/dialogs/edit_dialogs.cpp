@@ -14,6 +14,7 @@
 #include "kalahari/editor/view_modes.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari/gui/utils/access_keys.h"
 
 #include <QClipboard>
 #include <QEvent>
@@ -730,7 +731,7 @@ QVBoxLayout* GoToDialog::kindsColumn()
     }
     //: The list of the kinds of places. In Polish: Przejdź &do
     auto* kindsLabel = new QLabel(tr("Go &to"), this);
-    kindsLabel->setBuddy(m_kinds);
+    setLabelOf(kindsLabel, m_kinds);
     kinds->addWidget(kindsLabel);
     kinds->addWidget(m_kinds);
     kinds->addStretch(1);

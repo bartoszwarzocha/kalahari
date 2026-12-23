@@ -91,7 +91,7 @@ void PrintBookDialog::addBookPageSection()
     m_pageSizeBox->addItem(tr("Custom"), QStringLiteral("Custom"));
     m_pageSizeBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: In Polish: Ro&zmiar:
-    addRow(grid, tr("Si&ze:"), newLine(page, {m_pageSizeBox}))->setBuddy(m_pageSizeBox);
+    addRow(grid, tr("Si&ze:"), newLine(page, {m_pageSizeBox}), m_pageSizeBox);
     m_pageWidthBox = new LengthSpinBox(LengthUnit::Millimeters, MIN_PAGE_SIDE, MAX_PAGE_SIDE, page);
     m_pageHeightBox =
         new LengthSpinBox(LengthUnit::Millimeters, MIN_PAGE_SIDE, MAX_PAGE_SIDE, page);

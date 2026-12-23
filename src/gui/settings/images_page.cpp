@@ -15,6 +15,7 @@
 #include "kalahari/gui/panels/figures_panel.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <nlohmann/json.hpp>
@@ -186,7 +187,7 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     labelsRow->addLayout(buttons);
     //: In Polish: &Etykiety:
     auto* labelsLabel = new QLabel(tr("La&bels:"));
-    labelsLabel->setBuddy(m_labels);
+    setLabelOf(labelsLabel, m_labels);
     captions->addRow(labelsLabel, labelsRow);
     connect(m_addLabel, &QPushButton::clicked, this, &EditorImagesPage::addLabel);
     connect(m_renameLabel, &QPushButton::clicked, this, &EditorImagesPage::renameLabel);
@@ -208,29 +209,7 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     };
     bindCustom(std::move(labels));
 
-    // The label of new images' captions: one of the list (none stored: the first)
-    Binding captionLabel;
-    captionLabel.key = []() { return std::string(IMAGE_CAPTION_LABEL_KEY); };
-    captionLabel.stored = [&settings]() {
-        const QString label = editor::normalizedLabel(
-            QString::fromStdString(settings.get<std::string>(IMAGE_CAPTION_LABEL_KEY, "")));
-        return json((label.isEmpty() ? settingsCaptionLabels().constFirst() : label).toStdString());
-    };
-    captionLabel.shown = [this]() { return json(m_captionLabel->currentText().toStdString()); };
-    captionLabel.show = [this](const json& value) {
-        const QString label = value.is_string() ? QString::fromStdString(value.get<std::string>())
-                                                : QString();
-        fillCaptionLabels();
-        if (m_captionLabel->findText(label) < 0 && !label.isEmpty()) {
-            m_captionLabel->addItem(label);  // a label no longer in the list stays shown
-        }
-        m_captionLabel->setCurrentIndex(std::max(0, m_captionLabel->findText(label)));
-    };
-    captionLabel.store = [&settings](const json& value) {
-        settings.set<std::string>(IMAGE_CAPTION_LABEL_KEY,
-                                  value.is_string() ? value.get<std::string>() : std::string());
-    };
-    bindCustom(std::move(captionLabel));
+    bindCaptionLabel();
 
     auto* format = new QComboBox();
     format->setObjectName(QStringLiteral("captionFormat"));
@@ -488,6 +467,37 @@ void EditorImagesPage::fillSpreadLabels() {
         m_spreadLabel->addItem(tr("%1 with a number").arg(current), current);  // still shown
         m_spreadLabel->setCurrentIndex(m_spreadLabel->count() - 1);
     }
+}
+
+void EditorImagesPage::bindCaptionLabel() {
+    // The first label is stored as none, so that it follows the list and the language, as the
+    // default labels do
+    auto& settings = core::SettingsManager::getInstance();
+    Binding captionLabel;
+    captionLabel.key = []() { return std::string(IMAGE_CAPTION_LABEL_KEY); };
+    captionLabel.stored = [&settings]() {
+        return json(editor::normalizedLabel(QString::fromStdString(settings.get<std::string>(
+                                                IMAGE_CAPTION_LABEL_KEY, "")))
+                        .toStdString());
+    };
+    captionLabel.shown = [this]() {
+        return json(m_captionLabel->currentIndex() > 0 ? m_captionLabel->currentText().toStdString()
+                                                       : std::string());
+    };
+    captionLabel.show = [this](const json& value) {
+        const QString label = value.is_string() ? QString::fromStdString(value.get<std::string>())
+                                                : QString();
+        fillCaptionLabels();
+        if (m_captionLabel->findText(label) < 0 && !label.isEmpty()) {
+            m_captionLabel->addItem(label);  // a label no longer in the list stays shown
+        }
+        m_captionLabel->setCurrentIndex(std::max(0, m_captionLabel->findText(label)));
+    };
+    captionLabel.store = [&settings](const json& value) {
+        settings.set<std::string>(IMAGE_CAPTION_LABEL_KEY,
+                                  value.is_string() ? value.get<std::string>() : std::string());
+    };
+    bindCustom(std::move(captionLabel));
 }
 
 void EditorImagesPage::fillCaptionLabels() {

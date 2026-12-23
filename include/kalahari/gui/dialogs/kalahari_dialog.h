@@ -74,7 +74,8 @@ public:
 
     /// @brief Add a field to the content, with its label above it
     /// @param label Label text, without a colon
-    /// @param field The field; the label is its buddy
+    /// @param field The field; the label is its buddy, and its name for a screen reader when
+    ///        it has none
     void addField(const QString& label, QWidget* field);
 
     /// @brief The button that does the dialog's job; it is the default button

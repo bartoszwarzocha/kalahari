@@ -322,6 +322,9 @@ private:
     void widenColumn(int column);
     /// @brief The texts of the commands and what they do; their icons are refreshIcons()'s
     void createCommands();
+    /// @brief Set the tooltip of a button of the bar that shows its icon only: also its name
+    /// for a screen reader
+    static void setIconButtonTip(QToolButton* button, const QString& tip);
     /// @brief The rows of the list from the open book, the columns, the targets of "Linked
     /// with" and the commands
     void load();

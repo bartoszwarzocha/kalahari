@@ -459,6 +459,10 @@ void BookDictionaryPanel::updateTabs(const core::BookDictionary& dictionary) {
     //: In Polish: Słowa książki (%1)
     m_tabs->setTabText(static_cast<int>(Part::Words),
                        tr("Book Words (%1)").arg(dictionary.words().size()));
+    // A screen reader names each list as its tab
+    for (std::size_t part = 0; part < m_lists.size(); ++part) {
+        m_lists.at(part)->setAccessibleName(m_tabs->tabText(static_cast<int>(part)));
+    }
 }
 
 void BookDictionaryPanel::updateButtons() {

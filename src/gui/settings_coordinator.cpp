@@ -233,7 +233,8 @@ void SettingsCoordinator::applyInWindow(const QStringList& changedKeys) {
 }
 
 void SettingsCoordinator::applyToLayout(const QStringList& changedKeys) {
-    // The Paragraph and Styles panel moved to its other place: it shows there, in front
+    // The Paragraph and Styles panel moved to its other place: open there, in front, when it
+    // was open
     if (anyStartsWith(changedKeys, QString::fromLatin1(DockCoordinator::PARAGRAPH_PLACE_KEY))) {
         m_dockCoordinator->placeParagraphPanel(true);
     }

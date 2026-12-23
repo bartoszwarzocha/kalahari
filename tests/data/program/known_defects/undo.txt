@@ -17,11 +17,3 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
-
-# Qt warnings
-* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)
-
-# Notes: a new note opens its frame, where the writer writes it (FootnoteCoordinator::openFrame(),
-# footnote_coordinator.cpp), and the keys are in the frame's text (NoteTextEdit, note_frame.cpp)
-* | * | not undone | kalahari::editor::BookEditor | insert.footnote@* | * | Undo right after Insert Footnote leaves the new, empty note in the text: Undo works on the frame of the note, which has nothing to undo yet, and Esc takes the note out (cancelNewNote()); in Word and LibreOffice Undo takes the new note out
-* | * | not undone | kalahari::editor::BookEditor | insert.endnote@* | * | Undo right after Insert Endnote leaves the new, empty note in the text: Undo works on the frame of the note, which has nothing to undo yet, and Esc takes the note out (cancelNewNote()); in Word and LibreOffice Undo takes the new note out

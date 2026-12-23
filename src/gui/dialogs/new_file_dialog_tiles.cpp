@@ -149,6 +149,7 @@ QWidget* NewFileDialog::createKindsGroup(QWidget* parent)
     auto* group = new QGroupBox(tr("Kinds"), parent);
     auto* layout = new QVBoxLayout(group);
     m_kindList = new KindList(group);
+    m_kindList->setAccessibleName(group->title());  // a list takes none from its group
     m_kindList->setItemDelegate(new KindDelegate(m_kindList));
     layout->addWidget(m_kindList);
     return group;

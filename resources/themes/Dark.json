@@ -29,7 +29,7 @@
     "shadow": "#000000",
     "toolTipBase": "#3c3c3c",
     "toolTipText": "#e0e0e0",
-    "placeholderText": "#808080",
+    "placeholderText": "#b9b9b9",
     "brightText": "#ffffff"
   },
   "log": {

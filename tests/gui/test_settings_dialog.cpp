@@ -1414,6 +1414,16 @@ TEST_CASE("A length field keeps its stored value in any unit", "[gui][settings]"
     field.setDisplayUnit(LengthUnit::Centimeters);
     field.setValue(3.0);
     CHECK(field.storedValue() == Catch::Approx(30.0));
+
+    // A length typed back as the field showed it is the length it was: 24 px shows as 6.3 mm
+    kalahari::gui::LengthSpinBox pixels(LengthUnit::Pixels, 0.0, 500.0);
+    pixels.setDisplayUnit(LengthUnit::Millimeters);
+    pixels.setStoredValue(24.0);
+    CHECK(pixels.value() == Catch::Approx(6.3));
+    pixels.setValue(6.4);
+    CHECK(pixels.storedValue() == Catch::Approx(24.2));
+    pixels.setValue(6.3);
+    CHECK(pixels.storedValue() == 24.0);
 }
 
 TEST_CASE("Settings dialog: the length unit changes the fields, not the lengths", "[gui][settings]") {

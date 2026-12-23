@@ -508,6 +508,9 @@ TEST_CASE("The selection and the links are in the theme's color, unless the them
         CHECK(theme.palette.link != QColor("#ffd54f"));
         CHECK(contrastRatio(theme.palette.link, theme.palette.base) >= 4.5);
         CHECK(contrastRatio(theme.palette.linkVisited, theme.palette.base) >= 4.5);
+        // A link of a label lies on the window
+        CHECK(contrastRatio(theme.palette.link, theme.palette.window) >= 4.5);
+        CHECK(contrastRatio(theme.palette.linkVisited, theme.palette.window) >= 4.5);
     }
 
     SECTION("a theme file that lists the selection keeps it; its text follows it") {

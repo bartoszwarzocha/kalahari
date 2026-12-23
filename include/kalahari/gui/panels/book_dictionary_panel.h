@@ -129,7 +129,7 @@ private:
     void fillRules(const core::BookDictionary& dictionary);
     void fillWords(const core::BookDictionary& dictionary);
 
-    /// @brief The counts on the tabs
+    /// @brief The counts on the tabs, and the names of the lists after them
     void updateTabs(const core::BookDictionary& dictionary);
 
     /// @brief The texts and the states of the buttons, and the note, for the part shown

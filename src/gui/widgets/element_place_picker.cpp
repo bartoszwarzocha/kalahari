@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/widgets/element_place_picker.h"
 
+#include "kalahari/core/access_keys.h"
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
@@ -123,13 +124,13 @@ QStringList titlesLost(const QList<const core::ProjectElement*>& before,
 
 ElementPlacePicker::ElementPlacePicker(QWidget* parent)
     : QWidget(parent)
+    , m_label(new QLabel(this))
 {
     auto& artProvider = core::ArtProvider::getInstance();
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(4);
 
-    m_label = new QLabel(tr("Place"), this);
     m_label->setTextFormat(Qt::PlainText);
     layout->addWidget(m_label);
 
@@ -155,6 +156,7 @@ ElementPlacePicker::ElementPlacePicker(QWidget* parent)
     connect(m_list, &QTreeWidget::itemClicked, this, &ElementPlacePicker::onItemClicked);
     listRow->addWidget(m_list, 1);
     m_label->setBuddy(m_list);
+    setLabel(tr("Place"));
 
     auto* moveButtons = new QVBoxLayout();
     moveButtons->setSpacing(6);
@@ -251,6 +253,8 @@ void ElementPlacePicker::setLabel(const QString& text)
 {
     m_label->setText(text);
     m_label->setVisible(!text.isEmpty());
+    // A screen reader names the list also when the label is hidden or names the options
+    m_list->setAccessibleName(text.isEmpty() ? tr("Place") : core::withoutAccessKey(text));
 }
 
 void ElementPlacePicker::setListRows(int rows)
@@ -686,8 +690,10 @@ void ElementPlacePicker::updateHint()
         {QStringLiteral("kind"), m_kind ? wordsOf(m_kind) : elementWords()}};
     //: In Polish: Przesuń {kind:accusative} w górę
     m_upButton->setToolTip(core::fillWords(tr("Move the {kind} up"), nouns));
+    m_upButton->setAccessibleName(m_upButton->toolTip());
     //: In Polish: Przesuń {kind:accusative} w dół
     m_downButton->setToolTip(core::fillWords(tr("Move the {kind} down"), nouns));
+    m_downButton->setAccessibleName(m_downButton->toolTip());
     //: The tooltip of the list of the book. In Polish: Kliknij element, przed którym
     //: {kind:s=ma|p=mają} się znaleźć {kind}
     const QString click =

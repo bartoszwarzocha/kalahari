@@ -4,7 +4,8 @@
 
 /// @file access_keys.h
 /// @brief The access keys of the menus of the window: the keys of their items, and names
-///        given keys of their own (the rules of menu texts: core/access_keys.h)
+///        given keys of their own (the rules of menu texts: core/access_keys.h); the labels
+///        whose access keys go to fields
 
 #ifndef KALAHARI_GUI_UTILS_ACCESS_KEYS_H
 #define KALAHARI_GUI_UTILS_ACCESS_KEYS_H
@@ -17,6 +18,7 @@
 #include <QStringList>
 
 class QAction;
+class QLabel;
 class QMenu;
 class QWidget;
 
@@ -66,6 +68,15 @@ void giveFreeAccessKeys(QMenu* menu);
 /// names elsewhere. Hidden items of @p menu are left out.
 /// @param parent The parent of the copy
 [[nodiscard]] QMenu* menuWithAccessKeys(const QMenu& menu, QWidget* parent);
+
+/// @brief Make @p label the label of @p field: its access key goes to the widget that takes
+///        the keys (the field, or the one it hands them to, its focus proxy), and its text is
+///        the name a screen reader reads for that widget, unless it has a name of its own
+///
+/// Qt names a field after its label by itself only where the label lies beside it, among the
+/// children of the same widget, and never a list or a table (QAccessibleTable::text()). A
+/// row that only holds fields takes no keys and gets no name.
+void setLabelOf(QLabel* label, QWidget* field);
 
 } // namespace kalahari::gui
 

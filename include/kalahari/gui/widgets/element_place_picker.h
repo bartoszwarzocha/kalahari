@@ -93,8 +93,9 @@ public:
     /// @brief The title of the element in the list
     void setTitle(const QString& title);
 
-    /// @brief The words above the list; by default "Place"; empty: none, for a dialog that
-    /// names the list beside it
+    /// @brief The words above the list, also its name for a screen reader; by default
+    /// "Place"; empty: none, for a dialog that names the list beside it (a screen reader
+    /// reads "Place" then)
     void setLabel(const QString& text);
 
     /// @brief Rows the list shows when there is room for them: 9 by default, at least

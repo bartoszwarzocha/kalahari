@@ -11,11 +11,15 @@
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QGroupBox>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QPushButton>
 #include <QScreen>
@@ -23,6 +27,9 @@
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include <QWidget>
+
+#include <algorithm>
+#include <utility>
 
 using namespace kalahari::gui;
 using kalahari::gui::dialogs::KalahariDialog;
@@ -33,6 +40,51 @@ namespace {
 const QString LONG_MESSAGE = QStringLiteral(
     "The screen is small, so the panels on the right are hidden. View > Panels shows them "
     "again.");
+
+/// @brief Two groups in a column, as in Export Archive: check boxes under a wrapped text, and a
+/// list under a wrapped text; the column is the content's, or that of a widget in the content
+struct GroupsWithList {
+    QWidget* content = new QWidget();
+    QList<QCheckBox*> boxes;
+    QLabel* text = new QLabel();
+    QListWidget* list = new QListWidget();
+
+    GroupsWithList(const QString& message, int boxCount, bool inWidget) {
+        QWidget* column = content;
+        if (inWidget) {
+            column = new QWidget();
+            (new QVBoxLayout(content))->addWidget(column);
+        }
+        auto* layout = new QVBoxLayout(column);
+        auto* options = new QGroupBox(QStringLiteral("What goes"));
+        auto* optionsLayout = new QVBoxLayout(options);
+        text->setText(message);
+        text->setWordWrap(true);
+        optionsLayout->addWidget(text);
+        for (int i = 0; i < boxCount; ++i) {
+            boxes << new QCheckBox(QStringLiteral("Include the copies %1").arg(i + 1));
+            optionsLayout->addWidget(boxes.last());
+        }
+        auto* files = new QGroupBox(QStringLiteral("Not final"));
+        auto* filesLayout = new QVBoxLayout(files);
+        auto* filesText = new QLabel(QStringLiteral("They go as they are."));
+        filesText->setWordWrap(true);
+        filesLayout->addWidget(filesText);
+        for (int i = 0; i < 20; ++i) {
+            list->addItem(QStringLiteral("Chapter %1").arg(i + 1));
+        }
+        filesLayout->addWidget(list);
+        layout->addWidget(options);
+        layout->addWidget(files);
+    }
+
+    /// Whether every check box is as high as it needs
+    [[nodiscard]] bool boxesWhole() const {
+        return std::all_of(boxes.cbegin(), boxes.cend(), [](const QCheckBox* box) {
+            return box->height() == box->sizeHint().height();
+        });
+    }
+};
 
 /// @brief An area half as high as its content: a field at the top, 30 lines, and a last line
 struct LowArea {
@@ -196,6 +248,44 @@ TEST_CASE("Fitting scroll area: a list gets lower before the content scrolls",
         CHECK(list->height() == listMinimum);
         CHECK(area.verticalScrollBar()->maximum() > 0);
     }
+}
+
+TEST_CASE("Fitting scroll area: a group with a list in a column scrolls before it squeezes the "
+          "rows of the others",
+          "[gui][widgets]") {
+    // A column gives each group its height for the width and, short of room, cuts the highest
+    // down to one height: the check boxes, whose group is about as high as the other, with them
+    const bool inWidget = GENERATE(false, true);
+    INFO((inWidget ? "in a widget of the content" : "the content's column"));
+    const GroupsWithList groups(LONG_MESSAGE, 6, inWidget);
+    FittingScrollArea area(groups.content);
+    area.resize(300, 250);
+    area.show();
+    QApplication::processEvents();
+
+    CHECK(groups.boxesWhole());
+    CHECK(groups.text->height() == groups.text->heightForWidth(groups.text->width()));
+    CHECK(area.verticalScrollBar()->maximum() > 0);
+}
+
+TEST_CASE("Fitting scroll area: a list gives up its room before the content scrolls",
+          "[gui][widgets]") {
+    // The group with the list is the highest: it gets lower, down to the height of the other
+    // group, and its list scrolls itself (New File: the tiles of the kinds)
+    const bool inWidget = GENERATE(false, true);
+    INFO((inWidget ? "in a widget of the content" : "the content's column"));
+    const GroupsWithList groups(QStringLiteral("Choose."), 3, inWidget);
+    FittingScrollArea area(groups.content);
+    area.resize(300, 200);
+    area.show();
+    QApplication::processEvents();
+
+    INFO("the list " << groups.list->height() << " px high, its hint "
+                     << groups.list->sizeHint().height() << ", its least "
+                     << groups.list->minimumSizeHint().height());
+    CHECK(groups.boxesWhole());
+    CHECK(groups.list->height() < groups.list->sizeHint().height());
+    CHECK(groups.list->height() >= groups.list->minimumSizeHint().height());
 }
 
 TEST_CASE("Fitting scroll area: a panel's area can be lower than a dialog's", "[gui][widgets]") {

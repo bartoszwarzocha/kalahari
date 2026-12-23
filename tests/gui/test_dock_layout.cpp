@@ -30,6 +30,7 @@
 #include "kalahari/gui/widgets/info_bar.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
 #include "kalahari/gui/widgets/standalone_info_bar.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -39,7 +40,9 @@
 #include <QAction>
 #include <QApplication>
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QDockWidget>
+#include <QEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QLayout>
@@ -536,24 +539,63 @@ TEST_CASE("Panels: Paragraph and Styles at the bottom of the Properties panel",
     lower->setFolded(true);
     CHECK_FALSE(button->isChecked());
 
-    // Back in a panel of its own: shown on top, the lower part gone
-    settings.set<std::string>(DockCoordinator::PARAGRAPH_PLACE_KEY,
-                              DockCoordinator::PARAGRAPH_IN_PANEL);
-    panels.docks->placeParagraphPanel(true);
-    QApplication::processEvents();
+    // Back in a panel of its own while folded: closed there too, as in a window opened after
+    const auto place = [&settings, &panels](const char* where) {
+        settings.set<std::string>(DockCoordinator::PARAGRAPH_PLACE_KEY, where);
+        panels.docks->placeParagraphPanel(true);
+        QApplication::processEvents();
+    };
+    place(DockCoordinator::PARAGRAPH_IN_PANEL);
+    CHECK_FALSE(lower->isVisible());
+    CHECK(panels.docks->paragraphDock()->isHidden());
+    CHECK_FALSE(button->isChecked());
+
+    // Open, it goes to the Properties panel and back open, on top
+    click();
+    REQUIRE(button->isChecked());
+    place(DockCoordinator::PARAGRAPH_IN_PROPERTIES);
+    CHECK(panels.onTop(properties));
+    CHECK_FALSE(lower->isFolded());
+    CHECK(button->isChecked());
+    place(DockCoordinator::PARAGRAPH_IN_PANEL);
     CHECK_FALSE(lower->isVisible());
     CHECK(panels.onTop(panels.docks->paragraphDock()));
     CHECK(button->isChecked());
+
+    // Closed in its own panel, it goes to the Properties panel closed: that panel is not
+    // opened for it
+    click();
+    REQUIRE_FALSE(button->isChecked());
+    properties->hide();
+    place(DockCoordinator::PARAGRAPH_IN_PROPERTIES);
+    CHECK(properties->isHidden());
+    CHECK_FALSE(button->isChecked());
 }
 
-TEST_CASE("Panels: the Paragraph and Styles panel follows the text in front",
+TEST_CASE("Panels: the Paragraph and Styles panel follows the text in front, in its place",
           "[gui][panels][styles]") {
     Panels panels;
+    const kalahari::test::ChangedSetting<std::string> where(
+        DockCoordinator::PARAGRAPH_PLACE_KEY, DockCoordinator::PARAGRAPH_IN_PANEL);
     auto* chapter = new EditorPanel(kalahari::test::book(), kalahari::test::commands());
     panels.docks->centralTabs()->addTab(chapter, QStringLiteral("Chapter 1"));
     panels.docks->setParagraphEditor(chapter->getBookEditor());
+    // In its own panel; the other place follows no text
     CHECK(panels.docks->paragraphPanel()->editor() == chapter->getBookEditor());
+    CHECK(panels.docks->propertiesParagraphPanel()->editor() == nullptr);
+
+    // Moved to the Properties panel and back, the text goes with it
+    core::SettingsManager::getInstance().set<std::string>(
+        DockCoordinator::PARAGRAPH_PLACE_KEY, DockCoordinator::PARAGRAPH_IN_PROPERTIES);
+    panels.docks->placeParagraphPanel(true);
+    CHECK(panels.docks->paragraphPanel()->editor() == nullptr);
     CHECK(panels.docks->propertiesParagraphPanel()->editor() == chapter->getBookEditor());
+    core::SettingsManager::getInstance().set<std::string>(DockCoordinator::PARAGRAPH_PLACE_KEY,
+                                                          DockCoordinator::PARAGRAPH_IN_PANEL);
+    panels.docks->placeParagraphPanel(true);
+    CHECK(panels.docks->paragraphPanel()->editor() == chapter->getBookEditor());
+    CHECK(panels.docks->propertiesParagraphPanel()->editor() == nullptr);
+
     panels.docks->setParagraphEditor(nullptr);
     CHECK(panels.docks->paragraphPanel()->editor() == nullptr);
     CHECK(panels.docks->propertiesParagraphPanel()->editor() == nullptr);
@@ -998,4 +1040,40 @@ TEST_CASE("Reset Layout: the toolbars dock at the top again, in their rows, show
     CHECK_FALSE(toolbar("view")->isHidden());
 
     CHECK(toolbars.deleteUserToolbar(mine));
+}
+
+TEST_CASE("Panels: a panel that its content made wider takes its width back",
+          "[gui][panels]") {
+    // Larger icons widen the Navigator where it is narrower than they need; smaller ones again
+    // left it wider than the writer had it (236 px, was 200)
+    Panels panels;
+    QDockWidget* navigator = panels.docks->navigatorDock();
+    panels.window.resizeDocks({navigator}, {navigator->minimumSizeHint().width() + 30},
+                              Qt::Horizontal);
+    const auto layOut = []() {
+        for (int round = 0; round < 5; ++round) {
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        }
+    };
+    layOut();
+    const int before = navigator->width();
+    REQUIRE(before > navigator->minimumSizeHint().width());
+
+    // The content needs more: Qt widens the panel
+    QWidget* content = navigator->widget();
+    content->setMinimumWidth(before + 40);
+    layOut();
+    REQUIRE(navigator->width() > before);
+
+    // It needs less again: the panel is as wide as before, also when the window got another
+    // height first (a status bar higher or lower with the icons)
+    content->setMinimumWidth(0);
+    panels.window.resize(panels.window.width(), panels.window.height() - 20);
+    layOut();
+    CHECK(navigator->width() == before);
+
+    // A width the writer gives it stays
+    panels.window.resizeDocks({navigator}, {before + 20}, Qt::Horizontal);
+    layOut();
+    CHECK(navigator->width() == before + 20);
 }

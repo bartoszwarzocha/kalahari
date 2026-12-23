@@ -2470,11 +2470,6 @@
     "function-nloc": 520
    }
   },
-  "src/gui/kalahari_style.cpp": {
-   "kalahari::gui::KalahariStyle::drawControl( ControlElement element , const QStyleOption * option , QPainter * painter , const QWidget * widget) const": {
-    "function-ccn": 12
-   }
-  },
   "src/gui/language_tool_server.cpp": {
    "kalahari::gui::endWithProgram( pid_t program) #2": {
     "function-ccn": 14
@@ -2809,7 +2804,7 @@
   },
   "src/gui/settings/images_page.cpp": {
    "kalahari::gui::EditorImagesPage::EditorImagesPage( QWidget * parent)": {
-    "function-nloc": 274
+    "function-nloc": 253
    }
   },
   "src/gui/settings/shortcuts_page.cpp": {

@@ -539,14 +539,14 @@ QGridLayout* BookOutputDialog::addLayoutTab(const QString& title, bool narrow)
     if (narrow) {
         fontRowLayout->addStretch();
         //: In Polish: Czcionk&a tekstu:
-        addRow(look, tr("Font of the te&xt:"), m_fontRow)->setBuddy(m_fontBox);
+        addRow(look, tr("Font of the te&xt:"), m_fontRow, m_fontBox);
         m_runningHeadRow = new QWidget(lookPage);
         auto* runningHeadRowLayout = new QHBoxLayout(m_runningHeadRow);
         runningHeadRowLayout->setContentsMargins(0, 0, 0, 0);
         m_runningHeadBox->setParent(m_runningHeadRow);
         runningHeadRowLayout->addWidget(m_runningHeadBox);
         runningHeadRowLayout->addStretch();
-        addRow(look, runningHeadText, m_runningHeadRow)->setBuddy(m_runningHeadBox);
+        addRow(look, runningHeadText, m_runningHeadRow, m_runningHeadBox);
     } else {
         auto* runningHeadLabel = new QLabel(runningHeadText, m_fontRow);
         runningHeadLabel->setBuddy(m_runningHeadBox);
@@ -558,7 +558,7 @@ QGridLayout* BookOutputDialog::addLayoutTab(const QString& title, bool narrow)
         fontRowLayout->addLayout(runningHeadLayout);
         fontRowLayout->addStretch();
         //: In Polish: Czcionk&a tekstu:
-        addRow(look, tr("Font of the te&xt:"), m_fontRow)->setBuddy(m_fontBox);
+        addRow(look, tr("Font of the te&xt:"), m_fontRow, m_fontBox);
     }
     // Where the running head goes: in its tip, not in a line of its own, so the window fits a
     // small screen

@@ -29,12 +29,15 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
+#include <QPalette>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QResizeEvent>
+#include <QShowEvent>
 #include <QSpinBox>
 #include <QStyle>
 #include <QStyleOption>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -44,6 +47,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -249,12 +253,11 @@ FieldFunctions fieldFunctions(QWidget* field, double scale, const json& like) {
     return {.shown = []() { return json(); }, .show = [](const json&) {}};
 }
 
-/// The style of the notes (see SettingsPage::noteColor()); greyed out with their group as the
-/// theme greys out the texts of its controls (Theme::Palette::toQPalette): half transparent
-/// over the background. A color name drops the transparency, and a disabled note came out
-/// darker than one in use
-QString noteStyleSheet() {
-    const QColor note = SettingsPage::noteColor();
+/// The style of the notes in color @p note (see SettingsPage::noteColor()); greyed out with
+/// their group as the theme greys out the texts of its controls (Theme::Palette::toQPalette):
+/// half transparent over the background. A color name drops the transparency, and a disabled
+/// note came out darker than one in use
+QString noteStyleSheet(const QColor& note) {
     const int alpha = core::ThemeManager::getInstance()
                           .getCurrentTheme()
                           .palette.toQPalette()
@@ -268,17 +271,40 @@ QString noteStyleSheet() {
         .arg(alpha);
 }
 
-/// The color inside a group on the window, as the style draws it (Fusion a shade darker)
-QColor groupFillOn(const QColor& window) {
+/// The color inside @p frame (a group, the page of a tab) on @p under, as the style draws it
+/// in @p palette: Fusion shades a group over what lies under it, and fills the page of a tab
+QColor fillOf(QStyle::PrimitiveElement frame, const QColor& under, const QPalette& palette) {
     QImage image(QSize(64, 64), QImage::Format_ARGB32_Premultiplied);
-    image.fill(window);
+    image.fill(under);
     QPainter painter(&image);
     QStyleOptionFrame option;
     option.rect = image.rect();
-    option.palette.setColor(QPalette::Window, window);
-    QApplication::style()->drawPrimitive(QStyle::PE_FrameGroupBox, &option, &painter);
+    option.palette = palette;
+    QApplication::style()->drawPrimitive(frame, &option, &painter);
     painter.end();
     return image.pixelColor(image.width() / 2, image.height() - 16);
+}
+
+/// The color @p note lies on in @p page in the theme: the window, under the groups and the
+/// pages of tabs that hold the note. The theme's palette, not the page's, which a page not
+/// shown gets only when it shows
+QColor backgroundOf(const QWidget& note, const QWidget& page) {
+    std::vector<QStyle::PrimitiveElement> frames;  // from the note out
+    for (const QWidget* part = note.parentWidget(); part != nullptr && part != &page;
+         part = part->parentWidget()) {
+        if (qobject_cast<const QGroupBox*>(part) != nullptr) {
+            frames.push_back(QStyle::PE_FrameGroupBox);
+        } else if (qobject_cast<const QTabWidget*>(part) != nullptr) {
+            frames.push_back(QStyle::PE_FrameTabWidget);
+        }
+    }
+    const QPalette palette =
+        core::ThemeManager::getInstance().getCurrentTheme().palette.toQPalette();
+    QColor background = palette.color(QPalette::Window);
+    for (const QStyle::PrimitiveElement frame : std::views::reverse(frames)) {
+        background = fillOf(frame, background, palette);
+    }
+    return background;
 }
 
 } // namespace
@@ -406,7 +432,7 @@ QCheckBox* SettingsPage::addCheckBox(QFormLayout* form, const QString& text, con
 QLabel* SettingsPage::addNote(QLayout* layout, const QString& text) {
     auto* note = new QLabel(text);
     note->setWordWrap(true);
-    note->setStyleSheet(noteStyleSheet());
+    note->setStyleSheet(noteStyleSheet(noteColor()));
     m_notes.push_back(note);
     if (auto* form = qobject_cast<QFormLayout*>(layout)) {
         form->addRow(note);
@@ -433,7 +459,7 @@ QLabel* SettingsPage::addFieldNote(QFormLayout* form, const QString& text) {
     note->setWordWrap(true);
     // Right under its field, also when the form gives the row more height than the text needs
     note->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-    note->setStyleSheet(noteStyleSheet());
+    note->setStyleSheet(noteStyleSheet(noteColor()));
     m_notes.push_back(note);
     // An empty label: the note starts where the fields start
     form->addRow(QString(), note);
@@ -538,13 +564,15 @@ QFormLayout* SettingsPage::addAdvancedGroup(const QString& title) {
 }
 
 QColor SettingsPage::noteColor() {
-    // The placeholder color alone has 2.3:1 with the window in the light theme. A note lies
-    // on the window or in a group on it: readable on both
+    // The theme's placeholder color, as dark (or light) as a note needs on the window and in a
+    // group on it, also for a color of the writer's own
     const core::Theme& theme = core::ThemeManager::getInstance().getCurrentTheme();
     const QColor window = theme.palette.window;
     const QColor onWindow =
         readableColor(theme.palette.placeholderText, window, MIN_TEXT_CONTRAST);
-    return readableColor(onWindow, groupFillOn(window), MIN_TEXT_CONTRAST);
+    return readableColor(
+        onWindow, fillOf(QStyle::PE_FrameGroupBox, window, theme.palette.toQPalette()),
+        MIN_TEXT_CONTRAST);
 }
 
 QColor SettingsPage::noteColorOn(const QColor& background) {
@@ -552,10 +580,14 @@ QColor SettingsPage::noteColorOn(const QColor& background) {
 }
 
 void SettingsPage::updateNoteColors() {
-    const QString styleSheet = noteStyleSheet();
     for (QLabel* note : m_notes) {
-        note->setStyleSheet(styleSheet);
+        note->setStyleSheet(noteStyleSheet(noteColorOn(backgroundOf(*note, *this))));
     }
+}
+
+void SettingsPage::showEvent(QShowEvent* event) {
+    QWidget::showEvent(event);
+    updateNoteColors();  // the groups and the tabs that hold the notes are in place now
 }
 
 void SettingsPage::markNotUsedYet(QWidget* field, QLabel* label) {

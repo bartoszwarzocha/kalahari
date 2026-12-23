@@ -24,6 +24,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
+#include <QSizePolicy>
 #include <QStackedWidget>
 #include <QString>
 #include <QTableView>
@@ -421,6 +422,13 @@ void PlotBoardPanel::showView(const QString& view) {
         m_stack->setCurrentWidget(m_chronology);
     } else {
         m_stack->setCurrentWidget(m_board);
+    }
+    // The tab needs the height of the view it shows, not of the tallest one
+    for (int index = 0; index < m_stack->count(); ++index) {
+        QWidget* page = m_stack->widget(index);
+        const QSizePolicy::Policy policy =
+            page == m_stack->currentWidget() ? QSizePolicy::Expanding : QSizePolicy::Ignored;
+        page->setSizePolicy(policy, policy);
     }
     if (!current.isEmpty()) {
         setCurrentCard(current);

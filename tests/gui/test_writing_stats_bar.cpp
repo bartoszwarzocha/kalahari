@@ -15,6 +15,7 @@
 #include "kalahari/gui/widgets/writing_stats_bar.h"
 #include "kalahari/gui/writing_stats_coordinator.h"
 #include "kalahari/gui/writing_stats_model.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -28,6 +29,7 @@
 #include <QToolButton>
 
 #include <cmath>
+#include <string>
 #include <utility>
 
 using namespace kalahari;
@@ -294,6 +296,30 @@ TEST_CASE("Statistics bar: folded to one line, with the fold button in the same 
 
     fold->click();
     CHECK_FALSE(bar.isFolded());
+}
+
+TEST_CASE("Statistics bar: folded on a small screen until the writer unfolds it",
+          "[gui][statistics]")
+{
+    const test::ChangedSetting<std::string> mode("stats.bar.mode", "graph");
+    const auto& settings = core::SettingsManager::getInstance();
+    WritingStatsBar bar(nullptr);
+    bar.foldForScreen();
+    CHECK(bar.isFolded());
+    CHECK(bar.sizeHint().height() == WritingStatsBar::LINE_HEIGHT);
+    // Not the writer's choice: the setting keeps the graph, and the bar stays folded as the
+    // settings change
+    CHECK(settings.get<std::string>("stats.bar.mode") == "graph");
+    bar.refresh();
+    CHECK(bar.isFolded());
+
+    bar.foldButton()->click();
+    CHECK_FALSE(bar.isFolded());
+    CHECK(settings.get<std::string>("stats.bar.mode") == "graph");
+    // Folded by the writer, it is the writer's choice
+    bar.foldButton()->click();
+    CHECK(bar.isFolded());
+    CHECK(settings.get<std::string>("stats.bar.mode") == "line");
 }
 
 TEST_CASE("Statistics bar: View > Show Statistics Bar turns it on and off", "[gui][statistics]")

@@ -147,7 +147,7 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     formatLayout->addWidget(m_formatBox);
     formatLayout->addStretch();
     //: In Polish: &Format:
-    addRow(file, tr("&Format:"), formatRow)->setBuddy(m_formatBox);
+    addRow(file, tr("&Format:"), formatRow, m_formatBox);
     QPushButton* browseButton = nullptr;
     //: In Polish: Folder:
     addRow(file, tr("Folder:"), newPathField(&m_folderField, &browseButton));
@@ -400,7 +400,7 @@ void ExportBookDialog::createEpubTab()
     coverChoiceLayout->addWidget(m_coverBox, 1);
     coverChoiceLayout->addWidget(otherPictureButton);
     //: In Polish: Okładk&a:
-    addRow(coverGrid, tr("Co&ver:"), coverChoice)->setBuddy(m_coverBox);
+    addRow(coverGrid, tr("Co&ver:"), coverChoice, m_coverBox);
     m_coverNote = addNote(coverGrid);
     coverGrid->setRowStretch(coverGrid->rowCount(), 1);
     coverLayout->addWidget(coverFields, 1);
@@ -449,7 +449,7 @@ void ExportBookDialog::createEpubTab()
     publisherLayout->addWidget(m_publisherField, 1);
     publicationLayout->addLayout(publisherLayout, 1);
     //: In Polish: &ISBN:
-    addRow(dataGrid, tr("&ISBN:"), publication)->setBuddy(m_isbnField);
+    addRow(dataGrid, tr("&ISBN:"), publication, m_isbnField);
     // The sentence under the data as wide as the group: in fewer lines
     m_bookDataNote = addNote(dataGrid);
     int noteRow = 0;

@@ -29,7 +29,8 @@ constexpr int READABLE_STEPS = 12;
 constexpr std::array<const char*, 4> THEME_COLOR_PALETTE = {"highlight", "highlightedText",
                                                             "link", "linkVisited"};
 
-/// @brief The contrast the links have with the base at least (WCAG, normal text)
+/// @brief The contrast the links have with the base and the window at least (WCAG, normal
+/// text)
 constexpr double MIN_LINK_CONTRAST = 4.5;
 
 /// @brief How far a visited link is from the link's color toward the text
@@ -153,7 +154,7 @@ Theme::Palette readPalette(const nlohmann::json& pal) {
     read.toolTipBase = parseColor(pal.value("toolTipBase", isDark ? "#3c3c3c" : "#ffffdc"));
     read.toolTipText = parseColor(pal.value("toolTipText", isDark ? "#e0e0e0" : "#000000"));
     read.placeholderText =
-        parseColor(pal.value("placeholderText", isDark ? "#808080" : "#a0a0a0"));
+        parseColor(pal.value("placeholderText", isDark ? "#b9b9b9" : "#686868"));
     read.brightText = parseColor(pal.value("brightText", "#ffffff"));
     return read;
 }
@@ -209,7 +210,7 @@ Theme::Palette paletteOf(const Theme::Colors& colors) {
     // Additional QPalette roles (OpenSpec #00028)
     made.toolTipBase = isDark ? background.lighter(SHADE_MEDIUM) : QColor("#ffffdc");
     made.toolTipText = colors.text;
-    made.placeholderText = isDark ? QColor("#808080") : QColor("#a0a0a0");
+    made.placeholderText = isDark ? QColor("#b9b9b9") : QColor("#686868");
     made.brightText = QColor("#ffffff");
     return made;
 }
@@ -384,13 +385,17 @@ void Theme::followThemeColor(const std::set<std::string>& kept) {
                            contrastRatio(Qt::white, palette.highlight);
         palette.highlightedText = black ? QColor(Qt::black) : QColor(Qt::white);
     }
+    // A link lies on a field, or in a label on the window
+    const auto readableLink = [this](const QColor& color) {
+        return readableColor(readableColor(color, palette.base, MIN_LINK_CONTRAST),
+                             palette.window, MIN_LINK_CONTRAST);
+    };
     if (follows("link")) {
-        palette.link = readableColor(themeColor, palette.base, MIN_LINK_CONTRAST);
+        palette.link = readableLink(themeColor);
     }
     if (follows("linkVisited")) {
-        palette.linkVisited = readableColor(
-            mixedColor(palette.link, palette.text, VISITED_LINK_SHARE), palette.base,
-            MIN_LINK_CONTRAST);
+        palette.linkVisited =
+            readableLink(mixedColor(palette.link, palette.text, VISITED_LINK_SHARE));
     }
 }
 

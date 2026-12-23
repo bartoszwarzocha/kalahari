@@ -12,6 +12,7 @@
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/widgets/writing_stats_bar.h"
@@ -387,7 +388,7 @@ void StatsCountingPage::addClippingsOption(QFormLayout* counting, const QComboBo
     layout->setContentsMargins(0, 0, 0, 0);
     //: Under the list "Counted" of Settings > Statistics and Goals > Counting. In Polish:
     //: Wycięcie do wycinków &nie jest usunięciem
-    QCheckBox* keepWords = addOption(layout, tr("Cutting to the &clippings is not deleting"),
+    QCheckBox* keepWords = addOption(layout, tr("Cutting to the clippings is &not deleting"),
                                      core::Clippings::KEEP_WORDS_SETTING,
                                      //: In Polish: Wycięte słowa trafiają do Warsztatu, więc
                                      //: słowa dnia się nie zmieniają. Wstawienie wycinka z
@@ -745,8 +746,11 @@ ColorConfigWidget* StatsColorsPage::addColor(QFormLayout* form, const QString& l
 QSpinBox* StatsColorsPage::addFill(QFormLayout* form, const std::string& name, int defaultFill)
 {
     QSpinBox* fill = numberBox(0, MAX_FILL_OPACITY, tr(" %"));
-    auto* fillLabel = new QLabel(tr("&Fill under the lines:"));
-    fillLabel->setBuddy(fill);
+    // The label repeats in the group of each theme: no access key, which would reach only one
+    // of them, as the colors above it have none
+    //: In the group of each theme, without an access key. In Polish: Wypełnienie pod liniami:
+    auto* fillLabel = new QLabel(tr("Fill under the lines:"));
+    setLabelOf(fillLabel, fill);  // outside the row of the field
     form->addRow(fillLabel, rowOf({fill}));
     std::string fillKey = StatsColors::fillOpacitySetting(name);
     Binding fillBinding;

@@ -10,6 +10,7 @@
 
 #include "kalahari/gui/panels/navigator_panel.h"
 
+#include "kalahari/core/access_keys.h"
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
@@ -133,11 +134,13 @@ constexpr int FILTER_DELAY = 300;
 constexpr int TYPE_FILTER_MIN_WIDTH = 64;
 constexpr int SEARCH_MIN_WIDTH = 36;
 
-/// A tool button of the bar of the Navigator with icon @p iconId and tooltip @p tip
+/// A tool button of the bar of the Navigator with icon @p iconId and tooltip @p tip, its name
+/// for a screen reader too
 QToolButton* barButton(QWidget* parent, const char* iconId, const QString& tip) {
     auto* button = new QToolButton(parent);
     button->setIcon(core::ArtProvider::getInstance().getIcon(iconId, core::IconContext::Menu));
     button->setToolTip(tip);
+    button->setAccessibleName(tip);
     button->setAutoRaise(true);
     return button;
 }
@@ -195,6 +198,7 @@ QHBoxLayout* NavigatorPanel::createFilterBar() {
 
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText(tr("Filter tree..."));
+    m_searchEdit->setAccessibleName(m_searchEdit->placeholderText());
     m_searchEdit->setClearButtonEnabled(false);  // The bar has its own button
     m_searchEdit->setMinimumWidth(SEARCH_MIN_WIDTH);
 
@@ -206,6 +210,7 @@ QHBoxLayout* NavigatorPanel::createFilterBar() {
     //: Dodaj... (%1)
     m_addButton = barButton(this, "book.addElement",
                             tr("Add... (%1)").arg(ShortcutRules::keysText(addKeys())));
+    m_addButton->setAccessibleName(core::withoutAccessKey(tr("&Add...")));  // its keys apart
     m_addButton->setEnabled(false);
     m_expandAllButton = barButton(this, "common.expandMore", tr("Expand All"));
     m_collapseAllButton = barButton(this, "common.expandLess", tr("Collapse All"));
@@ -263,6 +268,9 @@ void NavigatorPanel::createTree() {
     auto* tree = new navigator::NavigatorTree(m_book, std::move(requests), this);
     tree->setItemDelegate(new navigator::CountDelegate(tree));
     m_treeWidget = tree;
+    //: The name of the tree of the Navigator for a screen reader, the title of its panel. In
+    //: Polish: Nawigator
+    m_treeWidget->setAccessibleName(tr("Navigator"));
 
     // The size of the icons before any icon is added, which would else be scaled
     m_currentIconSize =

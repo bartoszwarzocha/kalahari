@@ -292,7 +292,9 @@ public:
     /// @param editor EditorPanel to read font settings from (nullptr to reset)
     ///
     /// Updates font combo and size spinner to reflect the editor's current font.
-    /// Call this when the active tab changes.
+    /// Call this when the active tab changes. The fields follow that editor's look from then
+    /// on: another font of the editor in the settings shows in them at once, with the cursor
+    /// where it was.
     void syncFontWidgetsToEditor(EditorPanel* editor);
 
 private:
@@ -418,6 +420,10 @@ private:
     /// text; one typed at Enter, not at each digit (7 of 72)
     QSpinBox* createFontSizeSpinner(QToolBar* toolbar);
 
+    /// @brief Show the font of @p editor in the fields again whenever its look changes (the
+    ///        font of the editor in the settings); the editor shown before is not followed
+    void followLookOf(EditorPanel* editor);
+
     /// @brief The text that the font fields change now: that of the editor of
     /// connectFontWidgets(); none without one, or while syncFontWidgetsToEditor() shows its
     /// font in them
@@ -447,6 +453,8 @@ private:
     QSpinBox* m_fontSizeSpinner = nullptr;           ///< Font size spinner
     std::function<EditorPanel*()> m_getEditorCallback;  ///< Callback to get current editor
     bool m_fontWidgetsSyncing = false;                   ///< Prevent recursive updates
+    QPointer<editor::BookEditor> m_lookFollowed;  ///< The text whose look the fields follow
+    QMetaObject::Connection m_lookFollowing;      ///< To its look (followLookOf())
     int m_settingsListener = 0;  ///< Rebuilds the Panels toolbar when LOG_BUTTON_KEY changes,
                                  ///< and Quick Actions when VERSION_BUTTONS_KEY does
 

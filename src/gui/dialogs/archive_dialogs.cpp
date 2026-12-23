@@ -19,6 +19,7 @@
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
@@ -227,9 +228,15 @@ QGridLayout* ArchiveDialog::addGroup(const QString& title)
 
 QLabel* ArchiveDialog::addRow(QGridLayout* group, const QString& label, QWidget* field)
 {
+    return addRow(group, label, field, field);
+}
+
+QLabel* ArchiveDialog::addRow(QGridLayout* group, const QString& label, QWidget* line,
+                              QWidget* field)
+{
     auto* rowLabel = new QLabel(label, group->parentWidget());
     rowLabel->setTextFormat(Qt::PlainText);
-    rowLabel->setBuddy(field);
+    setLabelOf(rowLabel, field);
     // At the side the system puts the labels of forms; level with a field of one line, and
     // with the first line of a field of more lines
     const Qt::Alignment side =
@@ -237,8 +244,8 @@ QLabel* ArchiveDialog::addRow(QGridLayout* group, const QString& label, QWidget*
         Qt::AlignHorizontal_Mask;
     const int row = nextRow(group);
     group->addWidget(rowLabel, row, 0,
-                     side | (field->hasHeightForWidth() ? Qt::AlignTop : Qt::AlignVCenter));
-    group->addWidget(field, row, 1);
+                     side | (line->hasHeightForWidth() ? Qt::AlignTop : Qt::AlignVCenter));
+    group->addWidget(line, row, 1);
 
     // The fields of all the groups start in one line
     m_rowLabels.append(rowLabel);
@@ -299,6 +306,7 @@ QWidget* ArchiveDialog::newPathField(QLineEdit** field, QPushButton** browse)
     *field = new QLineEdit(row);
     (*field)->setReadOnly(true);
     layout->addWidget(*field, 1);
+    row->setFocusProxy(*field);  // its label names the field
     //: Opens the system window that chooses a file or a folder. In Polish: Przeglądaj...
     *browse = new QPushButton(tr("Browse..."), row);
     (*browse)->setAutoDefault(false);

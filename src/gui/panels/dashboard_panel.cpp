@@ -826,6 +826,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     //: The tooltip of the X on the card of a recent book. In Polish: Usuń z listy ostatnich
     //: książek (plik zostanie na dysku)
     removeButton->setToolTip(tr("Remove from the recent books (the file stays on the disk)"));
+    removeButton->setAccessibleName(removeButton->toolTip());
     connect(removeButton, &QToolButton::clicked, this, [filePath]() {
         core::Logger::getInstance().info("DashboardPanel: Recent book removed from the list: {}",
                                          filePath.toStdString());

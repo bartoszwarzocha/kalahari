@@ -306,9 +306,9 @@ void MaterialListPanel::applyListTexts() {
         //: The button Edit of a list of cards; %1: the keys. In Polish: Otwórz pełną kartę (%1)
         m_editButton->setToolTip(CardList::tr("Open the full card (%1)").arg(enter));
         //: Adds a relation of the card chosen with another card. In Polish: Relacja...
-        m_linkButton->setToolTip(CardList::tr("Relation..."));
+        setIconButtonTip(m_linkButton, CardList::tr("Relation..."));
         //: The gear of a list of cards: Settings > Cards. In Polish: Ustawienia kart
-        m_settingsButton->setToolTip(CardList::tr("Card Settings"));
+        setIconButtonTip(m_settingsButton, CardList::tr("Card Settings"));
         //: In Polish: Szukaj w kartach
         m_search->setAccessibleName(CardList::tr("Search in the cards"));
         //: In Polish: Lista kart
@@ -329,10 +329,10 @@ void MaterialListPanel::applyListTexts() {
             MaterialList::tr("Edit the material on its card; a working note in the editor (%1)")
                 .arg(enter));
         //: In Polish: Powiąż...
-        m_linkButton->setToolTip(MaterialList::tr("Link..."));
+        setIconButtonTip(m_linkButton, MaterialList::tr("Link..."));
         //: The gear of a list of materials: Settings > Navigator. In Polish: Ustawienia
         //: materiałów
-        m_settingsButton->setToolTip(MaterialList::tr("Material Settings"));
+        setIconButtonTip(m_settingsButton, MaterialList::tr("Material Settings"));
         //: In Polish: Szukaj w materiałach
         m_search->setAccessibleName(MaterialList::tr("Search in the materials"));
         //: In Polish: Lista materiałów

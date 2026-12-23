@@ -3,13 +3,16 @@
 // Additional terms under section 7 of the GNU GPL apply: see NOTICE.md
 
 /// @file access_keys.cpp
-/// @brief The access keys of the menus of the window
+/// @brief The access keys of the menus of the window, and the labels of fields
 
 #include "kalahari/gui/utils/access_keys.h"
 
 #include <QAction>
+#include <QLabel>
 #include <QList>
 #include <QMenu>
+#include <QObject>
+#include <QWidget>
 
 namespace kalahari::gui {
 
@@ -136,6 +139,16 @@ QMenu* menuWithAccessKeys(const QMenu& menu, QWidget* parent) {
         QObject::connect(own, &QAction::triggered, item, &QAction::trigger);
     }
     return copy;
+}
+
+void setLabelOf(QLabel* label, QWidget* field) {
+    // QLabel gives its key only to a buddy that takes the focus itself, not to a row that hands
+    // it on
+    QWidget* keys = field->focusProxy() != nullptr ? field->focusProxy() : field;
+    label->setBuddy(keys);
+    if (keys->focusPolicy() != Qt::NoFocus && keys->accessibleName().isEmpty()) {
+        keys->setAccessibleName(withoutAccessKey(label->text()));
+    }
 }
 
 } // namespace kalahari::gui

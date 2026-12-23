@@ -11,12 +11,22 @@
 #include "kalahari/editor/render_context.h"
 
 #include <QLocale>
+#include <QString>
 
 #include <string>
 
 namespace kalahari::gui {
 
 namespace {
+
+/// The most decimals a typed length is kept with, in the unit of the setting: beyond the
+/// finest of the units shown (two), so that the field shows it as typed
+constexpr int MOST_KEPT_DECIMALS = 4;
+
+/// @p value rounded to @p decimals, as a spin box rounds what it shows
+double roundedTo(double value, int decimals) {
+    return QString::number(value, 'f', decimals).toDouble();
+}
 
 /// Size of one unit in millimeters
 double millimetersPer(LengthUnit unit) {
@@ -112,7 +122,7 @@ LengthSpinBox::LengthSpinBox(LengthUnit storedUnit, double minimum, double maxim
 {
     connect(this, &QDoubleSpinBox::valueChanged, this, [this](double shown) {
         if (!m_updating) {
-            m_storedValue = convertLength(shown, m_displayUnit, m_storedUnit);
+            m_storedValue = keptValue(shown);
         }
     });
     setDisplayUnit(currentLengthUnit());
@@ -132,6 +142,20 @@ void LengthSpinBox::setDisplayUnit(LengthUnit unit) {
 void LengthSpinBox::setStoredValue(double value) {
     m_storedValue = value;
     showStoredValue();
+}
+
+double LengthSpinBox::keptValue(double shown) const {
+    const double exact = convertLength(shown, m_displayUnit, m_storedUnit);
+    const QString typed = QString::number(shown, 'f', decimals());
+    int kept = 0;
+    while (kept < MOST_KEPT_DECIMALS && shownText(roundedTo(exact, kept)) != typed) {
+        ++kept;
+    }
+    return roundedTo(exact, kept);
+}
+
+QString LengthSpinBox::shownText(double value) const {
+    return QString::number(convertLength(value, m_storedUnit, m_displayUnit), 'f', decimals());
 }
 
 void LengthSpinBox::showStoredValue() {

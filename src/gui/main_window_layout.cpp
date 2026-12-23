@@ -24,6 +24,7 @@
 #include "kalahari/gui/utils/tab_focus.h"
 
 #include <QDockWidget>
+#include <QLayout>
 #include <QScreen>
 #include <QStatusBar>
 
@@ -83,12 +84,12 @@ void MainWindow::createToolbars() {
     m_toolbarManager = std::make_unique<ToolbarManager>(*m_commands, this);
     m_toolbarManager->createToolbars();
 
-    // OpenSpec #00026: Connect ArtProvider::resourcesChanged() to update toolbar icon sizes
-    connect(&core::ArtProvider::getInstance(), &core::ArtProvider::resourcesChanged,
-            this, [this]() {
-                if (m_toolbarManager) {
-                    m_toolbarManager->updateIconSizes();
-                }
+    // The bars follow the icon sizes. The status bar is as high as its highest indicator, a
+    // hidden one too (the lock of a read-only book), and a hidden one does not tell it its size
+    connect(&core::ArtProvider::getInstance(), &core::ArtProvider::resourcesChanged, this,
+            [this]() {
+                m_toolbarManager->updateIconSizes();
+                statusBar()->layout()->invalidate();
             });
 
     // OpenSpec #00032: Connect ArtProvider::resourcesChanged() to refresh dock title bar icons

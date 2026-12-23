@@ -413,7 +413,7 @@ void PrintBookDialog::addPrinterSection()
     // The section's header has the access key of the list
     //: The label of the list of the printers, without an access key: the section has it. In
     //: Polish: Drukarka:
-    addRow(printer, tr("Printer:"), printerLine)->setBuddy(m_printerBox);
+    addRow(printer, tr("Printer:"), printerLine, m_printerBox);
     m_printerNote = addNote(printer);
 
     m_copiesBox = new QSpinBox(page);
@@ -422,8 +422,7 @@ void PrintBookDialog::addPrinterSection()
     m_collateBox = new QCheckBox(tr("C&ollate"), page);
     m_collateBox->setChecked(settings.get<bool>("print.collate"));
     //: In Polish: Kopi&e:
-    addRow(printer, tr("&Copies:"), newLine(page, {m_copiesBox, m_collateBox}))
-        ->setBuddy(m_copiesBox);
+    addRow(printer, tr("&Copies:"), newLine(page, {m_copiesBox, m_collateBox}), m_copiesBox);
 
     // The paper source and the quality, when the system lists them
     // Their rows hide with their lines: the label of each row has its line, which gives the
@@ -506,15 +505,15 @@ void PrintBookDialog::addSheetSection()
     m_paperBox = new QComboBox(page);
     m_paperBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: In Polish: P&apier:
-    addRow(sheet, tr("&Paper:"), newLine(page, {m_paperBox}))->setBuddy(m_paperBox);
+    addRow(sheet, tr("&Paper:"), newLine(page, {m_paperBox}), m_paperBox);
     m_colorBox = new QComboBox(page);
     m_colorBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: In Polish: Kolo&r:
-    addRow(sheet, tr("&Color:"), newLine(page, {m_colorBox}))->setBuddy(m_colorBox);
+    addRow(sheet, tr("&Color:"), newLine(page, {m_colorBox}), m_colorBox);
     m_duplexBox = new QComboBox(page);
     m_duplexBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: Printing on both sides of the sheets. In Polish: D&wustronnie:
-    addRow(sheet, tr("Two-si&ded:"), newLine(page, {m_duplexBox}))->setBuddy(m_duplexBox);
+    addRow(sheet, tr("Two-si&ded:"), newLine(page, {m_duplexBox}), m_duplexBox);
     m_duplexNote = addNote(sheet);
 
     int row = sheet->rowCount();

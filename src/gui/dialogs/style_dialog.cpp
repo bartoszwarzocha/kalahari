@@ -182,7 +182,7 @@ StyleDialog::StyleDialog(const StyleDraft& draft, const QString& typeName, bool 
         setVariant(m_variant == Variant::Tabs ? Variant::Short : Variant::Tabs);
     });
     //: In Polish: Nadaj styl akapitowi z kursorem
-    m_applyBox = new QCheckBox(tr("Apply to the paragraph at the c&ursor"));
+    m_applyBox = new QCheckBox(tr("Apply to the paragraph at the c&ursor"), this);
     m_applyBox->setChecked(true);
     m_applyBox->setVisible(m_offerApply);
     addSideWidget(m_applyBox);

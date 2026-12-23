@@ -14,6 +14,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/program_folders.h"
 #include "kalahari/gui/widgets/folder_field.h"
 
@@ -128,7 +129,7 @@ void FoldersPage::addFolder(QFormLayout* form, const QString& label, const char*
     field->setDefaultFolder(defaultFolder);
     field->setChooseTitle(chooseTitle);
     auto* labelWidget = new QLabel(label);
-    labelWidget->setBuddy(field->lineEdit());
+    setLabelOf(labelWidget, field->lineEdit());  // the label lies outside the field
     // The path gets the whole width of the page, under its label
     form->addRow(labelWidget);
     form->addRow(field);

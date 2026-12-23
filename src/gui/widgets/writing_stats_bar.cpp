@@ -126,8 +126,11 @@ WritingStatsBar::WritingStatsBar(WritingStatsModel* model, QWidget* parent)
     m_mini->setCursor(Qt::PointingHandCursor);
 
     connect(m_fold, &QToolButton::clicked, this, [this]() {
-        core::SettingsManager::getInstance().set<std::string>(
-            "stats.bar.mode", m_folded ? "graph" : "line");
+        // The writer's choice; a bar folded for a small screen unfolds to the graph it keeps
+        const bool unfold = m_folded;
+        m_foldedForScreen = false;
+        core::SettingsManager::getInstance().set<std::string>("stats.bar.mode",
+                                                              unfold ? "graph" : "line");
         refresh();
     });
     connect(m_goals, &QToolButton::clicked, this, &WritingStatsBar::goalsRequested);
@@ -174,10 +177,16 @@ void WritingStatsBar::refresh()
     m_mini->update();
 }
 
+void WritingStatsBar::foldForScreen()
+{
+    m_foldedForScreen = true;
+    refresh();
+}
+
 void WritingStatsBar::readSettings()
 {
     auto& settings = core::SettingsManager::getInstance();
-    m_folded = settings.get<std::string>("stats.bar.mode", "graph") == "line";
+    m_folded = m_foldedForScreen || settings.get<std::string>("stats.bar.mode", "graph") == "line";
     m_graphHeight = std::clamp(settings.get<int>("stats.bar.height", MIN_GRAPH_HEIGHT),
                                MIN_GRAPH_HEIGHT, 400);
     m_textsLeft = settings.get<std::string>("stats.bar.textSide", "right") == "left";

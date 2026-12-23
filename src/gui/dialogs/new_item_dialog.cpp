@@ -236,6 +236,7 @@ QWidget* NewItemDialog::createTemplateGrid() {
 
     // Template list with icon mode
     m_templateList = new QListWidget(group);
+    m_templateList->setAccessibleName(group->title());  // a list takes none from its group
     m_templateList->setViewMode(QListView::IconMode);
     m_templateList->setIconSize(QSize(48, 48));
     m_templateList->setSpacing(10);

@@ -14,6 +14,7 @@
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/panels/writing_frame.h"
 
+#include <QAbstractUndoItem>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -29,6 +30,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -36,6 +39,19 @@ namespace {
 
 /// @brief How much of the less important text the lines between the parts of the frame have
 constexpr double SEPARATOR_SHARE = 0.3;
+
+/// @brief A step of Undo of something outside the text: undone, it calls @p undone; nothing
+/// is redone in the text (the frame of a note closes with its insertion undone)
+class OutsideStep final : public QAbstractUndoItem {
+public:
+    explicit OutsideStep(std::function<void()> undone) : m_undone(std::move(undone)) {}
+
+    void undo() override { m_undone(); }
+    void redo() override {}
+
+private:
+    std::function<void()> m_undone;
+};
 
 /// @brief The text of a note: what is pasted or dropped keeps only what a note keeps, and the
 /// links are shown as links (only shown: the text keeps no color or underline of its own)
@@ -186,6 +202,11 @@ void NoteFrame::setNote(editor::NoteKind kind, const QString& number) {
 void NoteFrame::setContent(const QString& content) {
     editor::setNoteContent(*textEdit()->document(), content);
     textEdit()->document()->clearUndoRedoStacks();
+}
+
+void NoteFrame::setInserted() {
+    // The text's document is the frame's: the step goes with the frame
+    textEdit()->document()->appendUndoItem(new OutsideStep([this]() { emit insertionUndone(); }));
 }
 
 QString NoteFrame::content() const {

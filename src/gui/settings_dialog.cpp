@@ -226,6 +226,9 @@ SettingsDialog::SettingsDialog(const core::ProjectManager& book, CommandRegistry
     auto* splitter = new QSplitter(Qt::Horizontal, this);
     m_navTree = new QTreeWidget(splitter);
     m_navTree->setHeaderHidden(true);
+    //: The name of the tree of the pages of the Settings dialog for a screen reader. In Polish:
+    //: Strony ustawień
+    m_navTree->setAccessibleName(tr("Pages of the settings"));
     m_navTree->setMinimumWidth(180);
     m_navTree->setMaximumWidth(250);
     m_pageStack = new QStackedWidget(splitter);

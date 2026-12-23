@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 
 #include <QCoreApplication>
@@ -68,11 +69,12 @@ bool KalahariDialog::openSettings(QWidget* over, const QString& page)
 KalahariDialog::KalahariDialog(QWidget* parent)
     : QDialog(parent)
 {
-    setMinimumWidth(MINIMUM_WIDTH);
-
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
+    // At least this wide, and as wide as the buttons need: a minimum of the window's own would
+    // let the layout squeeze them
+    layout->addStrut(MINIMUM_WIDTH);
 
     // Heading: on the background of text fields, with a line under it
     m_heading = new QFrame(this);
@@ -175,7 +177,7 @@ void KalahariDialog::addField(const QString& label, QWidget* field)
 {
     auto* fieldLabel = new QLabel(label, this);
     fieldLabel->setTextFormat(Qt::PlainText);
-    fieldLabel->setBuddy(field);
+    setLabelOf(fieldLabel, field);
 
     auto* fieldLayout = new QVBoxLayout();
     fieldLayout->setSpacing(LABEL_SPACING);

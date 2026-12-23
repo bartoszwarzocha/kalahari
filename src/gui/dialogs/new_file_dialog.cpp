@@ -27,9 +27,11 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QStringList>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -55,6 +57,18 @@ QChar mnemonicOf(const QString& text)
         ++i;  // "&&" is an ampersand
     }
     return {};
+}
+
+/// The letters that Alt with them chooses @p texts (mnemonicOf())
+QString mnemonicsOf(const QStringList& texts)
+{
+    QString letters;
+    for (const QString& text : texts) {
+        if (const QChar letter = mnemonicOf(text); !letter.isNull()) {
+            letters.append(letter);
+        }
+    }
+    return letters;
 }
 
 /// @p name as the text of a button, with the letter that Alt with it chooses the button: the
@@ -171,19 +185,37 @@ QWidget* NewFileDialog::createContent()
     return content;
 }
 
+QString NewFileDialog::keysTakenBesides(const QList<QAbstractButton*>& named) const
+{
+    QStringList texts{downloadText(false), downloadText(true)};
+    for (const QLabel* label : findChildren<QLabel*>()) {
+        if (label->buddy() != nullptr) {
+            texts << label->text();
+        }
+    }
+    // The places of an empty text file show only with its tile: not in a window without one
+    const bool emptyFile = !m_book.untitled.isEmpty();
+    for (const QAbstractButton* button : findChildren<QAbstractButton*>()) {
+        const bool emptyFilePlace = button == m_outsideButton || button == m_insideButton;
+        if (!named.contains(button) && (emptyFile || !emptyFilePlace)) {
+            texts << button->text();
+        }
+    }
+    for (const QGroupBox* group : findChildren<QGroupBox*>()) {
+        texts << group->title();
+    }
+    return mnemonicsOf(texts);
+}
+
 void NewFileDialog::nameButtons()
 {
     // The buttons of the choice at the top, and then of the source of a material: Alt with a
-    // letter that no other word of the window underlines
-    QString taken;
-    for (const QString& text :
-         {m_titleLabel->text(), m_statusLabel->text(), m_fileCaption->text(),
-          m_chooseButton->text(), m_addressCaption->text(), downloadText(false),
-          downloadText(true)}) {
-        if (const QChar letter = mnemonicOf(text); !letter.isNull()) {
-            taken.append(letter);
-        }
+    // letter that no other text of the window underlines
+    QList<QAbstractButton*> named = m_sourceButtons->buttons();
+    if (m_chooser != nullptr) {
+        named += m_chooser->buttons();
     }
+    QString taken = keysTakenBesides(named);
     if (m_chooser != nullptr) {
         for (QAbstractButton* button : m_chooser->buttons()) {
             button->setText(withMnemonic(button->property("choiceName").toString(), taken));

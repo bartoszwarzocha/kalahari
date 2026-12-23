@@ -16,6 +16,7 @@
 #include "kalahari/gui/dialogs/special_character_dialog.h"
 #include "kalahari/gui/list_sets.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/list_set_tile.h"
 
@@ -819,7 +820,7 @@ QWidget* BulletsNumberingDialog::createPage(bool numbering, Page& page)
     page.levels->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     page.levels->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* levelLabel = new QLabel(tr("&Level"), tab);
-    levelLabel->setBuddy(page.levels);
+    setLabelOf(levelLabel, page.levels);
     columns->addWidget(levelLabel, 0, 0);
     columns->addWidget(page.levels, 1, 0, Qt::AlignTop);
     connect(page.levels, &QListWidget::currentRowChanged, this, [this](int row) {

@@ -57,7 +57,7 @@ void MaterialListPanel::updateClippingCommands(const MaterialRow* row) {
     const QString clippingSettings = MaterialList::tr("Clipping Settings");
     //: The gear of a list of materials: Settings > Navigator. In Polish: Ustawienia materiałów
     const QString materialSettings = MaterialList::tr("Material Settings");
-    m_settingsButton->setToolTip(clippings ? clippingSettings : materialSettings);
+    setIconButtonTip(m_settingsButton, clippings ? clippingSettings : materialSettings);
 }
 
 void MaterialListPanel::addClippingItems(QMenu& menu, const MaterialRow& row) {

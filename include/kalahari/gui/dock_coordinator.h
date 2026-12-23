@@ -12,6 +12,7 @@
 #ifndef KALAHARI_GUI_DOCK_COORDINATOR_H
 #define KALAHARI_GUI_DOCK_COORDINATOR_H
 
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -23,6 +24,7 @@ class QLabel;
 class QToolButton;
 class QWidget;
 class QAction;
+class QEvent;
 class QRect;
 class QSplitter;
 
@@ -128,6 +130,10 @@ public:
     /// right do not fit side by side. 1366×768 at 125% is 1093 pixels wide, at 150% 911.
     static constexpr int SMALL_SCREEN_WIDTH = 1200;
 
+    /// @brief Whether a screen whose part for windows is @p screenArea is small
+    ///        (SMALL_SCREEN_WIDTH)
+    [[nodiscard]] static bool isSmallScreen(const QRect& screenArea);
+
     /// @brief Show the bar above the text that says the panels on the right were hidden for a
     /// small screen and how to show them again
     void showLayoutNotice();
@@ -153,8 +159,9 @@ public:
     /// @brief Put the Paragraph and Styles panel where the settings say: after the window's
     /// layout is restored (a saved layout knows the panel of its own) and after the setting
     /// changes
-    /// @param moved The setting changed now: a panel of its own opens on top, the lower part
-    ///        of the Properties panel opens unfolded with the Properties panel on top
+    /// @param moved The setting changed now: when the panel was open in its place before, a
+    ///        panel of its own opens on top, the lower part of the Properties panel opens
+    ///        unfolded with the Properties panel on top; a closed one stays closed
     void placeParagraphPanel(bool moved);
 
     /// @brief The Statistics panel in a layout saved before it existed, once: Qt leaves it
@@ -357,6 +364,11 @@ public:
     /// @brief The Paragraph and Styles toggle action
     [[nodiscard]] QAction* viewParagraphAction() const { return m_viewParagraphAction; }
 
+protected:
+    /// @brief Notes each new width the writer or the layout gives a side dock (noteWidth()),
+    ///        and gives it back as the window lays out its docks (giveBackWidths())
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 signals:
     /// @brief Emitted when tab close is requested
     /// @param index Tab index to close
@@ -491,6 +503,14 @@ private:
     QToolButton* addTitleBarButton(QDockWidget* dock, const QString& iconId,
                                    const QString& toolTip);
 
+    /// @brief A button of the row of a title bar: an icon that follows the theme
+    /// (refreshDockIcons()), its tooltip also its name for a screen reader
+    /// @param row The row of the title bar (TITLE_ROW)
+    /// @param iconId Icon command ID
+    /// @param toolTip Translated tooltip
+    /// @return The button, not in the row's layout yet
+    QToolButton* titleBarButton(QWidget* row, const QString& iconId, const QString& toolTip);
+
     /// @brief Add the gear to the title bar of a dock: it opens the settings dialog at the
     /// panel's page (settingsPageRequested())
     /// @param dock The dock
@@ -522,7 +542,18 @@ private:
     /// @brief The docks on the right of the window, in the order of their tabs
     [[nodiscard]] QList<QDockWidget*> rightDocks() const;
 
+    /// @brief Note the width @p dock has now as the one it wants, unless its content made it
+    ///        wider: then it is at the least width of its content and wants the width before
+    void noteWidth(const QDockWidget& dock);
+
+    /// @brief A side dock that its content made wider (larger icons) takes the width it wants
+    ///        back once its content needs less: Qt widens a dock that needs it, but leaves it
+    ///        wider afterwards
+    void giveBackWidths();
+
     QMainWindow* m_mainWindow;
+    /// The widths the writer or the layout gave the side docks (noteWidth())
+    QHash<const QDockWidget*, int> m_wantedWidths;
 
     // Dock widgets
     QDockWidget* m_navigatorDock{nullptr};

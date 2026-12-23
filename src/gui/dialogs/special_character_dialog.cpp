@@ -60,6 +60,19 @@ const QString FAVORITES = QStringLiteral("favorites");
 const QString RECENT = QStringLiteral("recent");
 const QString ALL = QStringLiteral("all");
 
+/// The width @p button needs for the widest of @p texts, which it shows in turn
+int widestWith(QPushButton* button, const QStringList& texts)
+{
+    const QString shown = button->text();
+    int widest = 0;
+    for (const QString& text : texts) {
+        button->setText(text);
+        widest = std::max(widest, button->sizeHint().width());
+    }
+    button->setText(shown);
+    return widest;
+}
+
 /// The columns of the list
 enum ListColumn { GLYPH_COLUMN, NAME_COLUMN, CODE_COLUMN, KEYS_COLUMN, FAVORITE_COLUMN,
                   COLUMN_COUNT };
@@ -182,7 +195,7 @@ SpecialCharacterDialog::SpecialCharacterDialog(TargetOf targetOf, KeysOf keysOf,
     contentLayout()->addWidget(m_whyNot);
 
     // The buttons of the list view: in the grid view they are in the details
-    m_listFavoriteButton = addSideButton(tr("Add to &Favorites"));
+    m_listFavoriteButton = addSideButton(favoriteText(false));
     //: In Polish: Zachowaj znak w ulubionych: na początku okna i w menu Wstaw > Szybki wybór
     //: znaku
     m_listFavoriteButton->setToolTip(tr("Keep the character among the favorites: first in the "
@@ -288,7 +301,7 @@ void SpecialCharacterDialog::createCharacterMenu()
     m_insertAction = m_menu->addAction(tr("&Insert"));
     m_menu->setDefaultAction(m_insertAction);
     m_menu->addSeparator();
-    m_favoriteAction = m_menu->addAction(tr("Add to &Favorites"));
+    m_favoriteAction = m_menu->addAction(favoriteText(false));
     m_shortcutAction = m_menu->addAction(tr("Assign &Shortcut..."));
     m_replacementAction = m_menu->addAction(tr("Add &Replacement..."));
     connect(m_insertAction, &QAction::triggered, this, &SpecialCharacterDialog::accept);
@@ -448,7 +461,7 @@ QWidget* SpecialCharacterDialog::createGridView()
     m_fontNote->setForegroundRole(QPalette::PlaceholderText);
     detailsLayout->addWidget(m_fontNote);
 
-    m_favoriteButton = new QPushButton(tr("Add to &Favorites"), details);
+    m_favoriteButton = new QPushButton(favoriteText(false), details);
     //: In Polish: Zachowaj znak w ulubionych: na początku okna i w menu Wstaw > Szybki wybór
     //: znaku
     m_favoriteButton->setToolTip(tr("Keep the character among the favorites: first in the "
@@ -469,8 +482,11 @@ QWidget* SpecialCharacterDialog::createGridView()
     connect(m_replacementButton, &QPushButton::clicked, this,
             [this]() { emit replacementRequested(m_current); });
     detailsLayout->addStretch(1);
+    // As wide as its notes need, and as Add to Favorites with its longer text: the column does
+    // not move as the character chosen changes
     const int letter = details->fontMetrics().horizontalAdvance(QLatin1Char('x'));
-    details->setFixedWidth(DETAILS_WIDTH * letter + 2 * SPACING);
+    const int buttons = widestWith(m_favoriteButton, {favoriteText(false), favoriteText(true)});
+    details->setFixedWidth(std::max(DETAILS_WIDTH * letter, buttons) + 2 * SPACING);
     main->addWidget(details, 0);
     layout->addLayout(main, 1);
 
@@ -852,16 +868,19 @@ void SpecialCharacterDialog::showDetails(const SpecialCharacter& character)
     m_fontNote->setVisible(missing);
 }
 
+QString SpecialCharacterDialog::favoriteText(bool favorite)
+{
+    return favorite ? tr("Remove from &Favorites") : tr("Add to &Favorites");
+}
+
 void SpecialCharacterDialog::updateCharacterButtons(bool any)
 {
-    const QString favoriteText = any && isFavoriteCharacter(m_current)
-                                     ? tr("Remove from &Favorites")
-                                     : tr("Add to &Favorites");
+    const QString text = favoriteText(any && isFavoriteCharacter(m_current));
     for (QPushButton* button : {m_favoriteButton, m_listFavoriteButton}) {
-        button->setText(favoriteText);
+        button->setText(text);
         button->setEnabled(any);
     }
-    m_favoriteAction->setText(favoriteText);
+    m_favoriteAction->setText(text);
     for (QPushButton* button : {m_shortcutButton, m_replacementButton, m_listShortcutButton,
                                 m_listReplacementButton}) {
         button->setEnabled(any);

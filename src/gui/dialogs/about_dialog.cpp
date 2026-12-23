@@ -563,6 +563,7 @@ QWidget* AboutDialog::createComponentsTab() {
 
     // Read-only text edit with component list
     QTextEdit* textEdit = new QTextEdit(widget);
+    textEdit->setAccessibleName(tr("Third-Party Components"));  // as its tab
     textEdit->setReadOnly(true);
     textEdit->setWordWrapMode(QTextOption::WordWrap);
 
@@ -631,6 +632,7 @@ QWidget* AboutDialog::createLicenseTab() {
     // Read-only: the notice of the licence, the additional terms and the text of the licence
     QTextEdit* textEdit = new QTextEdit(widget);
     textEdit->setObjectName(QStringLiteral("aboutLicenseText"));
+    textEdit->setAccessibleName(tr("License"));  // as its tab
     textEdit->setReadOnly(true);
     textEdit->setWordWrapMode(QTextOption::WordWrap);
 

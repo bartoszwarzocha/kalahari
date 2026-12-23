@@ -45,6 +45,7 @@ ColorConfigWidget::ColorConfigWidget(const QString& label, QWidget* parent)
     m_colorButton->setFixedSize(24, 24);
     m_colorButton->setCursor(Qt::PointingHandCursor);
     m_colorButton->setToolTip(tr("Click to select color"));
+    m_colorButton->setAccessibleName(label);  // it shows the color only
     connect(m_colorButton, &QPushButton::clicked,
             this, &ColorConfigWidget::onColorButtonClicked);
     controlsLayout->addWidget(m_colorButton);

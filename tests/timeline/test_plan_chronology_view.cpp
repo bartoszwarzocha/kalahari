@@ -538,10 +538,10 @@ TEST_CASE("Plan chronology view: what the line under the cards says and the comm
     const QStringList texts = menuOf([&view]() {
         contextMenu(*view.grid(), QContextMenuEvent::Keyboard, QPoint());
     });
-    CHECK(texts == QStringList{QStringLiteral("Open the Text"), QStringLiteral("Edit the Card"),
+    CHECK(texts == QStringList{QStringLiteral("Open the Text"), QStringLiteral("Edit the Card..."),
                                QStringLiteral("A Day Earlier"), QStringLiteral("A Day Later"),
                                QStringLiteral("Delete the Time of the Action"),
-                               QStringLiteral("New Event Outside the Text")});
+                               QStringLiteral("New Event Outside the Text...")});
     CHECK(view.currentCard() == QStringLiteral("t6"));
     // A change of the colors keeps the card chosen
     QEvent palette(QEvent::PaletteChange);

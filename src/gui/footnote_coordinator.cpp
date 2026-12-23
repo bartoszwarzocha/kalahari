@@ -427,10 +427,14 @@ void FootnoteCoordinator::openFrame(const Writing& writing) {
     m_frame = frame;
     frame->setNote(place->note.kind, editor->noteNumber(writing.id));
     frame->setContent(place->note.content);
+    if (writing.isNew) {
+        frame->setInserted();
+    }
     frame->setTextFont(editor->noteFrameFont());
     connect(frame, &NoteFrame::saveRequested, this, &FootnoteCoordinator::saveWriting);
     connect(frame, &NoteFrame::cancelRequested, this, &FootnoteCoordinator::cancelWriting);
     connect(frame, &NoteFrame::closeRequested, this, &FootnoteCoordinator::saveWriting);
+    connect(frame, &NoteFrame::insertionUndone, this, &FootnoteCoordinator::undoInsertion);
 
     // A closed tab takes the frame with its editor: nothing is left to write
     connect(frame, &QObject::destroyed, this, [this, frame]() {
@@ -503,6 +507,17 @@ void FootnoteCoordinator::cancelWriting() {
     closeFrame();
     if (writing.isNew && writing.editor != nullptr) {
         writing.editor->cancelNewNote(writing.id);
+    }
+}
+
+void FootnoteCoordinator::undoInsertion() {
+    if (!m_writing) {
+        return;
+    }
+    const Writing writing = *m_writing;
+    closeFrame();
+    if (writing.editor != nullptr) {
+        writing.editor->undoNewNote(writing.id);
     }
 }
 

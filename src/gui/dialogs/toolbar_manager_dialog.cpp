@@ -107,6 +107,7 @@ QWidget* ToolbarManagerDialog::createToolbarListPanel() {
 
     // Toolbar list
     m_toolbarList = new QListWidget(group);
+    m_toolbarList->setAccessibleName(group->title());  // a list takes none from its group
     m_toolbarList->setSelectionMode(QAbstractItemView::SingleSelection);
     m_toolbarList->setMinimumWidth(180);
     groupLayout->addWidget(m_toolbarList, 1);
@@ -164,6 +165,7 @@ QWidget* ToolbarManagerDialog::createAvailableCommandsPanel() {
 
     // Commands tree
     m_availableCommands = new QTreeWidget(group);
+    m_availableCommands->setAccessibleName(group->title());  // a list takes none from its group
     m_availableCommands->setHeaderLabels({tr("Command"), tr("Shortcut")});
     m_availableCommands->setRootIsDecorated(true);
     m_availableCommands->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -197,6 +199,7 @@ QWidget* ToolbarManagerDialog::createCurrentToolbarPanel() {
 
     // Commands list
     m_currentToolbar = new QListWidget(group);
+    m_currentToolbar->setAccessibleName(group->title());  // a list takes none from its group
     m_currentToolbar->setSelectionMode(QAbstractItemView::SingleSelection);
     m_currentToolbar->setDragDropMode(QAbstractItemView::InternalMove);
     m_currentToolbar->setDefaultDropAction(Qt::MoveAction);

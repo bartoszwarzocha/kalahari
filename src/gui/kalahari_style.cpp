@@ -18,7 +18,11 @@
 #include <QApplication>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRect>
+#include <QStyle>
 #include <QStyleOption>
+#include <QTabBar>
+#include <QToolBar>
 #include <QToolButton>
 #include <QWidget>
 
@@ -88,6 +92,51 @@ void drawCheckedPanel(CheckedLook look, const QStyleOption& option, QPainter& pa
         QRectF(option.rect).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
         FRAME_RADIUS, FRAME_RADIUS);
     painter.restore();
+}
+
+/// Lines of Fusion's frame of a page of tabs on each side: its outline and the light line
+/// inside it
+constexpr int TAB_FRAME_LINES = 2;
+
+/// @brief The inside of the frame of a page of tabs that Fusion draws with @p option
+///
+/// Within the outline and the light line inside it, and above the shadow under the frame,
+/// which Fusion draws unless the tabs are at the bottom. Without the options of a tab widget
+/// Fusion draws no lines.
+QRect insideTabFrame(const QStyleOption& option)
+{
+    const auto* frame = qstyleoption_cast<const QStyleOptionTabWidgetFrame*>(&option);
+    if (frame == nullptr) {
+        return option.rect;
+    }
+    const int shadow = frame->shape == QTabBar::RoundedSouth ? 0 : 1;
+    return option.rect.adjusted(TAB_FRAME_LINES, TAB_FRAME_LINES, -TAB_FRAME_LINES,
+                                -(TAB_FRAME_LINES + shadow));
+}
+
+/// @brief The highlight of a grey menu item of @p option that the arrow keys or the mouse
+///        rest on, softer than an enabled one's and framed; nothing for another item
+///
+/// The menu's color is Fusion's (PE_PanelMenu).
+void drawGreyItemHighlight(const QStyleOption* option, QPainter* painter)
+{
+    const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
+    const bool greyUnderKeys = item != nullptr &&
+                               item->menuItemType != QStyleOptionMenuItem::Separator &&
+                               item->state.testFlag(QStyle::State_Selected) &&
+                               !item->state.testFlag(QStyle::State_Enabled);
+    if (!greyUnderKeys) {
+        return;
+    }
+    const QColor highlight = item->palette.color(QPalette::Active, QPalette::Highlight);
+    const QColor menu = item->palette.color(QPalette::Active, QPalette::Base).lighter(108);
+    painter->save();
+    painter->fillRect(item->rect, core::mixedColor(menu, highlight, GREY_ITEM_HIGHLIGHT));
+    painter->setPen(highlight);
+    painter->setBrush(Qt::NoBrush);
+    painter->drawRect(
+        QRectF(item->rect).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL));
+    painter->restore();
 }
 
 } // namespace
@@ -165,10 +214,28 @@ QIcon KalahariStyle::standardIcon(StandardPixmap standardIcon,
     }
 }
 
+void KalahariStyle::polish(QWidget* widget) {
+    QProxyStyle::polish(widget);
+    auto* arrow = qobject_cast<QToolButton*>(widget);
+    if (arrow == nullptr || !arrow->inherits("QToolBarExtension")) {
+        return;
+    }
+    // Its icon for the toolbar's orientation, as Qt gives it (QToolBarExtension::setOrientation)
+    const auto* bar = qobject_cast<const QToolBar*>(arrow->parentWidget());
+    const bool vertical = bar != nullptr && bar->orientation() == Qt::Vertical;
+    arrow->setIcon(standardIcon(vertical ? SP_ToolBarVerticalExtensionButton
+                                         : SP_ToolBarHorizontalExtensionButton,
+                                nullptr, arrow));
+}
+
 void KalahariStyle::drawControl(ControlElement element,
                                 const QStyleOption* option,
                                 QPainter* painter,
                                 const QWidget* widget) const {
+    if (element == CE_TabBarTabShape) {
+        drawTabShape(option, painter, widget);
+        return;
+    }
     // The text of a checked button filled with the highlight: in the highlighted text's color
     if ((element == CE_ToolButtonLabel || element == CE_PushButtonLabel) &&
         checkedLook(option, widget) == CheckedLook::Filled) {
@@ -188,30 +255,41 @@ void KalahariStyle::drawControl(ControlElement element,
             return;
         }
     }
-    const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
-    const bool greyUnderKeys = element == CE_MenuItem && item != nullptr &&
-                               item->menuItemType != QStyleOptionMenuItem::Separator &&
-                               item->state.testFlag(State_Selected) &&
-                               !item->state.testFlag(State_Enabled);
-    if (greyUnderKeys) {
+    if (element == CE_MenuItem) {
         // Under the highlight the item as Fusion draws it, with its grey text: Fusion skips
-        // only the highlight of a grey item. The menu's color is Fusion's (PE_PanelMenu).
-        const QColor highlight = item->palette.color(QPalette::Active, QPalette::Highlight);
-        const QColor menu = item->palette.color(QPalette::Active, QPalette::Base).lighter(108);
-        painter->save();
-        painter->fillRect(item->rect, core::mixedColor(menu, highlight, GREY_ITEM_HIGHLIGHT));
-        painter->setPen(highlight);
-        painter->setBrush(Qt::NoBrush);
-        painter->drawRect(QRectF(item->rect).adjusted(0.5, 0.5, -0.5, -0.5));
-        painter->restore();
+        // only the highlight of a grey item
+        drawGreyItemHighlight(option, painter);
     }
     QProxyStyle::drawControl(element, option, painter, widget);
+}
+
+void KalahariStyle::drawTabShape(const QStyleOption* option,
+                                 QPainter* painter,
+                                 const QWidget* widget) const {
+    // The tab of the page in front has the page's color, which Fusion gives a tab without a
+    // frame; the others keep Fusion's color, made from the buttons'
+    const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option);
+    if (tab == nullptr || !tab->state.testFlag(State_Selected)) {
+        QProxyStyle::drawControl(CE_TabBarTabShape, option, painter, widget);
+        return;
+    }
+    QStyleOptionTab front(*tab);
+    front.features.setFlag(QStyleOptionTab::HasFrame, false);
+    QProxyStyle::drawControl(CE_TabBarTabShape, &front, painter, widget);
 }
 
 void KalahariStyle::drawPrimitive(PrimitiveElement element,
                                   const QStyleOption* option,
                                   QPainter* painter,
                                   const QWidget* widget) const {
+    if (element == PE_FrameTabWidget && option != nullptr) {
+        // A page of tabs in the window's color: Fusion fills it with a color made from the
+        // buttons', much lighter than the window in a dark theme, where the notes of the page
+        // lost their contrast. Fusion draws the frame.
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        painter->fillRect(insideTabFrame(*option), option->palette.window());
+        return;
+    }
     if (element == PE_PanelTipLabel && option != nullptr) {
         // Tooltip: theme background with a thin frame (the palette's mid color)
         painter->save();

@@ -33,7 +33,9 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMimeData>
+#include <QTextBlock>
 #include <QTextCursor>
+#include <QTextDocument>
 #include <QTextEdit>
 #include <QToolButton>
 #include <QTranslator>
@@ -244,6 +246,26 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
     CHECK(coordinator.frame() == nullptr);
     CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
     CHECK_FALSE(text->textDocument()->isRedoAvailable());
+
+    // Undo in the frame of a new note, as in Word and LibreOffice: what is typed goes first,
+    // then the note itself; Redo in the text brings the note back
+    text->setCursorPosition({1, 4});
+    REQUIRE(coordinator.insertNote(NoteKind::Endnote));
+    type(textOf(*coordinator.frame()), QStringLiteral("Wet"));
+    press(textOf(*coordinator.frame()), Qt::Key_Z, Qt::ControlModifier);
+    REQUIRE(coordinator.frame() != nullptr);
+    CHECK(textOf(*coordinator.frame())->toPlainText().isEmpty());
+    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold"), QStringLiteral("e:")});
+    press(textOf(*coordinator.frame()), Qt::Key_Z, Qt::ControlModifier);
+    QCoreApplication::processEvents();
+    CHECK(coordinator.frame() == nullptr);
+    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK(text->textDocument()->findBlockByNumber(1).text() == QStringLiteral("Then it stopped."));
+    REQUIRE(text->textDocument()->isRedoAvailable());
+    text->redo();
+    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold"), QStringLiteral("e:")});
+    text->undo();
+    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
 
     // Edited again: Esc drops the changes, the note stays
     const QString id = editor::notesIn(*text->textDocument()).front().note.id;

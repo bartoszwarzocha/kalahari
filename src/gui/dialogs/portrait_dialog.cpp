@@ -14,6 +14,7 @@
 #include "kalahari/gui/dialogs/color_dialog.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/palette_edit.h"
 
@@ -355,7 +356,7 @@ QWidget* PortraitDialog::groupSide() {
     layout->addWidget(partsLabel);
     m_groups = new QListWidget(side);
     m_groups->setObjectName(QStringLiteral("portraitGroups"));
-    partsLabel->setBuddy(m_groups);
+    setLabelOf(partsLabel, m_groups);
     for (const Avatar::Group& group : Avatar::groups()) {
         auto* item = new QListWidgetItem(Avatar::groupName(group.id), m_groups);
         item->setData(Qt::UserRole, group.id);
@@ -389,7 +390,7 @@ QWidget* PortraitDialog::groupSide() {
 
     m_strip = new QListWidget(side);
     m_strip->setObjectName(QStringLiteral("portraitStrip"));
-    stripLabel->setBuddy(m_strip);
+    setLabelOf(stripLabel, m_strip);
     m_strip->setViewMode(QListView::IconMode);
     m_strip->setFlow(QListView::LeftToRight);
     m_strip->setWrapping(false);

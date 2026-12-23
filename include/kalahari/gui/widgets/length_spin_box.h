@@ -43,7 +43,9 @@ enum class LengthUnit { Pixels, Millimeters, Centimeters, Inches, Points };
 /// @brief A spin box for a length stored in one unit and shown in another
 ///
 /// The stored value changes only when the user edits the field, so switching the shown
-/// unit back and forth does not round it.
+/// unit back and forth does not round it. A value typed is kept as the simplest length the
+/// field shows as typed, so that a length typed back as the field showed it is the length it
+/// was (24 px shows as 6.3 mm, and 6.3 mm typed is 24 px).
 class LengthSpinBox : public QDoubleSpinBox {
     Q_OBJECT
 
@@ -73,6 +75,14 @@ public:
 private:
     /// @brief Show m_storedValue in the display unit
     void showStoredValue();
+
+    /// @brief The value @p shown in the display unit as the field keeps it, in the stored
+    ///        unit: of the lengths the field shows as @p shown, the one with the fewest
+    ///        decimals (at most four)
+    [[nodiscard]] double keptValue(double shown) const;
+
+    /// @brief @p value as the field shows it in the display unit, with its decimals
+    [[nodiscard]] QString shownText(double value) const;
 
     LengthUnit m_storedUnit;
     LengthUnit m_displayUnit;

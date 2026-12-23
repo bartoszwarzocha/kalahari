@@ -308,6 +308,16 @@ bool BookEditor::setNoteContent(const QString& id, const QString& content, bool 
 
 void BookEditor::cancelNewNote(const QString& id)
 {
+    takeOutNewNote(id, false);
+}
+
+void BookEditor::undoNewNote(const QString& id)
+{
+    takeOutNewNote(id, true);
+}
+
+void BookEditor::takeOutNewNote(const QString& id, bool redoable)
+{
     if (!m_textBuffer || !findNote(*m_textBuffer, id)) {
         m_insertedNote.reset();
         return;
@@ -316,10 +326,12 @@ void BookEditor::cancelNewNote(const QString& id)
                           m_insertedNote->undoSteps == m_textBuffer->availableUndoSteps() &&
                           m_textBuffer->availableRedoSteps() == 0;
     m_insertedNote.reset();
-    if (undoable) {
-        undoWithoutRedo();
-    } else {
+    if (!undoable) {
         removeNote(id);
+    } else if (redoable) {
+        undo();
+    } else {
+        undoWithoutRedo();
     }
 }
 

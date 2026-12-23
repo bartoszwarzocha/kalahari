@@ -45,7 +45,9 @@
 
 #include <QAction>
 #include <QDockWidget>
+#include <QEvent>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QLabel>
 #include <QMainWindow>
 #include <QPainter>
@@ -60,6 +62,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -101,6 +104,9 @@ constexpr const char* PROPERTIES_SPLIT_KEY = "panels.propertiesSplit";
 
 /// How long a message of a command stays in the status bar (ms)
 constexpr int STATUS_MESSAGE_MS = 4000;
+
+/// The icon and the buttons of the title bar of a panel (px)
+constexpr int TITLE_BAR_ICON = 16;
 
 /// @brief The title on the title bar of a panel: cut with an ellipsis in a narrow panel, and
 /// whole in its tooltip then, so a long title ("Paragraph and Styles") does not keep the
@@ -207,7 +213,12 @@ void DockCoordinator::createDocks() {
                 m_layoutNoticeBar->hide();
             }
         });
+        dock->installEventFilter(this);
     }
+    // A side dock that its content made wider (larger icons) takes its width back when the
+    // content needs less
+    m_navigatorDock->installEventFilter(this);
+    m_mainWindow->installEventFilter(this);
 
     // Setup VIEW menu panel actions
     setupViewMenuActions();
@@ -440,16 +451,27 @@ bool DockCoordinator::paragraphInProperties() {
 
 void DockCoordinator::placeParagraphPanel(bool moved) {
     const bool inProperties = paragraphInProperties();
+    // Moved, it opens in its new place when it was open in the other one: one closed (also by
+    // the program, on a small screen) stays closed, as in a window opened after
+    const bool opens =
+        moved && (inProperties ? utils::isPanelOpen(m_paragraphDock)
+                               : utils::isPanelOpen(m_propertiesDock) &&
+                                     !m_propertiesParagraph->isFolded());
     m_propertiesParagraphArea->setVisible(inProperties);
+    // The text goes with the panel to its place
+    const ParagraphPanel* other = inProperties ? m_paragraphPanel : m_propertiesParagraph;
+    if (other->editor() != nullptr) {
+        setParagraphEditor(other->editor());
+    }
     if (inProperties) {
         m_paragraphDock->hide();
-        if (moved) {
+        if (opens) {
             m_propertiesParagraph->setFolded(false);
             m_propertiesDock->show();
             m_propertiesDock->raise();
         }
         applyParagraphFold();
-    } else if (moved) {
+    } else if (opens) {
         m_paragraphDock->show();
         m_paragraphDock->raise();
     }
@@ -457,8 +479,11 @@ void DockCoordinator::placeParagraphPanel(bool moved) {
 }
 
 void DockCoordinator::setParagraphEditor(editor::BookEditor* editor) {
-    m_paragraphPanel->setEditor(editor);
-    m_propertiesParagraph->setEditor(editor);
+    // The panel in its place follows the text; the one in the other place follows none, so
+    // that it shows nothing old when it comes back
+    const bool inProperties = paragraphInProperties();
+    (inProperties ? m_paragraphPanel : m_propertiesParagraph)->setEditor(nullptr);
+    (inProperties ? m_propertiesParagraph : m_paragraphPanel)->setEditor(editor);
 }
 
 void DockCoordinator::applyParagraphFold() {
@@ -704,12 +729,7 @@ QToolButton* DockCoordinator::addTitleBarButton(QDockWidget* dock, const QString
     auto* row = dock->titleBarWidget()->findChild<QWidget*>(QString::fromLatin1(TITLE_ROW));
     auto* layout = qobject_cast<QHBoxLayout*>(row->layout());
 
-    auto* button = new QToolButton(row);
-    button->setAutoRaise(true);
-    button->setIcon(core::ArtProvider::getInstance().getIcon(iconId));
-    button->setToolTip(toolTip);
-    button->setFixedSize(16, 16);
-    button->setProperty("iconId", iconId);  // Store for theme refresh
+    QToolButton* button = titleBarButton(row, iconId, toolTip);
 
     // Before the Float and Close buttons, which end the title bar
     int index = layout->count();
@@ -722,6 +742,18 @@ QToolButton* DockCoordinator::addTitleBarButton(QDockWidget* dock, const QString
         }
     }
     layout->insertWidget(index, button);
+    return button;
+}
+
+QToolButton* DockCoordinator::titleBarButton(QWidget* row, const QString& iconId,
+                                             const QString& toolTip) {
+    auto* button = new QToolButton(row);
+    button->setAutoRaise(true);
+    button->setIcon(core::ArtProvider::getInstance().getIcon(iconId));
+    button->setToolTip(toolTip);
+    button->setAccessibleName(toolTip);  // it shows an icon only
+    button->setFixedSize(TITLE_BAR_ICON, TITLE_BAR_ICON);
+    button->setProperty("iconId", iconId);  // Store for theme refresh
     m_dockToolButtons.append(button);
     return button;
 }
@@ -752,8 +784,8 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
     // Icon label (16x16 for title bar)
     QLabel* iconLabel = new QLabel(row);
     QIcon icon = artProvider.getIcon(iconId);
-    iconLabel->setPixmap(icon.pixmap(16, 16));
-    iconLabel->setFixedSize(16, 16);
+    iconLabel->setPixmap(icon.pixmap(TITLE_BAR_ICON, TITLE_BAR_ICON));
+    iconLabel->setFixedSize(TITLE_BAR_ICON, TITLE_BAR_ICON);
     iconLabel->setProperty("iconId", iconId);  // Store icon ID for theme refresh
     layout->addWidget(iconLabel);
 
@@ -771,30 +803,20 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
     // Float button (if dock is floatable)
     QDockWidget::DockWidgetFeatures features = dock->features();
     if (features & QDockWidget::DockWidgetFloatable) {
-        QToolButton* floatButton = new QToolButton(row);
-        floatButton->setAutoRaise(true);
-        floatButton->setIcon(artProvider.getIcon("dock.float"));
-        floatButton->setToolTip(QObject::tr("Float"));
-        floatButton->setFixedSize(16, 16);
-        floatButton->setProperty("iconId", "dock.float");  // Store for theme refresh
+        QToolButton* floatButton =
+            titleBarButton(row, QStringLiteral("dock.float"), QObject::tr("Float"));
         QObject::connect(floatButton, &QToolButton::clicked, dock, [dock]() {
             dock->setFloating(!dock->isFloating());
         });
         layout->addWidget(floatButton);
-        m_dockToolButtons.append(floatButton);
     }
 
     // Close button (if dock is closable)
     if (features & QDockWidget::DockWidgetClosable) {
-        QToolButton* closeButton = new QToolButton(row);
-        closeButton->setAutoRaise(true);
-        closeButton->setIcon(artProvider.getIcon("dock.close"));
-        closeButton->setToolTip(QObject::tr("Close"));
-        closeButton->setFixedSize(16, 16);
-        closeButton->setProperty("iconId", "dock.close");  // Store for theme refresh
+        QToolButton* closeButton =
+            titleBarButton(row, QStringLiteral("dock.close"), QObject::tr("Close"));
         QObject::connect(closeButton, &QToolButton::clicked, dock, &QDockWidget::close);
         layout->addWidget(closeButton);
-        m_dockToolButtons.append(closeButton);
     }
 
     dock->setTitleBarWidget(titleBar);
@@ -831,7 +853,8 @@ void DockCoordinator::refreshDockIcons() {
         if (label) {
             QString iconId = label->property("iconId").toString();
             if (!iconId.isEmpty()) {
-                label->setPixmap(artProvider.getIcon(iconId).pixmap(16, 16));
+                label->setPixmap(
+                    artProvider.getIcon(iconId).pixmap(TITLE_BAR_ICON, TITLE_BAR_ICON));
                 ++refreshedCount;
             }
         }
@@ -1057,8 +1080,12 @@ void DockCoordinator::fitFirstLayout(const QRect& screenArea) {
     }
 }
 
+bool DockCoordinator::isSmallScreen(const QRect& screenArea) {
+    return !screenArea.isEmpty() && screenArea.width() < SMALL_SCREEN_WIDTH;
+}
+
 bool DockCoordinator::fitToScreen(const QRect& screenArea) {
-    if (screenArea.isEmpty() || screenArea.width() >= SMALL_SCREEN_WIDTH) {
+    if (!isSmallScreen(screenArea)) {
         return false;
     }
 
@@ -1088,6 +1115,43 @@ void DockCoordinator::showRightPanels() {
     }
     m_annotationsDock->raise();
     m_layoutNoticeBar->hide();
+}
+
+bool DockCoordinator::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == m_mainWindow && event->type() == QEvent::LayoutRequest) {
+        // Before the window lays out its docks, whose content asked for it
+        giveBackWidths();
+    } else if (const auto* dock = qobject_cast<const QDockWidget*>(watched);
+               dock != nullptr && event->type() == QEvent::Resize &&
+               static_cast<const QResizeEvent*>(event)->oldSize().width() != dock->width()) {
+        // A new height alone (a higher status bar) gives the dock no width
+        noteWidth(*dock);
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void DockCoordinator::noteWidth(const QDockWidget& dock) {
+    const auto wanted = m_wantedWidths.constFind(&dock);
+    const bool madeWider = wanted != m_wantedWidths.cend() && dock.width() > *wanted &&
+                           dock.width() <= dock.minimumSizeHint().width();
+    if (!madeWider) {
+        m_wantedWidths.insert(&dock, dock.width());
+    }
+}
+
+void DockCoordinator::giveBackWidths() {
+    QList<QDockWidget*> docks = rightDocks();
+    docks.prepend(m_navigatorDock);
+    for (QDockWidget* dock : std::as_const(docks)) {
+        const auto wanted = m_wantedWidths.constFind(dock);
+        if (wanted == m_wantedWidths.cend() || !dock->isVisible() || dock->isFloating()) {
+            continue;
+        }
+        const int width = std::max(*wanted, dock->minimumSizeHint().width());
+        if (dock->width() > width) {
+            m_mainWindow->resizeDocks({dock}, {width}, Qt::Horizontal);
+        }
+    }
 }
 
 QList<QDockWidget*> DockCoordinator::rightDocks() const {

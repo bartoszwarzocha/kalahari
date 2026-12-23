@@ -14,7 +14,6 @@ DeleteOwnFieldDialog | asks when an own field that the texts use goes (field_coo
 NewQuoteDialog | asked for by the text selected in the preview of a PDF source (pdf_preview_panel.cpp:431); the sample book has no PDF source
 TakeOutVolumeDialog | takes a volume out of a series of two volumes or more (navigator_coordinator_series.cpp:356); the sample book is a novel of one volume
 TimelineEventDialog | Event… of the timeline edits the event chosen (timeline_editor.cpp:288); the timeline of the sample book has no event
-PlanCardDialog | New Event Outside the Text and Edit the Card of the chronology of the plot board open it (plan_chronology_view.cpp:221,224) without the "..." of the items that open a window, so the tour leaves them
 
 # A step the tour does not take
 OpenBookDialog | asks where another book opens while one is open (document_coordinator_books.cpp:140); the tour opens no second book

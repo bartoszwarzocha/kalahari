@@ -65,6 +65,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFile>
+#include <QHBoxLayout>
 #include <QHash>
 #include <QHostAddress>
 #include <QIcon>
@@ -77,6 +78,7 @@
 #include <QNetworkProxy>
 #include <QPair>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSet>
 #include <QSpinBox>
 #include <QStatusBar>
@@ -90,6 +92,8 @@
 #include <QTranslator>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
+#include <QVBoxLayout>
+#include <QWidget>
 
 #include <algorithm>
 #include <initializer_list>
@@ -1399,6 +1403,41 @@ TEST_CASE("Menu access keys: the copy of a menu leaves its hidden items out",
         names << withoutAccessKey(item->text());
     }
     CHECK(names == QStringList{QStringLiteral("Quick Actions"), QStringLiteral("Edit")});
+}
+
+TEST_CASE("Access keys: a label names its field, also a field in a row that hands it the keys",
+          "[gui][keys]") {
+    QWidget window;
+    auto* layout = new QVBoxLayout(&window);
+    auto* titleLabel = new QLabel(QStringLiteral("&Title:"));
+    auto* title = new QLineEdit();
+    layout->addWidget(titleLabel);
+    layout->addWidget(title);
+    kalahari::gui::setLabelOf(titleLabel, title);
+    CHECK(titleLabel->buddy() == title);
+    CHECK(title->accessibleName() == QStringLiteral("Title:"));
+
+    // A field with a name of its own keeps it
+    auto* namedLabel = new QLabel(QStringLiteral("&Author:"));
+    auto* named = new QLineEdit();
+    named->setAccessibleName(QStringLiteral("Author of the book"));
+    kalahari::gui::setLabelOf(namedLabel, named);
+    CHECK(named->accessibleName() == QStringLiteral("Author of the book"));
+
+    // A row of a field and its button: the key and the name go to the field
+    auto* folderLabel = new QLabel(QStringLiteral("&Folder:"));
+    auto* row = new QWidget();
+    auto* rowLayout = new QHBoxLayout(row);
+    auto* folder = new QLineEdit();
+    rowLayout->addWidget(folder);
+    rowLayout->addWidget(new QPushButton(QStringLiteral("Choose...")));
+    row->setFocusProxy(folder);
+    layout->addWidget(folderLabel);
+    layout->addWidget(row);
+    kalahari::gui::setLabelOf(folderLabel, row);
+    CHECK(folderLabel->buddy() == folder);
+    CHECK(folder->accessibleName() == QStringLiteral("Folder:"));
+    CHECK(row->accessibleName().isEmpty());
 }
 
 TEST_CASE("Menu access keys: lists and toolbar buttons show the names without them",

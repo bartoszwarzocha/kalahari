@@ -202,6 +202,10 @@ private:
     /// @brief The buttons and the actions of the character selected; @p any: one is selected
     void updateCharacterButtons(bool any);
 
+    /// @brief The text of the buttons of the favorites: Remove from Favorites for a favorite,
+    /// else Add to Favorites
+    [[nodiscard]] static QString favoriteText(bool favorite);
+
     /// @brief A character chosen in a grid or the list
     void onCharacterChosen(char32_t code);
 

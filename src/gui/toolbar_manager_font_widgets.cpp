@@ -13,6 +13,7 @@
 #include "kalahari/gui/panels/editor_panel.h"
 
 #include <QFontComboBox>
+#include <QObject>
 #include <QSpinBox>
 
 #include <functional>
@@ -35,6 +36,7 @@ QFontComboBox* ToolbarManager::createFontCombo(QToolBar* toolbar) {
     auto* fontCombo = new QFontComboBox(toolbar);
     fontCombo->setObjectName(QStringLiteral("formatFontCombo"));
     fontCombo->setToolTip(QObject::tr("Font Family"));
+    fontCombo->setAccessibleName(fontCombo->toolTip());  // no label on the toolbar
     fontCombo->setMaximumWidth(FONT_COMBO_MAX_WIDTH);
     fontCombo->setMinimumWidth(FONT_COMBO_MIN_WIDTH);
     // Not at each letter typed, which put "F", "Fr"... on the text
@@ -52,6 +54,7 @@ QSpinBox* ToolbarManager::createFontSizeSpinner(QToolBar* toolbar) {
     auto* sizeSpinner = new QSpinBox(toolbar);
     sizeSpinner->setObjectName(QStringLiteral("formatFontSize"));
     sizeSpinner->setToolTip(QObject::tr("Font Size"));
+    sizeSpinner->setAccessibleName(sizeSpinner->toolTip());  // no label on the toolbar
     sizeSpinner->setRange(MIN_FONT_SIZE, MAX_FONT_SIZE);
     sizeSpinner->setValue(editor::DEFAULT_TEXT_FONT_SIZE);
     sizeSpinner->setSuffix(QStringLiteral(" pt"));
@@ -80,7 +83,23 @@ void ToolbarManager::connectFontWidgets(std::function<EditorPanel*()> getEditor)
     m_getEditorCallback = std::move(getEditor);
 }
 
+void ToolbarManager::followLookOf(EditorPanel* editor) {
+    editor::BookEditor* text = editor != nullptr ? editor->getBookEditor() : nullptr;
+    if (text == m_lookFollowed) {
+        return;
+    }
+    QObject::disconnect(m_lookFollowing);
+    m_lookFollowed = text;
+    if (text != nullptr) {
+        // The editor is the text's parent: it is there while the text tells of its look
+        m_lookFollowing = QObject::connect(text, &editor::BookEditor::appearanceChanged,
+                                           &m_connectionContext,
+                                           [this, editor]() { syncFontWidgetsToEditor(editor); });
+    }
+}
+
 void ToolbarManager::syncFontWidgetsToEditor(EditorPanel* editor) {
+    followLookOf(editor);
     // The font UNDER THE CARET, not just the editor's default: currentFontFamily() and
     // currentFontSize() read the format at the cursor, so moving into formatted text updates
     // the fields. A chapter of a book open read-only shows its font, but takes no other;

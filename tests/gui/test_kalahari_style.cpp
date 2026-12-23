@@ -4,7 +4,7 @@
 
 /// @file test_kalahari_style.cpp
 /// @brief The program's style: a grey menu item the arrow keys rest on is highlighted, softer
-/// than an enabled one; a checked button is clearly on
+/// than an enabled one; a checked button is clearly on; a page of tabs has the window's color
 #include "kalahari/gui/kalahari_style.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 
@@ -18,9 +18,14 @@
 #include <QImage>
 #include <QKeyEvent>
 #include <QMenu>
+#include <QPainter>
 #include <QPalette>
 #include <QPixmap>
 #include <QPushButton>
+#include <QRect>
+#include <QStyle>
+#include <QStyleOption>
+#include <QTabBar>
 #include <QToolButton>
 
 #include <algorithm>
@@ -159,4 +164,66 @@ TEST_CASE("Buttons: a checked one is clearly on, filled with the highlight or fr
             image.pixelColor(0, static_cast<int>(14 * image.devicePixelRatio()));
         CHECK(frame.lightness() < tint.lightness());
     }
+}
+
+TEST_CASE("Tabs: a page of tabs and the tab in front have the window's color, in a frame",
+          "[gui][style]") {
+    // Fusion filled the page with a color made from the buttons': in a dark theme much
+    // lighter than the window, where the notes of the page lost their contrast
+    KalahariStyle style;
+    const QColor window(0x2B, 0x2B, 0x2B);
+    const QColor button(0x4A, 0x4A, 0x4A);
+    QPalette palette;
+    palette.setColor(QPalette::Window, window);
+    palette.setColor(QPalette::Button, button);
+    QStyleOptionTabWidgetFrame frame;
+    frame.rect = QRect(0, 0, 80, 60);
+    frame.palette = palette;
+    const auto drawn = [&style](const QStyleOption& option, QStyle::PrimitiveElement element) {
+        QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        style.drawPrimitive(element, &option, &painter);
+        painter.end();
+        return image;
+    };
+
+    for (const QTabBar::Shape shape : {QTabBar::RoundedNorth, QTabBar::RoundedSouth}) {
+        CAPTURE(shape);
+        frame.shape = shape;
+        const QImage page = drawn(frame, QStyle::PE_FrameTabWidget);
+        // Inside the frame the window's color, up to its lines, which stay visible
+        CHECK(page.pixelColor(40, 30) == window);
+        CHECK(page.pixelColor(2, 30) == window);
+        CHECK(page.pixelColor(77, 30) == window);
+        CHECK(page.pixelColor(40, 2) == window);
+        CHECK(page.pixelColor(0, 30) != window);
+        CHECK(page.pixelColor(1, 30) != window);
+        CHECK(page.pixelColor(79, 30) != window);
+    }
+    // Without the options of a tab widget, as a measure of the color of a page
+    QStyleOptionFrame plain;
+    plain.rect = frame.rect;
+    plain.palette = palette;
+    CHECK(drawn(plain, QStyle::PE_FrameTabWidget).pixelColor(0, 0) == window);
+
+    // The tab in front is as light as its page; the others keep Fusion's color, lighter here
+    QStyleOptionTab tab;
+    tab.rect = QRect(0, 0, 60, 24);
+    tab.palette = palette;
+    tab.shape = QTabBar::RoundedNorth;
+    tab.features = QStyleOptionTab::HasFrame;
+    const auto middleOf = [&style](const QStyleOptionTab& option) {
+        QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        style.drawControl(QStyle::CE_TabBarTabShape, &option, &painter);
+        painter.end();
+        return image.pixelColor(30, 18);
+    };
+    const QColor behind = middleOf(tab);
+    tab.state |= QStyle::State_Selected;
+    const QColor front = middleOf(tab);
+    CHECK(front.lightness() - window.lightness() < 3);
+    CHECK(behind.lightness() > front.lightness() + 20);
 }

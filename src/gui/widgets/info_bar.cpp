@@ -67,6 +67,7 @@ InfoBar::InfoBar(QWidget* parent)
     m_closeButton->setFixedSize(ICON_SIZE, ICON_SIZE);
     m_closeButton->setCursor(Qt::PointingHandCursor);
     m_closeButton->setToolTip(tr("Dismiss this message"));
+    m_closeButton->setAccessibleName(m_closeButton->toolTip());
     layout->addWidget(m_closeButton);
 
     connect(m_actionButton, &QPushButton::clicked, this, &InfoBar::actionClicked);

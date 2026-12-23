@@ -138,6 +138,11 @@ protected:
     /// @return The label of the row
     QLabel* addRow(QGridLayout* group, const QString& label, QWidget* field);
 
+    /// @brief Add a row to @p group: label @p label, with a colon, at the left of @p line,
+    /// which holds @p field and the widgets beside it; the label names @p field
+    /// @return The label of the row
+    QLabel* addRow(QGridLayout* group, const QString& label, QWidget* line, QWidget* field);
+
     /// @brief Add a line under the last row of @p group, under its field; hidden until
     /// showNote() gives it a sentence
     FieldNote addNote(QGridLayout* group);

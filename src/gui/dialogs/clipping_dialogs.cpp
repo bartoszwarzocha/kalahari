@@ -256,7 +256,7 @@ InsertClippingDialog::InsertClippingDialog(QList<ClippingEntry> clippings, TextO
 
     if (keepsInserted) {
         //: In Polish: Pokaż &także wstawione
-        m_inserted = new QCheckBox(tr("Show &inserted too"), this);
+        m_inserted = new QCheckBox(tr("Show inserted &too"), this);
         m_inserted->setObjectName(QStringLiteral("clippingShowInserted"));
         filters->addWidget(m_inserted);
     }

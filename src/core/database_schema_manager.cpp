@@ -12,10 +12,38 @@
 #include "kalahari/core/logger.h"
 
 #include <QFile>
+#include <QLatin1String>
+#include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QString>
 
 namespace kalahari::core {
+
+namespace {
+
+/// The name of the connection that makes the schema of a new database
+constexpr QLatin1String SCHEMA_CONNECTION("schema_creator");
+
+/// The schema made in a new database file at @p path, through the connection
+/// SCHEMA_CONNECTION; the handle of the connection ends with the function, so that the
+/// connection can be removed after it with no handle using it
+bool createSchemaIn(const QString& path)
+{
+    QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), SCHEMA_CONNECTION);
+    db.setDatabaseName(path);
+    if (!db.open()) {
+        Logger::getInstance().error("DatabaseSchemaManager: Cannot create database: {}",
+                                    db.lastError().text().toStdString());
+        return false;
+    }
+    DatabaseSchemaManager schema(db);
+    const bool success = schema.createSchema();
+    db.close();
+    return success;
+}
+
+}  // namespace
 
 DatabaseSchemaManager::DatabaseSchemaManager(QSqlDatabase& db)
     : m_db(db)
@@ -32,22 +60,8 @@ bool DatabaseSchemaManager::createEmptyDatabase(const QString& path)
         }
     }
 
-    QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", "schema_creator");
-    db.setDatabaseName(path);
-
-    if (!db.open()) {
-        Logger::getInstance().error("DatabaseSchemaManager: Cannot create database: {}",
-                                   db.lastError().text().toStdString());
-        QSqlDatabase::removeDatabase("schema_creator");
-        return false;
-    }
-
-    DatabaseSchemaManager schema(db);
-    bool success = schema.createSchema();
-
-    db.close();
-    QSqlDatabase::removeDatabase("schema_creator");
-
+    const bool success = createSchemaIn(path);
+    QSqlDatabase::removeDatabase(SCHEMA_CONNECTION);
     return success;
 }
 

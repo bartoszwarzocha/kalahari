@@ -1115,6 +1115,11 @@ public:
     ///        when something was done since
     void cancelNewNote(const QString& id);
 
+    /// @brief Undo in the frame of a new note past what is written in it: its insertion undone
+    ///        as a step of Undo, which Redo does again (as in Word and LibreOffice); the note
+    ///        goes anyway when something was done since
+    void undoNewNote(const QString& id);
+
     /// @brief Make a footnote an endnote, or an endnote a footnote, as one undo step
     bool setNoteKind(const QString& id, NoteKind kind);
 
@@ -3438,6 +3443,10 @@ private:
     /// @brief Compare the notes with the ones announced, once the edits of a step are done
     ///        (notesChanged())
     void checkNotesSoon();
+
+    /// @brief A new note taken out (cancelNewNote(), undoNewNote()): its insertion undone,
+    ///        which Redo does again when @p redoable; removed when something was done since
+    void takeOutNewNote(const QString& id, bool redoable);
 
     /// @brief Whether a position lies in the selection, its ends included
     [[nodiscard]] bool isInSelection(const CursorPosition& position) const;

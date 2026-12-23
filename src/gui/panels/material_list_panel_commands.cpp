@@ -71,25 +71,30 @@ QString addTextOf(const QString& list) {
 
 }  // namespace
 
+void MaterialListPanel::setIconButtonTip(QToolButton* button, const QString& tip) {
+    button->setToolTip(tip);
+    button->setAccessibleName(tip);
+}
+
 void MaterialListPanel::createCommands() {
     //: Edits the material chosen: its card in the middle of the window, or the editor of a
     //: working note. In Polish: Edytuj
     m_editButton->setText(MaterialList::tr("Edit"));
     //: %1: the keys. In Polish: Kopiuj (%1)
-    m_copyButton->setToolTip(MaterialList::tr("Copy (%1)").arg(
-        ShortcutRules::keysText(QKeyCombination(Qt::ControlModifier, Qt::Key_C))));
+    setIconButtonTip(m_copyButton, MaterialList::tr("Copy (%1)").arg(ShortcutRules::keysText(
+                                       QKeyCombination(Qt::ControlModifier, Qt::Key_C))));
     //: %1: the keys. In Polish: Usuń (%1)
-    m_deleteButton->setToolTip(MaterialList::tr("Delete (%1)").arg(
-        ShortcutRules::keysText(QKeyCombination(Qt::NoModifier, Qt::Key_Delete))));
+    setIconButtonTip(m_deleteButton, MaterialList::tr("Delete (%1)").arg(ShortcutRules::keysText(
+                                         QKeyCombination(Qt::NoModifier, Qt::Key_Delete))));
     //: Shows the materials in a table. In Polish: Tabela
-    m_tableButton->setToolTip(MaterialList::tr("Table"));
+    setIconButtonTip(m_tableButton, MaterialList::tr("Table"));
     //: Shows the materials as tiles with their pictures. In Polish: Kafelki
-    m_tilesButton->setToolTip(MaterialList::tr("Tiles"));
+    setIconButtonTip(m_tilesButton, MaterialList::tr("Tiles"));
     //: Chooses the columns of the table. In Polish: Kolumny...
-    m_columnsButton->setToolTip(MaterialList::tr("Columns..."));
+    setIconButtonTip(m_columnsButton, MaterialList::tr("Columns..."));
     //: Shows the plan of the cover with its materials in their places. In Polish: Plan
     //: okładki
-    m_planButton->setToolTip(MaterialList::tr("Cover Plan"));
+    setIconButtonTip(m_planButton, MaterialList::tr("Cover Plan"));
     //: Shows the materials of the cover in groups by what they are. In Polish: Grupuj według
     //: rodzaju
     m_groupsButton->setText(MaterialList::tr("Group by Kind"));

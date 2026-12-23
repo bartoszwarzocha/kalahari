@@ -147,7 +147,7 @@ void ImportBookDialog::buildFileTab() {
     }
     m_formatBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: In Polish: F&ormat:
-    addRow(file, tr("F&ormat:"), newLine(filePage, {m_formatBox}))->setBuddy(m_formatBox);
+    addRow(file, tr("F&ormat:"), newLine(filePage, {m_formatBox}), m_formatBox);
 
     auto* files = new QWidget(filePage);
     auto* filesLayout = new QGridLayout(files);
@@ -186,8 +186,7 @@ void ImportBookDialog::buildFileTab() {
                   tr("The order of the files is the order of the texts in the book, the numbers in "
                      "order (\"Chapter 2\" before \"Chapter 10\")."));
     filesLayout->addWidget(m_orderRemark, 1, 1);
-    m_filesLabel = addRow(file, QString(), files);  // its text follows the format
-    m_filesLabel->setBuddy(m_fileList);
+    m_filesLabel = addRow(file, QString(), files, m_fileList);  // its text follows the format
     const int filesRow = file->rowCount() - 1;
     m_filesNote = addNote(file);
 
@@ -200,7 +199,7 @@ void ImportBookDialog::buildFileTab() {
     }
     m_encodingBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: In Polish: &Kodowanie:
-    addRow(file, tr("E&ncoding:"), newLine(filePage, {m_encodingBox}))->setBuddy(m_encodingBox);
+    addRow(file, tr("E&ncoding:"), newLine(filePage, {m_encodingBox}), m_encodingBox);
     m_previewLabel = newRemark(filePage, QString());
     m_previewLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     file->addWidget(m_previewLabel, file->rowCount(), 1);

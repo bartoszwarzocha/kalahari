@@ -40,6 +40,11 @@ public:
     /// @brief The text to start with: KML of the note's paragraphs (Footnote::content)
     void setContent(const QString& content);
 
+    /// @brief The note was inserted for the frame: as in Word and LibreOffice, its insertion
+    ///        is the first step of Undo in its text, and Undo past what is written undoes it
+    ///        (insertionUndone()). After setContent(), which starts the steps anew
+    void setInserted();
+
     /// @brief The text as written: KML of its paragraphs
     [[nodiscard]] QString content() const;
 
@@ -48,6 +53,11 @@ public:
 
     /// @brief The color the links of the text are shown in
     void setLinkColor(const QColor& color);
+
+signals:
+    /// @brief Undo in the text of a note inserted for the frame (setInserted()) went past
+    ///        what is written: the insertion of the note is undone
+    void insertionUndone();
 
 protected:
     /// @brief Ctrl+K: the window of the link at the cursor, or of a new one on the selection

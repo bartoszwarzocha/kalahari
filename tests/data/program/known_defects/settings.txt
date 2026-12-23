@@ -24,43 +24,13 @@
 # list shows as a warning in each run that finds it; a defect that is not on it fails the
 # test, and so does a defect on it that is not found any more.
 
-# The program
-* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)
-
-# Lengths
-* | * | not set back | *SettingsDialog | * > LengthSpinBox * | * | A length typed back as its field shows it is not the length it was: the field shows millimetres to a tenth, the program keeps pixels or points (24 px shows as 6.3 mm, typed back it is 23.8 px; length_spin_box.cpp:33)
-* | * | look not set back | *SettingsDialog | Editor / General > middle | its pixels | The indent of the paragraphs after the length above: 23.8 px, not 24
-
-# Panels: Paragraph and Styles moved to its other place shows there in front, in the open window
-# (DockCoordinator::placeParagraphPanel(true), dock_coordinator.cpp:441), also on a small screen,
-# where the program hid the panels on the right: the text is then 230 px wide, or 204
-* | * | look not set back | *SettingsDialog | Appearance / General > panel *Dock | * | Paragraph and Styles moved to the Properties panel and back: both panels show, which the program hid on the small screen
-* | * | look not set back | *SettingsDialog | Appearance / General > toolbar paragraph*Bar | * | Paragraph and Styles moved to the Properties panel and back: the bars of its panel show
-* | * | look not set back | *SettingsDialog | Appearance / General > commands | * | Paragraph and Styles moved to the Properties panel and back: the commands of its panel are on
-* | * | look not set back | *SettingsDialog | Appearance / General > toolbar view | * | Paragraph and Styles moved to the Properties panel and back: its buttons in the bar of the panels are on
-* | * | look not set back | *SettingsDialog | Appearance / General > middle | * | Paragraph and Styles moved to the Properties panel and back: the text is 230 px wide, was 474
-* | * | not as in a new window | *SettingsDialog | Appearance / General, all set > panel PropertiesDock | * | Paragraph and Styles moved to the Properties panel: the open window shows that panel in front on the small screen, a window opened after keeps it hidden
-* | * | not as in a new window | *SettingsDialog | Appearance / General, all set > toolbar paragraph*Bar | * | Paragraph and Styles moved to the Properties panel: its bars show in the open window, not in a window opened after
+# Panels: the bar of the styles of Paragraph and Styles has the command of Qt that shows or hides
+# it (QToolBar::toggleViewAction()), which no menu offers (only bars of the window itself,
+# qmainwindow.cpp:1479); Qt marks it on as the bar shows (qtoolbar.cpp:973-978, Qt 6.4.2). The
+# panel moved to the Properties panel, the marks of its two places stay as each showed before
 * | * | not as in a new window | *SettingsDialog | Appearance / General, all set > commands | * | Paragraph and Styles moved to the Properties panel: the commands of its panel are on in the open window, not in a window opened after
-* | * | not as in a new window | *SettingsDialog | Appearance / General, all set > toolbar view | * | Paragraph and Styles moved to the Properties panel: its buttons in the bar of the panels are on in the open window, not in a window opened after
-* | * | not as in a new window | *SettingsDialog | Appearance / General, all set > middle | * | Paragraph and Styles moved to the Properties panel: the text of the open window is 204 px wide, of a window opened after 474
 
-# Icons: the window lays out its panels and bars for the sizes of the icons only as it opens
-* | * | look not set back | *SettingsDialog | Appearance / Icons > panel NavigatorDock | * | Bigger icons of the buttons (Buttons: 32) widen the Navigator; set back, the Navigator stays wider (236 px, was 200)
-* | * | look not set back | *SettingsDialog | Appearance / Icons > middle | * | Bigger icons of the buttons set back: the Navigator stays wider, and the text narrower (204 px, was 230)
-* | * | look not set back | *SettingsDialog | Appearance / Icons > panel ParagraphDock | * | Bigger icons of the buttons set back: the Navigator stays wider, and Paragraph and Styles narrower (228 px, was 238)
-* | * | look not set back | *SettingsDialog | Appearance / Icons > toolbar paragraph*Bar | * | Bigger icons of the buttons set back: the Navigator stays wider, and the bars of Paragraph and Styles narrower
+# Icons: the open window keeps the widths of its panels; a window opened after lays them out for
+# the sizes of the icons
 * | * | not as in a new window | *SettingsDialog | Appearance / Icons, all set > panel NavigatorDock | * | The sizes of the icons changed: the Navigator of the open window stays 200 px wide, of a window opened after it is 176
 * | * | not as in a new window | *SettingsDialog | Appearance / Icons, all set > middle | * | The sizes of the icons changed: the text of the open window is narrower (486 px) than of a window opened after (510), as its Navigator stays wider
-* | * | not as in a new window | *SettingsDialog | Appearance / Icons, all set > status bar | * | The sizes of the icons changed: the status bar of the open window stays 32 px high, of a window opened after it is 27
-* | * | not as in a new window | *SettingsDialog | Appearance / Icons, all set > toolbar view | * | The sizes of the icons changed: the bar of the panels of the open window is as high as before (609 px, 614 in a window opened after), as its status bar stays higher
-* | * | not as in a new window | *SettingsDialog | Appearance / Icons, all set > toolbar views | * | The sizes of the icons changed: the bar of the views of the open window keeps its length, and the arrow of the buttons that do not fit is elsewhere than in a window opened after
-
-# Colors of the theme
-* | * | not as in a new window | *SettingsDialog | Appearance / Theme, all set > toolbar * | its pixels | The arrows of the bars whose buttons do not all fit (QToolBarExtension) keep the colors of the theme before: Qt gives them their icon only as it makes them (qtoolbarextension.cpp:25-32, Qt 6.9), and KalahariStyle::standardIcon() colors it with the theme of that moment (kalahari_style.cpp:157)
-
-# Fonts
-* | * | not as in a new window | *SettingsDialog | Editor / General, all set > toolbar format | * | The font of the editor changed: the font box of the format bar shows the font before until the cursor moves; it follows the text only as a text comes to the front and as its cursor moves (main_window_documents.cpp:384, 521)
-
-# Captions
-* | * | not set back | *SettingsDialog | Editor / Images > QComboBox #imageCaptionLabel | * | The label of the captions of new images chosen again as the first one is kept as the word ("Figure"), not as "the first label" (an empty value, which follows the language: Rysunek in Polish): after a change of the language new images keep the English label (images_page.cpp:229)

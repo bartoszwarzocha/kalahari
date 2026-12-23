@@ -18,6 +18,7 @@
 #include "kalahari/gui/panels/card_parts.h"
 #include "kalahari/gui/pdf_files.h"
 #include "kalahari/gui/source_names.h"
+#include "kalahari/gui/utils/access_keys.h"
 
 #include <QClipboard>
 #include <QComboBox>
@@ -649,7 +650,7 @@ QuoteSourceBox::QuoteSourceBox(core::ProjectManager& book, QWidget* parent)
     pageLayout->addWidget(m_showPageButton);
     //: In Polish: Strona:
     auto* pageLabel = new QLabel(tr("Page:"), this);
-    pageLabel->setBuddy(m_pageEdit);
+    setLabelOf(pageLabel, m_pageEdit);  // it lies outside the row of the field
     m_form->addRow(pageLabel, pageRow);
     m_authorEdit->setObjectName(QStringLiteral("quoteAuthorEdit"));
     //: Who said a quote without a source. In Polish: Autor:

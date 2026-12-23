@@ -217,11 +217,12 @@ void PlanChronologyView::buildCommands(QWidget* bar) {
         m_commands.at(static_cast<std::size_t>(which)) = action;
         connect(action, &QAction::triggered, this, [this, which]() { runCommand(which); });
     };
-    //: A command of the bar of the chronology. In Polish: Nowe wydarzenie poza tekstem
-    add(Command::NewEvent, "plotBoard.outside", tr("New Event Outside the Text"),
+    //: A command of the bar of the chronology; it opens the window of the card. In Polish:
+    //: Nowe wydarzenie poza tekstem...
+    add(Command::NewEvent, "plotBoard.outside", tr("New Event Outside the Text..."),
         keys(Qt::Key_Insert));
-    //: In Polish: Edytuj kartę
-    add(Command::Edit, "edit.rename", tr("Edit the Card"), keys(Qt::Key_F2));
+    //: It opens the window of the card. In Polish: Edytuj kartę...
+    add(Command::Edit, "edit.rename", tr("Edit the Card..."), keys(Qt::Key_F2));
     //: In Polish: Otwórz tekst
     add(Command::Open, "template.chapter", tr("Open the Text"), keys(Qt::Key_Return));
     //: The time of the card a day (a month, a season...) earlier. In Polish: Dzień wcześniej

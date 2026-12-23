@@ -1732,8 +1732,9 @@ TEST_CASE("Add Element: the sections of the book and the Workshop at the top, on
 
     SECTION("the book: the main section with a chapter at the end; the others a click away") {
         NewFileDialog dialog(bySections(addingOn(gui::AddTarget::Scope::Book)), types);
-        // The letters do not repeat those of the title, the status and the file
-        CHECK(choicesOf(dialog) == QStringList{"&Front Section", "&Main Section", "&Back Section",
+        // The letters do not repeat those of the title, the status, the file and the template
+        // of a text for publishers (Te&mplate:)
+        CHECK(choicesOf(dialog) == QStringList{"&Front Section", "Ma&in Section", "&Back Section",
                                                "&Workshop"});
         CHECK(chosenOf(dialog) == QStringLiteral("Main Section"));
         CHECK(joined(rowsOf(*dialog.kindList())) ==

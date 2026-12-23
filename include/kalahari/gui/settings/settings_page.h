@@ -32,6 +32,7 @@ class QFormLayout;
 class QLabel;
 class QLayout;
 class QPushButton;
+class QShowEvent;
 class QToolButton;
 class QVBoxLayout;
 
@@ -234,8 +235,12 @@ protected:
     /// @brief Text explaining that an option needs a restart
     [[nodiscard]] static QString restartText();
 
+    /// @brief Recolor the notes for the backgrounds they lie on
+    void showEvent(QShowEvent* event) override;
+
 private:
-    /// @brief Give the notes the theme's muted color, readable on the window
+    /// @brief Give the notes the theme's muted color, readable on the window and on what each
+    ///        lies on (a group, the page of a tab)
     void updateNoteColors();
 
     QVBoxLayout* m_layout;

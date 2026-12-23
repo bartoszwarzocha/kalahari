@@ -322,6 +322,9 @@ private:
     /// @brief The label of the caption of new images offers the labels of the list
     void fillCaptionLabels();
 
+    /// @brief Bind the label of the caption of new images to its setting
+    void bindCaptionLabel();
+
     /// @brief The label of the caption of new spreads: none, or one of the labels of the list
     void fillSpreadLabels();
 

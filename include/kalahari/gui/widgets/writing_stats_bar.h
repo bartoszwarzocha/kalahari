@@ -66,8 +66,12 @@ public:
     /// @brief Read the settings and the numbers again and repaint
     void refresh();
 
-    /// @brief The bar is folded to one line (stats.bar.mode is "line")
+    /// @brief The bar is folded to one line (stats.bar.mode is "line", or foldForScreen())
     [[nodiscard]] bool isFolded() const { return m_folded; }
+
+    /// @brief Fold the bar on a small screen, where the text needs the height: in this window,
+    ///        until the writer unfolds it; stats.bar.mode stays as the writer chose
+    void foldForScreen();
 
     /// @brief What the mini graph shows (stats.bar.miniGraph)
     [[nodiscard]] MiniGraph miniGraph() const { return m_miniGraph; }
@@ -238,6 +242,7 @@ private:
 
     // Settings
     bool m_folded = false;
+    bool m_foldedForScreen = false;  ///< Folded by foldForScreen(), not by the writer
     int m_graphHeight = MIN_GRAPH_HEIGHT;
     bool m_textsLeft = false;
     bool m_showWords = true;

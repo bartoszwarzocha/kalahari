@@ -204,6 +204,10 @@ private:
     /// @brief Esc or the X: a new note goes, an edited one stays as it was
     void cancelWriting();
 
+    /// @brief Undo in the frame of a new note past what is written: the frame goes, and the
+    ///        insertion of the note is undone as a step of Undo of the text
+    void undoInsertion();
+
     /// @brief The frame goes, the keys back to the text
     void closeFrame();
 

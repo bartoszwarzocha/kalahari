@@ -46,6 +46,8 @@
 #include <QAction>
 #include <QDockWidget>
 #include <QLocale>
+#include <QRect>
+#include <QScreen>
 #include <QSet>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -273,6 +275,11 @@ void WritingStatsCoordinator::createBar() {
     m_bar = new WritingStatsBar(m_model, middle);
     // The window deletes its middle, with the bars, before this coordinator, made later
     connect(m_bar, &QObject::destroyed, this, [this]() { m_bar = nullptr; });
+    // A small screen leaves its height to the text
+    if (const QScreen* screen = m_bar->screen();
+        screen != nullptr && DockCoordinator::isSmallScreen(screen->availableGeometry())) {
+        m_bar->foldForScreen();
+    }
     auto* layout = middle != nullptr ? qobject_cast<QVBoxLayout*>(middle->layout()) : nullptr;
     if (layout != nullptr) {
         layout->insertWidget(0, m_bar);

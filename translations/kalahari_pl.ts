@@ -11351,10 +11351,6 @@ Czy zapisać go przed zamknięciem?</translation>
         <translation>Czy zapisać zmiany w %1?</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
         <source>Untitled</source>
         <translation>Bez tytułu</translation>
     </message>
@@ -12763,6 +12759,11 @@ Mimo to wydzielić tom? Nowa książka dostanie tekst zapisany wcześniej.</tran
         <source>The board, the outline and the chronology of the book</source>
         <extracomment>In Polish: Tablica, konspekt i chronologia książki</extracomment>
         <translation>Tablica, konspekt i chronologia książki</translation>
+    </message>
+    <message>
+        <source>Navigator</source>
+        <extracomment>The name of the tree of the Navigator for a screen reader, the title of its panel. In Polish: Nawigator</extracomment>
+        <translation>Nawigator</translation>
     </message>
 </context>
 <context>
@@ -16031,6 +16032,11 @@ In Polish: Powiadomienia</extracomment>
         <extracomment>Under the search of the Settings dialog when nothing has its words. In Polish: Żadna opcja ani strona nie zawiera „%1”.</extracomment>
         <translation>Żadna opcja ani strona nie zawiera „%1”.</translation>
     </message>
+    <message>
+        <source>Pages of the settings</source>
+        <extracomment>The name of the tree of the pages of the Settings dialog for a screen reader. In Polish: Strony ustawień</extracomment>
+        <translation>Strony ustawień</translation>
+    </message>
 </context>
 <context>
     <name>kalahari::gui::SettingsPage</name>
@@ -18623,6 +18629,14 @@ In Polish: Powiadomienia</extracomment>
     <message>
         <source>Reading: %1</source>
         <translation>Czytanie: %1</translation>
+    </message>
+</context>
+<context>
+    <name>kalahari::gui::StatusBarPage</name>
+    <message>
+        <source>%1%</source>
+        <extracomment>The zoom in the status bar: 125%. In Polish: %1%</extracomment>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>
@@ -28611,8 +28625,9 @@ Words done of a challenge. In Polish: %1 z %2</extracomment>
         <translation> %</translation>
     </message>
     <message>
-        <source>&amp;Fill under the lines:</source>
-        <translation>&amp;Wypełnienie pod liniami:</translation>
+        <source>Fill under the lines:</source>
+        <extracomment>In the group of each theme, without an access key. In Polish: Wypełnienie pod liniami:</extracomment>
+        <translation>Wypełnienie pod liniami:</translation>
     </message>
     <message>
         <source>Preview:</source>
@@ -28821,7 +28836,7 @@ Words done of a challenge. In Polish: %1 z %2</extracomment>
         <translation>&amp;Co najmniej:</translation>
     </message>
     <message>
-        <source>Cutting to the &amp;clippings is not deleting</source>
+        <source>Cutting to the clippings is &amp;not deleting</source>
         <extracomment>Under the list &quot;Counted&quot; of Settings &gt; Statistics and Goals &gt; Counting. In Polish: Wycięcie do wycinków &amp;nie jest usunięciem</extracomment>
         <translation>Wycięcie do wycinków &amp;nie jest usunięciem</translation>
     </message>
@@ -31801,7 +31816,7 @@ The special indent: none, first line, hanging. In Polish: (brak), Pierwszy wiers
     </message>
     <message>
         <source>Restore &amp;Default Characters</source>
-        <translation>Przywróć domyślne &amp;znaki</translation>
+        <translation>&amp;Przywróć domyślne znaki</translation>
     </message>
     <message>
         <source>Names from the book dictionary (and the cards)</source>
@@ -34713,7 +34728,7 @@ The list of Insert &gt; Clipping at the cursor. In Polish: Wstaw wycinek</extrac
         <translation>&amp;Skąd:</translation>
     </message>
     <message>
-        <source>Show &amp;inserted too</source>
+        <source>Show inserted &amp;too</source>
         <extracomment>In Polish: Pokaż &amp;także wstawione</extracomment>
         <translation>Pokaż &amp;także wstawione</translation>
     </message>
@@ -40628,14 +40643,14 @@ Why Book &gt; Open Card at Cursor is greyed out. In Polish: Żadna książka nie
         <translation>Dzień pierwszy opowieści i własne nazwy okresów („Wyprawa” to „zima 1931”)</translation>
     </message>
     <message>
-        <source>New Event Outside the Text</source>
-        <extracomment>A command of the bar of the chronology. In Polish: Nowe wydarzenie poza tekstem</extracomment>
-        <translation>Nowe wydarzenie poza tekstem</translation>
+        <source>New Event Outside the Text...</source>
+        <extracomment>A command of the bar of the chronology; it opens the window of the card. In Polish: Nowe wydarzenie poza tekstem...</extracomment>
+        <translation>Nowe wydarzenie poza tekstem...</translation>
     </message>
     <message>
-        <source>Edit the Card</source>
-        <extracomment>In Polish: Edytuj kartę</extracomment>
-        <translation>Edytuj kartę</translation>
+        <source>Edit the Card...</source>
+        <extracomment>It opens the window of the card. In Polish: Edytuj kartę...</extracomment>
+        <translation>Edytuj kartę...</translation>
     </message>
     <message>
         <source>Open the Text</source>

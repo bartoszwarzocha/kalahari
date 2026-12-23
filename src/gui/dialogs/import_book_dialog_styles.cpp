@@ -197,8 +197,7 @@ void ImportBookDialog::buildCleanupTab() {
                         static_cast<int>(editor::EmptyParagraphs::SceneBreak));
     m_emptyBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     //: In Polish: P&uste akapity:
-    addRow(cleanup, tr("E&mpty paragraphs:"), newLine(cleanupPage, {m_emptyBox}))
-        ->setBuddy(m_emptyBox);
+    addRow(cleanup, tr("E&mpty paragraphs:"), newLine(cleanupPage, {m_emptyBox}), m_emptyBox);
     cleanup->addWidget(
         newRemark(cleanupPage,
                   //: Under the cleanups. In Polish: Porządki nie zmieniają akapitów

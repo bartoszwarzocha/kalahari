@@ -26,6 +26,7 @@
 #include <functional>
 #include <optional>
 
+class QAbstractButton;
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
@@ -433,6 +434,12 @@ private:
     /// @brief Name the buttons of the choice at the top and of the source of a material, each
     /// with an underlined letter that the window's other words do not underline
     void nameButtons();
+
+    /// @brief The letters the texts of the window underline (lower case), but those of the
+    /// buttons in @p named: the labels of its fields, its other buttons (the places of an
+    /// empty text file only in a window that offers one), its groups and both texts of the box
+    /// that downloads
+    [[nodiscard]] QString keysTakenBesides(const QList<QAbstractButton*>& named) const;
 
     /// @brief What the window does when the writer chooses: a tile, the title, the place, the
     /// source of a material
