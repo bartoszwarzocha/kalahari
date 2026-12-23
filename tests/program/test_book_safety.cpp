@@ -45,18 +45,20 @@
 namespace {
 
 using kalahari::editor::BookEditor;
+using kalahari::gui::MainWindow;
 using kalahari::test::Answer;
 using kalahari::test::BOOK_WINDOW;
 using kalahari::test::BookWindow;
 using kalahari::test::paragraphsOf;
 using kalahari::test::ProgramTour;
 using kalahari::test::SampleBook;
+using kalahari::test::showed;
 using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
 using kalahari::test::TaskKeys;
 using kalahari::test::TEXT_WINDOW;
+using kalahari::test::titlesOf;
 using kalahari::test::WriterTask;
-using kalahari::gui::MainWindow;
 
 /// The text the writer adds at the end of the plain chapter
 constexpr QLatin1StringView ADDED(" Then the wind.");
@@ -124,22 +126,6 @@ public:
 private:
     ProgramTour& m_tour;
 };
-
-/// The titles of @p shown, for a finding
-QString titlesOf(const QList<ShownWindow>& shown) {
-    QStringList titles;
-    for (const ShownWindow& window : shown) {
-        titles << (window.title.isEmpty() ? window.className : window.title);
-    }
-    return titles.isEmpty() ? QStringLiteral("no window") : titles.join(QStringLiteral(", "));
-}
-
-/// Whether one of @p shown is titled with @p title in it
-bool showed(const QList<ShownWindow>& shown, const QString& title) {
-    return std::ranges::any_of(shown, [&title](const ShownWindow& window) {
-        return window.title.contains(title, Qt::CaseInsensitive);
-    });
-}
 
 /// Ctrl+O, and the book @p manifest chosen in the window of the system
 QList<ShownWindow> openBook(TaskCheck& check, const QString& manifest) {

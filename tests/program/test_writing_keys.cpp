@@ -47,7 +47,6 @@
 #include <QStatusBar>
 #include <QString>
 #include <QStringList>
-#include <QTabWidget>
 
 #include <algorithm>
 #include <array>
@@ -68,17 +67,16 @@ using kalahari::test::keysPlace;
 using kalahari::test::keysWidget;
 using kalahari::test::paragraphsOf;
 using kalahari::test::ProgramTour;
+using kalahari::test::showed;
 using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
 using kalahari::test::TaskKeys;
 using kalahari::test::TEXT_WINDOW;
+using kalahari::test::titlesOf;
 using kalahari::test::WriterTask;
 
 /// The paragraphs of the plain chapter (SampleBook::plainChapterTitle())
-constexpr std::array<QLatin1StringView, 3> PLAIN = {
-    QLatin1StringView("Morning came grey."),
-    QLatin1StringView("The road went on to the salt flats, white and still under the moon."),
-    QLatin1StringView("Nobody spoke.")};
+constexpr std::array<QLatin1StringView, 3> PLAIN = kalahari::test::SampleBook::PLAIN_PARAGRAPHS;
 
 /// The words of the plain chapter
 constexpr int PLAIN_WORDS = 19;
@@ -123,27 +121,11 @@ void selectEnd(BookEditor& text, int count) {
                        .end = {.paragraph = last, .offset = end}});
 }
 
-/// The title of the tab in front among the tabs of the texts of @p book
-QString frontTabTitle(const BookWindow& book) {
-    const auto* tabs = book.window().findChild<QTabWidget*>(QStringLiteral("centralTabs"));
-    REQUIRE(tabs != nullptr);
-    return tabs->tabText(tabs->currentIndex());
-}
-
 /// Whether the switch @p id of the View menu is on in @p book: its item checked
 bool switchedOn(const BookWindow& book, const std::string& id) {
     const QAction* item = book.window().commands().getAction(id);
     REQUIRE(item != nullptr);
     return item->isChecked();
-}
-
-/// The titles of @p shown, for a finding
-QString titlesOf(const QList<ShownWindow>& shown) {
-    QStringList titles;
-    for (const ShownWindow& window : shown) {
-        titles << (window.title.isEmpty() ? window.className : window.title);
-    }
-    return titles.isEmpty() ? QStringLiteral("no window") : titles.join(QStringLiteral(", "));
 }
 
 /// The texts of the status bar of @p book, one after another
@@ -279,12 +261,8 @@ WriterTask windowAfter(const QString& name, const QString& source, const QString
     return afterKeys(name, source, keys,
                      [title](TaskCheck& check, const BookWindow& /*book*/, BookEditor& /*text*/,
                              const QList<ShownWindow>& shown) {
-                         const bool showed =
-                             std::ranges::any_of(shown, [&title](const ShownWindow& window) {
-                                 return window.title.contains(title);
-                             });
-                         check.expect(showed, BOOK_WINDOW, QStringLiteral("the window ") + title,
-                                      titlesOf(shown));
+                         check.expect(showed(shown, title), BOOK_WINDOW,
+                                      QStringLiteral("the window ") + title, titlesOf(shown));
                      });
 }
 
@@ -310,10 +288,10 @@ void typedAndDeleted(TaskCheck& check) {
                    check.expect(!text.isModified(), TEXT_WINDOW, QStringLiteral("the text"),
                                 QStringLiteral("changed"));
                    const bool noStar = kalahari::test::waitUntil([&book] {
-                       return !frontTabTitle(book).contains(QLatin1Char('*'));
+                       return !book.frontTabTitle().contains(QLatin1Char('*'));
                    });
                    check.expect(noStar, BOOK_WINDOW, QStringLiteral("the tab of the text"),
-                                frontTabTitle(book));
+                                book.frontTabTitle());
                });
 }
 
@@ -322,11 +300,11 @@ void saving(TaskCheck& check) {
     const BookWindow book;
     const BookEditor& text = book.goOnWriting();
     check.write(QStringLiteral(" Then the wind."));
-    const QString typed = frontTabTitle(book);
+    const QString typed = book.frontTabTitle();
     check.expect(typed.contains(QLatin1Char('*')), BOOK_WINDOW,
                  QStringLiteral("the tab of the text typed in"), typed);
     check.write(QStringLiteral("{Ctrl+S}"));
-    const QString saved = frontTabTitle(book);
+    const QString saved = book.frontTabTitle();
     check.expect(!saved.contains(QLatin1Char('*')) && !text.isModified(), BOOK_WINDOW,
                  QStringLiteral("the tab of the text saved"), saved);
 }
@@ -630,7 +608,7 @@ void openFromNavigator(TaskCheck& check) {
     book.chooseInNavigator(QString(OTHER_CHAPTER));
     check.write(QStringLiteral("{Return}"));
     check.compare(BOOK_WINDOW, QStringLiteral("the tab in front"), QString(OTHER_CHAPTER),
-                  frontTabTitle(book).remove(QLatin1Char('*')).trimmed());
+                  book.frontTabTitle().remove(QLatin1Char('*')).trimmed());
     check.expect(keysWidget() == &book.text(), TEXT_WINDOW,
                  QStringLiteral("the keys after Enter"), keysPlace());
 }
@@ -657,7 +635,7 @@ void nextTab(TaskCheck& check) {
     const QWidget* before = book.frontTab();
     check.write(QStringLiteral("{Ctrl+Tab}"));
     check.expect(book.frontTab() != before, BOOK_WINDOW, QStringLiteral("the tab in front"),
-                 frontTabTitle(book));
+                 book.frontTabTitle());
 }
 
 /// The tasks of the keys that write and delete

@@ -350,9 +350,8 @@ const QList<Format>& formats() {
 /// windows: whether it wrote its file, noted when not
 bool exported(ProgramTour& tour, const BookWindow& book, const QString& step,
               const char* command, WritersFolder& folder) {
-    tour.run(step, [&book, command]() { book.run(command); },
-             [&folder](QWidget& window) { folder.prepare(window); });
-    if (folder.file().isEmpty() || !QFileInfo::exists(folder.file())) {
+    folder.run(tour, book, step, command);
+    if (!folder.exported()) {
         tour.note(QStringLiteral("not exported"), BOOK_WINDOW, step, folder.file());
         return false;
     }
@@ -365,8 +364,7 @@ bool exported(ProgramTour& tour, const BookWindow& book, const QString& step,
 bool imported(ProgramTour& tour, const BookWindow& book, const QString& step,
               const char* command, WritersFolder& folder) {
     const QFileInfo file(book.window().book().getManifestPath());
-    tour.run(step, [&book, command]() { book.run(command); },
-             [&folder](QWidget& window) { folder.prepare(window); });
+    folder.run(tour, book, step, command);
     const QString opened = book.window().book().getManifestPath();
     if (opened.isEmpty() || QFileInfo(opened) == file) {
         tour.note(QStringLiteral("not opened"), BOOK_WINDOW, step, opened);

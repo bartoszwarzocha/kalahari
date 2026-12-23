@@ -1,0 +1,23 @@
+# The known defects of the book going to other programs (tests/program/test_file_exchange.cpp):
+# the Word document, the Markdown file and the project archive, found by the tests and not
+# mended yet: the writer decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   the task of the writer ("In Word a quote has Word's own style of quotations"),
+#            or "Qt warning"
+#   window:  the class of the window, or the file the task reads: "Word document",
+#            "Markdown file", kalahari::gui::dialogs::ExportBookDialog,
+#            kalahari::gui::MainWindow (the book window); of a Qt warning the step of the
+#            task (its command)
+#   element: what the task looks at ("the style of the quote"); of a Qt warning the message
+#   detail:  what was there
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.
+
+# Qt warnings
+* | * | Qt warning | * | QSqlDatabasePrivate::removeDatabase: connection 'schema_creator' is still in use* | * | Making a book closes the database connection while a query still uses it (database_schema_manager.cpp:49)

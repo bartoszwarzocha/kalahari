@@ -24,6 +24,7 @@
 #include <optional>
 #include <string>
 
+class QTabWidget;
 class QTreeWidget;
 
 namespace kalahari::editor {
@@ -112,6 +113,9 @@ public:
     /// @brief The tab in front among the tabs of the texts and the tools of the window
     [[nodiscard]] const QWidget* frontTab() const;
 
+    /// @brief The title of that tab, as the writer reads it: with "*" for a text not saved
+    [[nodiscard]] QString frontTabTitle() const;
+
     /// @brief The context menu of the text at each place, as the menu key opens it there
     [[nodiscard]] QList<Opener> textMenus() const;
 
@@ -135,6 +139,9 @@ public:
 private:
     /// The tree of the Navigator, every item of it shown
     [[nodiscard]] QTreeWidget& navigatorTree() const;
+
+    /// The tabs of the texts and the tools in the middle of the window
+    [[nodiscard]] const QTabWidget& centralTabs() const;
 
     /// Text @p id, titled @p title, in front, the keys in it, nothing selected
     editor::BookEditor& keysIn(const QString& id, const QString& title) const;

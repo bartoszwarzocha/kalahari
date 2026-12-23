@@ -40,6 +40,13 @@ struct ShownWindow {
 /// @brief The class of @p window as ShownWindow has it
 [[nodiscard]] QString classOf(const QWidget& window);
 
+/// @brief The titles of @p shown, one after another, the class of one without a title: for a
+///        finding
+[[nodiscard]] QString titlesOf(const QList<ShownWindow>& shown);
+
+/// @brief Whether one of @p shown has @p title in its title, in any case of the letters
+[[nodiscard]] bool showed(const QList<ShownWindow>& shown, const QString& title);
+
 /// @brief Class @p className without its namespaces ("kalahari::gui::SettingsDialog":
 ///        "SettingsDialog"), as the sources of the program name it
 [[nodiscard]] QString bareName(const char* className);

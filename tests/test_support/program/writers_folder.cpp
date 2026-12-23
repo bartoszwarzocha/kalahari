@@ -7,12 +7,15 @@
 
 #include "kalahari_tests/program/writers_folder.h"
 
+#include "kalahari_tests/program/book_window.h"
+
 #include <kalahari/gui/dialogs/archive_dialogs.h>
 #include <kalahari/gui/dialogs/export_book_dialog.h>
 #include <kalahari/gui/dialogs/import_book_dialog.h>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QFileInfo>
 #include <QWidget>
 
 namespace kalahari::test {
@@ -24,6 +27,22 @@ using gui::dialogs::ImportBookDialog;
 
 WritersFolder::WritersFolder() {
     REQUIRE(m_folder.isValid());
+}
+
+bool WritersFolder::exported() const {
+    return !m_file.isEmpty() && QFileInfo::exists(m_file);
+}
+
+QList<ShownWindow> WritersFolder::run(ProgramTour& tour, const BookWindow& book,
+                                      const QString& step, const char* command,
+                                      const ProgramTour::Preparing& choices) {
+    return tour.run(step, [&book, command]() { book.run(command); },
+                    [this, &choices](QWidget& window) {
+                        if (choices) {
+                            choices(window);
+                        }
+                        prepare(window);
+                    });
 }
 
 void WritersFolder::prepare(QWidget& window) {

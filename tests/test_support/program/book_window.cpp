@@ -291,9 +291,18 @@ gui::CommandExecutionResult BookWindow::run(const std::string& id) const {
 }
 
 const QWidget* BookWindow::frontTab() const {
+    return centralTabs().currentWidget();
+}
+
+QString BookWindow::frontTabTitle() const {
+    const QTabWidget& tabs = centralTabs();
+    return tabs.tabText(tabs.currentIndex());
+}
+
+const QTabWidget& BookWindow::centralTabs() const {
     const auto* tabs = m_window->findChild<QTabWidget*>(QStringLiteral("centralTabs"));
     REQUIRE(tabs != nullptr);
-    return tabs->currentWidget();
+    return *tabs;
 }
 
 QList<Opener> BookWindow::textMenus() const {
@@ -379,7 +388,9 @@ QList<Opener> BookWindow::materialOpeners() const {
                               .key = QStringLiteral("material/") + name,
                               .from = QStringLiteral("materials"),
                               .open = [list, id]() {
+                                  // The writer comes to the list, then Enter on the material
                                   if (!list.isNull() && list->selectMaterial(id)) {
+                                      focus(*list->view());
                                       press(*list->view(), Qt::Key_Return);
                                   }
                               }};

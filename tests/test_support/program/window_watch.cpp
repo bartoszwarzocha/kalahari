@@ -17,6 +17,7 @@
 #include <QDialog>
 #include <QEvent>
 #include <QMetaObject>
+#include <QStringList>
 
 #include <algorithm>
 
@@ -53,6 +54,20 @@ void close(QWidget& window) {
 
 QString classOf(const QWidget& window) {
     return QString::fromLatin1(window.metaObject()->className());
+}
+
+QString titlesOf(const QList<ShownWindow>& shown) {
+    QStringList titles;
+    for (const ShownWindow& window : shown) {
+        titles << (window.title.isEmpty() ? window.className : window.title);
+    }
+    return titles.isEmpty() ? QStringLiteral("no window") : titles.join(QStringLiteral(", "));
+}
+
+bool showed(const QList<ShownWindow>& shown, const QString& title) {
+    return std::ranges::any_of(shown, [&title](const ShownWindow& window) {
+        return window.title.contains(title, Qt::CaseInsensitive);
+    });
 }
 
 QString bareName(const char* className) {
