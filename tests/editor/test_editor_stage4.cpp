@@ -582,7 +582,7 @@ TEST_CASE("Stage4 page mode: the zoom keeps the line breaks", "[editor][stage4][
     const std::vector<int> atHundred = lineStarts(*editor, 10);
     REQUIRE(atHundred.size() >= 20);
 
-    for (double zoom : {0.5, 1.25, 2.0}) {
+    for (const double zoom : {0.5, 1.25, 2.0}) {
         editor->setZoomFactor(zoom);
         paint(*editor);
         CAPTURE(zoom);
@@ -647,7 +647,7 @@ TEST_CASE("Stage4 page mode: the lines stay on their sheets on far pages",
     paint(editor);
     const double firstLineTop = caret(editor).top();
 
-    for (int page : {pages / 2, pages - 2}) {
+    for (const int page : {pages / 2, pages - 2}) {
         CAPTURE(page);
         // The last character of the page: just before the first one of the next page
         editor.goToPage(page + 1);
@@ -869,7 +869,7 @@ TEST_CASE("Stage4 text field: all paper, the scroll bar only for a longer text",
 
 TEST_CASE("Stage4 typewriter: typing keeps the cursor line at the focus height",
           "[editor][stage4][typewriter]") {
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         auto editor = editorIn(mode);
         typewriterOn(*editor);
@@ -899,7 +899,7 @@ TEST_CASE("Stage4 typewriter: the text starts at the top, the line holds at the 
           "[editor][stage4][typewriter]") {
     // Regression: the room above the first line put the start of a chapter in the middle
     // of the view, a large blank above it
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         auto editor = editorIn(mode, 200);
         paint(*editor);
@@ -984,7 +984,7 @@ TEST_CASE("Stage4 typewriter: settings and zoom leave a cursor scrolled out of t
     // Regression: with typewriter scrolling on, any change of the editor's settings (turning
     // spelling, grammar or auto-correct on or off gives the editor its settings again) and
     // a zoom brought the view back to a cursor the wheel had scrolled out of it
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         auto editor = editorIn(mode, 200);
         qobject_cast<KalahariTextDocumentLayout*>(editor->textDocument()->documentLayout())
@@ -1257,12 +1257,12 @@ TEST_CASE("Stage4 keys: in page mode Page Down lays the text above out before it
 
 TEST_CASE("Stage4 keys: Page Up and Page Down in a row and the arrows keep the line and the column",
           "[editor][stage4][pagemode]") {
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         auto editor = editorIn(mode, 120);
         qobject_cast<KalahariTextDocumentLayout*>(editor->textDocument()->documentLayout())
             ->layoutPendingBlocks();
-        for (int offset : {3, 25, 40}) {
+        for (const int offset : {3, 25, 40}) {
             CAPTURE(offset);
             const CursorPosition start{.paragraph = 40, .offset = offset};
             editor->setCursorPosition(start);
@@ -1281,7 +1281,7 @@ TEST_CASE("Stage4 keys: Page Up and Page Down in a row and the arrows keep the l
             CHECK(editor->cursorPosition() == start);
 
             // The arrows and the page keys keep one column
-            for (int key : {Qt::Key_Down, Qt::Key_PageDown, Qt::Key_PageUp, Qt::Key_Up}) {
+            for (const int key : {Qt::Key_Down, Qt::Key_PageDown, Qt::Key_PageUp, Qt::Key_Up}) {
                 pressKey(*editor, key);
                 paint(*editor);
             }
@@ -1340,7 +1340,7 @@ TEST_CASE("Stage4 render: page mode and the scroll modes paint at every zoom",
     };
 
     auto editor = editorIn(ViewMode::Page, 20);
-    for (double zoom : {0.75, 1.0, 1.5, 2.0}) {
+    for (const double zoom : {0.75, 1.0, 1.5, 2.0}) {
         editor->setZoomFactor(zoom);
         editor->goToPage(1);
         CAPTURE(zoom);
@@ -1348,7 +1348,7 @@ TEST_CASE("Stage4 render: page mode and the scroll modes paint at every zoom",
         CHECK(distinctColors(shot(*editor, QStringLiteral("page_%1").arg(qRound(zoom * 100)))) > 8);
     }
     editor->setViewMode(ViewMode::Continuous);
-    for (double zoom : {1.0, 1.5}) {
+    for (const double zoom : {1.0, 1.5}) {
         editor->setZoomFactor(zoom);
         CAPTURE(zoom);
         CHECK(distinctColors(shot(*editor, QStringLiteral("continuous_%1").arg(qRound(zoom * 100)))) > 4);

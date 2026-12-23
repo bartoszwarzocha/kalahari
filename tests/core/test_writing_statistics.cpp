@@ -170,7 +170,7 @@ TEST_CASE("Writing statistics: the graph of a day", "[core][statistics]")
     REQUIRE(graph[108] == 50);   // 22:00 is 18 hours after 4:00
     REQUIRE(graph[126] == 20);   // 1:00 of the next morning
     int sum = 0;
-    for (int words : graph) {
+    for (const int words : graph) {
         sum += words;
     }
     REQUIRE(sum == 83);

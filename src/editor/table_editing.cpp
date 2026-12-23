@@ -53,7 +53,7 @@ void appendParagraphs(QTextCursor& cursor, const std::vector<CopiedParagraph>& p
 }
 
 int removeTableFrame(QTextCursor& cursor, QTextTable& table) {
-    QTextDocument& document = *cursor.document();
+    const QTextDocument& document = *cursor.document();
     const QTextBlock before = document.findBlock(table.firstPosition() - 1);
     const QTextBlock after = document.findBlock(table.lastPosition() + 1);
     const int beforeNumber = before.blockNumber();
@@ -498,7 +498,7 @@ int removeTableColumns(QTextCursor& cursor, QTextTable& table, int first, int co
 
 int removeWholeTable(QTextCursor& cursor, QTextTable& table)
 {
-    QTextDocument& document = *cursor.document();
+    const QTextDocument& document = *cursor.document();
     const QTextBlock before = document.findBlock(table.firstPosition() - 1);
     const QTextBlock after = document.findBlock(table.lastPosition() + 1);
     const bool emptyStart = before.blockNumber() == 0 && before.length() == 1;

@@ -66,20 +66,20 @@ struct Loaded {
 // =============================================================================
 
 TEST_CASE("KML load: empty KML gives an empty document", "[editor][kml][load]") {
-    Loaded loaded(QString{});
+    const Loaded loaded(QString{});
     REQUIRE(loaded.doc() != nullptr);
     REQUIRE(loaded.text().isEmpty());
 }
 
 TEST_CASE("KML load: paragraphs", "[editor][kml][load]") {
     SECTION("One paragraph") {
-        Loaded loaded(QStringLiteral("<p>Text content</p>"));
+        const Loaded loaded(QStringLiteral("<p>Text content</p>"));
         REQUIRE(loaded.blockCount() == 1);
         REQUIRE(loaded.blockText(0) == QStringLiteral("Text content"));
     }
 
     SECTION("Three paragraphs") {
-        Loaded loaded(QStringLiteral("<p>A</p><p>B</p><p>C</p>"));
+        const Loaded loaded(QStringLiteral("<p>A</p><p>B</p><p>C</p>"));
         REQUIRE(loaded.blockCount() == 3);
         REQUIRE(loaded.blockText(0) == QStringLiteral("A"));
         REQUIRE(loaded.blockText(1) == QStringLiteral("B"));
@@ -87,7 +87,7 @@ TEST_CASE("KML load: paragraphs", "[editor][kml][load]") {
     }
 
     SECTION("Empty paragraphs") {
-        Loaded loaded(QStringLiteral("<p>First</p><p></p><p>Third</p><p></p>"));
+        const Loaded loaded(QStringLiteral("<p>First</p><p></p><p>Third</p><p></p>"));
         REQUIRE(loaded.blockCount() == 4);
         REQUIRE(loaded.blockText(1).isEmpty());
         REQUIRE(loaded.blockText(2) == QStringLiteral("Third"));
@@ -99,14 +99,14 @@ TEST_CASE("KML load: root element variants", "[editor][kml][load]") {
     for (const char* kml : {"<kml><p>Content</p></kml>", "<doc><p>Content</p></doc>",
                             "<document><p>Content</p></document>", "<p>Content</p>"}) {
         DYNAMIC_SECTION(kml) {
-            Loaded loaded(QString::fromLatin1(kml));
+            const Loaded loaded(QString::fromLatin1(kml));
             REQUIRE(loaded.text() == QStringLiteral("Content"));
         }
     }
 }
 
 TEST_CASE("KML load: text runs are plain text", "[editor][kml][load]") {
-    Loaded loaded(QStringLiteral("<p><t>Text run</t> and <text>text content</text></p>"));
+    const Loaded loaded(QStringLiteral("<p><t>Text run</t> and <text>text content</text></p>"));
     REQUIRE(loaded.text() == QStringLiteral("Text run and text content"));
 }
 
@@ -149,7 +149,8 @@ TEST_CASE("KML load: formatting tags and their synonyms", "[editor][kml][load]")
 
     for (const auto& c : cases) {
         DYNAMIC_SECTION("<" << c.tag << ">") {
-            Loaded loaded(QStringLiteral("<p>x<%1>formatted</%1>y</p>").arg(QLatin1String(c.tag)));
+            const Loaded loaded(
+                QStringLiteral("<p>x<%1>formatted</%1>y</p>").arg(QLatin1String(c.tag)));
             REQUIRE(loaded.text() == QStringLiteral("xformattedy"));
             CHECK_FALSE(c.applied(loaded.formatAt(0)));
             CHECK(c.applied(loaded.formatAt(1)));
@@ -162,7 +163,7 @@ TEST_CASE("KML load: formatting tags and their synonyms", "[editor][kml][load]")
 TEST_CASE("KML load: nested formatting combines", "[editor][kml][load]") {
     SECTION("Bold inside italic and italic inside bold") {
         for (const char* kml : {"<p><i><b>both</b></i></p>", "<p><b><i>both</i></b></p>"}) {
-            Loaded loaded(QString::fromLatin1(kml));
+            const Loaded loaded(QString::fromLatin1(kml));
             REQUIRE(loaded.text() == QStringLiteral("both"));
             CHECK(loaded.formatAt(0).fontWeight() == QFont::Bold);
             CHECK(loaded.formatAt(0).fontItalic());
@@ -170,7 +171,7 @@ TEST_CASE("KML load: nested formatting combines", "[editor][kml][load]") {
     }
 
     SECTION("Three levels") {
-        Loaded loaded(QStringLiteral("<p><b><u><i>text</i></u></b></p>"));
+        const Loaded loaded(QStringLiteral("<p><b><u><i>text</i></u></b></p>"));
         const QTextCharFormat format = loaded.formatAt(0);
         CHECK(format.fontWeight() == QFont::Bold);
         CHECK(format.fontUnderline());
@@ -178,7 +179,7 @@ TEST_CASE("KML load: nested formatting combines", "[editor][kml][load]") {
     }
 
     SECTION("Subscript inside bold keeps the bold") {
-        Loaded loaded(QStringLiteral("<p><b>x<sub>2</sub></b></p>"));
+        const Loaded loaded(QStringLiteral("<p><b>x<sub>2</sub></b></p>"));
         REQUIRE(loaded.text() == QStringLiteral("x2"));
         CHECK(loaded.formatAt(0).fontWeight() == QFont::Bold);
         CHECK(loaded.formatAt(1).fontWeight() == QFont::Bold);
@@ -186,14 +187,15 @@ TEST_CASE("KML load: nested formatting combines", "[editor][kml][load]") {
     }
 
     SECTION("Deep nesting") {
-        Loaded loaded(QStringLiteral("<p><b><i><u><s><b><i><u><s>Deep</s></u></i></b></s></u></i></b></p>"));
+        const Loaded loaded(
+            QStringLiteral("<p><b><i><u><s><b><i><u><s>Deep</s></u></i></b></s></u></i></b></p>"));
         REQUIRE(loaded.text() == QStringLiteral("Deep"));
         CHECK(loaded.formatAt(0).fontStrikeOut());
     }
 }
 
 TEST_CASE("KML load: formatting covers only its own text", "[editor][kml][load]") {
-    Loaded loaded(QStringLiteral("<p>Text <b>bold</b> and <i>italic</i> end</p>"));
+    const Loaded loaded(QStringLiteral("<p>Text <b>bold</b> and <i>italic</i> end</p>"));
     REQUIRE(loaded.text() == QStringLiteral("Text bold and italic end"));
     CHECK(loaded.formatAt(4).fontWeight() != QFont::Bold);
     CHECK(loaded.formatAt(5).fontWeight() == QFont::Bold);
@@ -204,7 +206,7 @@ TEST_CASE("KML load: formatting covers only its own text", "[editor][kml][load]"
 }
 
 TEST_CASE("KML load: paragraph alignment", "[editor][kml][load]") {
-    Loaded loaded(QStringLiteral(
+    const Loaded loaded(QStringLiteral(
         "<p align=\"left\">L</p><p align=\"center\">C</p><p align=\"right\">R</p>"
         "<p align=\"justify\">J</p>"));
     REQUIRE(loaded.blockCount() == 4);
@@ -220,7 +222,7 @@ TEST_CASE("KML load: paragraph alignment", "[editor][kml][load]") {
 
 TEST_CASE("KML load: annotations and footnotes", "[editor][kml][load]") {
     SECTION("An annotation on a fragment") {
-        Loaded loaded(QStringLiteral(
+        const Loaded loaded(QStringLiteral(
             "<annotations><annotation id=\"c1\" kind=\"comment\" author=\"Jan\" done=\"true\">"
             "Line one\nLine two</annotation></annotations>"
             "<p>Text <anchor ref=\"c1\">annotated</anchor> text</p>"));
@@ -239,7 +241,7 @@ TEST_CASE("KML load: annotations and footnotes", "[editor][kml][load]") {
     }
 
     SECTION("An annotation on a place, with an attribute the editor does not know") {
-        Loaded loaded(QStringLiteral(
+        const Loaded loaded(QStringLiteral(
             "<annotations><annotation id=\"t2\" kind=\"todo\" created=\"2026-10-08T12:30:00Z\" "
             "priority=\"high\">Check</annotation></annotations>"
             "<p>done<anchor ref=\"t2\"/> task</p>"));
@@ -257,7 +259,7 @@ TEST_CASE("KML load: annotations and footnotes", "[editor][kml][load]") {
     }
 
     SECTION("A footnote and an endnote: one character each, with the note's text inside") {
-        Loaded loaded(QStringLiteral(
+        const Loaded loaded(QStringLiteral(
             "<p>Text<footnote id=\"f1\">A <i>note</i></footnote> and"
             "<endnote id=\"e1\"><p>One</p><p>Two</p></endnote></p>"));
         const QString object(QChar::ObjectReplacementCharacter);
@@ -275,7 +277,7 @@ TEST_CASE("KML load: annotations and footnotes", "[editor][kml][load]") {
     }
 
     SECTION("Notes without an id, or with the id of another, get their own") {
-        Loaded loaded(QStringLiteral(
+        const Loaded loaded(QStringLiteral(
             "<p>A<footnote>One</footnote> b<footnote id=\"f1\">Two</footnote>"
             " c<footnote id=\"f1\">Three</footnote></p>"));
         const std::vector<NotePlace> notes = notesIn(*loaded.doc());
@@ -287,7 +289,7 @@ TEST_CASE("KML load: annotations and footnotes", "[editor][kml][load]") {
     }
 
     SECTION("The old footnote on a range of the text keeps its text, without a mark") {
-        Loaded loaded(QStringLiteral(
+        const Loaded loaded(QStringLiteral(
             "<p>Text with<footnote id=\"f1\" number=\"1\">note <b>here</b></footnote> reference</p>"));
         REQUIRE(loaded.text() == QStringLiteral("Text withnote here reference"));
         CHECK(notesIn(*loaded.doc()).empty());
@@ -295,7 +297,7 @@ TEST_CASE("KML load: annotations and footnotes", "[editor][kml][load]") {
     }
 
     SECTION("Annotations and formatting in one document") {
-        Loaded loaded(QStringLiteral(
+        const Loaded loaded(QStringLiteral(
             "<doc><annotations><annotation id=\"c1\" kind=\"comment\">C</annotation>"
             "<annotation id=\"t1\" kind=\"todo\">T</annotation></annotations>"
             "<p>Text with <anchor ref=\"c1\">comment</anchor> here</p>"
@@ -313,14 +315,14 @@ TEST_CASE("KML load: whitespace is kept", "[editor][kml][load]") {
     for (const char* text : {"   Leading spaces", "Trailing spaces   ", "Multiple   spaces   here",
                              "Tab\there\tthere", "   "}) {
         DYNAMIC_SECTION('"' << text << '"') {
-            Loaded loaded(QStringLiteral("<p>%1</p>").arg(QString::fromLatin1(text)));
+            const Loaded loaded(QStringLiteral("<p>%1</p>").arg(QString::fromLatin1(text)));
             REQUIRE(loaded.text() == QString::fromLatin1(text));
         }
     }
 }
 
 TEST_CASE("KML load: XML entities are decoded", "[editor][kml][load]") {
-    Loaded loaded(QStringLiteral("<p>&lt;tag&gt; Rock &amp; Roll &quot;quoted&quot;</p>"));
+    const Loaded loaded(QStringLiteral("<p>&lt;tag&gt; Rock &amp; Roll &quot;quoted&quot;</p>"));
     REQUIRE(loaded.text() == QStringLiteral("<tag> Rock & Roll \"quoted\""));
 }
 
@@ -333,7 +335,7 @@ TEST_CASE("KML load: Unicode text", "[editor][kml][load]") {
     };
     for (const QString& text : samples) {
         DYNAMIC_SECTION(text.toStdString()) {
-            Loaded loaded(QStringLiteral("<p>%1</p>").arg(text));
+            const Loaded loaded(QStringLiteral("<p>%1</p>").arg(text));
             REQUIRE(loaded.text() == text);
         }
     }
@@ -346,7 +348,7 @@ TEST_CASE("KML load: long chapters and long paragraphs", "[editor][kml][load]") 
             kml += QStringLiteral("<p>Paragraph %1 with <b>bold</b> text</p>").arg(i);
         }
         kml += QStringLiteral("</kml>");
-        Loaded loaded(kml);
+        const Loaded loaded(kml);
         REQUIRE(loaded.blockCount() == 100);
         CHECK(loaded.blockText(99) == QStringLiteral("Paragraph 99 with bold text"));
     }
@@ -356,7 +358,7 @@ TEST_CASE("KML load: long chapters and long paragraphs", "[editor][kml][load]") 
         for (int i = 0; i < 1000; ++i) {
             words << QStringLiteral("Word%1").arg(i);
         }
-        Loaded loaded(QStringLiteral("<p>%1</p>").arg(words.join(QLatin1Char(' '))));
+        const Loaded loaded(QStringLiteral("<p>%1</p>").arg(words.join(QLatin1Char(' '))));
         REQUIRE(loaded.blockCount() == 1);
         REQUIRE(loaded.text() == words.join(QLatin1Char(' ')));
     }

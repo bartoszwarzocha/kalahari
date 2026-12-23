@@ -41,9 +41,9 @@ void IconDownloader::downloadFromUrl(const QString& url, const QString& theme) {
     Logger::getInstance().info("IconDownloader: Downloading from URL: {}", url.toStdString());
 
     // Validate URL
-    QUrl qurl(url);
+    const QUrl qurl(url);
     if (!qurl.isValid()) {
-        QString error = message("Invalid URL: %1").arg(url);
+        const QString error = message("Invalid URL: %1").arg(url);
         emit downloadError(url, error);
         Logger::getInstance().error("IconDownloader: {}", error.toStdString());
         return;
@@ -101,8 +101,8 @@ void IconDownloader::onReplyFinished() {
     }
 
     auto metadata = m_pendingRequests.take(reply);
-    QString url = metadata.first;
-    QString theme = metadata.second;
+    const QString url = metadata.first;
+    const QString theme = metadata.second;
 
     // Check for errors
     if (reply->error() != QNetworkReply::NoError) {
@@ -155,11 +155,11 @@ void IconDownloader::onReplyFinished() {
     }
 
     // Read SVG data
-    QByteArray svgData = reply->readAll();
-    QString svgString = QString::fromUtf8(svgData);
+    const QByteArray svgData = reply->readAll();
+    const QString svgString = QString::fromUtf8(svgData);
 
     if (svgString.isEmpty()) {
-        QString error = message("The downloaded file is empty");
+        const QString error = message("The downloaded file is empty");
         Logger::getInstance().error("IconDownloader: {}", error.toStdString());
         emit downloadError(url, error);
         reply->deleteLater();

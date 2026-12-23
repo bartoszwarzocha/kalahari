@@ -703,7 +703,7 @@ TEST_CASE("Stage1 cursor: blinks only while the editor has focus, repainting jus
     };
 
     SECTION("focused: blinks, repainting only the cursor") {
-        PaintRecorder paints(editor);
+        const PaintRecorder paints(editor);
         runEventLoop(550, countToggles);
         CHECK(toggles >= 3);
         CHECK_FALSE(paints.rects.empty());
@@ -792,7 +792,7 @@ TEST_CASE("Stage1 DPI: the text size depends on the font and zoom, not on the sc
     RenderContext context;
     context.font = QFont(QStringLiteral("Arial"), 12);
 
-    for (double dpi : {72.0, 96.0, 142.4}) {
+    for (const double dpi : {72.0, 96.0, 142.4}) {
         context.screenDpi = dpi;
         pipeline.configure(context);
         CHECK(pipeline.context().computed.viewScale == Approx(1.0));

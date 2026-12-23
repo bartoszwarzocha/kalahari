@@ -300,8 +300,9 @@ void DockCoordinator::createCentralWidget() {
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete)
     m_dashboardPanel = new DashboardPanel(m_commands, m_mainWindow);
     auto& artProvider = core::ArtProvider::getInstance();
-    QIcon dashboardIcon = artProvider.getIcon("view.dashboard");
-    int dashboardIndex = m_centralTabs->addTab(m_dashboardPanel, dashboardIcon, QObject::tr("Dashboard"));
+    const QIcon dashboardIcon = artProvider.getIcon("view.dashboard");
+    const int dashboardIndex = m_centralTabs->addTab(m_dashboardPanel, dashboardIcon,
+                                                     QObject::tr("Dashboard"));
     m_dashboardPanel->setProperty("tabIconId", "view.dashboard");
     m_centralTabs->setCurrentIndex(dashboardIndex);
 
@@ -783,7 +784,7 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
 
     // Icon label (16x16 for title bar)
     QLabel* iconLabel = new QLabel(row);
-    QIcon icon = artProvider.getIcon(iconId);
+    const QIcon icon = artProvider.getIcon(iconId);
     iconLabel->setPixmap(icon.pixmap(TITLE_BAR_ICON, TITLE_BAR_ICON));
     iconLabel->setFixedSize(TITLE_BAR_ICON, TITLE_BAR_ICON);
     iconLabel->setProperty("iconId", iconId);  // Store icon ID for theme refresh
@@ -801,7 +802,7 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
     layout->addStretch();
 
     // Float button (if dock is floatable)
-    QDockWidget::DockWidgetFeatures features = dock->features();
+    const QDockWidget::DockWidgetFeatures features = dock->features();
     if (features & QDockWidget::DockWidgetFloatable) {
         QToolButton* floatButton =
             titleBarButton(row, QStringLiteral("dock.float"), QObject::tr("Float"));
@@ -851,7 +852,7 @@ void DockCoordinator::refreshDockIcons() {
     // Refresh icon labels (panel icons)
     for (QLabel* label : m_dockIconLabels) {
         if (label) {
-            QString iconId = label->property("iconId").toString();
+            const QString iconId = label->property("iconId").toString();
             if (!iconId.isEmpty()) {
                 label->setPixmap(
                     artProvider.getIcon(iconId).pixmap(TITLE_BAR_ICON, TITLE_BAR_ICON));
@@ -863,7 +864,7 @@ void DockCoordinator::refreshDockIcons() {
     // Refresh tool buttons (float/close buttons)
     for (QToolButton* button : m_dockToolButtons) {
         if (button) {
-            QString iconId = button->property("iconId").toString();
+            const QString iconId = button->property("iconId").toString();
             if (!iconId.isEmpty()) {
                 button->setIcon(artProvider.getIcon(iconId));
                 ++refreshedCount;
@@ -1052,7 +1053,7 @@ void DockCoordinator::resetLayout(bool diagnosticMode, bool devMode) {
     m_annotationsDock->raise();
 
     // Set default column proportions: 20% | 60% | 20%
-    int totalWidth = m_mainWindow->width();
+    const int totalWidth = m_mainWindow->width();
     int sideWidth = totalWidth * 20 / 100;  // 20% for each side
 
     m_mainWindow->resizeDocks({m_navigatorDock}, {sideWidth}, Qt::Horizontal);

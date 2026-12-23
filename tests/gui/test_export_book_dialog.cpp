@@ -279,8 +279,8 @@ public:
 
 TEST_CASE("Export Book: the format, the name and the options of each format",
           "[gui][dialogs][export]") {
-    SettingsKept kept;
-    QTemporaryDir dir;
+    const SettingsKept kept;
+    const QTemporaryDir dir;
     ExportBookDialog dialog(sampleBook(), editor::ExportFormat::Docx, dir.path(), {});
 
     // The command of the menu chose the format, in the list of the program's formats in the
@@ -346,9 +346,9 @@ TEST_CASE("Export Book: the format, the name and the options of each format",
 
 TEST_CASE("Export Book: the whole book, the chosen texts or the text in front",
           "[gui][dialogs][export]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     core::SettingsManager::getInstance().set<std::string>("export.content", "book");
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     ExportBookDialog dialog(sampleBook(), editor::ExportFormat::Docx, dir.path(), {});
 
     CHECK(dialog.bookButton()->isChecked());
@@ -363,7 +363,7 @@ TEST_CASE("Export Book: the whole book, the chosen texts or the text in front",
         dialog.setContent(ExportBookDialog::Content::Chosen);
         CHECK(dialog.textList()->isEnabled());
         CHECK(dialog.chosenNote() == QStringLiteral("4 of 4 texts chosen."));
-        QTreeWidget& list = *dialog.textList();
+        const QTreeWidget& list = *dialog.textList();
         CHECK(list.topLevelItemCount() == 2);
         CHECK(itemOf(list, QStringLiteral("The Caravan"))->parent() ==
               itemOf(list, QStringLiteral("Part One")));
@@ -404,8 +404,8 @@ TEST_CASE("Export Book: the whole book, the chosen texts or the text in front",
 }
 
 TEST_CASE("Export Book: without a book only the text in front", "[gui][dialogs][export]") {
-    SettingsKept kept;
-    QTemporaryDir dir;
+    const SettingsKept kept;
+    const QTemporaryDir dir;
     ExportBookDialog::Book book;
     book.frontTitle = QStringLiteral("Notes");
     ExportBookDialog dialog(book, editor::ExportFormat::Markdown, dir.path(), {});
@@ -473,8 +473,8 @@ TEST_CASE("Export Book: the set for a publisher, its fourth source", "[gui][dial
 
 TEST_CASE("Export Book: the formats of the plugins in the list, with their own tabs",
           "[gui][dialogs][export]") {
-    SettingsKept kept;
-    QTemporaryDir dir;
+    const SettingsKept kept;
+    const QTemporaryDir dir;
     RegisteredExporter registered;
 
     // The program's formats first; a plugin's format needs an id and does not take the id of
@@ -553,7 +553,7 @@ TEST_CASE("Export Book: the formats of the plugins in the list, with their own t
 TEST_CASE("Export Book: the tabs of each format, the window whole on a small screen, the access "
           "keys",
           "[gui][dialogs][export]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     QTemporaryDir dir;
     // A book of more texts than the list shows, with a long title of the text in front
     ExportBookDialog::Book book = sampleBook();
@@ -679,7 +679,7 @@ TEST_CASE("Export Book: the tabs of each format, the window whole on a small scr
 }
 
 TEST_CASE("Export Book: the page of the settings", "[gui][dialogs][export]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("ui.lengthUnit", "cm");
     settings.set<std::string>("editor.page.size", "A5");
@@ -693,7 +693,7 @@ TEST_CASE("Export Book: the page of the settings", "[gui][dialogs][export]") {
           QStringLiteral("A5, mirror margins: inner %1, outer %2").arg(cm(30.0), cm(20.0)));
 
     // The window follows the settings the gear opens
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     ExportBookDialog dialog(sampleBook(), editor::ExportFormat::Docx, dir.path(), {});
     settings.set<bool>("editor.margins.mirrorEnabled", false);
     QApplication::processEvents();
@@ -708,8 +708,8 @@ TEST_CASE("Export Book: the page of the settings", "[gui][dialogs][export]") {
 
 TEST_CASE("Export Book: the result, Open File, and the choices kept",
           "[gui][dialogs][export]") {
-    SettingsKept kept;
-    QTemporaryDir dir;
+    const SettingsKept kept;
+    const QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Export"));
     bool succeeds = true;
     QStringList written;
@@ -783,14 +783,14 @@ TEST_CASE("Export Book: the result, Open File, and the choices kept",
 
 TEST_CASE("Export Book: a PDF, its purpose and its comments apart from Word's",
           "[gui][dialogs][export]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>("export.comments", true);
     settings.set<bool>("export.pdf.comments", false);
     settings.set<std::string>("export.pdf.purpose", "reading");
     settings.set<bool>("export.pdf.facingPages", true);
     settings.set<std::string>("export.runningHead", "authorAndTitle");
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     ExportBookDialog dialog(
         sampleBook(), editor::ExportFormat::Pdf, dir.path(),
         [](const QString& path, const ExportBookDialog::Choice&,
@@ -884,12 +884,12 @@ TEST_CASE("Export Book: a PDF, its purpose and its comments apart from Word's",
 }
 
 TEST_CASE("Export Book: an EPUB, its look, its cover and its data", "[gui][dialogs][export]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("export.epub.look", "book");
     settings.set<std::string>("export.epub.cover", "design");
     settings.set<bool>("export.epub.embedFont", false);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     QImage picture(60, 90, QImage::Format_RGB32);
     picture.fill(Qt::darkGreen);
     const QString design = QDir(dir.path()).filePath(QStringLiteral("design.png"));
@@ -1203,7 +1203,7 @@ TEST_CASE("Export Book: a series, the keys and the window whole on a small scree
 
 TEST_CASE("Export Book: the book as the program has it, in reading order",
           "[gui][export]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
     // A dedication without a title, a part with the chapter and a second one
@@ -1521,11 +1521,11 @@ TEST_CASE("Export Book: a volume of a series, its texts, its data and its e-book
 TEST_CASE("Export Book: a PDF and an EPUB of the book: the colors, the cover and the data",
           "[gui][export]") {
     using core::CoverMaterial;
-    SettingsKept kept;
+    const SettingsKept kept;
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
     // The chosen design of the front of the cover, and the chosen description of the back
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     QImage picture(60, 90, QImage::Format_RGB32);
     picture.fill(Qt::darkGreen);

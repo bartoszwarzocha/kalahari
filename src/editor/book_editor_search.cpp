@@ -263,13 +263,13 @@ void BookEditor::onNavigateToMatch(const SearchMatch& match)
     }
 
     // Move cursor to match position
-    CursorPosition newPos{.paragraph = match.paragraph, .offset = match.paragraphOffset};
+    const CursorPosition newPos{.paragraph = match.paragraph, .offset = match.paragraphOffset};
     setCursorPosition(newPos);
 
     // Select the match
-    CursorPosition endPos{.paragraph = match.paragraph,
-                          .offset = match.paragraphOffset + static_cast<int>(match.length)};
-    SelectionRange newSelection{.start = newPos, .end = endPos};
+    const CursorPosition endPos{.paragraph = match.paragraph,
+                                .offset = match.paragraphOffset + static_cast<int>(match.length)};
+    const SelectionRange newSelection{.start = newPos, .end = endPos};
     setSelection(newSelection);
 
     ensureCursorVisible();

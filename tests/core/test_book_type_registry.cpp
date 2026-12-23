@@ -915,7 +915,7 @@ TEST_CASE("Book type packages: of two used packages, the later one in \"uses\" c
           "[core][booktypes]") {
     PackageFolder folder;
     folder.writeTestPackages();
-    QJsonObject extra = jsonOf(R"({
+    const QJsonObject extra = jsonOf(R"({
       "format": 1, "id": "test.extra", "version": "1.0", "role": "shared",
       "name": { "en": "Extra" },
       "kinds": {

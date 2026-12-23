@@ -340,7 +340,7 @@ TEST_CASE("Windows: closing a window of its own returns its texts, or closes the
           "[gui][windows]") {
     SECTION("Its tabs return to the book window (default)") {
         const WindowSetting closing(DocumentWindows::CLOSING_KEY, "return");
-        BookWindow book(3);
+        const BookWindow book(3);
         DocumentWindows& owner = book.owner();
         DetachedWindow* own = owner.detach(book.texts.at(0));
         REQUIRE(own != nullptr);
@@ -359,7 +359,7 @@ TEST_CASE("Windows: closing a window of its own returns its texts, or closes the
 
     SECTION("Its texts close") {
         const WindowSetting closing(DocumentWindows::CLOSING_KEY, "close");
-        BookWindow book(2);
+        const BookWindow book(2);
         DocumentWindows& owner = book.owner();
         const auto secondDeleted = deletion(book.texts.at(1));
         DetachedWindow* own = owner.detach(book.texts.at(1));
@@ -445,7 +445,7 @@ TEST_CASE("Windows: the look of a window of its own follows the settings", "[gui
 }
 
 TEST_CASE("Windows: the menu of a tab and the Window menu move the texts", "[gui][windows]") {
-    BookWindow book(2);
+    const BookWindow book(2);
     DocumentWindows& owner = book.owner();
     const WindowCommands commands(owner);
     EditorPanel* first = book.texts.at(0);
@@ -509,7 +509,7 @@ TEST_CASE("Windows: the menu of a tab and the Window menu move the texts", "[gui
 }
 
 TEST_CASE("Windows: the Window menu lists the windows of the book", "[gui][windows]") {
-    BookWindow book(2);
+    const BookWindow book(2);
     DocumentWindows& owner = book.owner();
     const WindowCommands commands(owner);
     QMenu menu;

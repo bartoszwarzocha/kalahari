@@ -160,7 +160,7 @@ void ProgramFolders::forgetFolders(const std::string& settingKey) {
         operations = {Operation::ExportArchive, Operation::ImportArchive};
     }
     auto& settings = core::SettingsManager::getInstance();
-    for (Operation operation : operations) {
+    for (const Operation operation : operations) {
         settings.set<std::string>(lastFolderSetting(operation), std::string());
     }
 }

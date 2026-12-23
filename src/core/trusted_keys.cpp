@@ -72,7 +72,7 @@ TrustedKeys& TrustedKeys::getInstance() {
 }
 
 size_t TrustedKeys::loadBuiltinKeys() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     size_t loaded = 0;
     for (const BuiltinKey& key : BUILTIN_KEYS) {
         std::vector<uint8_t> publicKey = decodeKey(key.publicKeyBase64);
@@ -91,7 +91,7 @@ size_t TrustedKeys::loadBuiltinKeys() {
 
 std::optional<std::vector<uint8_t>> TrustedKeys::getPublicKey(
     const std::string& publisherId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     if (const auto it = m_publishers.find(publisherId); it != m_publishers.end()) {
         return it->second.publicKey;
     }
@@ -99,12 +99,12 @@ std::optional<std::vector<uint8_t>> TrustedKeys::getPublicKey(
 }
 
 bool TrustedKeys::isTrusted(const std::string& publisherId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_publishers.count(publisherId) > 0;
 }
 
 std::optional<TrustedPublisher> TrustedKeys::getPublisher(const std::string& publisherId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     if (const auto it = m_publishers.find(publisherId); it != m_publishers.end()) {
         return it->second;
     }
@@ -112,7 +112,7 @@ std::optional<TrustedPublisher> TrustedKeys::getPublisher(const std::string& pub
 }
 
 std::vector<TrustedPublisher> TrustedKeys::getAllPublishers() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<TrustedPublisher> result;
     result.reserve(m_publishers.size());
     for (const auto& [id, publisher] : m_publishers) {
@@ -123,14 +123,14 @@ std::vector<TrustedPublisher> TrustedKeys::getAllPublishers() const {
 
 void TrustedKeys::addTestKey(const std::string& publisherId,
                              const std::vector<uint8_t>& publicKey) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     m_publishers[publisherId] = TrustedPublisher{.id = publisherId,
                                                  .name = publisherId,
                                                  .publicKey = publicKey};
 }
 
 void TrustedKeys::clear() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     m_publishers.clear();
 }
 

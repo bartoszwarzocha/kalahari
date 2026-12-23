@@ -543,9 +543,9 @@ QString mainText(const QString& id) {
 
 TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access keys",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
     // More files and texts than the lists show, a long title of the book
     QStringList markdown;
     for (int i = 1; i <= 6; ++i) {
@@ -602,7 +602,7 @@ TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access
     }
 
     SECTION("In Polish") {
-        Polish polish;
+        const Polish polish;
         REQUIRE(polish.loaded());
         CHECK(checkAll() ==
               QStringLiteral("&Plik | &Miejsce | Po&dział | &Style | Por&ządki | Uwagi i o&brazy"));
@@ -636,14 +636,14 @@ TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access
     }
 
     SECTION("With the result of the import, in Polish") {
-        Polish polish;
+        const Polish polish;
         REQUIRE(polish.loaded());
         checkResult();
     }
 
     SECTION("In a font of 13 pixels, in Polish") {
-        AppFontOfPixels font(13);
-        Polish polish;
+        const AppFontOfPixels font(13);
+        const Polish polish;
         REQUIRE(polish.loaded());
         checkAll();
         checkResult();
@@ -690,9 +690,9 @@ TEST_CASE("Import Text: the window opens higher than its content, the lists take
 
 TEST_CASE("Import Text: the files in the order of their names, moved, added, and what is in them",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
     const QString ten = files.write(QStringLiteral("Rozdział 10.md"), chapters(10, 10));
     const QString two = files.write(QStringLiteral("Rozdział 2.md"),
                                     "---\ntitle: Szkło\n---\n" + chapters(2, 3));
@@ -762,9 +762,9 @@ TEST_CASE("Import Text: the files in the order of their names, moved, added, and
 
 TEST_CASE("Import Text: the kinds of the texts, and those the book has no room for",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     Novel novel;
-    Files files;
+    const Files files;
     const QString path = files.write(
         QStringLiteral("Szkło.md"),
         "# Prolog\n\nNoc.\n\n# Rozdział 1\n\nRano.\n\n# Prolog\n\nDrugi.\n\n"
@@ -838,9 +838,9 @@ TEST_CASE("Import Text: the kinds of the texts, and those the book has no room f
 
 TEST_CASE("Import Text: plain text: its encoding, its titles, the empty lines between the texts",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
     // Windows-1250: "Rozdział" and "Żółć", the paragraphs separated by empty lines
     const QString path = files.write(
         QStringLiteral("rękopis.txt"),
@@ -917,9 +917,9 @@ TEST_CASE("Import Text: plain text: its encoding, its titles, the empty lines be
 
 TEST_CASE("Import Text: the styles of a Word document, a new style of the book, the comments",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     Novel novel;
-    Files files;
+    const Files files;
     const QString docx = files.writeDocx(QStringLiteral("Szklane miasto.docx"),
                                          {QStringLiteral("Huta"), QStringLiteral("Wiatr")});
     ImportBookDialog dialog(Novel::dialogBook(), core::ProjectManager::installedBookTypes(),
@@ -968,8 +968,8 @@ TEST_CASE("Import Text: the styles of a Word document, a new style of the book, 
 }
 
 TEST_CASE("Import Text: a new book, and the group Other Files", "[gui][dialogs][import]") {
-    SettingsKept kept;
-    Files files;
+    const SettingsKept kept;
+    const Files files;
     const QString path = files.write(QStringLiteral("Szklane miasto.md"), chapters(1, 2));
     const QString parent = QDir(files.path()).filePath(QStringLiteral("Książki"));
     REQUIRE(QDir().mkpath(parent));
@@ -1121,9 +1121,9 @@ TEST_CASE("Import Text: the commands of the menu and the window of the book", "[
 
 TEST_CASE("Import Text: Settings > Files > Import, the choices the window starts with",
           "[gui][settings][import]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
     const QString path = files.write(QStringLiteral("Szkic.md"), chapters(1, 2));
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>("import.wholeFiles", false);
@@ -1237,7 +1237,7 @@ TEST_CASE("Import Text: Settings > Files > Import, the choices the window starts
     CHECK(next.sceneMarkersBox()->isChecked());
 
     // In Polish, each option of the page in front has its own access key too
-    Polish polish;
+    const Polish polish;
     REQUIRE(polish.loaded());
     gui::SettingsDialog polishDialog(test::book(), test::commands(), nullptr);
     REQUIRE(polishDialog.openPage(QString::fromLatin1(gui::SettingsDialog::IMPORT_PAGE)));
@@ -1254,10 +1254,10 @@ TEST_CASE("Import Text: Settings > Files > Import, the choices the window starts
 
 TEST_CASE("Import Text: the images of Internet addresses, downloaded only on the writer's wish",
           "[gui][dialogs][import]") {
-    SettingsKept kept;
-    Novel novel;
-    Files files;
-    PictureServer server;
+    const SettingsKept kept;
+    const Novel novel;
+    const Files files;
+    const PictureServer server;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>("import.webImages", false);
     const QByteArray map = server.url(QStringLiteral("map.png")).toUtf8();
@@ -1322,9 +1322,9 @@ TEST_CASE("Import Text: the images of Internet addresses, downloaded only on the
 
 TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
           "[gui][dialogs][import][plugins]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     Novel novel;
-    Files files;
+    const Files files;
     const QString path = files.write(QStringLiteral("Szklane miasto.fountain"), "scenes");
     const QString broken = files.write(QStringLiteral("broken.fountain"), "scenes");
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();

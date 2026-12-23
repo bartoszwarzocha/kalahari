@@ -15,6 +15,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QCoreApplication>
+#include <QScopeGuard>
 #include <QTranslator>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
@@ -217,10 +218,8 @@ TEST_CASE("Navigator shows the elements' status in the program's language", "[gu
 
     StatusTranslator translator;
     QCoreApplication::installTranslator(&translator);
-    struct RemoveTranslator {
-        QTranslator* translator;
-        ~RemoveTranslator() { QCoreApplication::removeTranslator(translator); }
-    } removeTranslator{&translator};
+    const auto removeTranslator =
+        qScopeGuard([&translator] { QCoreApplication::removeTranslator(&translator); });
 
     gui::NavigatorPanel panel(kalahari::test::book());
     auto* tree = panel.findChild<QTreeWidget*>();

@@ -135,10 +135,11 @@ QString TestDocumentGenerator::generatePlainText()
     while (currentWordCount < m_config.targetWordCount) {
         // Determine paragraph type
         std::uniform_real_distribution<double> dist(0.0, 1.0);
-        double roll = dist(m_rng);
+        const double roll = dist(m_rng);
 
-        bool isHeading = (roll < m_config.headingRatio);
-        bool isShort = (!isHeading && roll < m_config.headingRatio + m_config.shortParagraphRatio);
+        const bool isHeading = (roll < m_config.headingRatio);
+        const bool isShort = (!isHeading &&
+                              roll < m_config.headingRatio + m_config.shortParagraphRatio);
 
         // Generate paragraph
         int paragraphLength = getRandomParagraphLength(isShort);
@@ -149,7 +150,7 @@ QString TestDocumentGenerator::generatePlainText()
             if (paragraphLength <= 0) break;
         }
 
-        QString paragraph = generateParagraph(paragraphLength, isHeading);
+        const QString paragraph = generateParagraph(paragraphLength, isHeading);
 
         // Add paragraph separator
         if (paragraphIndex > 0) {
@@ -180,11 +181,12 @@ QString TestDocumentGenerator::generateKml()
     while (currentWordCount < m_config.targetWordCount) {
         // Determine paragraph type
         std::uniform_real_distribution<double> dist(0.0, 1.0);
-        double roll = dist(m_rng);
+        const double roll = dist(m_rng);
 
-        bool isHeading = (roll < m_config.headingRatio);
-        bool isShort = (!isHeading && roll < m_config.headingRatio + m_config.shortParagraphRatio);
-        bool isFormatted = (!isHeading && dist(m_rng) < m_config.formattedRatio);
+        const bool isHeading = (roll < m_config.headingRatio);
+        const bool isShort = (!isHeading &&
+                              roll < m_config.headingRatio + m_config.shortParagraphRatio);
+        const bool isFormatted = (!isHeading && dist(m_rng) < m_config.formattedRatio);
 
         // Generate paragraph (a heading as short as dialog)
         int paragraphLength = getRandomParagraphLength(isShort || isHeading);
@@ -252,7 +254,7 @@ QString TestDocumentGenerator::generateParagraph(int wordCount, bool isHeading)
         // Add punctuation occasionally (not for headings)
         if (!isHeading && i > 0 && i < wordCount - 1) {
             std::uniform_int_distribution<int> dist(0, 100);
-            int roll = dist(m_rng);
+            const int roll = dist(m_rng);
 
             if (roll < 3) {
                 result.append('.');
@@ -274,7 +276,7 @@ QString TestDocumentGenerator::generateParagraph(int wordCount, bool isHeading)
 
     // End with appropriate punctuation
     if (!result.isEmpty()) {
-        QChar lastChar = result.at(result.length() - 1);
+        const QChar lastChar = result.at(result.length() - 1);
         if (lastChar != '.' && lastChar != '!' && lastChar != '?') {
             if (isHeading) {
                 // Headings don't need punctuation
@@ -300,12 +302,12 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 
         // Decide whether to apply formatting to next few words
         std::uniform_int_distribution<int> formatDist(0, 100);
-        int formatRoll = formatDist(m_rng);
+        const int formatRoll = formatDist(m_rng);
 
         if (formatRoll < 15 && i + 2 < wordCount) {
             // Bold (15% chance)
             std::uniform_int_distribution<int> lenDist(1, 3);
-            int formatLen = std::min(lenDist(m_rng), wordCount - i);
+            const int formatLen = std::min(lenDist(m_rng), wordCount - i);
 
             result.append("<b>");
             for (int j = 0; j < formatLen; ++j) {
@@ -319,7 +321,7 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
         } else if (formatRoll < 30 && i + 2 < wordCount) {
             // Italic (15% chance)
             std::uniform_int_distribution<int> lenDist(1, 4);
-            int formatLen = std::min(lenDist(m_rng), wordCount - i);
+            const int formatLen = std::min(lenDist(m_rng), wordCount - i);
 
             result.append("<i>");
             for (int j = 0; j < formatLen; ++j) {
@@ -341,7 +343,7 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
         // Add punctuation occasionally
         if (i > 1 && i < wordCount) {
             std::uniform_int_distribution<int> punctDist(0, 100);
-            int punctRoll = punctDist(m_rng);
+            const int punctRoll = punctDist(m_rng);
 
             if (punctRoll < 3) {
                 result.append('.');
@@ -353,7 +355,7 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 
     // End with period
     if (!result.isEmpty()) {
-        QChar lastChar = result.at(result.length() - 1);
+        const QChar lastChar = result.at(result.length() - 1);
         if (lastChar != '.' && lastChar != '!' && lastChar != '?' && lastChar != '>') {
             result.append('.');
         }

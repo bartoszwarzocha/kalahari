@@ -271,8 +271,8 @@ TEST_CASE("Own messages: the functions that show them in one call", "[gui][dialo
 }
 
 TEST_CASE("Own messages: a text to type", "[gui][dialogs]") {
-    TextInputDialog dialog(QStringLiteral("Rename Toolbar"), QStringLiteral("New name"),
-                           QStringLiteral("Mine"));
+    const TextInputDialog dialog(QStringLiteral("Rename Toolbar"), QStringLiteral("New name"),
+                                 QStringLiteral("Mine"));
 
     CHECK(dialog.windowTitle() == QStringLiteral("Rename Toolbar"));
     CHECK(showsText(dialog, QStringLiteral("New name")));
@@ -478,7 +478,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
         CHECK(showsText(dialog, dialog.palettes().at(1).description));
         CHECK(settings.get<std::string>("ui.colorPalette", "") == "kalahari");
 
-        ColorDialog next{QColor(Qt::red)};
+        const ColorDialog next{QColor(Qt::red)};
         CHECK(next.paletteBox()->currentIndex() == 1);
         CHECK(next.paletteList()->item(0)->data(Qt::UserRole).value<QColor>() ==
               paletteColor(next, 1, 0));
@@ -618,7 +618,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
         dialog.setColor(picked);
         dialog.accept();
 
-        ColorDialog next(dialog.color());
+        const ColorDialog next(dialog.color());
         REQUIRE(next.recentList()->count() == 1);
         CHECK(next.recentList()->item(0)->isSelected());
         CHECK(swatchName(next.recentList(), 0) == QStringLiteral("Red, dark"));
@@ -657,7 +657,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
               QStringLiteral("This color is already among My colors."));
 
         // Next time it is there, and picking it chooses it
-        ColorDialog next{QColor(Qt::red)};
+        const ColorDialog next{QColor(Qt::red)};
         REQUIRE(next.myColorsList()->count() == 1);
         CHECK_FALSE(next.removeButton()->isEnabled());
         next.myColorsList()->setCurrentRow(0);
@@ -680,7 +680,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
             ten.push_back(QColor(i * 20, 10, 10).name().toStdString());
         }
         settings.set<std::vector<std::string>>("ui.myColors", ten);
-        ColorDialog full{QColor(Qt::blue)};
+        const ColorDialog full{QColor(Qt::blue)};
         CHECK(full.myColorsList()->count() == ColorDialog::MAX_MY_COLORS);
         full.addButton()->click();
         CHECK(full.myColorsList()->count() == ColorDialog::MAX_MY_COLORS);
@@ -742,7 +742,7 @@ TEST_CASE("Own messages: the parts of the color window have keys of their own, a
         CHECK(QSet<QString>(keys.begin(), keys.end()).size() == keys.size());
     };
     {
-        ColorDialog dialog{QColor(Qt::red)};
+        const ColorDialog dialog{QColor(Qt::red)};
         checkKeys(dialog);
     }
 
@@ -750,7 +750,7 @@ TEST_CASE("Own messages: the parts of the color window have keys of their own, a
     REQUIRE(polish.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
     QCoreApplication::installTranslator(&polish);
     {
-        ColorDialog dialog{QColor(Qt::red)};
+        const ColorDialog dialog{QColor(Qt::red)};
         checkKeys(dialog);
         CHECK(dialog.paletteBox()->itemText(0) == QStringLiteral("Podstawowa"));
         CHECK(swatchName(dialog.paletteList(), 1) == QStringLiteral("Czerwień – bardzo jasny odcień"));

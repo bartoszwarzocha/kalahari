@@ -80,7 +80,7 @@ QList<VoiceInfo> TextToSpeechService::voicesForLanguage(const QString& language)
     }
 
     for (const VoiceInfo& voice : m_voices) {
-        QString voiceLang = voice.language.toLower();
+        const QString voiceLang = voice.language.toLower();
         if (voiceLang.startsWith(langPrefix)) {
             result.append(voice);
         }

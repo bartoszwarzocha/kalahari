@@ -441,7 +441,7 @@ void MainWindow::openAtStart() {
     // OpenSpec #00036: Auto-load last project if enabled
     // OpenSpec #00038 Phase 7: Use DocumentCoordinator for file operations
     auto& settingsManager = core::SettingsManager::getInstance();
-    bool autoLoad = settingsManager.get<bool>("startup.autoLoadLastProject", false);
+    const bool autoLoad = settingsManager.get<bool>("startup.autoLoadLastProject", false);
     if (!m_startupFile.isEmpty()) {
         // The file of the command line takes the place of the last book
         logger.info("Opening the file of the command line: {}", m_startupFile.toStdString());

@@ -780,7 +780,7 @@ void BookEditor::changeTableInPlace(const std::function<void(QTextCursor&)>& cha
     // The cursor and the selection stay at their text
     QTextCursor const anchor =
         createCursor(m_textBuffer.get(), hasSelection() ? m_selectionAnchor : m_cursorPosition);
-    QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
+    const QTextCursor place = createCursor(m_textBuffer.get(), m_cursorPosition);
     QTextCursor cursor(m_textBuffer.get());
     beginTableStep(cursor);
     change(cursor);

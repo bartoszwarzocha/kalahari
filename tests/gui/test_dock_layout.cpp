@@ -50,6 +50,7 @@
 #include <QMenuBar>
 #include <QPushButton>
 #include <QRect>
+#include <QScopeGuard>
 #include <QScreen>
 #include <QStatusBar>
 #include <QStyle>
@@ -62,7 +63,6 @@
 #include <QTreeWidgetItem>
 
 #include <algorithm>
-#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -451,7 +451,7 @@ TEST_CASE("Panels: a layout saved before the Statistics panel shows it as the ri
 
 TEST_CASE("Panels: the button of a panel shows it, brings it on top, closes it",
           "[gui][panels][styles]") {
-    Panels panels;
+    const Panels panels;
     CommandRegistry& registry = kalahari::test::commands();
     QDockWidget* paragraph = panels.docks->paragraphDock();
     QAction* button = panels.docks->viewParagraphAction();
@@ -482,20 +482,9 @@ TEST_CASE("Panels: the button of a panel shows it, brings it on top, closes it",
 TEST_CASE("Panels: Paragraph and Styles at the bottom of the Properties panel",
           "[gui][panels][styles]") {
     auto& settings = core::SettingsManager::getInstance();
-    struct PlaceBack {
-        ~PlaceBack() {
-            try {
-                auto& settings = core::SettingsManager::getInstance();
-                settings.set<std::string>(DockCoordinator::PARAGRAPH_PLACE_KEY,
-                                          DockCoordinator::PARAGRAPH_IN_PANEL);
-                settings.set<bool>("panels.paragraphFolded", false);
-            } catch (...) {
-                std::fputs("The place of the Paragraph and Styles panel could not be given "
-                           "back\n",
-                           stderr);
-            }
-        }
-    } placeBack;
+    const kalahari::test::KeptSetting<std::string> paragraphPlace(
+        DockCoordinator::PARAGRAPH_PLACE_KEY, DockCoordinator::PARAGRAPH_IN_PANEL);
+    const kalahari::test::KeptSetting<bool> paragraphFolded("panels.paragraphFolded", false);
     Panels panels;
     CommandRegistry& registry = kalahari::test::commands();
     QDockWidget* properties = panels.docks->propertiesDock();
@@ -624,7 +613,7 @@ TEST_CASE("Panels: Reset Layout closes the Spelling and Grammar panel",
 
 TEST_CASE("Panels: the gear on the title bar of a panel asks for the panel's settings",
           "[gui][panels][spelling-panel]") {
-    Panels panels;
+    const Panels panels;
     QString asked;
     QObject::connect(panels.docks, &DockCoordinator::settingsPageRequested,
                      [&asked](const QString& page) { asked = page; });
@@ -825,8 +814,8 @@ TEST_CASE("Panels: choosing an element in the Navigator keeps the panel on top",
           "[gui][panels][navigator]") {
     // Regression: every element chosen in the Navigator brought the Properties panel to the
     // front, so the Annotations panel seemed gone once a chapter was opened from the Navigator
-    OpenBook book;
-    Panels panels;
+    const OpenBook book;
+    const Panels panels;
     NavigatorPanel* navigator = panels.docks->navigatorPanel();
     const auto& projects = test::book();
     REQUIRE(projects.project() != nullptr);
@@ -850,8 +839,8 @@ TEST_CASE("Panels: choosing an element in the Navigator keeps the panel on top",
 
 TEST_CASE("Panels: the Properties command of the Navigator brings the Properties panel forward",
           "[gui][panels][navigator]") {
-    OpenBook book;
-    Panels panels;
+    const OpenBook book;
+    const Panels panels;
     NavigatorPanel* navigator = panels.docks->navigatorPanel();
     const auto& projects = test::book();
     REQUIRE(projects.project() != nullptr);
@@ -884,10 +873,7 @@ TEST_CASE("Panels: the panels on the right can be made narrow", "[gui][panels]")
     // The program's style (Fusion): its tab bars scroll, the macOS style's are as wide as their tabs
     const QString systemStyle = QApplication::style()->name();
     QApplication::setStyle(QStringLiteral("Fusion"));
-    struct StyleBack {
-        QString name;
-        ~StyleBack() { QApplication::setStyle(name); }
-    } styleBack{systemStyle};
+    const auto styleBack = qScopeGuard([systemStyle] { QApplication::setStyle(systemStyle); });
     registerAllIcons();  // the buttons of the Paragraph and Styles panel show their icons
     Panels panels;
     // The Paragraph and Styles panel with all its rows: it follows a text
@@ -914,7 +900,7 @@ TEST_CASE("Panels: the tabs of the panels on the right show their icons above th
           "with the names and keys of the panels in the tooltips",
           "[gui][panels][paneltabs]") {
     registerAllIcons();
-    Panels panels;
+    const Panels panels;
     QApplication::processEvents();
     QDockWidget* annotations = panels.docks->annotationsDock();
     REQUIRE(panels.onTop(annotations));
@@ -951,7 +937,7 @@ TEST_CASE("Panels: the tabs of the panels on the right show their icons above th
 
 TEST_CASE("Panels: the tabs in the middle of the window keep one row of Qt's tabs by default",
           "[gui][panels][centraltabs]") {
-    Panels panels;
+    const Panels panels;
     auto* central = qobject_cast<CentralTabs*>(panels.docks->centralTabs());
     REQUIRE(central != nullptr);
     CHECK(central->tabsClosable());

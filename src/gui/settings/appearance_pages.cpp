@@ -234,7 +234,7 @@ std::string ThemePage::themeName() const {
 }
 
 void ThemePage::onThemeChanged() {
-    for (ColorField& color : m_colors) {
+    for (const ColorField& color : m_colors) {
         reload(*color.binding);
     }
     startFollowing(false);

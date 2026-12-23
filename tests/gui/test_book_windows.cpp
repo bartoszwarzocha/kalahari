@@ -295,7 +295,7 @@ TEST_CASE("Book windows: the tab bars of the docked panels go after the parts of
 TEST_CASE("Book windows: a second book in a new window, the same book never twice",
           "[gui][windows][book-windows]") {
     const test::RecentBooks recent;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
@@ -344,7 +344,7 @@ TEST_CASE("Book windows: a second book in a new window, the same book never twic
 
 TEST_CASE("Book windows: the question Opening a Book", "[gui][windows][book-windows]") {
     const test::RecentBooks recent;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
@@ -424,7 +424,7 @@ TEST_CASE("Book windows: the question Opening a Book", "[gui][windows][book-wind
 TEST_CASE("Book windows: File > Exit closes every window with one question",
           "[gui][windows][book-windows]") {
     const test::RecentBooks recent;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
@@ -471,7 +471,7 @@ TEST_CASE("Book windows: File > Exit closes every window with one question",
 TEST_CASE("Book windows: the last window closed keeps its book for the next start",
           "[gui][windows][book-windows]") {
     const test::RecentBooks recent;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
@@ -503,7 +503,7 @@ TEST_CASE("Book windows: the last window closed keeps its book for the next star
 TEST_CASE("Book windows: the books of the last work open at startup, each in its window",
           "[gui][windows][book-windows]") {
     const test::RecentBooks recent;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));

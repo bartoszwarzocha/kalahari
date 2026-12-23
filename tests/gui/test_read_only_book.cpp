@@ -331,7 +331,7 @@ TEST_CASE("Read-only book: the Navigator's menus open and show, and change nothi
 
     const auto menuOf = [&window, tree](QTreeWidgetItem* item) {
         tree->scrollToItem(item);
-        test::ContextMenuReader reader(window.navigatorPanel);
+        const test::ContextMenuReader reader(window.navigatorPanel);
         emit tree->customContextMenuRequested(tree->visualItemRect(item).center());
         REQUIRE(reader.menusRead() == 1);
         return reader.items();

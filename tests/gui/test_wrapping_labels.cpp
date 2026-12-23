@@ -44,7 +44,7 @@ int linesOf(const QLabel& label, int height) {
 
 TEST_CASE("WrappingLabel: one line where it has room, more where it has less",
           "[gui][layout]") {
-    WrappingLabel label(LONG_TEXT);
+    const WrappingLabel label(LONG_TEXT);
     QLabel guessing(LONG_TEXT);
     guessing.setWordWrap(true);
 
@@ -59,14 +59,14 @@ TEST_CASE("WrappingLabel: one line where it has room, more where it has less",
     CHECK(label.minimumSizeHint().width() < hint.width() / 2);
 
     // A rich text keeps the hint of QLabel
-    WrappingLabel rich(QStringLiteral("<b>%1</b>").arg(LONG_TEXT));
+    const WrappingLabel rich(QStringLiteral("<b>%1</b>").arg(LONG_TEXT));
     QLabel richGuessing(QStringLiteral("<b>%1</b>").arg(LONG_TEXT));
     richGuessing.setWordWrap(true);
     CHECK(rich.sizeHint() == richGuessing.sizeHint());
 }
 
 TEST_CASE("PathLabel: a long name in the path wraps too", "[gui][layout]") {
-    PathLabel label(PATH_WITH_LONG_NAME);
+    const PathLabel label(PATH_WITH_LONG_NAME);
     const int nameWidth = label.fontMetrics().horizontalAdvance(LONG_NAME);
 
     // The system's separators, after each a place to end a line
@@ -94,7 +94,7 @@ TEST_CASE("PathLabel: a long name in the path wraps too", "[gui][layout]") {
     CHECK(lines <= 6);
 
     // Short names end their lines after a separator, not inside a name
-    PathLabel shortNames(QStringLiteral("/aaaa/bbbb/cccc"));
+    const PathLabel shortNames(QStringLiteral("/aaaa/bbbb/cccc"));
     const int narrow =
         shortNames.fontMetrics().horizontalAdvance(QStringLiteral("/aaaa/bb")) + 1;
     CHECK(linesOf(shortNames, shortNames.heightForWidth(narrow)) == 3);

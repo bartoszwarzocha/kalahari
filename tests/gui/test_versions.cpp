@@ -238,7 +238,7 @@ TEST_CASE("Versions: Change Description shows the description of the version",
 
 TEST_CASE("Versions: the history lists the versions, newest first, and hides the program's",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     const core::ChapterVersion first =
         kept(novel.chapterId, QStringLiteral("Dark night."), core::VersionOrigin::Save);
@@ -271,7 +271,7 @@ TEST_CASE("Versions: the history lists the versions, newest first, and hides the
 
 TEST_CASE("Versions: the history compares a version with the current text, change by change",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night came.\nTau waited."));
     HistoryWindow window(novel, QStringLiteral("Dark storm came.\nTau waited long."));
@@ -315,7 +315,7 @@ TEST_CASE("Versions: the history compares a version with the current text, chang
 
 TEST_CASE("Versions: a version the same as the current text says so",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night."));
     HistoryWindow window(novel, QStringLiteral("Dark night."));
@@ -325,7 +325,7 @@ TEST_CASE("Versions: a version the same as the current text says so",
 }
 
 TEST_CASE("Versions: a book without versions says how to save one", "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     HistoryWindow window(novel, QStringLiteral("Dark night."));
     CHECK(window.listed().isEmpty());
@@ -344,7 +344,7 @@ TEST_CASE("Versions: a book without versions says how to save one", "[gui][versi
 
 TEST_CASE("Versions: Restore This Version brings back the whole version",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     const core::ChapterVersion version = kept(novel.chapterId, QStringLiteral("Dark night."));
     HistoryWindow window(novel, QStringLiteral("Bright day."));
@@ -358,7 +358,7 @@ TEST_CASE("Versions: Restore This Version brings back the whole version",
 
 TEST_CASE("Versions: Insert Selected Fragment takes the text of the version selected",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night came."));
     HistoryWindow window(novel, QStringLiteral("Dark storm came."));
@@ -386,7 +386,7 @@ TEST_CASE("Versions: Insert Selected Fragment takes the text of the version sele
 
 TEST_CASE("Versions: Ctrl+C in the changes copies the text of the version",
           "[gui][versions][dialogs][clipboard]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night came."));
     HistoryWindow window(novel, QStringLiteral("Dark storm came."));
@@ -406,7 +406,7 @@ TEST_CASE("Versions: Ctrl+C in the changes copies the text of the version",
 
 TEST_CASE("Versions: a description is changed and a version deleted in the history",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     const core::ChapterVersion first = kept(novel.chapterId, QStringLiteral("Dark night."));
     const core::ChapterVersion second = kept(novel.chapterId, QStringLiteral("Dark storm."));
@@ -448,7 +448,7 @@ TEST_CASE("Versions: a description is changed and a version deleted in the histo
 
 TEST_CASE("Versions: in a book open read-only the history only reads and compares",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night."));
     HistoryWindow window(novel, QStringLiteral("Bright day."), true);
@@ -466,7 +466,7 @@ TEST_CASE("Versions: in a book open read-only the history only reads and compare
 
 TEST_CASE("Versions: turned off, the history saves no version and still restores",
           "[gui][versions][dialogs]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night."));
     HistoryWindow window(novel, QStringLiteral("Bright day."), false, VERSIONS_OFF);
@@ -494,7 +494,7 @@ TEST_CASE("Versions: the history fits a small screen with its buttons in view",
         QCoreApplication::installTranslator(&polish.translator);
     }
     INFO((inPolish ? "Polish" : "English"));
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     kept(novel.chapterId, QStringLiteral("Dark night."));
     HistoryWindow window(novel, QStringLiteral("Bright day."));
@@ -522,7 +522,7 @@ TEST_CASE("Versions: the history never scrolls sideways, and shows the change in
     // Regression: the page of the preview, as large as in the editor, was wider than the
     // preview, which scrolled sideways, and a change could be outside the part in view; the
     // rows of the list were cut, with a scroll bar under them
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     OpenNovel novel(QStringLiteral("Rain"));
     QStringList older;
     QStringList current;
@@ -631,7 +631,7 @@ TEST_CASE("Versions: the commands work for the texts of the book, and say why no
     CHECK(w.versions.whyNotSave().isEmpty());
     CHECK(w.versions.whyNotShowHistory().isEmpty());
 
-    QTemporaryDir files;
+    const QTemporaryDir files;
     const QString path = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     {
         QFile file(path);
@@ -928,7 +928,7 @@ TEST_CASE("Versions: the Navigator has Version History for a text, and its keys"
 
 TEST_CASE("Versions: the Properties panel of a text shows its versions",
           "[gui][versions][properties]") {
-    VersionsWindow w;
+    const VersionsWindow w;
     gui::PropertiesPanel* panel = w.window.properties;
     panel->showChapterProperties(w.novel.chapterId);
     auto* group = panel->findChild<QGroupBox*>(QStringLiteral("chapterVersionsGroup"));
@@ -995,7 +995,7 @@ TEST_CASE("Versions: the Properties panel keeps the versions of the text in fron
     // Back in the Navigator's choice, and none for a file outside the book
     panel->showChapterProperties(w.novel.chapterId);
     CHECK(group->isVisibleTo(panel));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString path = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     QFile notes(path);
@@ -1053,7 +1053,7 @@ TEST_CASE("Versions: the gear of the group in the Properties panel opens their s
 
 TEST_CASE("Versions: turned off, the Properties panel says so; their history is there",
           "[gui][versions][properties]") {
-    VersionsWindow w;
+    const VersionsWindow w;
     auto& settings = core::SettingsManager::getInstance();
     gui::PropertiesPanel* panel = w.window.properties;
     panel->showChapterProperties(w.novel.chapterId);
@@ -1105,7 +1105,7 @@ TEST_CASE("Versions: turned off, the Properties panel counts them in Polish",
     REQUIRE(polish.translator.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
     QCoreApplication::installTranslator(&polish.translator);
 
-    VersionsWindow w;
+    const VersionsWindow w;
     core::SettingsManager::getInstance().set<bool>(core::ChapterVersions::ENABLED_SETTING,
                                                    false);
     gui::PropertiesPanel* panel = w.window.properties;
@@ -1136,7 +1136,7 @@ TEST_CASE("Versions: turned off, the Properties panel counts them in Polish",
 
 TEST_CASE("Versions: their settings page has the settings of the versions",
           "[gui][versions][settings]") {
-    KeptVersionSettings settings;
+    const KeptVersionSettings settings;
     auto& manager = core::SettingsManager::getInstance();
     manager.set<bool>(core::ChapterVersions::ASK_NAME_SETTING, true);
     gui::EditorVersionsPage page(kalahari::test::commands());

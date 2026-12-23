@@ -50,7 +50,7 @@ ResourcePaths::ResourcePaths() {
 // ============================================================================
 
 void ResourcePaths::initSearchPaths() {
-    QString appDir = QCoreApplication::applicationDirPath();
+    const QString appDir = QCoreApplication::applicationDirPath();
 
     // Clear any existing paths
     m_searchPaths.clear();
@@ -77,7 +77,7 @@ void ResourcePaths::initSearchPaths() {
     m_searchPaths << "/usr/share/kalahari/resources";
     m_searchPaths << "/usr/local/share/kalahari/resources";
     // User-local installation
-    QString homeDir = QDir::homePath();
+    const QString homeDir = QDir::homePath();
     m_searchPaths << QDir::cleanPath(homeDir + "/.local/share/kalahari/resources");
 #endif
 
@@ -92,12 +92,12 @@ void ResourcePaths::initSearchPaths() {
 
 QString ResourcePaths::findResourcesDir() const {
     for (const QString& path : m_searchPaths) {
-        QDir dir(path);
+        const QDir dir(path);
         // Check if directory exists and contains expected subdirectories
         if (dir.exists()) {
             // Validate by checking for icons and themes subdirectories
-            bool hasIcons = QFileInfo::exists(path + "/icons");
-            bool hasThemes = QFileInfo::exists(path + "/themes");
+            const bool hasIcons = QFileInfo::exists(path + "/icons");
+            const bool hasThemes = QFileInfo::exists(path + "/themes");
 
             if (hasIcons && hasThemes) {
                 return QDir::cleanPath(path);

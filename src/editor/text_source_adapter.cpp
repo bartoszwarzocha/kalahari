@@ -46,13 +46,13 @@ size_t QTextDocumentSource::paragraphCount() const {
 }
 
 QString QTextDocumentSource::paragraphText(size_t index) const {
-    QTextBlock block = blockAt(index);
+    const QTextBlock block = blockAt(index);
     if (!block.isValid()) return QString();
     return block.text();
 }
 
 size_t QTextDocumentSource::paragraphLength(size_t index) const {
-    QTextBlock block = blockAt(index);
+    const QTextBlock block = blockAt(index);
     if (!block.isValid()) return 0;
     return static_cast<size_t>(block.length());
 }
@@ -175,13 +175,13 @@ void QTextDocumentSource::ensureLayouted(size_t first, size_t last) {
 double QTextDocumentSource::paragraphY(size_t index) const {
     if (!m_document) return 0.0;
 
-    QTextBlock block = blockAt(index);
+    const QTextBlock block = blockAt(index);
     if (!block.isValid()) return 0.0;
 
     // Use document layout for accurate positioning
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
     if (docLayout) {
-        QRectF rect = docLayout->blockBoundingRect(block);
+        const QRectF rect = docLayout->blockBoundingRect(block);
         return rect.y();
     }
 
@@ -204,13 +204,13 @@ double QTextDocumentSource::paragraphY(size_t index) const {
 double QTextDocumentSource::paragraphHeight(size_t index) const {
     if (!m_document) return 20.0;
 
-    QTextBlock block = blockAt(index);
+    const QTextBlock block = blockAt(index);
     if (!block.isValid()) return 20.0;
 
     // Use document layout for accurate height
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
     if (docLayout) {
-        QRectF rect = docLayout->blockBoundingRect(block);
+        const QRectF rect = docLayout->blockBoundingRect(block);
         return rect.height();
     }
 
@@ -429,9 +429,9 @@ size_t QTextDocumentSource::paragraphAtY(double y) const {
     // Use document layout for accurate hit testing
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
     if (docLayout) {
-        int pos = docLayout->hitTest(QPointF(0, y), Qt::FuzzyHit);
+        const int pos = docLayout->hitTest(QPointF(0, y), Qt::FuzzyHit);
         if (pos >= 0) {
-            QTextBlock block = m_document->findBlock(pos);
+            const QTextBlock block = m_document->findBlock(pos);
             if (block.isValid()) {
                 return static_cast<size_t>(block.blockNumber());
             }
@@ -442,7 +442,7 @@ size_t QTextDocumentSource::paragraphAtY(double y) const {
     double cumY = 0.0;
     QTextBlock block = m_document->begin();
     while (block.isValid()) {
-        double h = paragraphHeight(static_cast<size_t>(block.blockNumber()));
+        const double h = paragraphHeight(static_cast<size_t>(block.blockNumber()));
         if (cumY + h > y) {
             return static_cast<size_t>(block.blockNumber());
         }

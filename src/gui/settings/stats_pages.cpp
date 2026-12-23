@@ -753,7 +753,7 @@ QSpinBox* StatsColorsPage::addFill(QFormLayout* form, const std::string& name, i
     auto* fillLabel = new QLabel(tr("Fill under the lines:"));
     setLabelOf(fillLabel, fill);  // outside the row of the field
     form->addRow(fillLabel, rowOf({fill}));
-    std::string fillKey = StatsColors::fillOpacitySetting(name);
+    const std::string fillKey = StatsColors::fillOpacitySetting(name);
     Binding fillBinding;
     fillBinding.key = [fillKey]() { return fillKey; };
     fillBinding.stored = [fillKey, defaultFill]() {

@@ -84,7 +84,7 @@ QStringList linesOf(const QString& path) {
 // ============================================================================
 
 TEST_CASE("SpellCheckService: without a dictionary every word is right", "[editor][spell_check]") {
-    SpellCheckService service;
+    const SpellCheckService service;
     CHECK(service.isEnabled());
     CHECK_FALSE(service.isDictionaryLoaded());
     CHECK_FALSE(service.isActive());
@@ -517,7 +517,7 @@ TEST_CASE("SpellCheckService: the writer's own words", "[editor][spell_check]") 
 }
 
 TEST_CASE("SpellCheckService: the user dictionary is kept in a file", "[editor][spell_check]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     // In a folder that is not there yet
     const QString path = folder.filePath(QStringLiteral("settings/user_dictionary.txt"));
@@ -559,7 +559,7 @@ TEST_CASE("SpellCheckService: the user dictionary is kept in a file", "[editor][
 
 TEST_CASE("SpellCheckService: services of two languages share the writer's own words",
           "[editor][spell_check]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = folder.filePath(QStringLiteral("user_dictionary.txt"));
     auto english = std::make_unique<SpellCheckService>();

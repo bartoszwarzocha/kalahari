@@ -30,7 +30,7 @@ using namespace kalahari::editor;
 using namespace kalahari::test;
 
 TEST_CASE("DOCX: a package Word reads, with the book's structure", "[export][docx]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -194,7 +194,7 @@ TEST_CASE("DOCX: a package Word reads, with the book's structure", "[export][doc
 
 TEST_CASE("DOCX: an image the text flows around is anchored to its paragraph",
           "[export][docx][images]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -360,7 +360,7 @@ TEST_CASE("DOCX: the tab guides of a text are the tab stops of its paragraphs",
 }
 
 TEST_CASE("DOCX: the options of the export", "[export][docx]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -518,10 +518,10 @@ TEST_CASE("DOCX: the options of the export", "[export][docx]") {
 }
 
 TEST_CASE("Markdown: a file GitHub shows, and that reads as text", "[export][markdown]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path() + QStringLiteral("/book"));
-    BookExport book = sampleBook(folder.path() + QStringLiteral("/book"));
+    const BookExport book = sampleBook(folder.path() + QStringLiteral("/book"));
     const QString path = folder.filePath(QStringLiteral("Wiatr nad oazą.md"));
     const QString imagesName = markdownImagesFolderName(QStringLiteral("Wiatr nad oazą"), QStringLiteral("obrazy"));
     CHECK(imagesName == QStringLiteral("Wiatr nad oazą – obrazy"));
@@ -594,7 +594,7 @@ TEST_CASE("Markdown: a file GitHub shows, and that reads as text", "[export][mar
 }
 
 TEST_CASE("Markdown: images named in the book's folder without a copy", "[export][markdown]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path() + QStringLiteral("/book"));
     BookExport book = sampleBook(folder.path() + QStringLiteral("/book"));

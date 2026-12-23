@@ -226,7 +226,7 @@ QString MaterialDownloader::pictureSuffix(const QByteArray& data) {
     QByteArray bytes = data;
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::ReadOnly);
-    QImageReader reader(&buffer);
+    const QImageReader reader(&buffer);
     if (!reader.canRead()) {
         return {};
     }

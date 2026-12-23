@@ -172,7 +172,7 @@ PluginSignature::VerifyResult PluginSignature::verify(
     const std::vector<uint8_t>& publicKey = publicKeyOpt.value();
 
     // Compute archive hash
-    std::string actualHash = computeArchiveHash(kpluginPath);
+    const std::string actualHash = computeArchiveHash(kpluginPath);
     if (actualHash.empty()) {
         errorMessage = "Failed to compute archive hash";
         Logger::getInstance().error("PluginSignature: {}", errorMessage);
@@ -319,7 +319,7 @@ bool PluginSignature::verifyEd25519(
     }
 
     // Verify signature (Ed25519 does signing and verification in one step)
-    int result = EVP_DigestVerify(
+    const int result = EVP_DigestVerify(
         mdCtx,
         signature.data(),
         signature.size(),
@@ -366,7 +366,7 @@ bool PluginSignature::parseSignatureFile(
         signedBy = sigJson.at("signed_by").get<std::string>();
 
         // Decode base64 signature
-        std::string signatureBase64 = sigJson.at("signature").get<std::string>();
+        const std::string signatureBase64 = sigJson.at("signature").get<std::string>();
         signature = base64Decode(signatureBase64);
 
         if (signature.empty()) {
@@ -388,7 +388,7 @@ bool PluginSignature::parseSignatureFile(
 
 std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
     // Calculate decoded length
-    size_t inputLen = base64.size();
+    const size_t inputLen = base64.size();
     if (inputLen == 0) {
         return {};
     }
@@ -399,7 +399,7 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
     if (inputLen >= 2 && base64[inputLen - 2] == '=') padding++;
 
     // Calculate output length
-    size_t outputLen = (inputLen / 4) * 3 - padding;
+    const size_t outputLen = (inputLen / 4) * 3 - padding;
 
     std::vector<uint8_t> decoded(outputLen);
 
@@ -441,7 +441,7 @@ std::string PluginSignature::base64Encode(const std::vector<uint8_t>& data) {
     }
 
     // Calculate output length (4 bytes for every 3 input bytes, rounded up)
-    size_t outputLen = ((data.size() + 2) / 3) * 4 + 1;  // +1 for null terminator
+    const size_t outputLen = ((data.size() + 2) / 3) * 4 + 1;  // +1 for null terminator
 
     std::vector<unsigned char> encoded(outputLen);
 
@@ -476,7 +476,7 @@ std::string PluginSignature::base64Encode(const std::vector<uint8_t>& data) {
 std::string PluginSignature::bytesToHex(const std::vector<uint8_t>& data) {
     std::ostringstream oss;
     oss << std::hex << std::setfill('0');
-    for (uint8_t byte : data) {
+    for (const uint8_t byte : data) {
         oss << std::setw(2) << static_cast<int>(byte);
     }
     return oss.str();

@@ -107,7 +107,7 @@ QString ProgramInstance::defaultKey()
 {
     // The writer (their home folder) and the program file: another build has a channel of
     // its own
-    QString file = QCoreApplication::applicationFilePath();
+    const QString file = QCoreApplication::applicationFilePath();
 #ifdef Q_OS_WIN
     file = file.toCaseFolded();  // the same file, whatever the case of its letters
 #endif

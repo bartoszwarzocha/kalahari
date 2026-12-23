@@ -537,7 +537,7 @@ TEST_CASE("Table Properties window: the tabs give the data they were given",
 
 TEST_CASE("Table Properties window: the Table tab", "[gui][tables][dialog]") {
     TablePropertiesDialog dialog(gridData(), QColor());
-    QWidget& tab = *dialog.tabs()->widget(0);
+    const QWidget& tab = *dialog.tabs()->widget(0);
     auto* width = qobject_cast<LengthSpinBox*>(namedWidget(tab, QStringLiteral("Width of the table")));
     auto* indent = fieldOf<LengthSpinBox>(tab, QStringLiteral("&Indent from left"));
     REQUIRE(width != nullptr);
@@ -569,7 +569,7 @@ TEST_CASE("Table Properties window: the Table tab", "[gui][tables][dialog]") {
 
 TEST_CASE("Table Properties window: the Row tab goes through the rows", "[gui][tables][dialog]") {
     TablePropertiesDialog dialog(gridData(), QColor());
-    QWidget& tab = *dialog.tabs()->widget(1);
+    const QWidget& tab = *dialog.tabs()->widget(1);
     auto* header = buttonOf<QCheckBox>(tab, QStringLiteral("Repeat as &header row at the top of each page"));
     auto* split = buttonOf<QCheckBox>(tab, QStringLiteral("Allow the row to &split across pages"));
     auto* previous = buttonOf<QPushButton>(tab, QStringLiteral("&Previous"));
@@ -625,7 +625,7 @@ TEST_CASE("Table Properties window: the Row tab goes through the rows", "[gui][t
 TEST_CASE("Table Properties window: the Column tab, its neighbour giving the width",
           "[gui][tables][dialog]") {
     TablePropertiesDialog dialog(gridData(), QColor());
-    QWidget& tab = *dialog.tabs()->widget(2);
+    const QWidget& tab = *dialog.tabs()->widget(2);
     auto* width = fieldOf<LengthSpinBox>(tab, QStringLiteral("Column w&idth"));
     REQUIRE(width != nullptr);
     CHECK(width->storedValue() == Approx(100.0));
@@ -667,7 +667,7 @@ TEST_CASE("Table Properties window: the Column tab, its neighbour giving the wid
 
 TEST_CASE("Table Properties window: the Cell tab", "[gui][tables][dialog]") {
     TablePropertiesDialog dialog(gridData(), QColor());
-    QWidget& tab = *dialog.tabs()->widget(3);
+    const QWidget& tab = *dialog.tabs()->widget(3);
     CHECK_FALSE(dialog.data().cellChanged);
     auto* color = fieldOf<QPushButton>(tab, QStringLiteral("Back&ground color"));
     REQUIRE(color != nullptr);
@@ -682,7 +682,7 @@ TEST_CASE("Table Properties window: the Borders tab, its tiles and lines", "[gui
     TablePropertiesData given = gridData();
     given.table.borders.width = 1.2;  // a width of its own
     TablePropertiesDialog dialog(given, QColor(QStringLiteral("#808080")));
-    QWidget& tab = *dialog.tabs()->widget(4);
+    const QWidget& tab = *dialog.tabs()->widget(4);
     auto* none = buttonOf<QToolButton>(tab, QStringLiteral("&None"));
     auto* box = buttonOf<QToolButton>(tab, QStringLiteral("Bo&x"));
     auto* grid = buttonOf<QToolButton>(tab, QStringLiteral("&Grid"));
@@ -827,7 +827,7 @@ TEST_CASE("Editor panel: the windows of the Table menu change the text", "[gui][
         CHECK(editor.tablePropertiesData()->columnWidths.size() == 3);
 
         answerNext<TablePropertiesDialog>([](TablePropertiesDialog& dialog) {
-            QWidget& tab = *dialog.tabs()->widget(0);
+            const QWidget& tab = *dialog.tabs()->widget(0);
             buttonOf<QRadioButton>(tab, QStringLiteral("&Center"))->setChecked(true);
             dialog.acceptButton()->click();
         });

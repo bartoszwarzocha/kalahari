@@ -310,7 +310,7 @@ QString SpellingCoordinator::wantedLanguage(const core::ProjectManager& book) {
 }
 
 QString SpellingCoordinator::defaultLanguage() {
-    QString language = chosenLanguage();
+    const QString language = chosenLanguage();
     return language.isEmpty() ? programLanguage() : language;
 }
 

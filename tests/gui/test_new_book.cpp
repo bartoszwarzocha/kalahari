@@ -33,6 +33,7 @@
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QTranslator>
@@ -513,10 +514,8 @@ TEST_CASE("Palette: \"Create now\" is not cut on any tile, also in Polish", "[gu
     // Regression: the tiles had the width of the mockup, and "Utwórz od razu" was cut
     PolishCreateNow polish;
     QCoreApplication::installTranslator(&polish);
-    struct Restore {
-        QTranslator* translator;
-        ~Restore() { QCoreApplication::removeTranslator(translator); }
-    } restore{&polish};
+    const auto removeTranslator =
+        qScopeGuard([&polish] { QCoreApplication::removeTranslator(&polish); });
     KindPalette palette(builtInTypes());
     palette.checkAll();
     palette.show();
@@ -822,7 +821,7 @@ TEST_CASE("New Book: a book type that the program does not have is not on the li
                              "template.screenplay", "template.poetry", "template.empty"});
 
     // The program has no novel (nor the collection of stories, which uses it)
-    QTemporaryDir installed;
+    const QTemporaryDir installed;
     REQUIRE(installed.isValid());
     const QDir source(QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes"));
     for (const QString& package : source.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -935,7 +934,7 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
 TEST_CASE("New Book: with a book open, the window of the kinds of a user project asks about it",
           "[gui][newbook]") {
     const test::RecentBooks recent;
-    test::OpenNovel novel(QStringLiteral("Open Book"));
+    const test::OpenNovel novel(QStringLiteral("Open Book"));
     const QString open = novel.pm.getManifestPath();
     QTemporaryDir folder;
     REQUIRE(folder.isValid());

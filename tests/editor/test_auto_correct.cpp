@@ -56,7 +56,7 @@ AutoCorrectOptions without(bool AutoCorrectOptions::*change) {
 /// The options with every change turned off
 AutoCorrectOptions nothingChanged() {
     AutoCorrectOptions options;
-    for (bool AutoCorrectOptions::*change :
+    for (bool AutoCorrectOptions::*const change :
          {&AutoCorrectOptions::quotes, &AutoCorrectOptions::apostrophe,
           &AutoCorrectOptions::dialogueDash, &AutoCorrectOptions::ellipsis,
           &AutoCorrectOptions::dashBetweenWords, &AutoCorrectOptions::doubleHyphen,

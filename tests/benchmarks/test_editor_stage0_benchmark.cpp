@@ -441,7 +441,7 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
     // process and is reused by the next one, so a later baseline would hide it
     const double memoryBefore = residentMemoryMb();
     double memoryLoaded = -1.0;
-    for (int words : {25000, 50000, 100000, 150000}) {
+    for (const int words : {25000, 50000, 100000, 150000}) {
         const QString kml = generateKml(words);
 
         KmlDocumentModel model;
@@ -508,7 +508,7 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
 
     // View > Show Formatting Marks: drawn over the text, the lines stay as they are
     {
-        LaidOutBlockCounter laidOut(editor);
+        const LaidOutBlockCounter laidOut(editor);
         rows.push_back({.operation = QStringLiteral(
                             "Pokazanie znaków formatowania (Ctrl+Shift+8) + paintEvent"),
                         .ms = timeMs([&] {
@@ -558,7 +558,7 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
 
     // Resize (width change): applied at once; the paint lays out what it shows
     {
-        LaidOutBlockCounter laidOut(editor);
+        const LaidOutBlockCounter laidOut(editor);
         const double ms = timeMs([&] { resizeWidget(editor, QSize(1200, 800)); });
         rows.push_back({.operation = QStringLiteral("Zmiana szerokości 1000→1200 px"), .ms = ms,
                         .note = QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
@@ -574,7 +574,7 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
 
     // Zoom in Continuous mode
     {
-        LaidOutBlockCounter laidOut(editor);
+        const LaidOutBlockCounter laidOut(editor);
         const double ms = timeMs([&] { editor.setZoomFactor(1.25); });
         rows.push_back({.operation = QStringLiteral("Zmiana powiększenia 100→125% (Continuous)"),
                         .ms = ms,
@@ -593,7 +593,7 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
 
     // Ctrl+wheel zoom: five notches in a row, each applied and painted at once
     {
-        LaidOutBlockCounter laidOut(editor);
+        const LaidOutBlockCounter laidOut(editor);
         const double wheelMs = timeMs([&] {
             for (int notch = 0; notch < 5; ++notch) {
                 QWheelEvent wheel(QPointF(100, 100), QPointF(100, 100), QPoint(), QPoint(0, 120),
@@ -615,7 +615,7 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
     const QString typed = QStringLiteral("lorem ipsum dolor sit amet ").repeated(4).left(100);
     auto typeHundred = [&](bool withPaint) {
         return timeMs([&] {
-            for (QChar c : typed) {
+            for (const QChar c : typed) {
                 typeChar(editor, c);
                 if (withPaint) paint(editor);
             }
@@ -808,7 +808,7 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
     const QString typed = QStringLiteral("lorem ipsum dolor sit amet ").repeated(4).left(100);
     const auto typeHundred = [&]() {
         return timeMs([&] {
-            for (QChar c : typed) {
+            for (const QChar c : typed) {
                 typeChar(editor, c);
                 paint(editor);
             }
@@ -1056,7 +1056,7 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
     const QString typed = QStringLiteral("lorem ipsum dolor sit amet ").repeated(4).left(100);
     const auto typeHundred = [&]() {
         return timeMs([&] {
-            for (QChar c : typed) {
+            for (const QChar c : typed) {
                 typeChar(editor, c);
                 paint(editor);
             }

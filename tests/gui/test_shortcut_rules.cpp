@@ -327,7 +327,7 @@ TEST_CASE("Shortcut rules: Shift+Enter starts a new line in the paragraph",
 TEST_CASE("Shortcut rules: the keys of the find bar are fixed", "[gui][shortcuts][rules]") {
     // The bar's keys work while it is shown: a command with one of them would not get it
     // there, or be ambiguous
-    kalahari::editor::FindReplaceBar bar;
+    const kalahari::editor::FindReplaceBar bar;
     QList<QKeyCombination> barKeys = kalahari::editor::FindReplaceBar::optionKeys();
     const QList<QShortcut*> shortcuts = bar.findChildren<QShortcut*>();
     REQUIRE_FALSE(shortcuts.isEmpty());

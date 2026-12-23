@@ -72,7 +72,7 @@ private:
 // =============================================================================
 
 TEST_CASE("StyleResolver default paragraph style", "[editor][style][resolver]") {
-    StyleResolver resolver;
+    const StyleResolver resolver;
     ResolvedParagraphStyle style = resolver.defaultParagraphStyle();
 
     REQUIRE(style.fontFamily == QString("Segoe UI"));
@@ -83,7 +83,7 @@ TEST_CASE("StyleResolver default paragraph style", "[editor][style][resolver]") 
 }
 
 TEST_CASE("StyleResolver default character style", "[editor][style][resolver]") {
-    StyleResolver resolver;
+    const StyleResolver resolver;
     ResolvedCharacterStyle style = resolver.defaultCharacterStyle();
 
     REQUIRE(style.fontFamily == QString("Segoe UI"));
@@ -93,7 +93,7 @@ TEST_CASE("StyleResolver default character style", "[editor][style][resolver]") 
 }
 
 TEST_CASE("StyleResolver resolves unknown ids to defaults with no database", "[editor][style][resolver]") {
-    StyleResolver resolver;
+    const StyleResolver resolver;
 
     ResolvedParagraphStyle para = resolver.resolveParagraphStyle("does.not.exist");
     REQUIRE(para.fontFamily == QString("Segoe UI"));
@@ -112,7 +112,7 @@ TEST_CASE("ResolvedParagraphStyle toFont maps font attributes", "[editor][style]
     style.italic = true;
     style.underline = true;
 
-    QFont font = style.toFont();
+    const QFont font = style.toFont();
     REQUIRE(font.family() == QString("Times New Roman"));
     REQUIRE(font.pointSize() == 18);
     REQUIRE(font.bold());
@@ -130,7 +130,7 @@ TEST_CASE("ResolvedParagraphStyle toBlockFormat maps paragraph attributes", "[ed
     style.spaceAfter = 4.0;
     style.lineHeight = 1.5;
 
-    QTextBlockFormat fmt = style.toBlockFormat();
+    const QTextBlockFormat fmt = style.toBlockFormat();
     REQUIRE(fmt.alignment() == Qt::AlignHCenter);
     REQUIRE(fmt.textIndent() == Approx(10.0));
     REQUIRE(fmt.leftMargin() == Approx(5.0));
@@ -147,7 +147,7 @@ TEST_CASE("ResolvedParagraphStyle toCharFormat applies foreground and font", "[e
     style.fontFamily = "Georgia";
     style.fontSize = 14;
 
-    QTextCharFormat fmt = style.toCharFormat();
+    const QTextCharFormat fmt = style.toCharFormat();
     REQUIRE(fmt.foreground().color() == QColor(Qt::red));
     REQUIRE(fmt.font().family() == QString("Georgia"));
     REQUIRE(fmt.font().pointSize() == 14);
@@ -158,7 +158,7 @@ TEST_CASE("ResolvedCharacterStyle toCharFormat applies foreground and background
     style.textColor = QColor(Qt::blue);
     style.backgroundColor = QColor(Qt::yellow);
 
-    QTextCharFormat fmt = style.toCharFormat();
+    const QTextCharFormat fmt = style.toCharFormat();
     REQUIRE(fmt.foreground().color() == QColor(Qt::blue));
     REQUIRE(fmt.background().color() == QColor(Qt::yellow));
 }
@@ -194,7 +194,7 @@ TEST_CASE("StyleResolver cache/reload with null database emits stylesChanged", "
 // =============================================================================
 
 TEST_CASE("StyleResolver resolves a stored paragraph style", "[editor][style][resolver]") {
-    StyleResolverTempDir tempDir;
+    const StyleResolverTempDir tempDir;
     ProjectDatabase db;
     REQUIRE(db.open(tempDir.path()));
     REQUIRE(db.isOpen());
@@ -218,7 +218,7 @@ TEST_CASE("StyleResolver resolves a stored paragraph style", "[editor][style][re
 }
 
 TEST_CASE("StyleResolver applies single-level inheritance with child override", "[editor][style][resolver]") {
-    StyleResolverTempDir tempDir;
+    const StyleResolverTempDir tempDir;
     ProjectDatabase db;
     REQUIRE(db.open(tempDir.path()));
 
@@ -249,7 +249,7 @@ TEST_CASE("StyleResolver applies single-level inheritance with child override", 
 }
 
 TEST_CASE("StyleResolver flattens a multi-level inheritance chain", "[editor][style][resolver]") {
-    StyleResolverTempDir tempDir;
+    const StyleResolverTempDir tempDir;
     ProjectDatabase db;
     REQUIRE(db.open(tempDir.path()));
 
@@ -287,7 +287,7 @@ TEST_CASE("StyleResolver flattens a multi-level inheritance chain", "[editor][st
 }
 
 TEST_CASE("StyleResolver terminates on circular inheritance", "[editor][style][resolver]") {
-    StyleResolverTempDir tempDir;
+    const StyleResolverTempDir tempDir;
     ProjectDatabase db;
     REQUIRE(db.open(tempDir.path()));
 
@@ -316,7 +316,7 @@ TEST_CASE("StyleResolver terminates on circular inheritance", "[editor][style][r
 }
 
 TEST_CASE("StyleResolver caches resolved styles (stale until invalidated)", "[editor][style][resolver]") {
-    StyleResolverTempDir tempDir;
+    const StyleResolverTempDir tempDir;
     ProjectDatabase db;
     REQUIRE(db.open(tempDir.path()));
 
@@ -329,7 +329,7 @@ TEST_CASE("StyleResolver caches resolved styles (stale until invalidated)", "[ed
     StyleResolver resolver;
     resolver.setDatabase(&db);
 
-    ResolvedParagraphStyle first = resolver.resolveParagraphStyle("base");
+    const ResolvedParagraphStyle first = resolver.resolveParagraphStyle("base");
     REQUIRE(first.fontSize == 20);
 
     // Change the DB WITHOUT invalidating the cache.
@@ -340,17 +340,17 @@ TEST_CASE("StyleResolver caches resolved styles (stale until invalidated)", "[ed
     db.saveParagraphStyle(updated);
 
     // Cache hit: still the old value.
-    ResolvedParagraphStyle second = resolver.resolveParagraphStyle("base");
+    const ResolvedParagraphStyle second = resolver.resolveParagraphStyle("base");
     REQUIRE(second.fontSize == 20);
 
     // After invalidation the new value is reflected.
     resolver.invalidateCache();
-    ResolvedParagraphStyle third = resolver.resolveParagraphStyle("base");
+    const ResolvedParagraphStyle third = resolver.resolveParagraphStyle("base");
     REQUIRE(third.fontSize == 40);
 }
 
 TEST_CASE("StyleResolver resolves a stored character style", "[editor][style][resolver]") {
-    StyleResolverTempDir tempDir;
+    const StyleResolverTempDir tempDir;
     ProjectDatabase db;
     REQUIRE(db.open(tempDir.path()));
 

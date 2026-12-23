@@ -298,7 +298,7 @@ QVariant BookEditor::inputMethodQuery(Qt::InputMethodQuery query) const
         case Qt::ImSurroundingText: {
             // Phase 11: Return text of current paragraph using QTextBlock
             if (m_textBuffer) {
-                QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
+                const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
                 if (block.isValid()) {
                     return block.text();
                 }

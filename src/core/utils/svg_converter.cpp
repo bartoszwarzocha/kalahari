@@ -81,7 +81,7 @@ SvgConversionResult SvgConverter::convertToTemplate(const QString& svgData) {
     convertedSvg = minifySvg(convertedSvg);
 
     // Step 4: Final validation
-    SvgConversionResult finalValidation = validate(convertedSvg);
+    const SvgConversionResult finalValidation = validate(convertedSvg);
     if (!finalValidation.success) {
         Logger::getInstance().error("SvgConverter: Converted SVG is invalid: {}",
                                     finalValidation.errorMessage.toStdString());
@@ -111,10 +111,10 @@ SvgConversionResult SvgConverter::validate(const QString& svgData) {
     // Qt 6.5+: Use ParseResult struct
     auto parseResult = doc.setContent(svgData);
     if (!parseResult) {
-        QString error = message("Invalid XML in line %1, column %2: %3")
-                       .arg(parseResult.errorLine)
-                       .arg(parseResult.errorColumn)
-                       .arg(parseResult.errorMessage);
+        const QString error = message("Invalid XML in line %1, column %2: %3")
+                             .arg(parseResult.errorLine)
+                             .arg(parseResult.errorColumn)
+                             .arg(parseResult.errorMessage);
         return {.success = false, .svg = QString(), .errorMessage = error};
     }
 #else
@@ -132,7 +132,7 @@ SvgConversionResult SvgConverter::validate(const QString& svgData) {
 #endif
 
     // Check 2: Root element is <svg>
-    QDomElement root = doc.documentElement();
+    const QDomElement root = doc.documentElement();
     if (root.tagName() != "svg") {
         return {.success = false,
                 .svg = QString(),
@@ -162,10 +162,11 @@ QString SvgConverter::replaceColorPlaceholders(const QString& svgXml) {
     }
 
     // Process all drawable elements (path, circle, rect, polygon, etc.)
-    QStringList drawableElements = {"path", "circle", "rect", "polygon", "polyline", "ellipse", "line"};
+    const QStringList drawableElements = {"path",     "circle",  "rect", "polygon",
+                                          "polyline", "ellipse", "line"};
 
     for (const QString& tagName : drawableElements) {
-        QDomNodeList elements = doc.elementsByTagName(tagName);
+        const QDomNodeList elements = doc.elementsByTagName(tagName);
 
         for (int i = 0; i < elements.count(); ++i) {
             QDomElement element = elements.at(i).toElement();
@@ -189,28 +190,29 @@ QString SvgConverter::minifySvg(const QString& svgXml) {
     QString result = svgXml;
 
     // Remove XML comments <!-- ... -->
-    QRegularExpression commentRegex("<!--.*?-->", QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpression commentRegex("<!--.*?-->",
+                                          QRegularExpression::DotMatchesEverythingOption);
     result.remove(commentRegex);
 
     // Remove <metadata>...</metadata>
-    QRegularExpression metadataRegex("<metadata[^>]*>.*?</metadata>",
-                                     QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpression metadataRegex("<metadata[^>]*>.*?</metadata>",
+                                           QRegularExpression::DotMatchesEverythingOption);
     result.remove(metadataRegex);
 
     // Remove <title>...</title>
-    QRegularExpression titleRegex("<title[^>]*>.*?</title>",
-                                  QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpression titleRegex("<title[^>]*>.*?</title>",
+                                        QRegularExpression::DotMatchesEverythingOption);
     result.remove(titleRegex);
 
     // Remove <desc>...</desc>
-    QRegularExpression descRegex("<desc[^>]*>.*?</desc>",
-                                 QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpression descRegex("<desc[^>]*>.*?</desc>",
+                                       QRegularExpression::DotMatchesEverythingOption);
     result.remove(descRegex);
 
     // Remove unnecessary xmlns:* (preserve xmlns and xmlns:xlink)
     // Example: xmlns:sketch="http://..." → remove
-    QString xmlnsPattern = "\\s+xmlns:(?!xlink)[^\\s=]+=\"[^\"]*\"";
-    QRegularExpression unnecessaryXmlnsRegex(xmlnsPattern);
+    const QString xmlnsPattern = "\\s+xmlns:(?!xlink)[^\\s=]+=\"[^\"]*\"";
+    const QRegularExpression unnecessaryXmlnsRegex(xmlnsPattern);
     result.remove(unnecessaryXmlnsRegex);
 
     // Normalize whitespace (collapse multiple spaces/newlines)
@@ -225,14 +227,14 @@ QString SvgConverter::minifySvg(const QString& svgXml) {
 
 double SvgConverter::getOpacityFromAttributes(const QString& elementAttributes) const {
     // Search for opacity="value" attribute
-    QString opacityPattern = "opacity\\s*=\\s*\"([0-9.]+)\"";
-    QRegularExpression opacityRegex(opacityPattern);
-    QRegularExpressionMatch match = opacityRegex.match(elementAttributes);
+    const QString opacityPattern = "opacity\\s*=\\s*\"([0-9.]+)\"";
+    const QRegularExpression opacityRegex(opacityPattern);
+    const QRegularExpressionMatch match = opacityRegex.match(elementAttributes);
 
     if (match.hasMatch()) {
-        QString opacityStr = match.captured(1);
+        const QString opacityStr = match.captured(1);
         bool ok;
-        double opacity = opacityStr.toDouble(&ok);
+        const double opacity = opacityStr.toDouble(&ok);
         if (ok) {
             return opacity;
         }

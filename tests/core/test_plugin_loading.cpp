@@ -72,11 +72,11 @@ private:
 };
 
 TEST_CASE("Plugin Manager - Discovery", "[plugin]") {
-    PluginLoadingTestFixture fixture;
+    const PluginLoadingTestFixture fixture;
 
     SECTION("Discover plugins in plugins/ directory") {
         auto& manager = PluginManager::getInstance();
-        size_t count = manager.discoverPlugins();
+        const size_t count = manager.discoverPlugins();
 
         REQUIRE(count > 0);  // Should find at least hello_plugin
 
@@ -98,14 +98,14 @@ TEST_CASE("Plugin Manager - Discovery", "[plugin]") {
 }
 
 TEST_CASE("Plugin Manager - Loading", "[plugin]") {
-    PluginLoadingTestFixture fixture;
+    const PluginLoadingTestFixture fixture;
     auto& manager = PluginManager::getInstance();
 
     // Discover plugins first
     manager.discoverPlugins();
 
     SECTION("Load hello_plugin successfully") {
-        bool loaded = manager.loadPlugin("org.kalahari.test.hello");
+        const bool loaded = manager.loadPlugin("org.kalahari.test.hello");
         REQUIRE(loaded);
 
         REQUIRE(manager.isPluginLoaded("org.kalahari.test.hello"));
@@ -129,19 +129,19 @@ TEST_CASE("Plugin Manager - Loading", "[plugin]") {
     }
 
     SECTION("Loading non-existent plugin fails") {
-        bool loaded = manager.loadPlugin("org.kalahari.nonexistent");
+        const bool loaded = manager.loadPlugin("org.kalahari.nonexistent");
         REQUIRE_FALSE(loaded);
     }
 
     SECTION("Double loading returns true (already loaded)") {
         manager.loadPlugin("org.kalahari.test.hello");
-        bool loaded_again = manager.loadPlugin("org.kalahari.test.hello");
+        const bool loaded_again = manager.loadPlugin("org.kalahari.test.hello");
         REQUIRE(loaded_again);  // Should return true (idempotent)
     }
 }
 
 TEST_CASE("Plugin Manager - Unloading", "[plugin]") {
-    PluginLoadingTestFixture fixture;
+    const PluginLoadingTestFixture fixture;
     auto& manager = PluginManager::getInstance();
 
     manager.discoverPlugins();
@@ -162,12 +162,12 @@ TEST_CASE("Plugin Manager - Unloading", "[plugin]") {
 }
 
 TEST_CASE("Plugin Manager - Full Lifecycle", "[plugin]") {
-    PluginLoadingTestFixture fixture;
+    const PluginLoadingTestFixture fixture;
     auto& manager = PluginManager::getInstance();
 
     SECTION("Complete discovery → load → unload cycle") {
         // 1. Discovery
-        size_t discovered = manager.discoverPlugins();
+        const size_t discovered = manager.discoverPlugins();
         REQUIRE(discovered > 0);
 
         // 2. Load

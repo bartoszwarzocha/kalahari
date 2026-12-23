@@ -546,7 +546,7 @@ TEST_CASE("Writing awards: the badges of the book and Start Over", "[gui][statis
 
 TEST_CASE("Writing awards: the window of Add Challenge", "[gui][statistics][awards]")
 {
-    gui::dialogs::ChallengeDialog dialog(TODAY);
+    const gui::dialogs::ChallengeDialog dialog(TODAY);
     auto* kind = child<QComboBox>(dialog, "challengeKind");
     auto* target = child<QSpinBox>(dialog, "challengeTarget");
     auto* end = child<QComboBox>(dialog, "challengeEnd");
@@ -662,13 +662,13 @@ TEST_CASE("Writing awards: the view Achievements shows the badge won last",
 TEST_CASE("Writing awards: the commands, the tab and the messages at the bottom",
           "[gui][statistics][awards][clipboard]")
 {
-    DefaultSettings defaults;
+    const DefaultSettings defaults;
     QMainWindow window;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     auto* docks = new gui::DockCoordinator(kalahari::test::book(), kalahari::test::commands(),
                                            &window, &window);
     docks->createDocks();
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     gui::NotificationCoordinator notifications(docks, [](const QString&) {});
     gui::WritingStatsCoordinator coordinator(
@@ -748,7 +748,7 @@ TEST_CASE("Writing awards: the commands, the tab and the messages at the bottom"
     CHECK(statistics->isHidden());
 
     // A new badge, and the settings that silence the goals
-    QList<EarnedBadge> badges{
+    const QList<EarnedBadge> badges{
         {.kind = BadgeKind::Streak, .level = 0, .date = TODAY, .scope = QString()}};
     emit coordinator.tracker()->badgesWon(badges);
     QCoreApplication::processEvents();
@@ -769,7 +769,7 @@ TEST_CASE("Writing awards: the window goes with its middle before the coordinato
     // Regression: the window deletes its middle, with the statistics bar and the bar of the
     // messages, before the coordinator it made later; the coordinator then read the freed
     // bars (seen under the sanitizers)
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     auto* window = new QMainWindow();
@@ -792,7 +792,7 @@ TEST_CASE("Writing awards: the time of writing and the days in a row in the stat
 {
     Journal journal;
     QStatusBar statusBar;
-    gui::StatusBarWriting labels(&statusBar, &journal.model);
+    const gui::StatusBarWriting labels(&statusBar, &journal.model);
     statusBar.show();
     CHECK(labels.timeLabel()->isVisible());
     CHECK(labels.timeLabel()->text() == QStringLiteral("0:05"));
@@ -808,7 +808,7 @@ TEST_CASE("Writing awards: the time of writing and the days in a row in the stat
 
 TEST_CASE("Writing awards: the summary of the session", "[gui][statistics][awards][clipboard]")
 {
-    Journal journal;
+    const Journal journal;
     using gui::dialogs::SessionSummary;
     const SessionSummary summary =
         SessionSummary::of(journal.model, NOW.addSecs(-3 * 3600), QStringLiteral("Caravan"));
@@ -828,7 +828,7 @@ TEST_CASE("Writing awards: the summary of the session", "[gui][statistics][award
     // Nothing written since the session started: no summary
     CHECK_FALSE(SessionSummary::of(journal.model, NOW.addSecs(-60), QString()).writtenSince);
 
-    gui::dialogs::SessionSummaryDialog dialog(summary);
+    const gui::dialogs::SessionSummaryDialog dialog(summary);
     child<QPushButton>(dialog, "summaryCopy")->click();
     CHECK(QApplication::clipboard()->text() == summary.text());
     auto* again = dialog.showAgainBox();

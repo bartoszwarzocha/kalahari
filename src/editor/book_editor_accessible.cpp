@@ -99,7 +99,7 @@ QString BookEditorAccessible::text(QAccessible::Text t) const
         // line breaks as line ends, as in the text of the whole document (toPlainText())
         if (auto* doc = editor->textDocument()) {
             const auto& pos = editor->cursorPosition();
-            QTextBlock block = doc->findBlockByNumber(pos.paragraph);
+            const QTextBlock block = doc->findBlockByNumber(pos.paragraph);
             if (block.isValid()) {
                 return block.text().replace(QChar(QChar::LineSeparator), QLatin1Char('\n'));
             }
@@ -193,7 +193,7 @@ void BookEditorAccessible::setCursorPosition(int position)
 
 QString BookEditorAccessible::text(int startOffset, int endOffset) const
 {
-    QString fullText = documentText();
+    const QString fullText = documentText();
     if (startOffset < 0) startOffset = 0;
     if (endOffset > fullText.length()) endOffset = fullText.length();
     if (startOffset >= endOffset) return QString();
@@ -218,7 +218,7 @@ QRect BookEditorAccessible::characterRect(int offset) const
     fromAbsoluteOffset(offset, paraIndex, charOffset);
 
     // Get block and layout (Phase 11: QTextDocument)
-    QTextBlock block = doc->findBlockByNumber(paraIndex);
+    const QTextBlock block = doc->findBlockByNumber(paraIndex);
     if (!block.isValid()) {
         return QRect();
     }
@@ -229,18 +229,18 @@ QRect BookEditorAccessible::characterRect(int offset) const
     }
 
     // Get cursor rect from QTextLayout
-    QTextLine line = layout->lineForTextPosition(charOffset);
+    const QTextLine line = layout->lineForTextPosition(charOffset);
     if (!line.isValid()) {
         return QRect();
     }
 
-    qreal x = line.cursorToX(charOffset);
-    QRectF cursorRect(x, line.y(), 2.0, line.height());
+    const qreal x = line.cursorToX(charOffset);
+    const QRectF cursorRect(x, line.y(), 2.0, line.height());
 
     // Convert to screen coordinates
-    QPoint widgetPos = editor->mapToGlobal(QPoint(0, 0));
-    qreal scrollOffset = editor->scrollOffset();
-    qreal paraY = doc->documentLayout()->blockBoundingRect(block).y();
+    const QPoint widgetPos = editor->mapToGlobal(QPoint(0, 0));
+    const qreal scrollOffset = editor->scrollOffset();
+    const qreal paraY = doc->documentLayout()->blockBoundingRect(block).y();
 
     QRect screenRect;
     screenRect.setX(widgetPos.x() + static_cast<int>(cursorRect.x()));
@@ -299,7 +299,7 @@ void BookEditorAccessible::selection(int selectionIndex, int* startOffset, int* 
         return;
     }
 
-    SelectionRange sel = editor->selection();
+    const SelectionRange sel = editor->selection();
     *startOffset = toAbsoluteOffset(sel.start.paragraph, sel.start.offset);
     *endOffset = toAbsoluteOffset(sel.end.paragraph, sel.end.offset);
 }
@@ -318,7 +318,7 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     fromAbsoluteOffset(offset, paraIndex, charOffset);
 
     // Get block for style info (Phase 11: QTextDocument)
-    QTextBlock block = doc->findBlockByNumber(paraIndex);
+    const QTextBlock block = doc->findBlockByNumber(paraIndex);
     if (!block.isValid()) {
         if (startOffset) *startOffset = offset;
         if (endOffset) *endOffset = offset;
@@ -326,8 +326,8 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     }
 
     // Calculate run boundaries (for now, whole paragraph)
-    int paraStart = toAbsoluteOffset(paraIndex, 0);
-    int paraEnd = toAbsoluteOffset(paraIndex, block.text().length());
+    const int paraStart = toAbsoluteOffset(paraIndex, 0);
+    const int paraEnd = toAbsoluteOffset(paraIndex, block.text().length());
 
     if (startOffset) *startOffset = paraStart;
     if (endOffset) *endOffset = paraEnd;
@@ -336,7 +336,7 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     // Format: "key1:value1;key2:value2"
     QString attrs;
 
-    QTextBlockFormat format = block.blockFormat();
+    const QTextBlockFormat format = block.blockFormat();
     // Could add alignment, indent, etc. from format
     // For now, return minimal attributes
     return attrs;
@@ -359,7 +359,7 @@ int BookEditorAccessible::toAbsoluteOffset(int paragraphIndex, int charOffset) c
 
     // Phase 11: iterate QTextBlocks
     for (int i = 0; i < paragraphIndex && i < doc->blockCount(); ++i) {
-        QTextBlock block = doc->findBlockByNumber(i);
+        const QTextBlock block = doc->findBlockByNumber(i);
         if (block.isValid()) {
             offset += block.text().length();
             offset += 1;  // Newline between paragraphs
@@ -383,10 +383,10 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
 
     // Phase 11: iterate QTextBlocks
     for (int i = 0; i < doc->blockCount(); ++i) {
-        QTextBlock block = doc->findBlockByNumber(i);
+        const QTextBlock block = doc->findBlockByNumber(i);
         if (!block.isValid()) continue;
 
-        int blockLen = block.text().length();
+        const int blockLen = block.text().length();
         if (remaining <= blockLen) {
             paragraphIndex = i;
             charOffset = remaining;
@@ -409,7 +409,7 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
     if (paragraphIndex < 0) paragraphIndex = 0;
 
     if (doc->blockCount() > 0) {
-        QTextBlock lastBlock = doc->findBlockByNumber(paragraphIndex);
+        const QTextBlock lastBlock = doc->findBlockByNumber(paragraphIndex);
         charOffset = lastBlock.isValid() ? lastBlock.text().length() : 0;
     } else {
         charOffset = 0;

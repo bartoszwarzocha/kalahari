@@ -224,7 +224,7 @@ void MenuBuilder::buildMenuBar(CommandRegistry& registry, QMainWindow* parent) {
     m_menuCache.clear();
 
     // Get all commands
-    std::vector<Command> allCommands = registry.getAllCommands();
+    const std::vector<Command> allCommands = registry.getAllCommands();
 
     logger.debug("MenuBuilder: Processing {} commands", allCommands.size());
 
@@ -375,7 +375,7 @@ void MenuBuilder::updateDynamicMenus() {
         menu->clear();
 
         // Call provider and add actions
-        std::vector<QAction*> actions = provider();
+        const std::vector<QAction*> actions = provider();
         for (QAction* action : actions) {
             menu->addAction(action);
         }

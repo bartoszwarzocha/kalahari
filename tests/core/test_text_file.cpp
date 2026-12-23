@@ -46,7 +46,7 @@ const QString POLISH = QStringLiteral("Za\u017C\u00F3\u0142\u0107 g\u0119\u015Bl
 }  // namespace
 
 TEST_CASE("A UTF-8 text file is written back as it was", "[core][text_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     TextFileContent content;
 
@@ -84,7 +84,7 @@ TEST_CASE("A UTF-8 text file is written back as it was", "[core][text_file]") {
 
 TEST_CASE("The line end of the last line is not an empty line of the text",
           "[core][text_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     TextFileContent content;
 
@@ -112,7 +112,7 @@ TEST_CASE("The line end of the last line is not an empty line of the text",
 }
 
 TEST_CASE("A byte order mark gives the encoding of a text file", "[core][text_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     TextFileContent content;
 
@@ -126,7 +126,7 @@ TEST_CASE("A byte order mark gives the encoding of a text file", "[core][text_fi
 }
 
 TEST_CASE("A text file that is not UTF-8 is read in an 8-bit encoding", "[core][text_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     TextFileContent content;
 
@@ -146,7 +146,7 @@ TEST_CASE("A text file that is not UTF-8 is read in an 8-bit encoding", "[core][
 }
 
 TEST_CASE("Old Mac line ends are read as line ends", "[core][text_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     writeBytes(dir.filePath("mac.txt"), "One\rTwo\r");
 
@@ -170,7 +170,7 @@ TEST_CASE("A new text file is UTF-8 with the system's line ends", "[core][text_f
 }
 
 TEST_CASE("Text files that cannot be read or written give the reason", "[core][text_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     QString error;
 

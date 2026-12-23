@@ -357,7 +357,7 @@ TEST_CASE("ProjectManager keeps the dictionary of the book in its folder",
 }
 
 TEST_CASE("ProjectManager closes the database after projectAboutToClose", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
 
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Close Test", .author = "Author",
@@ -386,7 +386,7 @@ TEST_CASE("ProjectManager closes the database after projectAboutToClose", "[proj
 }
 
 TEST_CASE("Closing a book backs up its database where the settings say", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     auto& pm = projects();
     auto& settings = SettingsManager::getInstance();
@@ -415,7 +415,7 @@ TEST_CASE("Closing a book backs up its database where the settings say", "[proje
 
     // The copy alone has the change, also when it was still in the log of the database
     {
-        QTemporaryDir restored;
+        const QTemporaryDir restored;
         REQUIRE(QFile::copy(backups.filePath(copies.first()),
                             QDir(restored.path()).filePath("project.db")));
         ProjectDatabase database;
@@ -464,7 +464,7 @@ TEST_CASE("Closing a book backs up its database where the settings say", "[proje
 }
 
 TEST_CASE("ProjectManager creates a book of a type", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
 
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "My Novel", .author = "Anna Nowak",
@@ -569,7 +569,7 @@ TEST_CASE("ProjectManager gives the titles of elements by their ids", "[project_
 }
 
 TEST_CASE("A new book shows the sections the writer chose", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     const QString custom = QString::fromLatin1(ProjectBook::CUSTOM_SECTIONS);
 
@@ -624,7 +624,7 @@ TEST_CASE("A new book shows the sections the writer chose", "[project_manager]")
 
 TEST_CASE("ProjectManager shows, hides and names the sections of the open book",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     CHECK_FALSE(pm.setSections(BookSections{}));  // no book is open
 
@@ -661,7 +661,7 @@ TEST_CASE("ProjectManager shows, hides and names the sections of the open book",
 
 TEST_CASE("ProjectManager names the book and the Workshop and groups the Workshop",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     // No book is open
     CHECK_FALSE(pm.setBookName("Book"));
@@ -807,7 +807,7 @@ TEST_CASE("A new book starts with the elements of its type", "[project_manager]"
 }
 
 TEST_CASE("A user project has the kinds of the base package", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
 
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Notes", .author = "Anna",
@@ -836,7 +836,7 @@ TEST_CASE("A user project has the kinds of the base package", "[project_manager]
 
 TEST_CASE("A user project has the kinds and the elements chosen in the palette",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
 
     NewProject request;
@@ -963,7 +963,7 @@ TEST_CASE("A user project without the clippings among its kinds takes them with 
 }
 
 TEST_CASE("ProjectManager creates a project without opening it", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Open Book", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1009,7 +1009,7 @@ TEST_CASE("ProjectManager creates a project without opening it", "[project_manag
 
 TEST_CASE("ProjectManager does not create a user project from a wrong palette",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     NewProject request;
     request.parentDir = dir.path();
@@ -1056,7 +1056,7 @@ TEST_CASE("ProjectManager does not create a user project from a wrong palette",
 }
 
 TEST_CASE("ProjectManager does not create a project it cannot make", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     QStringList problems;
 
@@ -1121,7 +1121,7 @@ TEST_CASE("ProjectManager does not create a project it cannot make", "[project_m
 
 TEST_CASE("A book that cannot be created leaves the open book open", "[project_manager]") {
     // Regression: the open book was closed before the folder of the new one was checked
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Open Book", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1141,7 +1141,7 @@ TEST_CASE("A book that cannot be created leaves the open book open", "[project_m
 
 TEST_CASE("A book that cannot be read leaves the open book open", "[project_manager]") {
     // Regression: the open book was closed before the chosen file was read
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir parent(dir.path());
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Open Book", .author = "Anna",
@@ -1183,7 +1183,7 @@ TEST_CASE("A book that cannot be read leaves the open book open", "[project_mana
 
 TEST_CASE("The folder of a new project, and whether it can hold the project", "[project_manager]") {
     // The New Book dialog checks the folder with them before the open book is closed
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir parent(dir.path());
 
     SECTION("A subfolder named after the title, with the characters of a file name") {
@@ -1216,7 +1216,7 @@ TEST_CASE("The folder of a new project, and whether it can hold the project", "[
 }
 
 TEST_CASE("ProjectManager keeps the identity and unknown fields of a project", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
 
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Identity Test", .author = "Author",
@@ -1252,7 +1252,7 @@ TEST_CASE("ProjectManager keeps the identity and unknown fields of a project", "
 }
 
 TEST_CASE("ProjectManager does not open a project it cannot read", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     QStringList problems;
 
@@ -1278,7 +1278,7 @@ TEST_CASE("ProjectManager does not open a project it cannot read", "[project_man
 }
 
 TEST_CASE("ProjectManager says why it does not open a book", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir parent(dir.path());
     auto& pm = projects();
     writeFile(parent.filePath("notes.txt"), "mine");
@@ -1314,7 +1314,7 @@ TEST_CASE("ProjectManager says why it does not open a book", "[project_manager]"
 
 TEST_CASE("ProjectManager converts a book of an older version and keeps its old file",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir folder(dir.path());
     auto& pm = projects();
     const auto bytesOf = [](const QString& path) {
@@ -1401,7 +1401,7 @@ TEST_CASE("ProjectManager converts a book of an older version and keeps its old 
     }
 
     SECTION("a book that another Kalahari program has open stays as it was") {
-        kalahari::test::OtherProgram other;
+        const kalahari::test::OtherProgram other;
         REQUIRE(other.pid() != 0);
         REQUIRE(kalahari::test::lockBook(folder.path(), other.pid()));
         QStringList problems;
@@ -1423,7 +1423,7 @@ TEST_CASE("ProjectManager converts a book of an older version and keeps its old 
 
 TEST_CASE("ProjectManager does not open a book that another Kalahari program has open",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Shared", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1475,7 +1475,7 @@ TEST_CASE("ProjectManager does not open a book that another Kalahari program has
 
 TEST_CASE("ProjectManager opens elements whose package is not installed, read-only",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
 
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Thriller", .author = "Author",
@@ -1555,7 +1555,7 @@ TEST_CASE("ProjectManager opens elements whose package is not installed, read-on
 
 TEST_CASE("ProjectManager gives a new element a chapter file named after its kind",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "New Chapters", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1596,7 +1596,7 @@ TEST_CASE("ProjectManager gives a new element a chapter file named after its kin
 
 TEST_CASE("ProjectManager offers the kinds of the project's type, within their limits",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Kinds", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1663,7 +1663,7 @@ TEST_CASE("ProjectManager offers the kinds of the project's type, within their l
 }
 
 TEST_CASE("ProjectManager renames, moves and removes elements", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Changes", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1699,7 +1699,7 @@ TEST_CASE("ProjectManager renames, moves and removes elements", "[project_manage
 }
 
 TEST_CASE("ProjectManager puts a new element in the place of its kind", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Places", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1756,7 +1756,7 @@ TEST_CASE("ProjectManager puts a new element in the place of its kind", "[projec
 
 TEST_CASE("A new chapter of the body goes before the epilogue that ends the last part",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Epilogue", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1832,7 +1832,7 @@ TEST_CASE("A new chapter of the body goes before the epilogue that ends the last
 }
 
 TEST_CASE("A new part takes the epilogue from the end of the last part", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Parts", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1912,7 +1912,7 @@ TEST_CASE("A new part takes the epilogue from the end of the last part", "[proje
 }
 
 TEST_CASE("A new element added after another goes right after it", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "After", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -1978,7 +1978,7 @@ TEST_CASE("A new element added after another goes right after it", "[project_man
 
 TEST_CASE("ProjectManager adds working notes and copies of files to the Workshop",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Workshop", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2077,7 +2077,7 @@ TEST_CASE("ProjectManager adds working notes and copies of files to the Workshop
 
 TEST_CASE("ProjectManager keeps the description, own fields, links and turn of a material",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Materials", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2338,7 +2338,7 @@ TEST_CASE("ProjectManager takes a text with its scenes moved, added or deleted",
 
 TEST_CASE("ProjectManager keeps how a material is linked, and a link follows its paragraph",
           "[project_manager][links]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Roles", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2355,7 +2355,7 @@ TEST_CASE("ProjectManager keeps how a material is linked, and a link follows its
     const QString map = pm.addMaterial(picture, kind("kalahari.base", "picture"), "Map");
     REQUIRE_FALSE(map.isEmpty());
 
-    QObject context;
+    const QObject context;
     int changes = 0;
     QObject::connect(&pm, &ProjectManager::linksChanged, &context, [&changes]() { ++changes; });
 
@@ -2460,7 +2460,7 @@ TEST_CASE("ProjectManager keeps how a material is linked, and a link follows its
 TEST_CASE("ProjectManager adds a material with a web address, with a picture's data, or "
           "without a file",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Sources", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2546,7 +2546,7 @@ TEST_CASE("ProjectManager adds a material with a web address, with a picture's d
 
 TEST_CASE("ProjectManager gives the materials of earlier versions the kinds of their sources",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Old materials", .author = "Author",
                               .language = "en"}));
@@ -2643,7 +2643,7 @@ TEST_CASE("ProjectManager gives the materials of earlier versions the kinds of t
 
 TEST_CASE("Move to Start and Move to End keep the prologue first and the epilogue last",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Moves", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2681,7 +2681,7 @@ TEST_CASE("Move to Start and Move to End keep the prologue first and the epilogu
 
 TEST_CASE("ProjectManager moves an element to another part of the book or group, and saves it",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Places", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2746,7 +2746,7 @@ TEST_CASE("ProjectManager moves an element to another part of the book or group,
 
 TEST_CASE("ProjectManager makes a chapter of a text file added to the project",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Text Import", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2801,7 +2801,7 @@ TEST_CASE("ProjectManager makes a chapter of a text file added to the project",
 }
 
 TEST_CASE("ProjectManager adds a chapter file with its notes and status", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Chapter Import",
                               .author = "Author", .language = "en", .typeId = "kalahari.novel"}));
@@ -2840,7 +2840,7 @@ std::string fileTitles(const QList<UnassignedFile>& files) {
 
 TEST_CASE("ProjectManager gives the files of an element and of the elements inside it",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Files", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2882,7 +2882,7 @@ TEST_CASE("ProjectManager gives the files of an element and of the elements insi
 }
 
 TEST_CASE("ProjectManager lists the chapter files that no element has", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Unassigned", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -2934,7 +2934,7 @@ TEST_CASE("ProjectManager lists the chapter files that no element has", "[projec
 
 TEST_CASE("ProjectManager keeps empty text files with the book, outside its text",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Book Files", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3001,7 +3001,7 @@ TEST_CASE("ProjectManager keeps empty text files with the book, outside its text
 
 TEST_CASE("ProjectManager adds a chapter file that no element has to the book",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Back", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3092,7 +3092,7 @@ TEST_CASE("ProjectManager adds a chapter file that no element has to the book",
 // =============================================================================
 
 TEST_CASE("ProjectManager saves and opens again the text of a chapter", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "New Chapter", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3123,7 +3123,7 @@ TEST_CASE("ProjectManager saves and opens again the text of a chapter", "[projec
 
 TEST_CASE("ProjectManager gives the saved and unsaved texts of the book without keeping them",
           "[project_manager][styles]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     CHECK(pm.textElementIds().isEmpty());  // no project
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Texts", .author = "Author",
@@ -3158,7 +3158,7 @@ TEST_CASE("ProjectManager gives the saved and unsaved texts of the book without 
 
 TEST_CASE("ProjectManager keeps the status in the .klh file and in the chapter file",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Statuses", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3195,7 +3195,7 @@ TEST_CASE("ProjectManager keeps the status in the .klh file and in the chapter f
 
 TEST_CASE("ProjectManager keeps in the .klh file the page a chapter starts on",
           "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Pages", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3229,7 +3229,7 @@ TEST_CASE("ProjectManager keeps in the .klh file the page a chapter starts on",
 
 TEST_CASE("ProjectManager keeps the paragraph styles of the book in the .klh file",
           "[project_manager][styles]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     CHECK(pm.paragraphStyles().isEmpty());
     CHECK_FALSE(pm.setParagraphStyles({}));  // no project
@@ -3266,7 +3266,7 @@ TEST_CASE("ProjectManager keeps the paragraph styles of the book in the .klh fil
 
 TEST_CASE("ProjectManager keeps the captions of the book in the .klh file",
           "[project_manager][captions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     CHECK_FALSE(pm.bookCaptions().has_value());
     CHECK_FALSE(pm.setBookCaptions({}));  // no project
@@ -3300,7 +3300,7 @@ TEST_CASE("ProjectManager keeps the captions of the book in the .klh file",
 
 TEST_CASE("ProjectManager keeps the numbering of the book's notes in the .klh file",
           "[project_manager][footnotes]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     CHECK_FALSE(pm.bookFootnotes().has_value());
     CHECK_FALSE(pm.setBookFootnotes({}));  // no project
@@ -3331,7 +3331,7 @@ TEST_CASE("ProjectManager keeps the numbering of the book's notes in the .klh fi
 }
 
 TEST_CASE("ProjectManager keeps the notes of a chapter in its chapter file", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Notes", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3357,7 +3357,7 @@ TEST_CASE("ProjectManager writes the title, the status and the notes of a chapte
           "[project_manager]") {
     // A book made before Kalahari wrote them to the files has others there: "Chapter 2" for
     // "Rozdział 2"
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Details", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3399,7 +3399,7 @@ TEST_CASE("ProjectManager writes the title, the status and the notes of a chapte
 }
 
 TEST_CASE("ProjectManager counts the words and statuses of the book", "[project_manager]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Counts", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3469,9 +3469,9 @@ TEST_CASE("The words of the book follow the rule of the dialogue dashes at once"
           "[project_manager]") {
     // Regression: the counts of the book were those its chapter files were saved with, so
     // the dialogue dashes counted as words only in the chapter in front
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
-    DashRule rule(false);
+    const DashRule rule(false);
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Dashes", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
 
@@ -3532,7 +3532,7 @@ TEST_CASE("The main text kind of a book names its texts", "[project_manager]") {
     };
     for (const auto& [type, kind] : types) {
         INFO(type.toStdString());
-        QTemporaryDir dir;
+        const QTemporaryDir dir;
         REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Book", .author = "Author",
                                   .language = "en", .typeId = type}));
         CHECK(pm.mainTextKind().reference() == kind);
@@ -3544,7 +3544,7 @@ TEST_CASE("The main text kind of a book names its texts", "[project_manager]") {
 TEST_CASE("A new book is added to the recent books", "[project_manager]") {
     // Regression: only opening a book added it to the recent books, so the Dashboard
     // did not show a book just created
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& recent = RecentBooksManager::getInstance();
     auto& pm = projects();
     int changes = 0;
@@ -3568,7 +3568,7 @@ TEST_CASE("The book opened at startup is the book opened last, not one added wit
           "[project_manager]") {
     // Regression: a book created or imported without opening goes to the top of the recent
     // books, and the program opened it at startup in place of the book the writer worked on
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& recent = RecentBooksManager::getInstance();
     auto& pm = projects();
     const QStringList saved = recent.getRecentFiles();
@@ -3612,7 +3612,7 @@ TEST_CASE("The book opened at startup is the book opened last, not one added wit
 // =============================================================================
 
 TEST_CASE("ProjectManager keeps versions of the texts of the book", "[project_manager][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Caravan", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3701,7 +3701,7 @@ TEST_CASE("ProjectManager keeps versions of the texts of the book", "[project_ma
 
 TEST_CASE("Saving a chapter keeps its text as a version when the settings say so",
           "[project_manager][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Caravan", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3755,7 +3755,7 @@ TEST_CASE("Saving a chapter keeps its text as a version when the settings say so
 }
 
 TEST_CASE("The folders of the versions of files go with the files", "[project_manager][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Caravan", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3821,7 +3821,7 @@ TEST_CASE("The folders of the versions of files go with the files", "[project_ma
 
 TEST_CASE("ProjectManager exports the open book to an archive and imports it",
           "[project_manager][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3907,7 +3907,7 @@ TEST_CASE("ProjectManager imports an archive of an earlier version", "[project_m
     // Regression: earlier versions archived the open book as it was, with its lock, which kept
     // the imported book from opening, the log files of its database, and names with "\" on
     // Windows
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Old Archive", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -3945,7 +3945,7 @@ TEST_CASE("ProjectManager imports an archive of an earlier version", "[project_m
 
 TEST_CASE("ProjectManager imports only what goes into the book's folder",
           "[project_manager][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Safe", .author = "Anna",
                               .language = "en"}));
@@ -4034,7 +4034,7 @@ TEST_CASE("ProjectManager makes the folders of an archive and says which file it
 
 TEST_CASE("ProjectManager reads the book of an archive without unpacking it",
           "[project_manager][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -4140,7 +4140,7 @@ TEST_CASE("ProjectManager reads the book of an archive without unpacking it",
 
 TEST_CASE("ProjectManager unpacks an archive without opening its book",
           "[project_manager][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -4214,7 +4214,7 @@ TEST_CASE("ProjectManager unpacks an archive without opening its book",
 }
 
 TEST_CASE("ProjectManager says why an archive cannot be written", "[project_manager][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -4232,7 +4232,7 @@ TEST_CASE("ProjectManager says why an archive cannot be written", "[project_mana
 
 TEST_CASE("The backups of the database go to an archive when the writer wants them",
           "[project_manager][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     const BackupFolder backupFolder(root.filePath("Backups"));
     auto& pm = projects();
@@ -4324,7 +4324,7 @@ TEST_CASE("An imported book takes the name of its archive", "[project_manager][a
 }
 
 TEST_CASE("ProjectManager chooses the materials of the cover", "[project_manager][cover]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = projects();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cover", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));

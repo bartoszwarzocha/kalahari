@@ -345,7 +345,7 @@ void EditorPanel::setText(const QString& text) {
     logger.debug("EditorPanel::setText called with {} chars", text.length());
 
     // Convert plain text to KML
-    QString kml = editor::ClipboardHandler::textToKml(text);
+    const QString kml = editor::ClipboardHandler::textToKml(text);
 
     // Use BookEditor::fromKml() for Phase 11 architecture
     // This method populates QTextDocument, ViewportManager, EditorRenderPipeline

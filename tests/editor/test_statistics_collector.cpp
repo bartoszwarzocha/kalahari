@@ -57,7 +57,7 @@ void waitForCount() {
 // =============================================================================
 
 TEST_CASE("StatisticsCollector: Basic construction", "[editor][statistics]") {
-    StatisticsCollector collector;
+    const StatisticsCollector collector;
 
     SECTION("Default state has zero counts") {
         REQUIRE(collector.wordCount() == 0);
@@ -103,10 +103,10 @@ TEST_CASE("StatisticsCollector: Editor connection", "[editor][statistics]") {
 
     SECTION("Setting same editor does nothing") {
         collector.setBookEditor(&editor);
-        int count1 = collector.wordCount();
+        const int count1 = collector.wordCount();
 
         collector.setBookEditor(&editor);
-        int count2 = collector.wordCount();
+        const int count2 = collector.wordCount();
 
         REQUIRE(count1 == count2);
     }
@@ -515,7 +515,7 @@ TEST_CASE("StatisticsCollector: an editor closed while followed is forgotten",
 
 TEST_CASE("StatisticsCollector: the record of writing goes to the book and the journal",
           "[editor][statistics]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     kalahari::core::ProjectDatabase database;
     REQUIRE(database.open(dir.path()));

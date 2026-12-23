@@ -350,7 +350,7 @@ void StyleResolver::extractFontProperties(const QVariantMap& properties,
     }
 
     if (properties.contains("textColor")) {
-        QString colorStr = properties.value("textColor").toString();
+        const QString colorStr = properties.value("textColor").toString();
         if (!colorStr.isEmpty()) {
             style.textColor = QColor(colorStr);
         }
@@ -361,7 +361,7 @@ void StyleResolver::extractParagraphProperties(const QVariantMap& properties,
                                                ResolvedParagraphStyle& style) const
 {
     if (properties.contains("alignment")) {
-        QString alignStr = properties.value("alignment").toString().toLower();
+        const QString alignStr = properties.value("alignment").toString().toLower();
         if (alignStr == "left") {
             style.alignment = Qt::AlignLeft;
         } else if (alignStr == "center") {
@@ -426,14 +426,14 @@ void StyleResolver::extractCharProperties(const QVariantMap& properties,
     }
 
     if (properties.contains("textColor")) {
-        QString colorStr = properties.value("textColor").toString();
+        const QString colorStr = properties.value("textColor").toString();
         if (!colorStr.isEmpty()) {
             style.textColor = QColor(colorStr);
         }
     }
 
     if (properties.contains("backgroundColor")) {
-        QString colorStr = properties.value("backgroundColor").toString();
+        const QString colorStr = properties.value("backgroundColor").toString();
         if (!colorStr.isEmpty()) {
             style.backgroundColor = QColor(colorStr);
         }

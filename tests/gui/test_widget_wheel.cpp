@@ -137,7 +137,7 @@ TEST_CASE("Mouse wheel: only spin boxes, combo boxes and sliders are fields it t
 
 TEST_CASE("Mouse wheel: the fields take the focus from a click or Tab, not from the wheel",
           "[gui][wheel]") {
-    InstalledWheel wheel;
+    const InstalledWheel wheel;
     Fields fields;
     // Qt's own policies differ between the systems: on macOS a combo box and a slider take
     // the focus from Tab only, like buttons. A spin box takes it from the wheel everywhere.
@@ -164,7 +164,7 @@ TEST_CASE("Mouse wheel: the fields take the focus from a click or Tab, not from 
 
 TEST_CASE("Mouse wheel: over a field without the focus it goes on, with the focus it turns "
           "the value", "[gui][wheel]") {
-    InstalledWheel wheel;
+    const InstalledWheel wheel;
     Fields fields;
     if (!activate(fields.window)) {
         SKIP(NOT_ACTIVE);
@@ -219,7 +219,7 @@ TEST_CASE("Mouse wheel: a combo box as on macOS takes the focus from Tab, never 
     // There a combo box takes the focus from Tab only, like a button, and its style does
     // not let the wheel turn it: the filter changes neither
     NoWheelComboBoxStyle style;  // outlives the combo box
-    InstalledWheel wheel;
+    const InstalledWheel wheel;
     Fields fields;
     fields.comboBox->setStyle(&style);
     fields.comboBox->setFocusPolicy(Qt::TabFocus);
@@ -240,7 +240,7 @@ TEST_CASE("Mouse wheel: a combo box as on macOS takes the focus from Tab, never 
 
 TEST_CASE("Mouse wheel: the field with the focus does not stop the page the wheel scrolls",
           "[gui][wheel]") {
-    InstalledWheel wheel;
+    const InstalledWheel wheel;
     // A page that scrolls, as in Settings, with a field that has the focus after a click
     QScrollArea area;
     auto* page = new QWidget;

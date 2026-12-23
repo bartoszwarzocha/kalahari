@@ -67,7 +67,7 @@ QByteArray readText(const QString& path) {
 
 TEST_CASE("Save All: the book and every open file outside it are saved", "[gui][save]") {
     OpenNovel novel(QStringLiteral("Save Test"));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     const QString ideas = QDir(files.path()).filePath(QStringLiteral("ideas.txt"));
@@ -103,7 +103,7 @@ TEST_CASE("Save All: the book and every open file outside it are saved", "[gui][
 }
 
 TEST_CASE("Save All: a file that cannot be saved does not stop the others", "[gui][save]") {
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QDir root(files.path());
     REQUIRE(root.mkdir(QStringLiteral("gone")));
@@ -131,7 +131,7 @@ TEST_CASE("Opening another book asks only about the changes of the open book",
           "[gui][save]") {
     const RecentBooks recent;
     auto& pm = test::book();
-    QTemporaryDir otherFolder;
+    const QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
@@ -144,7 +144,7 @@ TEST_CASE("Opening another book asks only about the changes of the open book",
     pm.closeProject(false);
 
     OpenNovel novel(QStringLiteral("Open Book"));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -233,7 +233,7 @@ TEST_CASE("Opening a book of a newer version of Kalahari says so, and the open b
           "[gui][save]") {
     const RecentBooks recent;
     auto& pm = test::book();
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString future = QDir(files.path()).filePath(QStringLiteral("Future.klh"));
     writeText(future, QByteArray("{ \"format\": ") +
@@ -345,7 +345,7 @@ TEST_CASE("Opening a book of an older version converts it when the writer agrees
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QDir folder(files.path());
     const QString old = folder.filePath(QStringLiteral("Old Novel.klh"));
@@ -430,7 +430,7 @@ TEST_CASE("Opening a book of an older version converts it when the writer agrees
 
 TEST_CASE("Save: a plain text file with formatting asks first, as it keeps the text only",
           "[gui][save]") {
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -527,7 +527,7 @@ TEST_CASE("Save: a plain text file with formatting asks first, as it keeps the t
 
 TEST_CASE("Save As: a chapter with annotations saved as a plain text file asks first",
           "[gui][save]") {
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QDir folder(files.path());
     const QString chapterPath = folder.filePath(QStringLiteral("storm.kchapter"));
@@ -574,7 +574,7 @@ TEST_CASE("Opening a book that another Kalahari program has open says so, with T
           "[gui][save]") {
     const RecentBooks recent;
     auto& pm = test::book();
-    QTemporaryDir otherFolder;
+    const QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});

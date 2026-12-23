@@ -123,7 +123,7 @@ TEST_CASE("Grammar service: the language LanguageTool checks in", "[editor][gram
 
 TEST_CASE("Grammar service: nothing is sent without a server or turned off",
           "[editor][grammar]") {
-    FakeLanguageTool server;
+    const FakeLanguageTool server;
     GrammarCheckService service;
     CHECK(service.check(QStringLiteral("The kat sat.")) == 0);
 
@@ -258,7 +258,7 @@ TEST_CASE("Grammar service: the rules ignored, with what they look for, from the
 
 TEST_CASE("Grammar service: the account of a Premium server goes with the texts",
           "[editor][grammar]") {
-    FakeLanguageTool server;
+    const FakeLanguageTool server;
     auto service = serviceOn(server);
     Answers answers(*service);
 
@@ -484,7 +484,7 @@ TEST_CASE("Grammar service: another server, language or switch drops the request
     FakeLanguageTool server;
     server.hold();
     auto service = serviceOn(server);
-    Answers answers(*service);
+    const Answers answers(*service);
     const quint64 request = service->check(QStringLiteral("One."));
     REQUIRE(waitUntil([&server]() { return server.heldAnswers() == 1; }, 5000));
 

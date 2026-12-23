@@ -262,7 +262,8 @@ QWidget* NewItemDialog::createDetailsGroup() {
     int row = 0;
 
     // Name/Title
-    QString nameLabel = (m_mode == NewItemMode::Project) ? tr("Book Title:") : tr("File Name:");
+    const QString nameLabel = (m_mode == NewItemMode::Project) ? tr("Book Title:")
+                                                               : tr("File Name:");
     QLabel* nameLbl = new QLabel(nameLabel, group);
     layout->addWidget(nameLbl, row, 0);
 
@@ -424,7 +425,7 @@ void NewItemDialog::populateTemplates() {
         item->setToolTip(tmpl.description);
 
         // Get icon (48x48 for grid)
-        QIcon icon = art.getIcon(tmpl.iconId, kalahari::core::IconContext::Dialog);
+        const QIcon icon = art.getIcon(tmpl.iconId, kalahari::core::IconContext::Dialog);
         if (!icon.isNull()) {
             item->setIcon(icon);
         }
@@ -443,7 +444,7 @@ void NewItemDialog::updateDescription(const QString& templateId) {
     }
 
     auto& registry = TemplateRegistry::getInstance();
-    TemplateInfo info = registry.getTemplate(templateId);
+    const TemplateInfo info = registry.getTemplate(templateId);
 
     if (!info.isValid()) {
         return;
@@ -451,7 +452,7 @@ void NewItemDialog::updateDescription(const QString& templateId) {
 
     // Update icon (64x64) using getThemedIcon for auto-refresh support
     auto& art = kalahari::core::ArtProvider::getInstance();
-    QIcon icon = art.getThemedIcon(info.iconId);
+    const QIcon icon = art.getThemedIcon(info.iconId);
     if (!icon.isNull()) {
         m_iconLabel->setPixmap(icon.pixmap(64, 64));
     } else {
@@ -543,7 +544,7 @@ void NewItemDialog::loadDefaults() {
 
     if (m_mode == NewItemMode::Project) {
         // Load default author
-        std::string defaultAuthor = settings.get<std::string>("project.defaultAuthor");
+        const std::string defaultAuthor = settings.get<std::string>("project.defaultAuthor");
         if (!defaultAuthor.empty()) {
             m_authorEdit->setText(QString::fromStdString(defaultAuthor));
         }
@@ -700,7 +701,7 @@ void NewItemDialog::onTemplateSelected(QListWidgetItem* current, QListWidgetItem
         return;
     }
 
-    QString templateId = current->data(Qt::UserRole).toString();
+    const QString templateId = current->data(Qt::UserRole).toString();
     updateDescription(templateId);
     showSectionsChoice();
     updateCreateButton();
@@ -733,7 +734,7 @@ void NewItemDialog::onBrowseLocation() {
         start = ProgramFolders::windowFolder(ProgramFolders::Operation::NewBook);
     }
 
-    QString folder = QFileDialog::getExistingDirectory(
+    const QString folder = QFileDialog::getExistingDirectory(
         this,
         tr("Select Book Location"),
         start,
@@ -799,7 +800,7 @@ void NewItemDialog::onThemeChanged() {
     // Refresh description icon
     QListWidgetItem* current = m_templateList->currentItem();
     if (current) {
-        QString templateId = current->data(Qt::UserRole).toString();
+        const QString templateId = current->data(Qt::UserRole).toString();
         updateDescription(templateId);
     }
 }

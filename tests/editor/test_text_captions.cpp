@@ -117,7 +117,7 @@ const QString TWO_IMAGES = QStringLiteral(
 // =============================================================================
 
 TEST_CASE("Captions: numbers and cross-references survive KML", "[editor][captions][kml]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
     CHECK(editor->toKml() == TWO_IMAGES);
 
@@ -140,7 +140,7 @@ TEST_CASE("Captions: numbers and cross-references survive KML", "[editor][captio
 
 TEST_CASE("Captions: each label is numbered on its own, the fields show their numbers",
           "[editor][captions][numbers]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
     CHECK(shownFields(*editor) == "1|Map 1|1|1|above|Figure 1. The bridge|?");
 
@@ -220,17 +220,17 @@ TEST_CASE("Captions: text typed before a caption, its number moves with it",
 
 TEST_CASE("Captions: a new caption before others moves their numbers and cross-references",
           "[editor][captions][numbers]") {
-    BookFolder book;
+    const BookFolder book;
     const QString kml = QStringLiteral("<kml><p><img src=\"images/b.png\"/></p>") + TWO_IMAGES.mid(5);
     auto editor = editorWith(kml, book.path());
     CHECK(shownFields(*editor) == "1|Map 1|1|1|above|Figure 1. The bridge|?");
 
     // A figure above the first image: the bridge becomes figure 2, the cross-references show it
-    ImageCaption caption{.shown = true,
-                         .numbered = true,
-                         .label = QStringLiteral("Figure"),
-                         .text = QStringLiteral("The river"),
-                         .above = true};
+    const ImageCaption caption{.shown = true,
+                               .numbered = true,
+                               .label = QStringLiteral("Figure"),
+                               .text = QStringLiteral("The river"),
+                               .above = true};
     REQUIRE(editor->setImageCaption(0, caption));
     CHECK(shownFields(*editor) == "1|2|Map 1|2|1|above|Figure 2. The bridge|?");
     CHECK(editor->captionNumbers().figureList().size() == 3);
@@ -247,7 +247,7 @@ TEST_CASE("Captions: a new caption before others moves their numbers and cross-r
 
 TEST_CASE("Captions: Insert Caption gives an image its caption, below or above it",
           "[editor][captions][editing]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(
         QStringLiteral("<kml><p>Text</p><p align=\"center\"><img src=\"images/a.png\"/></p></kml>"),
         book.path());
@@ -318,7 +318,7 @@ TEST_CASE("Captions: Insert Caption gives an image its caption, below or above i
 
 TEST_CASE("Captions: a caption's own formatting stays when only its label changes",
           "[editor][captions][editing]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(QStringLiteral(
         "<kml><p><img src=\"images/a.png\"/></p><p style=\"caption\">Figure <caption-number "
         "label=\"Figure\" id=\"f1\"/>. The <i>Bridge</i></p></kml>"), book.path());
@@ -330,8 +330,8 @@ TEST_CASE("Captions: a caption's own formatting stays when only its label change
 
 TEST_CASE("Captions: a new image gets a numbered caption in a paragraph of its own",
           "[editor][captions][editing]") {
-    BookFolder book;
-    QTemporaryDir outside;
+    const BookFolder book;
+    const QTemporaryDir outside;
     QImage picture(QSize(8, 8), QImage::Format_RGB32);
     picture.fill(Qt::red);
     const QString file = outside.path() + QStringLiteral("/photo.png");
@@ -370,8 +370,8 @@ TEST_CASE("Captions: a new image gets a numbered caption in a paragraph of its o
 
 TEST_CASE("Captions: a new image with the caption the writer chose, or without one",
           "[editor][captions][editing]") {
-    BookFolder book;
-    QTemporaryDir outside;
+    const BookFolder book;
+    const QTemporaryDir outside;
     QImage picture(QSize(8, 8), QImage::Format_RGB32);
     picture.fill(Qt::blue);
     const QString file = outside.path() + QStringLiteral("/map.png");
@@ -426,7 +426,7 @@ TEST_CASE("Captions: a new image with the caption the writer chose, or without o
 
 TEST_CASE("Captions: an image deleted with its caption, after asking for its cross-references",
           "[editor][captions][editing]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
     const int image = firstImage(*editor->textDocument());
     CHECK(editor->crossReferenceCount({QStringLiteral("f1")}) == 3);
@@ -471,7 +471,7 @@ TEST_CASE("Captions: an image deleted with its caption, after asking for its cro
 
 TEST_CASE("Captions: cross-references and the list of figures are inserted at the cursor",
           "[editor][captions][editing]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
 
     editor->setCursorPosition({.paragraph = 0, .offset = 0});
@@ -508,7 +508,7 @@ TEST_CASE("Captions: cross-references and the list of figures are inserted at th
 
 TEST_CASE("Captions: copied, fields are their text; pasted, a copy gets a number of its own",
           "[editor][captions][clipboard]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
 
     // Plain text and HTML with the numbers the editor shows
@@ -551,7 +551,7 @@ TEST_CASE("Captions: copied, fields are their text; pasted, a copy gets a number
 }
 
 TEST_CASE("Captions: the list of figures copied as its lines", "[editor][captions][clipboard]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(QStringLiteral("<kml><list-of-figures/>") + TWO_IMAGES.mid(5), book.path());
     editor->setSelection(
         {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 1, .offset = 3}});
@@ -565,7 +565,7 @@ TEST_CASE("Captions: the list of figures copied as its lines", "[editor][caption
 // =============================================================================
 
 TEST_CASE("Captions: the list of figures has a line for each caption", "[editor][captions][layout]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(QStringLiteral("<kml><list-of-figures/>") + TWO_IMAGES.mid(5), book.path());
     KalahariTextDocumentLayout* layout = layoutOf(*editor);
     REQUIRE(layout);
@@ -602,7 +602,7 @@ TEST_CASE("Captions: the list of figures has a line for each caption", "[editor]
 }
 
 TEST_CASE("Captions: the editor announces a change of its captions", "[editor][captions]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
     int changes = 0;
     QObject::connect(editor.get(), &BookEditor::captionsChanged, [&changes] { ++changes; });

@@ -78,7 +78,7 @@ SettingsManager::~SettingsManager() {
 // =============================================================================
 
 bool SettingsManager::load() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     if (!std::filesystem::exists(m_filePath)) {
         Logger::getInstance().info("Settings file not found, using defaults: {}", pathText(m_filePath));
@@ -122,11 +122,11 @@ bool SettingsManager::load() {
 }
 
 bool SettingsManager::save() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     try {
         // Create directory if it doesn't exist
-        std::filesystem::path dir = m_filePath.parent_path();
+        const std::filesystem::path dir = m_filePath.parent_path();
         if (!std::filesystem::exists(dir)) {
             std::filesystem::create_directories(dir);
             Logger::getInstance().info("Created settings directory: {}", pathText(dir));
@@ -159,7 +159,7 @@ bool SettingsManager::save() {
 }
 
 void SettingsManager::resetToDefaults() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     // Delete settings file if exists
     if (std::filesystem::exists(m_filePath)) {
@@ -182,8 +182,8 @@ void SettingsManager::resetToDefaults() {
 // =============================================================================
 
 QSize SettingsManager::getWindowSize() const {
-    int width = get<int>("window.width");
-    int height = get<int>("window.height");
+    const int width = get<int>("window.width");
+    const int height = get<int>("window.height");
     return QSize(width, height);
 }
 
@@ -193,8 +193,8 @@ void SettingsManager::setWindowSize(const QSize& size) {
 }
 
 QPoint SettingsManager::getWindowPosition() const {
-    int x = get<int>("window.x");
-    int y = get<int>("window.y");
+    const int x = get<int>("window.x");
+    const int y = get<int>("window.y");
     return QPoint(x, y);
 }
 
@@ -241,37 +241,37 @@ void SettingsManager::setTheme(const std::string& theme) {
 
 std::string SettingsManager::getIconColorPrimaryForTheme(const std::string& themeName,
                                                           const std::string& defaultColor) const {
-    std::string key = "icons.themes." + themeName + ".colorPrimary";
+    const std::string key = "icons.themes." + themeName + ".colorPrimary";
     return get<std::string>(key, defaultColor);
 }
 
 void SettingsManager::setIconColorPrimaryForTheme(const std::string& themeName,
                                                    const std::string& color) {
-    std::string key = "icons.themes." + themeName + ".colorPrimary";
+    const std::string key = "icons.themes." + themeName + ".colorPrimary";
     set(key, color);
 }
 
 std::string SettingsManager::getIconColorSecondaryForTheme(const std::string& themeName,
                                                             const std::string& defaultColor) const {
-    std::string key = "icons.themes." + themeName + ".colorSecondary";
+    const std::string key = "icons.themes." + themeName + ".colorSecondary";
     return get<std::string>(key, defaultColor);
 }
 
 void SettingsManager::setIconColorSecondaryForTheme(const std::string& themeName,
                                                      const std::string& color) {
-    std::string key = "icons.themes." + themeName + ".colorSecondary";
+    const std::string key = "icons.themes." + themeName + ".colorSecondary";
     set(key, color);
 }
 
 bool SettingsManager::hasCustomIconColorsForTheme(const std::string& themeName) const {
-    std::string keyPrimary = "icons.themes." + themeName + ".colorPrimary";
-    std::string keySecondary = "icons.themes." + themeName + ".colorSecondary";
+    const std::string keyPrimary = "icons.themes." + themeName + ".colorPrimary";
+    const std::string keySecondary = "icons.themes." + themeName + ".colorSecondary";
     return hasKey(keyPrimary) || hasKey(keySecondary);
 }
 
 void SettingsManager::clearCustomIconColorsForTheme(const std::string& themeName) {
-    std::string keyPrimary = "icons.themes." + themeName + ".colorPrimary";
-    std::string keySecondary = "icons.themes." + themeName + ".colorSecondary";
+    const std::string keyPrimary = "icons.themes." + themeName + ".colorPrimary";
+    const std::string keySecondary = "icons.themes." + themeName + ".colorSecondary";
 
     if (hasKey(keyPrimary)) {
         removeKey(keyPrimary);
@@ -290,14 +290,14 @@ void SettingsManager::clearCustomIconColorsForTheme(const std::string& themeName
 std::string SettingsManager::getLogColorForTheme(const std::string& themeName,
                                                   const std::string& colorKey,
                                                   const std::string& defaultColor) const {
-    std::string key = "themes." + themeName + ".log." + colorKey;
+    const std::string key = "themes." + themeName + ".log." + colorKey;
     return get<std::string>(key, defaultColor);
 }
 
 void SettingsManager::setLogColorForTheme(const std::string& themeName,
                                            const std::string& colorKey,
                                            const std::string& color) {
-    std::string key = "themes." + themeName + ".log." + colorKey;
+    const std::string key = "themes." + themeName + ".log." + colorKey;
     set(key, color);
 }
 
@@ -308,7 +308,7 @@ bool SettingsManager::hasCustomLogColorsForTheme(const std::string& themeName) c
     };
 
     for (const auto& colorKey : colorKeys) {
-        std::string key = "themes." + themeName + ".log." + colorKey;
+        const std::string key = "themes." + themeName + ".log." + colorKey;
         if (hasKey(key)) {
             return true;
         }
@@ -322,7 +322,7 @@ void SettingsManager::clearCustomLogColorsForTheme(const std::string& themeName)
     };
 
     for (const auto& colorKey : colorKeys) {
-        std::string key = "themes." + themeName + ".log." + colorKey;
+        const std::string key = "themes." + themeName + ".log." + colorKey;
         if (hasKey(key)) {
             removeKey(key);
         }
@@ -338,14 +338,14 @@ void SettingsManager::clearCustomLogColorsForTheme(const std::string& themeName)
 std::string SettingsManager::getUiColorForTheme(const std::string& themeName,
                                                  const std::string& colorKey,
                                                  const std::string& defaultColor) const {
-    std::string key = "themes." + themeName + ".ui." + colorKey;
+    const std::string key = "themes." + themeName + ".ui." + colorKey;
     return get<std::string>(key, defaultColor);
 }
 
 void SettingsManager::setUiColorForTheme(const std::string& themeName,
                                           const std::string& colorKey,
                                           const std::string& color) {
-    std::string key = "themes." + themeName + ".ui." + colorKey;
+    const std::string key = "themes." + themeName + ".ui." + colorKey;
     set(key, color);
 }
 
@@ -356,7 +356,7 @@ bool SettingsManager::hasCustomUiColorsForTheme(const std::string& themeName) co
     };
 
     for (const auto& colorKey : colorKeys) {
-        std::string key = "themes." + themeName + ".ui." + colorKey;
+        const std::string key = "themes." + themeName + ".ui." + colorKey;
         if (hasKey(key)) {
             return true;
         }
@@ -370,7 +370,7 @@ void SettingsManager::clearCustomUiColorsForTheme(const std::string& themeName) 
     };
 
     for (const auto& colorKey : colorKeys) {
-        std::string key = "themes." + themeName + ".ui." + colorKey;
+        const std::string key = "themes." + themeName + ".ui." + colorKey;
         if (hasKey(key)) {
             removeKey(key);
         }
@@ -386,14 +386,14 @@ void SettingsManager::clearCustomUiColorsForTheme(const std::string& themeName) 
 std::string SettingsManager::getPaletteColorForTheme(const std::string& themeName,
                                                       const std::string& colorKey,
                                                       const std::string& defaultColor) const {
-    std::string key = "themes." + themeName + ".palette." + colorKey;
+    const std::string key = "themes." + themeName + ".palette." + colorKey;
     return get<std::string>(key, defaultColor);
 }
 
 void SettingsManager::setPaletteColorForTheme(const std::string& themeName,
                                                const std::string& colorKey,
                                                const std::string& color) {
-    std::string key = "themes." + themeName + ".palette." + colorKey;
+    const std::string key = "themes." + themeName + ".palette." + colorKey;
     set(key, color);
 }
 
@@ -407,7 +407,7 @@ bool SettingsManager::hasCustomPaletteColorsForTheme(const std::string& themeNam
     };
 
     for (const auto& colorKey : colorKeys) {
-        std::string key = "themes." + themeName + ".palette." + colorKey;
+        const std::string key = "themes." + themeName + ".palette." + colorKey;
         if (hasKey(key)) {
             return true;
         }
@@ -424,7 +424,7 @@ void SettingsManager::clearCustomPaletteColorsForTheme(const std::string& themeN
     };
 
     for (const auto& colorKey : colorKeys) {
-        std::string key = "themes." + themeName + ".palette." + colorKey;
+        const std::string key = "themes." + themeName + ".palette." + colorKey;
         if (hasKey(key)) {
             removeKey(key);
         }
@@ -439,7 +439,7 @@ std::filesystem::path SettingsManager::getSettingsFilePath() const {
 
 std::filesystem::path SettingsManager::setSettingsFilePathForTests(
     const std::filesystem::path& path) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     std::filesystem::path previous = m_filePath;
     m_filePath = path;
     return previous;
@@ -548,10 +548,10 @@ std::string SettingsManager::keyToJsonPointer(const std::string& key) const {
 // =============================================================================
 
 bool SettingsManager::hasKey(const std::string& key) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     try {
-        std::string pointer = keyToJsonPointer(key);
+        const std::string pointer = keyToJsonPointer(key);
         m_settings.at(nlohmann::json::json_pointer(pointer));
         return true;
     } catch (const nlohmann::json::exception&) {
@@ -562,13 +562,13 @@ bool SettingsManager::hasKey(const std::string& key) const {
 void SettingsManager::removeKey(const std::string& key) {
     bool removed = false;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
 
         // Find the parent object and erase the child ("ui.theme" -> erase "theme" in "ui")
-        std::string pointer = keyToJsonPointer(key);
-        size_t lastSlash = pointer.rfind('/');
-        std::string childKey = pointer.substr(lastSlash + 1);
-        nlohmann::json::json_pointer parentPtr(pointer.substr(0, lastSlash));
+        const std::string pointer = keyToJsonPointer(key);
+        const size_t lastSlash = pointer.rfind('/');
+        const std::string childKey = pointer.substr(lastSlash + 1);
+        const nlohmann::json::json_pointer parentPtr(pointer.substr(0, lastSlash));
 
         if (m_settings.contains(parentPtr)) {
             nlohmann::json& parent = m_settings.at(parentPtr);
@@ -589,14 +589,14 @@ void SettingsManager::removeKey(const std::string& key) {
 // =============================================================================
 
 int SettingsManager::subscribe(ChangeListener listener) {
-    std::lock_guard<std::mutex> lock(m_listenersMutex);
+    const std::lock_guard<std::mutex> lock(m_listenersMutex);
     int id = m_nextListenerId++;
     m_listeners.emplace(id, std::move(listener));
     return id;
 }
 
 void SettingsManager::unsubscribe(int id) {
-    std::lock_guard<std::mutex> lock(m_listenersMutex);
+    const std::lock_guard<std::mutex> lock(m_listenersMutex);
     m_listeners.erase(id);
 }
 
@@ -607,7 +607,7 @@ void SettingsManager::notifyChanged(const std::string& key) {
     // Copy, so a listener may subscribe or unsubscribe while being called
     std::vector<ChangeListener> listeners;
     {
-        std::lock_guard<std::mutex> lock(m_listenersMutex);
+        const std::lock_guard<std::mutex> lock(m_listenersMutex);
         listeners.reserve(m_listeners.size());
         for (const auto& entry : m_listeners) {
             listeners.push_back(entry.second);

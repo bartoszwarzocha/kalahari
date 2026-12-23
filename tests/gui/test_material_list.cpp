@@ -274,7 +274,7 @@ TEST_CASE("Materials list: the lists of a book, their names, columns and sorting
 TEST_CASE("Materials list: the rows, the search, the filters and the sorting",
           "[gui][materials]") {
     gui::registerAllIcons();
-    test::OpenNovel novel(QStringLiteral("Rain"));
+    const test::OpenNovel novel(QStringLiteral("Rain"));
     const QString chapter = novel.chapterId;
     const QString sand = addQuote(QStringLiteral("Sand"), QStringLiteral("Sand everywhere"),
                                   {chapter});
@@ -378,7 +378,7 @@ TEST_CASE("Materials list: the rows, the search, the filters and the sorting",
 TEST_CASE("Materials list: the keys, the commands and the menu of a row",
           "[gui][materials][clipboard]") {
     gui::registerAllIcons();
-    test::OpenNovel novel(QStringLiteral("Rain"));
+    const test::OpenNovel novel(QStringLiteral("Rain"));
     const QString sand = addQuote(QStringLiteral("Sand"), QStringLiteral("Sand everywhere"));
     MaterialListPanel panel(kalahari::test::book(), listOf(core::MaterialKinds::QUOTE));
     QTableView* table = panel.table();
@@ -475,8 +475,8 @@ TEST_CASE("Materials list: the keys, the commands and the menu of a row",
 TEST_CASE("Materials list: the pictures as a table with thumbnails or as tiles",
           "[gui][materials]") {
     gui::registerAllIcons();
-    test::OpenNovel novel(QStringLiteral("Rain"));
-    QTemporaryDir files;
+    const test::OpenNovel novel(QStringLiteral("Rain"));
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addPicture(files.path(), QStringLiteral("map.png"), QSize(80, 40),
                                    QStringLiteral("Map"));
@@ -674,9 +674,9 @@ TEST_CASE("Navigator: Materials and its kinds show their lists on tabs", "[gui][
 TEST_CASE("Navigator: the settings of the Materials, their materials under their kinds and "
           "one tab of the lists", "[gui][materials]") {
     gui::registerAllIcons();
-    test::OpenNovel novel(QStringLiteral("Rain"));
+    const test::OpenNovel novel(QStringLiteral("Rain"));
     const QString sand = addQuote(QStringLiteral("Sand"), QStringLiteral("Sand everywhere"));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     addPicture(files.path(), QStringLiteral("map.png"), QSize(20, 10), QStringLiteral("Map"));
     auto& settings = core::SettingsManager::getInstance();

@@ -148,8 +148,8 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
     const IconDescriptor& desc = m_icons.at(actionId);
 
     // Determine effective colors
-    QColor primary = getEffectivePrimaryColor(actionId);
-    QColor secondary = getEffectiveSecondaryColor(actionId);
+    const QColor primary = getEffectivePrimaryColor(actionId);
+    const QColor secondary = getEffectiveSecondaryColor(actionId);
 
     // Debug log colors for first few icon requests (helps diagnose color issues)
     static int debugCount = 0;
@@ -168,7 +168,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
     }
 
     // Construct cache key (no size - QIcon is resolution-independent)
-    QString cacheKey = constructCacheKey(actionId, theme, primary, secondary);
+    const QString cacheKey = constructCacheKey(actionId, theme, primary, secondary);
 
     // Check cache
     auto cacheIt = m_iconCache.find(cacheKey);
@@ -185,7 +185,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
     // Paths are like: resources/icons/twotone/save.svg
     svgPath = inIconTheme(svgPath, theme);
 
-    QString svgContent = loadSVGFromFile(svgPath);
+    const QString svgContent = loadSVGFromFile(svgPath);
 
     if (svgContent.isEmpty()) {
         Logger::getInstance().warn("IconRegistry: Failed to load SVG from '{}'", svgPath.toStdString());
@@ -193,7 +193,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
     }
 
     // Replace color placeholders
-    QString processedSVG = replaceColorPlaceholders(svgContent, primary, secondary);
+    const QString processedSVG = replaceColorPlaceholders(svgContent, primary, secondary);
 
     // Create QIcon from SVG content (pre-renders at multiple common sizes)
     QIcon icon = createIconFromSVG(processedSVG);
@@ -227,7 +227,7 @@ QIcon IconRegistry::getIconWithColors(const QString& actionId, const QString& th
     // Replace theme in path
     svgPath = inIconTheme(svgPath, theme);
 
-    QString svgContent = loadSVGFromFile(svgPath);
+    const QString svgContent = loadSVGFromFile(svgPath);
 
     if (svgContent.isEmpty()) {
         Logger::getInstance().warn("IconRegistry: Failed to load SVG from '{}'", svgPath.toStdString());
@@ -235,7 +235,7 @@ QIcon IconRegistry::getIconWithColors(const QString& actionId, const QString& th
     }
 
     // Replace color placeholders with PROVIDED colors (not theme colors!)
-    QString processedSVG = replaceColorPlaceholders(svgContent, primary, secondary);
+    const QString processedSVG = replaceColorPlaceholders(svgContent, primary, secondary);
 
     // Create QIcon from SVG content (pre-renders at multiple common sizes)
     QIcon icon = createIconFromSVG(processedSVG);
@@ -508,11 +508,11 @@ QString IconRegistry::resolveSVGPath(const QString& filePath) {
     // Use ResourcePaths for relative paths like "resources/icons/twotone/save.svg"
     QString resolvedPath;
     if (filePath.startsWith("resources/icons/")) {
-        QString relativePart = filePath.mid(16);  // Remove "resources/icons/"
-        int slashPos = relativePart.indexOf('/');
+        const QString relativePart = filePath.mid(16);  // Remove "resources/icons/"
+        const int slashPos = relativePart.indexOf('/');
         if (slashPos > 0) {
-            QString iconTheme = relativePart.left(slashPos);
-            QString iconName = relativePart.mid(slashPos + 1);
+            const QString iconTheme = relativePart.left(slashPos);
+            const QString iconName = relativePart.mid(slashPos + 1);
             resolvedPath = ResourcePaths::getInstance().getIconPath(iconTheme, iconName);
         }
     }
@@ -603,7 +603,7 @@ QIcon IconRegistry::createIconFromSVG(const QString& svgContent) const {
     }
 
     // Pre-render at all common sizes
-    for (int size : sizes) {
+    for (const int size : sizes) {
         QPixmap pixmap(size, size);
         pixmap.fill(Qt::transparent);
 
@@ -710,7 +710,7 @@ void IconRegistry::saveToSettings() {
         const QString& actionId = pair.first;
         const IconDescriptor& desc = pair.second;
 
-        QString customPrefix = QString("icons/custom/%1/").arg(actionId);
+        const QString customPrefix = QString("icons/custom/%1/").arg(actionId);
 
         if (desc.userSVGPath.has_value()) {
             settings.set((customPrefix + "svg_path").toStdString(), desc.userSVGPath->toStdString());

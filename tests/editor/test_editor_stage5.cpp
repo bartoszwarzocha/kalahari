@@ -591,7 +591,7 @@ TEST_CASE("Stage5 text frame: the appearance draws the frame of the text area in
     const EditorAppearance plainAppearance = editor->appearance();
     const double textWidth = editor->textDocument()->textWidth();
 
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         editor->setViewMode(mode);
         const QImage plain = editorImage(*editor);
@@ -629,7 +629,7 @@ TEST_CASE("Stage5 text frame: a long chapter's frame has its sides wherever it i
 
     editor->setAppearance(withRedFrame(plainAppearance));
     const QImage framed = editorImage(*editor);
-    for (int row : {0, framed.height() / 2, framed.height() - 1}) {
+    for (const int row : {0, framed.height() / 2, framed.height() - 1}) {
         CAPTURE(row);
         CHECK(frameColumns(plain, framed, row).size() >= 2);
     }
@@ -720,7 +720,7 @@ TEST_CASE("Stage5 continuous view: the lines break as on the pages, at every wid
     CHECK(lineStarts(*editor) == starts);
     editor->setZoomFactor(1.7);
     CHECK(lineStarts(*editor) == starts);
-    for (ViewMode mode : {ViewMode::Page, ViewMode::Continuous}) {
+    for (const ViewMode mode : {ViewMode::Page, ViewMode::Continuous}) {
         editor->setViewMode(mode);
         CAPTURE(static_cast<int>(mode));
         CHECK(lineStarts(*editor) == starts);
@@ -832,7 +832,7 @@ TEST_CASE("Stage5 Ctrl+End: a text shorter than a page stays in view",
           "[editor][stage5][continuous]") {
     // Regression: Ctrl+End scrolled to the bottom of the page, so the few lines of a note
     // left the view, which showed blank paper only
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         auto editor = editorWith(kmlOf({QStringLiteral("The first line of the note."),
                                         QStringLiteral("The second line of the note."),
@@ -855,7 +855,7 @@ TEST_CASE("Stage5 End on macOS: a text shorter than a page stays in view",
           "[editor][stage5][continuous]") {
     // End on macOS moves the view only, to where Ctrl+End puts it: the view went to the
     // bottom of the page, so the few lines of a note left it
-    for (ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
+    for (const ViewMode mode : {ViewMode::Continuous, ViewMode::Page}) {
         CAPTURE(static_cast<int>(mode));
         auto editor = editorWith(kmlOf({QStringLiteral("The first line of the note."),
                                         QStringLiteral("The second line of the note."),
@@ -921,7 +921,7 @@ TEST_CASE("Stage5 continuous view: switching views keeps the cursor's place on t
     REQUIRE(top > 1000.0);
     REQUIRE(top < 1300.0);
 
-    for (ViewMode mode : {ViewMode::Page, ViewMode::Continuous}) {
+    for (const ViewMode mode : {ViewMode::Page, ViewMode::Continuous}) {
         editor->setViewMode(mode);
         CAPTURE(static_cast<int>(mode));
         CHECK(editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF().top() ==

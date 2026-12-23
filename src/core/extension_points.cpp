@@ -33,7 +33,7 @@ void ExtensionPointRegistry::registerPlugin(std::shared_ptr<IPlugin> plugin) {
         throw std::invalid_argument("Plugin ID cannot be empty");
     }
 
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     // Log registration
     Logger::getInstance().info("ExtensionPointRegistry: Registering plugin '{}' (v{})",
@@ -57,7 +57,7 @@ void ExtensionPointRegistry::registerPlugin(std::shared_ptr<IPlugin> plugin) {
 }
 
 bool ExtensionPointRegistry::unregisterPlugin(const std::string& pluginId) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     auto it = m_plugins.find(pluginId);
     if (it == m_plugins.end()) {
@@ -80,7 +80,7 @@ bool ExtensionPointRegistry::unregisterPlugin(const std::string& pluginId) {
 }
 
 std::shared_ptr<IPlugin> ExtensionPointRegistry::getPlugin(const std::string& pluginId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     auto it = m_plugins.find(pluginId);
     if (it != m_plugins.end()) {
@@ -92,7 +92,7 @@ std::shared_ptr<IPlugin> ExtensionPointRegistry::getPlugin(const std::string& pl
 
 std::vector<std::shared_ptr<IPlugin>> ExtensionPointRegistry::getAllPlugins() const {
     std::vector<std::shared_ptr<IPlugin>> result;
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     for (const auto& [id, plugin] : m_plugins) {
         result.push_back(plugin);
@@ -102,12 +102,12 @@ std::vector<std::shared_ptr<IPlugin>> ExtensionPointRegistry::getAllPlugins() co
 }
 
 bool ExtensionPointRegistry::hasPlugin(const std::string& pluginId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_plugins.find(pluginId) != m_plugins.end();
 }
 
 void ExtensionPointRegistry::clearAll() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     // Call deactivation hooks for all plugins
     for (auto& [id, plugin] : m_plugins) {

@@ -404,7 +404,7 @@ std::optional<T> SettingsManager::convert(const nlohmann::json& value) {
 template<typename T>
 T SettingsManager::get(const std::string& key, const T& fallback) const {
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         const nlohmann::json::json_pointer pointer(keyToJsonPointer(key));
         if (m_settings.contains(pointer)) {
             if (std::optional<T> stored = convert<T>(m_settings.at(pointer))) {
@@ -433,7 +433,7 @@ template<typename T>
 void SettingsManager::set(const std::string& key, const T& value) {
     nlohmann::json newValue = value;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         nlohmann::json& slot = m_settings[nlohmann::json::json_pointer(keyToJsonPointer(key))];
         if (slot == newValue) {
             return;

@@ -55,7 +55,7 @@ void CmdLineParser::addSwitch(const QString& shortName,
     }
     names << longName;
 
-    QCommandLineOption option(names, description);
+    const QCommandLineOption option(names, description);
     m_parser.addOption(option);
 
     // Track switch names for validation (only non-empty ones)
@@ -81,7 +81,7 @@ void CmdLineParser::addOption(const QString& shortName,
     }
     names << longName;
 
-    QCommandLineOption option(names, description, valueName);
+    const QCommandLineOption option(names, description, valueName);
     m_parser.addOption(option);
 
     // Track option names for validation (only non-empty ones)
@@ -207,7 +207,7 @@ QString CmdLineParser::getOptionValue(const QString& name) const {
 void CmdLineParser::init() {
     // Add help option manually (only -h and --help, not --help-all);
     // lupdate finds its text in gui/utils/core_texts.cpp
-    QCommandLineOption helpOption(QStringList() << "h" << "help",
+    const QCommandLineOption helpOption(QStringList() << "h" << "help",
         QCoreApplication::translate("kalahari::core::CmdLineParser",
                                     "Displays help on commandline options."));
     m_parser.addOption(helpOption);

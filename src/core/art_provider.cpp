@@ -150,7 +150,7 @@ QAction* ArtProvider::createAction(const QString& cmdId,
 // ============================================================================
 
 QIcon ArtProvider::getIcon(const QString& cmdId, IconContext context) {
-    int size = getIconSize(context);
+    const int size = getIconSize(context);
     return IconRegistry::getInstance().getIcon(cmdId, m_iconTheme, size);
 }
 
@@ -178,7 +178,7 @@ QPixmap ArtProvider::getPixmap(const QString& cmdId, int size) {
         ++logCount;
     }
 
-    QIcon icon = IconRegistry::getInstance().getIcon(cmdId, m_iconTheme, size);
+    const QIcon icon = IconRegistry::getInstance().getIcon(cmdId, m_iconTheme, size);
     QPixmap pixmap = icon.pixmap(size, size);
 
     if (pixmap.isNull()) {
@@ -195,8 +195,8 @@ QIcon ArtProvider::getThemedIcon(const QString& cmdId,
     const Theme& theme = ThemeManager::getInstance().getCurrentTheme();
 
     // Use provided colors or fall back to theme defaults
-    QColor effectivePrimary = primary.isValid() ? primary : theme.colors.primary;
-    QColor effectiveSecondary = secondary.isValid() ? secondary : theme.colors.secondary;
+    const QColor effectivePrimary = primary.isValid() ? primary : theme.colors.primary;
+    const QColor effectiveSecondary = secondary.isValid() ? secondary : theme.colors.secondary;
 
     // Use IconRegistry's getIconWithColors method
     return IconRegistry::getInstance().getIconWithColors(
@@ -231,11 +231,11 @@ QPixmap ArtProvider::getPreviewPixmap(const QString& cmdId,
                                        qreal devicePixelRatio,
                                        const QString& iconThemeOverride)
 {
-    QString theme = iconThemeOverride.isEmpty() ? m_iconTheme : iconThemeOverride;
-    int physicalSize = static_cast<int>(logicalSize * devicePixelRatio);
+    const QString theme = iconThemeOverride.isEmpty() ? m_iconTheme : iconThemeOverride;
+    const int physicalSize = static_cast<int>(logicalSize * devicePixelRatio);
 
     // Get icon at physical size
-    QIcon icon = IconRegistry::getInstance().getIcon(cmdId, theme, physicalSize);
+    const QIcon icon = IconRegistry::getInstance().getIcon(cmdId, theme, physicalSize);
     QPixmap pixmap = icon.pixmap(physicalSize, physicalSize);
 
     // Set device pixel ratio for HiDPI display
@@ -417,7 +417,7 @@ void ArtProvider::emitResourcesChanged() {
 
 QString ArtProvider::getGenreIconId(const QString& genre) const {
     // Normalize genre to lowercase for comparison
-    QString g = genre.toLower().trimmed();
+    const QString g = genre.toLower().trimmed();
 
     // 1. Check custom mappings first (from plugins)
     if (m_customGenreMappings.contains(g)) {
@@ -461,7 +461,7 @@ QString ArtProvider::getGenreIconId(const QString& genre) const {
 }
 
 void ArtProvider::registerGenreIcon(const QString& genre, const QString& iconId) {
-    QString g = genre.toLower().trimmed();
+    const QString g = genre.toLower().trimmed();
     if (g.isEmpty()) {
         Logger::getInstance().warn("ArtProvider: Cannot register empty genre");
         return;
@@ -473,7 +473,7 @@ void ArtProvider::registerGenreIcon(const QString& genre, const QString& iconId)
 }
 
 void ArtProvider::unregisterGenreIcon(const QString& genre) {
-    QString g = genre.toLower().trimmed();
+    const QString g = genre.toLower().trimmed();
     if (m_customGenreMappings.remove(g) > 0) {
         Logger::getInstance().info("ArtProvider: Unregistered genre '{}'", g.toStdString());
     }
@@ -520,15 +520,15 @@ void ArtProvider::refreshAction(QAction* action) {
         return;
     }
 
-    QVariantMap data = action->data().toMap();
-    QString cmdId = data.value("cmdId").toString();
-    IconContext context = static_cast<IconContext>(data.value("context").toInt());
+    const QVariantMap data = action->data().toMap();
+    const QString cmdId = data.value("cmdId").toString();
+    const IconContext context = static_cast<IconContext>(data.value("context").toInt());
 
     if (cmdId.isEmpty()) {
         return;
     }
 
-    QIcon newIcon = getIcon(cmdId, context);
+    const QIcon newIcon = getIcon(cmdId, context);
     action->setIcon(newIcon);
 
     Logger::getInstance().debug("ArtProvider: Refreshed action '{}'", cmdId.toStdString());

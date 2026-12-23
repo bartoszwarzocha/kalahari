@@ -90,10 +90,10 @@ void CommandRegistry::registerCommand(Command&& command) {
     std::vector<ShortcutChange> changes;
     bool othersChanged = false;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         // Override if exists (allows updating commands)
         // Move command to avoid unnecessary copy
-        std::string cmdId = command.id;  // Copy ID before moving
+        const std::string cmdId = command.id;  // Copy ID before moving
         // The keys it comes with are the program's; the user's may take their place
         m_defaultShortcuts[cmdId] = command.shortcut;
         m_commands[cmdId] = std::move(command);
@@ -107,7 +107,7 @@ void CommandRegistry::unregisterCommand(const std::string& commandId) {
     bool othersChanged = false;
     QAction* action = nullptr;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         // Safe to call even if command doesn't exist
         m_commands.erase(commandId);
         action = m_actions.take(QString::fromStdString(commandId));
@@ -130,7 +130,7 @@ void CommandRegistry::unregisterCommand(const std::string& commandId) {
 }
 
 bool CommandRegistry::isCommandRegistered(const std::string& commandId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_commands.find(commandId) != m_commands.end();
 }
 
@@ -139,19 +139,19 @@ bool CommandRegistry::isCommandRegistered(const std::string& commandId) const {
 // ============================================================================
 
 const Command* CommandRegistry::getCommand(const std::string& commandId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     auto it = m_commands.find(commandId);
     return (it != m_commands.end()) ? &it->second : nullptr;
 }
 
 Command* CommandRegistry::getCommand(const std::string& commandId) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     auto it = m_commands.find(commandId);
     return (it != m_commands.end()) ? &it->second : nullptr;
 }
 
 std::vector<Command> CommandRegistry::getCommandsByCategory(const std::string& category) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<Command> result;
 
     for (const auto& pair : m_commands) {
@@ -164,7 +164,7 @@ std::vector<Command> CommandRegistry::getCommandsByCategory(const std::string& c
 }
 
 std::vector<Command> CommandRegistry::getAllCommands() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<Command> result;
     result.reserve(m_commands.size());
 
@@ -176,7 +176,7 @@ std::vector<Command> CommandRegistry::getAllCommands() const {
 }
 
 std::vector<std::string> CommandRegistry::getCategories() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     // Use set for automatic sorting and uniqueness
     std::set<std::string> categories;
 
@@ -204,7 +204,7 @@ CommandExecutionResult CommandRegistry::executeCommand(const std::string& comman
     bool isEnabled = false;
 
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         auto it = m_commands.find(commandId);
         if (it != m_commands.end()) {
             commandFound = true;
@@ -247,7 +247,7 @@ CommandExecutionResult CommandRegistry::executeCommand(const std::string& comman
 }
 
 bool CommandRegistry::canExecute(const std::string& commandId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     auto it = m_commands.find(commandId);
     if (it == m_commands.end()) {
         return false;
@@ -256,7 +256,7 @@ bool CommandRegistry::canExecute(const std::string& commandId) const {
 }
 
 bool CommandRegistry::isChecked(const std::string& commandId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     auto it = m_commands.find(commandId);
     if (it == m_commands.end()) {
         return false;
@@ -269,7 +269,7 @@ bool CommandRegistry::isChecked(const std::string& commandId) const {
 // ============================================================================
 
 void CommandRegistry::setErrorHandler(CommandErrorHandler handler) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     m_errorHandler = handler;
 }
 
@@ -278,7 +278,7 @@ void CommandRegistry::setFallbackReason(FallbackReason reason) {
 }
 
 CommandErrorHandler CommandRegistry::getErrorHandler() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_errorHandler;
 }
 
@@ -287,12 +287,12 @@ CommandErrorHandler CommandRegistry::getErrorHandler() const {
 // ============================================================================
 
 size_t CommandRegistry::getCommandCount() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_commands.size();
 }
 
 void CommandRegistry::clear() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     // Clean up actions first
     qDeleteAll(m_actions);
     m_actions.clear();
@@ -306,7 +306,7 @@ void CommandRegistry::clear() {
 // ============================================================================
 
 QAction* CommandRegistry::getAction(const QString& commandId) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     // Check if action already exists in cache
     auto actionIt = m_actions.find(commandId);
@@ -315,7 +315,7 @@ QAction* CommandRegistry::getAction(const QString& commandId) {
     }
 
     // Find the command
-    std::string cmdIdStd = commandId.toStdString();
+    const std::string cmdIdStd = commandId.toStdString();
     auto cmdIt = m_commands.find(cmdIdStd);
     if (cmdIt == m_commands.end()) {
         return nullptr;  // Command not registered
@@ -406,7 +406,7 @@ void CommandRegistry::applyActionAvailability(QAction* action, const Command& cm
 }
 
 QList<QAction*> CommandRegistry::getAllActions() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_actions.values();
 }
 
@@ -416,7 +416,7 @@ QList<QAction*> CommandRegistry::getActionsByCategory(const std::string& categor
     // Get commands in category (need to release lock before calling getAction)
     std::vector<std::string> commandIds;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         for (const auto& pair : m_commands) {
             if (pair.second.category == category) {
                 commandIds.push_back(pair.first);
@@ -436,9 +436,9 @@ QList<QAction*> CommandRegistry::getActionsByCategory(const std::string& categor
 }
 
 void CommandRegistry::updateActionState(const std::string& commandId) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
-    QString qCmdId = QString::fromStdString(commandId);
+    const QString qCmdId = QString::fromStdString(commandId);
     auto actionIt = m_actions.find(qCmdId);
     if (actionIt == m_actions.end()) {
         return;  // Action not yet created
@@ -450,7 +450,7 @@ void CommandRegistry::updateActionState(const std::string& commandId) {
     }
 
     QAction* action = actionIt.value();
-    Command& cmd = cmdIt->second;
+    const Command& cmd = cmdIt->second;
 
     // Update enabled state and tooltip
     applyActionAvailability(action, cmd);
@@ -468,7 +468,7 @@ void CommandRegistry::updateAllActionStates() {
     // Get list of action keys (need to release lock before calling updateActionState)
     std::vector<std::string> commandIds;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         for (auto it = m_actions.constBegin(); it != m_actions.constEnd(); ++it) {
             commandIds.push_back(it.key().toStdString());
         }
@@ -487,7 +487,7 @@ void CommandRegistry::updateAllActionStates() {
 void CommandRegistry::setCustomShortcuts(const ShortcutMap& custom) {
     std::vector<ShortcutChange> changes;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
         m_customShortcuts = custom;
         changes = applyShortcuts(std::string(), nullptr);
     }
@@ -495,18 +495,18 @@ void CommandRegistry::setCustomShortcuts(const ShortcutMap& custom) {
 }
 
 CommandRegistry::ShortcutMap CommandRegistry::customShortcuts() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_customShortcuts;
 }
 
 KeyboardShortcut CommandRegistry::defaultShortcut(const std::string& commandId) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     const auto it = m_defaultShortcuts.find(commandId);
     return it != m_defaultShortcuts.end() ? it->second : KeyboardShortcut();
 }
 
 CommandRegistry::ShortcutMap CommandRegistry::defaultShortcuts() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_defaultShortcuts;
 }
 

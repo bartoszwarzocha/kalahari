@@ -101,7 +101,7 @@ ImageStore::ImageStore()
 
 void ImageStore::setFolder(const QString& folder)
 {
-    QString cleaned = folder.isEmpty() ? QString() : QDir::cleanPath(folder);
+    const QString cleaned = folder.isEmpty() ? QString() : QDir::cleanPath(folder);
     if (cleaned == m_folder) {
         return;
     }

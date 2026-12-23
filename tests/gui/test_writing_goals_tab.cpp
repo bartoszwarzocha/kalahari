@@ -492,13 +492,13 @@ TEST_CASE("Writing goals: the deadlines of the book in their window", "[gui][sta
 TEST_CASE("Writing goals: Tools > Writing Goals and Deadlines opens one tab in the middle",
           "[gui][statistics][goals]")
 {
-    QStatusBar statusBar;
+    const QStatusBar statusBar;
     QMainWindow window;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     auto* docks = new gui::DockCoordinator(kalahari::test::book(), kalahari::test::commands(),
                                            &window, &window);
     docks->createDocks();
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     QString opened;
     gui::WritingStatsCoordinator coordinator(

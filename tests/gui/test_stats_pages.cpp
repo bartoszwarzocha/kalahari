@@ -294,7 +294,7 @@ TEST_CASE("Statistics colors: the grid, the frame and the lines follow the theme
 
     // The writer's own color of the line, shown at once where the statistics are
     int colorChanges = 0;
-    QObject guard;
+    const QObject guard;
     QObject::connect(&themes, &core::ThemeManager::editorColorsChanged, &guard,
                      [&colorChanges]() { ++colorChanges; });
     settings.set<std::string>(line, "#123456");

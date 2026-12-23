@@ -54,7 +54,7 @@ QString text(const QHash<QString, QByteArray>& entries, const char* name) {
 
 TEST_CASE("EPUB: an archive readers open, with the book's data and its reading order",
           "[export][epub]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -156,7 +156,7 @@ TEST_CASE("EPUB: an archive readers open, with the book's data and its reading o
 }
 
 TEST_CASE("EPUB: the texts as the reader shows them", "[export][epub]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -244,7 +244,7 @@ TEST_CASE("EPUB: the texts as the reader shows them", "[export][epub]") {
 }
 
 TEST_CASE("EPUB: the look of the book's styles or a simple one", "[export][epub]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     BookExport book = sampleBook(folder.path());
     const QString path = folder.filePath(QStringLiteral("book.epub"));
@@ -351,7 +351,7 @@ TEST_CASE("EPUB: a paragraph's own look, pictures every reader shows, a book wit
 
 TEST_CASE("EPUB: the endnotes at the end of the book, the identifier without an ISBN",
           "[export][epub]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     BookExport book = sampleBook(folder.path());
     const QString path = folder.filePath(QStringLiteral("book.epub"));
@@ -407,7 +407,7 @@ TEST_CASE("EPUB: the endnotes at the end of the book, the identifier without an 
 }
 
 TEST_CASE("EPUB: the font of the text in the file, when its licence allows it", "[export][epub]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     BookExport book = sampleBook(folder.path());
     book.epub.embedFont = true;
@@ -467,7 +467,7 @@ TEST_CASE("EPUB: an ISBN, or the book's own identifier", "[export][epub]") {
     CHECK_FALSE(isIsbn(QString()));
 
     // A number that is not an ISBN: the identifier of the book
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     BookExport book = sampleBook(folder.path());
     book.epub.isbn = QStringLiteral("978-3-16-148410-1");

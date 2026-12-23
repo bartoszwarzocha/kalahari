@@ -67,7 +67,7 @@ TEST_CASE("PageLayout page sizes in millimetres and their ids", "[appearance][la
 // =============================================================================
 
 TEST_CASE("BookEditor default viewMode is Continuous", "[editor][viewmodes]") {
-    BookEditor editor;
+    const BookEditor editor;
 
     REQUIRE(editor.viewMode() == ViewMode::Continuous);
 }
@@ -174,7 +174,7 @@ TEST_CASE("BookEditor setDistractionFree emits a signal once per change", "[edit
 }
 
 TEST_CASE("BookEditor default appearance has valid colors", "[editor][appearance]") {
-    BookEditor editor;
+    const BookEditor editor;
 
     const EditorAppearance& appearance = editor.appearance();
 

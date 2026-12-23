@@ -253,8 +253,8 @@ TEST_CASE("Custom shortcuts: the texts that name the keys follow them",
         return keys.toQKeySequence().toString(QKeySequence::NativeText);
     };
 
-    DashboardPanel dashboard(kalahari::test::commands());
-    EditorGeneralPage editorPage(kalahari::test::commands(), EditorGeneralPage::Part::Writing);
+    const DashboardPanel dashboard(kalahari::test::commands());
+    const EditorGeneralPage editorPage(kalahari::test::commands(), EditorGeneralPage::Part::Writing);
     const KeyboardShortcut newBook = keysOf("file.new.project");
     const KeyboardShortcut typewriter = keysOf("view.typewriter");
     REQUIRE_FALSE(newBook.isEmpty());

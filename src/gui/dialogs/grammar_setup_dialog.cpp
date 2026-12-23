@@ -113,7 +113,7 @@ QTextEdit* underlineSample(const QString& marked, QWidget* parent) {
     // The colors of the editor's waves, shown on the window
     const QColor window = parent->palette().color(QPalette::Window);
     QTextCursor cursor(sample->document());
-    QTextCharFormat plain;
+    const QTextCharFormat plain;
     QTextCharFormat grammar;
     grammar.setUnderlineStyle(QTextCharFormat::WaveUnderline);
     grammar.setUnderlineColor(issueColorOn(editor::TextIssueKind::Grammar, window));

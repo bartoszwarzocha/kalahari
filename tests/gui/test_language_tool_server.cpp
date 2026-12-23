@@ -113,7 +113,7 @@ void watchStates(LanguageToolServer& server, QList<LanguageToolServer::State>& s
 
 TEST_CASE("LanguageTool server: one started outside the program is connected to",
           "[gui][grammar]") {
-    FakeLanguageTool languageTool;
+    const FakeLanguageTool languageTool;
     LanguageToolServer server;
     server.setExternal(true);
     server.setPort(languageTool.port());
@@ -158,7 +158,7 @@ TEST_CASE("LanguageTool server: one started outside the program that is not ther
 
 TEST_CASE("LanguageTool server: the program starts it with Java and closes it",
           "[gui][grammar]") {
-    LanguageToolFolder folder;
+    const LanguageToolFolder folder;
     LanguageToolServer server;
     QList<LanguageToolServer::State> states;
     watchStates(server, states);
@@ -194,7 +194,7 @@ TEST_CASE("LanguageTool server: the program starts it with Java and closes it",
 #if !defined(Q_OS_WIN)
 TEST_CASE("LanguageTool server: started also when the temporary folder does not exist",
           "[gui][grammar]") {
-    LanguageToolFolder folder;
+    const LanguageToolFolder folder;
     // The settings file would land in the working folder of the program, and Qt may give its
     // path as relative, which Java, started in the LanguageTool folder, does not find: the
     // server starts without it and checks slower
@@ -215,7 +215,7 @@ TEST_CASE("LanguageTool server: started also when the temporary folder does not 
 
 TEST_CASE("LanguageTool server: nothing to start, or Java that does not start it",
           "[gui][grammar]") {
-    LanguageToolFolder folder;
+    const LanguageToolFolder folder;
     LanguageToolServer server;
     server.setPort(freePort());
 
@@ -230,7 +230,7 @@ TEST_CASE("LanguageTool server: nothing to start, or Java that does not start it
     }
 
     SECTION("Java says why") {
-        ScopedEnvironment fail("KALAHARI_FAKE_JAVA_FAIL", "1");
+        const ScopedEnvironment fail("KALAHARI_FAKE_JAVA_FAIL", "1");
         server.setJava(fakeJavaProgram());
         server.setFolder(folder.path());
         server.start();
@@ -251,7 +251,7 @@ TEST_CASE("LanguageTool server: nothing to start, or Java that does not start it
 
 TEST_CASE("LanguageTool server: a port taken by another program, another one is taken",
           "[gui][grammar]") {
-    LanguageToolFolder folder;
+    const LanguageToolFolder folder;
     LanguageToolServer server;
     QList<int> ports;
     QObject::connect(&server, &LanguageToolServer::portChanged, &server,
@@ -279,7 +279,7 @@ TEST_CASE("LanguageTool server: a port taken by another program, another one is 
         REQUIRE(other.listen(QHostAddress::LocalHost));
         const int next = firstFreePort(other.serverPort());
         REQUIRE(next > 0);
-        ScopedEnvironment taken("KALAHARI_FAKE_JAVA_TAKEN_PORT", QByteArray::number(next));
+        const ScopedEnvironment taken("KALAHARI_FAKE_JAVA_TAKEN_PORT", QByteArray::number(next));
         server.setPort(other.serverPort());
         server.start();
         const bool running = reaches(server, LanguageToolServer::State::Running);
@@ -293,7 +293,7 @@ TEST_CASE("LanguageTool server: a port taken by another program, another one is 
 
     SECTION("taken while Java starts it") {
         const int port = freePort();
-        ScopedEnvironment taken("KALAHARI_FAKE_JAVA_TAKEN_PORT", QByteArray::number(port));
+        const ScopedEnvironment taken("KALAHARI_FAKE_JAVA_TAKEN_PORT", QByteArray::number(port));
         server.setPort(port);
         server.start();
         const bool running = reaches(server, LanguageToolServer::State::Running);
@@ -307,7 +307,7 @@ TEST_CASE("LanguageTool server: a port taken by another program, another one is 
 
 TEST_CASE("LanguageTool server: stopped by itself, it is started again a few times",
           "[gui][grammar]") {
-    LanguageToolFolder folder;
+    const LanguageToolFolder folder;
     LanguageToolServer server;
     int restarts = 0;
     QObject::connect(&server, &LanguageToolServer::restarting, &server,
@@ -315,12 +315,12 @@ TEST_CASE("LanguageTool server: stopped by itself, it is started again a few tim
     server.setJava(fakeJavaProgram());
     server.setFolder(folder.path());
     server.setPort(freePort());
-    ScopedEnvironment exits("KALAHARI_FAKE_JAVA_EXIT_MS", "300");
+    const ScopedEnvironment exits("KALAHARI_FAKE_JAVA_EXIT_MS", "300");
 
     SECTION("once: it runs again") {
-        QTemporaryDir marks;
+        const QTemporaryDir marks;
         const QString mark = QDir(marks.path()).filePath(QStringLiteral("stopped"));
-        ScopedEnvironment once("KALAHARI_FAKE_JAVA_EXIT_ONCE", mark.toLocal8Bit());
+        const ScopedEnvironment once("KALAHARI_FAKE_JAVA_EXIT_ONCE", mark.toLocal8Bit());
         server.start();
         REQUIRE(waitUntil([&restarts]() { return restarts == 1; }, START_MS));
         REQUIRE(reaches(server, LanguageToolServer::State::Running));
@@ -342,7 +342,7 @@ TEST_CASE("LanguageTool server: stopped by itself, it is started again a few tim
 TEST_CASE("LanguageTool server: started by the program the test below kills",
           "[.languagetool-killed]") {
     // A program of its own: the test below starts it and kills it once the server answers
-    LanguageToolFolder folder;
+    const LanguageToolFolder folder;
     LanguageToolServer server;
     server.setJava(fakeJavaProgram());
     server.setFolder(folder.path());

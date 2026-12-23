@@ -61,7 +61,7 @@ bool cursorInView(BookEditor& editor) {
 }  // anonymous namespace
 
 TEST_CASE("A chapter opens where its cursor was when it was closed last", "[gui][cursor]") {
-    QTemporaryDir book;
+    const QTemporaryDir book;
     REQUIRE(book.isValid());
     ProjectDatabase database;
     REQUIRE(database.open(book.path()));
@@ -135,7 +135,7 @@ TEST_CASE("A chapter opens where its cursor was when it was closed last", "[gui]
 
 TEST_CASE("A chapter opens with the line of its cursor where it was in the view",
           "[gui][cursor]") {
-    QTemporaryDir book;
+    const QTemporaryDir book;
     REQUIRE(book.isValid());
     ProjectDatabase database;
     REQUIRE(database.open(book.path()));

@@ -248,7 +248,7 @@ TEST_CASE("Package cards: a version is newer by its numbers", "[core][package_ca
 TEST_CASE("Package cards: a new book has a card of each package it uses",
           "[core][package_cards]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
 
     SECTION("A novel: the name, the version and the icons of its type and of the base") {
@@ -370,7 +370,7 @@ TEST_CASE("Package cards: a card is read as it is written", "[core][package_card
     CHECK_FALSE(without("version", "").has_value());
 
     // An icon file only of a name an icon can have, in the card's folder
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     QString problem;
     REQUIRE(PackageCards::write(*novel, dir.filePath("card"), &problem));
@@ -445,7 +445,7 @@ TEST_CASE("Package cards: a card that cannot be written says why, the old card s
 TEST_CASE("Package cards: a book whose type the program does not have opens read-only",
           "[core][package_cards]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     const Novel novel(dir.path());
     const std::vector<std::string> files = allFilesOf(novel.projectDir);
@@ -535,7 +535,7 @@ TEST_CASE("Package cards: a book opens read-only where the program has its type 
           "it uses",
           "[core][package_cards]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     const Novel novel(dir.path());
 
@@ -554,7 +554,7 @@ TEST_CASE("Package cards: a book opens read-only where the program has its type 
 TEST_CASE("Package cards: a newer installed package refreshes the card, an older one does not",
           "[core][package_cards]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
 
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Moja powieść", .author = "Anna",
@@ -610,7 +610,7 @@ TEST_CASE("Package cards: a newer installed package refreshes the card, an older
 TEST_CASE("Package cards: a book gets its cards when it opens without them",
           "[core][package_cards]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Old", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -664,7 +664,7 @@ TEST_CASE("Package cards: a book gets its cards when it opens without them",
 TEST_CASE("Package cards: the archive of a book takes them to another computer",
           "[core][package_cards][archive]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -697,7 +697,7 @@ TEST_CASE("Package cards: the archive of a book takes them to another computer",
 TEST_CASE("Package cards: the cards of the book of an archive are unpacked before the import",
           "[core][package_cards][archive]") {
     const Installed installed;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
@@ -707,7 +707,7 @@ TEST_CASE("Package cards: the cards of the book of an archive are unpacked befor
     REQUIRE(pm.closeProject(false));
 
     // Only the cards, as the folder of the book has them
-    QTemporaryDir unpacked;
+    const QTemporaryDir unpacked;
     REQUIRE(unpacked.isValid());
     REQUIRE(ProjectManager::unpackArchiveCards(archive, unpacked.path()));
     CHECK(filesOf(unpacked.path()) == filesOf(projectDir).filter(QStringLiteral("types/")));
@@ -721,7 +721,7 @@ TEST_CASE("Package cards: the cards of the book of an archive are unpacked befor
     CHECK(cards.value("kalahari.novel").kind("prologue") != nullptr);
 
     // An archive without cards, of an earlier version, unpacks nothing
-    QTemporaryDir empty;
+    const QTemporaryDir empty;
     REQUIRE(empty.isValid());
     const QString earlier = QDir(dir.path()).filePath("Earlier.klh.zip");
     int error = 0;

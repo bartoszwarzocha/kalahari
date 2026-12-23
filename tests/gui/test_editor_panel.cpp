@@ -182,7 +182,7 @@ TEST_CASE("Editor panel: the text's context menu has the commands of the Edit me
     bookEditor->selectAll();
 
     // The menu key opens it at the cursor
-    test::ContextMenuReader reader(bookEditor);
+    const test::ContextMenuReader reader(bookEditor);
     QContextMenuEvent event(QContextMenuEvent::Keyboard, QPoint(), QPoint());
     QCoreApplication::sendEvent(bookEditor, &event);
     CHECK(test::waitUntil([] { return QApplication::activePopupWidget() == nullptr; }));

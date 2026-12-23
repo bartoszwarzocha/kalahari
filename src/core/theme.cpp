@@ -108,7 +108,7 @@ static std::string colorToHex(const QColor& color) {
 /// @brief Check if background color is dark
 static bool isDarkBackground(const QColor& bg) {
     // Using relative luminance formula
-    int luminance = (bg.red() * 299 + bg.green() * 587 + bg.blue() * 114) / 1000;
+    const int luminance = (bg.red() * 299 + bg.green() * 587 + bg.blue() * 114) / 1000;
     return luminance < 128;
 }
 

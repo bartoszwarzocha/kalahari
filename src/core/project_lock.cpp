@@ -105,17 +105,17 @@ qint64 ProjectLock::readPidFromLock(const QString& path)
     }
 
     QTextStream in(&file);
-    QString content = in.readLine().trimmed();
+    const QString content = in.readLine().trimmed();
     file.close();
 
     bool ok;
-    qint64 pid = content.toLongLong(&ok);
+    const qint64 pid = content.toLongLong(&ok);
     return ok ? pid : 0;
 }
 
 bool ProjectLock::isStale(const QString& lockFilePath)
 {
-    qint64 pid = readPidFromLock(lockFilePath);
+    const qint64 pid = readPidFromLock(lockFilePath);
     if (pid == 0) {
         return true;  // Invalid lock file
     }

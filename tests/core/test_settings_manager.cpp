@@ -91,13 +91,13 @@ TEST_CASE("SettingsManager creates default settings", "[settings][defaults]") {
     auto& settings = SettingsManager::getInstance();
 
     SECTION("Default window size is 1280x800") {
-        QSize size = settings.getWindowSize();
+        const QSize size = settings.getWindowSize();
         REQUIRE(size.width() == 1280);
         REQUIRE(size.height() == 800);
     }
 
     SECTION("Default window position is (100, 100)") {
-        QPoint pos = settings.getWindowPosition();
+        const QPoint pos = settings.getWindowPosition();
         REQUIRE(pos.x() == 100);
         REQUIRE(pos.y() == 100);
     }
@@ -119,19 +119,19 @@ TEST_CASE("SettingsManager get/set operations", "[settings][api]") {
     auto& settings = SettingsManager::getInstance();
 
     SECTION("Set and get window size") {
-        QSize newSize(1920, 1080);
+        const QSize newSize(1920, 1080);
         settings.setWindowSize(newSize);
 
-        QSize retrievedSize = settings.getWindowSize();
+        const QSize retrievedSize = settings.getWindowSize();
         REQUIRE(retrievedSize.width() == 1920);
         REQUIRE(retrievedSize.height() == 1080);
     }
 
     SECTION("Set and get window position") {
-        QPoint newPos(200, 150);
+        const QPoint newPos(200, 150);
         settings.setWindowPosition(newPos);
 
-        QPoint retrievedPos = settings.getWindowPosition();
+        const QPoint retrievedPos = settings.getWindowPosition();
         REQUIRE(retrievedPos.x() == 200);
         REQUIRE(retrievedPos.y() == 150);
     }
@@ -166,12 +166,12 @@ TEST_CASE("SettingsManager type-safe get with default", "[settings][api]") {
 
     SECTION("Get existing int value") {
         settings.set("window.width", 1600);
-        int width = settings.get<int>("window.width", 9999);
+        const int width = settings.get<int>("window.width", 9999);
         REQUIRE(width == 1600);
     }
 
     SECTION("Get non-existing int value returns default") {
-        int value = settings.get<int>("nonexistent.key", 42);
+        const int value = settings.get<int>("nonexistent.key", 42);
         REQUIRE(value == 42);
     }
 
@@ -188,12 +188,12 @@ TEST_CASE("SettingsManager type-safe get with default", "[settings][api]") {
 
     SECTION("Get existing bool value") {
         settings.set("window.maximized", true);
-        bool maximized = settings.get<bool>("window.maximized", false);
+        const bool maximized = settings.get<bool>("window.maximized", false);
         REQUIRE(maximized == true);
     }
 
     SECTION("Get non-existing bool value returns default") {
-        bool value = settings.get<bool>("nonexistent.key", true);
+        const bool value = settings.get<bool>("nonexistent.key", true);
         REQUIRE(value == true);
     }
 }
@@ -209,7 +209,7 @@ TEST_CASE("SettingsManager save and load", "[settings][persistence]") {
         REQUIRE(settings.save() == true);
 
         // Verify file exists
-        std::filesystem::path filePath = settings.getSettingsFilePath();
+        const std::filesystem::path filePath = settings.getSettingsFilePath();
         REQUIRE(std::filesystem::exists(filePath));
     }
 
@@ -229,9 +229,9 @@ TEST_CASE("SettingsManager save and load", "[settings][persistence]") {
         REQUIRE(settings.load() == true);
 
         // Verify values were restored
-        QSize size = settings.getWindowSize();
-        QPoint pos = settings.getWindowPosition();
-        bool maximized = settings.isWindowMaximized();
+        const QSize size = settings.getWindowSize();
+        const QPoint pos = settings.getWindowPosition();
+        const bool maximized = settings.isWindowMaximized();
 
         REQUIRE(size.width() == 800);
         REQUIRE(size.height() == 600);
@@ -246,7 +246,7 @@ TEST_CASE("SettingsManager error handling", "[settings][errors]") {
 
     SECTION("Load from non-existent file returns true (uses defaults)") {
         // Delete settings file if exists
-        std::filesystem::path filePath = settings.getSettingsFilePath();
+        const std::filesystem::path filePath = settings.getSettingsFilePath();
         if (std::filesystem::exists(filePath)) {
             std::filesystem::remove(filePath);
         }
@@ -259,7 +259,7 @@ TEST_CASE("SettingsManager error handling", "[settings][errors]") {
 
     SECTION("Load from corrupted JSON returns false (uses defaults)") {
         // Create corrupted JSON file
-        std::filesystem::path filePath = settings.getSettingsFilePath();
+        const std::filesystem::path filePath = settings.getSettingsFilePath();
 
         // Ensure directory exists
         std::filesystem::create_directories(filePath.parent_path());
@@ -271,7 +271,7 @@ TEST_CASE("SettingsManager error handling", "[settings][errors]") {
         REQUIRE(settings.load() == false);
 
         // Should use defaults (not crash!)
-        QSize size = settings.getWindowSize();
+        const QSize size = settings.getWindowSize();
         REQUIRE(size.width() == 1280);
         REQUIRE(size.height() == 800);
 
@@ -304,8 +304,8 @@ TEST_CASE("SettingsManager thread-safety", "[settings][threading]") {
                     settings.set("window.height", 800 + t * 5 + i);
 
                     // Get window size
-                    int width = settings.get<int>("window.width", 1280);
-                    int height = settings.get<int>("window.height", 800);
+                    const int width = settings.get<int>("window.width", 1280);
+                    const int height = settings.get<int>("window.height", 800);
 
                     // Verify values are reasonable (cannot use REQUIRE in threads!)
                     if (width > 0 && height > 0) {
@@ -329,13 +329,13 @@ TEST_CASE("SettingsManager settings file path", "[settings][paths]") {
     auto& settings = SettingsManager::getInstance();
 
     SECTION("Settings file path is valid") {
-        std::filesystem::path filePath = settings.getSettingsFilePath();
+        const std::filesystem::path filePath = settings.getSettingsFilePath();
 
         REQUIRE_FALSE(filePath.empty());
         REQUIRE(filePath.filename() == "settings.json");
 
         // Verify parent directory is platform-specific
-        std::string parentPath = filePath.parent_path().string();
+        const std::string parentPath = filePath.parent_path().string();
         bool validPath = false;
 
         // Check if running in test mode (KALAHARI_TEST_MODE is set)
@@ -407,7 +407,8 @@ TEST_CASE("SettingsManager notifies about changed settings", "[settings][notify]
     settings.resetToDefaults();
 
     std::vector<std::string> changed;
-    int id = settings.subscribe([&changed](const std::string& key) { changed.push_back(key); });
+    const int id = settings.subscribe(
+        [&changed](const std::string& key) { changed.push_back(key); });
 
     settings.set("dashboard.maxItems", 7);
     settings.set("dashboard.maxItems", 7);  // same value: no notification
@@ -431,7 +432,7 @@ TEST_CASE("SettingsManager save replaces the file in one step", "[settings][pers
     REQUIRE(settings.save());
 
     // Only settings.json is left: no temporary file next to it
-    std::filesystem::path filePath = settings.getSettingsFilePath();
+    const std::filesystem::path filePath = settings.getSettingsFilePath();
     REQUIRE(std::filesystem::exists(filePath));
     for (const auto& entry : std::filesystem::directory_iterator(filePath.parent_path())) {
         const std::string name = entry.path().filename().string();

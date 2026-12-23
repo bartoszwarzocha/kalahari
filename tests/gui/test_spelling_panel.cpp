@@ -1255,10 +1255,10 @@ TEST_CASE("Spelling panel: the frames of the cards follow the color of the waves
 TEST_CASE("Spelling panel: the misspelled words of the text in front, selected in the panel "
           "and in the text",
           "[gui][spelling-panel][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
 
     // No text in front
@@ -1319,10 +1319,10 @@ TEST_CASE("Spelling panel: the misspelled words of the text in front, selected i
 TEST_CASE("Spelling panel: a fix chosen in the panel goes to the text, and the next issue is "
           "selected",
           "[gui][spelling-panel][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
     desk.openPanel();
     editor::BookEditor* editor =
@@ -1471,10 +1471,10 @@ TEST_CASE("Spelling panel: in a chapter, the departures from the rules of the bo
 
 TEST_CASE("Spelling panel: the misspelled words of the notes' texts, at their notes",
           "[gui][spelling-panel][coordinator][footnotes]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
     desk.openPanel();
     editor::BookEditor* editor = desk.openKml(QStringLiteral(
@@ -1521,11 +1521,11 @@ TEST_CASE("Spelling panel: the misspelled words of the notes' texts, at their no
 }
 
 TEST_CASE("Spelling panel: with the checking off it turns it on", "[gui][spelling-panel][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     settings().set<bool>("editor.spellCheck.enabled", false);
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
     desk.openPanel();
     desk.open({QStringLiteral("One mistakke here.")});
@@ -1544,7 +1544,7 @@ TEST_CASE("Spelling panel: with the checking off it turns it on", "[gui][spellin
 TEST_CASE("Spelling panel: the grammar issues with the misspelled words, the whole text checked "
           "while the panel shows",
           "[gui][spelling-panel][coordinator][grammar]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     FakeLanguageTool languageTool;
     languageTool.addIssue(FakeIssue(QStringLiteral("a apple"), QStringLiteral("EN_A_VS_AN"),
@@ -1557,7 +1557,7 @@ TEST_CASE("Spelling panel: the grammar issues with the misspelled words, the who
     settings().set<std::string>(GrammarCoordinator::API_KEY_KEY, std::string());
     settings().set<nlohmann::json>(GrammarCoordinator::IGNORED_RULES_KEY, nlohmann::json::object());
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk(true);
 
     editor::BookEditor* editor = desk.open({QStringLiteral("One mistakke is a apple.")});
@@ -1627,10 +1627,10 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
     if (!canActivateWindows()) {
         SKIP(NEEDS_OFFSCREEN);
     }
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
     editor::BookEditor* editor =
         desk.open({QStringLiteral("One mistakke here."), QStringLiteral("Two errorz there.")});

@@ -236,7 +236,7 @@ TEST_CASE("Statistics panel: every view fits the narrowest panel", "[gui][statis
     panel.resize(200, 900);
     panel.show();
     QApplication::processEvents();
-    for (View view : {View::Today, View::Week, View::Month, View::Book, View::Hours}) {
+    for (const View view : {View::Today, View::Week, View::Month, View::Book, View::Hours}) {
         panel.setView(view);
         QApplication::processEvents();
         INFO(panel.titleText().toStdString());

@@ -23,6 +23,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QScopeGuard>
 #include <QToolBar>
 #include <QToolButton>
 
@@ -233,13 +234,10 @@ TEST_CASE("Paragraph and Styles: a click on a style gives it to the paragraphs, 
 
 TEST_CASE("Paragraph and Styles: the palette shows the styles by their names or in their look",
           "[gui][styles]") {
-    Window window;
+    const Window window;
     const bool preview = window.panel->showsPreview();
-    struct Back {
-        gui::ParagraphPanel* panel;
-        bool preview;
-        ~Back() { panel->setShowsPreview(preview); }
-    } back{.panel = window.panel, .preview = preview};
+    const auto previewBack =
+        qScopeGuard([&window, preview] { window.panel->setShowsPreview(preview); });
 
     auto* names = window.panel->findChild<QToolButton*>(QStringLiteral("styleNamesButton"));
     auto* look = window.panel->findChild<QToolButton*>(QStringLiteral("stylePreviewButton"));

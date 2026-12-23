@@ -278,7 +278,7 @@ private:
 
 TEST_CASE("Material file: its name, format, size and why the program does not show it",
           "[gui][materials]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString kilobytes = QLocale().formattedDataSize(QFileInfo(writePicture(
         dir.path(), QStringLiteral("map.png"), QSize(40, 20))).size(), 0,
@@ -369,7 +369,7 @@ TEST_CASE("Material file: the program reads JPEG and GIF pictures and writes JPE
 }
 
 TEST_CASE("Material file: a picture is read turned and within its bounds", "[gui][materials]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = writePicture(dir.path(), QStringLiteral("map.png"), QSize(40, 20));
 
@@ -403,7 +403,7 @@ TEST_CASE("Material card: the picture, the file, the title and the description, 
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map =
         addMaterial(pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(400, 200)),
@@ -540,7 +540,7 @@ TEST_CASE("Material card: a field with the keys gives nothing to a card being de
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map =
         addMaterial(pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20)),
@@ -565,7 +565,7 @@ TEST_CASE("Material card: own fields are added with their names suggested, saved
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString source = writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20));
     const QString other = addMaterial(pm, source, QStringLiteral("Other"));
@@ -651,12 +651,12 @@ TEST_CASE("Material card: links are added, dropped from the Navigator, opened an
     core::SettingsManager::getInstance().set<std::string>(
         gui::NavigatorPanel::MATERIALS_TREE_SETTING, "expand");
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addMaterial(
         pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20)),
         QStringLiteral("Map"));
-    test::Window window;
+    const test::Window window;
     const QString body = pm.project()->sectionLink(core::BookPlace::Main);
 
     gui::MaterialPage page(kalahari::test::book());
@@ -762,7 +762,7 @@ TEST_CASE("Link: a material is linked with the sections and the elements, not wi
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString source = writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20));
     const QString map = addMaterial(pm, source, QStringLiteral("Map"));
@@ -770,8 +770,8 @@ TEST_CASE("Link: a material is linked with the sections and the elements, not wi
     REQUIRE(pm.setLinks(map, {novel.chapterId}));
     const QString body = pm.project()->sectionLink(core::BookPlace::Main);
 
-    gui::dialogs::LinkDialog dialog(kalahari::test::book(), gui::dialogs::LinkDialog::Mode::Targets,
-                                    map);
+    const gui::dialogs::LinkDialog dialog(kalahari::test::book(),
+                                          gui::dialogs::LinkDialog::Mode::Targets, map);
     QTreeWidget* tree = dialog.tree();
 
     // The book with its sections and their elements, and the Workshop with the other materials
@@ -946,7 +946,7 @@ TEST_CASE("Link: the card of a material and the materials of a chapter follow th
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
     const ParagraphsSetting setting(true);
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addMaterial(
         pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20)),
@@ -1002,7 +1002,7 @@ TEST_CASE("Paperclips: the paragraphs of an open chapter that materials are link
         QStringLiteral("Tau was silent for a long time.")};
     pm.setChapterContent(novel.chapterId, kmlOf(text));
     REQUIRE(pm.saveChapterContent(novel.chapterId));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString source = writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20));
     const QString map = addMaterial(pm, source, QStringLiteral("Map"));
@@ -1020,8 +1020,8 @@ TEST_CASE("Paperclips: the paragraphs of an open chapter that materials are link
 
     test::Window window;
     QStringList shown;
-    gui::ParagraphMarksCoordinator coordinator(kalahari::test::book(), window.tabs,
-                                               [&shown](const QString& id) { shown << id; });
+    const gui::ParagraphMarksCoordinator coordinator(kalahari::test::book(), window.tabs,
+                                                     [&shown](const QString& id) { shown << id; });
     const auto settle = []() {
         for (int i = 0; i < 3; ++i) {
             QCoreApplication::processEvents();
@@ -1076,7 +1076,7 @@ TEST_CASE("Materials of an element: the chapter, the section and the part link t
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString source = writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20));
     const QString map = addMaterial(pm, source, QStringLiteral("Map"));
@@ -1162,7 +1162,7 @@ TEST_CASE("Preview: the zoom, the fit, the turn saved with the material, the neg
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addMaterial(
         pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(400, 200)),
@@ -1221,7 +1221,7 @@ TEST_CASE("Preview: the zoom, the fit, the turn saved with the material, the neg
     // N shows the negative, which is the tab's own
     press(preview.view(), Qt::Key_N, Qt::NoModifier, QStringLiteral("n"));
     CHECK(preview.isNegative());
-    gui::ImagePreviewPanel another(kalahari::test::book(), map);
+    const gui::ImagePreviewPanel another(kalahari::test::book(), map);
     CHECK_FALSE(another.isNegative());
     CHECK(another.rotation() == 270);
     preview.toggleNegative();
@@ -1233,7 +1233,7 @@ TEST_CASE("Preview: a file the program cannot show says why and opens in the sys
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString sketch = addMaterial(
         pm, writeFile(files.path(), QStringLiteral("sketch.xcf"), QByteArray("gimp xcf v011")),
@@ -1260,14 +1260,14 @@ TEST_CASE("Preview: a file the program cannot show says why and opens in the sys
     CHECK(preview.rotation() == 0);
     CHECK(pm.findElement(sketch)->rotation == 0);
 
-    gui::ImagePreviewPanel text(kalahari::test::book(), notes);
+    const gui::ImagePreviewPanel text(kalahari::test::book(), notes);
     CHECK(text.problem() == QStringLiteral("The program does not show files of this kind. Open "
                                            "the file in the system program."));
 
     // A damaged picture of a format the program shows
     const QString cut = addMaterial(
         pm, writeCutPicture(files.path(), QStringLiteral("cut.png")), QStringLiteral("Cut"));
-    gui::ImagePreviewPanel damaged(kalahari::test::book(), cut);
+    const gui::ImagePreviewPanel damaged(kalahari::test::book(), cut);
     CHECK_FALSE(damaged.hasPicture());
     CHECK(damaged.problem().startsWith(QStringLiteral("The picture cannot be read (")));
     CHECK(damaged.problem().endsWith(QStringLiteral("). It may be damaged.")));
@@ -1281,13 +1281,13 @@ TEST_CASE("Navigator: a material clicked shows its card, and Alt+Enter brings th
     core::SettingsManager::getInstance().set<std::string>(
         gui::NavigatorPanel::MATERIALS_TREE_SETTING, "expand");
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addMaterial(
         pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20)),
         QStringLiteral("Map"));
-    test::Window window;
-    gui::NavigatorPanel& navigator = *window.navigatorPanel;
+    const test::Window window;
+    const gui::NavigatorPanel& navigator = *window.navigatorPanel;
     int panels = 0;
     int focuses = 0;
     QStringList shown;
@@ -1337,12 +1337,12 @@ TEST_CASE("Links opened: a section in the Navigator, an element in its tab, a ma
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addMaterial(
         pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20)),
         QStringLiteral("Map"));
-    OpenMaterialsSetting card("card");
+    const OpenMaterialsSetting card("card");
     test::Window window;
     QTreeWidget* tree = window.navigatorPanel->tree();
 
@@ -1384,7 +1384,7 @@ TEST_CASE("Material card: on its tab the card fills the whole width", "[gui][mat
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map =
         addMaterial(pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(400, 200)),

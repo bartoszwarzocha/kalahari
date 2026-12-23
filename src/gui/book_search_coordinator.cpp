@@ -80,7 +80,7 @@ SearchPanelHit shownSearchHit(const QString& line, int offset, int length, const
 
     // Before the match: at most CONTEXT_BEFORE characters, from the start of a word
     int from = std::max(0, offset - CONTEXT_BEFORE);
-    bool cutBefore = from > 0;
+    const bool cutBefore = from > 0;
     if (cutBefore) {
         for (int i = from; i < std::min(offset, from + WORD_START_LOOKAHEAD); ++i) {
             if (line.at(i).isSpace() || shownAsSpace(line.at(i))) {
@@ -199,7 +199,7 @@ BookSearchCoordinator::BookSearchCoordinator(core::ProjectManager& book, Command
 
     // The open texts' changes are followed from when they open (in front of their window)
     if (m_centralTabs != nullptr) {
-        DocumentWindows& windows = DocumentWindows::of(*m_centralTabs);
+        const DocumentWindows& windows = DocumentWindows::of(*m_centralTabs);
         const auto followOpen = [this]() {
             const QHash<QString, editor::BookEditor*> open = openEditors();
             for (auto it = open.cbegin(); it != open.cend(); ++it) {

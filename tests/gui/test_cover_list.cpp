@@ -179,7 +179,7 @@ TEST_CASE("Cover materials: the words of their parts, places, states and lengths
           QStringLiteral("Rejected: “Opinion”"));
 
     // A new material is numbered after those of its part
-    test::OpenNovel novel(QStringLiteral("Sand"));
+    const test::OpenNovel novel(QStringLiteral("Sand"));
     CHECK(CoverNames::newTitle(kalahari::test::book(), QStringLiteral("blurb")) ==
           QStringLiteral("Description 1"));
     addCover(QStringLiteral("Back"), CoverMaterial::BLURB, CoverMaterial::BACK);
@@ -192,7 +192,7 @@ TEST_CASE("Cover materials: the words of their parts, places, states and lengths
 TEST_CASE("Cover materials: the list in groups of kinds, its filter, the plan and the states",
           "[gui][cover][materials]") {
     gui::registerAllIcons();
-    KeptSettings kept;
+    const KeptSettings kept;
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     QImage image(60, 90, QImage::Format_RGB32);
@@ -273,8 +273,8 @@ TEST_CASE("Cover materials: the list in groups of kinds, its filter, the plan an
 TEST_CASE("Cover materials: a kind hidden in the Navigator, its list and Settings > Navigator",
           "[gui][cover][materials]") {
     gui::registerAllIcons();
-    KeptSettings kept;
-    test::OpenNovel novel(QStringLiteral("Sand"));
+    const KeptSettings kept;
+    const test::OpenNovel novel(QStringLiteral("Sand"));
     addCover(QStringLiteral("Description 1"), CoverMaterial::BLURB, CoverMaterial::BACK);
     test::Window window;
     gui::MaterialListCoordinator lists(kalahari::test::book(), window.tabs, &window.navigator,
@@ -348,7 +348,7 @@ TEST_CASE("Cover materials: a kind hidden in the Navigator, its list and Setting
 TEST_CASE("Cover materials: the text, its counts and target, and the data on the card",
           "[gui][cover][card]") {
     gui::registerAllIcons();
-    KeptSettings kept;
+    const KeptSettings kept;
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     const QString first = addCover(QStringLiteral("Description 1"), CoverMaterial::BLURB,

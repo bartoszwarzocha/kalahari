@@ -217,7 +217,7 @@ ThemeManager::ThemeManager() {
 
     // Load saved theme from settings (default: "Light")
     auto& settings = SettingsManager::getInstance();
-    QString savedThemeName = QString::fromStdString(settings.getTheme());
+    const QString savedThemeName = QString::fromStdString(settings.getTheme());
 
     try {
         m_currentTheme = loadTheme(savedThemeName);
@@ -274,7 +274,7 @@ ThemeManager::~ThemeManager() {
 
 std::optional<nlohmann::json> ThemeManager::loadThemeFile(const QString& themeName) {
     // Use ResourcePaths for cross-platform resource resolution (OpenSpec #00029)
-    QString themePath = ResourcePaths::getInstance().getThemePath(themeName);
+    const QString themePath = ResourcePaths::getInstance().getThemePath(themeName);
 
     if (themePath.isEmpty()) {
         Logger::getInstance().error("ThemeManager: Resources not found, cannot load theme '{}'",
@@ -293,7 +293,7 @@ std::optional<nlohmann::json> ThemeManager::loadThemeFile(const QString& themeNa
         return std::nullopt;
     }
 
-    QByteArray jsonData = file.readAll();
+    const QByteArray jsonData = file.readAll();
     file.close();
 
     try {
@@ -385,7 +385,7 @@ QStringList ThemeManager::getAvailableThemes() const {
     QStringList themes;
 
     // Use ResourcePaths for cross-platform resource resolution (OpenSpec #00029)
-    QString themesPath = ResourcePaths::getInstance().getThemesDir();
+    const QString themesPath = ResourcePaths::getInstance().getThemesDir();
     if (themesPath.isEmpty()) {
         Logger::getInstance().warn("ThemeManager: Resources not found, cannot list themes");
         return themes;
@@ -401,9 +401,9 @@ QStringList ThemeManager::getAvailableThemes() const {
     filters << "*.json";
     themesDir.setNameFilters(filters);
 
-    QFileInfoList files = themesDir.entryInfoList(QDir::Files);
+    const QFileInfoList files = themesDir.entryInfoList(QDir::Files);
     for (const QFileInfo& fileInfo : files) {
-        QString themeName = fileInfo.baseName();  // Name without extension
+        const QString themeName = fileInfo.baseName();  // Name without extension
         themes.append(themeName);
     }
 
@@ -427,7 +427,7 @@ void ThemeManager::applyStoredColors(Theme& theme, std::map<std::string, QColor>
 
     auto apply = [overrides](const std::string& overrideKey, QColor& target,
                              const std::string& saved) {
-        QColor color(QString::fromStdString(saved));
+        const QColor color(QString::fromStdString(saved));
         if (color.isValid() && color != target) {
             target = color;
             if (overrides != nullptr) {

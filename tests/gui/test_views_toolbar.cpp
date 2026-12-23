@@ -58,7 +58,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <vector>
 
 using namespace kalahari::gui;
@@ -322,7 +321,7 @@ TEST_CASE("Views toolbar: one customized before gets the formatting marks after 
         without.removeAll(QStringLiteral("view.showFormattingMarks"));
         manager.setToolbarCommands(views, without);
     }
-    ToolbarManager next(kalahari::test::commands(), &window);
+    const ToolbarManager next(kalahari::test::commands(), &window);
     CHECK_FALSE(
         next.getToolbarCommands(views).contains(QStringLiteral("view.showFormattingMarks")));
 
@@ -360,7 +359,7 @@ TEST_CASE("Views toolbar: one customized before gets the numbering buttons after
         without.removeAll(QStringLiteral("view.marginNumbers.paragraphs"));
         manager.setToolbarCommands(views, without);
     }
-    ToolbarManager next(kalahari::test::commands(), &window);
+    const ToolbarManager next(kalahari::test::commands(), &window);
     CHECK(next.getToolbarCommands(views).join(QStringLiteral(" | ")).toStdString() ==
           "view.showFormattingMarks | view.repetitionMarks | view.mode.continuous | "
           "view.mode.page | view.zoomIn");
@@ -398,7 +397,7 @@ TEST_CASE("Views toolbar: one customized before gets the repetitions after the f
         without.removeAll(QStringLiteral("view.repetitionMarks"));
         manager.setToolbarCommands(views, without);
     }
-    ToolbarManager next(kalahari::test::commands(), &window);
+    const ToolbarManager next(kalahari::test::commands(), &window);
     CHECK(next.getToolbarCommands(views).join(QStringLiteral(" | ")).toStdString() ==
           "view.mode.continuous | view.mode.page | view.marginNumbers.paragraphs | "
           "view.zoomIn | view.showFormattingMarks");
@@ -872,7 +871,7 @@ TEST_CASE("Versions and Backups toolbar: Quick Actions customized before gets th
         R"("_SEPARATOR_","edit.settings"]}})");
     settings.set<int>("toolbars.addedCommands", 4);
     QMainWindow window;
-    ToolbarManager manager(kalahari::test::commands(), &window);
+    const ToolbarManager manager(kalahari::test::commands(), &window);
     CHECK(manager.getToolbarCommands(QStringLiteral("quickActions"))
               .join(QStringLiteral(" | "))
               .toStdString() ==
@@ -956,18 +955,7 @@ TEST_CASE("Panels toolbar: the Log button only with its setting", "[gui][toolbar
     registerAllIcons();
     CommandRegistry& registry = kalahari::test::commands();
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    struct Back {
-        bool shown;
-        ~Back() {
-            try {
-                kalahari::core::SettingsManager::getInstance().set<bool>(
-                    ToolbarManager::LOG_BUTTON_KEY, shown);
-            } catch (...) {
-                std::fputs("The setting of the Log button could not be given back\n", stderr);
-            }
-        }
-    } back{settings.get<bool>(ToolbarManager::LOG_BUTTON_KEY, false)};
-    settings.set<bool>(ToolbarManager::LOG_BUTTON_KEY, false);
+    const kalahari::test::ChangedSetting<bool> logButton(ToolbarManager::LOG_BUTTON_KEY, false);
 
     QMainWindow window;
     ToolbarManager manager(kalahari::test::commands(), &window);
@@ -1002,7 +990,7 @@ TEST_CASE("Toolbar manager: a renamed toolbar stays selected", "[gui][toolbar]")
     manager.createToolbars();
     const QString id = manager.createUserToolbar(QStringLiteral("Mine"));
 
-    dialogs::ToolbarManagerDialog dialog(&manager, &window);
+    const dialogs::ToolbarManagerDialog dialog(&manager, &window);
     // The list of toolbars is the one that holds the new toolbar
     QListWidget* list = nullptr;
     for (QListWidget* candidate : dialog.findChildren<QListWidget*>()) {

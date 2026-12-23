@@ -24,7 +24,8 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
     SvgConverter converter;
 
     SECTION("Converts simple path with high opacity to {COLOR_PRIMARY}") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" opacity="0.87"/>
 </svg>)";
 
@@ -36,7 +37,8 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
     }
 
     SECTION("Converts path with low opacity to {COLOR_SECONDARY}") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" opacity="0.3"/>
 </svg>)";
 
@@ -48,7 +50,8 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
     }
 
     SECTION("Converts multiple paths with mixed opacities") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="0.87"/>
   <path d="M5v-8h3L12 3" opacity="0.3"/>
 </svg>)";
@@ -61,7 +64,8 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
     }
 
     SECTION("Adds fill attribute to elements without opacity") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
 </svg>)";
 
@@ -72,7 +76,8 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
     }
 
     SECTION("Handles circle elements") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <circle cx="12" cy="12" r="10" opacity="0.87"/>
 </svg>)";
 
@@ -83,7 +88,8 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
     }
 
     SECTION("Handles rect elements") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <rect x="0" y="0" width="24" height="24" opacity="0.3"/>
 </svg>)";
 
@@ -98,7 +104,7 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
     SvgConverter converter;
 
     SECTION("Rejects empty SVG") {
-        QString emptySvg = "";
+        const QString emptySvg = "";
 
         auto result = converter.validate(emptySvg);
 
@@ -107,7 +113,7 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
     }
 
     SECTION("Rejects malformed XML") {
-        QString malformedSvg = R"(<svg xmlns="http://www.w3.org/2000/svg">
+        const QString malformedSvg = R"(<svg xmlns="http://www.w3.org/2000/svg">
   <path d="M10 20v-6h4v6" <!-- Missing closing tag -->
 </svg>)";
 
@@ -133,7 +139,8 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
     }
 
     SECTION("Accepts valid SVG") {
-        QString validSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString validSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
 </svg>)";
 
@@ -148,7 +155,8 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
     SvgConverter converter;
 
     SECTION("Handles SVG with no paths") {
-        QString emptyContentSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString emptyContentSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
 </svg>)";
 
         auto result = converter.convertToTemplate(emptyContentSvg);
@@ -157,7 +165,8 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
     }
 
     SECTION("Preserves existing fill attributes") {
-        QString svgWithFill = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString svgWithFill =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6" fill="red" opacity="0.87"/>
 </svg>)";
 
@@ -170,7 +179,8 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
 
     SECTION("Keeps the fill=\"none\" a group gives its paths") {
         // The invisible square of the Material icons (lock, input)
-        QString svgWithNoneGroup = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString svgWithNoneGroup =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <g fill="none"><path d="M0 0h24v24H0V0z"/><path d="M0 0h24v24H0V0z" opacity=".87"/></g>
   <path d="M6 20h12V10H6v10z"/>
 </svg>)";
@@ -184,7 +194,8 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
     }
 
     SECTION("Handles SVG with xmlns attributes") {
-        QString svgWithNamespace = R"(<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" width="24" height="24">
+        const QString svgWithNamespace =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="0.87"/>
 </svg>)";
 
@@ -199,7 +210,8 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
     SvgConverter converter;
 
     SECTION("Opacity 0.5 exactly maps to {COLOR_SECONDARY}") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="0.5"/>
 </svg>)";
 
@@ -210,7 +222,8 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
     }
 
     SECTION("Opacity 0.51 maps to {COLOR_PRIMARY}") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="0.51"/>
 </svg>)";
 
@@ -221,7 +234,8 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
     }
 
     SECTION("Opacity 0.0 maps to {COLOR_SECONDARY}") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="0.0"/>
 </svg>)";
 
@@ -232,7 +246,8 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
     }
 
     SECTION("Opacity 1.0 maps to {COLOR_PRIMARY}") {
-        QString inputSvg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+        const QString inputSvg =
+            R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="1.0"/>
 </svg>)";
 

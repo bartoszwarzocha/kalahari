@@ -93,7 +93,7 @@ TEST_CASE("Statistics bar: the round tops of the scales", "[gui][statistics]")
 
 TEST_CASE("Statistics bar: the pieces of a writing day", "[gui][statistics]")
 {
-    core::WritingRules rules;  // the day starts at 4:00
+    const core::WritingRules rules;  // the day starts at 4:00
     core::WritingStatistics statistics(rules);
     statistics.setActivity({entry(QDate(2026, 11, 12), 10, 0, 200, 20),
                             entry(QDate(2026, 11, 12), 10, 5, 10),
@@ -166,7 +166,7 @@ TEST_CASE("Statistics bar: the minutes of a writing day by the clock", "[gui][st
 TEST_CASE("Statistics bar: the model counts the journal by the writer's rules",
           "[gui][statistics][database]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("writing_journal.db"));
     fillJournal(path);
@@ -195,7 +195,7 @@ TEST_CASE("Statistics bar: the model counts the journal by the writer's rules",
 
 TEST_CASE("Statistics bar: the graph, its texts and its buttons", "[gui][statistics]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("writing_journal.db"));
     fillJournal(path);
@@ -253,7 +253,7 @@ TEST_CASE("Statistics bar: the graph, its texts and its buttons", "[gui][statist
 TEST_CASE("Statistics bar: folded to one line, with the fold button in the same place",
           "[gui][statistics]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("writing_journal.db"));
     fillJournal(path);
@@ -324,7 +324,7 @@ TEST_CASE("Statistics bar: folded on a small screen until the writer unfolds it"
 
 TEST_CASE("Statistics bar: View > Show Statistics Bar turns it on and off", "[gui][statistics]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     gui::WritingStatsCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
                                              nullptr, nullptr, nullptr, nullptr,
@@ -354,7 +354,7 @@ TEST_CASE("Statistics bar: the settings of the statistics from their command",
           "[gui][statistics]")
 {
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     QString opened;
     gui::WritingStatsCoordinator coordinator(
@@ -371,7 +371,7 @@ TEST_CASE("Statistics bar: the settings of the statistics from their command",
 TEST_CASE("Statistics bar: now in the middle, from the button on the graph, remembered",
           "[gui][statistics]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("writing_journal.db"));
     fillJournal(path);
@@ -431,7 +431,7 @@ TEST_CASE("Statistics bar: now in the middle, from the button on the graph, reme
 
 TEST_CASE("Statistics bar: the tooltip of the texts says what they mean", "[gui][statistics]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("writing_journal.db"));
     fillJournal(path);

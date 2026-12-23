@@ -368,7 +368,7 @@ void MaterialListPanel::keepState() {
 void MaterialListPanel::restoreState() {
     const bool loading = m_loading;
     m_loading = true;
-    State& state = m_states[m_list];
+    const State& state = m_states[m_list];
     {
         const QSignalBlocker blockSearch(m_search);
         const QSignalBlocker blockLinked(m_linkedWith);

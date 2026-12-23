@@ -255,7 +255,7 @@ double niceMax(double value, double minimum)
     }
     static constexpr std::array<double, 11> STEPS{1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10};
     const double power = std::pow(10.0, std::floor(std::log10(v)));
-    for (double step : STEPS) {
+    for (const double step : STEPS) {
         // A little tolerance keeps 1200 at 1200, not 1500
         if (step * power >= v * (1.0 - 1e-9)) {
             return step * power;

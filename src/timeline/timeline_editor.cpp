@@ -240,7 +240,7 @@ void TimelineEditor::showEvent(QShowEvent* event) {
 }
 
 void TimelineEditor::refreshIndex() {
-    TimelineIndex index = TimelineIndex::of(m_book);
+    const TimelineIndex index = TimelineIndex::of(m_book);
     const auto same = [](const QList<TimelineIndex::Entry>& a,
                          const QList<TimelineIndex::Entry>& b) {
         if (a.size() != b.size()) {

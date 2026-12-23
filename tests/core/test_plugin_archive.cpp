@@ -121,7 +121,7 @@ private:
 
 TEST_CASE("Plugin archive: a file named to go outside the plugin's folder stops the unpacking",
           "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const std::string escaped = "escaped-" + unique() + ".txt";
     const fs::path outside = pathOf(dir) / escaped;
@@ -168,7 +168,7 @@ TEST_CASE("Plugin archive: a file named to go outside the plugin's folder stops 
 }
 
 TEST_CASE("Plugin archive: the message names the file in Polish too", "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     const std::string name = "../escaped-" + unique() + ".txt";
@@ -189,7 +189,7 @@ TEST_CASE("Plugin archive: the message names the file in Polish too", "[core][pl
 }
 
 TEST_CASE("Plugin archive: a file without a name stops the unpacking", "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     writeArchive(archivePath, {{"manifest.json", MANIFEST}, {"", "no name"}, {"z.txt", "z"}});
@@ -203,7 +203,7 @@ TEST_CASE("Plugin archive: a file without a name stops the unpacking", "[core][p
 
 TEST_CASE("Plugin archive: names with dots that stay in the plugin's folder are unpacked",
           "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     writeArchive(archivePath, {{"manifest.json", MANIFEST},
@@ -225,7 +225,7 @@ TEST_CASE("Plugin archive: names with dots that stay in the plugin's folder are 
 }
 
 TEST_CASE("Plugin archive: a file that is not an archive gives a message", "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     std::ofstream(archivePath, std::ios::binary) << "not a ZIP archive";
@@ -239,7 +239,7 @@ TEST_CASE("Plugin archive: a file that is not an archive gives a message", "[cor
 
 TEST_CASE("Plugin archive: a damaged file of the archive stops the unpacking, with a message",
           "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     const std::string contents = "the contents of the chapter, " + unique();
@@ -262,7 +262,7 @@ TEST_CASE("Plugin archive: a damaged file of the archive stops the unpacking, wi
 
 TEST_CASE("Plugin archive: a folder that cannot be made stops the unpacking, with a message",
           "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     // "dane" is a file, so the folder "dane" of the next file cannot be made
@@ -280,7 +280,7 @@ TEST_CASE("Plugin archive: a folder that cannot be made stops the unpacking, wit
 
 TEST_CASE("Plugin archive: a file that cannot be written stops the unpacking, with a message",
           "[core][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     // "dane" is a folder, so the file "dane" cannot be written
@@ -298,7 +298,7 @@ TEST_CASE("Plugin archive: a file that cannot be written stops the unpacking, wi
 
 TEST_CASE("Plugin Manager: a plugin that is not unpacked is not loaded, and says why",
           "[plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     REQUIRE(fs::create_directories(pathOf(dir) / "plugins"));
     const std::string id = "org.kalahari.test.outside";

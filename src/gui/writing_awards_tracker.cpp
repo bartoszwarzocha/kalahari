@@ -78,7 +78,7 @@ QString WritingAwardsTracker::deadlineKey(const core::WritingDeadline& deadline)
 
 void WritingAwardsTracker::readKept()
 {
-    core::WritingJournal& journal = m_model->journal();
+    const core::WritingJournal& journal = m_model->journal();
     m_journalBadges = journal.badges();
     m_challenges = journal.challenges();
     m_finishedBooks = journal.finishedBooks();

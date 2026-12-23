@@ -160,7 +160,7 @@ int WritingHourMap::bestDayOfWeek() const
     double bestWords = 0.0;
     for (int day = 0; day < 7; ++day) {
         double sum = 0.0;
-        for (double hour : words[day]) {
+        for (const double hour : words[day]) {
             sum += hour;
         }
         if (sum > bestWords) {
@@ -238,7 +238,7 @@ double WritingHourMap::shareOfDays(int fromDay, int toDay) const
     double part = 0.0;
     for (int day = 1; day <= 7; ++day) {
         double sum = 0.0;
-        for (double hour : words[day - 1]) {
+        for (const double hour : words[day - 1]) {
             sum += hour;
         }
         all += sum;

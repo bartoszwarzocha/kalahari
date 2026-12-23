@@ -666,7 +666,7 @@ struct Navigator {
         REQUIRE(tree->itemAt(at) == found);
         bool enabled = false;
         bool shown = false;
-        MenuReader reader(panel, [&enabled, &shown, &text, choose, toolTip](QMenu& menu) {
+        const MenuReader reader(panel, [&enabled, &shown, &text, choose, toolTip](QMenu& menu) {
             shown = true;
             for (QAction* action : menu.actions()) {
                 // The text without its access key ("Mo&ve..." is "Move...") and its keys
@@ -696,7 +696,7 @@ struct Navigator {
         REQUIRE(found != nullptr);
         tree->scrollToItem(found);
         QStringList texts;
-        MenuReader reader(panel, [&texts, bold](QMenu& menu) {
+        const MenuReader reader(panel, [&texts, bold](QMenu& menu) {
             for (QAction* action : menu.actions()) {
                 if (action->isSeparator()) {
                     continue;
@@ -798,7 +798,7 @@ std::string titles(const QList<core::ProjectElement>& elements) {
 
 TEST_CASE("Navigator commands: Add Element adds parts, chapters and items of the kinds chosen, "
           "saved at once", "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     auto& pm = novel.pm;
 
@@ -869,7 +869,7 @@ TEST_CASE("Navigator commands: Add Element on the Workshop adds working notes an
     Navigator navigator;
     auto& pm = novel.pm;
     TestFileOpener opener;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
     {
@@ -877,7 +877,7 @@ TEST_CASE("Navigator commands: Add Element on the Workshop adds working notes an
         REQUIRE(file.open(QIODevice::WriteOnly));
         REQUIRE(file.write("PNG") == 3);
     }
-    TestFileChooser chooser(picture);
+    const TestFileChooser chooser(picture);
 
     // The Workshop has the Book Plan, the book's dictionary and For Publishers at its top, and
     // the groups of the kinds the program makes, also empty: the cards of the characters, the
@@ -1001,7 +1001,7 @@ TEST_CASE("Navigator commands: Add Element on the Workshop adds working notes an
 
 TEST_CASE("Navigator: the numbers of the Materials keep off the right edge of the tree",
           "[gui][navigator][materials]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     navigator.panel->resize(300, 600);
     navigator.window.resize(300, 600);
@@ -1044,7 +1044,7 @@ TEST_CASE("Navigator: the numbers of the Materials keep off the right edge of th
 
 TEST_CASE("Navigator commands: Add and New Chapter start from the element in the editor",
           "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
 
     // Nothing in the editor: the whole book, with a new chapter at the end of the body
@@ -1180,7 +1180,7 @@ TEST_CASE("Navigator commands: the book and the Workshop are named and the Works
 TEST_CASE("Navigator: the keys and the \"+\" button add, rename and delete on the current "
           "node",
           "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     const QString chapter = navigator.added(QStringLiteral("chapter"));
     QList<gui::AddTarget> added;
@@ -1279,7 +1279,7 @@ TEST_CASE("Navigator: the keys and the \"+\" button add, rename and delete on th
 
 TEST_CASE("Navigator menus: Add... and the commands named after kinds, or Add... only",
           "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     auto& settings = core::SettingsManager::getInstance();
     const std::string before =
@@ -1652,7 +1652,7 @@ TEST_CASE("Navigator commands: renaming, moving and deleting, saved at once",
 
     SECTION("Deleting a chapter leaves its file in the book's folder, under \"Unassigned "
             "Files\"") {
-        TestTrash trash;
+        const TestTrash trash;
         const core::ProjectElement* bodyChapter = pm.findElement(bodyChapterId);
         REQUIRE(bodyChapter != nullptr);
         const QString file = pm.filePathOf(*bodyChapter);
@@ -1696,7 +1696,7 @@ TEST_CASE("Navigator commands: renaming, moving and deleting, saved at once",
             "of the chapter") {
         // Regression: a book made before Kalahari wrote them to the files has others there, so
         // the file under "Unassigned Files" went back to the book with another title
-        TestTrash trash;
+        const TestTrash trash;
         const core::ProjectElement* bodyChapter = pm.findElement(bodyChapterId);
         REQUIRE(bodyChapter != nullptr);
         const QString file = pm.filePathOf(*bodyChapter);
@@ -1721,7 +1721,7 @@ TEST_CASE("Navigator commands: renaming, moving and deleting, saved at once",
     }
 
     SECTION("Deleting a part takes its chapters out of the book and closes their tabs") {
-        TestTrash trash;
+        const TestTrash trash;
         const QString file = pm.filePathOf(chapter);
         const QString name = QFileInfo(file).fileName();
 
@@ -2289,7 +2289,7 @@ TEST_CASE("Navigator commands: the prologue and the epilogue go where the writer
 
 TEST_CASE("Navigator commands: the epilogue at the end of the last part stays the last element",
           "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
 
     // A part with a chapter and the epilogue
@@ -2593,7 +2593,7 @@ TEST_CASE("Navigator menu: a file outside the book is added to an open book only
         CHECK(navigator.inMenuOf(navigator.item(path), QStringLiteral("Open"), false));
     }
 
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     navigator.panel->resize(400, 600);
     navigator.window.resize(400, 600);
@@ -2751,7 +2751,7 @@ TEST_CASE("Navigator commands: the sections are hidden, shown and renamed, saved
 
 TEST_CASE("Properties panel: the sections of the book and their names, saved at once",
           "[gui][navigator]") {
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     auto& coordinator = navigator.coordinator;
     gui::PropertiesPanel* properties = navigator.properties;
@@ -2884,7 +2884,7 @@ TEST_CASE("Properties panel: the sections of the book and their names, saved at 
 TEST_CASE("Properties panel: leaving a field without a change saves nothing",
           "[gui][navigator]") {
     OpenNovel novel;
-    Navigator navigator;
+    const Navigator navigator;
     auto& pm = novel.pm;
     gui::PropertiesPanel* properties = navigator.properties;
     QObject::connect(properties, &gui::PropertiesPanel::requestSections, &navigator.coordinator,
@@ -3061,8 +3061,8 @@ const core::ProjectElement& lastMaterial() {
 TEST_CASE("Navigator: files, web addresses and pictures dropped or pasted are materials of "
           "the kinds of their sources, linked with the chapter they were dropped on",
           "[gui][navigator][materials][clipboard]") {
-    KeptMaterialSettings kept;
-    OpenNovel novel;
+    const KeptMaterialSettings kept;
+    const OpenNovel novel;
     // The materials are in the Navigator, under their kinds
     core::SettingsManager::getInstance().set<std::string>(
         gui::NavigatorPanel::MATERIALS_TREE_SETTING, "expand");
@@ -3075,7 +3075,7 @@ TEST_CASE("Navigator: files, web addresses and pictures dropped or pasted are ma
     navigator.window.show();
     QCoreApplication::processEvents();
 
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
     QImage image(30, 20, QImage::Format_RGB32);
@@ -3236,7 +3236,7 @@ TEST_CASE("Navigator: Expand All and Collapse All of a menu have the icons of th
           "buttons",
           "[gui][navigator]") {
     gui::registerAllIcons();
-    OpenNovel novel;
+    const OpenNovel novel;
     Navigator navigator;
     navigator.window.setAttribute(Qt::WA_DontShowOnScreen);
     navigator.window.resize(400, 900);
@@ -3315,7 +3315,7 @@ TEST_CASE("Navigator: Rename and Properties of a menu have the icons of their co
     REQUIRE_FALSE(book.isNull());
     const auto picture = [](const QIcon& icon) { return icon.pixmap(QSize(16, 16)).toImage(); };
 
-    test::ContextMenuReader reader(navigator.panel);
+    const test::ContextMenuReader reader(navigator.panel);
     struct Command {
         QTreeWidgetItem* node;
         QString text;  ///< Without its access key and keys
@@ -3360,8 +3360,8 @@ TEST_CASE("Navigator: Rename and Properties of a menu have the icons of their co
 TEST_CASE("Navigator: a material opens as its source says; the title of its page and the copy "
           "of its picture come after it was added",
           "[gui][navigator][materials]") {
-    KeptMaterialSettings kept;
-    OpenNovel novel;
+    const KeptMaterialSettings kept;
+    const OpenNovel novel;
     // The materials are in the Navigator, under their kinds
     core::SettingsManager::getInstance().set<std::string>(
         gui::NavigatorPanel::MATERIALS_TREE_SETTING, "expand");

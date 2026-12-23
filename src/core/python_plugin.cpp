@@ -35,7 +35,7 @@ py::list listOf(const py::object& instance, const char* method) {
     if (!py::hasattr(instance, method)) {
         return py::list();
     }
-    py::object result = instance.attr(method)();
+    const py::object result = instance.attr(method)();
     if (result.is_none()) {
         return py::list();
     }
@@ -50,7 +50,7 @@ PythonPlugin::PythonPlugin(std::string id, std::string version, std::filesystem:
       m_version(std::move(version)),
       m_folder(std::move(folder)),
       m_instance(std::move(instance)) {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     // The classes of the API are known once the module is imported
     py::module_::import("kalahari_api");
     readSettings();
@@ -71,7 +71,7 @@ PythonPlugin::~PythonPlugin() {
         return;
     }
     try {
-        py::gil_scoped_acquire gil;
+        const py::gil_scoped_acquire gil;
         m_commands.clear();
         m_panels.clear();
         m_instance.reset();
@@ -81,7 +81,7 @@ PythonPlugin::~PythonPlugin() {
 }
 
 void PythonPlugin::readContributions() {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     readCommands();
     readPanels();
     readFormats();
@@ -92,7 +92,7 @@ void PythonPlugin::readCommands() {
     auto& logger = Logger::getInstance();
     try {
         std::set<std::string> ids;
-        for (py::handle item : listOf(*m_instance, "get_commands")) {
+        for (const py::handle item : listOf(*m_instance, "get_commands")) {
             if (!py::isinstance<ApiCommand>(item)) {
                 logger.warn("Plugin '{}': get_commands() gave something else than a Command",
                             m_id);
@@ -122,7 +122,7 @@ void PythonPlugin::readPanels() {
     auto& logger = Logger::getInstance();
     try {
         std::set<std::string> ids;
-        for (py::handle item : listOf(*m_instance, "get_panels")) {
+        for (const py::handle item : listOf(*m_instance, "get_panels")) {
             if (!py::isinstance<ApiPanel>(item)) {
                 logger.warn("Plugin '{}': get_panels() gave something else than a Panel", m_id);
                 continue;
@@ -150,7 +150,7 @@ void PythonPlugin::readFormats() {
     }
     try {
         std::set<std::string> ids;
-        for (py::handle item : listOf(*m_instance, "get_export_formats")) {
+        for (const py::handle item : listOf(*m_instance, "get_export_formats")) {
             if (!py::isinstance<ApiExportFormat>(item)) {
                 logger.warn("Plugin '{}': get_export_formats() gave something else than an "
                             "ExportFormat",
@@ -175,7 +175,7 @@ void PythonPlugin::readSettings() {
     auto& logger = Logger::getInstance();
     try {
         std::set<std::string> ids;
-        for (py::handle item : listOf(*m_instance, "get_settings")) {
+        for (const py::handle item : listOf(*m_instance, "get_settings")) {
             if (!py::isinstance<ApiSetting>(item)) {
                 logger.warn("Plugin '{}': get_settings() gave something else than a Setting",
                             m_id);
@@ -213,7 +213,7 @@ std::string PythonPlugin::iconPath(const std::string& icon) const {
 }
 
 void PythonPlugin::runCommand(const std::string& commandId) {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     for (const py::object& each : m_commands) {
         const auto& command = each.cast<const ApiCommand&>();
         if (command.id != commandId) {
@@ -232,7 +232,7 @@ void PythonPlugin::runCommand(const std::string& commandId) {
 }
 
 std::string PythonPlugin::panelContent(const std::string& panelId) {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     for (const py::object& each : m_panels) {
         const auto& panel = each.cast<const ApiPanel&>();
         if (panel.id != panelId) {
@@ -242,7 +242,7 @@ std::string PythonPlugin::panelContent(const std::string& panelId) {
             if (panel.content.is_none()) {
                 return {};
             }
-            py::object page = panel.content();
+            const py::object page = panel.content();
             return page.is_none() ? std::string() : std::string(py::str(page));
         } catch (const py::error_already_set& error) {
             throw pluginError(m_id, error);
@@ -252,7 +252,7 @@ std::string PythonPlugin::panelContent(const std::string& panelId) {
 }
 
 void PythonPlugin::onPanelLink(const std::string& panelId, const std::string& link) {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     for (const py::object& each : m_panels) {
         const auto& panel = each.cast<const ApiPanel&>();
         if (panel.id != panelId) {
@@ -270,13 +270,13 @@ void PythonPlugin::onPanelLink(const std::string& panelId, const std::string& li
 }
 
 bool PythonPlugin::exportDocument(const std::string& format, const std::string& filepath) {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     if (!py::hasattr(*m_instance, "export_document")) {
         return false;
     }
     try {
         const PluginBook* book = PluginHost::getInstance().exportBook();
-        py::object written = m_instance->attr("export_document")(
+        const py::object written = m_instance->attr("export_document")(
             format, filepath, book != nullptr ? py::cast(*book) : py::none());
         // Nothing said is done; False is a failure
         return written.is_none() || written.cast<bool>();
@@ -289,7 +289,7 @@ bool PythonPlugin::exportDocument(const std::string& format, const std::string& 
 }
 
 void PythonPlugin::showMessage(const std::string& message, const std::string& messageType) {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     if (!py::hasattr(*m_instance, "show_message")) {
         return;
     }
@@ -304,7 +304,7 @@ void PythonPlugin::onGoalReached() {
     if (!m_hears) {
         return;
     }
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     try {
         m_instance->attr("on_goal_reached")();
     } catch (const py::error_already_set& error) {
@@ -313,7 +313,7 @@ void PythonPlugin::onGoalReached() {
 }
 
 void PythonPlugin::settingsChanged() {
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     if (!py::hasattr(*m_instance, "on_settings_changed")) {
         return;
     }

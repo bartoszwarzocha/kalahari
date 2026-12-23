@@ -48,9 +48,9 @@ QString bookPath(const QString& name) {
 } // namespace
 
 TEST_CASE("Recent Books menu: the books, numbered, and the list cleared", "[gui][recent]") {
-    RecentBooksGuard guard;
+    const RecentBooksGuard guard;
     auto& recent = core::RecentBooksManager::getInstance();
-    gui::RecentBooksMenu menu(kalahari::test::commands());
+    const gui::RecentBooksMenu menu(kalahari::test::commands());
 
     SECTION("an empty list") {
         REQUIRE(menu.actions().size() == 1);

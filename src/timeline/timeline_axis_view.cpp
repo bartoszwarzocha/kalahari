@@ -212,7 +212,7 @@ void TimelineAxisView::ensureShown(const QString& id) {
     if (id.isEmpty()) {
         return;
     }
-    QList<const TimelineItem*> items = m_scene->itemsOf(id);
+    const QList<const TimelineItem*> items = m_scene->itemsOf(id);
     if (items.isEmpty()) {
         return;  // In the tray, which always shows
     }

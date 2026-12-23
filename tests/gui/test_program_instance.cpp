@@ -16,6 +16,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileOpenEvent>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QThread>
@@ -215,14 +216,12 @@ TEST_CASE("Later starts reach the program that runs also from a long temporary f
 {
     // A temporary folder whose path is longer than the one of a local socket can be (on Linux
     // and macOS; on Windows the channel is not a file)
-    QTemporaryDir parent;
+    const QTemporaryDir parent;
     REQUIRE(parent.isValid());
     const QString folder = QDir(parent.path()).filePath(QString(120, QLatin1Char('t')));
     REQUIRE(QDir().mkpath(folder));
-    struct TemporaryFolder {
-        QByteArray before = qgetenv("TMPDIR");
-        ~TemporaryFolder() { qputenv("TMPDIR", before); }
-    } restore;
+    const QByteArray temporaryBefore = qgetenv("TMPDIR");
+    const auto restore = qScopeGuard([&temporaryBefore] { qputenv("TMPDIR", temporaryBefore); });
     qputenv("TMPDIR", QFile::encodeName(folder));
 
     const QString key = testKey();

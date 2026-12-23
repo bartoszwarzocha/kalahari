@@ -285,7 +285,7 @@ TEST_CASE("Settings dialog: no page squeezes its groups", "[gui][settings]") {
     // description of Editor > General > Typewriter Scrolling was cut off. In the program's
     // style (Fusion) on every system: in the macOS style a group whose fields go under their
     // labels in a narrow window measures a height that depends on the widths measured before
-    ProgramStyle programStyle;
+    const ProgramStyle programStyle;
     // With the pages of the modules, Mind Maps and Timelines, as in the program
     const kalahari::test::RegisteredMindMaps mindMaps;
     const kalahari::test::RegisteredTimelines timelines;
@@ -329,7 +329,7 @@ TEST_CASE("Settings dialog: every page fits the narrowest window, in English and
     // and Keyboard Shortcuts were wider than the window in Polish, Keyboard Shortcuts also in
     // English; Mind Maps, the page of a module, in both (407 px), unseen while the test had no
     // modules. In the program's style (Fusion) on every system
-    ProgramStyle programStyle;
+    const ProgramStyle programStyle;
     // With the pages of the modules, Mind Maps and Timelines, as in the program
     const kalahari::test::RegisteredMindMaps mindMaps;
     const kalahari::test::RegisteredTimelines timelines;
@@ -828,7 +828,7 @@ TEST_CASE("Settings dialog: the Navigator page chooses what the Materials show a
 TEST_CASE("Settings dialog: a choice is a list with the note of the chosen item under it, and "
           "no page has radio buttons", "[gui][settings]") {
     // Regression: the columns of radio buttons with a note under each ran into one another
-    ProgramStyle programStyle;
+    const ProgramStyle programStyle;
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     dialog.resize(900, 700);
     dialog.show();

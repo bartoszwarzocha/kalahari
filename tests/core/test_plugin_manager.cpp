@@ -48,7 +48,7 @@ TEST_CASE("PluginManager: Thread safety", "[plugin-manager]") {
 
 TEST_CASE("PluginManager: discoverPlugins returns 0", "[plugin-manager]") {
     PluginManager& manager = PluginManager::getInstance();
-    size_t count = manager.discoverPlugins();
+    const size_t count = manager.discoverPlugins();
 
     // The test user plugin directory is empty
     REQUIRE(count == 0);

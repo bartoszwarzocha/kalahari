@@ -110,9 +110,9 @@ void BookEditor::setScrollOffset(qreal offset)
 {
     if (!m_viewportManager) return;
 
-    qreal oldOffset = m_viewportManager->scrollPosition();
+    const qreal oldOffset = m_viewportManager->scrollPosition();
     m_viewportManager->setScrollPosition(offset);
-    qreal newOffset = m_viewportManager->scrollPosition();
+    const qreal newOffset = m_viewportManager->scrollPosition();
 
     if (oldOffset != newOffset) {
         syncScrollBarValue();
@@ -127,14 +127,14 @@ void BookEditor::setScrollOffset(qreal offset)
 
 void BookEditor::scrollBy(qreal delta, bool animated)
 {
-    qreal targetOffset = scrollOffset() + delta;
+    const qreal targetOffset = scrollOffset() + delta;
     scrollTo(targetOffset, animated);
 }
 
 void BookEditor::scrollTo(qreal offset, bool animated)
 {
     // Phase 11: Use ViewportManager for max scroll
-    qreal maxScroll = m_viewportManager ? m_viewportManager->maxScrollPosition() : 0.0;
+    const qreal maxScroll = m_viewportManager ? m_viewportManager->maxScrollPosition() : 0.0;
     offset = qBound(0.0, offset, maxScroll);
 
     if (animated && m_smoothScrollingEnabled) {
@@ -518,8 +518,8 @@ void BookEditor::updatePageInfo()
 
 void BookEditor::nextPage()
 {
-    int current = currentPage();
-    int total = totalPages();
+    const int current = currentPage();
+    const int total = totalPages();
     if (current < total) {
         goToPage(current + 1);
     }
@@ -527,7 +527,7 @@ void BookEditor::nextPage()
 
 void BookEditor::previousPage()
 {
-    int current = currentPage();
+    const int current = currentPage();
     if (current > 1) {
         goToPage(current - 1);
     }
@@ -657,7 +657,7 @@ void BookEditor::updateScrollBarRange()
     }
 
     // Position scrollbar on right edge (also update position on resize)
-    int scrollBarWidth = m_verticalScrollBar->sizeHint().width();
+    const int scrollBarWidth = m_verticalScrollBar->sizeHint().width();
     m_verticalScrollBar->setGeometry(
         width() - scrollBarWidth,
         0,
@@ -792,7 +792,7 @@ qreal BookEditor::getCursorDocumentY() const
         return 0.0;
     }
 
-    QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
+    const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
     if (!block.isValid()) {
         return 0.0;
     }
@@ -803,13 +803,13 @@ qreal BookEditor::getCursorDocumentY() const
     }
 
     // Use document layout for correct Y position
-    QRectF blockRect = m_textBuffer->documentLayout()->blockBoundingRect(block);
+    const QRectF blockRect = m_textBuffer->documentLayout()->blockBoundingRect(block);
     qreal paraY = blockRect.y();
 
     int offsetInBlock = qMin(m_cursorPosition.offset, block.length() - 1);
     if (offsetInBlock < 0) offsetInBlock = 0;
 
-    QTextLine line = layout->lineForTextPosition(offsetInBlock);
+    const QTextLine line = layout->lineForTextPosition(offsetInBlock);
     if (line.isValid()) {
         paraY += line.y();
     }
@@ -974,7 +974,7 @@ void BookEditor::startUiFade()
     m_uiFadeTimer->stop();
 
     // Start fade timer with configured timeout
-    int timeout = m_appearance.distractionFree.uiFadeTimeout;
+    const int timeout = m_appearance.distractionFree.uiFadeTimeout;
     if (timeout > 0) {
         m_uiFadeTimer->start(timeout);
     }

@@ -151,7 +151,7 @@ double ViewportManager::visibleDocumentHeight() const {
 // =============================================================================
 
 void ViewportManager::setScrollPosition(double y) {
-    double clamped = clampScrollPosition(y);
+    const double clamped = clampScrollPosition(y);
     if (std::abs(m_scrollY - clamped) > 0.001) {
         m_scrollY = clamped;
         updateVisibleRange();
@@ -170,9 +170,9 @@ double ViewportManager::scrollToMakeParagraphVisible(size_t index) {
         return m_scrollY;
     }
 
-    double paraY = paragraphY(index);
-    double paraHeight = paragraphHeight(index);
-    double viewHeight = visibleDocumentHeight();
+    const double paraY = paragraphY(index);
+    const double paraHeight = paragraphHeight(index);
+    const double viewHeight = visibleDocumentHeight();
 
     // Already visible?
     if (paraY >= m_scrollY && paraY + paraHeight <= m_scrollY + viewHeight) {
@@ -194,13 +194,13 @@ double ViewportManager::scrollToMakeParagraphVisible(size_t index) {
 }
 
 double ViewportManager::maxScrollPosition() const {
-    double totalHeight = totalDocumentHeight();
-    double viewHeight = visibleDocumentHeight();
+    const double totalHeight = totalDocumentHeight();
+    const double viewHeight = visibleDocumentHeight();
 
     // Include both top and bottom padding so user can see margins
     // Top padding: allows content to be scrolled up to show top margin
     // Bottom padding: allows scrolling past content to show bottom margin
-    double scrollableHeight = totalHeight + m_topScrollPadding + m_bottomScrollPadding;
+    const double scrollableHeight = totalHeight + m_topScrollPadding + m_bottomScrollPadding;
 
     if (scrollableHeight <= viewHeight) {
         return 0.0;
@@ -212,7 +212,7 @@ double ViewportManager::maxScrollPosition() const {
 double ViewportManager::clampScrollPosition(double y) const {
     if (y < 0.0) return 0.0;
 
-    double maxY = maxScrollPosition();
+    const double maxY = maxScrollPosition();
     if (y > maxY) return maxY;
 
     return y;
@@ -292,8 +292,8 @@ size_t ViewportManager::bufferStart() const {
 size_t ViewportManager::bufferEnd() const {
     if (!m_document) return 0;
 
-    size_t count = static_cast<size_t>(m_document->blockCount());
-    size_t end = m_lastVisible + m_bufferSize;
+    const size_t count = static_cast<size_t>(m_document->blockCount());
+    const size_t end = m_lastVisible + m_bufferSize;
 
     return std::min(end, count > 0 ? count - 1 : 0);
 }
@@ -344,24 +344,24 @@ void ViewportManager::notifyRangeChanged() {
 // =============================================================================
 
 double ViewportManager::scrollbarPosition() const {
-    double maxY = maxScrollPosition();
+    const double maxY = maxScrollPosition();
     if (maxY <= 0.0) return 0.0;
     return m_scrollY / maxY;
 }
 
 double ViewportManager::scrollbarThumbSize() const {
-    double totalHeight = totalDocumentHeight();
+    const double totalHeight = totalDocumentHeight();
     if (totalHeight <= 0.0) return 1.0;
 
-    double viewHeight = visibleDocumentHeight();
-    double thumbSize = viewHeight / totalHeight;
+    const double viewHeight = visibleDocumentHeight();
+    const double thumbSize = viewHeight / totalHeight;
 
     return std::min(1.0, std::max(0.05, thumbSize));  // At least 5% visible
 }
 
 void ViewportManager::setScrollbarPosition(double position) {
     position = std::clamp(position, 0.0, 1.0);
-    double maxY = maxScrollPosition();
+    const double maxY = maxScrollPosition();
     setScrollPosition(position * maxY);
 }
 

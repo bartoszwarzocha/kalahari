@@ -325,7 +325,7 @@ std::vector<std::pair<int, int>> partsAtTables(const QTextDocument& document, in
 
     std::vector<std::pair<int, int>> parts;
     int start = from;
-    QTextBlock block = document.findBlock(from);
+    const QTextBlock block = document.findBlock(from);
     int cell = cellOf(block);
     for (QTextBlock next = block.next(); next.isValid() && next.position() <= to;
          next = next.next()) {
@@ -342,7 +342,7 @@ std::vector<std::pair<int, int>> partsAtTables(const QTextDocument& document, in
 
 void removeKeepingTables(QTextCursor& cursor, int from, int to, bool keepAnnotations)
 {
-    QTextDocument& document = *cursor.document();
+    const QTextDocument& document = *cursor.document();
     const std::vector<std::pair<int, int>> parts = partsAtTables(document, from, to);
 
     // From the last part: the positions of the parts before it stay. The cursor ends where

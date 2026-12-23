@@ -520,7 +520,7 @@ TEST_CASE("Find in Book of a card: its name in all its forms and by its other na
 
 TEST_CASE("Find in Book: all the texts of the book, open or not, in the order of the book",
           "[gui][search][book]") {
-    SearchedBook book;
+    const SearchedBook book;
     Window window;
     Search search(window);
 
@@ -690,7 +690,7 @@ TEST_CASE("Find in Book: the numbers of the notes the matches are in follow the 
 
 TEST_CASE("Find in Book: Edit > Find in Book takes the selection, else the find bar's search",
           "[gui][search][book]") {
-    SearchedBook book;
+    const SearchedBook book;
     Window window;
     Search search(window);
     window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
@@ -730,7 +730,7 @@ TEST_CASE("Find in Book: Edit > Find in Book takes the selection, else the find 
 
 TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Undo",
           "[gui][search][book][versions]") {
-    VersionSettings versionSettings;
+    const VersionSettings versionSettings;
     SearchedBook book;
     Window window;
     Search search(window);
@@ -880,7 +880,7 @@ TEST_CASE("Find in Book: Replace All in Book asks in the program's own window fi
 TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book in every text; "
           "Redo does it again",
           "[gui][search][book]") {
-    VersionSettings versionSettings;
+    const VersionSettings versionSettings;
     SearchedBook book;
     const QString quiet =
         book.book.pm.addElement(book.book.pm.chapterKindFor(core::BookPlace::Main),

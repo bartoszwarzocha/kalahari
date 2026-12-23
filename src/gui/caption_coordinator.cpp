@@ -165,7 +165,7 @@ CaptionCoordinator::CaptionCoordinator(core::ProjectManager& book, CommandRegist
                 registry.updateActionState(id);
             }
         };
-        DocumentWindows& windows = DocumentWindows::of(*m_centralTabs);
+        const DocumentWindows& windows = DocumentWindows::of(*m_centralTabs);
         connect(&windows, &DocumentWindows::frontChanged, this, textsChanged);
         connect(&windows, &DocumentWindows::windowsChanged, this, textsChanged);
     }
@@ -506,7 +506,7 @@ dialogs::InsertCaptionDialog::Data CaptionCoordinator::captionDialogData(
     for (const editor::CaptionEntry& entry : editor.captionEntries()) {
         data.usedLabels.insert(entry.label);
     }
-    QPointer<editor::BookEditor> text(&editor);
+    const QPointer<editor::BookEditor> text(&editor);
     data.numberOf = [text, position, table](const QString& label) {
         if (!text) {
             return QString();
@@ -543,7 +543,7 @@ bool CaptionCoordinator::editCaption(editor::BookEditor& editor, int position) {
     }
     refresh();  // the numbers of the book as they are now
     const core::BookCaptions bookCaptions = captions();
-    QPointer<editor::BookEditor> text(&editor);
+    const QPointer<editor::BookEditor> text(&editor);
     dialogs::InsertCaptionDialog dialog(captionDialogData(editor, position, *current), m_window);
     if (dialog.exec() != QDialog::Accepted || !text) {
         return false;
@@ -595,7 +595,7 @@ std::optional<editor::ImageCaption> CaptionCoordinator::askNewImageCaption(
     const QTextBlock block =
         editor.textDocument()->findBlockByNumber(editor.cursorPosition().paragraph);
     const int position = block.isValid() ? block.position() + editor.cursorPosition().offset : 0;
-    QPointer<editor::BookEditor> text(&editor);
+    const QPointer<editor::BookEditor> text(&editor);
     dialogs::InsertCaptionDialog::Data data = captionDialogData(editor, position, caption);
     data.newImage = true;
     data.caption.shown = true;  // its fields as for a caption, Insert Without Caption for none

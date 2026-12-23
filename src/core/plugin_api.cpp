@@ -43,7 +43,7 @@ public:
             return;
         }
         try {
-            py::gil_scoped_acquire acquire;
+            const py::gil_scoped_acquire acquire;
             m_callable = py::object();
         } catch (...) {
             m_callable.release();  // Leaking the reference is the only safe option left
@@ -97,9 +97,9 @@ void defineEvents(py::module_& m) {
             "subscribe",
             [](EventBus& self, const std::string& eventType, py::object callback) {
                 auto holder = std::make_shared<PythonCallback>(std::move(callback));
-                EventListener listener = [holder](const Event& evt) {
+                const EventListener listener = [holder](const Event& evt) {
                     try {
-                        py::gil_scoped_acquire acquire;
+                        const py::gil_scoped_acquire acquire;
                         (*holder)(evt);
                     } catch (const py::error_already_set& e) {
                         Logger::getInstance().error(
@@ -194,7 +194,7 @@ void defineExtensions(py::module_& m) {
                  setting.info.description = std::move(description);
                  setting.info.defaultValue = jsonOf(defaultValue);
                  if (!choices.is_none()) {
-                     for (py::handle choice : choices) {
+                     for (const py::handle choice : choices) {
                          const auto pair = py::reinterpret_borrow<py::tuple>(choice);
                          if (pair.size() != 2) {
                              throw py::value_error("a choice is a (value, label) pair");

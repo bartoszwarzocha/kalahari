@@ -134,9 +134,9 @@ private:
 TEST_CASE("Files go to the Trash of the system", "[file_trash]") {
 #if defined(Q_OS_LINUX)
     // The home folder and the folder of the user's data are the test's: so is the Trash
-    QTemporaryDir home;
-    QTemporaryDir data;
-    QTemporaryDir books;
+    const QTemporaryDir home;
+    const QTemporaryDir data;
+    const QTemporaryDir books;
     REQUIRE(home.isValid());
     REQUIRE(data.isValid());
     REQUIRE(books.isValid());
@@ -165,8 +165,8 @@ TEST_CASE("Files go to the Trash of the system", "[file_trash]") {
 
 TEST_CASE("The user's Trash when the folder of the user's data is missing", "[file_trash]") {
 #if defined(Q_OS_LINUX)
-    QTemporaryDir home;
-    QTemporaryDir books;
+    const QTemporaryDir home;
+    const QTemporaryDir books;
     REQUIRE(home.isValid());
     REQUIRE(books.isValid());
     const EnvironmentVariable homeVariable("HOME", home.path());
@@ -266,7 +266,7 @@ TEST_CASE("A drive whose Recycle Bin is switched off has no Trash", "[file_trash
 #endif
 
 TEST_CASE("A test puts its own Trash in place of the system's", "[file_trash]") {
-    QTemporaryDir books;
+    const QTemporaryDir books;
     REQUIRE(books.isValid());
     const QString path = QDir(books.path()).filePath(QStringLiteral("chapter_001.kchapter"));
     writeFile(path, "{}");

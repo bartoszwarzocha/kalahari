@@ -219,7 +219,7 @@ QString GrammarComponents::downloadSizeText() {
 
 bool GrammarComponents::removeDownloaded() {
     // Only what the program puts there: the folder itself goes when nothing else is in it
-    QDir downloads(folder());
+    const QDir downloads(folder());
     if (!downloads.exists()) {
         return true;
     }

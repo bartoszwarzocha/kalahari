@@ -307,11 +307,11 @@ void ToolbarManagerDialog::loadToolbarConfigs() {
     }
 
     // Load all toolbars from ToolbarManager
-    QStringList toolbarIds = m_toolbarManager->getToolbarIds();
+    const QStringList toolbarIds = m_toolbarManager->getToolbarIds();
 
     for (const QString& id : toolbarIds) {
-        QStringList commands = m_toolbarManager->getToolbarCommands(id);
-        QString name = m_toolbarManager->getToolbarName(id);
+        const QStringList commands = m_toolbarManager->getToolbarCommands(id);
+        const QString name = m_toolbarManager->getToolbarName(id);
 
         m_originalConfigs[id] = commands;
         m_pendingChanges[id] = commands;
@@ -349,7 +349,7 @@ void ToolbarManagerDialog::saveToolbarConfigs() {
     // Handle user toolbar renames
     for (auto it = m_toolbarNames.constBegin(); it != m_toolbarNames.constEnd(); ++it) {
         if (ToolbarManager::isUserToolbar(it.key())) {
-            QString currentName = m_toolbarManager->getToolbarName(it.key());
+            const QString currentName = m_toolbarManager->getToolbarName(it.key());
             if (currentName != it.value()) {
                 m_toolbarManager->renameUserToolbar(it.key(), it.value());
             }
@@ -437,9 +437,9 @@ void ToolbarManagerDialog::populateAvailableCommands() {
     QMap<QString, QTreeWidgetItem*> categoryItems;
 
     for (const auto& cmd : commands) {
-        QString category = QString::fromStdString(cmd.category);
-        QString cmdId = QString::fromStdString(cmd.id);
-        QString label = QString::fromStdString(cmd.label);
+        const QString category = QString::fromStdString(cmd.category);
+        const QString cmdId = QString::fromStdString(cmd.id);
+        const QString label = QString::fromStdString(cmd.label);
         // As the menus write the keys
         const QString shortcut = cmd.shortcut.isEmpty()
             ? QString()
@@ -530,30 +530,30 @@ void ToolbarManagerDialog::showCommand(QListWidgetItem* item, const QString& cmd
 }
 
 void ToolbarManagerDialog::filterAvailableCommands() {
-    QString categoryFilter = m_categoryCombo->currentData().toString();
-    QString searchText = m_searchFilter->text().toLower();
+    const QString categoryFilter = m_categoryCombo->currentData().toString();
+    const QString searchText = m_searchFilter->text().toLower();
 
     // Iterate through all category items
     for (int i = 0; i < m_availableCommands->topLevelItemCount(); ++i) {
         QTreeWidgetItem* catItem = m_availableCommands->topLevelItem(i);
-        QString category = catItem->text(0);
+        const QString category = catItem->text(0);
 
         // Check category filter
-        bool categoryMatch = categoryFilter.isEmpty() || category == categoryFilter;
+        const bool categoryMatch = categoryFilter.isEmpty() || category == categoryFilter;
 
         int visibleChildren = 0;
 
         // Filter children
         for (int j = 0; j < catItem->childCount(); ++j) {
             QTreeWidgetItem* cmdItem = catItem->child(j);
-            QString label = cmdItem->text(0).toLower();
-            QString cmdId = cmdItem->data(0, Qt::UserRole).toString().toLower();
+            const QString label = cmdItem->text(0).toLower();
+            const QString cmdId = cmdItem->data(0, Qt::UserRole).toString().toLower();
 
-            bool searchMatch = searchText.isEmpty() ||
-                               label.contains(searchText) ||
-                               cmdId.contains(searchText);
+            const bool searchMatch = searchText.isEmpty() ||
+                                     label.contains(searchText) ||
+                                     cmdId.contains(searchText);
 
-            bool visible = categoryMatch && searchMatch;
+            const bool visible = categoryMatch && searchMatch;
             cmdItem->setHidden(!visible);
 
             if (visible) {
@@ -580,7 +580,7 @@ void ToolbarManagerDialog::onToolbarSelected(QListWidgetItem* current, QListWidg
         return;
     }
 
-    QString toolbarId = current->data(Qt::UserRole).toString();
+    const QString toolbarId = current->data(Qt::UserRole).toString();
     if (toolbarId.isEmpty()) {
         // Header item selected
         m_selectedToolbarId.clear();
@@ -620,7 +620,7 @@ void ToolbarManagerDialog::onAddCommand() {
         return;
     }
 
-    QString cmdId = selectedItem->data(0, Qt::UserRole).toString();
+    const QString cmdId = selectedItem->data(0, Qt::UserRole).toString();
     if (cmdId.isEmpty()) {
         return;
     }
@@ -662,7 +662,7 @@ void ToolbarManagerDialog::onMoveUp() {
         return;
     }
 
-    int currentRow = m_currentToolbar->currentRow();
+    const int currentRow = m_currentToolbar->currentRow();
     if (currentRow <= 0) {
         return;
     }
@@ -680,7 +680,7 @@ void ToolbarManagerDialog::onMoveDown() {
         return;
     }
 
-    int currentRow = m_currentToolbar->currentRow();
+    const int currentRow = m_currentToolbar->currentRow();
     if (currentRow < 0 || currentRow >= m_currentToolbar->count() - 1) {
         return;
     }
@@ -743,7 +743,7 @@ void ToolbarManagerDialog::onNewToolbar() {
     }
 
     // Create toolbar via ToolbarManager (it will generate unique ID)
-    QString toolbarId = m_toolbarManager->createUserToolbar(*name);
+    const QString toolbarId = m_toolbarManager->createUserToolbar(*name);
 
     // Update local state
     m_pendingChanges[toolbarId] = QStringList();

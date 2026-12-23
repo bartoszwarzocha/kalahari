@@ -52,7 +52,7 @@ bool PluginManifest::validate() const {
     }
 
     // Validate version format (simple check: X.Y.Z)
-    std::regex version_regex(R"(\d+\.\d+\.\d+.*)");
+    const std::regex version_regex(R"(\d+\.\d+\.\d+.*)");
     if (!std::regex_match(version, version_regex)) {
         return false;
     }
@@ -62,7 +62,7 @@ bool PluginManifest::validate() const {
     }
 
     // Validate entry_point format (module:class)
-    std::regex entry_point_regex(R"([a-zA-Z_][a-zA-Z0-9_]*:[a-zA-Z_][a-zA-Z0-9_]*)");
+    const std::regex entry_point_regex(R"([a-zA-Z_][a-zA-Z0-9_]*:[a-zA-Z_][a-zA-Z0-9_]*)");
     if (!std::regex_match(entry_point, entry_point_regex)) {
         return false;
     }

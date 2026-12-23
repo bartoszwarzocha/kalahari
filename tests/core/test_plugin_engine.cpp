@@ -162,7 +162,7 @@ T attributeOf(const std::string& pluginId, const char* name) {
     const PluginInstance* instance = PluginManager::getInstance().getPluginInstance(pluginId);
     REQUIRE(instance != nullptr);
     REQUIRE(instance->instance != nullptr);
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     return instance->instance->attr(name).cast<T>();
 }
 
@@ -170,8 +170,8 @@ T attributeOf(const std::string& pluginId, const char* name) {
 void runWithPlugin(const std::string& pluginId, const char* code) {
     const PluginInstance* instance = PluginManager::getInstance().getPluginInstance(pluginId);
     REQUIRE(instance != nullptr);
-    py::gil_scoped_acquire gil;
-    py::dict scope;
+    const py::gil_scoped_acquire gil;
+    const py::dict scope;
     scope["plugin"] = *instance->instance;
     py::exec(code, scope);
 }
@@ -219,7 +219,7 @@ PluginBook oneTextBook() {
 
 TEST_CASE("Plugin engine: a signed plugin gives its commands, panels, formats and settings",
           "[plugin][engine]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     writeFullPlugin(plugins.folder() / "full.kplugin");
     auto& manager = PluginManager::getInstance();
     REQUIRE(manager.loadEnabledPlugins() == 1);
@@ -263,7 +263,7 @@ TEST_CASE("Plugin engine: a signed plugin gives its commands, panels, formats an
 
 TEST_CASE("Plugin engine: the commands, panel, export and goal of a plugin run in Python",
           "[plugin][engine]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     writeFullPlugin(plugins.folder() / "full.kplugin");
     auto& manager = PluginManager::getInstance();
     REQUIRE(manager.loadEnabledPlugins() == 1);
@@ -313,7 +313,7 @@ TEST_CASE("Plugin engine: the commands, panel, export and goal of a plugin run i
 
 TEST_CASE("Plugin engine: the settings of a plugin keep the writer's values within their limits",
           "[plugin][engine][settings]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     writeFullPlugin(plugins.folder() / "full.kplugin");
     auto& manager = PluginManager::getInstance();
     REQUIRE(manager.loadEnabledPlugins() == 1);
@@ -367,7 +367,7 @@ TEST_CASE("Plugin engine: the settings of a plugin keep the writer's values with
 
 TEST_CASE("Plugin engine: the settings of a plugin have the writer's values when it starts",
           "[plugin][engine][settings]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     writeFullPlugin(plugins.folder() / "full.kplugin");
     json all = SettingsManager::getInstance().get<json>("plugins.settings");
     all[FULL_ID] = {{"size", 6}};
@@ -381,8 +381,8 @@ TEST_CASE("Plugin engine: the settings of a plugin have the writer's values when
 TEST_CASE("Plugin engine: a declaration of a setting that cannot be kept is refused",
           "[plugin][engine][settings]") {
     PythonInterpreter::getInstance().initialize();
-    py::gil_scoped_acquire gil;
-    py::dict scope;
+    const py::gil_scoped_acquire gil;
+    const py::dict scope;
     py::exec(R"PY(
 import kalahari_api as k
 for wrong in (lambda: k.Setting("", "No id", 1),
@@ -410,7 +410,7 @@ except ValueError:
 
 TEST_CASE("Plugin engine: a plugin turned off stays off, and on again without a restart",
           "[plugin][engine]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     writeFullPlugin(plugins.folder() / "full.kplugin");
     auto& manager = PluginManager::getInstance();
     std::vector<std::string> changes;
@@ -462,7 +462,7 @@ TEST_CASE("Plugin engine: two plugins with entry modules of the same name are bo
     const auto wordOf = [&manager](const std::string& id) {
         const PluginInstance* instance = manager.getPluginInstance(id);
         REQUIRE(instance != nullptr);
-        py::gil_scoped_acquire gil;
+        const py::gil_scoped_acquire gil;
         return instance->instance->attr("word")().cast<std::string>();
     };
     CHECK(wordOf(first) == "first");
@@ -473,14 +473,14 @@ TEST_CASE("Plugin engine: two plugins with entry modules of the same name are bo
 
     // Unloaded, its modules are forgotten: no plain "plugin" module is left behind
     manager.unloadAll();
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     const py::dict modules = py::module_::import("sys").attr("modules");
     CHECK_FALSE(modules.contains("plugin"));
     CHECK_FALSE(modules.contains(firstModule));
 }
 
 TEST_CASE("Plugin engine: only plugins signed by Kalahari are loaded", "[plugin][engine]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     auto& manager = PluginManager::getInstance();
     const fs::path file = plugins.folder() / "full.kplugin";
 
@@ -514,7 +514,7 @@ TEST_CASE("Plugin engine: only plugins signed by Kalahari are loaded", "[plugin]
 
 TEST_CASE("Plugin engine: a plugin changed after it was found is not loaded when turned on",
           "[plugin][engine]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     auto& manager = PluginManager::getInstance();
     const fs::path file = plugins.folder() / "full.kplugin";
     writeFullPlugin(file);
@@ -539,7 +539,7 @@ TEST_CASE("Plugin engine: a plugin changed after it was found is not loaded when
 
 TEST_CASE("Plugin engine: the licence check can keep a plugin from loading, saying why",
           "[plugin][engine]") {
-    PluginFolder plugins;
+    const PluginFolder plugins;
     writeFullPlugin(plugins.folder() / "full.kplugin");
     auto& manager = PluginManager::getInstance();
     manager.setLicenseCheck([](const PluginManifest& manifest) -> std::optional<std::string> {
@@ -559,11 +559,11 @@ TEST_CASE("Plugin engine: the licence check can keep a plugin from loading, sayi
 
 TEST_CASE("Plugin engine: a plugin is installed into the user's folder, replaced and removed",
           "[plugin][engine]") {
-    QTemporaryDir profile;
+    const QTemporaryDir profile;
     REQUIRE(profile.isValid());
     auto& settings = SettingsManager::getInstance();
     const fs::path before = settings.setSettingsFilePathForTests(pathOf(profile) / "settings.json");
-    PluginFolder downloads;
+    const PluginFolder downloads;
     auto& manager = PluginManager::getInstance();
     manager.setPluginFolders({PluginManager::userPluginsFolder()});
 

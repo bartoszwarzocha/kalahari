@@ -543,7 +543,7 @@ void FindReplaceBar::onFindNext()
         return;
     }
 
-    editor::SearchMatch match = m_searchEngine->nextMatch();
+    const editor::SearchMatch match = m_searchEngine->nextMatch();
     if (match.isValid()) {
         emit navigateToMatch(match);
     }
@@ -557,7 +557,7 @@ void FindReplaceBar::onFindPrevious()
         return;
     }
 
-    editor::SearchMatch match = m_searchEngine->previousMatch();
+    const editor::SearchMatch match = m_searchEngine->previousMatch();
     if (match.isValid()) {
         emit navigateToMatch(match);
     }
@@ -650,8 +650,8 @@ void FindReplaceBar::updateMatchCountLabel()
         return;
     }
 
-    int total = m_searchEngine->totalMatchCount();
-    int current = m_searchEngine->currentMatchIndex();
+    const int total = m_searchEngine->totalMatchCount();
+    const int current = m_searchEngine->currentMatchIndex();
 
     if (total == 0) {
         m_matchCountLabel->setText(tr("No results"));
@@ -666,8 +666,8 @@ void FindReplaceBar::updateMatchCountLabel()
 
 void FindReplaceBar::updateButtonStates()
 {
-    bool hasMatches = m_searchEngine && m_searchEngine->totalMatchCount() > 0;
-    bool canReplace = hasMatches;
+    const bool hasMatches = m_searchEngine && m_searchEngine->totalMatchCount() > 0;
+    const bool canReplace = hasMatches;
     // One replacement of every form would break the declension
     const bool allForms = m_allFormsBtn->isChecked();
     const bool canReplaceAll = canReplace && !allForms;

@@ -113,7 +113,7 @@ protected:
     void enterEvent(QEnterEvent* event) override {
         // Highlight on hover - keep border visible
         if (m_hoverColor.isValid()) {
-            QString borderStyle = m_borderColor.isValid()
+            const QString borderStyle = m_borderColor.isValid()
                 ? QString("border: 1px solid %1;").arg(m_borderColor.name())
                 : QString();
             setStyleSheet(QString("QFrame#recentFileCard { background: %1; border-radius: 0px; %2 }")
@@ -137,7 +137,7 @@ private:
     }
 
     void applyNormalStyle() {
-        QString borderStyle = m_borderColor.isValid()
+        const QString borderStyle = m_borderColor.isValid()
             ? QString("border: 1px solid %1;").arg(m_borderColor.name())
             : QString();
         setStyleSheet(QString("QFrame#recentFileCard { background: transparent; border-radius: 0px; %1 }")
@@ -301,8 +301,9 @@ QWidget* DashboardPanel::createHeaderSection(QWidget* parent)
     m_logoLabel->setAlignment(Qt::AlignCenter);
     // The header gives it its size, whatever the image's own
     m_logoLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-    QString logoPath = core::ResourcePaths::getInstance().getResourcesDir() + "/images/app_logo.png";
-    QPixmap logoPixmap(logoPath);
+    const QString logoPath = core::ResourcePaths::getInstance().getResourcesDir() +
+                             "/images/app_logo.png";
+    const QPixmap logoPixmap(logoPath);
     if (!logoPixmap.isNull()) {
         m_logoLabel->setScaledContents(true);
         m_logoLabel->setPixmap(logoPixmap);
@@ -722,7 +723,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     card->setHoverColor(theme.palette.alternateBase);
     // Card border needs good contrast but not overwhelming
     // Blend mid with text color (30% text) for better visibility in all themes
-    QColor borderColor = theme.palette.button;
+    const QColor borderColor = theme.palette.button;
     //int r = borderColor.red() * 0.7 + theme.palette.text.red() * 0.3;
     //int g = borderColor.green() * 0.7 + theme.palette.text.green() * 0.3;
     //int b = borderColor.blue() * 0.7 + theme.palette.text.blue() * 0.3;
@@ -733,7 +734,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     DashboardCardLayout* cardLayout = new DashboardCardLayout(card);
 
     // Book icon - use auto_stories from twotone style
-    int iconSize = getIconSize();
+    const int iconSize = getIconSize();
     QFrame* iconFrame = new QFrame(card);
     iconFrame->setObjectName("fileIconFrame");
     iconFrame->setFixedSize(iconSize + 8, iconSize + 8);  // padding
@@ -866,7 +867,7 @@ void DashboardPanel::updateRecentFilesList()
         m_filesListLayout->addWidget(noFilesLabel);
     } else {
         int count = 0;
-        int maxItems = getMaxItems();
+        const int maxItems = getMaxItems();
         for (const QString& filePath : recentFiles) {
             if (count >= maxItems) break;
             QWidget* card = createRecentFileCard(filePath, m_filesListWidget);
@@ -900,18 +901,18 @@ void DashboardPanel::applyThemeColors()
     const auto& theme = core::ThemeManager::getInstance().getCurrentTheme();
 
     // Background color
-    QString bgColor = theme.palette.window.name();
-    QString bgCard = theme.palette.base.name();
-    QString bgHover = theme.palette.alternateBase.name();
-    QString borderColor = theme.palette.mid.name();
-    QString primaryColor = theme.colors.infoHeader.name();
-    QString textColor = theme.palette.windowText.name();
+    const QString bgColor = theme.palette.window.name();
+    const QString bgCard = theme.palette.base.name();
+    const QString bgHover = theme.palette.alternateBase.name();
+    const QString borderColor = theme.palette.mid.name();
+    const QString primaryColor = theme.colors.infoHeader.name();
+    const QString textColor = theme.palette.windowText.name();
     // Muted texts: the color of the notes, readable on what each of them lies on (the
     // window, the shortcuts frame, a file card under the mouse)
     const QColor mutedOnWindow = SettingsPage::noteColorOn(theme.palette.window);
-    QString mutedColor = mutedOnWindow.name();
-    QString mutedOnFrame = SettingsPage::noteColorOn(theme.palette.base).name();
-    QString mutedOnCard =
+    const QString mutedColor = mutedOnWindow.name();
+    const QString mutedOnFrame = SettingsPage::noteColorOn(theme.palette.base).name();
+    const QString mutedOnCard =
         readableColor(mutedOnWindow, theme.palette.alternateBase, MIN_TEXT_CONTRAST).name();
 
     // Apply to scroll area
@@ -948,7 +949,7 @@ void DashboardPanel::applyThemeColors()
     // Column divider - simple vertical line with explicit background color
     if (m_columnDivider) {
         // Use palette.placeholderText - visible in both light and dark themes
-        QString dividerColor = theme.palette.placeholderText.name();
+        const QString dividerColor = theme.palette.placeholderText.name();
         m_columnDivider->setStyleSheet(QString("background-color: %1;").arg(dividerColor));
     }
 
@@ -979,21 +980,22 @@ void DashboardPanel::applyThemeColors()
 void DashboardPanel::styleIconFrames()
 {
     // Icon frames - NO background, icons use theme colors directly
-    QString transparentFrameStyle = "background: transparent; border: none;";
+    const QString transparentFrameStyle = "background: transparent; border: none;";
 
     // Apply transparent style to all icon frames
-    QList<QFrame*> newsIconFrames = m_newsColumn->findChildren<QFrame*>("newsIconFrame");
+    const QList<QFrame*> newsIconFrames = m_newsColumn->findChildren<QFrame*>("newsIconFrame");
     for (auto* frame : newsIconFrames) {
         frame->setStyleSheet(transparentFrameStyle);
     }
 
-    QList<QFrame*> filesIconFrames = m_recentFilesColumn->findChildren<QFrame*>("filesIconFrame");
+    const QList<QFrame*> filesIconFrames = m_recentFilesColumn->findChildren<QFrame*>(
+        "filesIconFrame");
     for (auto* frame : filesIconFrames) {
         frame->setStyleSheet(transparentFrameStyle);
     }
 
     // File cards - all children must have transparent background for hover to work
-    QList<QFrame*> fileIconFrames = m_filesListWidget->findChildren<QFrame*>("fileIconFrame");
+    const QList<QFrame*> fileIconFrames = m_filesListWidget->findChildren<QFrame*>("fileIconFrame");
     for (auto* frame : fileIconFrames) {
         frame->setStyleSheet(transparentFrameStyle);
     }
@@ -1007,7 +1009,7 @@ void DashboardPanel::styleFileCards(const core::Theme& theme, const QString& tex
     // because ClickableCard is defined in this .cpp file without Q_OBJECT macro,
     // and findChildren requires MOC-generated metadata.
     // Card border: blend mid with text color (30% text) for better visibility
-    QColor cardBorderColor = theme.palette.midlight;
+    const QColor cardBorderColor = theme.palette.midlight;
     //int br = cardBorderColor.red() * 0.7 + theme.palette.text.red() * 0.3;
     //int bg = cardBorderColor.green() * 0.7 + theme.palette.text.green() * 0.3;
     //int bb = cardBorderColor.blue() * 0.7 + theme.palette.text.blue() * 0.3;
@@ -1020,28 +1022,28 @@ void DashboardPanel::styleFileCards(const core::Theme& theme, const QString& tex
     }
 
     // Card text styling - ALL must have transparent background for hover to work!
-    QString cardTitleStyle = QString("color: %1; background: transparent;").arg(textColor);
-    QString cardDescStyle = QString("color: %1; background: transparent;").arg(mutedOnCard);
-    QString cardPathStyle = QString("color: %1; background: transparent;").arg(mutedOnCard);
-    QString cardDateStyle = QString("color: %1; background: transparent;").arg(mutedOnCard);
+    const QString cardTitleStyle = QString("color: %1; background: transparent;").arg(textColor);
+    const QString cardDescStyle = QString("color: %1; background: transparent;").arg(mutedOnCard);
+    const QString cardPathStyle = QString("color: %1; background: transparent;").arg(mutedOnCard);
+    const QString cardDateStyle = QString("color: %1; background: transparent;").arg(mutedOnCard);
 
-    QList<QLabel*> titles = m_filesListWidget->findChildren<QLabel*>("cardTitle");
+    const QList<QLabel*> titles = m_filesListWidget->findChildren<QLabel*>("cardTitle");
     for (auto* label : titles) {
         label->setStyleSheet(cardTitleStyle);
     }
 
-    QList<QLabel*> descs = m_filesListWidget->findChildren<QLabel*>("cardDescription");
+    const QList<QLabel*> descs = m_filesListWidget->findChildren<QLabel*>("cardDescription");
     for (auto* label : descs) {
         label->setStyleSheet(cardDescStyle);
         showCardDescription(label, theme.palette.placeholderText);
     }
 
-    QList<QLabel*> paths = m_filesListWidget->findChildren<QLabel*>("cardPath");
+    const QList<QLabel*> paths = m_filesListWidget->findChildren<QLabel*>("cardPath");
     for (auto* label : paths) {
         label->setStyleSheet(cardPathStyle);
     }
 
-    QList<QLabel*> dates = m_filesListWidget->findChildren<QLabel*>("cardDate");
+    const QList<QLabel*> dates = m_filesListWidget->findChildren<QLabel*>("cardDate");
     for (auto* label : dates) {
         label->setStyleSheet(cardDateStyle);
     }
@@ -1050,7 +1052,7 @@ void DashboardPanel::styleFileCards(const core::Theme& theme, const QString& tex
 void DashboardPanel::refreshIcons()
 {
     // Refresh icons with current theme colors using getThemedIcon API
-    int iconSize = getIconSize();
+    const int iconSize = getIconSize();
 
     // The column icons, in the icon colors as the book icons
     if (m_newsIcon) {
@@ -1062,7 +1064,7 @@ void DashboardPanel::refreshIcons()
     }
 
     // Refresh book icons in file cards; each label keeps the icon of its book's type
-    QList<QLabel*> bookIcons = m_filesListWidget->findChildren<QLabel*>("cardBookIcon");
+    const QList<QLabel*> bookIcons = m_filesListWidget->findChildren<QLabel*>("cardBookIcon");
     for (auto* iconLabel : bookIcons) {
         iconLabel->setPixmap(bookIconPixmap(iconLabel, iconSize));
     }
@@ -1180,7 +1182,7 @@ void DashboardPanel::resizeEvent(QResizeEvent* event)
     }
 
     // Check if we need to switch layout mode based on width threshold
-    bool shouldBeSingleColumn = event->size().width() < SINGLE_COLUMN_THRESHOLD;
+    const bool shouldBeSingleColumn = event->size().width() < SINGLE_COLUMN_THRESHOLD;
 
     if (shouldBeSingleColumn != m_singleColumnMode) {
         m_singleColumnMode = shouldBeSingleColumn;
@@ -1272,11 +1274,12 @@ void DashboardPanel::updateColumnVisibility()
     auto& settings = core::SettingsManager::getInstance();
 
     // Read visibility settings from SettingsManager
-    bool showNews = settings.get<bool>("dashboard.showKalahariNews");
-    bool showRecentFiles = settings.get<bool>("dashboard.showRecentFiles");
+    const bool showNews = settings.get<bool>("dashboard.showKalahariNews");
+    const bool showRecentFiles = settings.get<bool>("dashboard.showRecentFiles");
 
     // Check if visibility changed
-    bool visibilityChanged = (showNews != m_showNews) || (showRecentFiles != m_showRecentFiles);
+    const bool visibilityChanged = (showNews != m_showNews) ||
+                                   (showRecentFiles != m_showRecentFiles);
 
     if (!visibilityChanged) {
         logger.debug("DashboardPanel::updateColumnVisibility - no visibility change");
@@ -1313,8 +1316,8 @@ void DashboardPanel::updateColumnVisibility()
         // When only news visible: news gets all stretch (1:0:0)
         // When only recent files visible: files gets all stretch (0:0:1)
         // When neither visible: no stretch needed (0:0:0)
-        int newsStretch = m_showNews ? 1 : 0;
-        int filesStretch = m_showRecentFiles ? 1 : 0;
+        const int newsStretch = m_showNews ? 1 : 0;
+        const int filesStretch = m_showRecentFiles ? 1 : 0;
 
         m_columnsGridLayout->setColumnStretch(0, newsStretch);
         m_columnsGridLayout->setColumnStretch(1, 0);  // Divider always fixed
@@ -1326,22 +1329,22 @@ void DashboardPanel::updateColumnVisibility()
 QPixmap DashboardPanel::loadThemedIcon(const QString& actionId) const
 {
     // Load icon using getThemedIcon API with default theme colors
-    QIcon icon = core::ArtProvider::getInstance().getThemedIcon(actionId);
-    int iconSize = getIconSize();
+    const QIcon icon = core::ArtProvider::getInstance().getThemedIcon(actionId);
+    const int iconSize = getIconSize();
     return icon.pixmap(iconSize, iconSize);
 }
 
 int DashboardPanel::getMaxItems() const
 {
     // Get max items from settings, with bounds checking (3-9, default 5)
-    int maxItems = core::SettingsManager::getInstance().get<int>("dashboard.maxItems");
+    const int maxItems = core::SettingsManager::getInstance().get<int>("dashboard.maxItems");
     return std::clamp(maxItems, 3, 9);
 }
 
 int DashboardPanel::getIconSize() const
 {
     // Get icon size from settings, with bounds checking (24-64, default 48)
-    int iconSize = core::SettingsManager::getInstance().get<int>("dashboard.iconSize");
+    const int iconSize = core::SettingsManager::getInstance().get<int>("dashboard.iconSize");
     return std::clamp(iconSize, 24, 64);
 }
 

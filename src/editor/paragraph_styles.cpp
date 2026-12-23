@@ -231,7 +231,7 @@ void removeSelectionKeepingObjects(QTextCursor& cursor, bool keepParagraph) {
     if (!cursor.hasSelection()) {
         return;
     }
-    QTextDocument& document = *cursor.document();
+    const QTextDocument& document = *cursor.document();
     const QTextBlock first = document.findBlock(cursor.selectionStart());
     const bool fromObject = blockObject(first) != TextObject::None &&
                             cursor.selectionStart() == first.position();

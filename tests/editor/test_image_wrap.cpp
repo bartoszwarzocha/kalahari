@@ -142,7 +142,7 @@ TEST_CASE("Image wrap: KML keeps how the text flows around an image, written las
 TEST_CASE("Image wrap: the text flows only around an image alone in its paragraph, outside a "
           "table",
           "[editor][images][wrap]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(100, 100));
     auto editor = editorWith(
         QStringLiteral("<kml><p><img src=\"images/photo.png\" wrap=\"left\"/></p>"
@@ -182,7 +182,7 @@ TEST_CASE("Image wrap: the text flows only around an image alone in its paragrap
 
 TEST_CASE("Image wrap: the next paragraph goes beside an image on the left, below it across",
           "[editor][images][wrap][layout]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(200, 200));
     auto editor =
         editorWith(QStringLiteral("<kml><p><img src=\"images/photo.png\" wrap=\"left\"/></p>") +
@@ -242,7 +242,7 @@ TEST_CASE("Image wrap: the next paragraph goes beside an image on the left, belo
 
 TEST_CASE("Image wrap: beside an image on the right the lines end before it",
           "[editor][images][wrap][layout]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(200, 200));
     auto editor =
         editorWith(QStringLiteral("<kml><p><img src=\"images/photo.png\" wrap=\"right\"/></p>") +
@@ -266,7 +266,7 @@ TEST_CASE("Image wrap: beside an image on the right the lines end before it",
 
 TEST_CASE("Image wrap: a table goes below an image beside the text",
           "[editor][images][wrap][layout]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(200, 200));
     auto editor = editorWith(
         QStringLiteral("<kml><p><img src=\"images/photo.png\" wrap=\"left\"/></p><p>Short.</p>"
@@ -399,7 +399,7 @@ TEST_CASE("Image wrap: no line goes on an image above and below the text higher 
 
 TEST_CASE("Image wrap: Image > Wrap Text is one undo step, new images take the settings'",
           "[editor][images][wrap][editing]") {
-    BookFolder book;
+    const BookFolder book;
     book.addPicture(QStringLiteral("photo.png"), QSize(100, 100));
     auto editor = editorWith(
         QStringLiteral("<kml><p><img src=\"images/photo.png\"/></p>"
@@ -422,7 +422,7 @@ TEST_CASE("Image wrap: Image > Wrap Text is one undo step, new images take the s
     CHECK_FALSE(editor->toKml().contains(QStringLiteral("wrap=")));
 
     // A new image: as the settings say, unless it has a wrap of its own
-    QTemporaryDir outside;
+    const QTemporaryDir outside;
     QImage picture(QSize(40, 40), QImage::Format_RGB32);
     picture.fill(Qt::blue);
     const QString file = outside.path() + QStringLiteral("/new.png");

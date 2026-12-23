@@ -1221,7 +1221,7 @@ TEST_CASE("Stage3 find: the options have the keys their tooltips show",
 #else
     const Qt::KeyboardModifiers modifiers = Qt::AltModifier;
 #endif
-    FindReplaceBar bar;
+    const FindReplaceBar bar;
     QStringList keys;
     for (const QKeyCombination optionKeys : FindReplaceBar::optionKeys()) {
         keys << QKeySequence(optionKeys).toString(QKeySequence::PortableText);

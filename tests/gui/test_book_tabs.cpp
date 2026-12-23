@@ -168,7 +168,7 @@ TEST_CASE("Book tabs: opening the book, its files open outside it become the tab
     const QString chapterPath = fileOf(novel.chapterId);
     novel.pm.closeProject(false);
 
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -212,7 +212,7 @@ TEST_CASE("Book tabs: Save As does not give a file outside the book the file of 
           "the open book",
           "[gui][booktabs]") {
     OpenNovel novel(QStringLiteral("Rain"));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -267,7 +267,7 @@ TEST_CASE("Book tabs: Save As on a chapter of the book says that Save saves it w
 TEST_CASE("Book tabs: Save, Save As and Save All are greyed out while they have nothing to "
           "save, and say why",
           "[gui][booktabs][commands]") {
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -371,7 +371,7 @@ TEST_CASE("Book tabs: Close Book asks only about the changes of the book, and th
     OpenNovel novel(QStringLiteral("Rain"));
     const QString chapterPath = fileOf(novel.chapterId);
     const QByteArray chapter = readText(chapterPath);
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -439,7 +439,7 @@ TEST_CASE("Book tabs: a changed file outside the book has a star in the Navigato
           "[gui][booktabs]") {
     OpenNovel novel(QStringLiteral("Rain"));
     const QString manifest = novel.pm.getManifestPath();
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -488,7 +488,7 @@ TEST_CASE("Book tabs: without an editor in front, the Properties panel shows the
           "[gui][booktabs]") {
     using Page = gui::PropertiesPanel::Page;
     OpenNovel novel(QStringLiteral("Rain"));
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notes = QDir(files.path()).filePath(QStringLiteral("notes.txt"));
     writeText(notes, "Notes");
@@ -605,8 +605,8 @@ private:
 TEST_CASE("Book tabs: the words of the book with a space between the thousands, and the "
           "dialogue dashes counted in every chapter when the settings say so",
           "[gui][booktabs]") {
-    PolishNumbers polish;
-    DashRule rule(false);
+    const PolishNumbers polish;
+    const DashRule rule(false);
     OpenNovel novel(QStringLiteral("Rain"));
     Window window;
     auto* chapterWords =

@@ -470,7 +470,8 @@ QWidget* EditorAutoCorrectPage::createCapitalsTab()
                        .example = tr("e.g. Mr.")}}) {
         auto* list = new WordListEditor(languageList.name, languageList.example);
         abbreviations->addWidget(list);
-        std::string key = std::string("editor.autoCorrect.abbreviations.") + languageList.code;
+        const std::string key = std::string("editor.autoCorrect.abbreviations.") +
+                                languageList.code;
         Binding words;
         words.key = [key]() { return key; };
         words.stored = [key]() { return core::SettingsManager::getInstance().get<json>(key); };

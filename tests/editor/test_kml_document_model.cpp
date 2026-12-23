@@ -86,7 +86,7 @@ QString generateLargeKml(size_t paragraphCount) {
 
 TEST_CASE("KmlDocumentModel - Construction", "[editor][KmlDocumentModel]") {
     SECTION("Default constructor creates empty document") {
-        KmlDocumentModel model;
+        const KmlDocumentModel model;
 
         REQUIRE(model.isEmpty());
         REQUIRE(model.paragraphCount() == 0);
@@ -96,7 +96,7 @@ TEST_CASE("KmlDocumentModel - Construction", "[editor][KmlDocumentModel]") {
 TEST_CASE("KmlDocumentModel - Load Empty Document", "[editor][KmlDocumentModel]") {
     SECTION("Load empty string") {
         KmlDocumentModel model;
-        bool result = model.loadKml(QString());
+        const bool result = model.loadKml(QString());
 
         REQUIRE(result == true);
         REQUIRE(model.isEmpty());
@@ -105,7 +105,7 @@ TEST_CASE("KmlDocumentModel - Load Empty Document", "[editor][KmlDocumentModel]"
 
     SECTION("Load empty KML root") {
         KmlDocumentModel model;
-        bool result = model.loadKml(QStringLiteral("<kml></kml>"));
+        const bool result = model.loadKml(QStringLiteral("<kml></kml>"));
 
         REQUIRE(result == true);
         REQUIRE(model.isEmpty());
@@ -115,7 +115,7 @@ TEST_CASE("KmlDocumentModel - Load Empty Document", "[editor][KmlDocumentModel]"
 TEST_CASE("KmlDocumentModel - Load Simple KML", "[editor][KmlDocumentModel]") {
     SECTION("Single paragraph") {
         KmlDocumentModel model;
-        bool result = model.loadKml(simpleKml);
+        const bool result = model.loadKml(simpleKml);
 
         REQUIRE(result == true);
         REQUIRE_FALSE(model.isEmpty());
@@ -127,7 +127,7 @@ TEST_CASE("KmlDocumentModel - Load Simple KML", "[editor][KmlDocumentModel]") {
 TEST_CASE("KmlDocumentModel - Load Multi-paragraph KML", "[editor][KmlDocumentModel]") {
     SECTION("Multiple paragraphs") {
         KmlDocumentModel model;
-        bool result = model.loadKml(multiParagraphKml);
+        const bool result = model.loadKml(multiParagraphKml);
 
         REQUIRE(result == true);
         REQUIRE(model.paragraphCount() == 3);
@@ -159,7 +159,8 @@ TEST_CASE("KmlDocumentModel - Clear Document", "[editor][KmlDocumentModel]") {
 TEST_CASE("KmlDocumentModel - Unreadable KML", "[editor][KmlDocumentModel]") {
     SECTION("Paragraphs read before the error are kept") {
         KmlDocumentModel model;
-        bool result = model.loadKml(QStringLiteral("<p>Readable</p><p><b>Broken</i></p><p>Lost</p>"));
+        const bool result = model.loadKml(
+            QStringLiteral("<p>Readable</p><p><b>Broken</i></p><p>Lost</p>"));
 
         REQUIRE(result == false);
         REQUIRE(model.paragraphCount() >= 1);
@@ -169,7 +170,7 @@ TEST_CASE("KmlDocumentModel - Unreadable KML", "[editor][KmlDocumentModel]") {
     SECTION("Loading again replaces them") {
         KmlDocumentModel model;
         model.loadKml(QStringLiteral("<invalid<<<"));
-        bool result = model.loadKml(simpleKml);
+        const bool result = model.loadKml(simpleKml);
 
         REQUIRE(result == true);
         REQUIRE(model.paragraphCount() == 1);
@@ -416,7 +417,7 @@ TEST_CASE("KmlDocumentModel - Complex Formatting", "[editor][KmlDocumentModel]")
 TEST_CASE("KmlDocumentModel - Edge Cases", "[editor][KmlDocumentModel]") {
     SECTION("Load KML without root element wraps automatically") {
         KmlDocumentModel model;
-        bool result = model.loadKml(QStringLiteral("<p>Unwrapped paragraph</p>"));
+        const bool result = model.loadKml(QStringLiteral("<p>Unwrapped paragraph</p>"));
 
         REQUIRE(result == true);
         REQUIRE(model.paragraphCount() == 1);
@@ -424,13 +425,13 @@ TEST_CASE("KmlDocumentModel - Edge Cases", "[editor][KmlDocumentModel]") {
     }
 
     SECTION("Load handles whitespace in KML") {
-        QString kml = R"(
+        const QString kml = R"(
             <kml>
                 <p>Paragraph with whitespace around it</p>
             </kml>
         )";
         KmlDocumentModel model;
-        bool result = model.loadKml(kml);
+        const bool result = model.loadKml(kml);
 
         REQUIRE(result == true);
         REQUIRE(model.paragraphCount() == 1);
@@ -438,7 +439,7 @@ TEST_CASE("KmlDocumentModel - Edge Cases", "[editor][KmlDocumentModel]") {
 
     SECTION("Load empty paragraph") {
         KmlDocumentModel model;
-        bool result = model.loadKml(QStringLiteral("<kml><p></p></kml>"));
+        const bool result = model.loadKml(QStringLiteral("<kml><p></p></kml>"));
 
         REQUIRE(result == true);
         REQUIRE(model.paragraphCount() == 1);
@@ -474,12 +475,12 @@ TEST_CASE("KmlDocumentModel: a heading of an old skeleton of a text for publishe
 
 TEST_CASE("KmlDocumentModel - Performance: Load 1000 paragraphs", "[editor][KmlDocumentModel][!benchmark]") {
     SECTION("Load 1000 paragraphs in < 100ms") {
-        QString largeKml = generateLargeKml(1000);
+        const QString largeKml = generateLargeKml(1000);
 
         auto start = std::chrono::high_resolution_clock::now();
 
         KmlDocumentModel model;
-        bool result = model.loadKml(largeKml);
+        const bool result = model.loadKml(largeKml);
 
         auto end = std::chrono::high_resolution_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);

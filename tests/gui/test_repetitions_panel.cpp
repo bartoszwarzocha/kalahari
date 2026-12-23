@@ -507,10 +507,10 @@ TEST_CASE("Repetitions panel: its keys go to the words, skip a word and go back 
 TEST_CASE("Repetitions: the words of the text in front, marked in it, framed while the panel "
           "shows",
           "[gui][repetitions][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
 
     // No text in front
@@ -638,10 +638,10 @@ TEST_CASE("Repetitions: marked in the text in front with the panel closed",
 }
 
 TEST_CASE("Repetitions: Go To and Skip This Word on a card", "[gui][repetitions][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
     editor::BookEditor* editor = desk.open(RAIN);
     desk.coordinator->showPanel();
@@ -687,10 +687,10 @@ TEST_CASE("Repetitions: Go To and Skip This Word on a card", "[gui][repetitions]
 TEST_CASE("Repetitions: Next Repetition selects the next word that comes back too close, with "
           "the panel closed too",
           "[gui][repetitions][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     REQUIRE(test::book().closeProject(false));
-    Commands commands;
+    const Commands commands;
     Desk desk;
 
     // No text in front: greyed out
@@ -735,11 +735,11 @@ TEST_CASE("Repetitions: Next Repetition selects the next word that comes back to
 
 TEST_CASE("Repetitions: the whole book, its chapters open or not",
           "[gui][repetitions][coordinator]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
-    Commands commands;
-    Novel novel({QStringLiteral("The storm came. The storm went.")},
-                {QStringLiteral("A quiet evening, a quiet street.")});
+    const Commands commands;
+    const Novel novel({QStringLiteral("The storm came. The storm went.")},
+                      {QStringLiteral("A quiet evening, a quiet street.")});
     Desk desk;
     editor::BookEditor* morning = desk.openChapter(novel.chapters.at(0));
     desk.coordinator->showPanel();
@@ -793,10 +793,10 @@ TEST_CASE("Repetitions: the whole book, its chapters open or not",
 // =============================================================================
 
 TEST_CASE("Repetitions: the page of the settings", "[gui][repetitions][settings]") {
-    KeptSettings kept;
+    const KeptSettings kept;
     setDefaults();
     settings().set<json>(Coordinator::SKIPPED_KEY, json::array({"said"}));
-    Commands commands;
+    const Commands commands;
 
     EditorRepetitionsPage page(kalahari::test::commands());
     page.load();

@@ -316,7 +316,7 @@ TEST_CASE("Links: the context menu of a link, Ctrl+click and the link under the 
     editor->setCursorPosition({.paragraph = 0, .offset = 3});
     QStringList texts;
     {
-        PopupMenuReader reader(texts, QString());
+        const PopupMenuReader reader(texts, QString());
         editor->showContextMenuAtCursor();
     }
     for (const char* text : {"Edit &Hyperlink...", "&Open Hyperlink", "Cop&y Hyperlink",
@@ -332,23 +332,23 @@ TEST_CASE("Links: the context menu of a link, Ctrl+click and the link under the 
     QObject::connect(editor.get(), &BookEditor::linkOpenAsked,
                      [&opened](const QString& address) { opened.append(address); });
     {
-        PopupMenuReader reader(texts, QStringLiteral("Edit &Hyperlink..."));
+        const PopupMenuReader reader(texts, QStringLiteral("Edit &Hyperlink..."));
         editor->showContextMenuAtCursor();
     }
     CHECK(dialogAsked == 1);
     {
-        PopupMenuReader reader(texts, QStringLiteral("&Open Hyperlink"));
+        const PopupMenuReader reader(texts, QStringLiteral("&Open Hyperlink"));
         editor->showContextMenuAtCursor();
     }
     REQUIRE(opened.size() == 1);
     CHECK(opened.front() == PAGE);
     {
-        PopupMenuReader reader(texts, QStringLiteral("Cop&y Hyperlink"));
+        const PopupMenuReader reader(texts, QStringLiteral("Cop&y Hyperlink"));
         editor->showContextMenuAtCursor();
     }
     CHECK(QGuiApplication::clipboard()->text() == PAGE);
     {
-        PopupMenuReader reader(texts, QStringLiteral("Remove Hyperl&ink"));
+        const PopupMenuReader reader(texts, QStringLiteral("Remove Hyperl&ink"));
         editor->showContextMenuAtCursor();
     }
     CHECK(linksOf(*editor, 0).empty());
@@ -358,7 +358,7 @@ TEST_CASE("Links: the context menu of a link, Ctrl+click and the link under the 
     editor->setCursorPosition({.paragraph = 0, .offset = 0});
     texts.clear();
     {
-        PopupMenuReader reader(texts, QString());
+        const PopupMenuReader reader(texts, QString());
         editor->showContextMenuAtCursor();
     }
     CHECK_FALSE(texts.contains(QStringLiteral("&Open Hyperlink")));
@@ -413,13 +413,13 @@ TEST_CASE("Links: the clipboard keeps them", "[editor][links][paste]") {
 }
 
 TEST_CASE("Links: drawn in the link color of the paper, underlined", "[editor][links][render]") {
-    EditorColors colors;
+    const EditorColors colors;
     CHECK(colors.linkColor(EditorColorMode::Light) == QColor(QStringLiteral("#0563c1")));
     CHECK(colors.linkColor(EditorColorMode::Dark) == QColor(QStringLiteral("#8ab4f8")));
 
     // The text source gives the pipeline the link's run
     auto editor = editorWith(kml("<p>A <a href=\"https://example.com\">link</a></p>"));
-    QTextDocumentSource source(const_cast<QTextDocument*>(editor->textDocument()));
+    const QTextDocumentSource source(const_cast<QTextDocument*>(editor->textDocument()));
     const std::vector<ColoredText> runs = source.paragraphColors(0);
     REQUIRE(runs.size() == 1);
     CHECK(runs.front().start == 2);

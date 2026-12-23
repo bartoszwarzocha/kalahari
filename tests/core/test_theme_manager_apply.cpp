@@ -44,7 +44,7 @@ TEST_CASE("ThemeManager applies a theme with overrides in one pass",
     const QColor TEST_PRIMARY("#00ffcc");
 
     int themeChangedCount = 0;
-    QObject guard;
+    const QObject guard;
     QObject::connect(&themeManager, &ThemeManager::themeChanged, &guard,
                      [&themeChangedCount]() { ++themeChangedCount; });
 
@@ -174,7 +174,7 @@ TEST_CASE("The writer's editor colors are kept for each theme and reach the them
     // anew, ...) is not themed again for them
     int colorsChangedCount = 0;
     int themeChangedCount = 0;
-    QObject guard;
+    const QObject guard;
     QObject::connect(&themeManager, &ThemeManager::editorColorsChanged, &guard,
                      [&colorsChangedCount]() { ++colorsChangedCount; });
     QObject::connect(&themeManager, &ThemeManager::themeChanged, &guard,
@@ -354,7 +354,7 @@ TEST_CASE("Optimize colors in themes is on by default and its change reaches the
 
     int colorsChangedCount = 0;
     int themeChangedCount = 0;
-    QObject guard;
+    const QObject guard;
     QObject::connect(&themeManager, &ThemeManager::editorColorsChanged, &guard,
                      [&colorsChangedCount]() { ++colorsChangedCount; });
     QObject::connect(&themeManager, &ThemeManager::themeChanged, &guard,

@@ -166,7 +166,7 @@ TEST_CASE("Fitting scroll area: wrapped text takes more lines in a narrower area
           "[gui][widgets]") {
     auto* label = new QLabel(LONG_MESSAGE);
     label->setWordWrap(true);
-    FittingScrollArea area(label);
+    const FittingScrollArea area(label);
 
     CHECK(area.contentHeightForWidth(150) > area.contentHeightForWidth(800));
 }

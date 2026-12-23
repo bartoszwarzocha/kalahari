@@ -450,7 +450,7 @@ TEST_CASE("Edit commands: in the find bar and in the Annotations panel, Undo and
     }
 
     SECTION("the Annotations panel outside its fields: the book in front") {
-        AnnotationsPanel panel(kalahari::test::commands());
+        const AnnotationsPanel panel(kalahari::test::commands());
         auto* area = panel.findChild<QScrollArea*>();
         REQUIRE(area != nullptr);
         QWidget* list = area->widget();
@@ -464,7 +464,7 @@ TEST_CASE("Edit commands: in the find bar and in the Annotations panel, Undo and
         CHECK_FALSE(withBook.execute(Edit::Paste, list));
 
         // No book in front (the Dashboard): nothing
-        EditCoordinator withoutBook(kalahari::test::commands(), noBook);
+        const EditCoordinator withoutBook(kalahari::test::commands(), noBook);
         CHECK(possibleOn(withoutBook, list).empty());
     }
 }

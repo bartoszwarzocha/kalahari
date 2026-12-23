@@ -284,7 +284,7 @@ int StatisticsCollector::sessionDurationMinutes() const
         return 0;
     }
 
-    qint64 durationMs = m_sessionStart.msecsTo(QDateTime::currentDateTime());
+    const qint64 durationMs = m_sessionStart.msecsTo(QDateTime::currentDateTime());
     return static_cast<int>(durationMs / 60000);
 }
 

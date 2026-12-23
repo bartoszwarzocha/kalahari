@@ -40,7 +40,7 @@ using namespace kalahari::core;
 
 TEST_CASE("ChapterDocument construction", "[core][chapter_document]") {
     SECTION("Default constructor creates empty document") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK(doc.kml().isEmpty());
         CHECK(doc.plainText().isEmpty());
@@ -48,31 +48,31 @@ TEST_CASE("ChapterDocument construction", "[core][chapter_document]") {
     }
 
     SECTION("Default status is 'draft'") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK(doc.status() == "draft");
     }
 
     SECTION("Default notes is empty") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK(doc.notes().isEmpty());
     }
 
     SECTION("Default title is empty") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK(doc.title().isEmpty());
     }
 
     SECTION("Default color is nullopt") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK_FALSE(doc.color().has_value());
     }
 
     SECTION("Statistics are zero for empty document") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK(doc.wordCount() == 0);
         CHECK(doc.characterCount() == 0);
@@ -80,7 +80,7 @@ TEST_CASE("ChapterDocument construction", "[core][chapter_document]") {
     }
 
     SECTION("Constructor with KML content") {
-        ChapterDocument doc("<kml><p>Hello World</p></kml>");
+        const ChapterDocument doc("<kml><p>Hello World</p></kml>");
 
         CHECK_FALSE(doc.kml().isEmpty());
         CHECK(doc.hasContent());
@@ -88,7 +88,7 @@ TEST_CASE("ChapterDocument construction", "[core][chapter_document]") {
     }
 
     SECTION("lastModified is set on construction") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         CHECK(doc.lastModified().isValid());
     }
@@ -117,7 +117,7 @@ TEST_CASE("ChapterDocument content management", "[core][chapter_document]") {
 
     SECTION("setKml strips KML tags from plainText") {
         doc.setKml("<kml><p><bold>Bold</bold> and <italic>italic</italic></p></kml>");
-        QString plain = doc.plainText();
+        const QString plain = doc.plainText();
 
         CHECK_FALSE(plain.contains("<bold>"));
         CHECK_FALSE(plain.contains("<italic>"));
@@ -195,7 +195,7 @@ TEST_CASE("ChapterDocument statistics calculation", "[core][chapter_document]") 
 
     SECTION("Statistics update when content changes") {
         doc.setKml("<kml><p>One</p></kml>");
-        int initialCount = doc.wordCount();
+        const int initialCount = doc.wordCount();
 
         doc.setKml("<kml><p>One two three four five</p></kml>");
 
@@ -281,7 +281,7 @@ TEST_CASE("ChapterDocument metadata", "[core][chapter_document]") {
     }
 
     SECTION("setColor and color") {
-        QColor testColor("#FF5733");
+        const QColor testColor("#FF5733");
         doc.setColor(testColor);
 
         REQUIRE(doc.color().has_value());
@@ -406,7 +406,7 @@ TEST_CASE("ChapterDocument JSON serialization", "[core][chapter_document][json]"
     }
 
     SECTION("toJson excludes color when not set") {
-        ChapterDocument doc;
+        const ChapterDocument doc;
 
         QJsonObject json = doc.toJson();
 
@@ -450,7 +450,7 @@ TEST_CASE("ChapterDocument JSON serialization", "[core][chapter_document][json]"
         annot["highlights"] = QJsonArray();
         json["annotations"] = annot;
 
-        ChapterDocument doc = ChapterDocument::fromJson(json);
+        const ChapterDocument doc = ChapterDocument::fromJson(json);
 
         CHECK(doc.kml() == "<kml><p>Restored content</p></kml>");
         CHECK(doc.plainText() == "Restored content");
@@ -479,8 +479,8 @@ TEST_CASE("ChapterDocument JSON serialization", "[core][chapter_document][json]"
         comments.append(comment);
         original.setComments(comments);
 
-        QJsonObject json = original.toJson();
-        ChapterDocument restored = ChapterDocument::fromJson(json);
+        const QJsonObject json = original.toJson();
+        const ChapterDocument restored = ChapterDocument::fromJson(json);
 
         CHECK(restored.kml() == original.kml());
         CHECK(restored.plainText() == original.plainText());
@@ -497,11 +497,11 @@ TEST_CASE("ChapterDocument JSON serialization", "[core][chapter_document][json]"
 
     SECTION("fromJson defaults status to 'draft'") {
         QJsonObject json;
-        QJsonObject meta;
+        const QJsonObject meta;
         // status intentionally missing
         json["metadata"] = meta;
 
-        ChapterDocument doc = ChapterDocument::fromJson(json);
+        const ChapterDocument doc = ChapterDocument::fromJson(json);
 
         CHECK(doc.status() == "draft");
     }
@@ -512,7 +512,7 @@ TEST_CASE("ChapterDocument JSON serialization", "[core][chapter_document][json]"
 // =============================================================================
 
 TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
-    QTemporaryDir tempDir;
+    const QTemporaryDir tempDir;
     REQUIRE(tempDir.isValid());
 
     SECTION("save creates file") {
@@ -520,7 +520,7 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
         doc.setKml("<kml><p>File content</p></kml>");
         doc.setTitle("Saved Chapter");
 
-        QString filePath = tempDir.path() + "/test_save.kchapter";
+        const QString filePath = tempDir.path() + "/test_save.kchapter";
 
         REQUIRE(doc.save(filePath));
         CHECK(QFile::exists(filePath));
@@ -530,16 +530,16 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
         ChapterDocument doc;
         doc.setKml("<kml><p>JSON test</p></kml>");
 
-        QString filePath = tempDir.path() + "/test_json.kchapter";
+        const QString filePath = tempDir.path() + "/test_json.kchapter";
         REQUIRE(doc.save(filePath));
 
         QFile file(filePath);
         REQUIRE(file.open(QIODevice::ReadOnly));
-        QByteArray data = file.readAll();
+        const QByteArray data = file.readAll();
         file.close();
 
         QJsonParseError error;
-        QJsonDocument jsonDoc = QJsonDocument::fromJson(data, &error);
+        const QJsonDocument jsonDoc = QJsonDocument::fromJson(data, &error);
 
         CHECK(error.error == QJsonParseError::NoError);
         CHECK(jsonDoc.isObject());
@@ -551,7 +551,7 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
         original.setTitle("Load Test");
         original.setStatus("final");
 
-        QString filePath = tempDir.path() + "/test_load.kchapter";
+        const QString filePath = tempDir.path() + "/test_load.kchapter";
         REQUIRE(original.save(filePath));
 
         auto loaded = ChapterDocument::load(filePath);
@@ -570,7 +570,7 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
         original.setNotes("Test notes for file");
         original.setColor(QColor("#AABBCC"));
 
-        QString filePath = tempDir.path() + "/test_roundtrip.kchapter";
+        const QString filePath = tempDir.path() + "/test_roundtrip.kchapter";
         REQUIRE(original.save(filePath));
 
         auto loaded = ChapterDocument::load(filePath);
@@ -619,7 +619,7 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
     }
 
     SECTION("load returns nullopt for invalid JSON") {
-        QString filePath = tempDir.path() + "/invalid.kchapter";
+        const QString filePath = tempDir.path() + "/invalid.kchapter";
 
         QFile file(filePath);
         REQUIRE(file.open(QIODevice::WriteOnly));
@@ -632,7 +632,7 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
     }
 
     SECTION("load returns nullopt for wrong document type") {
-        QString filePath = tempDir.path() + "/wrong_type.kchapter";
+        const QString filePath = tempDir.path() + "/wrong_type.kchapter";
 
         QJsonObject json;
         QJsonObject kalahari;
@@ -657,7 +657,7 @@ TEST_CASE("ChapterDocument file I/O", "[core][chapter_document][io]") {
 
 TEST_CASE("ChapterDocument migration helpers", "[core][chapter_document]") {
     SECTION("fromKmlContent creates document with content") {
-        ChapterDocument doc = ChapterDocument::fromKmlContent(
+        const ChapterDocument doc = ChapterDocument::fromKmlContent(
             "<kml><p>Migrated content</p></kml>",
             "Migrated Chapter"
         );
@@ -668,14 +668,15 @@ TEST_CASE("ChapterDocument migration helpers", "[core][chapter_document]") {
     }
 
     SECTION("fromKmlContent with empty title") {
-        ChapterDocument doc = ChapterDocument::fromKmlContent("<kml><p>Content only</p></kml>");
+        const ChapterDocument doc = ChapterDocument::fromKmlContent(
+            "<kml><p>Content only</p></kml>");
 
         CHECK(doc.kml() == "<kml><p>Content only</p></kml>");
         CHECK(doc.title().isEmpty());
     }
 
     SECTION("kmlToPlainText strips tags") {
-        QString plain = ChapterDocument::kmlToPlainText(
+        const QString plain = ChapterDocument::kmlToPlainText(
             "<kml><p><bold>Bold</bold> and <italic>italic</italic> text</p></kml>"
         );
 
@@ -688,7 +689,7 @@ TEST_CASE("ChapterDocument migration helpers", "[core][chapter_document]") {
     }
 
     SECTION("kmlToPlainText handles empty input") {
-        QString plain = ChapterDocument::kmlToPlainText("");
+        const QString plain = ChapterDocument::kmlToPlainText("");
 
         CHECK(plain.isEmpty());
     }
@@ -755,8 +756,8 @@ TEST_CASE("ChapterDocument edge cases", "[core][chapter_document][edge]") {
         doc.setKml("<kml><p>&lt;script&gt; &amp; &quot;quotes&quot;</p></kml>");
 
         // QTextDocument should decode entities
-        QString plain = doc.plainText();
-        bool hasScript = plain.contains("<script>") || plain.contains("script");
+        const QString plain = doc.plainText();
+        const bool hasScript = plain.contains("<script>") || plain.contains("script");
         CHECK(hasScript);
     }
 
@@ -780,8 +781,8 @@ TEST_CASE("ChapterDocument edge cases", "[core][chapter_document][edge]") {
         ChapterDocument doc;
         doc.setNotes("Notes with \"quotes\" and <brackets> and \nnewlines");
 
-        QJsonObject json = doc.toJson();
-        ChapterDocument restored = ChapterDocument::fromJson(json);
+        const QJsonObject json = doc.toJson();
+        const ChapterDocument restored = ChapterDocument::fromJson(json);
 
         CHECK(restored.notes() == doc.notes());
     }
@@ -805,8 +806,8 @@ TEST_CASE("ChapterDocument edge cases", "[core][chapter_document][edge]") {
 
         CHECK(doc.status() == "custom_status_value");
 
-        QJsonObject json = doc.toJson();
-        ChapterDocument restored = ChapterDocument::fromJson(json);
+        const QJsonObject json = doc.toJson();
+        const ChapterDocument restored = ChapterDocument::fromJson(json);
 
         CHECK(restored.status() == "custom_status_value");
     }

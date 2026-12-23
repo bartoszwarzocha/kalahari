@@ -131,16 +131,16 @@ static QTextDocument* createDocWithItalic(const QString& text)
 // =============================================================================
 
 TEST_CASE("KmlSerializer - Empty document", "[editor][kml_serializer][basic]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Null document returns empty string") {
-        QString result = serializer.toKml(nullptr);
+        const QString result = serializer.toKml(nullptr);
         REQUIRE(result.isEmpty());
     }
 
     SECTION("Empty document returns kml wrapper") {
-        QTextDocument doc;
-        QString result = serializer.toKml(&doc);
+        const QTextDocument doc;
+        const QString result = serializer.toKml(&doc);
         // Empty document has at least one empty block
         REQUIRE(result.contains("<kml>"));
         REQUIRE(result.contains("</kml>"));
@@ -148,11 +148,11 @@ TEST_CASE("KmlSerializer - Empty document", "[editor][kml_serializer][basic]") {
 }
 
 TEST_CASE("KmlSerializer - Plain text", "[editor][kml_serializer][basic]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Single paragraph without formatting") {
-        std::unique_ptr<QTextDocument> doc(createDocWithText("Hello world"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("Hello world"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("<kml>"));
         REQUIRE(kml.contains("</kml>"));
@@ -160,15 +160,15 @@ TEST_CASE("KmlSerializer - Plain text", "[editor][kml_serializer][basic]") {
     }
 
     SECTION("Single word") {
-        std::unique_ptr<QTextDocument> doc(createDocWithText("Word"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("Word"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("<p>Word</p>"));
     }
 }
 
 TEST_CASE("KmlSerializer - Multiple paragraphs", "[editor][kml_serializer][basic]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Two paragraphs") {
         QTextDocument doc;
@@ -177,7 +177,7 @@ TEST_CASE("KmlSerializer - Multiple paragraphs", "[editor][kml_serializer][basic
         cursor.insertBlock();
         cursor.insertText("Second paragraph");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
 
         REQUIRE(kml.contains("<p>First paragraph</p>"));
         REQUIRE(kml.contains("<p>Second paragraph</p>"));
@@ -192,7 +192,7 @@ TEST_CASE("KmlSerializer - Multiple paragraphs", "[editor][kml_serializer][basic
         cursor.insertBlock();
         cursor.insertText("C");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
 
         REQUIRE(kml.contains("<p>A</p>"));
         REQUIRE(kml.contains("<p>B</p>"));
@@ -205,29 +205,29 @@ TEST_CASE("KmlSerializer - Multiple paragraphs", "[editor][kml_serializer][basic
 // =============================================================================
 
 TEST_CASE("KmlSerializer - Bold formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Bold text produces <b> tags") {
-        std::unique_ptr<QTextDocument> doc(createDocWithBold("bold text"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithBold("bold text"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("<b>bold text</b>"));
     }
 }
 
 TEST_CASE("KmlSerializer - Italic formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Italic text produces <i> tags") {
-        std::unique_ptr<QTextDocument> doc(createDocWithItalic("italic text"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithItalic("italic text"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("<i>italic text</i>"));
     }
 }
 
 TEST_CASE("KmlSerializer - Underline formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Underline text produces <u> tags") {
         QTextDocument doc;
@@ -236,13 +236,13 @@ TEST_CASE("KmlSerializer - Underline formatting", "[editor][kml_serializer][form
         fmt.setFontUnderline(true);
         cursor.insertText("underlined", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<u>underlined</u>"));
     }
 }
 
 TEST_CASE("KmlSerializer - Strikethrough formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Strikethrough text produces <s> tags") {
         QTextDocument doc;
@@ -251,13 +251,13 @@ TEST_CASE("KmlSerializer - Strikethrough formatting", "[editor][kml_serializer][
         fmt.setFontStrikeOut(true);
         cursor.insertText("struck", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<s>struck</s>"));
     }
 }
 
 TEST_CASE("KmlSerializer - Subscript formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Subscript produces <sub> tags") {
         QTextDocument doc;
@@ -271,13 +271,13 @@ TEST_CASE("KmlSerializer - Subscript formatting", "[editor][kml_serializer][form
 
         cursor.insertText("O", QTextCharFormat());
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("H<sub>2</sub>O"));
     }
 }
 
 TEST_CASE("KmlSerializer - Superscript formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Superscript produces <sup> tags") {
         QTextDocument doc;
@@ -289,13 +289,13 @@ TEST_CASE("KmlSerializer - Superscript formatting", "[editor][kml_serializer][fo
         supFmt.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
         cursor.insertText("2", supFmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("x<sup>2</sup>"));
     }
 }
 
 TEST_CASE("KmlSerializer - Nested formatting", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Bold and italic combined") {
         QTextDocument doc;
@@ -305,7 +305,7 @@ TEST_CASE("KmlSerializer - Nested formatting", "[editor][kml_serializer][formatt
         fmt.setFontItalic(true);
         cursor.insertText("bold italic", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         // Should contain both tags - order may vary based on implementation
         REQUIRE(kml.contains("<b>"));
         REQUIRE(kml.contains("<i>"));
@@ -323,7 +323,7 @@ TEST_CASE("KmlSerializer - Nested formatting", "[editor][kml_serializer][formatt
         fmt.setFontUnderline(true);
         cursor.insertText("formatted", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<b>"));
         REQUIRE(kml.contains("<i>"));
         REQUIRE(kml.contains("<u>"));
@@ -332,7 +332,7 @@ TEST_CASE("KmlSerializer - Nested formatting", "[editor][kml_serializer][formatt
 }
 
 TEST_CASE("KmlSerializer - Mixed content", "[editor][kml_serializer][formatting]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Normal text with bold in middle") {
         QTextDocument doc;
@@ -346,7 +346,7 @@ TEST_CASE("KmlSerializer - Mixed content", "[editor][kml_serializer][formatting]
 
         cursor.insertText(" normal", QTextCharFormat());
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("Normal <b>bold</b> normal"));
     }
 }
@@ -356,7 +356,7 @@ TEST_CASE("KmlSerializer - Mixed content", "[editor][kml_serializer][formatting]
 // =============================================================================
 
 TEST_CASE("KmlSerializer - Annotations", "[editor][kml_serializer][metadata]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     Annotation comment;
     comment.id = QStringLiteral("c1");
@@ -420,7 +420,7 @@ TEST_CASE("KmlSerializer - Annotations", "[editor][kml_serializer][metadata]") {
 }
 
 TEST_CASE("KmlSerializer - Notes", "[editor][kml_serializer][footnotes]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("A footnote and an endnote at the places of their numbers, with their text") {
         QTextDocument doc;
@@ -449,17 +449,17 @@ TEST_CASE("KmlSerializer - Notes", "[editor][kml_serializer][footnotes]") {
 // =============================================================================
 
 TEST_CASE("KmlSerializer - Round trip plain text", "[editor][kml_serializer][roundtrip]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Simple paragraph round-trip") {
-        QString originalKml = "<kml><p>Hello world</p></kml>";
+        const QString originalKml = "<kml><p>Hello world</p></kml>";
 
         // Parse
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
         // Serialize
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         // Parse again
         const LoadedKml doc2 = loadKml(serializedKml);
@@ -471,12 +471,12 @@ TEST_CASE("KmlSerializer - Round trip plain text", "[editor][kml_serializer][rou
     }
 
     SECTION("Multiple paragraphs round-trip") {
-        QString originalKml = "<kml><p>First</p><p>Second</p><p>Third</p></kml>";
+        const QString originalKml = "<kml><p>First</p><p>Second</p><p>Third</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -489,15 +489,15 @@ TEST_CASE("KmlSerializer - Round trip plain text", "[editor][kml_serializer][rou
 }
 
 TEST_CASE("KmlSerializer - Round trip formatted text", "[editor][kml_serializer][roundtrip]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Bold text round-trip") {
-        QString originalKml = "<kml><p><b>bold text</b></p></kml>";
+        const QString originalKml = "<kml><p><b>bold text</b></p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -505,32 +505,32 @@ TEST_CASE("KmlSerializer - Round trip formatted text", "[editor][kml_serializer]
         REQUIRE(getPlainText(doc.get()) == getPlainText(doc2.get()));
 
         // Check formatting preserved
-        QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt.fontWeight() == QFont::Bold);
     }
 
     SECTION("Italic text round-trip") {
-        QString originalKml = "<kml><p><i>italic text</i></p></kml>";
+        const QString originalKml = "<kml><p><i>italic text</i></p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt.fontItalic());
     }
 
     SECTION("Mixed formatting round-trip") {
-        QString originalKml = "<kml><p>Normal <b>bold</b> normal</p></kml>";
+        const QString originalKml = "<kml><p>Normal <b>bold</b> normal</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -539,21 +539,21 @@ TEST_CASE("KmlSerializer - Round trip formatted text", "[editor][kml_serializer]
 
         // Check formatting at specific positions
         // "Normal " - not bold
-        QTextCharFormat fmtNormal = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmtNormal = getFormatAt(doc2.get(), 0);
         REQUIRE(fmtNormal.fontWeight() != QFont::Bold);
 
         // "bold" - bold (position 7)
-        QTextCharFormat fmtBold = getFormatAt(doc2.get(), 7);
+        const QTextCharFormat fmtBold = getFormatAt(doc2.get(), 7);
         REQUIRE(fmtBold.fontWeight() == QFont::Bold);
     }
 
     SECTION("Subscript round-trip") {
-        QString originalKml = "<kml><p>H<sub>2</sub>O</p></kml>";
+        const QString originalKml = "<kml><p>H<sub>2</sub>O</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -562,17 +562,17 @@ TEST_CASE("KmlSerializer - Round trip formatted text", "[editor][kml_serializer]
         REQUIRE(getPlainText(doc2.get()) == "H2O");
 
         // Check subscript at position 1 (the "2")
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 1);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 1);
         REQUIRE(fmt2.verticalAlignment() == QTextCharFormat::AlignSubScript);
     }
 
     SECTION("Superscript round-trip") {
-        QString originalKml = "<kml><p>x<sup>2</sup></p></kml>";
+        const QString originalKml = "<kml><p>x<sup>2</sup></p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -580,16 +580,16 @@ TEST_CASE("KmlSerializer - Round trip formatted text", "[editor][kml_serializer]
         REQUIRE(getPlainText(doc.get()) == "x2");
         REQUIRE(getPlainText(doc2.get()) == "x2");
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 1);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 1);
         REQUIRE(fmt2.verticalAlignment() == QTextCharFormat::AlignSuperScript);
     }
 }
 
 TEST_CASE("KmlSerializer - Round trip complex document", "[editor][kml_serializer][roundtrip]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Document with multiple formatting types") {
-        QString originalKml = R"(<kml>
+        const QString originalKml = R"(<kml>
             <p>Normal text with <b>bold</b> and <i>italic</i></p>
             <p>Formula: H<sub>2</sub>O and E=mc<sup>2</sup></p>
             <p><b><i>Bold italic</i></b> text</p>
@@ -598,7 +598,7 @@ TEST_CASE("KmlSerializer - Round trip complex document", "[editor][kml_serialize
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -609,7 +609,7 @@ TEST_CASE("KmlSerializer - Round trip complex document", "[editor][kml_serialize
 }
 
 TEST_CASE("KmlSerializer - Round trip metadata", "[editor][kml_serializer][roundtrip]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Annotation round-trip") {
         QString originalKml = R"(<kml><annotations><annotation id="c1" kind="comment" author="Jan">Why?</annotation><annotation id="t1" kind="todo" done="true">Do</annotation></annotations><p>Text <anchor ref="c1">annotated</anchor> text<anchor ref="t1"/></p></kml>)";
@@ -670,37 +670,37 @@ TEST_CASE("KmlSerializer - Round trip metadata", "[editor][kml_serializer][round
 // =============================================================================
 
 TEST_CASE("KmlSerializer - XML special characters", "[editor][kml_serializer][edge]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     SECTION("Less than and greater than escaped") {
-        std::unique_ptr<QTextDocument> doc(createDocWithText("<tag>"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("<tag>"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("&lt;tag&gt;"));
         REQUIRE_FALSE(kml.contains("<tag>"));  // Not raw (except in markup)
     }
 
     SECTION("Ampersand escaped") {
-        std::unique_ptr<QTextDocument> doc(createDocWithText("Rock & Roll"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("Rock & Roll"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("Rock &amp; Roll"));
     }
 
     SECTION("Quotes escaped") {
-        std::unique_ptr<QTextDocument> doc(createDocWithText("\"quoted\""));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("\"quoted\""));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("&quot;quoted&quot;"));
     }
 
     SECTION("Special characters round-trip") {
-        QString originalKml = "<kml><p>&lt;tag&gt; &amp; &quot;text&quot;</p></kml>";
+        const QString originalKml = "<kml><p>&lt;tag&gt; &amp; &quot;text&quot;</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
         REQUIRE(getPlainText(doc.get()) == "<tag> & \"text\"");
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -709,14 +709,14 @@ TEST_CASE("KmlSerializer - XML special characters", "[editor][kml_serializer][ed
 }
 
 TEST_CASE("KmlSerializer - Empty paragraphs", "[editor][kml_serializer][edge]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     SECTION("Empty paragraph preserved") {
-        QString originalKml = "<kml><p>First</p><p></p><p>Third</p></kml>";
+        const QString originalKml = "<kml><p>First</p><p></p><p>Third</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -729,12 +729,12 @@ TEST_CASE("KmlSerializer - Empty paragraphs", "[editor][kml_serializer][edge]") 
 }
 
 TEST_CASE("KmlSerializer - Unicode text", "[editor][kml_serializer][edge]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     SECTION("Polish characters round-trip") {
         QString polishText = QString::fromUtf8("Zażółć gęślą jaźń");
-        std::unique_ptr<QTextDocument> doc(createDocWithText(polishText));
+        const std::unique_ptr<QTextDocument> doc(createDocWithText(polishText));
 
-        QString kml = serializer.toKml(doc.get());
+        const QString kml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -743,9 +743,9 @@ TEST_CASE("KmlSerializer - Unicode text", "[editor][kml_serializer][edge]") {
 
     SECTION("Chinese characters round-trip") {
         QString chineseText = QString::fromUtf8("\xE4\xB8\xAD\xE6\x96\x87\xE6\xB5\x8B\xE8\xAF\x95");
-        std::unique_ptr<QTextDocument> doc(createDocWithText(chineseText));
+        const std::unique_ptr<QTextDocument> doc(createDocWithText(chineseText));
 
-        QString kml = serializer.toKml(doc.get());
+        const QString kml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -754,9 +754,9 @@ TEST_CASE("KmlSerializer - Unicode text", "[editor][kml_serializer][edge]") {
 
     SECTION("Emoji characters round-trip") {
         QString emojiText = QString::fromUtf8("Hello \xF0\x9F\x91\x8B world \xF0\x9F\x8C\x8D");
-        std::unique_ptr<QTextDocument> doc(createDocWithText(emojiText));
+        const std::unique_ptr<QTextDocument> doc(createDocWithText(emojiText));
 
-        QString kml = serializer.toKml(doc.get());
+        const QString kml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -765,9 +765,9 @@ TEST_CASE("KmlSerializer - Unicode text", "[editor][kml_serializer][edge]") {
 
     SECTION("Mixed scripts round-trip") {
         QString mixedText = QString::fromUtf8("English, Русский");
-        std::unique_ptr<QTextDocument> doc(createDocWithText(mixedText));
+        const std::unique_ptr<QTextDocument> doc(createDocWithText(mixedText));
 
-        QString kml = serializer.toKml(doc.get());
+        const QString kml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -776,14 +776,14 @@ TEST_CASE("KmlSerializer - Unicode text", "[editor][kml_serializer][edge]") {
 }
 
 TEST_CASE("KmlSerializer - Whitespace preservation", "[editor][kml_serializer][edge]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     SECTION("Leading spaces preserved") {
-        QString originalKml = "<kml><p>   Leading spaces</p></kml>";
+        const QString originalKml = "<kml><p>   Leading spaces</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -791,12 +791,12 @@ TEST_CASE("KmlSerializer - Whitespace preservation", "[editor][kml_serializer][e
     }
 
     SECTION("Trailing spaces preserved") {
-        QString originalKml = "<kml><p>Trailing spaces   </p></kml>";
+        const QString originalKml = "<kml><p>Trailing spaces   </p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -804,12 +804,12 @@ TEST_CASE("KmlSerializer - Whitespace preservation", "[editor][kml_serializer][e
     }
 
     SECTION("Multiple internal spaces preserved") {
-        QString originalKml = "<kml><p>Multiple   spaces   here</p></kml>";
+        const QString originalKml = "<kml><p>Multiple   spaces   here</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -817,12 +817,12 @@ TEST_CASE("KmlSerializer - Whitespace preservation", "[editor][kml_serializer][e
     }
 
     SECTION("Tabs preserved") {
-        QString originalKml = "<kml><p>Tab\there\tthere</p></kml>";
+        const QString originalKml = "<kml><p>Tab\there\tthere</p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -848,19 +848,19 @@ TEST_CASE("KmlSerializer - Indentation option", "[editor][kml_serializer][option
 
     SECTION("Indented output contains newlines") {
         serializer.setIndented(true);
-        std::unique_ptr<QTextDocument> doc(createDocWithText("Hello"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("Hello"));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("\n"));
     }
 
     SECTION("Non-indented output is compact") {
         serializer.setIndented(false);
-        std::unique_ptr<QTextDocument> doc(createDocWithText("Hello"));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText("Hello"));
+        const QString kml = serializer.toKml(doc.get());
 
         // Should be single line (no newlines except possibly at end)
-        QString trimmed = kml.trimmed();
+        const QString trimmed = kml.trimmed();
         REQUIRE_FALSE(trimmed.contains("\n"));
     }
 }
@@ -870,14 +870,14 @@ TEST_CASE("KmlSerializer - Indentation option", "[editor][kml_serializer][option
 // =============================================================================
 
 TEST_CASE("KmlSerializer - blockToKml", "[editor][kml_serializer][block]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Single block serialization without wrapper") {
         QTextDocument doc;
         QTextCursor cursor(&doc);
         cursor.insertText("Block content");
 
-        QTextBlock block = doc.begin();
+        const QTextBlock block = doc.begin();
         QString blockKml = serializer.blockToKml(block);
 
         // blockToKml returns content without <p> wrapper
@@ -893,15 +893,15 @@ TEST_CASE("KmlSerializer - blockToKml", "[editor][kml_serializer][block]") {
         boldFmt.setFontWeight(QFont::Bold);
         cursor.insertText("bold", boldFmt);
 
-        QTextBlock block = doc.begin();
-        QString blockKml = serializer.blockToKml(block);
+        const QTextBlock block = doc.begin();
+        const QString blockKml = serializer.blockToKml(block);
 
         REQUIRE(blockKml.contains("<b>bold</b>"));
     }
 
     SECTION("Invalid block returns empty string") {
-        QTextBlock invalidBlock;
-        QString blockKml = serializer.blockToKml(invalidBlock);
+        const QTextBlock invalidBlock;
+        const QString blockKml = serializer.blockToKml(invalidBlock);
 
         REQUIRE(blockKml.isEmpty());
     }
@@ -915,12 +915,12 @@ TEST_CASE("KmlSerializer - Serializer reusability", "[editor][kml_serializer][re
     KmlSerializer serializer;
 
     SECTION("Serializer can serialize multiple documents") {
-        std::unique_ptr<QTextDocument> doc1(createDocWithText("First"));
-        QString kml1 = serializer.toKml(doc1.get());
+        const std::unique_ptr<QTextDocument> doc1(createDocWithText("First"));
+        const QString kml1 = serializer.toKml(doc1.get());
         REQUIRE(kml1.contains("First"));
 
-        std::unique_ptr<QTextDocument> doc2(createDocWithText("Second"));
-        QString kml2 = serializer.toKml(doc2.get());
+        const std::unique_ptr<QTextDocument> doc2(createDocWithText("Second"));
+        const QString kml2 = serializer.toKml(doc2.get());
         REQUIRE(kml2.contains("Second"));
 
         // First result should still be valid
@@ -930,11 +930,11 @@ TEST_CASE("KmlSerializer - Serializer reusability", "[editor][kml_serializer][re
     SECTION("Options persist between serializations") {
         serializer.setIndented(true);
 
-        std::unique_ptr<QTextDocument> doc1(createDocWithText("First"));
-        QString kml1 = serializer.toKml(doc1.get());
+        const std::unique_ptr<QTextDocument> doc1(createDocWithText("First"));
+        const QString kml1 = serializer.toKml(doc1.get());
 
-        std::unique_ptr<QTextDocument> doc2(createDocWithText("Second"));
-        QString kml2 = serializer.toKml(doc2.get());
+        const std::unique_ptr<QTextDocument> doc2(createDocWithText("Second"));
+        const QString kml2 = serializer.toKml(doc2.get());
 
         // Both should be indented
         REQUIRE(kml1.contains("\n"));
@@ -947,7 +947,7 @@ TEST_CASE("KmlSerializer - Serializer reusability", "[editor][kml_serializer][re
 // =============================================================================
 
 TEST_CASE("KmlSerializer - Performance sanity", "[editor][kml_serializer][performance]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     SECTION("Serialize 100 paragraphs") {
         QTextDocument doc;
         QTextCursor cursor(&doc);
@@ -957,7 +957,7 @@ TEST_CASE("KmlSerializer - Performance sanity", "[editor][kml_serializer][perfor
             cursor.insertText(QString("Paragraph %1 with some text").arg(i));
         }
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
 
         REQUIRE_FALSE(kml.isEmpty());
         REQUIRE(kml.contains("<p>Paragraph 0"));
@@ -974,7 +974,7 @@ TEST_CASE("KmlSerializer - Performance sanity", "[editor][kml_serializer][perfor
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -989,8 +989,8 @@ TEST_CASE("KmlSerializer - Performance sanity", "[editor][kml_serializer][perfor
             longText += QString("Word%1 ").arg(i);
         }
 
-        std::unique_ptr<QTextDocument> doc(createDocWithText(longText.trimmed()));
-        QString kml = serializer.toKml(doc.get());
+        const std::unique_ptr<QTextDocument> doc(createDocWithText(longText.trimmed()));
+        const QString kml = serializer.toKml(doc.get());
 
         REQUIRE_FALSE(kml.isEmpty());
         REQUIRE(kml.contains("Word0"));
@@ -1003,9 +1003,9 @@ TEST_CASE("KmlSerializer - Performance sanity", "[editor][kml_serializer][perfor
 // =============================================================================
 
 TEST_CASE("KmlSerializer - All formatting combinations", "[editor][kml_serializer][comprehensive]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     SECTION("All basic formats in one document") {
-        QString originalKml = R"(<kml>
+        const QString originalKml = R"(<kml>
             <p><b>Bold</b> <i>Italic</i> <u>Underline</u> <s>Strike</s></p>
             <p>H<sub>2</sub>O and x<sup>2</sup></p>
         </kml>)";
@@ -1013,7 +1013,7 @@ TEST_CASE("KmlSerializer - All formatting combinations", "[editor][kml_serialize
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -1022,33 +1022,33 @@ TEST_CASE("KmlSerializer - All formatting combinations", "[editor][kml_serialize
     }
 
     SECTION("Nested formatting preserved") {
-        QString originalKml = "<kml><p><b><i>bold italic</i></b></p></kml>";
+        const QString originalKml = "<kml><p><b><i>bold italic</i></b></p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt.fontWeight() == QFont::Bold);
         REQUIRE(fmt.fontItalic());
     }
 
     SECTION("Three-level nesting preserved") {
-        QString originalKml = "<kml><p><b><i><u>formatted</u></i></b></p></kml>";
+        const QString originalKml = "<kml><p><b><i><u>formatted</u></i></b></p></kml>";
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
 
-        QString serializedKml = serializer.toKml(doc.get());
+        const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt.fontWeight() == QFont::Bold);
         REQUIRE(fmt.fontItalic());
         REQUIRE(fmt.fontUnderline());
@@ -1060,7 +1060,7 @@ TEST_CASE("KmlSerializer - All formatting combinations", "[editor][kml_serialize
 // =============================================================================
 
 TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Center alignment survives round-trip") {
         QTextDocument doc;
@@ -1070,7 +1070,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.setBlockFormat(blockFmt);
         cursor.insertText("Centered text");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("align=\"center\""));
 
         const LoadedKml doc2 = loadKml(kml);
@@ -1087,7 +1087,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.setBlockFormat(blockFmt);
         cursor.insertText("Right text");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("align=\"right\""));
 
         const LoadedKml doc2 = loadKml(kml);
@@ -1103,7 +1103,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.setBlockFormat(blockFmt);
         cursor.insertText("Justified text");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("align=\"justify\""));
 
         const LoadedKml doc2 = loadKml(kml);
@@ -1116,7 +1116,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         QTextCursor cursor(&doc);
         cursor.insertText("Default text");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE_FALSE(kml.contains("align="));
     }
 
@@ -1128,7 +1128,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.setBlockFormat(blockFmt);
         cursor.insertText("Left text");
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("align=\"left\""));
 
         const LoadedKml doc2 = loadKml(kml);
@@ -1138,7 +1138,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
 }
 
 TEST_CASE("KmlSerializer - Font family round-trip", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Custom font family survives round-trip") {
         QTextDocument doc;
@@ -1147,13 +1147,13 @@ TEST_CASE("KmlSerializer - Font family round-trip", "[editor][kml_serializer][ro
         fmt.setFontFamilies({"Courier New"});
         cursor.insertText("Monospace text", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("font=\"Courier New\""));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt2.fontFamilies().toStringList().contains("Courier New"));
     }
 
@@ -1165,20 +1165,20 @@ TEST_CASE("KmlSerializer - Font family round-trip", "[editor][kml_serializer][ro
         fmt.setFontFamilies({"Courier New"});
         cursor.insertText("Bold mono", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<b font=\"Courier New\">Bold mono</b>"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt2.fontWeight() == QFont::Bold);
         REQUIRE(fmt2.fontFamilies().toStringList().contains("Courier New"));
     }
 }
 
 TEST_CASE("KmlSerializer - Font size round-trip", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Custom font size survives round-trip") {
         QTextDocument doc;
@@ -1187,19 +1187,19 @@ TEST_CASE("KmlSerializer - Font size round-trip", "[editor][kml_serializer][roun
         fmt.setFontPointSize(24);
         cursor.insertText("Big text", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("size=\"24\""));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt2.fontPointSize() == 24);
     }
 }
 
 TEST_CASE("KmlSerializer - Text color round-trip", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Red text color survives round-trip") {
         QTextDocument doc;
@@ -1208,13 +1208,13 @@ TEST_CASE("KmlSerializer - Text color round-trip", "[editor][kml_serializer][rou
         fmt.setForeground(QBrush(QColor("#ff0000")));
         cursor.insertText("Red text", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("color=\"#ff0000\""));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt2.foreground().color() == QColor("#ff0000"));
     }
 
@@ -1225,13 +1225,13 @@ TEST_CASE("KmlSerializer - Text color round-trip", "[editor][kml_serializer][rou
         fmt.setForeground(QBrush(QColor(Qt::black)));
         cursor.insertText("Black text", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE_FALSE(kml.contains("color="));
     }
 }
 
 TEST_CASE("KmlSerializer - Background color round-trip", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Yellow background survives round-trip") {
         QTextDocument doc;
@@ -1240,19 +1240,19 @@ TEST_CASE("KmlSerializer - Background color round-trip", "[editor][kml_serialize
         fmt.setBackground(QBrush(QColor("#ffff00")));
         cursor.insertText("Highlighted", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("bg=\"#ffff00\""));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt2.background().color() == QColor("#ffff00"));
     }
 }
 
 TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Text with color but no B/I/U/S uses <span>") {
         QTextDocument doc;
@@ -1261,7 +1261,7 @@ TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_seri
         fmt.setForeground(QBrush(QColor("#ff0000")));
         cursor.insertText("Red text", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<span color=\"#ff0000\">Red text</span>"));
     }
 
@@ -1274,7 +1274,7 @@ TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_seri
         fmt.setForeground(QBrush(QColor("#0000ff")));
         cursor.insertText("Styled", fmt);
 
-        QString kml = serializer.toKml(&doc);
+        const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<span"));
         REQUIRE(kml.contains("font=\"Arial\""));
         REQUIRE(kml.contains("size=\"18\""));
@@ -1285,7 +1285,7 @@ TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_seri
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
 
-        QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
+        const QTextCharFormat fmt2 = getFormatAt(doc2.get(), 0);
         REQUIRE(fmt2.fontFamilies().toStringList().contains("Arial"));
         REQUIRE(fmt2.fontPointSize() == 18);
         REQUIRE(fmt2.foreground().color() == QColor("#0000ff"));
@@ -1295,7 +1295,7 @@ TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_seri
 TEST_CASE("KmlSerializer - Small and all capitals and the letter spacing of <span>",
           "[editor][kml_serializer][roundtrip]") {
     // Format > Font: Small Caps, All Caps and the letter spacing in points
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
     QTextDocument doc;
     QTextCursor cursor(&doc);
     QTextCharFormat small;
@@ -1336,24 +1336,24 @@ TEST_CASE("KmlSerializer - Small and all capitals and the letter spacing of <spa
 }
 
 TEST_CASE("KmlSerializer - Backward compatibility", "[editor][kml_serializer][roundtrip][00044A]") {
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("Old KML without style attributes loads correctly") {
-        QString oldKml = "<kml><p><b>bold</b> and <i>italic</i></p></kml>";
+        const QString oldKml = "<kml><p><b>bold</b> and <i>italic</i></p></kml>";
 
         const LoadedKml doc = loadKml(oldKml);
         REQUIRE(doc != nullptr);
         REQUIRE(getPlainText(doc.get()) == "bold and italic");
 
-        QTextCharFormat fmtBold = getFormatAt(doc.get(), 0);
+        const QTextCharFormat fmtBold = getFormatAt(doc.get(), 0);
         REQUIRE(fmtBold.fontWeight() == QFont::Bold);
 
-        QTextCharFormat fmtItalic = getFormatAt(doc.get(), 9);
+        const QTextCharFormat fmtItalic = getFormatAt(doc.get(), 9);
         REQUIRE(fmtItalic.fontItalic());
     }
 
     SECTION("Old KML without align attribute loads without errors") {
-        QString oldKml = "<kml><p>No alignment</p><p>Second paragraph</p></kml>";
+        const QString oldKml = "<kml><p>No alignment</p><p>Second paragraph</p></kml>";
 
         const LoadedKml doc = loadKml(oldKml);
         REQUIRE(doc != nullptr);
@@ -1362,22 +1362,23 @@ TEST_CASE("KmlSerializer - Backward compatibility", "[editor][kml_serializer][ro
     }
 
     SECTION("Mixed old and new KML tags") {
-        QString mixedKml = R"(<kml><p><b>old bold</b></p><p align="center"><b font="Arial">new styled</b></p></kml>)";
+        const QString mixedKml =
+            R"(<kml><p><b>old bold</b></p><p align="center"><b font="Arial">new styled</b></p></kml>)";
 
         const LoadedKml doc = loadKml(mixedKml);
         REQUIRE(doc != nullptr);
         REQUIRE(blockCount(doc.get()) == 2);
 
         // First paragraph: plain bold
-        QTextCharFormat fmt1 = getFormatAt(doc.get(), 0);
+        const QTextCharFormat fmt1 = getFormatAt(doc.get(), 0);
         REQUIRE(fmt1.fontWeight() == QFont::Bold);
 
         // Second paragraph: centered, bold with font
-        QTextBlock block2 = doc->begin().next();
+        const QTextBlock block2 = doc->begin().next();
         REQUIRE(block2.blockFormat().alignment() == Qt::AlignHCenter);
 
-        int pos2 = block2.position();
-        QTextCharFormat fmt2 = getFormatAt(doc.get(), pos2);
+        const int pos2 = block2.position();
+        const QTextCharFormat fmt2 = getFormatAt(doc.get(), pos2);
         REQUIRE(fmt2.fontWeight() == QFont::Bold);
         REQUIRE(fmt2.fontFamilies().toStringList().contains("Arial"));
     }

@@ -236,11 +236,12 @@ TEST_CASE("Print: where the pages go on a sheet", "[print]") {
 }
 
 TEST_CASE("Print: the sides drawn on a picture and printed on a PDF writer", "[print]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    BookExport book = bookOf({textItem(QStringLiteral("e1"), QStringLiteral("Jeden"), longKml(3)),
-                              textItem(QStringLiteral("e2"), QStringLiteral("Dwa"), longKml(3)),
-                              textItem(QStringLiteral("e3"), QStringLiteral("Trzy"), longKml(3))});
+    const BookExport book = bookOf(
+        {textItem(QStringLiteral("e1"), QStringLiteral("Jeden"), longKml(3)),
+         textItem(QStringLiteral("e2"), QStringLiteral("Dwa"), longKml(3)),
+         textItem(QStringLiteral("e3"), QStringLiteral("Trzy"), longKml(3))});
     BookPages pages(book, BookPages::Options{false});
     pages.layOut();
     REQUIRE(pages.pageCount() == 3);

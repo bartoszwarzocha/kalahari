@@ -123,7 +123,7 @@ void SettingsCoordinator::runSettingsDialog(const QString& page, QWidget* parent
     });
 
     m_languageChanged = false;
-    int result = dialog.exec();
+    const int result = dialog.exec();
 
     if (result == QDialog::Accepted) {
         logger.info("Settings dialog: OK clicked");

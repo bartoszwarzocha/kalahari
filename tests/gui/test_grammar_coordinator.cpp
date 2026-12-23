@@ -237,7 +237,7 @@ std::string textSetting(const char* key) {
 
 TEST_CASE("Grammar coordinator: what grammar as you type can do, from the settings",
           "[gui][grammar]") {
-    InstalledComponents installed;
+    const InstalledComponents installed;
     const QString java = installed.java();
     const QString folder = installed.languageTool();
 
@@ -261,10 +261,10 @@ TEST_CASE("Grammar coordinator: what grammar as you type can do, from the settin
           Readiness::Missing);
 
     // What the settings say
-    KeptGrammarSettings kept;
+    const KeptGrammarSettings kept;
     setLocal();
-    GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                   nullptr);
+    const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                         nullptr, nullptr);
     CHECK(coordinator.readiness() == Readiness::NotPrepared);
     CHECK_FALSE(coordinator.isChecking());
     settings().set<std::string>(GrammarCoordinator::JAVA_KEY, java.toStdString());
@@ -280,7 +280,7 @@ TEST_CASE("Grammar coordinator: what grammar as you type can do, from the settin
 TEST_CASE("Grammar coordinator: on a server in the internet, with the account and in the "
           "language of the spelling",
           "[gui][grammar]") {
-    KeptGrammarSettings kept;
+    const KeptGrammarSettings kept;
     FakeLanguageTool languageTool;
     setLocal();
     settings().set<std::string>(GrammarCoordinator::MODE_KEY, GrammarCoordinator::REMOTE_MODE);
@@ -289,8 +289,8 @@ TEST_CASE("Grammar coordinator: on a server in the internet, with the account an
     settings().set<std::string>(GrammarCoordinator::USERNAME_KEY, "writer@example.com");
     settings().set<std::string>(GrammarCoordinator::API_KEY_KEY, "key-1");
 
-    GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                   nullptr);
+    const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                         nullptr, nullptr);
     editor::GrammarCheckService* service = coordinator.service();
     CHECK(coordinator.readiness() == Readiness::Remote);
     CHECK(coordinator.isChecking());
@@ -329,17 +329,17 @@ TEST_CASE("Grammar coordinator: on a server in the internet, with the account an
 TEST_CASE("Grammar coordinator: on this computer nothing is checked or started before it is "
           "prepared",
           "[gui][grammar]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
-    InstalledComponents installed;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
+    const InstalledComponents installed;
     setLocal();
 
     QTabWidget tabs;
     auto* panel = new EditorPanel(kalahari::test::book(), kalahari::test::commands());
     panel->setContent(kmlOf({QStringLiteral("One is a apple.")}));
     tabs.addTab(panel, QStringLiteral("One"));
-    GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), &tabs,
-                                   nullptr);
+    const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), &tabs,
+                                         nullptr);
     CHECK(panel->getBookEditor()->grammarCheckService() == coordinator.service());
     CHECK(coordinator.readiness() == Readiness::NotPrepared);
     CHECK_FALSE(coordinator.isChecking());
@@ -363,7 +363,7 @@ TEST_CASE("Grammar coordinator: on this computer nothing is checked or started b
 TEST_CASE("Grammar coordinator: the editors of the documents check on LanguageTool on this "
           "computer, started when a document needs it",
           "[gui][grammar]") {
-    KeptGrammarSettings kept;
+    const KeptGrammarSettings kept;
     FakeLanguageTool languageTool;
     languageTool.addIssue(FakeIssue(QStringLiteral("a apple"), QStringLiteral("EN_A_VS_AN")));
     setLocal();
@@ -372,8 +372,8 @@ TEST_CASE("Grammar coordinator: the editors of the documents check on LanguageTo
 
     QTabWidget tabs;
     QStatusBar statusBar;
-    GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), &tabs,
-                                   &statusBar);
+    const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), &tabs,
+                                         &statusBar);
     const editor::GrammarCheckService* service = coordinator.service();
     const LanguageToolServer* server = coordinator.server();
     CHECK(coordinator.isChecking());
@@ -415,10 +415,10 @@ TEST_CASE("Grammar coordinator: the editors of the documents check on LanguageTo
 
 TEST_CASE("Grammar coordinator: a rule ignored in an editor is kept in the settings",
           "[gui][grammar]") {
-    KeptGrammarSettings kept;
+    const KeptGrammarSettings kept;
     setLocal();
-    GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                   nullptr);
+    const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                         nullptr, nullptr);
     editor::GrammarCheckService* service = coordinator.service();
 
     service->ignoreRule(QStringLiteral("EN_A_VS_AN"), QStringLiteral("Use of 'a' vs. 'an'"));
@@ -437,15 +437,16 @@ TEST_CASE("Grammar coordinator: a rule ignored in an editor is kept in the setti
 
     // After a restart the rules the settings keep are ignored
     GrammarCoordinator::setIgnoredRules({{QStringLiteral("COMMA_RULE"), QString()}});
-    GrammarCoordinator again(kalahari::test::book(), kalahari::test::commands(), nullptr, nullptr);
+    const GrammarCoordinator again(kalahari::test::book(), kalahari::test::commands(), nullptr,
+                                   nullptr);
     CHECK(again.service()->isRuleIgnored(QStringLiteral("COMMA_RULE")));
 }
 
 TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on and off, and "
           "offers to prepare it",
           "[gui][grammar][command]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal();
 
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
@@ -488,7 +489,7 @@ TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on 
         QString question;
         QStringList buttons;
         {
-            ModalAnswer<MessageDialog> notNow([&question, &buttons](MessageDialog* dialog) {
+            const ModalAnswer<MessageDialog> notNow([&question, &buttons](MessageDialog* dialog) {
                 question = dialog->clipboardText();
                 buttons = {dialog->acceptButton()->text(), dialog->cancelButton()->text()};
                 dialog->cancelButton()->click();
@@ -505,10 +506,10 @@ TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on 
 
         // Prepare Now shows the preparation
         {
-            ModalAnswer<MessageDialog> prepareNow(
+            const ModalAnswer<MessageDialog> prepareNow(
                 [](MessageDialog* dialog) { dialog->acceptButton()->click(); });
             GrammarSetupDialog::Page page = GrammarSetupDialog::Page::Done;
-            ModalAnswer<GrammarSetupDialog> window([&page](GrammarSetupDialog* dialog) {
+            const ModalAnswer<GrammarSetupDialog> window([&page](GrammarSetupDialog* dialog) {
                 page = dialog->page();
                 dialog->reject();
             });
@@ -553,9 +554,9 @@ TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on 
 
 TEST_CASE("Grammar coordinator: the status bar says when the text is not checked",
           "[gui][grammar]") {
-    KeptGrammarSettings kept;
+    const KeptGrammarSettings kept;
     FakeLanguageTool languageTool;
-    InstalledComponents installed;
+    const InstalledComponents installed;
     setLocal();
     QStatusBar statusBar;
 
@@ -564,8 +565,8 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
                                     GrammarCoordinator::REMOTE_MODE);
         settings().set<std::string>(GrammarCoordinator::SERVER_KEY,
                                     languageTool.url().toStdString());
-        GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                       &statusBar);
+        const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                             nullptr, &statusBar);
         languageTool.setFailure(500, "Internal error.");
         REQUIRE(coordinator.service()->check(QStringLiteral("A text.")) != 0);
         const QString message =
@@ -580,8 +581,8 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
                                     GrammarCoordinator::REMOTE_MODE);
         settings().set<std::string>(GrammarCoordinator::SERVER_KEY,
                                     languageTool.url().toStdString());
-        GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                       &statusBar);
+        const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                             nullptr, &statusBar);
         languageTool.setFailure(429, "Too many requests.");
         REQUIRE(coordinator.service()->check(QStringLiteral("A text.")) != 0);
         const QString message =
@@ -613,9 +614,9 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
         settings().set<std::string>(GrammarCoordinator::FOLDER_KEY,
                                     installed.languageTool().toStdString());
         settings().set<int>(GrammarCoordinator::PORT_KEY, freePort());
-        ScopedEnvironment fail("KALAHARI_FAKE_JAVA_FAIL", "1");
-        GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                       &statusBar);
+        const ScopedEnvironment fail("KALAHARI_FAKE_JAVA_FAIL", "1");
+        const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                             nullptr, &statusBar);
         coordinator.server()->start();
         const QString message =
             QStringLiteral("Grammar is not checked: LanguageTool did not start. Details: Edit > "
@@ -630,10 +631,10 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
         settings().set<std::string>(GrammarCoordinator::FOLDER_KEY,
                                     installed.languageTool().toStdString());
         settings().set<int>(GrammarCoordinator::PORT_KEY, freePort());
-        QTemporaryDir marks;
-        ScopedEnvironment exits("KALAHARI_FAKE_JAVA_EXIT_MS", "300");
+        const QTemporaryDir marks;
+        const ScopedEnvironment exits("KALAHARI_FAKE_JAVA_EXIT_MS", "300");
         const QString mark = QDir(marks.path()).filePath(QStringLiteral("stopped"));
-        ScopedEnvironment once("KALAHARI_FAKE_JAVA_EXIT_ONCE", mark.toLocal8Bit());
+        const ScopedEnvironment once("KALAHARI_FAKE_JAVA_EXIT_ONCE", mark.toLocal8Bit());
         QStringList messages;
         QObject::connect(&statusBar, &QStatusBar::messageChanged, &statusBar,
                          [&messages](const QString& message) {
@@ -641,8 +642,8 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
                                  messages.append(message);
                              }
                          });
-        GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                       &statusBar);
+        const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                             nullptr, &statusBar);
         const LanguageToolServer* server = coordinator.server();
         coordinator.server()->start();
         const QString restarting =
@@ -661,9 +662,9 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
 TEST_CASE("Grammar coordinator: the preparation in the background, the settings it writes and "
           "the removal of what it downloaded",
           "[gui][grammar][setup]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
-    FakeJavaLibraries libraries;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
+    const FakeJavaLibraries libraries;
     setLocal(false);
     settings().set<int>(GrammarCoordinator::PORT_KEY, freePort());
     FakeDownloads site;
@@ -753,7 +754,7 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
 
     // Removed after a question: Cancel keeps everything
     {
-        ModalAnswer<MessageDialog> cancel(
+        const ModalAnswer<MessageDialog> cancel(
             [](MessageDialog* dialog) { dialog->cancelButton()->click(); });
         page.removeButton()->click();
         CHECK(cancel.shown());
@@ -763,7 +764,7 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
 
     QString question;
     {
-        ModalAnswer<MessageDialog> remove([&question](MessageDialog* dialog) {
+        const ModalAnswer<MessageDialog> remove([&question](MessageDialog* dialog) {
             question = dialog->clipboardText();
             dialog->acceptButton()->click();
         });
@@ -789,8 +790,8 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
 TEST_CASE("Grammar coordinator: a preparation that failed in the background is told by the "
           "status bar, whose button shows why",
           "[gui][grammar][setup]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal(false);
     FakeDownloads site;
     const QByteArray java = javaZip();
@@ -798,8 +799,8 @@ TEST_CASE("Grammar coordinator: a preparation that failed in the background is t
     site.setStatus(javaFileName(), 503);
 
     QStatusBar statusBar;
-    GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                   &statusBar);
+    const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                         nullptr, &statusBar);
     GrammarSetup* setup = coordinator.setup();
     setup->setJavaDownload(downloadOf(site, javaFileName(), java));
     setup->start();
@@ -816,7 +817,7 @@ TEST_CASE("Grammar coordinator: a preparation that failed in the background is t
     // The button shows the window of the preparation, with why it failed
     GrammarSetupDialog::Page page = GrammarSetupDialog::Page::Plan;
     {
-        ModalAnswer<GrammarSetupDialog> window([&page](GrammarSetupDialog* dialog) {
+        const ModalAnswer<GrammarSetupDialog> window([&page](GrammarSetupDialog* dialog) {
             page = dialog->page();
             dialog->reject();
         });
@@ -833,9 +834,9 @@ TEST_CASE("Grammar coordinator: a preparation that failed in the background is t
 
 TEST_CASE("Grammar settings: the card says what grammar as you type can do",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
-    InstalledComponents installed;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
+    const InstalledComponents installed;
     setLocal();
 
     // Java downloaded before, LanguageTool not yet
@@ -918,8 +919,8 @@ TEST_CASE("Grammar settings: the card says what grammar as you type can do",
 
 TEST_CASE("Grammar settings: with both files downloaded nothing is left to download",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal();
 
     // Both files downloaded before, neither unpacked yet
@@ -949,8 +950,8 @@ TEST_CASE("Grammar settings: with both files downloaded nothing is left to downl
 
 TEST_CASE("Grammar settings: Prepare Grammar Checking... shows the preparation",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal();
     GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
                                    nullptr);
@@ -960,7 +961,7 @@ TEST_CASE("Grammar settings: Prepare Grammar Checking... shows the preparation",
 
     GrammarSetupDialog::Page shown = GrammarSetupDialog::Page::Done;
     {
-        ModalAnswer<GrammarSetupDialog> window([&shown](GrammarSetupDialog* dialog) {
+        const ModalAnswer<GrammarSetupDialog> window([&shown](GrammarSetupDialog* dialog) {
             shown = dialog->page();
             dialog->reject();
         });
@@ -981,8 +982,8 @@ TEST_CASE("Grammar settings: Prepare Grammar Checking... shows the preparation",
 TEST_CASE("Grammar settings: the text goes to a server in the internet only after the writer "
           "agreed",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal(false);
     EditorGrammarPage page(kalahari::test::book());
     page.load();
@@ -1029,7 +1030,8 @@ TEST_CASE("Grammar settings: the text goes to a server in the internet only afte
     EditorGrammarPage again(kalahari::test::book());
     again.load();
     REQUIRE(again.remoteChosen());
-    ModalAnswer<MessageDialog> none([](MessageDialog* dialog) { dialog->cancelButton()->click(); });
+    const ModalAnswer<MessageDialog> none(
+        [](MessageDialog* dialog) { dialog->cancelButton()->click(); });
     again.whereBox()->setCurrentIndex(0);
     again.whereBox()->setCurrentIndex(1);
     runEventLoop(100);
@@ -1039,8 +1041,8 @@ TEST_CASE("Grammar settings: the text goes to a server in the internet only afte
 
 TEST_CASE("Grammar settings: the server in the internet, the account and the check",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     FakeLanguageTool languageTool;
     setLocal();
     EditorGrammarPage page(kalahari::test::book());
@@ -1107,8 +1109,8 @@ TEST_CASE("Grammar settings: the server in the internet, the account and the che
 
 TEST_CASE("Grammar settings: the ignored rules, restored one by one or all",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal();
     GrammarCoordinator::setIgnoredRules(
         {{QStringLiteral("EN_A_VS_AN"), QStringLiteral("Use of 'a' vs. 'an'")},
@@ -1149,9 +1151,9 @@ TEST_CASE("Grammar settings: the ignored rules, restored one by one or all",
 
 TEST_CASE("Grammar settings: the advanced settings for LanguageTool installed by the writer",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
-    InstalledComponents installed;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
+    const InstalledComponents installed;
     setLocal();
     EditorGrammarPage page(kalahari::test::book());
     page.load();
@@ -1206,9 +1208,9 @@ TEST_CASE("Grammar settings: the advanced settings for LanguageTool installed by
 TEST_CASE("Grammar settings: the state of LanguageTool on this computer, checked with the "
           "settings applied",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
-    FakeLanguageTool languageTool;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
+    const FakeLanguageTool languageTool;
     setLocal(false);
     settings().set<bool>(GrammarCoordinator::EXTERNAL_KEY, true);
     settings().set<int>(GrammarCoordinator::PORT_KEY, languageTool.port());
@@ -1258,8 +1260,8 @@ TEST_CASE("Grammar settings: the state of LanguageTool on this computer, checked
 
 TEST_CASE("Grammar settings: the page is under Editor, after Spelling",
           "[gui][grammar][settings]") {
-    KeptGrammarSettings kept;
-    TemporaryGrammarFolder folder;
+    const KeptGrammarSettings kept;
+    const TemporaryGrammarFolder folder;
     setLocal();
     GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
                                    nullptr);

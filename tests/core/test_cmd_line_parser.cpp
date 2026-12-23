@@ -19,7 +19,7 @@ using namespace kalahari::core;
 TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     SECTION("Parse with no arguments") {
         char* argv[] = { const_cast<char*>("kalahari") };
-        int argc = 1;
+        const int argc = 1;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
@@ -31,7 +31,7 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
 
     SECTION("Parse with short switch") {
         char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d") };
-        int argc = 2;
+        const int argc = 2;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
@@ -43,7 +43,7 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
 
     SECTION("Parse with long switch") {
         char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("--diag") };
-        int argc = 2;
+        const int argc = 2;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
@@ -59,7 +59,7 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
             const_cast<char*>("-d"),
             const_cast<char*>("--verbose")
         };
-        int argc = 3;
+        const int argc = 3;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
@@ -72,7 +72,7 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
 
     SECTION("Check unknown switch") {
         char* argv[] = { const_cast<char*>("kalahari") };
-        int argc = 1;
+        const int argc = 1;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
@@ -85,7 +85,7 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
 
     SECTION("hasSwitch before parse") {
         char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d") };
-        int argc = 2;
+        const int argc = 2;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
@@ -102,7 +102,7 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
 TEST_CASE("CmdLineParser edge cases", "[cmdline]") {
     SECTION("Add switch after parse (still works)") {
         char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d") };
-        int argc = 2;
+        const int argc = 2;
 
         CmdLineParser parser(argc, argv);
         parser.addSwitch("d", "diag", "Enable diagnostic mode");

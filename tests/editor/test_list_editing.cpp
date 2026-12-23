@@ -343,7 +343,7 @@ TEST_CASE("Lists: the context menu of an item", "[editor][lists][menu]") {
 
     QStringList texts;
     {
-        PopupMenuReader reader(texts, QStringLiteral("&Restart at 1"));
+        const PopupMenuReader reader(texts, QStringLiteral("&Restart at 1"));
         editor->showContextMenuAtCursor();
     }
     for (const char* text : {"&Restart at 1", "Contin&ue Numbering", "Set Numbering &Value...",
@@ -360,11 +360,11 @@ TEST_CASE("Lists: the context menu of an item", "[editor][lists][menu]") {
     QObject::connect(editor.get(), &BookEditor::bulletsAndNumberingAsked,
                      [&formatsAsked]() { ++formatsAsked; });
     {
-        PopupMenuReader reader(texts, QStringLiteral("Set Numbering &Value..."));
+        const PopupMenuReader reader(texts, QStringLiteral("Set Numbering &Value..."));
         editor->showContextMenuAtCursor();
     }
     {
-        PopupMenuReader reader(texts, QStringLiteral("Bullets and Numberin&g..."));
+        const PopupMenuReader reader(texts, QStringLiteral("Bullets and Numberin&g..."));
         editor->showContextMenuAtCursor();
     }
     CHECK(valueAsked == 1);
@@ -374,7 +374,7 @@ TEST_CASE("Lists: the context menu of an item", "[editor][lists][menu]") {
     texts.clear();
     editor->setCursorPosition({.paragraph = 2, .offset = 0});
     {
-        PopupMenuReader reader(texts, QString());
+        const PopupMenuReader reader(texts, QString());
         editor->showContextMenuAtCursor();
     }
     CHECK_FALSE(texts.contains(QStringLiteral("Contin&ue Numbering")));

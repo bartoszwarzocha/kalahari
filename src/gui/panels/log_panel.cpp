@@ -133,7 +133,7 @@ void LogPanel::applyThemeColors() {
 
 void LogPanel::appendLog(int level, const QString& message) {
     // Store in buffer (always, regardless of filter or visibility)
-    LogEntry entry{.level = level, .message = message};
+    const LogEntry entry{.level = level, .message = message};
     m_logBuffer.push_back(entry);
 
     // Trim buffer if exceeds max size
@@ -168,8 +168,8 @@ void LogPanel::onOpenLogFolder() {
     core::Logger::getInstance().info("LogPanel: Open Log Folder clicked");
 
     // Log file actually opened by the Logger (it may have fallen back to the temp directory)
-    QString logFile = QString::fromStdString(core::Logger::getInstance().getLogFilePath());
-    QString logDir = QFileInfo(logFile).absolutePath();
+    const QString logFile = QString::fromStdString(core::Logger::getInstance().getLogFilePath());
+    const QString logDir = QFileInfo(logFile).absolutePath();
 
     // Check if log file exists
     if (logFile.isEmpty() || !QFile::exists(logFile)) {
@@ -298,7 +298,7 @@ void LogPanel::rebuildDisplay() {
 
     for (const auto& entry : m_logBuffer) {
         if (shouldDisplayLevel(entry.level)) {
-            QColor color = getColorForLevel(entry.level);
+            const QColor color = getColorForLevel(entry.level);
             fullHtml += QString("<span style=\"color: %1;\">%2</span><br>")
                             .arg(color.name())
                             .arg(entry.message.toHtmlEscaped());
@@ -331,16 +331,16 @@ QColor LogPanel::getColorForLevel(int level) const {
 void LogPanel::refreshColorCache() {
     // Load colors from SettingsManager (Task #00027)
     auto& settings = core::SettingsManager::getInstance();
-    std::string themeName = m_isDarkTheme ? "Dark" : "Light";
+    const std::string themeName = m_isDarkTheme ? "Dark" : "Light";
 
     // Theme defaults
-    std::string defTrace = m_isDarkTheme ? "#FF66FF" : "#CC00CC";
-    std::string defDebug = m_isDarkTheme ? "#FF66FF" : "#CC00CC";
-    std::string defInfo = m_isDarkTheme ? "#FFFFFF" : "#000000";
-    std::string defWarning = m_isDarkTheme ? "#FFA500" : "#FF8C00";
-    std::string defError = m_isDarkTheme ? "#FF4444" : "#CC0000";
-    std::string defCritical = m_isDarkTheme ? "#FF4444" : "#CC0000";
-    std::string defBackground = m_isDarkTheme ? "#252525" : "#F5F5F5";
+    const std::string defTrace = m_isDarkTheme ? "#FF66FF" : "#CC00CC";
+    const std::string defDebug = m_isDarkTheme ? "#FF66FF" : "#CC00CC";
+    const std::string defInfo = m_isDarkTheme ? "#FFFFFF" : "#000000";
+    const std::string defWarning = m_isDarkTheme ? "#FFA500" : "#FF8C00";
+    const std::string defError = m_isDarkTheme ? "#FF4444" : "#CC0000";
+    const std::string defCritical = m_isDarkTheme ? "#FF4444" : "#CC0000";
+    const std::string defBackground = m_isDarkTheme ? "#252525" : "#F5F5F5";
 
     m_colorTrace = QColor(QString::fromStdString(
         settings.getLogColorForTheme(themeName, "trace", defTrace)));

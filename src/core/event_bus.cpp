@@ -37,7 +37,7 @@ SubscriptionId EventBus::subscribe(const std::string& eventType, EventListener l
         throw std::invalid_argument("Listener cannot be null");
     }
 
-    std::lock_guard<std::mutex> lock(m_listeners_mutex);
+    const std::lock_guard<std::mutex> lock(m_listeners_mutex);
 
     const SubscriptionId id = m_nextId++;
     auto& listeners = m_listeners[eventType];
@@ -49,7 +49,7 @@ SubscriptionId EventBus::subscribe(const std::string& eventType, EventListener l
 }
 
 bool EventBus::unsubscribe(SubscriptionId id) {
-    std::lock_guard<std::mutex> lock(m_listeners_mutex);
+    const std::lock_guard<std::mutex> lock(m_listeners_mutex);
 
     for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
         auto& listeners = it->second;
@@ -75,7 +75,7 @@ void EventBus::publish(const Event& event) {
     // unsubscribe or publish again without deadlocking on the non-recursive mutex
     std::vector<EventListener> listeners;
     {
-        std::lock_guard<std::mutex> lock(m_listeners_mutex);
+        const std::lock_guard<std::mutex> lock(m_listeners_mutex);
         auto it = m_listeners.find(event.type);
         if (it == m_listeners.end()) {
             return;
@@ -105,7 +105,7 @@ void EventBus::publish(const Event& event) {
 void EventBus::publishAsync(const Event& event) {
     size_t queueSize = 0;
     {
-        std::lock_guard<std::mutex> lock(m_queue_mutex);
+        const std::lock_guard<std::mutex> lock(m_queue_mutex);
         m_eventQueue.push(event);
         queueSize = m_eventQueue.size();
     }
@@ -124,7 +124,7 @@ void EventBus::publishAsync(const Event& event) {
                 while (true) {
                     Event evt;
                     {
-                        std::lock_guard<std::mutex> lock(m_queue_mutex);
+                        const std::lock_guard<std::mutex> lock(m_queue_mutex);
                         if (m_eventQueue.empty()) {
                             break;
                         }
@@ -146,7 +146,7 @@ void EventBus::publishAsync(const Event& event) {
                               "publishing directly");
     Event evt = event;
     {
-        std::lock_guard<std::mutex> lock(m_queue_mutex);
+        const std::lock_guard<std::mutex> lock(m_queue_mutex);
         if (!m_eventQueue.empty()) {
             evt = m_eventQueue.front();
             m_eventQueue.pop();
@@ -156,20 +156,20 @@ void EventBus::publishAsync(const Event& event) {
 }
 
 size_t EventBus::getSubscriberCount(const std::string& eventType) const {
-    std::lock_guard<std::mutex> lock(m_listeners_mutex);
+    const std::lock_guard<std::mutex> lock(m_listeners_mutex);
 
     auto it = m_listeners.find(eventType);
     return it != m_listeners.end() ? it->second.size() : 0;
 }
 
 bool EventBus::hasSubscribers(const std::string& eventType) const {
-    std::lock_guard<std::mutex> lock(m_listeners_mutex);
+    const std::lock_guard<std::mutex> lock(m_listeners_mutex);
     return m_listeners.find(eventType) != m_listeners.end();
 }
 
 void EventBus::clearAll() {
-    std::lock_guard<std::mutex> listeners_lock(m_listeners_mutex);
-    std::lock_guard<std::mutex> queue_lock(m_queue_mutex);
+    const std::lock_guard<std::mutex> listeners_lock(m_listeners_mutex);
+    const std::lock_guard<std::mutex> queue_lock(m_queue_mutex);
 
     size_t listener_count = 0;
     for (const auto& [type, listeners] : m_listeners) {

@@ -207,7 +207,7 @@ int main(int argc, char* argv[]) {
     // Initialize Qt (required for QSqlDatabase, QTextLayout, QWidget, and other Qt components)
     // Note: QApplication is needed for QWidget-based tests (BookEditor, etc.)
     const bool platformChosen = chooseOffscreenPlatform();
-    QApplication app(argc, argv);
+    const QApplication app(argc, argv);
     app.setApplicationName("kalahari-tests");
     if (platformChosen) {
         startOnChosenPlatform();
@@ -221,7 +221,7 @@ int main(int argc, char* argv[]) {
     Catch::Session session;
 
     // Parse command line
-    int returnCode = session.applyCommandLine(argc, argv);
+    const int returnCode = session.applyCommandLine(argc, argv);
     if (returnCode != 0) {
         return returnCode;
     }

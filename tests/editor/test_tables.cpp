@@ -296,7 +296,7 @@ TEST_CASE("Tables: KML of a part of the text with a table", "[editor][tables][km
     const QTextDocument& document = *editor->textDocument();
     const QTextTable* table = tableOf(document.findBlockByNumber(1));
     REQUIRE(table != nullptr);
-    KmlSerializer serializer;
+    const KmlSerializer serializer;
 
     SECTION("inside one cell: the text of its paragraphs") {
         const QTextTableCell cell = table->cellAt(1, 1);
@@ -384,16 +384,17 @@ const QString LONG_TEXT = QStringLiteral(
 
 TEST_CASE("Tables: the cells of a row side by side, the row as high as its highest cell",
           "[editor][tables][layout]") {
-    TableDocument d(TableShape{.rows = 2,
-                               .columns = 2,
-                               .columnWidths = {},
-                               .headerRows = 0,
-                               .spans = {},
-                               .properties = {},
-                               .rowFormats = {},
-                               .cellFormats = {}},
-                    {QStringLiteral("A"), LONG_TEXT, QStringLiteral("C"), QStringLiteral("D")});
-    KalahariTextDocumentLayout& layout = *d.layout;
+    const TableDocument d(TableShape{.rows = 2,
+                                     .columns = 2,
+                                     .columnWidths = {},
+                                     .headerRows = 0,
+                                     .spans = {},
+                                     .properties = {},
+                                     .rowFormats = {},
+                                     .cellFormats = {}},
+                          {QStringLiteral("A"), LONG_TEXT, QStringLiteral("C"),
+                           QStringLiteral("D")});
+    const KalahariTextDocumentLayout& layout = *d.layout;
     const std::vector<qreal> edges = layout.tableColumnEdges(*d.table);
     REQUIRE(edges == std::vector<qreal>{0.0, 300.0, 600.0});
     const qreal padding = layout.cellPadding();
@@ -444,7 +445,7 @@ TEST_CASE("Tables: a row grows with the text typed in a cell", "[editor][tables]
                                .properties = {},
                                .rowFormats = {},
                                .cellFormats = {}});
-    KalahariTextDocumentLayout& layout = *d.layout;
+    const KalahariTextDocumentLayout& layout = *d.layout;
     const qreal before = layout.tableRows(*d.table)[1].height;
     const qreal afterTable = layout.blockY(6);
 
@@ -467,17 +468,18 @@ TEST_CASE("Tables: a row grows with the text typed in a cell", "[editor][tables]
 }
 
 TEST_CASE("Tables: cells spanning columns and rows", "[editor][tables][layout]") {
-    TableDocument d(TableShape{.rows = 2,
-                               .columns = 3,
-                               .columnWidths = {},
-                               .headerRows = 0,
-                               .spans = {{.row = 0, .column = 0, .rows = 2, .columns = 1},
-                                         {.row = 1, .column = 1, .rows = 1, .columns = 2}},
-                               .properties = {},
-                               .rowFormats = {},
-                               .cellFormats = {}},
-                    {LONG_TEXT, QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("Wide")});
-    KalahariTextDocumentLayout& layout = *d.layout;
+    const TableDocument d(TableShape{.rows = 2,
+                                     .columns = 3,
+                                     .columnWidths = {},
+                                     .headerRows = 0,
+                                     .spans = {{.row = 0, .column = 0, .rows = 2, .columns = 1},
+                                               {.row = 1, .column = 1, .rows = 1, .columns = 2}},
+                                     .properties = {},
+                                     .rowFormats = {},
+                                     .cellFormats = {}},
+                          {LONG_TEXT, QStringLiteral("B"), QStringLiteral("C"),
+                           QStringLiteral("Wide")});
+    const KalahariTextDocumentLayout& layout = *d.layout;
     const std::vector<qreal> edges = layout.tableColumnEdges(*d.table);
     const std::vector<KalahariTextDocumentLayout::TableRow> rows = layout.tableRows(*d.table);
     REQUIRE(rows.size() == 2);
@@ -504,7 +506,7 @@ TEST_CASE("Tables: a point in a row is in the cell under it", "[editor][tables][
                                .cellFormats = {}},
                     {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"),
                      QStringLiteral("D")});
-    KalahariTextDocumentLayout& layout = *d.layout;
+    const KalahariTextDocumentLayout& layout = *d.layout;
     // A second paragraph in cell (0, 1)
     QTextCursor cursor = d.table->cellAt(0, 1).lastCursorPosition();
     cursor.insertBlock();
@@ -527,15 +529,15 @@ TEST_CASE("Tables: a point in a row is in the cell under it", "[editor][tables][
 }
 
 TEST_CASE("Tables: the header row in bold", "[editor][tables][layout]") {
-    TableDocument d(TableShape{.rows = 2,
-                               .columns = 1,
-                               .columnWidths = {},
-                               .headerRows = 1,
-                               .spans = {},
-                               .properties = {},
-                               .rowFormats = {},
-                               .cellFormats = {}},
-                    {QStringLiteral("Head"), QStringLiteral("Body")});
+    const TableDocument d(TableShape{.rows = 2,
+                                     .columns = 1,
+                                     .columnWidths = {},
+                                     .headerRows = 1,
+                                     .spans = {},
+                                     .properties = {},
+                                     .rowFormats = {},
+                                     .cellFormats = {}},
+                          {QStringLiteral("Head"), QStringLiteral("Body")});
     const QList<QTextLayout::FormatRange> header = d.block(d.number(0, 0)).layout()->formats();
     REQUIRE_FALSE(header.isEmpty());
     CHECK(header.first().format.fontWeight() == QFont::Bold);
@@ -548,15 +550,15 @@ TEST_CASE("Tables: in the page view a row that does not fit goes to the next pag
     for (int i = 0; i < 24; ++i) {
         cells << (i % 2 == 0 ? QStringLiteral("Row %1").arg(i / 2) : LONG_TEXT);
     }
-    TableDocument d(TableShape{.rows = 12,
-                               .columns = 2,
-                               .columnWidths = {},
-                               .headerRows = 0,
-                               .spans = {},
-                               .properties = {},
-                               .rowFormats = {},
-                               .cellFormats = {}},
-                    cells);
+    const TableDocument d(TableShape{.rows = 12,
+                                     .columns = 2,
+                                     .columnWidths = {},
+                                     .headerRows = 0,
+                                     .spans = {},
+                                     .properties = {},
+                                     .rowFormats = {},
+                                     .cellFormats = {}},
+                          cells);
     KalahariTextDocumentLayout& layout = *d.layout;
     constexpr qreal pitch = 400.0;
     constexpr qreal textHeight = 300.0;
@@ -761,7 +763,7 @@ TEST_CASE("Tables: in the page view the copy of the header row shows its text",
 
 TEST_CASE("Tables: the grid of a table as the view draws it", "[editor][tables][view]") {
     auto editor = editorWith(TABLE_KML);
-    QTextDocumentSource source(editor->textDocument());
+    const QTextDocumentSource source(editor->textDocument());
     const std::vector<TableGrid> grids =
         source.tablesIn(0, static_cast<size_t>(editor->textDocument()->blockCount() - 1));
     REQUIRE(grids.size() == 1);
@@ -875,7 +877,7 @@ TEST_CASE("Tables: of a long table the view draws the cells of the rows it shows
     }
     auto editor = editorWith(QStringLiteral("<kml><p>Before</p><table>") + rows +
                              QStringLiteral("</table><p>After</p></kml>"));
-    QTextDocumentSource source(editor->textDocument());
+    const QTextDocumentSource source(editor->textDocument());
     const auto cellsOf = [](const TableGrid& grid) {
         std::vector<std::pair<int, int>> cells;
         cells.reserve(grid.cells.size());

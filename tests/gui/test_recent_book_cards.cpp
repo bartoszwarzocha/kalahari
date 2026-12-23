@@ -142,7 +142,7 @@ bool hasLabel(const gui::DashboardPanel& panel, const QString& text) {
 
 TEST_CASE("Dashboard: the card of a recent book shows its title, author and type",
           "[gui][dashboard]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QDir root(dir.path());
 
@@ -249,7 +249,7 @@ TEST_CASE("Dashboard: without recent books the list says so", "[gui][dashboard]"
 TEST_CASE("Dashboard: a book whose type the program does not have is named after its card, "
           "greyed out, read-only",
           "[gui][dashboard]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QDir root(dir.path());
     const QString saga = root.filePath(QStringLiteral("Saga/Saga.klh"));
@@ -324,7 +324,7 @@ TEST_CASE("Dashboard: a book whose type the program does not have is named after
 TEST_CASE("Dashboard: the X of a recent book's card takes the book off the list, its file stays",
           "[gui][dashboard]") {
     // Test report of 17 October, part 18
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QDir root(dir.path());
     const QString rain = root.filePath(QStringLiteral("Rain/Rain.klh"));

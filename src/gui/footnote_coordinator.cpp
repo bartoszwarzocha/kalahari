@@ -140,7 +140,7 @@ FootnoteCoordinator::FootnoteCoordinator(core::ProjectManager& book, CommandRegi
     // A text opened, closed or brought to the front: its clicks on the notes open their
     // frames, the numbers follow it
     if (m_centralTabs != nullptr) {
-        DocumentWindows& windows = DocumentWindows::of(*m_centralTabs);
+        const DocumentWindows& windows = DocumentWindows::of(*m_centralTabs);
         const auto textsChanged = [this]() {
             attachEditors();
             refreshSoon();

@@ -376,7 +376,7 @@ struct Notes {
 
 TEST_CASE("Notes in the book: anew in each chapter, through the book, at the end of the book",
           "[gui][footnotes]") {
-    NotedBook noted;
+    const NotedBook noted;
     Window window;
     Notes notes(window);
 

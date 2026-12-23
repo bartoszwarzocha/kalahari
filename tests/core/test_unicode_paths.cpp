@@ -139,7 +139,7 @@ TEST_CASE("Paths: their text is UTF-8, whatever the code page of the system",
 
 TEST_CASE("Paths: an archive in a folder whose name is outside the code page opens",
           "[core][paths]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path folder = pathOf(dir) / UNUSUAL;
     REQUIRE(fs::create_directories(folder));
@@ -163,7 +163,7 @@ TEST_CASE("Paths: an archive in a folder whose name is outside the code page ope
 TEST_CASE("Paths: a plugin in a folder whose name is outside the code page is unpacked, "
           "hashed and checked",
           "[core][paths][plugin]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const std::u8string dataFile = u8"dane/słownik " + UNUSUAL + u8".txt";
     const fs::path plain = pathOf(dir) / "plain.kplugin";
@@ -201,7 +201,7 @@ TEST_CASE("Paths: a plugin in a folder whose name is outside the code page is un
 TEST_CASE("Paths: the settings in a folder whose name is outside the code page",
           "[core][paths][settings]") {
     auto& settings = SettingsManager::getInstance();
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path file = pathOf(dir) / (u8"Ustawienia " + UNUSUAL) / "settings.json";
     const fs::path before = settings.setSettingsFilePathForTests(file);
@@ -231,7 +231,7 @@ TEST_CASE("Paths: the settings in a folder whose name is outside the code page",
 
 TEST_CASE("Paths: the log in a temp directory whose name is outside the code page",
           "[core][paths][logger]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path temp = pathOf(dir) / (u8"Temp " + UNUSUAL);
     REQUIRE(fs::create_directories(temp));

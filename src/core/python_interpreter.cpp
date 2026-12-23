@@ -128,7 +128,7 @@ PythonInterpreter::~PythonInterpreter() {
 // =============================================================================
 
 void PythonInterpreter::initialize() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     if (m_initialized) {
         Logger::getInstance().warn("Python already initialized");
@@ -144,11 +144,11 @@ void PythonInterpreter::initialize() {
         PyConfig_InitPythonConfig(&config);
 
         // Detect Python home based on executable location
-        std::filesystem::path pythonHome = detectPythonHome();
+        const std::filesystem::path pythonHome = detectPythonHome();
         Logger::getInstance().info("Detected Python home: {}", pathText(pythonHome));
 
         // Detect stdlib path (platform-specific: Lib on Windows, lib/python3.X on Unix)
-        std::filesystem::path pythonLib = detectPythonStdlib(pythonHome);
+        const std::filesystem::path pythonLib = detectPythonStdlib(pythonHome);
         Logger::getInstance().info("Python stdlib path: {}", pathText(pythonLib));
 
         // The compiled modules go to the cache of the user, not next to the modules
@@ -176,11 +176,11 @@ void PythonInterpreter::initialize() {
         }
 
         // Initialize from config
-        PyStatus status = Py_InitializeFromConfig(&config);
+        const PyStatus status = Py_InitializeFromConfig(&config);
         PyConfig_Clear(&config);
 
         if (PyStatus_Exception(status)) {
-            std::string error = status.err_msg ? status.err_msg : "Unknown error";
+            const std::string error = status.err_msg ? status.err_msg : "Unknown error";
             throw std::runtime_error("Py_InitializeFromConfig failed: " + error);
         }
 
@@ -194,7 +194,7 @@ void PythonInterpreter::initialize() {
 }
 
 void PythonInterpreter::finalize() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
 
     if (!m_initialized) {
         Logger::getInstance().warn("Python not initialized, nothing to finalize");
@@ -211,7 +211,7 @@ void PythonInterpreter::finalize() {
         bool gilHeld = false;
         try {
             // Check if GIL is held by attempting to acquire/release
-            PyGILState_STATE gilState = PyGILState_Ensure();
+            const PyGILState_STATE gilState = PyGILState_Ensure();
             gilHeld = true;
             PyGILState_Release(gilState);
             Logger::getInstance().debug("[FINALIZE STEP 1/6] GIL check complete (was held: {})", gilHeld);
@@ -231,8 +231,8 @@ void PythonInterpreter::finalize() {
         // Step 3: Flush Python stdout/stderr
         Logger::getInstance().debug("[FINALIZE STEP 3/6] Flushing Python stdout/stderr...");
         try {
-            py::gil_scoped_acquire gil;
-            py::module_ sys = py::module_::import("sys");
+            const py::gil_scoped_acquire gil;
+            const py::module_ sys = py::module_::import("sys");
             if (py::hasattr(sys, "stdout") && !sys.attr("stdout").is_none()) {
                 sys.attr("stdout").attr("flush")();
             }
@@ -276,7 +276,7 @@ void PythonInterpreter::finalize() {
 }
 
 bool PythonInterpreter::isInitialized() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_initialized;
 }
 
@@ -286,9 +286,9 @@ std::string PythonInterpreter::getPythonVersion() const {
     }
 
     try {
-        py::gil_scoped_acquire acquire;
-        py::object sys = py::module_::import("sys");
-        py::object version = sys.attr("version");
+        const py::gil_scoped_acquire acquire;
+        const py::object sys = py::module_::import("sys");
+        const py::object version = sys.attr("version");
         return py::str(version);
     } catch (const std::exception& e) {
         Logger::getInstance().error("Failed to get Python version: {}", e.what());
@@ -316,11 +316,11 @@ std::string PythonInterpreter::executeTest() {
     std::string result;
 
     try {
-        py::gil_scoped_acquire acquire;
+        const py::gil_scoped_acquire acquire;
 
         // Test 1: Basic arithmetic
         py::exec("test_result = 2 + 2");
-        int arithmetic = py::globals()["test_result"].cast<int>();
+        const int arithmetic = py::globals()["test_result"].cast<int>();
         result += "Test 1 - Arithmetic: 2 + 2 = " + std::to_string(arithmetic);
         result += (arithmetic == 4) ? " [PASS]\n" : " [FAIL]\n";
 
@@ -328,19 +328,19 @@ std::string PythonInterpreter::executeTest() {
         py::exec(R"(
 test_message = "Hello from Python {}".format("3.12")
 )");
-        std::string message = py::globals()["test_message"].cast<std::string>();
+        const std::string message = py::globals()["test_message"].cast<std::string>();
         result += "Test 2 - String: \"" + message + "\" [PASS]\n";
 
         // Test 3: Import standard library
         py::exec("import sys");
-        py::object sys = py::module_::import("sys");
-        std::string version = py::str(sys.attr("version"));
+        const py::object sys = py::module_::import("sys");
+        const std::string version = py::str(sys.attr("version"));
         result += "Test 3 - Import sys: version = " + version.substr(0, 6) + "... [PASS]\n";
 
         // Test 4: List operations
         py::exec("test_list = [1, 2, 3, 4, 5]");
         py::exec("test_sum = sum(test_list)");
-        int sum = py::globals()["test_sum"].cast<int>();
+        const int sum = py::globals()["test_sum"].cast<int>();
         result += "Test 4 - List sum: sum([1,2,3,4,5]) = " + std::to_string(sum);
         result += (sum == 15) ? " [PASS]\n" : " [FAIL]\n";
 
@@ -349,7 +349,7 @@ test_message = "Hello from Python {}".format("3.12")
 test_dict = {'name': 'Kalahari', 'version': '0.0.1'}
 test_name = test_dict['name']
 )");
-        std::string name = py::globals()["test_name"].cast<std::string>();
+        const std::string name = py::globals()["test_name"].cast<std::string>();
         result += "Test 5 - Dictionary: name = \"" + name + "\" [PASS]\n";
 
         result += "\nAll Python integration tests passed! ✓";
@@ -458,10 +458,10 @@ std::filesystem::path PythonInterpreter::detectPythonHome() const {
 #else
     // Linux: Check vcpkg first, then system
     char exePath[PATH_MAX];
-    ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
+    const ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
     if (len != -1) {
         exePath[len] = '\0';
-        std::filesystem::path exeDir = std::filesystem::path(exePath).parent_path();
+        const std::filesystem::path exeDir = std::filesystem::path(exePath).parent_path();
 
         // Development: vcpkg Python
         std::filesystem::path vcpkgPython = exeDir.parent_path() / "vcpkg_installed" / "x64-linux" / "tools" / "python3";

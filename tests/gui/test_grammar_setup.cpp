@@ -94,7 +94,7 @@ public:
 TEST_CASE("Grammar setup: Java and LanguageTool downloaded, checked, unpacked and started once",
           "[gui][grammar][setup]") {
     Preparation preparation;
-    GrammarSetup& setup = preparation.setup;
+    const GrammarSetup& setup = preparation.setup;
     CHECK(setup.state() == GrammarSetup::State::Idle);
     CHECK(GrammarSetup::canWrite());
     CHECK(GrammarSetup::freeBytes() > 0);
@@ -143,7 +143,7 @@ TEST_CASE("Grammar setup: Java and LanguageTool downloaded, checked, unpacked an
 TEST_CASE("Grammar setup: a damaged file is removed, and the next try goes on from there",
           "[gui][grammar][setup]") {
     Preparation preparation;
-    GrammarSetup& setup = preparation.setup;
+    const GrammarSetup& setup = preparation.setup;
     preparation.site.add(languageToolFileName(), "not the file of LanguageTool");
 
     preparation.run();
@@ -217,7 +217,7 @@ TEST_CASE("Grammar setup: why it stopped", "[gui][grammar][setup]") {
     }
 
     SECTION("Java does not start LanguageTool") {
-        ScopedEnvironment fail("KALAHARI_FAKE_JAVA_FAIL", "1");
+        const ScopedEnvironment fail("KALAHARI_FAKE_JAVA_FAIL", "1");
         preparation.run();
         CHECK(setup.failure() == GrammarSetup::Failure::NotStarted);
         CHECK(setup.step() == GrammarSetup::Step::FirstRun);

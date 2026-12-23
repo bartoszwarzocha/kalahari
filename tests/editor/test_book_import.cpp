@@ -888,7 +888,7 @@ TEST_CASE("Import: the cleanups of the text", "[import][cleanup]") {
 // =============================================================================
 
 TEST_CASE("Import: a Word document", "[import][docx]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = folder.filePath(QStringLiteral("Szklane miasto – rękopis.docx"));
     writeSampleDocx(path);
@@ -1044,7 +1044,7 @@ TEST_CASE("Import: a Word document", "[import][docx]") {
 }
 
 TEST_CASE("Import: the pictures a Word document links to", "[import][docx]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = folder.filePath(QStringLiteral("Łącza.docx"));
     const QByteArray rels =
@@ -1408,7 +1408,7 @@ TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document
 }
 
 TEST_CASE("Import: the program's own Word document read back", "[import][docx][export]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     BookExport book;
     book.title = QStringLiteral("Wiatr nad oazą");
@@ -1484,7 +1484,7 @@ TEST_CASE("Import: the program's own Word document read back", "[import][docx][e
 // =============================================================================
 
 TEST_CASE("Import: Markdown", "[import][markdown]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     QDir().mkpath(folder.filePath(QStringLiteral("obrazy")));
     QFile png(folder.filePath(QStringLiteral("obrazy/mapa.png")));
@@ -1595,7 +1595,7 @@ TEST_CASE("Import: Markdown's code and deep headings", "[import][markdown]") {
 }
 
 TEST_CASE("Import: the program's own Markdown read back", "[import][markdown][export]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     BookExport book;
     book.title = QStringLiteral("Wiatr");

@@ -258,7 +258,7 @@ QByteArray SplitEditorPanel::saveState() const
     }
 
     // Write active editor index
-    int activeIndex = (m_activeEditor == m_secondaryEditor) ? 1 : 0;
+    const int activeIndex = (m_activeEditor == m_secondaryEditor) ? 1 : 0;
     stream << static_cast<qint32>(activeIndex);
 
     return stateData;
@@ -403,13 +403,13 @@ void SplitEditorPanel::setupEditorConnections(BookEditor* editor)
 void SplitEditorPanel::updateActiveIndicators()
 {
     // Get primary color from ArtProvider
-    QColor activeColor = kalahari::core::ArtProvider::getInstance().getPrimaryColor();
+    const QColor activeColor = kalahari::core::ArtProvider::getInstance().getPrimaryColor();
 
     // Build stylesheet for active border
-    QString activeBorder = QString("border: %1px solid %2;")
-                               .arg(ACTIVE_BORDER_WIDTH)
-                               .arg(activeColor.name());
-    QString inactiveBorder = "border: none;";
+    const QString activeBorder = QString("border: %1px solid %2;")
+                                     .arg(ACTIVE_BORDER_WIDTH)
+                                     .arg(activeColor.name());
+    const QString inactiveBorder = "border: none;";
 
     // Apply to editors
     if (m_primaryEditor != nullptr) {
@@ -460,10 +460,10 @@ bool SplitEditorPanel::createSplit(SplitOrientation orientation)
     // Set equal sizes
     QList<int> sizes;
     if (orientation == SplitOrientation::Horizontal) {
-        int halfWidth = width() / 2;
+        const int halfWidth = width() / 2;
         sizes << halfWidth << halfWidth;
     } else {
-        int halfHeight = height() / 2;
+        const int halfHeight = height() / 2;
         sizes << halfHeight << halfHeight;
     }
     m_splitter->setSizes(sizes);

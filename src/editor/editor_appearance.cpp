@@ -38,8 +38,8 @@ QSizeF PageLayout::pageSizeMm() const
 
 PageLayout::PageSize PageLayout::pageSizeFromId(const QString& id)
 {
-    for (PageSize size : {PageSize::A4, PageSize::A5, PageSize::B5, PageSize::Trade6x9,
-                          PageSize::Letter, PageSize::Legal, PageSize::Custom}) {
+    for (const PageSize size : {PageSize::A4, PageSize::A5, PageSize::B5, PageSize::Trade6x9,
+                                PageSize::Letter, PageSize::Legal, PageSize::Custom}) {
         if (pageSizeId(size) == id) {
             return size;
         }

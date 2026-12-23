@@ -283,7 +283,7 @@ TEST_CASE("A mind map file keeps all it has", "[mind_map]") {
         CHECK(notRead.size() == 1);
     }
     SECTION("On disk") {
-        QTemporaryDir folder;
+        const QTemporaryDir folder;
         REQUIRE(folder.isValid());
         const QString path = folder.filePath(QStringLiteral("mindmap_001.kmap"));
         REQUIRE(map.save(path));

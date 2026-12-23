@@ -35,22 +35,22 @@ TEST_CASE("Buffer command helper functions", "[editor][buffer_commands][helpers]
 
     SECTION("calculateAbsolutePosition - second block") {
         // Block 1 starts at position 6 (after "Hello\n")
-        int pos10 = calculateAbsolutePosition(&document, 1, 0);
-        int pos15 = calculateAbsolutePosition(&document, 1, 5);
+        const int pos10 = calculateAbsolutePosition(&document, 1, 0);
+        const int pos15 = calculateAbsolutePosition(&document, 1, 5);
         REQUIRE(pos10 == 6);
         REQUIRE(pos15 == 11);
     }
 
     SECTION("calculateAbsolutePosition - third block") {
         // Block 2 starts at position 12 (after "Hello\nWorld\n")
-        int pos20 = calculateAbsolutePosition(&document, 2, 0);
-        int pos24 = calculateAbsolutePosition(&document, 2, 4);
+        const int pos20 = calculateAbsolutePosition(&document, 2, 0);
+        const int pos24 = calculateAbsolutePosition(&document, 2, 4);
         REQUIRE(pos20 == 12);
         REQUIRE(pos24 == 16);
     }
 
     SECTION("calculateAbsolutePosition from CursorPosition") {
-        CursorPosition pos{.paragraph = 1, .offset = 3};
+        const CursorPosition pos{.paragraph = 1, .offset = 3};
         REQUIRE(calculateAbsolutePosition(&document, pos) == 9);  // 6 + 3
     }
 
@@ -78,23 +78,23 @@ TEST_CASE("Buffer command helper functions", "[editor][buffer_commands][helpers]
 
     SECTION("absoluteToCursorPosition - second block middle") {
         // Position 9 = 6 (start of block 1) + 3 = offset 3 in block 1
-        CursorPosition pos = absoluteToCursorPosition(&document, 9);
+        const CursorPosition pos = absoluteToCursorPosition(&document, 9);
         REQUIRE(pos.paragraph == 1);
         REQUIRE(pos.offset == 3);
     }
 
     SECTION("createCursor - single position") {
-        CursorPosition pos{.paragraph = 1, .offset = 2};
-        QTextCursor cursor = createCursor(&document, pos);
+        const CursorPosition pos{.paragraph = 1, .offset = 2};
+        const QTextCursor cursor = createCursor(&document, pos);
 
         REQUIRE(cursor.position() == 8);  // 6 + 2
         REQUIRE(!cursor.hasSelection());
     }
 
     SECTION("createCursor - selection") {
-        CursorPosition start{.paragraph = 0, .offset = 0};
-        CursorPosition end{.paragraph = 0, .offset = 5};
-        QTextCursor cursor = createCursor(&document, start, end);
+        const CursorPosition start{.paragraph = 0, .offset = 0};
+        const CursorPosition end{.paragraph = 0, .offset = 5};
+        const QTextCursor cursor = createCursor(&document, start, end);
 
         REQUIRE(cursor.hasSelection());
         REQUIRE(cursor.selectedText() == QStringLiteral("Hello"));
@@ -124,7 +124,7 @@ TEST_CASE("Buffer commands edge cases", "[editor][buffer_commands][edge]") {
         QTextDocument document;
         document.setPlainText(QStringLiteral("Short"));
 
-        CursorPosition pos = absoluteToCursorPosition(&document, 1000);
+        const CursorPosition pos = absoluteToCursorPosition(&document, 1000);
         // Should clamp to end of document
         REQUIRE(pos.paragraph == 0);
     }

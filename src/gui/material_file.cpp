@@ -50,7 +50,7 @@ MaterialFile MaterialFile::of(const QString& path) {
 
     const QMimeType type = QMimeDatabase().mimeTypeForFile(info);
     file.picture = type.name().startsWith(QLatin1String("image/"));
-    QImageReader reader(path);
+    const QImageReader reader(path);
     if (reader.canRead()) {
         // A file of another type that an image plugin reads is a picture too
         file.picture = true;

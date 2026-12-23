@@ -54,7 +54,7 @@ std::pair<Footnote, QString> readFirstNote(const QString& kml) {
         reader.readNext();
         if (reader.isStartElement() &&
             (reader.name() == u"footnote" || reader.name() == u"endnote")) {
-            Footnote note = readNoteElement(reader);
+            const Footnote note = readNoteElement(reader);
             const QString at = reader.isEndElement() ? reader.name().toString() : QString();
             return {note, at};
         }
@@ -314,7 +314,7 @@ TEST_CASE("Notes: the text of a note", "[editor][footnotes]") {
         CHECK(isEmptyNoteContent(QString()));
         CHECK(isEmptyNoteContent(QStringLiteral("  <b> </b><br/>")));
         CHECK(noteParagraphs(QString()).size() == 1);
-        QTextDocument frame;
+        const QTextDocument frame;
         CHECK(noteContentOf(frame).isEmpty());
     }
 
@@ -806,7 +806,7 @@ TEST_CASE("Notes: Convert and Delete, and the context menu of a number", "[edito
     editor->setCursorPosition({.paragraph = 0, .offset = 4});  // after the number
     QStringList texts;
     {
-        PopupMenuReader reader(texts, QString());
+        const PopupMenuReader reader(texts, QString());
         editor->showContextMenuAtCursor();
     }
     for (const char* text : {"&Edit Footnote", "Con&vert to Endnote", "Delete F&ootnote"}) {
@@ -819,21 +819,21 @@ TEST_CASE("Notes: Convert and Delete, and the context menu of a number", "[edito
     QObject::connect(editor.get(), &BookEditor::noteEditRequested,
                      [&asked](const QString& id) { asked << id; });
     {
-        PopupMenuReader reader(texts, QStringLiteral("&Edit Footnote"));
+        const PopupMenuReader reader(texts, QStringLiteral("&Edit Footnote"));
         editor->showContextMenuAtCursor();
     }
     CHECK(asked == QStringList{QStringLiteral("f1")});
 
     // Convert: an endnote, one undo step
     {
-        PopupMenuReader reader(texts, QStringLiteral("Con&vert to Endnote"));
+        const PopupMenuReader reader(texts, QStringLiteral("Con&vert to Endnote"));
         editor->showContextMenuAtCursor();
     }
     CHECK(notesOf(*editor) == QStringList{QStringLiteral("e:First")});
     CHECK(editor->noteNumber(QStringLiteral("f1")) == QStringLiteral("i"));
     texts.clear();
     {
-        PopupMenuReader reader(texts, QStringLiteral("Delete Endn&ote"));
+        const PopupMenuReader reader(texts, QStringLiteral("Delete Endn&ote"));
         editor->showContextMenuAtCursor();
     }
     CHECK(texts.contains(QStringLiteral("Con&vert to Footnote")));
@@ -848,7 +848,7 @@ TEST_CASE("Notes: Convert and Delete, and the context menu of a number", "[edito
     editor->setCursorPosition({.paragraph = 0, .offset = 3});
     texts.clear();
     {
-        PopupMenuReader reader(texts, QString());
+        const PopupMenuReader reader(texts, QString());
         editor->showContextMenuAtCursor();
     }
     CHECK_FALSE(texts.contains(QStringLiteral("&Edit Footnote")));

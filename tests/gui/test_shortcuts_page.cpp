@@ -886,7 +886,7 @@ TEST_CASE("Shortcuts page: the keys of the list do not close the window",
 
 TEST_CASE("Shortcuts page: export and import", "[gui][shortcuts][page]") {
     registerCommands();
-    QTemporaryDir directory;
+    const QTemporaryDir directory;
     REQUIRE(directory.isValid());
 
     // Nothing changed: no file to export

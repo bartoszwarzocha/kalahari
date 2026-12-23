@@ -332,7 +332,7 @@ bool PluginArchive::hasManifest() const {
         return false;
     }
 
-    std::filesystem::path manifest_path = m_extracted_dir / "manifest.json";
+    const std::filesystem::path manifest_path = m_extracted_dir / "manifest.json";
     return std::filesystem::exists(manifest_path) && std::filesystem::is_regular_file(manifest_path);
 }
 

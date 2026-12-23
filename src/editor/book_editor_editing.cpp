@@ -42,7 +42,7 @@ namespace kalahari::editor {
 /// @return Text content of the paragraph
 inline QString paragraphText(QTextDocument* doc, int index) {
     if (!doc) return QString();
-    QTextBlock block = doc->findBlockByNumber(index);
+    const QTextBlock block = doc->findBlockByNumber(index);
     return block.isValid() ? block.text() : QString();
 }
 
@@ -275,7 +275,7 @@ bool BookEditor::removeSelection(bool keepAnnotations)
         return true;  // selected cells lose their text, the cells staying
     }
 
-    SelectionRange sel = m_selection.normalized();
+    const SelectionRange sel = m_selection.normalized();
 
     // Direct QTextCursor delete — recorded by QTextDocument's native undo. Of a table it goes
     // into or out of only the text goes.

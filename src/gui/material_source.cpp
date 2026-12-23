@@ -81,7 +81,7 @@ QString titleOfAddress(const QUrl& url) {
 
 QString fileNameOfAddress(const QUrl& url, const QString& suffix) {
     QString name = lastPart(url);
-    QString ownSuffix = suffixOf(name);
+    const QString ownSuffix = suffixOf(name);
     if (!ownSuffix.isEmpty()) {
         name.truncate(name.size() - ownSuffix.size() - 1);
     }

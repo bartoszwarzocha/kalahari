@@ -130,7 +130,7 @@ TEST_CASE("A book of the first format becomes a novel that loses nothing",
           "[old_book_conversion]") {
     BookTypeRegistry registry;
     loadBuiltIn(registry);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir folder(dir.path());
     writeChapter(folder, QStringLiteral("content/frontmatter/title_page.kchapter"),
                  QStringLiteral("final"));
@@ -201,7 +201,7 @@ TEST_CASE("A type of the first format gets its kind, or the element goes among t
           "[old_book_conversion]") {
     BookTypeRegistry registry;
     loadBuiltIn(registry);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
 
     const QJsonObject json = jsonOf(R"({
         "document": {"title": "Kinds", "language": "pl"},
@@ -285,7 +285,7 @@ TEST_CASE("The files of the first format are the files that Kalahari 0.3 read",
           "[old_book_conversion]") {
     BookTypeRegistry registry;
     loadBuiltIn(registry);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir folder(dir.path());
     writeChapter(folder, QStringLiteral("content/chapter_001.kchapter"), QStringLiteral("final"));
     writeChapter(folder, QStringLiteral("content/chapter_002.kchapter"),
@@ -339,7 +339,7 @@ TEST_CASE("The fields that the conversion does not use stay where they were",
           "[old_book_conversion]") {
     BookTypeRegistry registry;
     loadBuiltIn(registry);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
 
     const OldBookConversion conversion = OldBookConversion::convert(jsonOf(R"({
         "format": 1,
@@ -373,7 +373,7 @@ TEST_CASE("The fields that the conversion does not use stay where they were",
 TEST_CASE("A book that cannot be converted so is not converted", "[old_book_conversion]") {
     BookTypeRegistry registry;
     loadBuiltIn(registry);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
 
     QByteArray text;
     QStringList expected;
@@ -443,7 +443,7 @@ TEST_CASE("A book that cannot be converted so is not converted", "[old_book_conv
 }
 
 TEST_CASE("The copy of the old file of a book has a name of its own", "[old_book_conversion]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir folder(dir.path());
     const QString manifest = folder.filePath(QStringLiteral("My Book.klh"));
 

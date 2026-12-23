@@ -198,7 +198,7 @@ int rowOf(const QListWidget& list, const QString& text) {
 
 TEST_CASE("Style window: on tabs at first, short after the switch, remembered",
           "[gui][styles][dialogs]") {
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("quote")),
                        QStringLiteral("Novel"), true);
@@ -230,7 +230,7 @@ TEST_CASE("Style window: on tabs at first, short after the switch, remembered",
 
 TEST_CASE("Style window: both variants change one style, bold labels mark its own",
           "[gui][styles][dialogs]") {
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("quote")),
                        QStringLiteral("Novel"), false);
@@ -416,7 +416,7 @@ TEST_CASE("Style window: the fields of the tab Indents and Spacing",
 
 TEST_CASE("Style window: a name the book has, or none, cannot be saved",
           "[gui][styles][dialogs]") {
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
                        QStringLiteral("Novel"), false);
@@ -443,7 +443,7 @@ TEST_CASE("Style window: a name the book has, or none, cannot be saved",
 }
 
 TEST_CASE("Style window: a style of the type keeps its name and base", "[gui][styles][dialogs]") {
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("tabs");
     StyleDialog quote(StyleDraft::existing(bookStyles(), typeStyles(), QStringLiteral("quote")),
                       QStringLiteral("Novel"), false);
@@ -477,7 +477,7 @@ TEST_CASE("Style window: a style of the type keeps its name and base", "[gui][st
 }
 
 TEST_CASE("Style window: Font... and Paragraph... for the style", "[gui][styles][dialogs]") {
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("short");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
                        QStringLiteral("Novel"), false);
@@ -535,7 +535,7 @@ TEST_CASE("Style window: fits a small screen in both variants", "[gui][styles][d
 #else
     constexpr int MAX_HEIGHT = 480;
 #endif
-    KeptVariant kept;
+    const KeptVariant kept;
     for (const char* way : {"tabs", "short"}) {
         INFO(way);
         KeptVariant::set(way);
@@ -599,7 +599,7 @@ TEST_CASE("Style window: the preview draws the style between the paragraphs arou
 // =============================================================================
 
 TEST_CASE("Manage Styles: the styles of the type and the book's own", "[gui][styles][dialogs]") {
-    test::OpenNovel book(QStringLiteral("Styles"));
+    const test::OpenNovel book(QStringLiteral("Styles"));
     test::Window window;
     StyleCoordinator styles(kalahari::test::book(), kalahari::test::commands(), window.tabs, {},
                             &window.statusBar, &window.window);
@@ -677,9 +677,9 @@ TEST_CASE("Manage Styles: the styles of the type and the book's own", "[gui][sty
 TEST_CASE("Paragraph and Styles: the palette tags the styles and changes the one chosen",
           "[gui][styles][panels]") {
     gui::registerAllIcons();
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("tabs");
-    test::OpenNovel book(QStringLiteral("Styles"));
+    const test::OpenNovel book(QStringLiteral("Styles"));
     test::Window window;
     StyleCoordinator styles(kalahari::test::book(), kalahari::test::commands(), window.tabs, {},
                             &window.statusBar, &window.window);
@@ -807,9 +807,9 @@ TEST_CASE("Paragraph and Styles: the palette tags the styles and changes the one
 TEST_CASE("Paragraph and Styles: a style the book does not have is made for its paragraphs",
           "[gui][styles][panels]") {
     gui::registerAllIcons();
-    KeptVariant kept;
+    const KeptVariant kept;
     KeptVariant::set("tabs");
-    test::OpenNovel book(QStringLiteral("Styles"));
+    const test::OpenNovel book(QStringLiteral("Styles"));
     test::Window window;
     StyleCoordinator styles(kalahari::test::book(), kalahari::test::commands(), window.tabs, {},
                             &window.statusBar, &window.window);

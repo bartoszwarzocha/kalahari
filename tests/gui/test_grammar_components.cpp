@@ -138,7 +138,7 @@ TEST_CASE("Grammar components: the LanguageTool the program downloads", "[gui][g
 }
 
 TEST_CASE("Grammar components: what a Java and a LanguageTool folder are", "[gui][grammar]") {
-    TemporaryGrammarFolder temporary;
+    const TemporaryGrammarFolder temporary;
     const QDir root(temporary.root());
 
     SECTION("Java: its release file, in its folder or under Contents/Home on macOS") {
@@ -194,7 +194,7 @@ TEST_CASE("Grammar components: what a Java and a LanguageTool folder are", "[gui
 TEST_CASE("Grammar components: the files downloaded, in a folder of the program, and their "
           "removal",
           "[gui][grammar]") {
-    TemporaryGrammarFolder temporary;
+    const TemporaryGrammarFolder temporary;
     const QDir folder(temporary.path());
     CHECK(GrammarComponents::folder() == temporary.path());
     CHECK(GrammarComponents::javaFolder() == folder.filePath(QStringLiteral("jre-21")));

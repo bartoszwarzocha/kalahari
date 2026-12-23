@@ -192,7 +192,7 @@ TEST_CASE("Settings: the color of the misspelled words, on the Spelling page",
 
     int colorChanges = 0;
     int themeChanges = 0;
-    QObject guard;
+    const QObject guard;
     QObject::connect(&themes, &ThemeManager::editorColorsChanged, &guard,
                      [&colorChanges]() { ++colorChanges; });
     QObject::connect(&themes, &ThemeManager::themeChanged, &guard,
@@ -485,7 +485,7 @@ TEST_CASE("Settings: Optimize colors in themes, one setting on three pages",
     // whole window again
     int colorChanges = 0;
     int themeChanges = 0;
-    QObject guard;
+    const QObject guard;
     QObject::connect(&themes, &ThemeManager::editorColorsChanged, &guard,
                      [&colorChanges]() { ++colorChanges; });
     QObject::connect(&themes, &ThemeManager::themeChanged, &guard,

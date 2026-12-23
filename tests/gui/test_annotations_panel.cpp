@@ -1890,7 +1890,7 @@ TEST_CASE("Annotations: the frame shows who the annotation is by", "[gui][annota
 TEST_CASE("Annotations: a narrow panel puts its buttons in more rows", "[gui][annotations]") {
     // Regression: the rows of buttons made the panel as wide as all of them side by side, so
     // on a small screen (1366x768 at 150%: 911 pixels) the window reached beyond the screen
-    AnnotationsPanel panel(kalahari::test::commands());
+    const AnnotationsPanel panel(kalahari::test::commands());
     QLayout* layout = panel.layout();
     REQUIRE(layout != nullptr);
     REQUIRE(layout->hasHeightForWidth());

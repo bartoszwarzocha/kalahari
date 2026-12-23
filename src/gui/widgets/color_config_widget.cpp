@@ -91,7 +91,7 @@ void ColorConfigWidget::onColorButtonClicked() {
 void ColorConfigWidget::updateColorDisplay() {
     // Update button background - use theme-aware border color
     const auto& theme = core::ThemeManager::getInstance().getCurrentTheme();
-    QString buttonStyle = QString(
+    const QString buttonStyle = QString(
         "background-color: %1; "
         "border: 1px solid %2; "
         "border-radius: 2px;"

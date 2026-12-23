@@ -106,7 +106,7 @@ core::ProjectElement element(const QString& id, const char* kind, const QString&
 
 TEST_CASE("Quick insert items: the characters at first, the sources of @ and #",
           "[gui][quickinsert]") {
-    QuickInsertSettings settings;
+    const QuickInsertSettings settings;
     auto& manager = core::SettingsManager::getInstance();
 
     const QList<QuickInsertItem> characters = gui::quickInsertFragments();
@@ -164,8 +164,8 @@ TEST_CASE("Quick insert items: the characters at first, the sources of @ and #",
 
 TEST_CASE("Quick insert items: the names of the cards of the Workshop, a group for each kind",
           "[gui][quickinsert]") {
-    QuickInsertSettings settings;
-    QTemporaryDir dir;
+    const QuickInsertSettings settings;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
@@ -208,7 +208,7 @@ TEST_CASE("Quick insert items: the names of the cards of the Workshop, a group f
 
 TEST_CASE("Settings > Editor > Quick Insert: the sources of @ and #, the fragments",
           "[gui][quickinsert][settings]") {
-    QuickInsertSettings settings;
+    const QuickInsertSettings settings;
     auto& manager = core::SettingsManager::getInstance();
     gui::EditorQuickInsertPage page(kalahari::test::commands());
     page.load();
@@ -278,7 +278,7 @@ TEST_CASE("Settings > Editor > Quick Insert: the sources of @ and #, the fragmen
 TEST_CASE("Quick insert: the window of a fragment needs a name and a text",
           "[gui][quickinsert]") {
     QuickInsertItem added;
-    gui::dialogs::QuickInsertItemDialog dialog(added);
+    const gui::dialogs::QuickInsertItemDialog dialog(added);
     auto* name = dialog.findChild<QLineEdit*>(QStringLiteral("quickInsertItemName"));
     auto* text = dialog.findChild<QPlainTextEdit*>(QStringLiteral("quickInsertItemText"));
     auto* kind = dialog.findChild<QComboBox*>(QStringLiteral("quickInsertItemKind"));
@@ -303,7 +303,7 @@ TEST_CASE("Quick insert: the window of a fragment needs a name and a text",
     CHECK(dialog.item().source == QuickInsertSource::Character);
 
     // An item to change: its values, and Save
-    gui::dialogs::QuickInsertItemDialog edited(
+    const gui::dialogs::QuickInsertItemDialog edited(
         gui::fragmentItem(QuickInsertSource::Character, QStringLiteral("arrow"),
                           QStringLiteral("→")));
     CHECK(edited.acceptButton()->text() == QStringLiteral("Save"));

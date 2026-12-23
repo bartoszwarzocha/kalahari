@@ -170,7 +170,7 @@ TEST_CASE("A timeline file keeps all it has", "[timeline]") {
         CHECK(notRead.events().isEmpty());
     }
     SECTION("On disk") {
-        QTemporaryDir folder;
+        const QTemporaryDir folder;
         REQUIRE(folder.isValid());
         const QString path = folder.filePath(QStringLiteral("timeline_001.ktl"));
         REQUIRE(timeline.save(path));

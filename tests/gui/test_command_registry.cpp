@@ -78,7 +78,7 @@ TEST_CASE("CommandRegistry registration", "[gui][command][registry][registration
     registry.clear(); // Start with clean state
 
     SECTION("registerCommand adds command to registry") {
-        Command cmd = createTestCommand("test.command1");
+        const Command cmd = createTestCommand("test.command1");
         registry.registerCommand(cmd);
 
         REQUIRE(registry.isCommandRegistered("test.command1"));
@@ -124,7 +124,7 @@ TEST_CASE("CommandRegistry unregistration", "[gui][command][registry][unregistra
     registry.clear();
 
     SECTION("unregisterCommand removes command from registry") {
-        Command cmd = createTestCommand("test.command1");
+        const Command cmd = createTestCommand("test.command1");
         registry.registerCommand(cmd);
 
         REQUIRE(registry.isCommandRegistered("test.command1"));
@@ -196,20 +196,20 @@ TEST_CASE("CommandRegistry category filtering", "[gui][command][registry][catego
         registry.registerCommand(createTestCommand("edit.copy", "Edit"));
         registry.registerCommand(createTestCommand("view.zoom", "View"));
 
-        std::vector<Command> fileCommands = registry.getCommandsByCategory("File");
+        const std::vector<Command> fileCommands = registry.getCommandsByCategory("File");
         REQUIRE(fileCommands.size() == 2);
 
-        std::vector<Command> editCommands = registry.getCommandsByCategory("Edit");
+        const std::vector<Command> editCommands = registry.getCommandsByCategory("Edit");
         REQUIRE(editCommands.size() == 2);
 
-        std::vector<Command> viewCommands = registry.getCommandsByCategory("View");
+        const std::vector<Command> viewCommands = registry.getCommandsByCategory("View");
         REQUIRE(viewCommands.size() == 1);
     }
 
     SECTION("getCommandsByCategory returns empty for non-existent category") {
         registry.registerCommand(createTestCommand("test.cmd", "File"));
 
-        std::vector<Command> result = registry.getCommandsByCategory("NonExistent");
+        const std::vector<Command> result = registry.getCommandsByCategory("NonExistent");
         REQUIRE(result.empty());
     }
 
@@ -225,12 +225,12 @@ TEST_CASE("CommandRegistry all commands retrieval", "[gui][command][registry][al
         registry.registerCommand(createTestCommand("cmd2", "Edit"));
         registry.registerCommand(createTestCommand("cmd3", "View"));
 
-        std::vector<Command> allCommands = registry.getAllCommands();
+        const std::vector<Command> allCommands = registry.getAllCommands();
         REQUIRE(allCommands.size() == 3);
     }
 
     SECTION("getAllCommands returns empty when no commands registered") {
-        std::vector<Command> allCommands = registry.getAllCommands();
+        const std::vector<Command> allCommands = registry.getAllCommands();
         REQUIRE(allCommands.empty());
     }
 
@@ -259,7 +259,7 @@ TEST_CASE("CommandRegistry category listing", "[gui][command][registry][categori
     }
 
     SECTION("getCategories returns empty when no commands registered") {
-        std::vector<std::string> categories = registry.getCategories();
+        const std::vector<std::string> categories = registry.getCategories();
         REQUIRE(categories.empty());
     }
 

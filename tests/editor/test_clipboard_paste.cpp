@@ -531,8 +531,8 @@ TEST_CASE("Paste: Settings > Editor > Writing gives the editors the mode",
     BookEditor* bookEditor = panel.getBookEditor();
     CHECK(bookEditor->pasteMode() == PasteMode::Merge);
 
-    kalahari::gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(),
-                                         nullptr);
+    const kalahari::gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(),
+                                               nullptr);
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
     for (QTreeWidgetItemIterator it(tree); *it; ++it) {

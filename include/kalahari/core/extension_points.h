@@ -384,7 +384,7 @@ public:
     template<typename T>
     std::vector<std::shared_ptr<T>> getPluginsOfType() const {
         std::vector<std::shared_ptr<T>> result;
-        std::lock_guard<std::mutex> lock(m_mutex);
+        const std::lock_guard<std::mutex> lock(m_mutex);
 
         for (const auto& [id, plugin] : m_plugins) {
             if (auto typed = std::dynamic_pointer_cast<T>(plugin)) {

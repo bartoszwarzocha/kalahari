@@ -27,7 +27,7 @@ namespace kalahari::gui {
 IconSet::IconSet(const QString& path) {
     // Load image from file
     QImageReader reader(path);
-    QImage image = reader.read();
+    const QImage image = reader.read();
 
     if (image.isNull()) {
         return; // Failed to load, all pixmaps remain null
@@ -64,7 +64,7 @@ IconSet IconSet::fromStandardIcon(QStyle::StandardPixmap icon) {
         return iconSet;  // Empty IconSet if no style
     }
 
-    QIcon qIcon = style->standardIcon(icon);
+    const QIcon qIcon = style->standardIcon(icon);
 
     // Extract pixmaps in 3 sizes
     iconSet.icon16 = qIcon.pixmap(16, 16);
@@ -106,7 +106,9 @@ IconSet IconSet::createPlaceholder(const QString& letter, const QColor& color) {
 
 IconSet IconSet::fromRegistry(const QString& actionId, const QString& themeOverride) {
     // Use ArtProvider for current theme if not overridden
-    QString theme = themeOverride.isEmpty() ? kalahari::core::ArtProvider::getInstance().getIconTheme() : themeOverride;
+    const QString theme = themeOverride.isEmpty()
+                              ? kalahari::core::ArtProvider::getInstance().getIconTheme()
+                              : themeOverride;
     IconSet iconSet;
 
     // Get IconRegistry instance
@@ -116,9 +118,10 @@ IconSet IconSet::fromRegistry(const QString& actionId, const QString& themeOverr
     auto sizes = registry.getSizes();
 
     // Load icons in 3 sizes with current theme colors
-    QIcon icon16 = registry.getIcon(actionId, theme, sizes.menu);     // 16px (menu)
-    QIcon icon24 = registry.getIcon(actionId, theme, sizes.toolbar);  // 24px (toolbar)
-    QIcon icon32 = registry.getIcon(actionId, theme, sizes.dialog);   // 32px (large toolbar/dialog)
+    const QIcon icon16 = registry.getIcon(actionId, theme, sizes.menu);     // 16px (menu)
+    const QIcon icon24 = registry.getIcon(actionId, theme, sizes.toolbar);  // 24px (toolbar)
+    const QIcon icon32 = registry.getIcon(actionId, theme,
+                                          sizes.dialog);  // 32px (large toolbar/dialog)
 
     // Convert QIcon → QPixmap for IconSet
     if (!icon16.isNull()) {
@@ -257,7 +260,7 @@ KeyboardShortcut KeyboardShortcut::fromString(const QString& str) {
     }
 
     // Use QKeySequence parser (handles platform differences automatically)
-    QKeySequence seq = QKeySequence::fromString(str, QKeySequence::PortableText);
+    const QKeySequence seq = QKeySequence::fromString(str, QKeySequence::PortableText);
 
     if (seq.isEmpty()) {
         // Fallback to manual parsing

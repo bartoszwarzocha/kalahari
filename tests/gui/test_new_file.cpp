@@ -390,7 +390,7 @@ TEST_CASE("New File: the Dashboard names the commands to start with in the order
           "menu",
           "[gui][newfile]") {
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
-    gui::DashboardPanel dashboard(kalahari::test::commands());
+    const gui::DashboardPanel dashboard(kalahari::test::commands());
     auto* section = dashboard.findChild<QFrame*>(QStringLiteral("shortcutsFrame"));
     REQUIRE(section != nullptr);
 
@@ -432,7 +432,7 @@ TEST_CASE("New File: a toolbar customized before gets Open File once, where the 
         QStringList without = manager.getToolbarCommands(quickActions);
         without.removeAll(QStringLiteral("file.open.file"));
         manager.setToolbarCommands(quickActions, without);
-        gui::ToolbarManager next(kalahari::test::commands(), &window);
+        const gui::ToolbarManager next(kalahari::test::commands(), &window);
         CHECK(joined(next.getToolbarCommands(quickActions)) == joined(without));
     }
 
@@ -440,7 +440,7 @@ TEST_CASE("New File: a toolbar customized before gets Open File once, where the 
         settings.set<std::string>(
             "toolbars.configurations",
             R"({"builtIn":{"quickActions":["edit.find","file.new.project","file.close"]}})");
-        gui::ToolbarManager manager(kalahari::test::commands(), &window);
+        const gui::ToolbarManager manager(kalahari::test::commands(), &window);
         // After the nearest command before it in the default toolbar that the toolbar has
         // (Save As after New Book), at the start when it has none (Open File)
         CHECK(joined(manager.getToolbarCommands(quickActions)) ==
@@ -466,12 +466,12 @@ TEST_CASE("New File: a toolbar customized before gets Open File once, where the 
         const QStringList own{QStringLiteral("file.open"), QStringLiteral("file.new"),
                               QStringLiteral("edit.find")};
         manager.setToolbarCommands(quickActions, own);
-        gui::ToolbarManager next(kalahari::test::commands(), &window);
+        const gui::ToolbarManager next(kalahari::test::commands(), &window);
         CHECK(joined(next.getToolbarCommands(quickActions)) == joined(own));
     }
 
     SECTION("toolbars with the defaults stay as they are") {
-        gui::ToolbarManager manager(kalahari::test::commands(), &window);
+        const gui::ToolbarManager manager(kalahari::test::commands(), &window);
         const QStringList quick = manager.getToolbarCommands(quickActions);
         CHECK(quick.count(QStringLiteral("file.open.file")) == 1);
         CHECK(quick.count(QStringLiteral("file.saveAs")) == 1);
@@ -488,7 +488,7 @@ TEST_CASE("New File: a toolbar customized before gets Open File once, where the 
 
 TEST_CASE("New File: the kinds of the book in its parts, the greyed ones saying why",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
                                core::ProjectManager::installedBookTypes());
 
@@ -507,7 +507,7 @@ TEST_CASE("New File: the kinds of the book in its parts, the greyed ones saying 
 
 TEST_CASE("New File: the chosen kind, the title of the new element and its place",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
                                core::ProjectManager::installedBookTypes());
 
@@ -568,7 +568,7 @@ TEST_CASE("New File: the chosen kind, the title of the new element and its place
 TEST_CASE("New File: the kind, then the title, then the place; the title in view at the start "
           "also on a small screen",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
                          core::ProjectManager::installedBookTypes());
     dialog.show();
@@ -615,7 +615,7 @@ TEST_CASE("New File: the kind, then the title, then the place; the title in view
 
 TEST_CASE("New File: a click in the proposed title selects it, so that typing replaces it",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
                                core::ProjectManager::installedBookTypes());
     QLineEdit* title = dialog.titleEdit();
@@ -640,7 +640,7 @@ TEST_CASE("New File: a click in the proposed title selects it, so that typing re
 TEST_CASE("New File: an empty text file outside the book, or with it in Other Files, outside "
           "its text",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     NewFileDialog dialog(
         NewFileDialog::openBook(kalahari::test::book(), QStringLiteral("Untitled 2")),
         core::ProjectManager::installedBookTypes());
@@ -746,7 +746,7 @@ TEST_CASE("New File: an empty text file outside the book, or with it in Other Fi
 
 TEST_CASE("New File: choosing the empty text file moves neither the tiles nor the title",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     NewFileDialog dialog(
         NewFileDialog::openBook(kalahari::test::book(), QStringLiteral("Untitled 1")),
         core::ProjectManager::installedBookTypes());
@@ -767,7 +767,7 @@ TEST_CASE("New File: choosing the empty text file moves neither the tiles nor th
 
 TEST_CASE("New File: the description of the kind keeps all its lines in a low window",
           "[gui][newfile]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     NewFileDialog dialog(NewFileDialog::openBook(kalahari::test::book()),
                          core::ProjectManager::installedBookTypes());
     dialog.show();
@@ -986,7 +986,7 @@ TEST_CASE("New File: without a book, an untitled file saved where the writer cho
     // The first save asks where and in which format, in the folder of Open File, with the
     // name of the tab
     OwnFileDialogs own;
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     gui::ProgramFolders::remember(gui::ProgramFolders::Operation::OpenFile, folder.path());
     window.tabs->setCurrentIndex(0);
@@ -1035,9 +1035,9 @@ TEST_CASE("New File: without a book, an untitled file saved where the writer cho
 
 TEST_CASE("New File: Add to Book puts a new file into the open book at once, asking nothing",
           "[gui][newfile]") {
-    test::RecentBooks keepRecentBooks;
+    const test::RecentBooks keepRecentBooks;
     auto& pm = test::book();
-    QTemporaryDir books;
+    const QTemporaryDir books;
     REQUIRE(books.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
@@ -1106,7 +1106,7 @@ TEST_CASE("New File: Add to Book puts a new file into the open book at once, ask
 
     // A file on the disk goes to the book in the Add to Book window, which asks whether to copy
     // or move it
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notePath = QDir(files.path()).filePath(QStringLiteral("note.txt"));
     {
@@ -1126,9 +1126,9 @@ TEST_CASE("New File: Add to Book puts a new file into the open book at once, ask
 TEST_CASE("New File: a book opened from Recent Books leaves the changed files outside it open "
           "without asking",
           "[gui][newfile]") {
-    test::RecentBooks keepRecentBooks;
+    const test::RecentBooks keepRecentBooks;
     auto& pm = test::book();
-    QTemporaryDir books;
+    const QTemporaryDir books;
     REQUIRE(books.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
@@ -1139,7 +1139,7 @@ TEST_CASE("New File: a book opened from Recent Books leaves the changed files ou
     REQUIRE(pm.closeProject(false));
 
     test::Window window;
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notePath = QDir(files.path()).filePath(QStringLiteral("note.txt"));
     {
@@ -1161,9 +1161,9 @@ TEST_CASE("New File: a book opened from Recent Books leaves the changed files ou
 TEST_CASE("New File: a book opened from its card on the Dashboard leaves the changed files "
           "outside it open without asking",
           "[gui][newfile]") {
-    test::RecentBooks keepRecentBooks;
+    const test::RecentBooks keepRecentBooks;
     auto& pm = test::book();
-    QTemporaryDir books;
+    const QTemporaryDir books;
     REQUIRE(books.isValid());
     core::ProjectManager::loadBookTypes(
         {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
@@ -1178,7 +1178,7 @@ TEST_CASE("New File: a book opened from its card on the Dashboard leaves the cha
     test::Window window;
     QObject::connect(window.dashboard, &gui::DashboardPanel::openRecentBookRequested,
                      &window.documents, &gui::DocumentCoordinator::onOpenRecentFile);
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString notePath = QDir(files.path()).filePath(QStringLiteral("note.txt"));
     {
@@ -1406,7 +1406,7 @@ TEST_CASE("Add Element: a new part takes the elements that close the main sectio
 TEST_CASE("Add Element: in the Workshop a working note and materials of their kinds, without "
           "places and statuses",
           "[gui][newfile][addelement][clipboard]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
 
     SECTION("the kinds of the Workshop; those without an editor say why") {
@@ -1449,8 +1449,8 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
 
     SECTION("a material from a file: typed, dropped or chosen, without the window of files at "
             "first") {
-        KeptMaterialSettings kept;
-        QTemporaryDir files;
+        const KeptMaterialSettings kept;
+        const QTemporaryDir files;
         REQUIRE(files.isValid());
         const QString picture = QDir(files.path()).filePath(QStringLiteral("Old Map.png"));
         QImage image(40, 30, QImage::Format_RGB32);
@@ -1526,7 +1526,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
     }
 
     SECTION("the source follows the kind until the writer chooses one") {
-        KeptMaterialSettings kept;
+        const KeptMaterialSettings kept;
         core::SettingsManager::getInstance().set<std::string>(NewFileDialog::SOURCE_SETTING,
                                                               "none");
         NewFileDialog dialog(withoutChoice(addingOn(gui::AddTarget::Scope::Workshop)), types);
@@ -1560,7 +1560,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
     }
 
     SECTION("a material from a web address: a page or a picture, told by its end") {
-        KeptMaterialSettings kept;
+        const KeptMaterialSettings kept;
         QGuiApplication::clipboard()->setText(
             QStringLiteral("  https://pl.wikipedia.org/wiki/Kalahari \n"));
         NewFileDialog dialog(withoutChoice(addingOn(gui::AddTarget::Scope::Workshop)), types);
@@ -1612,7 +1612,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
     }
 
     SECTION("the setting of the downloads: the box only when it asks") {
-        KeptMaterialSettings kept;
+        const KeptMaterialSettings kept;
         auto& settings = core::SettingsManager::getInstance();
         settings.set<std::string>(NewFileDialog::SOURCE_SETTING, "address");
         settings.set<std::string>(gui::MaterialDownloader::SETTING, "never");
@@ -1636,7 +1636,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
     }
 
     SECTION("a material without a file and an address, and a picture without a file") {
-        KeptMaterialSettings kept;
+        const KeptMaterialSettings kept;
         NewFileDialog dialog(withoutChoice(addingOn(gui::AddTarget::Scope::Workshop)), types);
         choose(dialog, QStringLiteral("Quote"));
         CHECK(dialog.materialOrigin() == NewFileDialog::MaterialOrigin::None);
@@ -1834,7 +1834,7 @@ TEST_CASE("Add Element: the keys choose the sections at the top", "[gui][newfile
         SKIP("needs an active window without a window on screen: run with "
              "QT_QPA_PLATFORM=offscreen");
     }
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     NewFileDialog dialog(bySections(addingOn(gui::AddTarget::Scope::Book)), types);
     dialog.show();
@@ -1862,7 +1862,7 @@ TEST_CASE("Add Element: the keys choose the sections at the top", "[gui][newfile
 
 TEST_CASE("Add Element: the book and the Workshop at the top, all sections of the book at once",
           "[gui][newfile][addelement]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
 
     NewFileDialog dialog(
@@ -1893,7 +1893,7 @@ TEST_CASE("Add Element: in Polish the sections are chosen with Alt+P, G, K and W
           "[gui][newfile][addelement]") {
     QTranslator polish;
     REQUIRE(polish.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
     core::ProjectManager::loadBookTypes(
@@ -1918,9 +1918,9 @@ TEST_CASE("Add Element: in Polish the sections are chosen with Alt+P, G, K and W
 
 TEST_CASE("Add Element: a material of the cover with its kind, source, title and place",
           "[gui][newfile][addelement][cover]") {
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
-    KeptMaterialSettings kept;
+    const KeptMaterialSettings kept;
     auto& settings = core::SettingsManager::getInstance();
     const std::string part =
         settings.get<std::string>(NewFileDialog::COVER_PART_SETTING, "blurb");

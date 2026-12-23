@@ -133,7 +133,7 @@ std::vector<std::size_t> entriesUnder(const std::vector<PdfContentsEntry>& conte
 }  // namespace
 
 TEST_CASE("PDF: the pages of the page view, with bookmarks, links and comments", "[export][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());
@@ -232,7 +232,7 @@ TEST_CASE("PDF: the pages of the page view, with bookmarks, links and comments",
 }
 
 TEST_CASE("PDF: the purposes of the file and the options", "[export][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     writeRedSquare(folder.path());
     BookExport book = sampleBook(folder.path());

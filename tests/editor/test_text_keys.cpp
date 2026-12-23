@@ -738,7 +738,7 @@ TEST_CASE("Text keys: the second keys of the clipboard commands", "[editor][text
 TEST_CASE("Text keys: the help of the screen readers names the keys of the system",
           "[editor][textkeys]") {
     auto editor = editorWith({QStringLiteral("Ala ma kota.")});
-    BookEditorAccessible accessible(editor.get());
+    const BookEditorAccessible accessible(editor.get());
     const QString help = accessible.text(QAccessible::Help);
 
     const auto native = [](Action action) {

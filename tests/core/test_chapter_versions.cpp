@@ -106,7 +106,7 @@ TEST_CASE("The versions of a file are in versions/ under its path", "[core][vers
 
 TEST_CASE("Versions keep their texts, newest first, with index.json listing them",
           "[core][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
     CHECK(versions.list().isEmpty());
@@ -210,7 +210,7 @@ TEST_CASE("Versions keep their texts, newest first, with index.json listing them
 
 TEST_CASE("A version keeps the words of its notes apart, in index.json too",
           "[core][versions][footnotes]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
     const QString noted = QStringLiteral(
@@ -238,7 +238,7 @@ TEST_CASE("A version keeps the words of its notes apart, in index.json too",
 }
 
 TEST_CASE("Versions kept in the same second get files of their own", "[core][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
 
@@ -272,7 +272,7 @@ TEST_CASE("Versions kept in the same second get files of their own", "[core][ver
 }
 
 TEST_CASE("A version gets the writer's description and can be deleted", "[core][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
     ChapterVersions other(dir.path(), "book/chapter_003.kchapter");
@@ -310,7 +310,7 @@ TEST_CASE("A version gets the writer's description and can be deleted", "[core][
 
 TEST_CASE("All the versions of a file go with it, to the Trash or for good",
           "[core][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
     ChapterVersions other(dir.path(), "book/chapter_003.kchapter");
@@ -365,7 +365,7 @@ TEST_CASE("All the versions of a file go with it, to the Trash or for good",
 
 TEST_CASE("The oldest versions kept by the program go; the writer's own stay",
           "[core][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
     const auto save1 = versions.add(kmlWith("1"), {.origin = VersionOrigin::Save}, at(8, 0));
@@ -392,7 +392,7 @@ TEST_CASE("The oldest versions kept by the program go; the writer's own stay",
 }
 
 TEST_CASE("index.json written elsewhere is read with care", "[core][versions]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ChapterVersions versions(dir.path(), CHAPTER);
     const QDir folder(versions.folder());

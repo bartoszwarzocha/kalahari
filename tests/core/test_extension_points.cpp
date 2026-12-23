@@ -228,7 +228,7 @@ TEST_CASE("Thread-safety of plugin registry", "[extension-points][thread-safety]
         for (int t = 0; t < NUM_THREADS; ++t) {
             threads.emplace_back([t, &registry]() {
                 for (int p = 0; p < PLUGINS_PER_THREAD; ++p) {
-                    std::string id = "plugin-" + std::to_string(t) + "-" + std::to_string(p);
+                    const std::string id = "plugin-" + std::to_string(t) + "-" + std::to_string(p);
                     auto plugin = std::make_shared<TestPlugin>(id);
                     registry.registerPlugin(plugin);
                 }

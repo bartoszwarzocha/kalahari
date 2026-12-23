@@ -419,10 +419,10 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
     // Show summary in message box
     QString summary = tr("Editor Benchmark Results\n\n");
     for (const auto& result : results) {
-        double refOps = editor::EditorBenchmark::referenceOpsPerSecond(result.name);
+        const double refOps = editor::EditorBenchmark::referenceOpsPerSecond(result.name);
         QString status;
         if (refOps > 0) {
-            double ratio = result.opsPerSecond / refOps;
+            const double ratio = result.opsPerSecond / refOps;
             if (ratio >= 1.0) {
                 status = QString(" [OK: %1x]").arg(ratio, 0, 'f', 1);
             } else {

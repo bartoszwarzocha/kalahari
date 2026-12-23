@@ -39,6 +39,7 @@
 #include <QProgressBar>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QScreen>
 #include <QScrollBar>
 #include <QStyleOption>
@@ -261,7 +262,7 @@ public:
 
 TEST_CASE("Export Project Archive: the folder and the name of the archive",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
     ExportArchiveDialog dialog(
         {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
@@ -343,7 +344,7 @@ TEST_CASE("Export Project Archive: the folder and the name of the archive",
 
 TEST_CASE("Export Project Archive: the files that are not ready and the unsaved changes",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const ExportArchiveDialog::Book book{
         .title = QStringLiteral("Travels"),
         .unready = {{.title = QStringLiteral("Chapter 2"),
@@ -375,7 +376,7 @@ TEST_CASE("Export Project Archive: the files that are not ready and the unsaved 
 
 TEST_CASE("Export Project Archive: the progress and the result in the window",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
     const QString path = QDir(folder).filePath(QStringLiteral("Travels.klh.zip"));
     QStringList written;
@@ -476,7 +477,7 @@ TEST_CASE("Export Project Archive: the progress and the result in the window",
 TEST_CASE("Export Project Archive: why the archive could not be saved",
           "[gui][dialogs][archive]") {
     using Kind = core::ArchiveProblem::Kind;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
     Kind failure = Kind::Other;
     ExportArchiveDialog dialog(
@@ -519,7 +520,7 @@ TEST_CASE("Export Project Archive: why the archive could not be saved",
 
 TEST_CASE("Export Project Archive: a changed field takes away the failure of the last try",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
     ExportArchiveDialog dialog(
         {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 2},
@@ -560,7 +561,7 @@ TEST_CASE("Export Project Archive: a changed field takes away the failure of the
 }
 
 TEST_CASE("Export Project Archive: the window grows for the result", "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     // A long path: the sentence of the result takes more than one line
     const QString folder = QDir(dir.path()).filePath(
         QStringLiteral("The archives of the books of the writer/The archives of this year"));
@@ -613,7 +614,7 @@ TEST_CASE("Export Project Archive: the window that grew shows the whole result",
     // Regression: the content got the scroll bar when the result came, and kept it in the
     // window that grew for the result: beside the bar the sentence of the result took more
     // lines, and Show in Folder stayed out of view
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     ExportArchiveDialog dialog(
         {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
         dir.path(),
@@ -660,7 +661,7 @@ TEST_CASE("Export Project Archive: in a low window the progress and the result a
           "[gui][dialogs][archive]") {
     // Regression: on a low screen (1366x768 at 125%) the window stopped at the screen with the
     // fields in view, and the writer had to scroll to read the result
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     // A long path: the sentence of the result takes more than one line
     const QString folder = QDir(dir.path()).filePath(
         QStringLiteral("The archives of the books of the writer/The archives of this year"));
@@ -769,7 +770,7 @@ TEST_CASE("Export Project Archive: a window that cannot grow for its content sta
     // Regression: the window asked for its layout again and again, in every pass of the event
     // loop, as long as it was lower than its content (a small screen): the program never
     // rested while the window was open
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     ExportArchiveDialog::Book book{
         .title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0};
     for (int i = 1; i <= 4; ++i) {
@@ -811,7 +812,7 @@ TEST_CASE("Export Project Archive: a window that cannot grow for its content sta
 
 TEST_CASE("Export Project Archive: a line under a field is as high as its sentence",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     writeFile(QDir(dir.path()).filePath(QStringLiteral("Travels.klh.zip")), "old");
     ExportArchiveDialog dialog(
         {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
@@ -855,7 +856,7 @@ TEST_CASE("Export Project Archive: a line under a field is as high as its senten
 
 TEST_CASE("Export Project Archive: the backups of the database go when the writer wants them",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     QList<bool> withBackups;
     const auto exporter = [&withBackups](const QString& archive, bool backups, bool,
                                          const ArchiveDialog::Progress&, core::ArchiveProblem*) {
@@ -912,7 +913,7 @@ TEST_CASE("Export Project Archive: the backups of the database go when the write
 
 TEST_CASE("Import Project Archive: the book of the archive before the import",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString archive = novelArchive(dir);
     const QString place = QDir(dir.path()).filePath(QStringLiteral("Imported"));
     ImportArchiveDialog dialog(builtInTypes(), place,
@@ -1044,7 +1045,7 @@ TEST_CASE("Import Project Archive: the book of the archive before the import",
 TEST_CASE("Import Project Archive: a book of a type that the program does not have is named "
           "after its cards in the archive, the type greyed out",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString archive = novelArchive(dir);
 
@@ -1070,7 +1071,7 @@ TEST_CASE("Import Project Archive: a book of a type that the program does not ha
     test::writeZip(withoutCards, {entries.first()});
 
     // The program has no novel (nor the collection of stories, which uses it)
-    QTemporaryDir installedDir;
+    const QTemporaryDir installedDir;
     REQUIRE(installedDir.isValid());
     for (const QString& package : source.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         if (package == QLatin1String("kalahari.novel") ||
@@ -1137,7 +1138,7 @@ TEST_CASE("Import Project Archive: a book of a type that the program does not ha
 
 TEST_CASE("Import Project Archive: each row of the book is as high as its sentence",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString archive = novelArchive(dir);
     std::optional<core::BookProject> project = core::ProjectManager::readArchive(archive);
     REQUIRE(project.has_value());
@@ -1173,7 +1174,7 @@ TEST_CASE("Import Project Archive: each row of the book is as high as its senten
 
 TEST_CASE("Import Project Archive: the backups of the database in the archive",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString archive = novelArchive(dir);
     const std::optional<core::BookProject> project = core::ProjectManager::readArchive(archive);
     REQUIRE(project.has_value());
@@ -1229,13 +1230,10 @@ TEST_CASE("Import Project Archive: the contents of a book in a sentence",
         ContentsTranslator translator;
         QCoreApplication::installTranslator(&translator);
         gui::setProgramLanguage(QStringLiteral("pl"));
-        struct Restore {
-            QTranslator* translator;
-            ~Restore() {
-                QCoreApplication::removeTranslator(translator);
-                gui::setProgramLanguage(QStringLiteral("en"));
-            }
-        } restore{&translator};
+        const auto restore = qScopeGuard([&translator] {
+            QCoreApplication::removeTranslator(&translator);
+            gui::setProgramLanguage(QStringLiteral("en"));
+        });
 
         CHECK(contents({}) == "brak elementów");
         CHECK(contents(elements(base, QStringLiteral("chapter"), 1)) == "1 rozdział");
@@ -1251,7 +1249,7 @@ TEST_CASE("Import Project Archive: the contents of a book in a sentence",
 
 TEST_CASE("Import Project Archive: the open book, the progress and the result",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString archive = novelArchive(dir);
     const QString place = QDir(dir.path()).filePath(QStringLiteral("Imported"));
     const QString bookFolder = QDir(place).filePath(QStringLiteral("Travels"));
@@ -1356,7 +1354,7 @@ TEST_CASE("Import Project Archive: the open book, the progress and the result",
 TEST_CASE("Import Project Archive: why the archive could not be imported",
           "[gui][dialogs][archive]") {
     using Kind = core::ArchiveProblem::Kind;
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString archive = novelArchive(dir);
     const QString place = QDir(dir.path()).filePath(QStringLiteral("Imported"));
     Kind failure = Kind::Other;
@@ -1409,7 +1407,7 @@ TEST_CASE("Import Project Archive: why the archive could not be imported",
 
 TEST_CASE("Import Project Archive: a changed field takes away the failure of the last try",
           "[gui][dialogs][archive]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString archive = novelArchive(dir);
     const QString place = QDir(dir.path()).filePath(QStringLiteral("Imported"));
     ImportArchiveDialog dialog(builtInTypes(), place,

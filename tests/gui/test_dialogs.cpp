@@ -314,7 +314,8 @@ TEST_CASE("Own dialogs: a dialog opens as high as its content needs", "[gui][dia
 }
 
 TEST_CASE("Navigator: the rename dialog starts with the current name", "[gui][dialogs]") {
-    RenameElementDialog dialog(QStringLiteral("Chapter One"), QStringLiteral("template.chapter"));
+    const RenameElementDialog dialog(QStringLiteral("Chapter One"),
+                                     QStringLiteral("template.chapter"));
 
     CHECK(showsText(dialog, QStringLiteral("Chapter One")));
     auto* name = dialog.findChild<QLineEdit*>();
@@ -366,7 +367,7 @@ TEST_CASE("Navigator: sentences name the parts of the book after its set of name
 
 TEST_CASE("New Book: the dialog checks the folder of the book", "[gui][dialogs]") {
     // Regression: a folder with files was found only after the open book was closed
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir parent(dir.path());
     REQUIRE(parent.mkpath(QStringLiteral("Taken")));
     QFile notes(parent.filePath(QStringLiteral("Taken/notes.txt")));
@@ -374,7 +375,7 @@ TEST_CASE("New Book: the dialog checks the folder of the book", "[gui][dialogs]"
     notes.write("mine");
     notes.close();
 
-    NewItemDialog dialog(NewItemMode::Project);
+    const NewItemDialog dialog(NewItemMode::Project);
     QLineEdit* title = nullptr;
     QLineEdit* location = nullptr;
     for (QLineEdit* field : dialog.findChildren<QLineEdit*>()) {
@@ -540,9 +541,9 @@ TEST_CASE("New Book: the sections of the book, in its language", "[gui][dialogs]
     auto& settings = kalahari::core::SettingsManager::getInstance();
     settings.resetToDefaults();  // each section starts without the choice the last one saved
     const QString custom = QString::fromLatin1(kalahari::core::ProjectBook::CUSTOM_SECTIONS);
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
 
-    NewBook book;
+    const NewBook book;
     book.speak("en");
     book.choose("template.novel");
 
@@ -598,7 +599,7 @@ TEST_CASE("New Book: the sections of the book, in its language", "[gui][dialogs]
         CHECK(settings.get<std::vector<std::string>>("project.sectionNames") ==
               std::vector<std::string>{"Front Matter", "Story", ""});
 
-        NewBook next;
+        const NewBook next;
         next.choose("template.novel");
         CHECK(next.sections->currentData().toString() == custom);
         CHECK(next.namesOf() == "Front Matter, Story, ");
@@ -616,7 +617,7 @@ TEST_CASE("New Book: the sections of the book, in its language", "[gui][dialogs]
         CHECK(*result.sections == BookSections{false, QString(), {}});
         CHECK(settings.get<std::string>("project.sectionSet") == "none");
 
-        NewBook next;
+        const NewBook next;
         next.choose("template.poetry");
         CHECK(next.sections->currentData().toString() == QStringLiteral("none"));
     }
@@ -629,7 +630,7 @@ TEST_CASE("New Book: the sections of the book, in its language", "[gui][dialogs]
         CHECK(*result.sections == BookSections{true, QStringLiteral("arc"), {}});
         CHECK(settings.get<std::string>("project.sectionSet") == "sections");
 
-        NewBook next;
+        const NewBook next;
         next.choose("template.novel");
         CHECK(next.sections->currentData().toString() == QStringLiteral("sections"));
     }
@@ -643,7 +644,7 @@ TEST_CASE("New Book: the book is at first in the language of the program", "[gui
 
     SECTION("The language of the program, with the names of the sections in it") {
         const ProgramLanguage polish(QStringLiteral("pl"));
-        NewBook book;
+        const NewBook book;
         book.choose("template.novel");
         CHECK(book.language->currentData().toString() == QStringLiteral("pl"));
         CHECK(book.sections->currentText().toStdString() ==
@@ -670,7 +671,7 @@ TEST_CASE("New Book: the book is at first in the language of the program", "[gui
 TEST_CASE("New Book: a book of a type asks about the open book; a user project goes on to its "
           "kinds",
           "[gui][dialogs]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     NewBook book;
     for (QLineEdit* field : book.dialog->findChildren<QLineEdit*>()) {
         if (field->placeholderText() == QStringLiteral("Enter book title...")) {
@@ -808,7 +809,7 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
 
     SECTION("From a folder without a Trash they are gone for good") {
         content.trash = false;
-        DeleteFromBookDialog dialog(content, builtInTypes());
+        const DeleteFromBookDialog dialog(content, builtInTypes());
         CHECK(dialog.deleteFilesBox()->text() ==
               QStringLiteral(
                   "&Also delete the files of the stories (2) – they will be gone for good"));
@@ -820,7 +821,7 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
 
     SECTION("Files that the Navigator does not list stay in their folders") {
         content.unassigned = false;
-        DeleteFromBookDialog dialog(content, builtInTypes());
+        const DeleteFromBookDialog dialog(content, builtInTypes());
         CHECK(dialog.filesNote()->text() == QStringLiteral("The files stay in their folders."));
     }
 
@@ -829,7 +830,7 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
         const ProjectElement story = content.element.elements.first();
         content.element = story;
         content.files = {content.files.first()};
-        DeleteFromBookDialog dialog(content, builtInTypes());
+        const DeleteFromBookDialog dialog(content, builtInTypes());
         CHECK(dialog.clipboardText().startsWith(
             QStringLiteral("Delete from Book\n\nDelete the story \"The Letter\" from the "
                            "book?\n\nThe Letter – story_001.kchapter\n\nThe file stays in "
@@ -853,7 +854,7 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
         notes.file = QStringLiteral("stories/file_001.kchapter");
         content.element = notes;
         content.files = {pathOf(notes.file)};
-        DeleteFromBookDialog dialog(content, builtInTypes());
+        const DeleteFromBookDialog dialog(content, builtInTypes());
         CHECK(dialog.clipboardText().startsWith(
             QStringLiteral("Delete from Book\n\nDelete the file \"Notes\" from the book?\n\n"
                            "Notes – file_001.kchapter\n\nThe file stays in the book's folder. "
@@ -867,7 +868,7 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
                                      "from the {bin}, but not from the program.")));
 
         content.trash = false;
-        DeleteFromBookDialog withoutTrash(content, builtInTypes());
+        const DeleteFromBookDialog withoutTrash(content, builtInTypes());
         CHECK(withoutTrash.deleteFilesBox()->text() ==
               QStringLiteral(
                   "&Also delete the file from the book's folder – it will be gone for good"));
@@ -883,7 +884,7 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
                                                        QStringLiteral("Notes"),
                                                        QStringLiteral("back/notes.kchapter")));
         content.files.append(pathOf(QStringLiteral("back/notes.kchapter")));
-        DeleteFromBookDialog dialog(content, builtInTypes());
+        const DeleteFromBookDialog dialog(content, builtInTypes());
         CHECK(dialog.clipboardText().contains(
             QStringLiteral("Together with it, 3 elements will be deleted from the book.")));
         CHECK(dialog.deleteFilesBox()->text() ==
@@ -914,7 +915,7 @@ TEST_CASE("Delete Files: the files that no element has, and where they go", "[gu
         {.file = QStringLiteral("manuscript/draft.kchapter"), .title = QString()}};
 
     SECTION("All of them, to the Trash") {
-        DeleteFilesDialog dialog(files, folder, true);
+        const DeleteFilesDialog dialog(files, folder, true);
         CHECK(dialog.windowTitle() == QStringLiteral("Delete Files"));
         CHECK(dialog.clipboardText() ==
               withBin(QStringLiteral(
@@ -930,7 +931,7 @@ TEST_CASE("Delete Files: the files that no element has, and where they go", "[gu
     }
 
     SECTION("One of them, for good from a folder without a Trash") {
-        DeleteFilesDialog dialog({files.first()}, folder, false);
+        const DeleteFilesDialog dialog({files.first()}, folder, false);
         CHECK(dialog.windowTitle() == QStringLiteral("Delete File"));
         CHECK(dialog.clipboardText() ==
               withBin(QStringLiteral(
@@ -952,7 +953,7 @@ TEST_CASE("Preview: the text of a file that no element has, and what can be done
         QStringLiteral("<kml><p>The storm came at night.</p><p>Nobody slept.</p></kml>"));
 
     SECTION("Its title, its file, its status, its words and its text") {
-        FilePreviewDialog dialog(chapter, path, folder);
+        const FilePreviewDialog dialog(chapter, path, folder);
         CHECK(dialog.windowTitle() == QStringLiteral("Preview"));
         CHECK(showsText(dialog, QStringLiteral("Chapter 2")));
         const QString file = QStringLiteral("manuscript/chapter_002.kchapter");
@@ -972,21 +973,21 @@ TEST_CASE("Preview: the text of a file that no element has, and what can be done
     }
 
     SECTION("Add to Book...") {
-        FilePreviewDialog dialog(chapter, path, folder);
+        const FilePreviewDialog dialog(chapter, path, folder);
         dialog.acceptButton()->click();
         CHECK(dialog.result() == QDialog::Accepted);
         CHECK(dialog.choice() == FilePreviewDialog::Choice::AddToBook);
     }
 
     SECTION("Delete File...") {
-        FilePreviewDialog dialog(chapter, path, folder);
+        const FilePreviewDialog dialog(chapter, path, folder);
         dialog.deleteButton()->click();
         CHECK(dialog.result() == QDialog::Accepted);
         CHECK(dialog.choice() == FilePreviewDialog::Choice::Delete);
     }
 
     SECTION("Close") {
-        FilePreviewDialog dialog(chapter, path, folder);
+        const FilePreviewDialog dialog(chapter, path, folder);
         dialog.cancelButton()->click();
         CHECK(dialog.result() == QDialog::Rejected);
         CHECK(dialog.choice() == FilePreviewDialog::Choice::Close);
@@ -996,7 +997,7 @@ TEST_CASE("Preview: the text of a file that no element has, and what can be done
         chapter.setTitle(QString());
         chapter.setStatus(QStringLiteral("unknown"));
         chapter.setKml(QStringLiteral("<kml></kml>"));
-        FilePreviewDialog dialog(chapter, path, folder);
+        const FilePreviewDialog dialog(chapter, path, folder);
         CHECK(showsText(dialog, QStringLiteral("chapter_002.kchapter")));
         CHECK_FALSE(showsText(dialog, QStringLiteral("Status:")));
         CHECK(showsText(dialog, QStringLiteral("Words: 0")));
@@ -1020,11 +1021,11 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
                       .elements = novelBody()}};
 
     SECTION("A chapter from outside the book: copied, with its title and its status") {
-        AddToBookDialog dialog({.path = QStringLiteral("/notes/storm.kchapter"),
-                                .title = QStringLiteral(" The Storm "),
-                                .status = QStringLiteral("final"),
-                                .inBook = false},
-                               book, builtInTypes());
+        const AddToBookDialog dialog({.path = QStringLiteral("/notes/storm.kchapter"),
+                                      .title = QStringLiteral(" The Storm "),
+                                      .status = QStringLiteral("final"),
+                                      .inBook = false},
+                                     book, builtInTypes());
         CHECK(dialog.windowTitle() == QStringLiteral("Add to Book"));
         CHECK(showsText(dialog, QStringLiteral("Add the File to the Book")));
         CHECK(showsText(dialog, QStringLiteral("The file becomes an element of the book, with the "
@@ -1058,11 +1059,11 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
     }
 
     SECTION("A text file: its name is the title, and the element is a draft") {
-        AddToBookDialog dialog({.path = QStringLiteral("/notes/storm notes.txt"),
-                                .title = QString(),
-                                .status = QString(),
-                                .inBook = false},
-                               book, builtInTypes());
+        const AddToBookDialog dialog({.path = QStringLiteral("/notes/storm notes.txt"),
+                                      .title = QString(),
+                                      .status = QString(),
+                                      .inBook = false},
+                                     book, builtInTypes());
         CHECK(showsText(dialog, QStringLiteral("The text of the file becomes a new element of "
                                                "the book; its lines become paragraphs.")));
         CHECK(dialog.titleEdit()->text() == QStringLiteral("storm notes"));
@@ -1070,11 +1071,12 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
     }
 
     SECTION("A file of the book goes back to it and stays where it is") {
-        AddToBookDialog dialog({.path = QStringLiteral("/book/manuscript/chapter_002.kchapter"),
-                                .title = QStringLiteral("Chapter 2"),
-                                .status = QStringLiteral("revision"),
-                                .inBook = true},
-                               book, builtInTypes());
+        const AddToBookDialog dialog(
+            {.path = QStringLiteral("/book/manuscript/chapter_002.kchapter"),
+             .title = QStringLiteral("Chapter 2"),
+             .status = QStringLiteral("revision"),
+             .inBook = true},
+            book, builtInTypes());
         CHECK(showsText(dialog, QStringLiteral("The file goes back to the book as an element, "
                                                "with the title, the status and the notes saved "
                                                "in it.")));
@@ -1086,19 +1088,19 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
 
     SECTION("The kind chosen at the start; with one kind the list does not change") {
         book.current = 1;
-        AddToBookDialog started({.path = QStringLiteral("/notes/storm.kchapter"),
-                                 .title = QString(),
-                                 .status = QString(),
-                                 .inBook = false},
-                                book, builtInTypes());
+        const AddToBookDialog started({.path = QStringLiteral("/notes/storm.kchapter"),
+                                       .title = QString(),
+                                       .status = QString(),
+                                       .inBook = false},
+                                      book, builtInTypes());
         CHECK(started.kindBox()->currentText() == QStringLiteral("Prologue"));
 
         book.choices.removeLast();
-        AddToBookDialog dialog({.path = QStringLiteral("/notes/storm.kchapter"),
-                                .title = QString(),
-                                .status = QString(),
-                                .inBook = false},
-                               book, builtInTypes());
+        const AddToBookDialog dialog({.path = QStringLiteral("/notes/storm.kchapter"),
+                                      .title = QString(),
+                                      .status = QString(),
+                                      .inBook = false},
+                                     book, builtInTypes());
         CHECK(dialog.kindBox()->currentText() == QStringLiteral("Chapter"));
         CHECK_FALSE(dialog.kindBox()->isEnabled());
     }
@@ -1115,7 +1117,7 @@ TEST_CASE("Move: the writer chooses a new place for the epilogue", "[gui][dialog
                      novelBody(),
                      {baseElement(QStringLiteral("afterword"), QStringLiteral("after"),
                                   QStringLiteral("Afterword"))});
-    MoveElementDialog dialog(book, builtInTypes());
+    const MoveElementDialog dialog(book, builtInTypes());
     CHECK(dialog.windowTitle() == QStringLiteral("Move"));
     CHECK(showsText(dialog, QStringLiteral("Move \"Epilogue\"")));
     CHECK(showsText(dialog, QStringLiteral("Choose the new place. The list shows the epilogue "
@@ -1204,7 +1206,7 @@ TEST_CASE("Move: what changes is said against the book as it is", "[gui][dialogs
     withTitle.sections = bookSections(
         {baseElement(QStringLiteral("title_page"), QStringLiteral("t"), QStringLiteral("Title"))},
         body, {});
-    MoveElementDialog titled(withTitle, builtInTypes());
+    const MoveElementDialog titled(withTitle, builtInTypes());
     CHECK_FALSE(
         titled.picker()->places().contains(ElementPlace{BookPlace::Front, QString(), 0}));
     CHECK(titled.picker()->places().contains(ElementPlace{BookPlace::Front, QString(), 1}));
@@ -1220,7 +1222,7 @@ TEST_CASE("Move: what changes is said against the book as it is", "[gui][dialogs
     // A chapter that is already after the epilogue: where it is, nothing changes
     MoveElementDialog::Book after = book;
     after.from = mainAt(QString(), 3);
-    MoveElementDialog already(after, builtInTypes());
+    const MoveElementDialog already(after, builtInTypes());
     CHECK(already.place() == mainAt(QString(), 3));
     CHECK_FALSE(showsText(already, QStringLiteral("will no longer be")));
     CHECK(showsText(already, QStringLiteral("Current place: at the end of the main section.")));
@@ -1232,7 +1234,7 @@ TEST_CASE("Move: a part goes with its chapters, only where a part can be", "[gui
     book.element = body.takeLast();  // "Part Two" with "Chapter 4"
     book.from = mainAt(QString(), 2);
     book.sections = bookSections({}, body, {});
-    MoveElementDialog dialog(book, builtInTypes());
+    const MoveElementDialog dialog(book, builtInTypes());
     CHECK(showsText(dialog, QStringLiteral("Choose the new place. The list shows the part where "
                                            "it goes.")));
     CHECK(showsText(dialog, QStringLiteral("Current place: at the end of the main section.")));
@@ -1264,7 +1266,7 @@ TEST_CASE("Move: in a book without sections the list is one, and every press mov
                                               QStringLiteral("after"),
                                               QStringLiteral("Afterword"))},
                                  &flat);
-    MoveElementDialog dialog(book, builtInTypes());
+    const MoveElementDialog dialog(book, builtInTypes());
     CHECK(showsText(dialog, QStringLiteral("Current place: before the content of the book.")));
     auto* list = dialog.findChild<QTreeWidget*>();
     REQUIRE(list != nullptr);

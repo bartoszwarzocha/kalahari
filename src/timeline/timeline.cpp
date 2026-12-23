@@ -336,7 +336,7 @@ bool Timeline::moveInOrder(const QString& id, int order) {
 
 void Timeline::orderByTime() {
     QList<const TimelineEvent*> inOrder = eventsInOrder();
-    QList<const TimelineEvent*> timed = eventsInTime();
+    const QList<const TimelineEvent*> timed = eventsInTime();
     // The events with a time take the places of the events with a time, in the order of time
     qsizetype next = 0;
     for (const TimelineEvent*& event : inOrder) {
@@ -457,7 +457,7 @@ bool Timeline::fromJson(const QJsonObject& json, QString* error) {
         m_dayOne = dayOne->first;
     }
     for (const auto& value : json.value(THREADS).toArray()) {
-        TimelineThread thread = threadFromJson(value.toObject());
+        const TimelineThread thread = threadFromJson(value.toObject());
         if (!thread.id.isEmpty() && this->thread(thread.id) == nullptr) {
             m_threads.append(thread);
         }

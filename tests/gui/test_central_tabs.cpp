@@ -133,7 +133,7 @@ QRect placeIn(const QWidget& tabs, const QWidget& widget) {
 
 TEST_CASE("Central tabs: one row of Qt's tabs by default", "[gui][centraltabs]") {
     registerAllIcons();  // the icon of the button of the rows
-    Workspace space;
+    const Workspace space;
     CHECK(space.tabs.rows() == PanelTabBar::Rows::Single);
     CHECK(space.tabs.tabRows() == nullptr);
     CHECK(shownCloseButtons(*space.tabs.tabBar()) == 6);

@@ -232,7 +232,7 @@ TEST_CASE("Color submenu: the arrows move among the swatches and leave them at t
 
     // Up from the first row and down from the last go on to the menu, as Esc does, which
     // closes it; the other arrows stay in the swatches
-    KeyCounter menuKeys(&menu);
+    const KeyCounter menuKeys(&menu);
     swatches->setCurrentIndex(3);
     press(swatches, Qt::Key_Up);
     CHECK(swatches->currentIndex() == 3);

@@ -717,7 +717,7 @@ TEST_CASE("The context menus of fields show the keys of their items", "[gui][wid
     }
 
     SECTION("A text, whose menu Qt gives its viewport") {
-        QPlainTextEdit text;
+        const QPlainTextEdit text;
         QMenu menu(text.viewport());
         for (const char* label :
              {"&Undo", "&Redo", "Cu&t", "&Copy", "&Paste", "Delete", "Select All"}) {

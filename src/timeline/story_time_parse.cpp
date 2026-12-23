@@ -264,7 +264,7 @@ std::optional<DateParts> wholeDate(const QString& text, Era era) {
     if (auto numbers = dateInNumbers(text, era)) {
         return numbers;
     }
-    if (std::optional<int> year = yearOf(text, era)) {
+    if (const std::optional<int> year = yearOf(text, era)) {
         return DateParts{.day = 0, .month = 0, .year = year};
     }
     const qsizetype space = text.lastIndexOf(QLatin1Char(' '));

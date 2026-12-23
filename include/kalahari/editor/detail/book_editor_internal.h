@@ -35,7 +35,7 @@ inline KalahariTextDocumentLayout* layoutOf(const QTextDocument* document) {
 /// @return Character count in paragraph (length - 1 to exclude block separator)
 inline int paragraphLength(QTextDocument* doc, int index) {
     if (!doc) return 0;
-    QTextBlock block = doc->findBlockByNumber(index);
+    const QTextBlock block = doc->findBlockByNumber(index);
     return block.isValid() ? (block.length() - 1) : 0;
 }
 

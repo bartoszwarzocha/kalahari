@@ -441,7 +441,7 @@ TEST_CASE("Line breaks: the spell check takes the words on both sides of a break
 
 TEST_CASE("Line breaks: screen readers get a line end", "[editor][linebreak]") {
     auto editor = editorWith(QStringLiteral("<kml><p>One<br/>two</p></kml>"));
-    BookEditorAccessible accessible(editor.get());
+    const BookEditorAccessible accessible(editor.get());
     CHECK(accessible.text(QAccessible::Value) == QStringLiteral("One\ntwo"));
     CHECK(accessible.text(0, accessible.characterCount()) == QStringLiteral("One\ntwo"));
 }

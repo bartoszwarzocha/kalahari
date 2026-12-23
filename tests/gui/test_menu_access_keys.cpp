@@ -349,7 +349,7 @@ private:
 
 /// Check every menu of the program in the language installed now
 void checkEveryMenu() {
-    RecentBooksGuard guard;
+    const RecentBooksGuard guard;
     Menus menus;
 
     QStringList problems;
@@ -456,7 +456,7 @@ private:
 QList<test::MenuItem> contextMenu(QWidget* widget, QWidget* owner, const QPoint& place,
                                   QContextMenuEvent::Reason reason = QContextMenuEvent::Mouse) {
     INFO("The context menu of a " << widget->metaObject()->className());
-    test::ContextMenuReader reader(owner);
+    const test::ContextMenuReader reader(owner);
     QContextMenuEvent event(reason, place, widget->mapToGlobal(place));
     QCoreApplication::sendEvent(widget, &event);
     // A menu Qt opens with popup() is open until the events run
@@ -670,14 +670,14 @@ void checkTextMenus(bool shown, QStringList& problems) {
 
     // A list item: its numbering, its level and Bullets and Numbering on top of the usual menu
     editor.fromKml(QStringLiteral("<kml><ol><li>") + sentence() + QStringLiteral("</li></ol></kml>"));
-    QList<test::MenuItem> listMenu = contextMenu(&editor, &editor, placeOf(editor, 1));
+    const QList<test::MenuItem> listMenu = contextMenu(&editor, &editor, placeOf(editor, 1));
     collectProblems(listMenu, QStringLiteral("List item"), {}, problems);
     CHECK(itemCount(listMenu) == 6 + 6 + PASTE_SPECIAL);
 
     // A link: Edit, Open, Copy and Remove Hyperlink on top of the usual menu
     editor.fromKml(QStringLiteral("<kml><p><a href=\"https://example.com\">") + sentence() +
                    QStringLiteral("</a></p></kml>"));
-    QList<test::MenuItem> linkMenu = contextMenu(&editor, &editor, placeOf(editor, 1));
+    const QList<test::MenuItem> linkMenu = contextMenu(&editor, &editor, placeOf(editor, 1));
     collectProblems(linkMenu, QStringLiteral("Link"), {}, problems);
     CHECK(itemCount(linkMenu) == 6 + 4 + PASTE_SPECIAL);
 
@@ -686,7 +686,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
         editor.fromKml(QStringLiteral("<kml><p>The<%1 id=\"f1\">A note</%1> ").arg(kind) +
                        sentence() + QStringLiteral("</p></kml>"));
         const QRectF after = editor.placeRect(4, true);  // the number is the fourth character
-        QList<test::MenuItem> noteMenu = contextMenu(
+        const QList<test::MenuItem> noteMenu = contextMenu(
             &editor, &editor, QPoint(qRound(after.left()) - 2, qRound(after.center().y())));
         collectProblems(noteMenu, QStringLiteral("Note"), {}, problems);
         CHECK(itemCount(noteMenu) == 6 + 3 + PASTE_SPECIAL);
@@ -718,7 +718,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
         QObject::connect(&pictured, &editor::BookEditor::imageSaveAsked, [](int) {});
         const std::optional<QRectF> image = pictured.imageRect(4);
         REQUIRE(image);
-        QList<test::MenuItem> imageMenu =
+        const QList<test::MenuItem> imageMenu =
             contextMenu(&pictured, &pictured, image->center().toPoint());
         collectProblems(imageMenu, QStringLiteral("Image"), {}, problems);
         CHECK(itemCount(imageMenu) == 8 + 5 + PASTE_SPECIAL);
@@ -746,7 +746,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
                  {"image.crop", "image.originalSize", nullptr, "image.change", "image.saveAs"}),
              .wrap = actions({"image.wrapInline", nullptr, "image.wrapSquareLeft",
                               "image.wrapSquareRight", "image.wrapTopBottom"})});
-        QList<test::MenuItem> commandsMenu =
+        const QList<test::MenuItem> commandsMenu =
             contextMenu(&pictured, &pictured, image->center().toPoint());
         collectProblems(commandsMenu, QStringLiteral("Image with commands"), {}, problems);
         CHECK(itemCount(commandsMenu) == 8 + (3 + (1 + 4) + (1 + 5) + (1 + 7) + 4) + PASTE_SPECIAL);
@@ -781,7 +781,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
                    QStringLiteral("</p></td><td><p>Two</p></td></tr></table></kml>"));
     editor.setCursorPosition({.paragraph = 1, .offset = 1});
     REQUIRE(editor.isInTable());
-    QList<test::MenuItem> cellMenu = contextMenu(
+    const QList<test::MenuItem> cellMenu = contextMenu(
         &editor, &editor, editor.inputMethodQuery(Qt::ImCursorRectangle).toRect().center());
     collectProblems(cellMenu, QStringLiteral("Table cell"), {}, problems);
     CHECK(itemCount(cellMenu) == 6 + (3 + 4 + 3 + 4) + 6 + PASTE_SPECIAL);
@@ -1032,7 +1032,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
     // The words for a grammar issue, from the writer's LanguageTool server, on top of the
     // usual menu; the line that tells what is wrong has no key
     const NoProxy noProxy;
-    FakeLanguageTool server;
+    const FakeLanguageTool server;
     editor::GrammarCheckService grammar;
     grammar.setServer(server.url());
     editor.setGrammarCheckService(&grammar);  // checks the text, as in the program
@@ -1052,7 +1052,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
 /// element of the back matter, an element that opens in a window of its own and a chapter file
 /// that no element has, with its sections shown and hidden, and a file outside the book
 void checkNavigatorMenus(QStringList& problems) {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     core::ProjectManager& pm = test::book();
     core::ProjectManager::loadBookTypes(
@@ -1092,7 +1092,7 @@ void checkNavigatorMenus(QStringList& problems) {
                                                QStringLiteral("work_note")),
                                 QStringLiteral("Ideas"), core::BookPlace::Workshop)
                       .isEmpty());
-    QTemporaryDir files;
+    const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString picture = QDir(files.path()).filePath(QStringLiteral("map.png"));
     {
@@ -1131,7 +1131,7 @@ void checkNavigatorMenus(QStringList& problems) {
         for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
             QTreeWidgetItem* item = *it;
             tree->scrollToItem(item);
-            test::ContextMenuReader reader(panel);
+            const test::ContextMenuReader reader(panel);
             emit tree->customContextMenuRequested(tree->visualItemRect(item).center());
             if (reader.menusRead() == 1) {
                 kinds.insert(item->data(0, Qt::UserRole + 1).toString());
@@ -1468,7 +1468,7 @@ TEST_CASE("Menu access keys: lists and toolbar buttons show the names without th
 
 TEST_CASE("Menu access keys: a name the user gave gets a key no other item has",
           "[gui][menus][keys]") {
-    RecentBooksGuard guard;
+    const RecentBooksGuard guard;
     Menus menus;
     QMenu* toolbarsMenu = menus.toolbarsMenu();
     REQUIRE(toolbarsMenu != nullptr);

@@ -366,7 +366,7 @@ TEST_CASE("Stage2 typography: the editor lays out with its appearance settings",
         editor.setAppearance(appearanceWith(1.5, 10.0, true, 20.0));
         layout->layoutPendingBlocks();
         const qreal height = textHeight();
-        LaidOutBlockCounter laidOut(editor);
+        const LaidOutBlockCounter laidOut(editor);
         editor.setZoomFactor(2.0);
         layout->layoutPendingBlocks();
         CHECK(laidOut.count() == 0);
@@ -787,7 +787,7 @@ TEST_CASE("Stage2 on demand: a new width leaves every block waiting for layout",
     d.layout->layoutPendingBlocks();
     REQUIRE(d.layout->pendingBlockCount() == 0);
 
-    LaidOutBlockCounter laidOut(*d.doc);
+    const LaidOutBlockCounter laidOut(*d.doc);
     d.doc->setTextWidth(2 * kWidth);
     CHECK(laidOut.count() == 0);
     CHECK(d.layout->pendingBlockCount() == 40);
@@ -1043,7 +1043,7 @@ TEST_CASE("Stage2 on demand: a resize keeps the text in place, laying out nothin
     editor.grab();
     const TopLine before = topLine(editor);
 
-    LaidOutBlockCounter laidOut(editor);
+    const LaidOutBlockCounter laidOut(editor);
     resizeWidget(editor, QSize(800, 400));
     const QImage resized = textArea(editor);
     CHECK(laidOut.count() == 0);
@@ -1072,7 +1072,7 @@ TEST_CASE("Stage2 on demand: a visible editor keeps the page's lines during a re
     runEventLoop(50);
     layoutOf(editor)->layoutPendingBlocks();  // the background pass, at once
 
-    LaidOutBlockCounter laidOut(editor);
+    const LaidOutBlockCounter laidOut(editor);
     const qreal width = editor.textDocument()->textWidth();
     for (int windowWidth = 640; windowWidth <= 880; windowWidth += 40) {
         editor.resize(windowWidth, 400);  // a visible widget gets the resize event at once
@@ -1105,7 +1105,7 @@ TEST_CASE("Stage2 on demand: Ctrl+wheel zooms at every notch, around the mouse p
     REQUIRE(caretY > 0.0);
     REQUIRE(caretY < editor.height());
 
-    LaidOutBlockCounter laidOut(editor);
+    const LaidOutBlockCounter laidOut(editor);
     int notch = 0;
     for (const int delta : {120, 120, 120, -120, -120, -120, -120}) {
         sendCtrlWheel(editor, delta);

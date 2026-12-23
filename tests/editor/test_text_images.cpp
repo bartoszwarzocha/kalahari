@@ -271,8 +271,8 @@ TEST_CASE("Images: only the book's own files are read", "[editor][images][files]
 // =============================================================================
 
 TEST_CASE("Images: the store copies files into the folder of images", "[editor][images][files]") {
-    BookFolder book;
-    QTemporaryDir outside;
+    const BookFolder book;
+    const QTemporaryDir outside;
     ImageStore store;
     store.setFolder(book.path());
 
@@ -284,7 +284,7 @@ TEST_CASE("Images: the store copies files into the folder of images", "[editor][
     CHECK(store.addFile(red) == first);
 
     // Another file of the name gets a number
-    QTemporaryDir other;
+    const QTemporaryDir other;
     const QString blue = pictureFile(other, QStringLiteral("photo.png"), QSize(40, 20), Qt::blue);
     CHECK(store.addFile(blue) == QStringLiteral("images/photo-2.png"));
 
@@ -325,8 +325,8 @@ TEST_CASE("Images: the store copies files into the folder of images", "[editor][
 }
 
 TEST_CASE("Images: the copy of a large picture made smaller, in its format", "[editor][images][files]") {
-    BookFolder book;
-    QTemporaryDir outside;
+    const BookFolder book;
+    const QTemporaryDir outside;
     ImageStore store;
     store.setFolder(book.path());
 
@@ -336,7 +336,7 @@ TEST_CASE("Images: the copy of a large picture made smaller, in its format", "[e
     CHECK(smaller == QStringLiteral("images/photo.jpg"));
     REQUIRE(store.pixelSize(smaller));
     CHECK(*store.pixelSize(smaller) == QSize(100, 50));
-    QImageReader reader(book.path() + QLatin1Char('/') + smaller);
+    const QImageReader reader(book.path() + QLatin1Char('/') + smaller);
     CHECK(reader.format() == QByteArrayLiteral("jpeg"));
     // The same again: the same copy
     CHECK(store.addFile(photo, 100) == smaller);
@@ -346,7 +346,7 @@ TEST_CASE("Images: the copy of a large picture made smaller, in its format", "[e
     const QString png100 = store.addFile(png, 100);
     REQUIRE(store.pixelSize(png100));
     CHECK(*store.pixelSize(png100) == QSize(100, 100));
-    QTemporaryDir other;
+    const QTemporaryDir other;
     const QString small = pictureFile(other, QStringLiteral("small.png"), QSize(80, 40), Qt::green);
     const QString kept = store.addFile(small, 100);
     QFile original(small);
@@ -369,7 +369,7 @@ TEST_CASE("Images: the copy of a large picture made smaller, in its format", "[e
 TEST_CASE("Images: Insert > Image makes the copy smaller above the dots per inch of the settings",
           "[editor][images][editing]") {
     BookFolder book;
-    QTemporaryDir outside;
+    const QTemporaryDir outside;
     const QString file = pictureFile(outside, QStringLiteral("wide.png"), QSize(3000, 1000), Qt::red);
     auto editor = editorWith(QStringLiteral("<kml><p></p></kml>"), book.path());
     const auto copyWidth = [&book](const QString& source) {
@@ -508,7 +508,7 @@ TEST_CASE("Images: an image higher than a page is as high as a page's text",
 }
 
 TEST_CASE("Images: a missing file is a frame with room for its name", "[editor][images][layout]") {
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(QStringLiteral("<kml><p align=\"center\"><img src=\"images/gone.png\"/></p>"
                                             "<p align=\"center\"><img src=\"images/gone.png\" width=\"80%\"/></p></kml>"),
                              book.path());
@@ -591,8 +591,8 @@ TEST_CASE("Images: an image is drawn with its file's picture", "[editor][images]
 
 TEST_CASE("Images: Insert > Image copies the file and inserts it, as one undo step",
           "[editor][images][editing]") {
-    BookFolder book;
-    QTemporaryDir outside;
+    const BookFolder book;
+    const QTemporaryDir outside;
     const QString file = pictureFile(outside, QStringLiteral("photo.png"), QSize(64, 32), Qt::red);
     auto editor = editorWith(QStringLiteral("<kml><p>First</p><p></p></kml>"), book.path());
     REQUIRE(editor->canInsertImage());
@@ -647,7 +647,7 @@ TEST_CASE("Images: Insert > Image copies the file and inserts it, as one undo st
 }
 
 TEST_CASE("Images: without a folder of images no image is inserted", "[editor][images][editing]") {
-    QTemporaryDir outside;
+    const QTemporaryDir outside;
     const QString file = pictureFile(outside, QStringLiteral("photo.png"), QSize(4, 4), Qt::red);
     auto editor = editorWith(QStringLiteral("<kml><p>a</p></kml>"));
     CHECK_FALSE(editor->canInsertImage());
@@ -658,7 +658,7 @@ TEST_CASE("Images: without a folder of images no image is inserted", "[editor][i
 TEST_CASE("Images: the commands of an image", "[editor][images][editing]") {
     BookFolder book;
     book.addPicture(QStringLiteral("a.png"), QSize(40, 20), Qt::red);
-    QTemporaryDir outside;
+    const QTemporaryDir outside;
     const QString other = pictureFile(outside, QStringLiteral("b.png"), QSize(30, 30), Qt::blue);
     auto editor = editorWith(
         QStringLiteral("<kml><p align=\"center\"><img src=\"images/a.png\" alt=\"A\" width=\"50%\"/></p>"
@@ -946,7 +946,7 @@ TEST_CASE("Images: the context menu of an image asks the application for its win
 TEST_CASE("Images: an image copied into another book takes its file along, one undo step",
           "[editor][images][clipboard]") {
     BookFolder from;
-    BookFolder to;
+    const BookFolder to;
     from.addPicture(QStringLiteral("map.png"), QSize(30, 20), Qt::red);
     auto first = editorWith(
         QStringLiteral("<kml><p>a<img src=\"images/map.png\" alt=\"Map\"/>b</p></kml>"), from.path());
@@ -993,7 +993,7 @@ TEST_CASE("Images: an image copied into another book takes its file along, one u
 
 TEST_CASE("Images: a picture from the clipboard becomes an image of the book",
           "[editor][images][clipboard]") {
-    BookFolder book;
+    const BookFolder book;
     QImage picture(QSize(16, 8), QImage::Format_RGB32);
     picture.fill(Qt::green);
 
@@ -1025,8 +1025,8 @@ TEST_CASE("Images: a picture from the clipboard becomes an image of the book",
 
 TEST_CASE("Images: files of pictures pasted or dropped become images, one after another",
           "[editor][images][clipboard]") {
-    BookFolder book;
-    QTemporaryDir outside;
+    const BookFolder book;
+    const QTemporaryDir outside;
     const QString red = pictureFile(outside, QStringLiteral("red.png"), QSize(8, 8), Qt::red);
     const QString blue = pictureFile(outside, QStringLiteral("blue.png"), QSize(8, 8), Qt::blue);
     QFile notes(outside.path() + QStringLiteral("/notes.txt"));

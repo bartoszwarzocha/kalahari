@@ -28,13 +28,14 @@ TEST_CASE("Integration: Full document workflow", "[integration][editor]") {
 
     SECTION("create, edit, serialize, parse round-trip") {
         // 1. Load content via fromKml
-        QString kml = "<p>First paragraph with some text.</p>\n<p>Second paragraph here.</p>\n";
+        const QString kml =
+            "<p>First paragraph with some text.</p>\n<p>Second paragraph here.</p>\n";
         editor.fromKml(kml);
 
         REQUIRE(editor.paragraphCount() == 2);
 
         // 2. Serialize to KML
-        QString serialized = editor.toKml();
+        const QString serialized = editor.toKml();
         REQUIRE_FALSE(serialized.isEmpty());
         REQUIRE(serialized.contains("First paragraph"));
         REQUIRE(serialized.contains("Second paragraph"));
@@ -153,8 +154,8 @@ TEST_CASE("Integration: View mode switching", "[integration][editor][view_modes]
     BookEditor editor;
 
     // Load content via fromKml
-    QString kml = "<p>Paragraph 1</p>\n<p>Paragraph 2</p>\n<p>Paragraph 3</p>\n"
-                  "<p>Paragraph 4</p>\n<p>Paragraph 5</p>\n";
+    const QString kml = "<p>Paragraph 1</p>\n<p>Paragraph 2</p>\n<p>Paragraph 3</p>\n"
+                        "<p>Paragraph 4</p>\n<p>Paragraph 5</p>\n";
     editor.fromKml(kml);
 
     SECTION("switch between all view modes") {
@@ -196,7 +197,7 @@ TEST_CASE("Integration: View mode switching", "[integration][editor][view_modes]
     }
 
     SECTION("cursor position preserved across view mode changes") {
-        CursorPosition pos{.paragraph = 2, .offset = 5};
+        const CursorPosition pos{.paragraph = 2, .offset = 5};
         editor.setCursorPosition(pos);
 
         // Change view mode

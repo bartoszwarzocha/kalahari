@@ -638,7 +638,7 @@ TEST_CASE("Autocorrect: a chapter has the quotation marks of the book's language
     settings.setLanguage("en");
     settings.set<std::string>("editor.spellCheck.language", "");
 
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     REQUIRE(projects.createProject({.parentDir = folder.path(),
                                     .title = QStringLiteral("Autocorrect Test"),

@@ -347,7 +347,7 @@ void BookEditor::paintColumnGuide(QPainter& painter) const
         return;
     }
     // A dashed line in the color of the text, down the table's rows on each page
-    QPen pen(m_appearance.colors.textColor(m_appearance.colorMode), 1.0, Qt::DashLine);
+    const QPen pen(m_appearance.colors.textColor(m_appearance.colorMode), 1.0, Qt::DashLine);
     painter.save();
     painter.setPen(pen);
     for (const KalahariTextDocumentLayout::TableRow& row : layout->tableRows(*table)) {

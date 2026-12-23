@@ -96,7 +96,7 @@ TEST_CASE("Writing goals: writing days and the words a day", "[core][statistics]
 
 TEST_CASE("Writing goals: the day the book will be written", "[core][statistics]")
 {
-    WritingRules rules;
+    const WritingRules rules;
     const QDate today = day(2026, 11, 12);  // Thursday
     REQUIRE(forecastDate(rules, today, 27582, 1058.0) == day(2026, 12, 21));
     REQUIRE(forecastDate(rules, today, 1000, 1000.0) == day(2026, 11, 13));
@@ -109,7 +109,7 @@ TEST_CASE("Writing goals: the day the book will be written", "[core][statistics]
 
 TEST_CASE("Writing goals: the daily goal of a deadline", "[core][statistics]")
 {
-    WritingRules rules;
+    const WritingRules rules;
     BookGoals goals;
     const QDate today = day(2026, 11, 12);
     REQUIRE(dailyGoalForDeadline(rules, goals, 61568, today) == 0);
@@ -124,7 +124,7 @@ TEST_CASE("Writing goals: the daily goal of a deadline", "[core][statistics]")
 
 TEST_CASE("Writing record: the writer's journal", "[core][statistics][database]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     WritingJournal journal;
     REQUIRE(journal.open(dir.filePath("journal/writing_journal.db")));
@@ -158,7 +158,7 @@ TEST_CASE("Writing record: the writer's journal", "[core][statistics][database]"
 TEST_CASE("Writing record: the words pasted, also in a record kept before them",
           "[core][statistics][database]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath("writing_journal.db");
     // A journal of the time before the words pasted were kept apart
@@ -203,7 +203,7 @@ TEST_CASE("Writing record: the words pasted, also in a record kept before them",
 
 TEST_CASE("Writing record: the record of a book in its project.db", "[core][statistics][database]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     ProjectDatabase db;
     REQUIRE(db.open(dir.path()));

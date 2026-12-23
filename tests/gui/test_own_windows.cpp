@@ -500,7 +500,7 @@ TEST_CASE("Own windows: a window that got the heading is higher by it", "[gui][d
     using namespace kalahari;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     gui::registerAllIcons();
-    test::OpenNovel book(QStringLiteral("Rain"));
+    const test::OpenNovel book(QStringLiteral("Rain"));
     QMainWindow window;
     gui::ToolbarManager toolbars(kalahari::test::commands(), &window);
     toolbars.createToolbars();

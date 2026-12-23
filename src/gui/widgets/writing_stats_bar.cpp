@@ -71,7 +71,7 @@ protected:
         m_paint(painter, rect());
         if (underMouse() || hasFocus() || isDown()) {
             painter.setRenderHint(QPainter::Antialiasing, true);
-            QColor frame = palette().color(QPalette::Highlight);
+            const QColor frame = palette().color(QPalette::Highlight);
             painter.setPen(QPen(frame, 1));
             painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
@@ -689,7 +689,7 @@ void WritingStatsBar::paintMiniGraph(QPainter& painter, const QRect& area) const
                        MINI_HEIGHT);
     QList<double> values;
     double top = 1;
-    for (int v : m_miniValues) {
+    for (const int v : m_miniValues) {
         values.append(v);
         top = std::max<double>(top, v);
     }

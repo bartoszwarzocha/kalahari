@@ -364,7 +364,7 @@ void BookEditor::setAppearance(const EditorAppearance& appearance)
 
 void BookEditor::toggleEditorColorMode()
 {
-    EditorColorMode newMode = (m_appearance.colorMode == EditorColorMode::Light)
+    const EditorColorMode newMode = (m_appearance.colorMode == EditorColorMode::Light)
         ? EditorColorMode::Dark
         : EditorColorMode::Light;
     setEditorColorMode(newMode);
@@ -692,7 +692,7 @@ CursorPosition BookEditor::calculateCursorPosition(int absolutePos) const
 QString BookEditor::toKml() const
 {
     if (m_textBuffer) {
-        KmlSerializer serializer;
+        const KmlSerializer serializer;
         return serializer.toKml(m_textBuffer.get());
     }
 
@@ -710,7 +710,7 @@ QString BookEditor::paragraphPlainText(size_t index) const
     if (!m_textBuffer) {
         return QString();
     }
-    QTextBlock block = m_textBuffer->findBlockByNumber(static_cast<int>(index));
+    const QTextBlock block = m_textBuffer->findBlockByNumber(static_cast<int>(index));
     return block.isValid() ? block.text() : QString();
 }
 

@@ -50,7 +50,7 @@ QString createTestKml(int paragraphCount) {
 // =============================================================================
 
 TEST_CASE("BookEditor default constructor", "[editor][book_editor]") {
-    BookEditor editor;
+    const BookEditor editor;
 
     SECTION("Initial paragraph count is minimal") {
         // Empty document has 0 paragraphs via paragraphCount()
@@ -64,7 +64,7 @@ TEST_CASE("BookEditor default constructor", "[editor][book_editor]") {
 
 TEST_CASE("BookEditor constructor with parent", "[editor][book_editor]") {
     QWidget parent;
-    BookEditor editor(&parent);
+    const BookEditor editor(&parent);
 
     SECTION("Parent is set correctly") {
         REQUIRE(editor.parent() == &parent);
@@ -77,7 +77,7 @@ TEST_CASE("BookEditor constructor with parent", "[editor][book_editor]") {
 
 TEST_CASE("BookEditor fromKml", "[editor][book_editor]") {
     BookEditor editor;
-    QString kml = createTestKml(10);
+    const QString kml = createTestKml(10);
 
     SECTION("Load KML content") {
         editor.fromKml(kml);
@@ -92,7 +92,7 @@ TEST_CASE("BookEditor fromKml", "[editor][book_editor]") {
 
     SECTION("Get plain text after loading") {
         editor.fromKml(createTestKml(3));
-        QString text = editor.plainText();
+        const QString text = editor.plainText();
         REQUIRE(text.contains("Paragraph 0"));
         REQUIRE(text.contains("Paragraph 1"));
         REQUIRE(text.contains("Paragraph 2"));
@@ -103,15 +103,15 @@ TEST_CASE("BookEditor toKml", "[editor][book_editor]") {
     BookEditor editor;
 
     SECTION("Empty editor produces minimal KML") {
-        QString kml = editor.toKml();
+        const QString kml = editor.toKml();
         // Empty or single empty paragraph
         REQUIRE(!kml.isNull());
     }
 
     SECTION("Round-trip KML") {
-        QString originalKml = "<p>Test paragraph one.</p>\n<p>Test paragraph two.</p>\n";
+        const QString originalKml = "<p>Test paragraph one.</p>\n<p>Test paragraph two.</p>\n";
         editor.fromKml(originalKml);
-        QString roundTripped = editor.toKml();
+        const QString roundTripped = editor.toKml();
         // Should contain the same text
         REQUIRE(roundTripped.contains("Test paragraph one"));
         REQUIRE(roundTripped.contains("Test paragraph two"));
@@ -148,37 +148,37 @@ TEST_CASE("BookEditor changing content", "[editor][book_editor]") {
 // =============================================================================
 
 TEST_CASE("BookEditor minimumSizeHint", "[editor][book_editor]") {
-    BookEditor editor;
+    const BookEditor editor;
 
     SECTION("Returns valid minimum size") {
-        QSize minSize = editor.minimumSizeHint();
+        const QSize minSize = editor.minimumSizeHint();
         REQUIRE(minSize.width() > 0);
         REQUIRE(minSize.height() > 0);
     }
 
     SECTION("Minimum width is at least 200") {
-        QSize minSize = editor.minimumSizeHint();
+        const QSize minSize = editor.minimumSizeHint();
         REQUIRE(minSize.width() >= 200);
     }
 
     SECTION("Minimum height is at least 100") {
-        QSize minSize = editor.minimumSizeHint();
+        const QSize minSize = editor.minimumSizeHint();
         REQUIRE(minSize.height() >= 100);
     }
 }
 
 TEST_CASE("BookEditor sizeHint", "[editor][book_editor]") {
-    BookEditor editor;
+    const BookEditor editor;
 
     SECTION("Returns valid preferred size") {
-        QSize prefSize = editor.sizeHint();
+        const QSize prefSize = editor.sizeHint();
         REQUIRE(prefSize.width() > 0);
         REQUIRE(prefSize.height() > 0);
     }
 
     SECTION("Size hint is at least minimum") {
-        QSize minSize = editor.minimumSizeHint();
-        QSize prefSize = editor.sizeHint();
+        const QSize minSize = editor.minimumSizeHint();
+        const QSize prefSize = editor.sizeHint();
         REQUIRE(prefSize.width() >= minSize.width());
         REQUIRE(prefSize.height() >= minSize.height());
     }
@@ -193,21 +193,21 @@ TEST_CASE("BookEditor cursor position", "[editor][book_editor]") {
     editor.fromKml(createTestKml(5));
 
     SECTION("Initial cursor at start") {
-        CursorPosition pos = editor.cursorPosition();
+        const CursorPosition pos = editor.cursorPosition();
         REQUIRE(pos.paragraph == 0);
         REQUIRE(pos.offset == 0);
     }
 
     SECTION("Set cursor position") {
         editor.setCursorPosition({.paragraph = 2, .offset = 5});
-        CursorPosition pos = editor.cursorPosition();
+        const CursorPosition pos = editor.cursorPosition();
         REQUIRE(pos.paragraph == 2);
         REQUIRE(pos.offset == 5);
     }
 
     SECTION("Cursor position clamped to valid range") {
         editor.setCursorPosition({.paragraph = 100, .offset = 1000});
-        CursorPosition pos = editor.cursorPosition();
+        const CursorPosition pos = editor.cursorPosition();
         // Should be clamped to last paragraph
         REQUIRE(pos.paragraph < static_cast<int>(editor.paragraphCount()));
     }
@@ -285,7 +285,7 @@ TEST_CASE("BookEditor appearance", "[editor][book_editor]") {
     BookEditor editor;
 
     SECTION("Get default appearance") {
-        EditorAppearance appearance = editor.appearance();
+        const EditorAppearance appearance = editor.appearance();
         // Should have some default values
         REQUIRE(appearance.typography.textFont.pointSize() > 0);
     }
@@ -295,7 +295,7 @@ TEST_CASE("BookEditor appearance", "[editor][book_editor]") {
         appearance.typography.textFont.setPointSize(16);
         editor.setAppearance(appearance);
 
-        EditorAppearance retrieved = editor.appearance();
+        const EditorAppearance retrieved = editor.appearance();
         REQUIRE(retrieved.typography.textFont.pointSize() == 16);
     }
 }
@@ -316,7 +316,7 @@ TEST_CASE("BookEditor toolbar font change with no selection leaves global appear
     editor.clearSelection();
     REQUIRE_FALSE(editor.hasSelection());
 
-    QFont before = editor.appearance().typography.textFont;
+    const QFont before = editor.appearance().typography.textFont;
     REQUIRE(before.pointSize() > 0);
     REQUIRE(before.family() != QStringLiteral("Comic Sans MS"));
 
@@ -324,7 +324,7 @@ TEST_CASE("BookEditor toolbar font change with no selection leaves global appear
     editor.setSelectionFontFamily("Comic Sans MS");
     editor.setSelectionFontSize(before.pointSize() + 7);
 
-    QFont after = editor.appearance().typography.textFont;
+    const QFont after = editor.appearance().typography.textFont;
     CHECK(after.family() == before.family());
     CHECK(after.pointSize() == before.pointSize());
 }
@@ -368,12 +368,12 @@ TEST_CASE("BookEditor paragraph access", "[editor][book_editor]") {
     }
 
     SECTION("Get paragraph text by index") {
-        QString text = editor.paragraphPlainText(0);
+        const QString text = editor.paragraphPlainText(0);
         REQUIRE(text.contains("Paragraph 0"));
     }
 
     SECTION("Out of range paragraph returns empty") {
-        QString text = editor.paragraphPlainText(100);
+        const QString text = editor.paragraphPlainText(100);
         REQUIRE(text.isEmpty());
     }
 

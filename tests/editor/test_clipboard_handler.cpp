@@ -24,21 +24,21 @@ using namespace kalahari::editor;
 
 TEST_CASE("ClipboardHandler textToKml conversion", "[editor][clipboard]") {
     SECTION("Empty text returns empty KML") {
-        QString result = ClipboardHandler::textToKml("");
+        const QString result = ClipboardHandler::textToKml("");
         REQUIRE(result.isEmpty());
     }
 
     SECTION("Single line creates single paragraph") {
-        QString result = ClipboardHandler::textToKml("Hello World");
+        const QString result = ClipboardHandler::textToKml("Hello World");
         REQUIRE(result.contains("<p>"));
         REQUIRE(result.contains("</p>"));
         REQUIRE(result.contains("Hello World"));
     }
 
     SECTION("Multiple lines create multiple paragraphs") {
-        QString result = ClipboardHandler::textToKml("Line 1\nLine 2\nLine 3");
+        const QString result = ClipboardHandler::textToKml("Line 1\nLine 2\nLine 3");
         // Count paragraph tags
-        int pCount = result.count("<p>");
+        const int pCount = result.count("<p>");
         REQUIRE(pCount == 3);
         REQUIRE(result.contains("Line 1"));
         REQUIRE(result.contains("Line 2"));
@@ -46,7 +46,7 @@ TEST_CASE("ClipboardHandler textToKml conversion", "[editor][clipboard]") {
     }
 
     SECTION("Special characters are escaped") {
-        QString result = ClipboardHandler::textToKml("<tag> & \"text\"");
+        const QString result = ClipboardHandler::textToKml("<tag> & \"text\"");
         // XML special chars should be escaped in the text element
         REQUIRE(result.contains("<p>"));
         REQUIRE(!result.contains("<<tag>"));  // Should be escaped
@@ -55,7 +55,7 @@ TEST_CASE("ClipboardHandler textToKml conversion", "[editor][clipboard]") {
 
 TEST_CASE("ClipboardHandler kmlToText conversion", "[editor][clipboard]") {
     SECTION("Empty KML returns empty text") {
-        QString result = ClipboardHandler::kmlToText("");
+        const QString result = ClipboardHandler::kmlToText("");
         REQUIRE(result.isEmpty());
     }
 
@@ -75,7 +75,8 @@ TEST_CASE("ClipboardHandler kmlToText conversion", "[editor][clipboard]") {
     }
 
     SECTION("Line breaks converted to newlines") {
-        QString result = ClipboardHandler::kmlToText("<p><text>Line 1</text><br/><text>Line 2</text></p>");
+        const QString result = ClipboardHandler::kmlToText(
+            "<p><text>Line 1</text><br/><text>Line 2</text></p>");
         REQUIRE(result.contains("\n"));
     }
 
@@ -89,7 +90,7 @@ TEST_CASE("ClipboardHandler kmlToText conversion", "[editor][clipboard]") {
 
 TEST_CASE("ClipboardHandler htmlToKml conversion", "[editor][clipboard]") {
     SECTION("Empty HTML returns empty KML") {
-        QString result = ClipboardHandler::htmlToKml("");
+        const QString result = ClipboardHandler::htmlToKml("");
         REQUIRE(result.isEmpty());
     }
 
@@ -124,7 +125,7 @@ TEST_CASE("ClipboardHandler htmlToKml conversion", "[editor][clipboard]") {
     }
 
     SECTION("HTML entities decoded, and escaped again in the KML") {
-        QString result = ClipboardHandler::htmlToKml("&lt;test&gt; &amp; &quot;quote&quot;");
+        const QString result = ClipboardHandler::htmlToKml("&lt;test&gt; &amp; &quot;quote&quot;");
         REQUIRE(ClipboardHandler::kmlToText(result) == "<test> & \"quote\"");
         REQUIRE(result.contains("&lt;test&gt; &amp;"));
     }
@@ -137,30 +138,31 @@ TEST_CASE("ClipboardHandler htmlToKml conversion", "[editor][clipboard]") {
 
 TEST_CASE("ClipboardHandler kmlToHtml conversion", "[editor][clipboard]") {
     SECTION("Empty KML returns empty HTML") {
-        QString result = ClipboardHandler::kmlToHtml("");
+        const QString result = ClipboardHandler::kmlToHtml("");
         REQUIRE(result.isEmpty());
     }
 
     SECTION("Bold tag converted") {
-        QString result = ClipboardHandler::kmlToHtml("<bold><text>Bold</text></bold>");
+        const QString result = ClipboardHandler::kmlToHtml("<bold><text>Bold</text></bold>");
         REQUIRE(result.contains("<b>"));
         REQUIRE(result.contains("</b>"));
     }
 
     SECTION("Italic tag converted") {
-        QString result = ClipboardHandler::kmlToHtml("<italic><text>Italic</text></italic>");
+        const QString result = ClipboardHandler::kmlToHtml("<italic><text>Italic</text></italic>");
         REQUIRE(result.contains("<i>"));
         REQUIRE(result.contains("</i>"));
     }
 
     SECTION("Underline tag converted") {
-        QString result = ClipboardHandler::kmlToHtml("<underline><text>Under</text></underline>");
+        const QString result = ClipboardHandler::kmlToHtml(
+            "<underline><text>Under</text></underline>");
         REQUIRE(result.contains("<u>"));
         REQUIRE(result.contains("</u>"));
     }
 
     SECTION("Paragraph tag preserved") {
-        QString result = ClipboardHandler::kmlToHtml("<p><text>Para</text></p>");
+        const QString result = ClipboardHandler::kmlToHtml("<p><text>Para</text></p>");
         REQUIRE(result.contains("<p>"));
         REQUIRE(result.contains("</p>"));
     }
@@ -261,7 +263,7 @@ static bool isClipboardFunctional() {
     const QString testMarker = "__kalahari_clipboard_test__";
     clipboard->setText(testMarker);
     QCoreApplication::processEvents();
-    bool works = (clipboard->text() == testMarker);
+    const bool works = (clipboard->text() == testMarker);
     if (works) {
         clipboard->clear();
         QCoreApplication::processEvents();
@@ -309,7 +311,7 @@ TEST_CASE("ClipboardHandler paste operations", "[editor][clipboard]") {
         clipboard->setText("Plain text");
         QCoreApplication::processEvents();
 
-        QString result = ClipboardHandler::pasteAsKml();
+        const QString result = ClipboardHandler::pasteAsKml();
         REQUIRE(result.contains("<p>"));
         REQUIRE(result.contains("Plain text"));
     }

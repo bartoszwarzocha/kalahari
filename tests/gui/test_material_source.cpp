@@ -192,7 +192,7 @@ TEST_CASE("Material source: what a material comes from, and what is dropped or p
     element.url = QStringLiteral("https://example.com/map.png");
     CHECK(gui::materialSourceOf(element) == gui::MaterialSource::WebPicture);
 
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString notes = writeFile(dir.path(), QStringLiteral("notes.txt"), "Dunes");
 
@@ -399,7 +399,7 @@ TEST_CASE("Material card: a page, a picture on the web with and without its copy
     CHECK(page.saveCopyButton()->text() == QStringLiteral("Save Copy"));
     {
         // Without downloads there is no Save Copy
-        DownloadsSetting never("never");
+        const DownloadsSetting never("never");
         page.refresh();
         CHECK_FALSE(shown(page.saveCopyButton(), page));
         CHECK(shown(page.browserButton(), page));
@@ -441,13 +441,13 @@ TEST_CASE("Material card: a page, a picture on the web with and without its copy
     CHECK_FALSE(shown(page.addressLabel(), page));
 
     // The full card on a tab has the icon of the source
-    gui::MaterialCardPanel card(kalahari::test::book(), pageId);
+    const gui::MaterialCardPanel card(kalahari::test::book(), pageId);
     CHECK(card.elementId() == pageId);
     CHECK(card.page()->isFull());
     CHECK(card.property("elementId").toString() == pageId);
     CHECK(card.property("tabIconId").toString() == QStringLiteral("material.page"));
-    gui::MaterialCardPanel quoteCard(kalahari::test::book(), quoteId);
+    const gui::MaterialCardPanel quoteCard(kalahari::test::book(), quoteId);
     CHECK(quoteCard.property("tabIconId").toString() == QStringLiteral("material.noFile"));
-    gui::MaterialCardPanel pictureCard(kalahari::test::book(), pictureId);
+    const gui::MaterialCardPanel pictureCard(kalahari::test::book(), pictureId);
     CHECK(pictureCard.property("tabIconId").toString() == QStringLiteral("material.webPicture"));
 }

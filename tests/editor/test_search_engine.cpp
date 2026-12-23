@@ -39,7 +39,7 @@ using namespace kalahari::editor;
 
 TEST_CASE("SearchMatch basic properties", "[editor][search_engine][match]") {
     SECTION("Default match is invalid") {
-        SearchMatch match;
+        const SearchMatch match;
         REQUIRE_FALSE(match.isValid());
         REQUIRE(match.start == 0);
         REQUIRE(match.length == 0);
@@ -84,7 +84,7 @@ TEST_CASE("SearchMatch basic properties", "[editor][search_engine][match]") {
 // =============================================================================
 
 TEST_CASE("SearchOptions defaults", "[editor][search_engine][options]") {
-    SearchOptions options;
+    const SearchOptions options;
     REQUIRE_FALSE(options.caseSensitive);
     REQUIRE_FALSE(options.wholeWord);
     REQUIRE_FALSE(options.useRegex);
@@ -97,7 +97,7 @@ TEST_CASE("SearchOptions defaults", "[editor][search_engine][options]") {
 // =============================================================================
 
 TEST_CASE("SearchEngine initialization", "[editor][search_engine]") {
-    SearchEngine engine;
+    const SearchEngine engine;
 
     REQUIRE(engine.document() == nullptr);
     REQUIRE(engine.searchText().isEmpty());
@@ -134,7 +134,7 @@ TEST_CASE("SearchEngine configuration", "[editor][search_engine]") {
         opts.wholeWord = true;
         engine.setOptions(opts);
 
-        SearchOptions result = engine.options();
+        const SearchOptions result = engine.options();
         REQUIRE(result.caseSensitive);
         REQUIRE(result.wholeWord);
     }
@@ -569,7 +569,7 @@ TEST_CASE("SearchEngine replace functionality", "[editor][search_engine]") {
     SECTION("replaceCurrent replaces single match") {
         REQUIRE(engine.totalMatchCount() == 2);
 
-        bool result = engine.replaceCurrent();
+        const bool result = engine.replaceCurrent();
         REQUIRE(result);
         REQUIRE(doc.toPlainText() == "Hi World Hello");
 
@@ -592,7 +592,7 @@ TEST_CASE("SearchEngine replace functionality", "[editor][search_engine]") {
             textsBefore << doc.toPlainText();
             counts << replaced;
         });
-        int count = engine.replaceAll();
+        const int count = engine.replaceAll();
         REQUIRE(count == 2);
         REQUIRE(doc.toPlainText() == "Hi World Hi");
         CHECK(textsBefore == QStringList{"Hello World Hello"});
@@ -615,7 +615,7 @@ TEST_CASE("SearchEngine replace functionality", "[editor][search_engine]") {
         emptyEngine.setSearchText("notfound");
         emptyEngine.setReplaceText("x");
 
-        bool result = emptyEngine.replaceCurrent();
+        const bool result = emptyEngine.replaceCurrent();
         REQUIRE_FALSE(result);
     }
 
@@ -630,7 +630,7 @@ TEST_CASE("SearchEngine replace functionality", "[editor][search_engine]") {
         bool announced = false;
         QObject::connect(&emptyEngine, &SearchEngine::aboutToReplaceAll,
                          [&announced](int) { announced = true; });
-        int count = emptyEngine.replaceAll();
+        const int count = emptyEngine.replaceAll();
         REQUIRE(count == 0);
         CHECK_FALSE(announced);  // nothing to replace: no version before it
     }

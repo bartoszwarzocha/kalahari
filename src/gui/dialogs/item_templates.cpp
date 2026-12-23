@@ -39,7 +39,7 @@ void TemplateRegistry::registerProjectTemplate(const TemplateInfo& info) {
     }
 
     // Check if already exists - if so, just update
-    bool exists = m_projectTemplates.find(info.id) != m_projectTemplates.end();
+    const bool exists = m_projectTemplates.find(info.id) != m_projectTemplates.end();
     m_projectTemplates[info.id] = info;
 
     // Add to order list if new
@@ -54,7 +54,7 @@ void TemplateRegistry::registerFileTemplate(const TemplateInfo& info) {
     }
 
     // Check if already exists - if so, just update
-    bool exists = m_fileTemplates.find(info.id) != m_fileTemplates.end();
+    const bool exists = m_fileTemplates.find(info.id) != m_fileTemplates.end();
     m_fileTemplates[info.id] = info;
 
     // Add to order list if new

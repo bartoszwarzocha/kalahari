@@ -282,7 +282,7 @@ void press(QWidget* widget, int key) {
 }  // namespace
 
 TEST_CASE("Print: the sections, the keys and the size of the window", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     PrintBookDialog::Book book = sampleBook();
     for (int i = 0; i < 30; ++i) {
         book.rows.append(PrintBookDialog::Row{.id = QStringLiteral("x%1").arg(i),
@@ -460,7 +460,7 @@ TEST_CASE("Print: a series, the list Volume, its keys and the size of the window
 }
 
 TEST_CASE("Print: the printers of the system and what each can do", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     PageMaker pages;
 
     SECTION("The default printer first, its color, its sides and its paper") {
@@ -550,7 +550,7 @@ TEST_CASE("Print: the printers of the system and what each can do", "[gui][dialo
 }
 
 TEST_CASE("Print: the pages chosen, the sheets and the preview", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     PageMaker pages;
     PrintBookDialog dialog(sampleBook(), samplePrinters(), pages.maker(),
                            [](auto&&...) { return true; });
@@ -702,7 +702,7 @@ TEST_CASE("Print: the pages chosen, the sheets and the preview", "[gui][dialogs]
 }
 
 TEST_CASE("Print: the pages on a sheet and their size", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     PageMaker pages;
     PrintBookDialog dialog(sampleBook(), samplePrinters(), pages.maker(), {});
     dialog.sheetButton(SheetLayout::OnePage)->setChecked(true);
@@ -742,7 +742,7 @@ TEST_CASE("Print: the pages on a sheet and their size", "[gui][dialogs][print]")
 }
 
 TEST_CASE("Print: the print, its progress and its result", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     PageMaker pages;
     PrintBookDialog* shown = nullptr;
     Printed printed;
@@ -835,7 +835,7 @@ TEST_CASE("Print: the print, its progress and its result", "[gui][dialogs][print
 }
 
 TEST_CASE("Print: the window keeps its choices", "[gui][dialogs][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.content", "front");
     settings.set<std::string>("print.sheet.layout", "onePage");
@@ -1202,7 +1202,7 @@ TEST_CASE("Print: the preview of the whole sheet and of its width", "[gui][dialo
 
 TEST_CASE("Print: the pages of the book as the program has it, and the page of the cursor",
           "[gui][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     test::OpenNovel novel(QStringLiteral("Wind"));
     test::Window window;
     window.navigator.onElementSelected(novel.chapterId, QStringLiteral("The Storm"));
@@ -1265,7 +1265,7 @@ TEST_CASE("Print: the pages of the book as the program has it, and the page of t
 
 TEST_CASE("Print: the sheets on a printer: the paper, its side, both sides, the color",
           "[gui][print]") {
-    SettingsKept kept;
+    const SettingsKept kept;
     test::OpenNovel novel(QStringLiteral("Wind"));
     QString kml = QStringLiteral("<kml>");
     for (int i = 0; i < 300; ++i) {
@@ -1274,13 +1274,13 @@ TEST_CASE("Print: the sheets on a printer: the paper, its side, both sides, the 
     novel.pm.setChapterContent(novel.chapterId, kml + QStringLiteral("</kml>"));
     BookExportCoordinator coordinator(novel.pm, kalahari::test::commands(), {},
                                       []() { return nullptr; }, nullptr, nullptr);
-    PrintBookDialog::Layout layout;
+    const PrintBookDialog::Layout layout;
     const PrintBookDialog::LaidOut laidOut = coordinator.printedPages(layout);
     REQUIRE(laidOut.pages != nullptr);
     REQUIRE(laidOut.pages->pageCount() >= 4);
     CHECK(laidOut.current == -1);
 
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("print.pdf"));
     QPrinter printer(QPrinter::HighResolution);

@@ -81,51 +81,51 @@ TEST_CASE("CursorPosition comparison operators", "[editor][cursor]") {
 
 TEST_CASE("SelectionRange operations", "[editor][selection]") {
     SECTION("isEmpty - empty selection") {
-        SelectionRange range{.start = {.paragraph = 0, .offset = 5},
-                             .end = {.paragraph = 0, .offset = 5}};
+        const SelectionRange range{.start = {.paragraph = 0, .offset = 5},
+                                   .end = {.paragraph = 0, .offset = 5}};
         REQUIRE(range.isEmpty());
     }
 
     SECTION("isEmpty - non-empty selection") {
-        SelectionRange range{.start = {.paragraph = 0, .offset = 5},
-                             .end = {.paragraph = 0, .offset = 10}};
+        const SelectionRange range{.start = {.paragraph = 0, .offset = 5},
+                                   .end = {.paragraph = 0, .offset = 10}};
         REQUIRE_FALSE(range.isEmpty());
     }
 
     SECTION("isMultiParagraph - single paragraph") {
-        SelectionRange range{.start = {.paragraph = 0, .offset = 0},
-                             .end = {.paragraph = 0, .offset = 100}};
+        const SelectionRange range{.start = {.paragraph = 0, .offset = 0},
+                                   .end = {.paragraph = 0, .offset = 100}};
         REQUIRE_FALSE(range.isMultiParagraph());
     }
 
     SECTION("isMultiParagraph - multiple paragraphs") {
-        SelectionRange range{.start = {.paragraph = 0, .offset = 50},
-                             .end = {.paragraph = 2, .offset = 10}};
+        const SelectionRange range{.start = {.paragraph = 0, .offset = 50},
+                                   .end = {.paragraph = 2, .offset = 10}};
         REQUIRE(range.isMultiParagraph());
     }
 
     SECTION("normalized - already normalized") {
-        SelectionRange range{.start = {.paragraph = 0, .offset = 5},
-                             .end = {.paragraph = 0, .offset = 10}};
-        SelectionRange norm = range.normalized();
+        const SelectionRange range{.start = {.paragraph = 0, .offset = 5},
+                                   .end = {.paragraph = 0, .offset = 10}};
+        const SelectionRange norm = range.normalized();
 
         REQUIRE(norm.start.offset == 5);
         REQUIRE(norm.end.offset == 10);
     }
 
     SECTION("normalized - reversed selection") {
-        SelectionRange range{.start = {.paragraph = 0, .offset = 10},
-                             .end = {.paragraph = 0, .offset = 5}};
-        SelectionRange norm = range.normalized();
+        const SelectionRange range{.start = {.paragraph = 0, .offset = 10},
+                                   .end = {.paragraph = 0, .offset = 5}};
+        const SelectionRange norm = range.normalized();
 
         REQUIRE(norm.start.offset == 5);
         REQUIRE(norm.end.offset == 10);
     }
 
     SECTION("normalized - reversed multi-paragraph") {
-        SelectionRange range{.start = {.paragraph = 2, .offset = 10},
-                             .end = {.paragraph = 0, .offset = 50}};
-        SelectionRange norm = range.normalized();
+        const SelectionRange range{.start = {.paragraph = 2, .offset = 10},
+                                   .end = {.paragraph = 0, .offset = 50}};
+        const SelectionRange norm = range.normalized();
 
         REQUIRE(norm.start.paragraph == 0);
         REQUIRE(norm.start.offset == 50);

@@ -190,8 +190,8 @@ private:
 TEST_CASE("Plugins in a window: the commands go to their menus with their keys",
           "[gui][plugin]") {
     PluginWindow window;
-    PluginCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
-                                  &window.window(), nullptr);
+    const PluginCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                        &window.window(), nullptr);
     CommandRegistry& commands = kalahari::test::commands();
 
     // By default under Tools > Plugins > the name of the plugin (its id without a manifest)
@@ -239,8 +239,8 @@ TEST_CASE("Plugins in a window: a command that needs a book waits for one", "[gu
 TEST_CASE("Plugins in a window: a panel is closed until opened and reads its page then",
           "[gui][plugin]") {
     PluginWindow window;
-    PluginCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
-                                  &window.window(), nullptr);
+    const PluginCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                        &window.window(), nullptr);
     QDockWidget* dock = coordinator.panelDock(FAKE_ID, "page");
     QTextBrowser* page = coordinator.panelPage(FAKE_ID, "page");
     REQUIRE(dock != nullptr);
@@ -292,7 +292,7 @@ TEST_CASE("Plugins in a window: the commands and panels of a plugin gone leave t
     PluginWindow window;
     PluginCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
                                   &window.window(), nullptr);
-    CommandRegistry& commands = kalahari::test::commands();
+    const CommandRegistry& commands = kalahari::test::commands();
     const std::string hello = PluginCoordinator::commandIdOf(FAKE_ID, "hello");
     QMenu* plugins = submenu(window.menu("TOOLS"), MenuBuilder::menuText("Plugins"));
     REQUIRE(plugins != nullptr);
@@ -352,8 +352,8 @@ TEST_CASE("Plugins in a window: the program's keys of a command stay its own whe
     REQUIRE_FALSE(commands.getCommand("file.save")->shortcut == save);
 
     {
-        PluginCoordinator coordinator(kalahari::test::book(), commands, &window.window(),
-                                      nullptr);
+        const PluginCoordinator coordinator(kalahari::test::book(), commands, &window.window(),
+                                            nullptr);
         const Command* taken =
             commands.getCommand(PluginCoordinator::commandIdOf(FAKE_ID, "taken"));
         REQUIRE(taken != nullptr);

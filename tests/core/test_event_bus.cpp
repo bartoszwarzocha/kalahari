@@ -76,7 +76,7 @@ TEST_CASE("Event subscription and synchronous publishing", "[event-bus][sync]") 
             counter.onEvent(evt);
         });
 
-        Event evt("document:opened");
+        const Event evt("document:opened");
         bus.publish(evt);
 
         REQUIRE(counter.getCount() == 1);
@@ -89,7 +89,7 @@ TEST_CASE("Event subscription and synchronous publishing", "[event-bus][sync]") 
         bus.subscribe("test:event", [&counter1](const Event& evt) { counter1.onEvent(evt); });
         bus.subscribe("test:event", [&counter2](const Event& evt) { counter2.onEvent(evt); });
 
-        Event evt("test:event");
+        const Event evt("test:event");
         bus.publish(evt);
 
         REQUIRE(counter1.getCount() == 1);
@@ -103,8 +103,8 @@ TEST_CASE("Event subscription and synchronous publishing", "[event-bus][sync]") 
         bus.subscribe("type-a", [&counter1](const Event& evt) { counter1.onEvent(evt); });
         bus.subscribe("type-b", [&counter2](const Event& evt) { counter2.onEvent(evt); });
 
-        Event evt_a("type-a");
-        Event evt_b("type-b");
+        const Event evt_a("type-a");
+        const Event evt_b("type-b");
 
         bus.publish(evt_a);
         REQUIRE(counter1.getCount() == 1);
@@ -143,7 +143,7 @@ TEST_CASE("Event unsubscription", "[event-bus][unsubscribe]") {
             bus.subscribe("test:event", [&counter2](const Event& evt) { counter2.onEvent(evt); });
         REQUIRE(id1 != id2);
 
-        Event evt("test:event");
+        const Event evt("test:event");
         bus.publish(evt);
         REQUIRE(counter1.getCount() == 1);
         REQUIRE(counter2.getCount() == 1);
@@ -210,7 +210,7 @@ TEST_CASE("Exception handling in callbacks", "[event-bus][exceptions]") {
             counter2.onEvent(evt);
         });
 
-        Event evt("test:event");
+        const Event evt("test:event");
         REQUIRE_NOTHROW(bus.publish(evt)); // Should not throw despite one callback error
 
         // Other callbacks should still be called
@@ -257,7 +257,7 @@ TEST_CASE("Event data payload", "[event-bus][payload]") {
             }
         });
 
-        Event evt("test:event", std::any(42));
+        const Event evt("test:event", std::any(42));
         bus.publish(evt);
 
         // Note: std::any type casting requires runtime type info
@@ -341,7 +341,7 @@ TEST_CASE("Async event publishing (queuing)", "[event-bus][async]") {
     bus.clearAll();
 
     SECTION("Async publish does not throw") {
-        Event evt("async:test");
+        const Event evt("async:test");
         REQUIRE_NOTHROW(bus.publishAsync(evt));
     }
 
@@ -352,7 +352,7 @@ TEST_CASE("Async event publishing (queuing)", "[event-bus][async]") {
             published_count++;
         });
 
-        Event evt("async:queue");
+        const Event evt("async:queue");
         bus.publishAsync(evt);
         bus.publishAsync(evt);
         bus.publishAsync(evt);

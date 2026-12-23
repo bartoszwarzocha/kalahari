@@ -146,7 +146,7 @@ struct ZipEntry {
 
 /// @brief A zip of files, made with libzip (executables keep their Unix mode)
 inline QByteArray zipOf(const std::vector<ZipEntry>& entries) {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("files.zip"));
     int error = 0;

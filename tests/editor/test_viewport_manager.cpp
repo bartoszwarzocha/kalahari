@@ -43,12 +43,12 @@ static std::unique_ptr<QTextDocument> createTestDocument(size_t paragraphCount) 
 static double getBlockHeight(QTextDocument* doc, int blockIndex) {
     if (!doc) return 20.0;
 
-    QTextBlock block = doc->findBlockByNumber(blockIndex);
+    const QTextBlock block = doc->findBlockByNumber(blockIndex);
     if (!block.isValid()) return 20.0;
 
     // Try document layout
     if (auto* layout = doc->documentLayout()) {
-        QRectF rect = layout->blockBoundingRect(block);
+        const QRectF rect = layout->blockBoundingRect(block);
         if (rect.height() > 0) {
             return rect.height();
         }
@@ -82,7 +82,7 @@ static double getTotalHeight(QTextDocument* doc) {
 
 TEST_CASE("ViewportManager - Construction", "[viewport_manager]") {
     SECTION("Default construction") {
-        ViewportManager viewport;
+        const ViewportManager viewport;
 
         REQUIRE(viewport.document() == nullptr);
         REQUIRE(viewport.viewportSize() == QSize(0, 0));
@@ -93,7 +93,7 @@ TEST_CASE("ViewportManager - Construction", "[viewport_manager]") {
 
     SECTION("Construction with parent") {
         QObject parent;
-        ViewportManager viewport(&parent);
+        const ViewportManager viewport(&parent);
 
         REQUIRE(viewport.parent() == &parent);
     }
@@ -117,7 +117,7 @@ TEST_CASE("ViewportManager - Document Integration", "[viewport_manager]") {
         viewport.setDocument(doc.get());
 
         // 100 paragraphs * estimated height each
-        double expectedHeight = getTotalHeight(doc.get());
+        const double expectedHeight = getTotalHeight(doc.get());
         REQUIRE(viewport.totalDocumentHeight() == Catch::Approx(expectedHeight).epsilon(0.01));
     }
 
@@ -195,15 +195,15 @@ TEST_CASE("ViewportManager - Scroll Position", "[viewport_manager]") {
     viewport.setDocument(doc.get());
     viewport.setViewportSize(QSize(800, 600));
 
-    double totalHeight = getTotalHeight(doc.get());
-    double maxScroll = std::max(0.0, totalHeight - 600.0);
+    const double totalHeight = getTotalHeight(doc.get());
+    const double maxScroll = std::max(0.0, totalHeight - 600.0);
 
     SECTION("Initial scroll position") {
         REQUIRE(viewport.scrollPosition() == 0.0);
     }
 
     SECTION("Set scroll position") {
-        double scrollPos = std::min(500.0, maxScroll);
+        const double scrollPos = std::min(500.0, maxScroll);
         viewport.setScrollPosition(scrollPos);
         REQUIRE(viewport.scrollPosition() == Catch::Approx(scrollPos).epsilon(0.01));
     }
@@ -245,7 +245,7 @@ TEST_CASE("ViewportManager - Scroll Position", "[viewport_manager]") {
             lastValue = pos;
         });
 
-        double scrollPos = std::min(500.0, maxScroll);
+        const double scrollPos = std::min(500.0, maxScroll);
         viewport.setScrollPosition(scrollPos);
 
         REQUIRE(count == 1);
@@ -261,13 +261,13 @@ TEST_CASE("ViewportManager - Scroll To Paragraph", "[viewport_manager]") {
 
     SECTION("Scroll to paragraph in viewport - no change") {
         // First visible paragraphs should be visible at scroll=0
-        double newY = viewport.scrollToMakeParagraphVisible(5);
+        const double newY = viewport.scrollToMakeParagraphVisible(5);
         REQUIRE(newY == 0.0);  // Already visible
     }
 
     SECTION("Scroll to paragraph below viewport") {
         // Scroll to a paragraph that's definitely below viewport
-        double newY = viewport.scrollToMakeParagraphVisible(80);
+        const double newY = viewport.scrollToMakeParagraphVisible(80);
 
         // Should have scrolled down
         REQUIRE(newY > 0.0);
@@ -281,7 +281,7 @@ TEST_CASE("ViewportManager - Scroll To Paragraph", "[viewport_manager]") {
         viewport.setScrollPosition(viewport.maxScrollPosition());
 
         // Then scroll to an early paragraph
-        double newY = viewport.scrollToMakeParagraphVisible(5);
+        const double newY = viewport.scrollToMakeParagraphVisible(5);
 
         // Should be at or near the top of paragraph 5
         REQUIRE(newY == Catch::Approx(viewport.paragraphY(5)).epsilon(1.0));
@@ -308,7 +308,7 @@ TEST_CASE("ViewportManager - Visible Range", "[viewport_manager]") {
     }
 
     SECTION("Visible range after scroll") {
-        double scrollPos = std::min(500.0, viewport.maxScrollPosition());
+        const double scrollPos = std::min(500.0, viewport.maxScrollPosition());
         viewport.setScrollPosition(scrollPos);
 
         auto [first, last] = viewport.visibleRange();
@@ -325,7 +325,7 @@ TEST_CASE("ViewportManager - Visible Range", "[viewport_manager]") {
         REQUIRE(viewport.isParagraphVisible(0));
         // Some middle paragraph should be visible
         auto [first, last] = viewport.visibleRange();
-        size_t middle = (first + last) / 2;
+        const size_t middle = (first + last) / 2;
         REQUIRE(viewport.isParagraphVisible(middle));
         // A paragraph well beyond viewport should not be visible
         REQUIRE_FALSE(viewport.isParagraphVisible(99));
@@ -336,7 +336,7 @@ TEST_CASE("ViewportManager - Visible Range", "[viewport_manager]") {
         QObject::connect(&viewport, &ViewportManager::visibleRangeChanged,
                          [&count](size_t, size_t) { ++count; });
 
-        double scrollPos = std::min(500.0, viewport.maxScrollPosition());
+        const double scrollPos = std::min(500.0, viewport.maxScrollPosition());
         if (scrollPos > 0) {
             viewport.setScrollPosition(scrollPos);
             REQUIRE(count >= 1);
@@ -364,13 +364,13 @@ TEST_CASE("ViewportManager - Buffer Range", "[viewport_manager]") {
     }
 
     SECTION("Buffer range in middle") {
-        double scrollPos = std::min(500.0, viewport.maxScrollPosition());
+        const double scrollPos = std::min(500.0, viewport.maxScrollPosition());
         if (scrollPos > 0) {
             viewport.setScrollPosition(scrollPos);
 
             auto [first, last] = viewport.visibleRange();
             // Buffer start: first - 10 (or 0 if first < 10)
-            size_t expectedStart = first > 10 ? first - 10 : 0;
+            const size_t expectedStart = first > 10 ? first - 10 : 0;
             REQUIRE(viewport.bufferStart() == expectedStart);
             // Buffer end: last + 10 (clamped to 99)
             REQUIRE(viewport.bufferEnd() == std::min(last + 10, static_cast<size_t>(99)));
@@ -414,8 +414,8 @@ TEST_CASE("ViewportManager - Scrollbar", "[viewport_manager]") {
     viewport.setDocument(doc.get());
     viewport.setViewportSize(QSize(800, 600));
 
-    double totalHeight = getTotalHeight(doc.get());
-    double maxScroll = std::max(0.0, totalHeight - 600.0);
+    const double totalHeight = getTotalHeight(doc.get());
+    const double maxScroll = std::max(0.0, totalHeight - 600.0);
 
     SECTION("Scrollbar position at start") {
         REQUIRE(viewport.scrollbarPosition() == 0.0);
@@ -427,7 +427,7 @@ TEST_CASE("ViewportManager - Scrollbar", "[viewport_manager]") {
     }
 
     SECTION("Scrollbar position in middle") {
-        double halfMax = maxScroll / 2.0;
+        const double halfMax = maxScroll / 2.0;
         viewport.setScrollPosition(halfMax);
         REQUIRE(viewport.scrollbarPosition() == Catch::Approx(0.5).epsilon(0.01));
     }
@@ -468,7 +468,7 @@ TEST_CASE("ViewportManager - Scrollbar", "[viewport_manager]") {
         auto smallDoc = createTestDocument(5);  // Very few paragraphs
         viewport.setDocument(smallDoc.get());
 
-        double smallHeight = getTotalHeight(smallDoc.get());
+        const double smallHeight = getTotalHeight(smallDoc.get());
         if (smallHeight <= 600) {
             REQUIRE_FALSE(viewport.isScrollbarNeeded());
         }
@@ -488,10 +488,10 @@ TEST_CASE("ViewportManager - Geometry Queries", "[viewport_manager]") {
     viewport.setViewportSize(QSize(800, 600));
 
     SECTION("Viewport rect") {
-        double scrollPos = std::min(500.0, viewport.maxScrollPosition());
+        const double scrollPos = std::min(500.0, viewport.maxScrollPosition());
         viewport.setScrollPosition(scrollPos);
 
-        QRectF rect = viewport.viewportRect();
+        const QRectF rect = viewport.viewportRect();
 
         REQUIRE(rect.x() == 0.0);
         REQUIRE(rect.y() == Catch::Approx(scrollPos).epsilon(0.01));
@@ -503,8 +503,8 @@ TEST_CASE("ViewportManager - Geometry Queries", "[viewport_manager]") {
         // Paragraph 0 should be at Y=0
         REQUIRE(viewport.paragraphAtY(0.0) == 0);
         // Paragraph at some Y position should be consistent with paragraphY
-        size_t para10 = 10;
-        double y10 = viewport.paragraphY(para10);
+        const size_t para10 = 10;
+        const double y10 = viewport.paragraphY(para10);
         REQUIRE(viewport.paragraphAtY(y10 + 1.0) == para10);
     }
 
@@ -564,7 +564,7 @@ TEST_CASE("ViewportManager - Layout Requested Signal", "[viewport_manager]") {
         QObject::connect(&viewport, &ViewportManager::layoutRequested,
                          [&count](size_t, size_t) { ++count; });
 
-        double scrollPos = std::min(500.0, viewport.maxScrollPosition());
+        const double scrollPos = std::min(500.0, viewport.maxScrollPosition());
         if (scrollPos > 0) {
             viewport.setScrollPosition(scrollPos);
             REQUIRE(count >= 1);
@@ -622,7 +622,7 @@ TEST_CASE("ViewportManager - Edge Cases", "[viewport_manager]") {
         viewport.setViewportSize(QSize(800, 600));
 
         // Invalid paragraph index (beyond document)
-        double result = viewport.scrollToMakeParagraphVisible(100);
+        const double result = viewport.scrollToMakeParagraphVisible(100);
         REQUIRE(result == viewport.scrollPosition());  // No change
     }
 }

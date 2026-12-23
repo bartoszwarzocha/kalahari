@@ -168,9 +168,9 @@ void IconDownloaderDialog::accept() {
     m_progressBar->setValue(0);
 
     // Get input values
-    QString url = m_sourceUrlEdit->text().trimmed();
+    const QString url = m_sourceUrlEdit->text().trimmed();
     m_currentIconName = m_iconNameEdit->text().trimmed();
-    QString theme = m_themeCombo->currentText();
+    const QString theme = m_themeCombo->currentText();
     m_totalDownloads = 1;
 
     // Connect downloader signals
@@ -219,8 +219,8 @@ void IconDownloaderDialog::onDownloadComplete(const QString& theme, const QStrin
     }
 
     // Save to file
-    QString dirPath = QString("resources/icons/%1").arg(theme);
-    QDir dir;
+    const QString dirPath = QString("resources/icons/%1").arg(theme);
+    const QDir dir;
     if (!dir.exists(dirPath)) {
         if (!dir.mkpath(dirPath)) {
             addError(tr("Failed to create directory: %1").arg(dirPath));
@@ -230,7 +230,7 @@ void IconDownloaderDialog::onDownloadComplete(const QString& theme, const QStrin
         }
     }
 
-    QString filePath = QString("resources/icons/%1/%2.svg").arg(theme, m_currentIconName);
+    const QString filePath = QString("resources/icons/%1/%2.svg").arg(theme, m_currentIconName);
     QFile file(filePath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         addError(tr("Failed to write file: %1").arg(filePath));
@@ -260,13 +260,13 @@ void IconDownloaderDialog::onDownloadError(const QString& /*url*/, const QString
 }
 
 void IconDownloaderDialog::onDownloadProgress(int current, int total, const QString& /*url*/) {
-    int percentage = (total > 0) ? (current * 100 / total) : 0;
+    const int percentage = (total > 0) ? (current * 100 / total) : 0;
     m_progressBar->setValue(percentage);
     m_statusLabel->setText(tr("Downloading... (%1/%2)").arg(current).arg(total));
 }
 
 void IconDownloaderDialog::checkDownloadComplete() {
-    int totalProcessed = m_completedDownloads + m_failedDownloads;
+    const int totalProcessed = m_completedDownloads + m_failedDownloads;
 
     if (totalProcessed >= m_totalDownloads) {
         m_isDownloading = false;
@@ -284,8 +284,8 @@ void IconDownloaderDialog::checkDownloadComplete() {
 }
 
 bool IconDownloaderDialog::validateInput() {
-    QString url = m_sourceUrlEdit->text().trimmed();
-    QString iconName = m_iconNameEdit->text().trimmed();
+    const QString url = m_sourceUrlEdit->text().trimmed();
+    const QString iconName = m_iconNameEdit->text().trimmed();
 
     if (url.isEmpty()) {
         dialogs::MessageDialog::warning(this, tr("Invalid Input"), tr("Please enter a URL."));

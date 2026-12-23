@@ -200,14 +200,14 @@ Button* buttonWithText(const QWidget& parent, const QString& text) {
 }  // namespace
 
 TEST_CASE("Spelling coordinator: the dictionary follows the settings", "[gui][spelling]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en");
 
     QStatusBar statusBar;
-    SpellingCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
-                                    &statusBar);
+    const SpellingCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
+                                          nullptr, &statusBar);
     editor::SpellCheckService* service = coordinator.service();
     CHECK(service->userDictionaryFile() == SpellingCoordinator::userDictionaryFile());
     CHECK(SpellingCoordinator::userDictionaryFile().endsWith(
@@ -247,7 +247,7 @@ TEST_CASE("Spelling coordinator: the dictionary follows the settings", "[gui][sp
 
 TEST_CASE("Spelling coordinator: the book's language when the settings name none",
           "[gui][spelling]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     auto& projects = test::book();
@@ -263,7 +263,7 @@ TEST_CASE("Spelling coordinator: the book's language when the settings name none
 
     SpellingCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
                                     nullptr);
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     REQUIRE(projects.createProject({.parentDir = folder.path(),
                                     .title = QStringLiteral("Spelling Test"),
@@ -288,7 +288,7 @@ TEST_CASE("Spelling coordinator: the book's language when the settings name none
 
 TEST_CASE("Spelling coordinator: the editors of the documents check with its dictionary",
           "[gui][spelling]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en_US");
@@ -324,7 +324,7 @@ TEST_CASE("Spelling coordinator: the editors of the documents check with its dic
 TEST_CASE("Spelling coordinator: a document outside the book is checked in the default "
           "language",
           "[gui][spelling]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "");
@@ -346,7 +346,7 @@ TEST_CASE("Spelling coordinator: a document outside the book is checked in the d
         CHECK(SpellingCoordinator::defaultLanguage() == QStringLiteral("en"));
 
         // A book in Polish, with a chapter: NavigatorCoordinator tags it after its tab is shown
-        QTemporaryDir folder;
+        const QTemporaryDir folder;
         REQUIRE(folder.isValid());
         REQUIRE(projects.createProject({.parentDir = folder.path(),
                                         .title = QStringLiteral("Spelling Test"),
@@ -537,7 +537,7 @@ TEST_CASE("Spelling coordinator: the chapters are checked with the book's dictio
 
 TEST_CASE("Spelling coordinator: Check Spelling as You Type turns the checking on and off",
           "[gui][spelling][command]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en");
@@ -581,7 +581,7 @@ TEST_CASE("Spelling coordinator: Check Spelling as You Type turns the checking o
 TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next issue and "
           "opens its menu",
           "[gui][spelling][command]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en_US");
@@ -696,7 +696,7 @@ TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next
 
 TEST_CASE("Spelling settings: the language and the writer's own words",
           "[gui][spelling][settings]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "");
@@ -795,7 +795,7 @@ TEST_CASE("Spelling settings: the language and the writer's own words",
 
 TEST_CASE("Spelling settings: a language whose dictionary is gone is kept",
           "[gui][spelling][settings]") {
-    KeptSpellingSettings kept;
+    const KeptSpellingSettings kept;
     auto& settings = KeptSpellingSettings::settings();
     settings.set<bool>(ENABLED_KEY, true);
 

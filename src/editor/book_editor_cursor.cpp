@@ -113,7 +113,7 @@ void BookEditor::moveCursorRight()
     m_preferredCursorXValid = false;
 
     CursorPosition newPos = m_cursorPosition;
-    int paraLen = paragraphLength(m_textBuffer.get(), newPos.paragraph);
+    const int paraLen = paragraphLength(m_textBuffer.get(), newPos.paragraph);
 
     if (newPos.offset < paraLen) {
         newPos.offset = characterBoundary(
@@ -134,19 +134,19 @@ void BookEditor::moveCursorUp()
         return;
     }
 
-    QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
+    const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
     if (!block.isValid()) return;
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
     if (!layout || layout->lineCount() == 0) return;
 
     // Find current line within this paragraph
-    int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
+    const int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
 
     // Remember preferred X position for vertical navigation (it holds while the cursor stays
     // where the last vertical move put it: typing or a click drops it)
     if (!m_preferredCursorXValid || m_preferredCursorXPosition != m_cursorPosition) {
-        QTextLine line = layout->lineAt(currentLine);
+        const QTextLine line = layout->lineAt(currentLine);
         m_preferredCursorX = line.cursorToX(m_cursorPosition.offset);
         m_preferredCursorXValid = true;
     }
@@ -155,7 +155,7 @@ void BookEditor::moveCursorUp()
 
     if (currentLine > 0) {
         // Move to previous line within same paragraph
-        QTextLine prevLine = layout->lineAt(currentLine - 1);
+        const QTextLine prevLine = layout->lineAt(currentLine - 1);
         newPos.offset = prevLine.xToCursor(m_preferredCursorX);
     } else if (newPos.paragraph > 0) {
         // Move to last line of previous paragraph; in a table and at its edges the paragraph
@@ -165,7 +165,7 @@ void BookEditor::moveCursorUp()
         QTextLayout* prevLayout = KalahariTextDocumentLayout::blockLayout(
             m_textBuffer->findBlockByNumber(newPos.paragraph));
         if (prevLayout && prevLayout->lineCount() > 0) {
-            QTextLine lastLine = prevLayout->lineAt(prevLayout->lineCount() - 1);
+            const QTextLine lastLine = prevLayout->lineAt(prevLayout->lineCount() - 1);
             newPos.offset = lastLine.xToCursor(m_preferredCursorX);
         } else {
             newPos.offset = paragraphLength(m_textBuffer.get(), newPos.paragraph);
@@ -187,19 +187,19 @@ void BookEditor::moveCursorDown()
         return;
     }
 
-    QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
+    const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
     if (!block.isValid()) return;
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
     if (!layout || layout->lineCount() == 0) return;
 
     // Find current line within this paragraph
-    int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
+    const int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
 
     // Remember preferred X position for vertical navigation (it holds while the cursor stays
     // where the last vertical move put it: typing or a click drops it)
     if (!m_preferredCursorXValid || m_preferredCursorXPosition != m_cursorPosition) {
-        QTextLine line = layout->lineAt(currentLine);
+        const QTextLine line = layout->lineAt(currentLine);
         m_preferredCursorX = line.cursorToX(m_cursorPosition.offset);
         m_preferredCursorXValid = true;
     }
@@ -208,7 +208,7 @@ void BookEditor::moveCursorDown()
 
     if (currentLine < layout->lineCount() - 1) {
         // Move to next line within same paragraph
-        QTextLine nextLine = layout->lineAt(currentLine + 1);
+        const QTextLine nextLine = layout->lineAt(currentLine + 1);
         newPos.offset = nextLine.xToCursor(m_preferredCursorX);
     } else if (newPos.paragraph + 1 < m_textBuffer->blockCount()) {
         // Move to first line of next paragraph; in a table and at its edges the paragraph
@@ -218,7 +218,7 @@ void BookEditor::moveCursorDown()
         QTextLayout* nextLayout = KalahariTextDocumentLayout::blockLayout(
             m_textBuffer->findBlockByNumber(newPos.paragraph));
         if (nextLayout && nextLayout->lineCount() > 0) {
-            QTextLine firstLine = nextLayout->lineAt(0);
+            const QTextLine firstLine = nextLayout->lineAt(0);
             newPos.offset = firstLine.xToCursor(m_preferredCursorX);
         } else {
             newPos.offset = 0;
@@ -296,8 +296,8 @@ void BookEditor::moveCursorToDocEnd()
     // Invalidate preferred X position
     m_preferredCursorXValid = false;
 
-    int lastPara = m_textBuffer->blockCount() - 1;
-    QTextBlock lastBlock = m_textBuffer->lastBlock();
+    const int lastPara = m_textBuffer->blockCount() - 1;
+    const QTextBlock lastBlock = m_textBuffer->lastBlock();
     int lastOffset = lastBlock.isValid() ? lastBlock.length() - 1 : 0;
     if (lastOffset < 0) lastOffset = 0;
 
@@ -419,7 +419,7 @@ void BookEditor::selectAll()
     SelectionRange range;
     range.start = {.paragraph = 0, .offset = 0};
 
-    int lastPara = m_textBuffer->blockCount() - 1;
+    const int lastPara = m_textBuffer->blockCount() - 1;
     range.end = {.paragraph = lastPara, .offset = paragraphLength(m_textBuffer.get(), lastPara)};
 
     m_selectionAnchor = range.start;
@@ -452,10 +452,10 @@ CursorPosition BookEditor::validateCursorPosition(const CursorPosition& position
     CursorPosition result = position;
 
     if (m_textBuffer && m_textBuffer->blockCount() > 0) {
-        int maxParagraph = m_textBuffer->blockCount() - 1;
+        const int maxParagraph = m_textBuffer->blockCount() - 1;
         result.paragraph = qBound(0, result.paragraph, maxParagraph);
 
-        int maxOffset = paragraphLength(m_textBuffer.get(), result.paragraph);
+        const int maxOffset = paragraphLength(m_textBuffer.get(), result.paragraph);
         result.offset = qBound(0, result.offset, maxOffset);
         return result;
     }
@@ -525,7 +525,7 @@ void BookEditor::selectParagraphAtCursor()
     }
 
     // Phase 11: Use QTextBlock
-    QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
+    const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
     if (!block.isValid()) {
         return;
     }

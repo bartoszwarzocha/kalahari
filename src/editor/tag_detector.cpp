@@ -81,7 +81,7 @@ void TagDetector::scan()
     logger.debug("TagDetector: Scanning {} paragraphs", m_editor->paragraphCount());
 
     for (size_t i = 0; i < m_editor->paragraphCount(); ++i) {
-        QString text = m_editor->paragraphPlainText(i);
+        const QString text = m_editor->paragraphPlainText(i);
         detectTagsInText(text, static_cast<int>(i));
     }
 
@@ -96,10 +96,10 @@ void TagDetector::scanParagraph(int index)
     }
 
     // Remove existing tags for this paragraph
-    int removed = removeTagsForParagraph(index);
+    const int removed = removeTagsForParagraph(index);
 
     // Scan the paragraph
-    QString text = m_editor->paragraphPlainText(static_cast<size_t>(index));
+    const QString text = m_editor->paragraphPlainText(static_cast<size_t>(index));
     detectTagsInText(text, index);
 
     // Only emit if something changed
@@ -184,7 +184,7 @@ QString TagDetector::nameForType(TagType type)
 
 TagType TagDetector::typeFromKeyword(const QString& keyword)
 {
-    QString upper = keyword.toUpper();
+    const QString upper = keyword.toUpper();
     if (upper == QStringLiteral("TODO"))    return TagType::Todo;
     if (upper == QStringLiteral("FIX"))     return TagType::Fix;
     if (upper == QStringLiteral("CHECK"))   return TagType::Check;
@@ -200,18 +200,18 @@ void TagDetector::detectTagsInText(const QString& text, int paragraphIndex)
     QRegularExpressionMatchIterator it = s_tagPattern.globalMatch(text);
 
     while (it.hasNext()) {
-        QRegularExpressionMatch match = it.next();
+        const QRegularExpressionMatch match = it.next();
 
-        QString keyword = match.captured(1).toUpper();
-        QString content = match.captured(2).trimmed();
+        const QString keyword = match.captured(1).toUpper();
+        const QString content = match.captured(2).trimmed();
         int startPos = match.capturedStart(0);
-        int keywordLength = match.captured(1).length();
+        const int keywordLength = match.captured(1).length();
 
-        TagType type = typeFromKeyword(keyword);
-        int lineNumber = calculateLineNumber(paragraphIndex);
+        const TagType type = typeFromKeyword(keyword);
+        const int lineNumber = calculateLineNumber(paragraphIndex);
 
-        DetectedTag tag(type, paragraphIndex, startPos, keywordLength,
-                        keyword, content, lineNumber);
+        const DetectedTag tag(type, paragraphIndex, startPos, keywordLength,
+                              keyword, content, lineNumber);
 
         m_tags.append(tag);
 

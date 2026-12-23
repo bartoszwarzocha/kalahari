@@ -103,7 +103,7 @@ TEST_CASE("Import plan: the files in the order of their names, the numbers as nu
 TEST_CASE("Import plan: the texts of the files, their titles and kinds, and the kinds without room",
           "[import][gui]") {
     Novel novel;
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString first = writeFile(
         folder, QStringLiteral("Rozdział 2.md"),
@@ -200,7 +200,7 @@ TEST_CASE("Import plan: the texts of the files, their titles and kinds, and the 
 
 TEST_CASE("Import plan: a part with its texts, and a book without parts", "[import][gui]") {
     Novel novel;
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = writeFile(folder, QStringLiteral("Szkło.md"),
                                    "# Część pierwsza\n\n## Huta\n\nPiec.\n\n## Wiatr\n\nPiasek.\n");
@@ -305,7 +305,7 @@ TEST_CASE("Import plan: the styles of the files and the new styles of the book",
 }
 
 TEST_CASE("Import plan: the start of a text file in its encoding", "[import][gui]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     // "Żółć" in Windows-1250, after an empty line, with a long line
     QByteArray text("\n\xAF\xF3\xB3\xE6\n");
@@ -324,7 +324,7 @@ TEST_CASE("Import plan: the start of a text file in its encoding", "[import][gui
 
 TEST_CASE("Import plan: the texts a plugin read, with their titles, as one document",
           "[import][gui][plugins]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     {
         QFile image(QDir(folder.path()).filePath(QStringLiteral("map.png")));

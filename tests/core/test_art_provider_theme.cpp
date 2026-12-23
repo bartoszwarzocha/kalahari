@@ -79,7 +79,7 @@ TEST_CASE("IconRegistry holds the new theme colors before icons refresh",
     QColor primarySeenByRefresh;
     QColor secondarySeenByRefresh;
 
-    QMetaObject::Connection conn = QObject::connect(
+    const QMetaObject::Connection conn = QObject::connect(
         &art, &ArtProvider::resourcesChanged, &art, [&]() {
             ++refreshCount;
             primarySeenByRefresh = registry.getThemeConfig().primaryColor;

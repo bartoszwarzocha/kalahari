@@ -140,7 +140,7 @@ int mismatchCount(const Geometry& actual, const Geometry& expected) {
 
 int unlaidBlockCount(const Geometry& g) {
     int n = 0;
-    for (int lines : g.lineCount) {
+    for (const int lines : g.lineCount) {
         if (lines == 0) ++n;
     }
     return n;
@@ -165,7 +165,7 @@ TEST_CASE("Stage0 layout: initial load lays out every block", "[editor][stage0][
     const Geometry g = geometryOf(d.doc.get());
     CHECK(unlaidBlockCount(g) == 0);
     // Long paragraphs at a narrow width must wrap
-    for (int lines : g.lineCount) CHECK(lines > 1);
+    for (const int lines : g.lineCount) CHECK(lines > 1);
     // Positions are cumulative heights with no gaps
     for (size_t i = 1; i < g.y.size(); ++i) {
         CHECK(g.y[i] == Approx(g.y[i - 1] + g.height[i - 1]));
@@ -271,7 +271,7 @@ TEST_CASE("Stage0 layout: QTextDocument::setTextWidth alone changes the wrap wid
 TEST_CASE("Stage0 layout: QTextDocumentSource geometry matches the layout", "[editor][stage0][layout]") {
     LaidOutDocument d(kNarrowWidth);
     d.load(longParagraphs(10));
-    QTextDocumentSource source(d.doc.get());
+    const QTextDocumentSource source(d.doc.get());
 
     const Geometry g = geometryOf(d.doc.get());
     for (size_t i = 0; i < g.y.size(); ++i) {
@@ -420,7 +420,7 @@ TEST_CASE("Stage0 layout: BookEditor resize keeps the page's line breaks",
     const qreal widthBefore = editor.textDocument()->textWidth();
     const qreal heightBefore = editor.textDocument()->documentLayout()->documentSize().height();
 
-    LaidOutBlockCounter laidOut(editor);
+    const LaidOutBlockCounter laidOut(editor);
     resizeWidget(editor, QSize(1000, 400));
     layoutOf(editor)->layoutPendingBlocks();
     CHECK(laidOut.count() == 0);
@@ -445,7 +445,7 @@ TEST_CASE("Stage0 layout: BookEditor new page margins lay out every block once",
 
     EditorAppearance appearance = editor.appearance();
     appearance.pageMargins.left += 20.0;
-    LaidOutBlockCounter laidOut(editor);
+    const LaidOutBlockCounter laidOut(editor);
     editor.setAppearance(appearance);
     CHECK(laidOut.count() == 0);
     layoutOf(editor)->layoutPendingBlocks();

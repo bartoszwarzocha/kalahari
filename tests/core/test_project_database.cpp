@@ -69,8 +69,8 @@ private:
 // =============================================================================
 
 TEST_CASE("DatabaseSchemaManager creates valid schema", "[database][schema]") {
-    TempProjectDir tempDir;
-    QString dbPath = tempDir.dbPath();
+    const TempProjectDir tempDir;
+    const QString dbPath = tempDir.dbPath();
 
     SECTION("createEmptyDatabase creates file with all tables") {
         REQUIRE(DatabaseSchemaManager::createEmptyDatabase(dbPath));
@@ -112,7 +112,7 @@ TEST_CASE("DatabaseSchemaManager creates valid schema", "[database][schema]") {
 // =============================================================================
 
 TEST_CASE("ProjectLock manages project locking", "[database][lock]") {
-    TempProjectDir tempDir;
+    const TempProjectDir tempDir;
 
     SECTION("Lock can be acquired and released") {
         ProjectLock lock(tempDir.path());
@@ -122,7 +122,7 @@ TEST_CASE("ProjectLock manages project locking", "[database][lock]") {
         REQUIRE(lock.isAcquired());
 
         // Lock file should exist
-        QString lockFile = QDir(tempDir.path()).filePath(".kalahari.lock");
+        const QString lockFile = QDir(tempDir.path()).filePath(".kalahari.lock");
         REQUIRE(QFile::exists(lockFile));
 
         lock.release();
@@ -144,7 +144,7 @@ TEST_CASE("ProjectLock manages project locking", "[database][lock]") {
     }
 
     SECTION("Destructor releases lock automatically") {
-        QString lockFile = QDir(tempDir.path()).filePath(".kalahari.lock");
+        const QString lockFile = QDir(tempDir.path()).filePath(".kalahari.lock");
         {
             ProjectLock lock(tempDir.path());
             lock.tryAcquire();
@@ -160,7 +160,7 @@ TEST_CASE("ProjectLock manages project locking", "[database][lock]") {
 // =============================================================================
 
 TEST_CASE("BackupManager manages database backups", "[database][backup]") {
-    TempProjectDir tempDir;
+    const TempProjectDir tempDir;
 
     // Create a test database first
     DatabaseSchemaManager::createEmptyDatabase(tempDir.dbPath());
@@ -169,7 +169,7 @@ TEST_CASE("BackupManager manages database backups", "[database][backup]") {
     BackupManager backupMgr(tempDir.path());
 
     SECTION("Backup creates copy of database") {
-        QString backupPath = backupMgr.createBackup();
+        const QString backupPath = backupMgr.createBackup();
         REQUIRE_FALSE(backupPath.isEmpty());
         REQUIRE(QFile::exists(backupPath));
 
@@ -179,10 +179,10 @@ TEST_CASE("BackupManager manages database backups", "[database][backup]") {
 
     SECTION("Available backups list works") {
         // Create one backup and verify it's listed
-        QString backupPath = backupMgr.createBackup();
+        const QString backupPath = backupMgr.createBackup();
         REQUIRE_FALSE(backupPath.isEmpty());
 
-        QStringList backups = backupMgr.availableBackups();
+        const QStringList backups = backupMgr.availableBackups();
         REQUIRE(backups.size() >= 1);
         REQUIRE(backups.contains(backupPath));
     }
@@ -194,7 +194,7 @@ TEST_CASE("BackupManager manages database backups", "[database][backup]") {
         // Rotation with keepCount > existing should not fail
         backupMgr.rotateBackups(5);
 
-        QStringList remaining = backupMgr.availableBackups();
+        const QStringList remaining = backupMgr.availableBackups();
         REQUIRE(remaining.size() == 1);
     }
 
@@ -211,7 +211,7 @@ TEST_CASE("BackupManager manages database backups", "[database][backup]") {
         }
 
         // Create backup
-        QString backupPath = backupMgr.createBackup();
+        const QString backupPath = backupMgr.createBackup();
 
         // Modify database again
         {
@@ -244,7 +244,7 @@ TEST_CASE("BackupManager manages database backups", "[database][backup]") {
 
 TEST_CASE("BackupManager keeps the backups of each book in its own folder of a common folder",
           "[database][backup]") {
-    TempProjectDir tempDir;
+    const TempProjectDir tempDir;
     const QDir root(tempDir.path());
     REQUIRE(root.mkpath("First/Novel"));
     REQUIRE(root.mkpath("Second/Novel"));
@@ -307,7 +307,7 @@ TEST_CASE("BackupManager keeps the backups of each book in its own folder of a c
 
 TEST_CASE("BackupManager takes the backups of an unpacked book where it keeps its backups",
           "[database][backup]") {
-    TempProjectDir tempDir;
+    const TempProjectDir tempDir;
     const QDir root(tempDir.path());
     REQUIRE(root.mkpath("Novel/.backups"));
     const QDir unpacked(root.filePath("Novel/.backups"));
@@ -360,7 +360,7 @@ TEST_CASE("BackupManager takes the backups of an unpacked book where it keeps it
 // =============================================================================
 
 TEST_CASE("ProjectDatabase CRUD operations", "[database][crud]") {
-    TempProjectDir tempDir;
+    const TempProjectDir tempDir;
     ProjectDatabase db;
 
     REQUIRE(db.open(tempDir.path()));
@@ -420,13 +420,13 @@ TEST_CASE("ProjectDatabase CRUD operations", "[database][crud]") {
 
         db.recordSessionStats(stats);
 
-        QDateTime from = QDateTime::currentDateTime().addDays(-1);
-        QDateTime to = QDateTime::currentDateTime().addDays(1);
+        const QDateTime from = QDateTime::currentDateTime().addDays(-1);
+        const QDateTime to = QDateTime::currentDateTime().addDays(1);
         QList<SessionStats> results = db.getStatsBetween(from, to);
         REQUIRE(results.size() == 1);
         REQUIRE(results[0].wordsWritten == 500);
 
-        AggregatedStats agg = db.getAggregatedStats();
+        const AggregatedStats agg = db.getAggregatedStats();
         REQUIRE(agg.totalSessions >= 1);
         REQUIRE(agg.totalActiveMinutes == 30);
     }
@@ -476,7 +476,7 @@ TEST_CASE("ProjectDatabase CRUD operations", "[database][crud]") {
     }
 
     SECTION("Transaction support") {
-        bool result = db.executeInTransaction([&]() {
+        const bool result = db.executeInTransaction([&]() {
             db.setMetadata("key1", "value1");
             db.setMetadata("key2", "value2");
             return true;
@@ -492,7 +492,7 @@ TEST_CASE("ProjectDatabase CRUD operations", "[database][crud]") {
 }
 
 TEST_CASE("ProjectDatabase auto-creates database if missing", "[database][autocreate]") {
-    TempProjectDir tempDir;
+    const TempProjectDir tempDir;
     ProjectDatabase db;
 
     // Database file doesn't exist yet

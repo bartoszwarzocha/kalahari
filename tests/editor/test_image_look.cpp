@@ -286,7 +286,7 @@ TEST_CASE("Image look: an image with its look keeps it in the editor's KML",
     const QString kml = QStringLiteral("<kml><p><img src=\"images/a.png\" alt=\"A\" width=\"50%\" "
                                        "rotate=\"180\" crop=\"0% 10% 0% 10%\" filter=\"sepia\" "
                                        "border=\"solid\" shadow=\"true\"/></p></kml>");
-    BookFolder book;
+    const BookFolder book;
     auto editor = editorWith(kml, book.path());
     CHECK(editor->toKml() == kml);
 }

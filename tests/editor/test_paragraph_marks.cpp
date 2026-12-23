@@ -344,7 +344,7 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
 
     // Another paragraph has no such entry
     {
-        SubmenuChooser chooser(QStringLiteral("Linked Mate&rials"), QString());
+        const SubmenuChooser chooser(QStringLiteral("Linked Mate&rials"), QString());
         editor->setCursorPosition({.paragraph = 0, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);

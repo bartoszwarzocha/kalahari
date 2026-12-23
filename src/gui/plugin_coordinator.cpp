@@ -206,11 +206,11 @@ void PluginCoordinator::removePlugin(const std::string& pluginId) {
     if (it == m_plugins.end()) {
         return;
     }
-    Parts& parts = it->second;
+    const Parts& parts = it->second;
     for (const std::string& commandId : parts.commandIds) {
         m_commands.unregisterCommand(commandId);  // Its action leaves the menus
     }
-    for (Panel& panel : parts.panels) {
+    for (const Panel& panel : parts.panels) {
         m_commands.unregisterCommand(panel.commandId);
         if (panel.dock != nullptr) {
             m_window->removeDockWidget(panel.dock);

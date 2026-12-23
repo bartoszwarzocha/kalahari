@@ -453,7 +453,7 @@ void QuickInsertController::place() {
     const QRect cursor = m_editor->inputMethodQuery(Qt::ImCursorRectangle).toRect();
     const QSize size = m_list->sizeHint().expandedTo(m_list->minimumSize());
     const QRect area = m_editor->rect();
-    int x = std::clamp(cursor.left(), 0, std::max(0, area.width() - size.width()));
+    const int x = std::clamp(cursor.left(), 0, std::max(0, area.width() - size.width()));
     int y = cursor.bottom() + CURSOR_GAP;
     if (y + size.height() > area.height() && cursor.top() - CURSOR_GAP - size.height() >= 0) {
         y = cursor.top() - CURSOR_GAP - size.height();  // No room under the line: above it

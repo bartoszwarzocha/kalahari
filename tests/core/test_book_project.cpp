@@ -328,7 +328,7 @@ TEST_CASE("Book project: a project is saved and read back unchanged", "[core][bo
     REQUIRE(fromJson.has_value());
     CHECK(*fromJson == project);
 
-    QTemporaryDir directory;
+    const QTemporaryDir directory;
     REQUIRE(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("My Novel.klh"));
     REQUIRE(project.save(path));
@@ -650,7 +650,7 @@ TEST_CASE("Book project: a link with its role, paragraph, excerpt and note",
                       {QStringLiteral("role"), QStringLiteral("source")}});
 
     // Read again, it is the same
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("project.kalahari"));
     REQUIRE(project.save(path));
@@ -1844,7 +1844,7 @@ TEST_CASE("Book project: a file of a newer version of Kalahari is told apart fro
     }
 
     // A file of a newer version, and a file that cannot be read
-    QTemporaryDir directory;
+    const QTemporaryDir directory;
     REQUIRE(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("Future.klh"));
     QFile file(path);
@@ -1856,7 +1856,7 @@ TEST_CASE("Book project: a file of a newer version of Kalahari is told apart fro
 }
 
 TEST_CASE("Book project: saving to a folder that does not exist fails", "[core][bookproject]") {
-    QTemporaryDir directory;
+    const QTemporaryDir directory;
     REQUIRE(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("missing/My Novel.klh"));
     CHECK_FALSE(fullProject().save(path));

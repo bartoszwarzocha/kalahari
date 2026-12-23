@@ -46,7 +46,7 @@ bool ProjectDatabase::open(const QString& projectPath)
     m_projectPath = projectPath;
     m_connectionName = "project_" + QUuid::createUuid().toString(QUuid::WithoutBraces);
 
-    QString dbPath = QDir(projectPath).filePath("project.db");
+    const QString dbPath = QDir(projectPath).filePath("project.db");
 
     // Create database if it doesn't exist
     if (!QFile::exists(dbPath)) {
@@ -83,7 +83,7 @@ void ProjectDatabase::close()
         return;
     }
 
-    QString connName = m_connectionName;
+    const QString connName = m_connectionName;
     m_db.close();
     m_db = QSqlDatabase();
     QSqlDatabase::removeDatabase(connName);
@@ -350,9 +350,9 @@ QList<ParagraphStyle> ProjectDatabase::getParagraphStyles() const
         s.name = query.value(1).toString();
         s.baseStyle = query.value(2).toString();
 
-        QString propsJson = query.value(3).toString();
+        const QString propsJson = query.value(3).toString();
         if (!propsJson.isEmpty()) {
-            QJsonDocument doc = QJsonDocument::fromJson(propsJson.toUtf8());
+            const QJsonDocument doc = QJsonDocument::fromJson(propsJson.toUtf8());
             s.properties = doc.object().toVariantMap();
         }
         styles.append(s);
@@ -369,7 +369,7 @@ void ProjectDatabase::saveParagraphStyle(const ParagraphStyle& style)
     query.addBindValue(style.name);
     query.addBindValue(style.baseStyle);
 
-    QJsonDocument doc(QJsonObject::fromVariantMap(style.properties));
+    const QJsonDocument doc(QJsonObject::fromVariantMap(style.properties));
     query.addBindValue(QString::fromUtf8(doc.toJson(QJsonDocument::Compact)));
     query.exec();
 }
@@ -393,9 +393,9 @@ QList<CharacterStyle> ProjectDatabase::getCharacterStyles() const
         s.id = query.value(0).toString();
         s.name = query.value(1).toString();
 
-        QString propsJson = query.value(2).toString();
+        const QString propsJson = query.value(2).toString();
         if (!propsJson.isEmpty()) {
-            QJsonDocument doc = QJsonDocument::fromJson(propsJson.toUtf8());
+            const QJsonDocument doc = QJsonDocument::fromJson(propsJson.toUtf8());
             s.properties = doc.object().toVariantMap();
         }
         styles.append(s);
@@ -411,7 +411,7 @@ void ProjectDatabase::saveCharacterStyle(const CharacterStyle& style)
     query.addBindValue(style.id);
     query.addBindValue(style.name);
 
-    QJsonDocument doc(QJsonObject::fromVariantMap(style.properties));
+    const QJsonDocument doc(QJsonObject::fromVariantMap(style.properties));
     query.addBindValue(QString::fromUtf8(doc.toJson(QJsonDocument::Compact)));
     query.exec();
 }

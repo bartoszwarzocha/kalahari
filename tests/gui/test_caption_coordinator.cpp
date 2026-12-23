@@ -195,7 +195,7 @@ int firstImage(const editor::BookEditor& text)
 
 TEST_CASE("Caption coordinator: the chapters of the main part and the numbers of the book",
           "[gui][captions]") {
-    CaptionedBook captioned;
+    const CaptionedBook captioned;
     Window window;
     Captions captions(window);
 
@@ -240,7 +240,8 @@ TEST_CASE("Caption coordinator: the chapters of the main part and the numbers of
     CHECK(context.counted.value(QStringLiteral("Map")) == 1);
 
     // The text opened: its fields show the numbers of the book
-    editor::BookEditor& calmText = captioned.open(window, captioned.calm, QStringLiteral("The Calm"));
+    const editor::BookEditor& calmText = captioned.open(window, captioned.calm,
+                                                        QStringLiteral("The Calm"));
     captions.coordinator.refresh();
     CHECK(shownFields(calmText) == "4|3");
 
@@ -423,7 +424,7 @@ TEST_CASE("Caption coordinator: Insert Caption, Cross-Reference and List of Figu
 
 TEST_CASE("Caption coordinator: an image whose caption another text names asks first",
           "[gui][captions]") {
-    CaptionedBook captioned;
+    const CaptionedBook captioned;
     Window window;
     Captions captions(window);
     editor::BookEditor& storm = captioned.open(window, captioned.storm, QStringLiteral("The Storm"));

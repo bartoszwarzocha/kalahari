@@ -205,7 +205,7 @@ bool isBlack(QRgb color) {
 }  // namespace
 
 TEST_CASE("PDF document: a file it cannot read says why", "[gui][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     PdfDocument document;
 
@@ -241,7 +241,7 @@ TEST_CASE("PDF document: a file it cannot read says why", "[gui][pdf]") {
 }
 
 TEST_CASE("PDF document: the sizes, labels and data of the pages", "[gui][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     PdfDocument document;
     REQUIRE(document.load(fileOf(folder, QStringLiteral("atlas.pdf"), atlasPdf())) ==
@@ -270,7 +270,7 @@ TEST_CASE("PDF document: the sizes, labels and data of the pages", "[gui][pdf]")
 
 TEST_CASE("PDF document: a page drawn on white paper, and a part of it as in the whole",
           "[gui][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     PdfDocument document;
     REQUIRE(document.load(fileOf(folder, QStringLiteral("square.pdf"), blackSquarePdf())) ==
@@ -297,7 +297,7 @@ TEST_CASE("PDF document: a page drawn on white paper, and a part of it as in the
 
 TEST_CASE("PDF document: the text of a page, where it is and what a search finds",
           "[gui][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     PdfDocument document;
     REQUIRE(document.load(fileOf(folder, QStringLiteral("atlas.pdf"), atlasPdf())) ==
@@ -372,7 +372,7 @@ TEST_CASE("PDF document: the text of a page, where it is and what a search finds
 }
 
 TEST_CASE("PDF document: the table of contents, also one that leads back", "[gui][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     PdfDocument document;
     REQUIRE(document.load(fileOf(folder, QStringLiteral("atlas.pdf"), atlasPdf())) ==
@@ -411,7 +411,7 @@ TEST_CASE("PDF document: the table of contents, also one that leads back", "[gui
 }
 
 TEST_CASE("PDF search: the hits of the pages, found a few pages at a time", "[gui][pdf]") {
-    QTemporaryDir folder;
+    const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     PdfDocument document;
     REQUIRE(document.load(fileOf(folder, QStringLiteral("atlas.pdf"), atlasPdf())) ==

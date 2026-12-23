@@ -258,7 +258,7 @@ BenchmarkResult EditorBenchmark::benchBackspaceDeletion()
         QStringLiteral("Backspace Deletion"),
         [this]() {
             // Setup: Create text to delete
-            QString text(m_iterations + m_warmupIterations + 100, 'x');
+            const QString text(m_iterations + m_warmupIterations + 100, 'x');
             prepareEditor(text);
             m_editor->setCursorPosition({.paragraph = 0, .offset = static_cast<int>(text.length())});
         },
@@ -276,7 +276,7 @@ BenchmarkResult EditorBenchmark::benchDeleteKeyDeletion()
         QStringLiteral("Delete Key Deletion"),
         [this]() {
             // Setup: Create text to delete
-            QString text(m_iterations + m_warmupIterations + 100, 'x');
+            const QString text(m_iterations + m_warmupIterations + 100, 'x');
             prepareEditor(text);
             m_editor->setCursorPosition({.paragraph = 0, .offset = 0});
         },
@@ -368,10 +368,10 @@ std::vector<BenchmarkResult> EditorBenchmark::runAll()
     logger.info("BENCHMARK SUMMARY");
     logger.info("========================================");
     for (const auto& result : m_lastResults) {
-        double refOps = referenceOpsPerSecond(result.name);
+        const double refOps = referenceOpsPerSecond(result.name);
         QString comparison;
         if (refOps > 0) {
-            double ratio = result.opsPerSecond / refOps;
+            const double ratio = result.opsPerSecond / refOps;
             if (ratio >= 1.0) {
                 comparison = QString(" [OK: %1x reference]").arg(ratio, 0, 'f', 1);
             } else {
@@ -500,7 +500,7 @@ BenchmarkResult EditorBenchmark::runBenchmark(
         }
     }
 
-    double totalMs = totalTimer.nsecsElapsed() / 1000000.0;
+    const double totalMs = totalTimer.nsecsElapsed() / 1000000.0;
 
     // Calculate statistics
     BenchmarkResult result;

@@ -279,7 +279,7 @@ TEST_CASE("Dashboard: nothing is cut off on a small screen", "[gui][dashboard]")
     // The user's report: at 125% with the side panels open the title and the third shortcut
     // were cut off at the right
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
-    RecentBookGuard recentBook;
+    const RecentBookGuard recentBook;
 
     SECTION("in the program's texts") {
         DashboardPanel dashboard(kalahari::test::commands());
@@ -293,7 +293,7 @@ TEST_CASE("Dashboard: nothing is cut off on a small screen", "[gui][dashboard]")
 
     SECTION("with a long name in the path of a recent book") {
         // A folder named with a long number, which has no place to end a line in it
-        RecentBookGuard longPath(
+        const RecentBookGuard longPath(
             QStringLiteral("6e1ac65f-8806-5aba-876d-5f142cdd2d6b/Przykladowa powiesc.klh"));
         DashboardPanel dashboard(kalahari::test::commands());
         showOffScreen(dashboard);
@@ -339,7 +339,7 @@ TEST_CASE("Dashboard: the checkbox keeps its size where the style puts margins a
         }
     };
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
-    RecentBookGuard recentBook;
+    const RecentBookGuard recentBook;
     MarginsAroundCheckBox style;
     DashboardPanel dashboard(kalahari::test::commands());
     auto* checkBox = dashboard.findChild<QCheckBox*>();
@@ -562,7 +562,7 @@ TEST_CASE("Dashboard: a narrow card puts the book's icon above its texts", "[gui
         QStringLiteral("Przykladowa powiesc.klh"),
         QStringLiteral("6e1ac65f-8806-5aba-876d-5f142cdd2d6b/Przykladowa powiesc.klh"));
     INFO("path " << path.toStdString());
-    RecentBookGuard recentBook(path);
+    const RecentBookGuard recentBook(path);
     DashboardPanel dashboard(kalahari::test::commands());
     showOffScreen(dashboard);
     QLabel* bookTitle = labelWith(dashboard, QStringLiteral("Przykladowa powiesc"));
@@ -776,7 +776,7 @@ TEST_CASE("Dashboard: its icons keep no color of another theme after the colors 
     REQUIRE(themes.reloadTheme(QStringLiteral("Dark")));
     registerAllIcons();
     const RecentBookGuard book;
-    DashboardPanel dashboard(kalahari::test::commands());
+    const DashboardPanel dashboard(kalahari::test::commands());
     auto* bookIcon = dashboard.findChild<QLabel*>(QStringLiteral("cardBookIcon"));
     REQUIRE(bookIcon != nullptr);
 

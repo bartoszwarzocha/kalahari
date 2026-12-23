@@ -334,7 +334,7 @@ TEST_CASE("Editor settings: View > Text Frame Border and the Settings dialog sho
     CHECK(second.getBookEditor()->appearance().textFrameBorder.show);
 
     // The check box of the Settings dialog shows the same setting and changes the toggle too
-    gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
+    const gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
     for (QTreeWidgetItemIterator it(tree); *it; ++it) {
@@ -646,7 +646,7 @@ TEST_CASE("Settings dialog: the dialogue dashes counted as words, in the open ed
     bookEditor->fromKml(QStringLiteral("<kml><p>– Tak – powiedział.</p></kml>"));
     REQUIRE(bookEditor->wordCount() == 2);
 
-    gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
+    const gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     auto* tree = dialog.findChild<QTreeWidget*>();
     REQUIRE(tree != nullptr);
     for (QTreeWidgetItemIterator it(tree); *it; ++it) {

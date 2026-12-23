@@ -39,7 +39,7 @@ QByteArray png() {
 } // namespace
 
 TEST_CASE("Material kinds: the kind of a file by its type", "[core][materials]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
 
     // By the name of a file that is not there

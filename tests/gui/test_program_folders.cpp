@@ -188,7 +188,7 @@ TEST_CASE("Folders: the default folders are in the Kalahari folder of Documents"
     CHECK(ProgramFolders::archivesFolder() == ProgramFolders::defaultArchivesFolder());
 
     // A folder of the settings, typed with the separators of the system and spaces
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     settings().set<std::string>(
         ProgramFolders::BOOKS_SETTING,
         (QDir::toNativeSeparators(dir.path() + "/Books/./Mine/") + "  ").toStdString());
@@ -198,7 +198,7 @@ TEST_CASE("Folders: the default folders are in the Kalahari folder of Documents"
 TEST_CASE("Folders: a window starts in the folder it used last, else in the folder of the "
           "settings",
           "[gui][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     const QString books = root.filePath("Books");
     const QString archives = root.filePath("Archives");
@@ -242,12 +242,12 @@ TEST_CASE("Folders: a window starts in the folder it used last, else in the fold
 
 TEST_CASE("Folders: a changed folder of the settings is where its windows start again",
           "[gui][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QString last = QDir(dir.path()).filePath("Last");
     REQUIRE(QDir().mkpath(last));
-    for (Operation operation : {Operation::NewBook, Operation::OpenBook, Operation::OpenFile,
-                                Operation::ExportArchive, Operation::ImportArchive,
-                                Operation::ImportDestination}) {
+    for (const Operation operation : {Operation::NewBook, Operation::OpenBook, Operation::OpenFile,
+                                      Operation::ExportArchive, Operation::ImportArchive,
+                                      Operation::ImportDestination}) {
         ProgramFolders::remember(operation, last);
     }
 
@@ -266,7 +266,7 @@ TEST_CASE("Folders: a changed folder of the settings is where its windows start 
 }
 
 TEST_CASE("Folders: why the program cannot use a folder", "[gui][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
 
     CHECK(ProgramFolders::problemOf(root.path()).isEmpty());
@@ -313,7 +313,7 @@ TEST_CASE("Folders: why the program cannot use a folder", "[gui][folders]") {
 }
 
 TEST_CASE("Folders: the field of a folder", "[gui][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     gui::FolderField field;
     field.setDefaultFolder(root.filePath("Default"));
@@ -361,13 +361,13 @@ TEST_CASE("Folders: the field of a folder", "[gui][folders]") {
 }
 
 TEST_CASE("Folders page: the folders of the books and the archives", "[gui][settings][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     const QString last = root.filePath("Last");
     REQUIRE(QDir().mkpath(last));
-    for (Operation operation : {Operation::NewBook, Operation::OpenBook, Operation::OpenFile,
-                                Operation::ExportArchive, Operation::ImportArchive,
-                                Operation::ImportDestination}) {
+    for (const Operation operation : {Operation::NewBook, Operation::OpenBook, Operation::OpenFile,
+                                      Operation::ExportArchive, Operation::ImportArchive,
+                                      Operation::ImportDestination}) {
         ProgramFolders::remember(operation, last);
     }
 
@@ -414,7 +414,7 @@ TEST_CASE("Folders page: the folders of the books and the archives", "[gui][sett
 
 TEST_CASE("Folders page: where and how many backups of the databases are kept",
           "[gui][settings][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     openPage(dialog, QStringLiteral("Files"), QStringLiteral("Folders"));
@@ -468,7 +468,7 @@ TEST_CASE("Folders page: where and how many backups of the databases are kept",
 
 TEST_CASE("Folders page: a folder the program cannot use is not saved",
           "[gui][settings][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     writeFile(root.filePath("file.txt"));
     const QString blocked = root.filePath("file.txt/Books");
@@ -509,7 +509,7 @@ TEST_CASE("Folders page: a folder the program cannot use is not saved",
 TEST_CASE("Folders page: a folder the program cannot use now stays until it is changed",
           "[gui][settings][folders]") {
     // A drive that is not connected now does not stop other changes
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     writeFile(root.filePath("file.txt"));
     const QString blocked = root.filePath("file.txt/Books");
@@ -538,19 +538,19 @@ TEST_CASE("Folders page: fits the narrowest Settings window, in English and in P
     // so the page scrolled sideways
     CHECK(foldersPageOverflow(QStringLiteral("Files"), QStringLiteral("Folders")) <= 0);
 
-    PolishTranslation polish;
+    const PolishTranslation polish;
     REQUIRE(polish.loaded());
     CHECK(foldersPageOverflow(QStringLiteral("Pliki"), QStringLiteral("Foldery")) <= 0);
 }
 
 TEST_CASE("New Book: the book starts in the folder the last book was created in",
           "[gui][dialogs][folders]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     const QDir root(dir.path());
     settings().set<std::string>(ProgramFolders::BOOKS_SETTING,
                                 root.filePath("Books").toStdString());
     {
-        gui::dialogs::NewItemDialog dialog(gui::dialogs::NewItemMode::Project);
+        const gui::dialogs::NewItemDialog dialog(gui::dialogs::NewItemMode::Project);
         QLineEdit* location = locationOf(dialog);
         REQUIRE(location != nullptr);
         CHECK(location->text() == QDir::toNativeSeparators(root.filePath("Books")));
@@ -559,7 +559,7 @@ TEST_CASE("New Book: the book starts in the folder the last book was created in"
     REQUIRE(root.mkpath("Last"));
     ProgramFolders::remember(Operation::NewBook, root.filePath("Last"));
     {
-        gui::dialogs::NewItemDialog dialog(gui::dialogs::NewItemMode::Project);
+        const gui::dialogs::NewItemDialog dialog(gui::dialogs::NewItemMode::Project);
         QLineEdit* location = locationOf(dialog);
         REQUIRE(location != nullptr);
         CHECK(location->text() == QDir::toNativeSeparators(root.filePath("Last")));
@@ -567,7 +567,7 @@ TEST_CASE("New Book: the book starts in the folder the last book was created in"
 
     // Not when that folder is gone
     REQUIRE(QDir(root.filePath("Last")).removeRecursively());
-    gui::dialogs::NewItemDialog dialog(gui::dialogs::NewItemMode::Project);
+    const gui::dialogs::NewItemDialog dialog(gui::dialogs::NewItemMode::Project);
     QLineEdit* location = locationOf(dialog);
     REQUIRE(location != nullptr);
     CHECK(location->text() == QDir::toNativeSeparators(root.filePath("Books")));

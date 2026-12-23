@@ -28,13 +28,13 @@ TEST_CASE("PythonInterpreter initialization", "[python]") {
     }
 
     SECTION("Python version is available") {
-        std::string version = python.getPythonVersion();
+        const std::string version = python.getPythonVersion();
         REQUIRE(!version.empty());
         REQUIRE(version.find("3.") != std::string::npos);
     }
 
     SECTION("Python home path exists") {
-        std::filesystem::path home = python.getPythonHome();
+        const std::filesystem::path home = python.getPythonHome();
         REQUIRE(!home.empty());
         REQUIRE(std::filesystem::exists(home));
     }
@@ -47,7 +47,7 @@ TEST_CASE("PythonInterpreter executeTest", "[python]") {
     REQUIRE(python.isInitialized());
 
     SECTION("Execute test passes all checks") {
-        std::string result = python.executeTest();
+        const std::string result = python.executeTest();
         INFO(result);
 
         // Check that all tests passed

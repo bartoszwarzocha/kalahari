@@ -53,7 +53,7 @@ void RecentBooksManager::addRecentFile(const QString& filePath) {
     }
 
     // Normalize path
-    QString normalizedPath = QFileInfo(filePath).absoluteFilePath();
+    const QString normalizedPath = QFileInfo(filePath).absoluteFilePath();
 
     // Remove if already in list (will be re-added at top)
     m_recentFiles.removeAll(normalizedPath);
@@ -75,7 +75,7 @@ void RecentBooksManager::addRecentFile(const QString& filePath) {
 }
 
 void RecentBooksManager::removeRecentFile(const QString& filePath) {
-    QString normalizedPath = QFileInfo(filePath).absoluteFilePath();
+    const QString normalizedPath = QFileInfo(filePath).absoluteFilePath();
 
     if (m_recentFiles.removeAll(normalizedPath) > 0) {
         saveRecentFiles();

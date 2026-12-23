@@ -68,7 +68,7 @@ TEST_CASE("Standalone files are chapters or text files, by extension", "[core][s
 
 TEST_CASE("A text file opens as paragraphs and is saved in its own format",
           "[core][standalone_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath("notes.txt");
     writeBytes(path, "\xEF\xBB\xBFOne\r\nTwo & <three>\r\n");
@@ -94,7 +94,7 @@ TEST_CASE("A text file opens as paragraphs and is saved in its own format",
 
 TEST_CASE("A line break in a paragraph is a line end in a text file",
           "[core][standalone_file][linebreak]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath("poem.txt");
     const QString lineBreak(QChar::LineSeparator);
@@ -119,7 +119,7 @@ TEST_CASE("A line break in a paragraph is a line end in a text file",
 }
 
 TEST_CASE("A chapter file keeps its other data when saved", "[core][standalone_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath("Chapter.kchapter");
     writeChapter(path, "<p><t>Old text</t></p>");
@@ -141,7 +141,7 @@ TEST_CASE("A chapter file keeps its other data when saved", "[core][standalone_f
 }
 
 TEST_CASE("Save As writes the format of the new extension", "[core][standalone_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString chapterPath = dir.filePath("Chapter.kchapter");
     writeChapter(chapterPath, "<p><t>Text</t></p>");
@@ -190,7 +190,7 @@ TEST_CASE("Save As writes the format of the new extension", "[core][standalone_f
 }
 
 TEST_CASE("Unsupported and unreadable files do not open", "[core][standalone_file]") {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     QString kml;
     QString error;

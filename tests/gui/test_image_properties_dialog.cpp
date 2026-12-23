@@ -522,14 +522,14 @@ TEST_CASE("Image Properties window: a missing file", "[gui][images][dialog]") {
         texts << label->text();
     }
     CHECK(texts.contains(QStringLiteral("Image file missing")));
-    QWidget& size = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
+    const QWidget& size = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
     CHECK_FALSE(buttonOf<QPushButton>(size, QStringLiteral("Original Si&ze"))->isEnabled());
     // Only a length: the original has no size
     auto* width = fieldOf<LengthSpinBox>(size, QStringLiteral("&Width"));
     REQUIRE(width != nullptr);
     CHECK(width->storedValue() == Approx(5.0));
     // Without a chooser and a saver, no buttons for them
-    QWidget& image = *dialog.pages()->widget(ImagePropertiesDialog::ImagePage);
+    const QWidget& image = *dialog.pages()->widget(ImagePropertiesDialog::ImagePage);
     CHECK(buttonOf<QPushButton>(image, QStringLiteral("C&hange Image..."))->isHidden());
     CHECK(buttonOf<QPushButton>(image, QStringLiteral("Sa&ve as Image..."))->isHidden());
     for (int page = 0; page < ImagePropertiesDialog::PageCount; ++page) {
@@ -556,7 +556,7 @@ TEST_CASE("Image Properties window: Change Image... and Save as Image...", "[gui
     int saved = 0;
     dialog.setFileChooser([&chosen]() { return chosen; });
     dialog.setImageSaver([&saved]() { ++saved; });
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::ImagePage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::ImagePage);
     auto* change = buttonOf<QPushButton>(page, QStringLiteral("C&hange Image..."));
     auto* save = buttonOf<QPushButton>(page, QStringLiteral("Sa&ve as Image..."));
     auto* keep = buttonOf<QCheckBox>(page, QStringLiteral("&Keep the size and crop when the image is changed"));
@@ -612,7 +612,7 @@ TEST_CASE("Image Properties window: the width in percent of the text, of the ori
           "[gui][images][dialog]") {
     Pictures pictures;
     ImagePropertiesDialog dialog(dataOf(pictures.add(QStringLiteral("bridge.png"), {800, 400})), QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
     auto* unit = namedWidget<QComboBox>(page, QStringLiteral("Unit of the width"));
     auto* heightUnit = namedWidget<QComboBox>(page, QStringLiteral("Unit of the height"));
     auto* percent = fieldOf<QDoubleSpinBox>(page, QStringLiteral("&Width"));
@@ -671,7 +671,7 @@ TEST_CASE("Image Properties window: an own height, and the proportions kept",
     given.image.unit = ImageWidthUnit::Centimeters;
     given.image.width = 10.0;
     ImagePropertiesDialog dialog(given, QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
     auto* width = fieldOf<LengthSpinBox>(page, QStringLiteral("&Width"));
     auto* heightUnit = namedWidget<QComboBox>(page, QStringLiteral("Unit of the height"));
     auto* keep = buttonOf<QCheckBox>(page, QStringLiteral("&Keep proportions"));
@@ -726,7 +726,7 @@ TEST_CASE("Image Properties window: an own height, and the proportions kept",
 TEST_CASE("Image Properties window: the angle and the mirror", "[gui][images][dialog]") {
     Pictures pictures;
     ImagePropertiesDialog dialog(dataOf(pictures.add(QStringLiteral("bridge.png"), {800, 400})), QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
     auto* angle = fieldOf<QComboBox>(page, QStringLiteral("&Angle"));
     REQUIRE(angle != nullptr);
     REQUIRE(angle->count() == 4);
@@ -764,7 +764,7 @@ TEST_CASE("Image Properties window: the crop of the sides as they are shown",
     given.image.unit = ImageWidthUnit::Centimeters;
     given.image.width = 10.0;
     ImagePropertiesDialog dialog(given, QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CropPage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CropPage);
     auto* left = fieldOf<QDoubleSpinBox>(page, QStringLiteral("&Left"));
     auto* top = fieldOf<QDoubleSpinBox>(page, QStringLiteral("&Top"));
     auto* aspect = fieldOf<QComboBox>(page, QStringLiteral("&Aspect ratio"));
@@ -813,7 +813,7 @@ TEST_CASE("Image Properties window: the crop of the sides as they are shown",
     }
 
     SECTION("a turned and mirrored image: the side shown is another side of the file") {
-        QWidget& size = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
+        const QWidget& size = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
         buttonOf<QPushButton>(size, QStringLiteral("Rotate &Right 90°"))->click();
         // The left as it is shown is the bottom of the file
         left->setValue(15.0);
@@ -856,7 +856,7 @@ TEST_CASE("Image Properties window: the border's line, width, color, room and sh
     Pictures pictures;
     ImagePropertiesDialog dialog(dataOf(pictures.add(QStringLiteral("bridge.png"), {800, 400})),
                                  QColor(Qt::darkGreen));
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
     auto* line = fieldOf<QComboBox>(page, QStringLiteral("&Line"));
     auto* width = fieldOf<QComboBox>(page, QStringLiteral("&Width"));
     auto* color = fieldOf<QPushButton>(page, QStringLiteral("Colo&r"));
@@ -910,7 +910,7 @@ TEST_CASE("Image Properties window: a border's width not in the list is added to
     given.image.borderLine = ImageBorderLine::Solid;
     given.image.borderWidth = 2.0;
     ImagePropertiesDialog dialog(given, QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
     auto* width = fieldOf<QComboBox>(page, QStringLiteral("&Width"));
     REQUIRE(width != nullptr);
     CHECK(width->currentText() == QStringLiteral("2 pt"));
@@ -926,7 +926,7 @@ TEST_CASE("Image Properties window: a border's width not in the list is added to
 TEST_CASE("Image Properties window: the filter's tiles and the sliders", "[gui][images][dialog]") {
     Pictures pictures;
     ImagePropertiesDialog dialog(dataOf(pictures.add(QStringLiteral("bridge.png"), {800, 400})), QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::ColorsPage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::ColorsPage);
     auto* original = buttonOf<QToolButton>(page, QStringLiteral("Origin&al"));
     auto* sepia = buttonOf<QToolButton>(page, QStringLiteral("S&epia"));
     auto* blackWhite = buttonOf<QToolButton>(page, QStringLiteral("Black and &White"));
@@ -995,7 +995,7 @@ TEST_CASE("Image Properties window: the name, the alternative text and the descr
     ImagePropertiesData given = dataOf(pictures.add(QStringLiteral("bridge.png"), {800, 400}));
     given.image.name = QStringLiteral("Bridge");
     ImagePropertiesDialog dialog(given, QColor());
-    QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::DescriptionPage);
+    const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::DescriptionPage);
     auto* name = fieldOf<QLineEdit>(page, QStringLiteral("&Name"));
     auto* alt = fieldOf<QLineEdit>(page, QStringLiteral("&Alternative text"));
     auto* description = fieldOf<QPlainTextEdit>(page, QStringLiteral("&Long description"));
@@ -1126,9 +1126,9 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look and captio
     editor.fromKml(kml);
 
     answerNext<ImagePropertiesDialog>([](ImagePropertiesDialog& dialog) {
-        QWidget& border = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
+        const QWidget& border = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
         fieldOf<QComboBox>(border, QStringLiteral("&Line"))->setCurrentIndex(1);
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CaptionPage);
+        const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CaptionPage);
         buttonOf<QCheckBox>(page, QStringLiteral("S&how a caption"))->setChecked(true);
         auto* text = fieldOf<QLineEdit>(page, QStringLiteral("&Text"));
         text->setText(QStringLiteral("The bridge"));
@@ -1152,7 +1152,7 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look and captio
     // Only the caption taken away
     editor.redo();
     answerNext<ImagePropertiesDialog>([](ImagePropertiesDialog& dialog) {
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CaptionPage);
+        const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CaptionPage);
         buttonOf<QCheckBox>(page, QStringLiteral("S&how a caption"))->setChecked(false);
         dialog.acceptButton()->click();
     });
@@ -1225,12 +1225,12 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look as one ste
     // The page asked for first; its fields change the image
     answerNext<ImagePropertiesDialog>([](ImagePropertiesDialog& dialog) {
         CHECK(dialog.currentPage() == ImagePropertiesDialog::BorderPage);
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
+        const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
         fieldOf<QComboBox>(page, QStringLiteral("&Line"))->setCurrentIndex(1);
-        QWidget& size = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
+        const QWidget& size = *dialog.pages()->widget(ImagePropertiesDialog::SizePage);
         buttonOf<QPushButton>(size, QStringLiteral("Rotate &Right 90°"))->click();
         // A saved book: another picture can be chosen
-        QWidget& image = *dialog.pages()->widget(ImagePropertiesDialog::ImagePage);
+        const QWidget& image = *dialog.pages()->widget(ImagePropertiesDialog::ImagePage);
         CHECK_FALSE(buttonOf<QPushButton>(image, QStringLiteral("C&hange Image..."))->isHidden());
         dialog.acceptButton()->click();
     });
@@ -1243,7 +1243,7 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look as one ste
 
     // Cancel, and OK with nothing changed: no step of Undo
     answerNext<ImagePropertiesDialog>([](ImagePropertiesDialog& dialog) {
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
+        const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
         fieldOf<QComboBox>(page, QStringLiteral("&Line"))->setCurrentIndex(1);
         dialog.reject();
     });
@@ -1256,11 +1256,11 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look as one ste
 
     // Crop in the Text: the changes made, the marks on the image in the text
     answerNext<ImagePropertiesDialog>([](ImagePropertiesDialog& dialog) {
-        QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CropPage);
+        const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CropPage);
         QPushButton* crop = buttonOf<QPushButton>(page, QStringLiteral("Crop in the Te&xt"));
         REQUIRE(crop != nullptr);
         CHECK_FALSE(crop->isHidden());
-        QWidget& border = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
+        const QWidget& border = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);
         fieldOf<QComboBox>(border, QStringLiteral("&Line"))->setCurrentIndex(1);
         crop->click();
     });

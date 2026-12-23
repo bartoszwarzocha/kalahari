@@ -24,7 +24,7 @@ namespace {
 /// never finalize it themselves.
 bool runPython(const char* code) {
     PythonInterpreter::getInstance().initialize();  // No-op when already initialized
-    py::gil_scoped_acquire gil;
+    const py::gil_scoped_acquire gil;
     try {
         py::exec(code);
         return true;

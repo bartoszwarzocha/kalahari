@@ -201,7 +201,7 @@ void TagsPanel::refresh()
     }
 
     // Get all tags
-    QList<editor::DetectedTag> tags = m_detector->allTags();
+    const QList<editor::DetectedTag> tags = m_detector->allTags();
 
     if (tags.isEmpty()) {
         clear();
@@ -228,7 +228,7 @@ void TagsPanel::refresh()
     }
 
     // Update visibility
-    bool hasTags = (visibleCount > 0);
+    const bool hasTags = (visibleCount > 0);
     m_emptyLabel->setVisible(!hasTags);
     m_tagsTree->setVisible(hasTags);
 
@@ -252,7 +252,7 @@ void TagsPanel::clear()
 
 QTreeWidgetItem* TagsPanel::getTypeGroupItem(editor::TagType type)
 {
-    int typeInt = static_cast<int>(type);
+    const int typeInt = static_cast<int>(type);
 
     if (m_typeGroupItems.contains(typeInt)) {
         return m_typeGroupItems[typeInt];
@@ -265,7 +265,7 @@ QTreeWidgetItem* TagsPanel::getTypeGroupItem(editor::TagType type)
     groupItem->setData(0, TagTypeRole, typeInt);
 
     // Set icon/color indicator
-    QColor typeColor = editor::TagDetector::colorForType(type);
+    const QColor typeColor = editor::TagDetector::colorForType(type);
     QPixmap pixmap(16, 16);
     pixmap.fill(typeColor);
     groupItem->setIcon(0, QIcon(pixmap));
@@ -284,7 +284,7 @@ void TagsPanel::addTagToTree(const editor::DetectedTag& tag, QTreeWidgetItem* pa
     QTreeWidgetItem* item = new QTreeWidgetItem(parentItem);
 
     // Format: "Line X: content"
-    QString displayText = formatTagDisplay(tag);
+    const QString displayText = formatTagDisplay(tag);
     item->setText(0, displayText);
 
     // Store navigation data
@@ -294,7 +294,7 @@ void TagsPanel::addTagToTree(const editor::DetectedTag& tag, QTreeWidgetItem* pa
     item->setData(0, IsGroupRole, false);
 
     // Set tooltip with full content
-    QString tooltip = tr("Line %1\n%2: %3")
+    const QString tooltip = tr("Line %1\n%2: %3")
         .arg(tag.lineNumber)
         .arg(tag.keyword)
         .arg(tag.content.isEmpty() ? tr("(no description)") : tag.content);
@@ -305,9 +305,9 @@ void TagsPanel::updateGroupCounts()
 {
     for (auto it = m_typeGroupItems.begin(); it != m_typeGroupItems.end(); ++it) {
         QTreeWidgetItem* groupItem = it.value();
-        int count = groupItem->childCount();
-        editor::TagType type = static_cast<editor::TagType>(it.key());
-        QString typeName = editor::TagDetector::nameForType(type);
+        const int count = groupItem->childCount();
+        const editor::TagType type = static_cast<editor::TagType>(it.key());
+        const QString typeName = editor::TagDetector::nameForType(type);
         groupItem->setText(0, tr("%1 (%2)").arg(typeName).arg(count));
     }
 }
@@ -350,8 +350,8 @@ void TagsPanel::onItemClicked(QTreeWidgetItem* item, int column)
         return;
     }
 
-    int paragraphIndex = item->data(0, ParagraphIndexRole).toInt();
-    int position = item->data(0, PositionRole).toInt();
+    const int paragraphIndex = item->data(0, ParagraphIndexRole).toInt();
+    const int position = item->data(0, PositionRole).toInt();
 
     emit tagClicked(paragraphIndex, position);
 }
@@ -369,8 +369,8 @@ void TagsPanel::onItemDoubleClicked(QTreeWidgetItem* item, int column)
         return;
     }
 
-    int paragraphIndex = item->data(0, ParagraphIndexRole).toInt();
-    int position = item->data(0, PositionRole).toInt();
+    const int paragraphIndex = item->data(0, ParagraphIndexRole).toInt();
+    const int position = item->data(0, PositionRole).toInt();
 
     emit tagDoubleClicked(paragraphIndex, position);
 }

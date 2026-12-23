@@ -158,7 +158,7 @@ TEST_CASE("Panels: every side panel fits a narrow dock", "[gui][panels]") {
 
 TEST_CASE("Panels: the side panels fit a narrow dock also with longer texts", "[gui][panels]") {
     LongerTexts longer;
-    TranslatorGuard guard(longer);
+    const TranslatorGuard guard(longer);
     checkPanelMinimums();
 }
 
@@ -326,12 +326,12 @@ TEST_CASE("Panels: a scroll area as high as its rows need at its width", "[gui][
 
 TEST_CASE("Settings: the planned pages are muted and readable in both themes",
           "[gui][settings][contrast]") {
-    ThemeGuard restore;
+    const ThemeGuard restore;
     for (const char* themeName : {"Light", "Dark"}) {
         INFO(themeName << " theme");
         auto& themes = core::ThemeManager::getInstance();
         REQUIRE(themes.reloadTheme(QString::fromLatin1(themeName)));
-        SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
+        const SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
         auto* tree = dialog.findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
         const QColor base = themes.getCurrentTheme().palette.base;
@@ -364,7 +364,7 @@ TEST_CASE("Settings: the planned pages are muted and readable in both themes",
 
 TEST_CASE("Settings: the color of the notes is readable on the lists and cards of both themes",
           "[gui][settings][contrast]") {
-    ThemeGuard restore;
+    const ThemeGuard restore;
     for (const char* themeName : {"Light", "Dark"}) {
         INFO(themeName << " theme");
         auto& themes = core::ThemeManager::getInstance();

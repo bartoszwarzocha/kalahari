@@ -189,44 +189,44 @@ TEST_CASE("Writing awards: how far a challenge is", "[core][statistics][awards]"
     WritingStatistics goals;
     goals.setActivity(record());
 
-    WritingChallenge words{.id = 1,
-                           .kind = ChallengeKind::Words,
-                           .target = 5000,
-                           .start = QDate(2026, 11, 9),
-                           .end = QDate(2026, 11, 15),
-                           .done = {}};
+    const WritingChallenge words{.id = 1,
+                                 .kind = ChallengeKind::Words,
+                                 .target = 5000,
+                                 .start = QDate(2026, 11, 9),
+                                 .end = QDate(2026, 11, 15),
+                                 .done = {}};
     ChallengeProgress progress = challengeProgress(words, goals, TODAY);
     CHECK(progress.value == 3800);
     CHECK_FALSE(progress.done);
     CHECK_FALSE(progress.over);
     CHECK(progress.daysLeft == 4);
 
-    WritingChallenge inRow{.id = 2,
-                           .kind = ChallengeKind::DaysInRow,
-                           .target = 30,
-                           .start = QDate(2026, 11, 9),
-                           .end = QDate(2026, 12, 8),
-                           .done = {}};
+    const WritingChallenge inRow{.id = 2,
+                                 .kind = ChallengeKind::DaysInRow,
+                                 .target = 30,
+                                 .start = QDate(2026, 11, 9),
+                                 .end = QDate(2026, 12, 8),
+                                 .done = {}};
     // The run of seven days began before the challenge: only its days since then count
     CHECK(challengeProgress(inRow, goals, TODAY).value == 4);
 
-    WritingChallenge days{.id = 3,
-                          .kind = ChallengeKind::WritingDays,
-                          .target = 5,
-                          .start = QDate(2026, 11, 2),
-                          .end = QDate(2026, 11, 8),
-                          .done = {}};
+    const WritingChallenge days{.id = 3,
+                                .kind = ChallengeKind::WritingDays,
+                                .target = 5,
+                                .start = QDate(2026, 11, 2),
+                                .end = QDate(2026, 11, 8),
+                                .done = {}};
     progress = challengeProgress(days, goals, TODAY);
     CHECK(progress.value == 5);
     CHECK(progress.done);
     CHECK(progress.daysLeft == 0);
 
-    WritingChallenge missed{.id = 4,
-                            .kind = ChallengeKind::Words,
-                            .target = 10000,
-                            .start = QDate(2026, 11, 2),
-                            .end = QDate(2026, 11, 8),
-                            .done = {}};
+    const WritingChallenge missed{.id = 4,
+                                  .kind = ChallengeKind::Words,
+                                  .target = 10000,
+                                  .start = QDate(2026, 11, 2),
+                                  .end = QDate(2026, 11, 8),
+                                  .done = {}};
     progress = challengeProgress(missed, goals, TODAY);
     CHECK(progress.over);
     CHECK(progress.daysLeft == 0);
@@ -254,7 +254,7 @@ TEST_CASE("Writing awards: the journal keeps the badges, the goals of the days, 
           "finished and the challenges",
           "[core][statistics][awards]")
 {
-    QTemporaryDir dir;
+    const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("journal.db"));
     {
