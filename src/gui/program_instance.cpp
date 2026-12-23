@@ -107,9 +107,11 @@ QString ProgramInstance::defaultKey()
 {
     // The writer (their home folder) and the program file: another build has a channel of
     // its own
-    const QString file = QCoreApplication::applicationFilePath();
 #ifdef Q_OS_WIN
-    file = file.toCaseFolded();  // the same file, whatever the case of its letters
+    // The same file, whatever the case of its letters
+    const QString file = QCoreApplication::applicationFilePath().toCaseFolded();
+#else
+    const QString file = QCoreApplication::applicationFilePath();
 #endif
     const QByteArray hash = QCryptographicHash::hash(
         (QDir::homePath() + QLatin1Char('|') + file).toUtf8(), QCryptographicHash::Sha256);
