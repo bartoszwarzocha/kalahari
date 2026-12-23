@@ -17,7 +17,9 @@
 #include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/sample_book.h"
+#include "kalahari_tests/program/system_keys.h"
 #include "kalahari_tests/program/writer_task.h"
+#include "kalahari_tests/program/writers_folder.h"
 
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/project_manager.h>
@@ -55,9 +57,9 @@ using kalahari::test::SampleBook;
 using kalahari::test::showed;
 using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
-using kalahari::test::TaskKeys;
 using kalahari::test::TEXT_WINDOW;
 using kalahari::test::titlesOf;
+using kalahari::test::writeFile;
 using kalahari::test::WriterTask;
 
 /// The text the writer adds at the end of the plain chapter
@@ -75,14 +77,6 @@ QByteArray bytesOf(const QString& path) {
     INFO("The file " << path.toStdString());
     REQUIRE(file.open(QIODevice::ReadOnly));
     return file.readAll();
-}
-
-/// The file @p path written with @p bytes
-void writeFile(const QString& path, const QByteArray& bytes) {
-    QFile file(path);
-    INFO("The file " << path.toStdString());
-    REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    REQUIRE(file.write(bytes) == bytes.size());
 }
 
 /// A folder of the task, the writer's: the books and files of other versions
@@ -254,8 +248,8 @@ void bookWithoutType(TaskCheck& check) {
     }
 }
 
-/// Delete on a chapter in the Navigator, the window of deleting done as it comes: the chapter
-/// gone from the book, its file still in the folder of the book
+/// DELETE_KEYS on a chapter in the Navigator, the window of deleting done as it comes: the
+/// chapter gone from the book, its file still in the folder of the book
 void deleteChapter(TaskCheck& check) {
     const BookWindow book;
     const SampleBook::Text& last = book.book().texts().constLast();
@@ -264,7 +258,7 @@ void deleteChapter(TaskCheck& check) {
     REQUIRE(element != nullptr);
     const QString file = pm.filePathOf(*element);
     book.chooseInNavigator(last.title);
-    const QList<ShownWindow> shown = check.write(QStringLiteral("{Delete}"));
+    const QList<ShownWindow> shown = check.write(QString(kalahari::test::DELETE_KEYS));
     check.expect(showed(shown, QStringLiteral("Delete")), BOOK_WINDOW,
                  QStringLiteral("the window of deleting"), titlesOf(shown));
     check.expect(pm.findElement(last.id) == nullptr, BOOK_WINDOW,
@@ -374,11 +368,12 @@ QList<WriterTask> openingTasks() {
 /// The tasks of closing, deleting and saving
 QList<WriterTask> keepingTasks() {
     return {
-        {.name = QStringLiteral("Delete on a chapter in the Navigator takes it from the book, its "
-                                "file stays in the folder of the book"),
-         .source = QStringLiteral("plan: PR #61; design: Keys Outside the Menus (Navigator)"),
-         .run = deleteChapter,
-         .keys = TaskKeys::WindowsAndLinux},
+        {.name = QStringLiteral("%1 on a chapter in the Navigator takes it from the book, its "
+                                "file stays in the folder of the book")
+                     .arg(kalahari::test::DELETE_NAME),
+         .source = QStringLiteral("plan: PR #61; design: Keys Outside the Menus (Navigator); "
+                                  "design: Keyboard Shortcuts (macOS)"),
+         .run = deleteChapter},
         {.name = QStringLiteral("Closing the book with changes asks; Cancel keeps the book open "
                                 "with its text"),
          .source = QStringLiteral("plan: PR #61 and PR #20; design: File > Close Book"),

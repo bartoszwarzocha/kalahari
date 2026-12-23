@@ -12,14 +12,25 @@
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
 #include <catch2/reporters/catch_reporter_registrars.hpp>
 
+#include <QByteArray>
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
+#include <QIODevice>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLatin1StringView>
 #include <QProcess>
+#include <QProcessEnvironment>
+#include <QSize>
 #include <QString>
 #include <QStringList>
+#include <QStringView>
 #include <QTemporaryDir>
+#include <QXmlStreamAttributes>
 #include <QXmlStreamReader>
+#include <QtGlobal>
 
 namespace kalahari::test {
 
@@ -44,6 +55,10 @@ constexpr QLatin1StringView SPEC_CHARACTERS("\\,[]*\"~");
 
 /// The characters of the end of the output of the process shown when it ended badly
 constexpr qsizetype OUTPUT_END = 2000;
+
+/// The pixels per inch of the screen of a new process of the tests, as on the offscreen
+/// platform's own screen: a size of a screen as the system gives it to the program
+constexpr int PIXELS_PER_INCH = 96;
 
 /// Test case @p name as a test spec of the command line of Catch2 names it alone: each
 /// character with a meaning there escaped
@@ -140,23 +155,35 @@ private:
     int m_failures = 0;   ///< The failures reported
 };
 
-}  // namespace
-
-CATCH_REGISTER_LISTENER(StartedCases)
-
-bool processIsNew() {
-    return startedCases() == 1;
+/// The name of the file of the screens of a process of the tests whose only screen has size
+/// @p screen (SCREENS_VARIABLE)
+QString screensFileOf(QSize screen) {
+    return QStringLiteral("screen-%1x%2.json").arg(screen.width()).arg(screen.height());
 }
 
-bool ranInOwnProcess() {
-    if (processIsNew()) {
-        return false;
-    }
-    const QTemporaryDir folder;
-    REQUIRE(folder.isValid());
+/// The screens of the offscreen platform, a screen of size @p screen alone, in Qt's form of them
+/// (the "configfile" of the platform)
+QByteArray screensOf(QSize screen) {
+    const QJsonObject only{{QStringLiteral("name"), QStringLiteral("Screen")},
+                           {QStringLiteral("x"), 0},
+                           {QStringLiteral("y"), 0},
+                           {QStringLiteral("width"), screen.width()},
+                           {QStringLiteral("height"), screen.height()},
+                           {QStringLiteral("logicalDpi"), PIXELS_PER_INCH},
+                           {QStringLiteral("logicalBaseDpi"), PIXELS_PER_INCH},
+                           {QStringLiteral("dpr"), 1}};
+    return QJsonDocument(QJsonObject{{QStringLiteral("screens"), QJsonArray{only}}}).toJson();
+}
+
+/// The test case that runs, run again alone in a new process of the tests with @p environment,
+/// in @p workingFolder, its files in @p folder: what it reports reported here
+void runAgainAlone(const QTemporaryDir& folder, const QProcessEnvironment& environment,
+                   const QString& workingFolder) {
     const QString report = folder.filePath(QStringLiteral("report.xml"));
     const QString output = folder.filePath(QStringLiteral("output.txt"));
     QProcess process;
+    process.setProcessEnvironment(environment);
+    process.setWorkingDirectory(workingFolder);
     process.setProcessChannelMode(QProcess::MergedChannels);
     process.setStandardOutputFile(output);
     const QString name = QString::fromStdString(Catch::getResultCapture().getCurrentTestName());
@@ -178,6 +205,42 @@ bool ranInOwnProcess() {
                    << ":\n"
                    << end.toStdString());
     }
+}
+
+}  // namespace
+
+CATCH_REGISTER_LISTENER(StartedCases)
+
+bool processIsNew() {
+    return startedCases() == 1;
+}
+
+bool ranInOwnProcess() {
+    if (processIsNew()) {
+        return false;
+    }
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    runAgainAlone(folder, QProcessEnvironment::systemEnvironment(), QDir::currentPath());
+    return true;
+}
+
+bool ranInOwnProcess(QSize screen) {
+    const QString screens = screensFileOf(screen);
+    if (processIsNew() && qEnvironmentVariable(SCREENS_VARIABLE) == screens) {
+        return false;
+    }
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    QFile file(folder.filePath(screens));
+    REQUIRE(file.open(QIODevice::WriteOnly));
+    REQUIRE(file.write(screensOf(screen)) > 0);
+    file.close();
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    // The tests choose their platform (test_main.cpp), the screens given
+    environment.remove(QStringLiteral("QT_QPA_PLATFORM"));
+    environment.insert(QString::fromLatin1(SCREENS_VARIABLE), screens);
+    runAgainAlone(folder, environment, folder.path());
     return true;
 }
 

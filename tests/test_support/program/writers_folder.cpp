@@ -15,8 +15,10 @@
 #include <kalahari/gui/dialogs/export_book_dialog.h>
 #include <kalahari/gui/dialogs/import_book_dialog.h>
 
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QFile>
 #include <QFileInfo>
 #include <QList>
 #include <QString>
@@ -28,6 +30,13 @@ using gui::dialogs::ExportArchiveDialog;
 using gui::dialogs::ExportBookDialog;
 using gui::dialogs::ImportArchiveDialog;
 using gui::dialogs::ImportBookDialog;
+
+void writeFile(const QString& path, const QByteArray& bytes) {
+    QFile file(path);
+    INFO("The file " << path.toStdString());
+    REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(file.write(bytes) == bytes.size());
+}
 
 WritersFolder::WritersFolder() {
     REQUIRE(m_folder.isValid());

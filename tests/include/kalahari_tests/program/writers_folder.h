@@ -12,6 +12,7 @@
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/program/program_tour.h"
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
 #include <QTemporaryDir>
@@ -22,6 +23,9 @@ namespace kalahari::test {
 
 class BookWindow;
 class TaskCheck;
+
+/// @brief File @p path of the writer written with @p bytes
+void writeFile(const QString& path, const QByteArray& bytes);
 
 /// @brief The writer's folder of the files of the book: each window of the export and of the
 ///        import takes it, or the file the last export wrote there, as Browse... does; the

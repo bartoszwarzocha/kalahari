@@ -23,8 +23,10 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QStringList>
 #include <QStyle>
+#include <QStyleHints>
 
 namespace kalahari::test {
 
@@ -42,6 +44,12 @@ Program::Program()
       m_cursorFlashTime(QApplication::cursorFlashTime()) {
     INFO("A test of the whole program begins with ranInOwnProcess()");
     REQUIRE(processIsNew());
+    // The writer comes to every control with Tab, buttons too, as on Windows and Linux; on
+    // macOS with the keyboard navigation of the system on (Full Keyboard Access: without it
+    // Tab goes only to the fields and lists, qcocoatheme.mm of Qt)
+    INFO("Tab does not go to every control: on macOS turn on System Settings > Keyboard > "
+         "Keyboard navigation");
+    REQUIRE(QGuiApplication::styleHints()->tabFocusBehavior() == Qt::TabFocusAllControls);
     QApplication& app = application();
     const QObjectList before = app.children();
     gui::installWidgetWheel(app);

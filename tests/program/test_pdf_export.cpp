@@ -96,9 +96,12 @@ constexpr double UNDER_TO = 0.15;
 constexpr double THROUGH_FROM = 0.2;
 constexpr double THROUGH_TO = 0.8;
 
-/// The colour and the size, in points, the chapter gives "styled"
+/// The colour, the size and the spacing of letters, in points, the chapter gives "styled",
+/// and how far the spacing measured may be from it
 constexpr QLatin1StringView STYLED_COLOR("#aa0000");
 constexpr double STYLED_SIZE = 14;
+constexpr double STYLED_SPACING = 1;
+constexpr double SPACING_ROOM = 0.25;
 
 /// The most of the height of the capitals of their size small capitals have: they are about
 /// as high as the small letters, some 0.7 of the capitals
@@ -185,18 +188,34 @@ bool allOf(const QList<PdfLetter>& letters, const std::function<bool(const PdfLe
     return !letters.isEmpty() && std::ranges::all_of(letters, drawn);
 }
 
-/// How @p letters are drawn, for a finding: the font, the size and the colour of the first
+/// The mean room between the letters of @p letters (of one line) beyond the widths of their
+/// font, in points: their spacing of letters; 0 for fewer than two
+double spacingOf(const QList<PdfLetter>& letters) {
+    if (letters.size() < 2) {
+        return 0;
+    }
+    double room = 0;
+    for (qsizetype index = 1; index < letters.size(); ++index) {
+        const PdfLetter& before = letters.at(index - 1);
+        room += letters.at(index).start - before.start - before.advance;
+    }
+    return room / static_cast<double>(letters.size() - 1);
+}
+
+/// How @p letters are drawn, for a finding: the font, the size, the colour, the baseline and
+/// the height of the first, and the spacing of them all
 QString drawnAs(const QList<PdfLetter>& letters) {
     if (letters.isEmpty()) {
         return QStringLiteral("no such letters");
     }
     const PdfLetter& first = letters.constFirst();
-    return QStringLiteral("%1, %2 pt, %3, baseline %4, height %5")
+    return QStringLiteral("%1, %2 pt, %3, baseline %4, height %5, spacing %6 pt")
         .arg(first.font)
         .arg(first.size)
         .arg(first.color.name())
         .arg(first.baseline)
-        .arg(first.box.height());
+        .arg(first.box.height())
+        .arg(spacingOf(letters));
 }
 
 /// Whether letters are drawn as a formatting of letters is: @p letters of @p pdf, beside
@@ -239,6 +258,19 @@ bool inItsColor(const PdfFile& /*pdf*/, const QList<PdfLetter>& letters,
     return allOf(letters, [](const PdfLetter& each) { return each.color.name() == STYLED_COLOR; });
 }
 
+bool spaced(const PdfFile& pdf, const QList<PdfLetter>& letters, const PdfLetter& /*plain*/) {
+    // The letters of the paragraph before any formatting show what the measure gives unspaced
+    const double unspaced = spacingOf(pdf.lettersOf(rich::FORMATTED));
+    return letters.size() > 1 &&
+           std::abs(spacingOf(letters) - unspaced - STYLED_SPACING) <= SPACING_ROOM;
+}
+
+bool onItsBackground(const PdfFile& pdf, const QList<PdfLetter>& letters,
+                     const PdfLetter& plain) {
+    return pdf.behind(letters).name() == rich::MARKED_BACKGROUND &&
+           pdf.behind({plain}).name() != rich::MARKED_BACKGROUND;
+}
+
 bool smallCapitals(const PdfFile& /*pdf*/, const QList<PdfLetter>& letters,
                    const PdfLetter& plain) {
     // The plain letter is a capital: the capitals of the size of the letters are as much
@@ -272,8 +304,12 @@ constexpr std::array PDF_MARKS = {
             .name = QLatin1StringView("a subscript"), .drawn = lowered},
     PdfMark{.text = QLatin1StringView("2"), .after = QLatin1StringView("x"),
             .name = QLatin1StringView("a superscript"), .drawn = raised},
+    PdfMark{.text = QLatin1StringView("marked"), .after = QLatin1StringView(", "),
+            .name = QLatin1StringView("on its background"), .drawn = onItsBackground},
     PdfMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(", "),
             .name = QLatin1StringView("in its colour"), .drawn = inItsColor},
+    PdfMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(", "),
+            .name = QLatin1StringView("with its spacing of letters"), .drawn = spaced},
     PdfMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(", "),
             .name = QLatin1StringView("in small capitals"), .drawn = smallCapitals},
 };
@@ -292,7 +328,9 @@ void formattingInPdf(TaskCheck& check) {
             const QList<PdfLetter> letters = pdf.lettersOf(mark.text, mark.after);
             check.expect(mark.drawn(pdf, letters, start.constFirst()), PDF_FILE,
                          QStringLiteral("\"%1\" %2").arg(mark.text, mark.name),
-                         drawnAs(letters) + QStringLiteral("; plain: ") + drawnAs(start));
+                         drawnAs(letters) + QStringLiteral(", on ") +
+                             pdf.behind(letters).name() + QStringLiteral("; plain: ") +
+                             drawnAs(start));
         }
     });
 }
@@ -334,6 +372,52 @@ void bookmarksInPdf(TaskCheck& check) {
         check.expect(part >= 0 && after == part, PDF_FILE,
                      QStringLiteral("the bookmark of the chapter after the part beside it"),
                      found);
+    });
+}
+
+/// The bookmarks of the dedication, before the part, and of the afterword, after the chapter
+/// after the part: at the top, beside the part
+void bookmarksBesideParts(TaskCheck& check) {
+    const auto bookmarks = [](ExportBookDialog& window) {
+        window.bookmarksBox()->setChecked(true);
+    };
+    inPdf(check, choosing(bookmarks), [&check](const PdfFile& pdf) {
+        const QList<PdfBookmark> all = pdf.bookmarks();
+        const QString found = bookmarksOf(all);
+        const auto at = [&all](const QString& title) {
+            return std::ranges::find(all, title, &PdfBookmark::title) - all.cbegin();
+        };
+        const qsizetype part = at(SampleBook::PART_TITLE);
+        const qsizetype dedication = at(SampleBook::DEDICATION_TITLE);
+        const qsizetype afterword = at(SampleBook::AFTERWORD_TITLE);
+        const qsizetype after = at(SampleBook::plainChapterTitle());
+        check.expect(dedication < part && part < all.size() &&
+                         levelOf(all, SampleBook::DEDICATION_TITLE) == 0,
+                     PDF_FILE, QStringLiteral("the bookmark of the dedication at the top, "
+                                              "before the part"),
+                     found);
+        check.expect(afterword < all.size() && afterword > after &&
+                         levelOf(all, SampleBook::AFTERWORD_TITLE) == 0,
+                     PDF_FILE, QStringLiteral("the bookmark of the afterword at the top, after "
+                                              "the chapters"),
+                     found);
+    });
+}
+
+/// Every letter of the book in the PDF file in a font that is in the file
+void fontsInFile(TaskCheck& check) {
+    inPdf(check, {}, [&check](const PdfFile& pdf) {
+        QStringList outside;
+        for (int page = 0; page < pdf.pageCount(); ++page) {
+            for (const PdfLetter& each : pdf.letters(page)) {
+                if (!each.embedded && !outside.contains(each.font)) {
+                    outside << each.font;
+                }
+            }
+        }
+        check.expect(pdf.pageCount() > 0 && outside.isEmpty(), PDF_FILE,
+                     QStringLiteral("the fonts of the letters in the file"),
+                     QStringLiteral("not in it: ") + outside.join(QStringLiteral(", ")));
     });
 }
 
@@ -824,14 +908,23 @@ QList<WriterTask> pdfTasks() {
     const QString list = QStringLiteral("test list of 20.11, part 44 (what to check)");
     return {
         {.name = QStringLiteral("In a PDF file the letters keep their formatting: bold, "
-                                "italic, underlined, struck through, the indices, their colour "
-                                "and small capitals"),
+                                "italic, underlined, struck through, the indices, their "
+                                "background, their colour, small capitals and their spacing"),
          .source = file,
          .run = formattingInPdf},
+        {.name = QStringLiteral("In a PDF file every letter is in a font that is in the file"),
+         .source = QStringLiteral("mock-up: Export of PDF, EPUB and Printing, part 1 (the "
+                                  "tab PDF: the fonts are in the file, so it looks the same "
+                                  "everywhere)"),
+         .run = fontsInFile},
         {.name = QStringLiteral("The bookmarks of a PDF file have the titles of the parts, the "
                                 "chapters and the headings, each under the one it belongs to"),
          .source = picture,
          .run = bookmarksInPdf},
+        {.name = QStringLiteral("The bookmarks of a PDF file lead also to the dedication and "
+                                "the afterword, at the top beside the parts"),
+         .source = picture,
+         .run = bookmarksBesideParts},
         {.name = QStringLiteral("Without bookmarks chosen a PDF file has none"),
          .source = window,
          .run = noBookmarks},

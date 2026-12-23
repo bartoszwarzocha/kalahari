@@ -101,6 +101,10 @@ void Findings::add(const QList<Finding>& found, const QString& where) {
     }
 }
 
+void Findings::leaveOut(const QString& check) {
+    m_leftOut << check;
+}
+
 void Findings::report() const {
     for (const auto& [finding, where] : m_found) {
         const auto known = std::ranges::find_if(
@@ -116,7 +120,9 @@ void Findings::report() const {
     for (const KnownDefect& defect : m_known) {
         const bool found = std::ranges::any_of(
             m_found, [&defect](const Found& each) { return defect.matches(each.finding); });
-        if (!found) {
+        const bool leftOut = std::ranges::any_of(
+            m_leftOut, [&defect](const QString& check) { return takes(defect.check, check); });
+        if (!found && !leftOut) {
             FAIL_CHECK("A known defect is not found any more, off the list of "
                        << m_suite.toStdString() << ": " << defect.description.toStdString());
         }

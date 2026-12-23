@@ -131,7 +131,7 @@ SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
         }
         return id;
     };
-    add(baseKind("dedication"), QStringLiteral("Dedication"), BookPlace::Front, QString(),
+    add(baseKind("dedication"), QString(DEDICATION_TITLE), BookPlace::Front, QString(),
         {.text = QStringLiteral("<kml><p>%1</p></kml>").arg(DEDICATION)});
     const QString part =
         add(m_book.partKind(), QString(PART_TITLE), BookPlace::Main, QString(), {});
@@ -142,7 +142,7 @@ SampleBook::SampleBook(core::ProjectManager& book) : m_book(book) {
         {.text = dialogueKml(addNarrator())});
     add(m_book.chapterKindFor(BookPlace::Main), plainChapterTitle(),
         BookPlace::Main, QString(), {.text = plainKml(PLAIN_PARAGRAPHS[0])});
-    add(baseKind("afterword"), QStringLiteral("Afterword"), BookPlace::Back, QString(),
+    add(baseKind("afterword"), QString(AFTERWORD_TITLE), BookPlace::Back, QString(),
         {.text = plainKml(AFTERWORD)});
     // A chapter taken out of the book: its file stays in the book's folder, outside the book
     const QString draft = add(chapter, QStringLiteral("An Old Draft"), BookPlace::Main, part,

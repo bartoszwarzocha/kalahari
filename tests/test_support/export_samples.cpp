@@ -89,7 +89,7 @@ QString richKml() {
         "pogodę.</annotation>"
         "</annotations>"
         "<p>Plain <b>bold</b>, <i>italic</i>, <u>under</u>, <s>strike</s>, H<sub>2</sub>O, "
-        "x<sup>2</sup>, "
+        "x<sup>2</sup>, <span bg=\"#ffff00\">marked</span>, "
         "<span color=\"#aa0000\" font=\"Georgia\" size=\"14\" caps=\"small\" "
         "spacing=\"1\">styled</span> *stars* &amp; [brackets].</p>"
         "<p>A line<br/>break, a <a href=\"https://example.com/a?b=1&amp;c=2\">link</a> and "

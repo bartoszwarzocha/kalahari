@@ -18,3 +18,9 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
+
+# The contents of the readers (the mock-up, part 3: the titles of the parts and the chapters go
+# alike to the bookmarks of a PDF and to the contents of an e-reader; part 4: the chapters of
+# a part under the part)
+* | * | In the contents of an e-book the chapters of a part are under the part | EPUB file | the chapter of the part under it in the contents of EPUB 3 | * | In the contents of an e-book (EPUB 3 and the older readers) the chapters of a part are beside the part, at its level, not under it; the headings of a chapter are under the chapter. The bookmarks of a PDF file have the same fault.
+* | * | In the contents of an e-book the chapters of a part are under the part | EPUB file | the chapter of the part under it in the contents of the older readers | * | The same in the contents of the older readers (NCX).

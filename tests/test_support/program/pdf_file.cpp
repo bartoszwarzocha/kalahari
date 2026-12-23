@@ -23,14 +23,17 @@
 #include <QDataStream>
 #include <QFile>
 #include <QFont>
+#include <QHash>
 #include <QImage>
 #include <QIODevice>
 #include <QList>
 #include <QPointF>
 #include <QRawFont>
+#include <QRect>
 #include <QRectF>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
+#include <QRgb>
 #include <QString>
 #include <QStringDecoder>
 #include <QStringView>
@@ -59,6 +62,9 @@ constexpr double LINE_LENGTH = 3;
 /// be, of the height of the letters
 constexpr double LINE_ROOM = 0.1;
 constexpr double LINE_HEIGHT = 0.3;
+
+/// How many pixels a point of a page is drawn as, to find the colour behind letters
+constexpr double PIXELS_PER_POINT = 4;
 
 /// The most bookmarks a file is read for: a damaged outline that goes round ends there
 constexpr int MOST_BOOKMARKS = 10000;
@@ -159,18 +165,25 @@ PdfLetter letterAt(const OpenPage& open, int page, int index, QChar letter) {
     int flags = 0;
     FPDFText_GetFontInfo(open.text(), index, font.data(), FONT_NAME, &flags);
     const QString name = QString::fromLatin1(font.data());
+    // The loose box of a letter starts at its origin and is as wide as the font moves on
+    FS_RECTF loose{};
+    FPDFText_GetLooseCharBox(open.text(), index, &loose);
     FPDF_PAGEOBJECT object = FPDFText_GetTextObject(open.text(), index);
     // Qt draws a bold letter of a font without a bold face with the outline of its strokes
     const bool outlined = object != nullptr && FPDFTextObj_GetTextRenderMode(object) ==
                                                    FPDF_TEXTRENDERMODE_FILL_STROKE;
+    FPDF_FONT itsFont = object != nullptr ? FPDFTextObj_GetFont(object) : nullptr;
     return {.letter = letter,
             .page = page,
             .box = QRectF(QPointF(left, bottom), QPointF(right, top)),
             .baseline = y,
+            .start = x,
+            .advance = loose.right - x,
             .size = FPDFText_GetFontSize(open.text(), index) * std::abs(matrix.d),
             .color = QColor(static_cast<int>(red), static_cast<int>(green),
                             static_cast<int>(blue)),
             .font = name,
+            .embedded = itsFont != nullptr && FPDFFont_GetIsEmbedded(itsFont) == 1,
             .bold = outlined || boldName(name),
             .slanted = std::abs(matrix.c) > SKEW || slantedName(name)};
 }
@@ -336,6 +349,38 @@ bool PdfFile::lined(const QList<PdfLetter>& letters, double from, double to) con
         return line.left() <= along.left() + room && line.right() >= along.right() - room &&
                line.height() <= height * LINE_HEIGHT && middle >= from && middle <= to;
     });
+}
+
+QColor PdfFile::behind(const QList<PdfLetter>& letters) const {
+    if (letters.isEmpty()) {
+        return {};
+    }
+    QRectF boxes;
+    for (const PdfLetter& each : letters) {
+        boxes |= each.box;
+    }
+    const int page = letters.constFirst().page;
+    const double width = FPDF_GetPageWidthF(OpenPage(m_pdf->document, page).page());
+    const QImage drawn = picture(page, static_cast<int>(std::lround(width * PIXELS_PER_POINT)));
+    // The boxes in the pixels of the picture, whose top is the top of the page
+    const QRect room = QRectF(boxes.left() * PIXELS_PER_POINT,
+                              drawn.height() - boxes.bottom() * PIXELS_PER_POINT,
+                              boxes.width() * PIXELS_PER_POINT,
+                              boxes.height() * PIXELS_PER_POINT)
+                           .toAlignedRect()
+                           .intersected(drawn.rect());
+    const QRgb strokes = letters.constFirst().color.rgb();
+    QHash<QRgb, int> counted;
+    for (int row = room.top(); row <= room.bottom(); ++row) {
+        for (int column = room.left(); column <= room.right(); ++column) {
+            if (const QRgb pixel = drawn.pixel(column, row); pixel != strokes) {
+                ++counted[pixel];
+            }
+        }
+    }
+    // Of a QHash the iterators give the counts, and their keys the colours
+    const auto most = std::ranges::max_element(std::as_const(counted));
+    return most == counted.cend() ? QColor() : QColor::fromRgb(most.key());
 }
 
 QList<PdfBookmark> PdfFile::bookmarks() const {

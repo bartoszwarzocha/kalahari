@@ -9,26 +9,17 @@
 
 #include "kalahari_tests/program/keyboard.h"
 #include "kalahari_tests/program/program_tour.h"
+#include "kalahari_tests/program/system_keys.h"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QLatin1Char>
 #include <QString>
 #include <QStringList>
 #include <QtGlobal>
 
 namespace kalahari::test {
-
-namespace {
-
-/// Whether the system has keys of its own for the text and the commands with Alt (macOS)
-#ifdef Q_OS_MACOS
-constexpr bool OWN_KEYS_OF_MACOS = true;
-#else
-constexpr bool OWN_KEYS_OF_MACOS = false;
-#endif
-
-}  // namespace
 
 QList<ShownWindow> TaskCheck::write(const QString& keys,
                                    const std::function<void(QWidget& window)>& prepare) {
@@ -50,15 +41,17 @@ void TaskCheck::compare(QLatin1StringView window, const QString& element,
 }
 
 void doTasks(ProgramTour& tour, const QList<WriterTask>& tasks) {
-    QStringList left;    // Of macOS, with keys of its own
+    QStringList left;    // Without keys on macOS, each with its reason
     QStringList oldQt;   // Of a newer Qt
     for (const WriterTask& task : tasks) {
         INFO("Task: " << task.name.toStdString() << " (" << task.source.toStdString() << ")");
         REQUIRE_FALSE(task.source.isEmpty());
-        if (OWN_KEYS_OF_MACOS && task.keys == TaskKeys::WindowsAndLinux) {
-            left << task.name;
+        if (ON_MACOS && !task.notOnMacOS.isEmpty()) {
+            left << task.name + QStringLiteral(" (") + task.notOnMacOS + QLatin1Char(')');
+            tour.leaveOut(task.name);
         } else if (QT_VERSION < task.needsQt) {
             oldQt << task.name;
+            tour.leaveOut(task.name);
         } else {
             TaskCheck check(tour, task);
             task.run(check);
@@ -68,7 +61,7 @@ void doTasks(ProgramTour& tour, const QList<WriterTask>& tasks) {
     QString done = QStringLiteral("%1 tasks of the writer done")
                        .arg(tasks.size() - left.size() - oldQt.size());
     if (!left.isEmpty()) {
-        done += QStringLiteral("; left out on macOS, with keys of its own: ") +
+        done += QStringLiteral("; left out on macOS, without keys there: ") +
                 left.join(QStringLiteral("; "));
     }
     if (!oldQt.isEmpty()) {

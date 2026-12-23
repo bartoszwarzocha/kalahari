@@ -48,6 +48,9 @@ inline constexpr QLatin1StringView CAPTION("Figure 1. Red");
 /// @brief The alternative text of its first image
 inline constexpr QLatin1StringView IMAGE_TEXT("Red square");
 
+/// @brief The colour behind its letters "marked" (KML bg), in the files of an export too
+inline constexpr QLatin1StringView MARKED_BACKGROUND("#ffff00");
+
 /// @brief The address of its link
 inline constexpr QLatin1StringView ADDRESS("https://example.com/a?b=1&c=2");
 

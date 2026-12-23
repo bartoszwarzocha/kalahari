@@ -111,8 +111,9 @@ struct WordMark {
 };
 
 /// The formatting the chapter gives its letters, in Word: bold, italic, underlined, struck
-/// through, subscript, superscript, and the font (Georgia), the size (14 points: 28 halves),
-/// the colour (#aa0000), the small capitals and the spacing of "styled"
+/// through, subscript, superscript, the background of "marked" (shading, docs/kml_format.md),
+/// and the font (Georgia), the size (14 points: 28 halves), the colour (#aa0000), the small
+/// capitals and the spacing of "styled"
 constexpr std::array WORD_MARKS = {
     WordMark{.text = QLatin1StringView("bold"), .after = QLatin1StringView("Plain "),
              .mark = QLatin1StringView("b"), .value = QLatin1StringView()},
@@ -126,6 +127,8 @@ constexpr std::array WORD_MARKS = {
              .mark = QLatin1StringView("vertAlign"), .value = QLatin1StringView("subscript")},
     WordMark{.text = QLatin1StringView("2"), .after = QLatin1StringView("x"),
              .mark = QLatin1StringView("vertAlign"), .value = QLatin1StringView("superscript")},
+    WordMark{.text = QLatin1StringView("marked"), .after = QLatin1StringView(),
+             .mark = QLatin1StringView("shd"), .value = QLatin1StringView("FFFF00")},
     WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
              .mark = QLatin1StringView("rFonts"), .value = QLatin1StringView("Georgia")},
     WordMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(),
@@ -630,8 +633,8 @@ QList<WriterTask> exchangeTasks() {
          .source = word,
          .run = lineInWord},
         {.name = QStringLiteral("In Word the letters keep their formatting: bold, italic, "
-                                "underlined, struck through, the indices, and their own font, "
-                                "size, colour, small capitals and spacing"),
+                                "underlined, struck through, the indices, and their own "
+                                "background, font, size, colour, small capitals and spacing"),
          .source = mockUp,
          .run = formattingInWord},
         {.name = QStringLiteral("In Word a link goes to its address"),

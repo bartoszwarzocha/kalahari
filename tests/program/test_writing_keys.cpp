@@ -21,6 +21,7 @@
 #include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/sample_book.h"
+#include "kalahari_tests/program/system_keys.h"
 #include "kalahari_tests/program/writer_task.h"
 
 #include <kalahari/editor/annotation.h>
@@ -77,7 +78,8 @@ using kalahari::test::SampleBook;
 using kalahari::test::showed;
 using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
-using kalahari::test::TaskKeys;
+using kalahari::test::BySystem;
+using kalahari::test::onThisSystem;
 using kalahari::test::TEXT_WINDOW;
 using kalahari::test::titlesOf;
 using kalahari::test::WriterTask;
@@ -90,6 +92,39 @@ constexpr int PLAIN_WORDS = 19;
 
 /// The end of the plain chapter: its last paragraph, after its last character
 constexpr CursorPosition PLAIN_END{.paragraph = 2, .offset = 13};
+
+/// The end of the first paragraph of the plain chapter, after its last character
+constexpr CursorPosition FIRST_END{.paragraph = 0, .offset = static_cast<int>(PLAIN[0].size())};
+
+/// The keys of Insert > Footnote: Alt+Shift+F; on macOS Option+Shift+Cmd+F
+constexpr QLatin1StringView FOOTNOTE_KEYS =
+    onThisSystem(BySystem<QLatin1StringView>{.windowsAndLinux = QLatin1StringView("{Alt+Shift+F}"),
+                                             .macOS = QLatin1StringView("{Ctrl+Alt+Shift+F}")});
+
+/// The keys of Insert > Endnote: Alt+Shift+E; on macOS Option+Shift+Cmd+E
+constexpr QLatin1StringView ENDNOTE_KEYS =
+    onThisSystem(BySystem<QLatin1StringView>{.windowsAndLinux = QLatin1StringView("{Alt+Shift+E}"),
+                                             .macOS = QLatin1StringView("{Ctrl+Alt+Shift+E}")});
+
+/// The keys that go to the start of the text: Ctrl+Home; on macOS Cmd+Up
+constexpr QLatin1StringView TEXT_START =
+    onThisSystem(BySystem<QLatin1StringView>{.windowsAndLinux = QLatin1StringView("{Ctrl+Home}"),
+                                             .macOS = QLatin1StringView("{Ctrl+Up}")});
+
+/// The keys that go to the end of the text: Ctrl+End; on macOS Cmd+Down
+constexpr QLatin1StringView TEXT_END =
+    onThisSystem(BySystem<QLatin1StringView>{.windowsAndLinux = QLatin1StringView("{Ctrl+End}"),
+                                             .macOS = QLatin1StringView("{Ctrl+Down}")});
+
+/// The keys that go to the start of the line: Home; on macOS Cmd+Left
+constexpr QLatin1StringView LINE_START =
+    onThisSystem(BySystem<QLatin1StringView>{.windowsAndLinux = QLatin1StringView("{Home}"),
+                                             .macOS = QLatin1StringView("{Ctrl+Left}")});
+
+/// The keys that go to the start of the paragraph: Ctrl+Up; on macOS Option+Up
+constexpr QLatin1StringView PARAGRAPH_START =
+    onThisSystem(BySystem<QLatin1StringView>{.windowsAndLinux = QLatin1StringView("{Ctrl+Up}"),
+                                             .macOS = QLatin1StringView("{Alt+Up}")});
 
 /// The find bar, as a finding names it
 constexpr QLatin1StringView FIND_BAR("kalahari::editor::FindReplaceBar");
@@ -162,7 +197,7 @@ using TaskResult = std::function<void(TaskCheck& check, const BookWindow& book, 
 /// The task @p name, of @p source: @p keys written at the end of the plain chapter, then
 /// @p result looks at what came of them
 WriterTask afterKeys(const QString& name, const QString& source, const QString& keys,
-                     const TaskResult& result, TaskKeys system = TaskKeys::EverySystem) {
+                     const TaskResult& result, const QString& notOnMacOS = {}) {
     return {.name = name,
             .source = source,
             .run =
@@ -173,44 +208,44 @@ WriterTask afterKeys(const QString& name, const QString& source, const QString& 
                                    result(check, book, text, shown);
                                });
                 },
-            .keys = system};
+            .notOnMacOS = notOnMacOS};
 }
 
 /// The task @p name, of @p source: after @p keys the paragraphs of the plain chapter are
 /// @p expected (paragraphsOf())
 WriterTask textAfter(const QString& name, const QString& source, const QString& keys,
-                     const QString& expected, TaskKeys system = TaskKeys::EverySystem) {
+                     const QString& expected, const QString& notOnMacOS = {}) {
     return afterKeys(name, source, keys,
                      [expected](TaskCheck& check, const BookWindow& /*book*/, BookEditor& text,
                                 const QList<ShownWindow>& /*shown*/) {
                          check.compare(TEXT_WINDOW, QStringLiteral("the paragraphs"), expected,
                                        paragraphsOf(text));
                      },
-                     system);
+                     notOnMacOS);
 }
 
 /// The task @p name, of @p source: after @p keys the cursor is at @p expected
 WriterTask cursorAfter(const QString& name, const QString& source, const QString& keys,
-                       const CursorPosition& expected, TaskKeys system = TaskKeys::EverySystem) {
+                       const CursorPosition& expected, const QString& notOnMacOS = {}) {
     return afterKeys(name, source, keys,
                      [expected](TaskCheck& check, const BookWindow& /*book*/, BookEditor& text,
                                 const QList<ShownWindow>& /*shown*/) {
                          check.compare(TEXT_WINDOW, QStringLiteral("the cursor"),
                                        placeOf(expected), placeOf(text.cursorPosition()));
                      },
-                     system);
+                     notOnMacOS);
 }
 
 /// The task @p name, of @p source: after @p keys the selection is @p expected
 WriterTask selectedAfter(const QString& name, const QString& source, const QString& keys,
-                         const QString& expected, TaskKeys system = TaskKeys::EverySystem) {
+                         const QString& expected, const QString& notOnMacOS = {}) {
     return afterKeys(name, source, keys,
                      [expected](TaskCheck& check, const BookWindow& /*book*/, BookEditor& text,
                                 const QList<ShownWindow>& /*shown*/) {
                          check.compare(TEXT_WINDOW, QStringLiteral("the selection"), expected,
                                        text.selectedText());
                      },
-                     system);
+                     notOnMacOS);
 }
 
 /// A state of the characters of the selection the editor tells: BookEditor::isBold,
@@ -318,8 +353,8 @@ void saving(TaskCheck& check) {
 
 /// Ctrl+Shift+V of a bold word at the start of the text: the word there, not bold
 void pasteTextOnly(TaskCheck& check) {
-    const QString keys =
-        QString(SELECT_SPOKE) + QStringLiteral("{Ctrl+B}{Ctrl+C}{Ctrl+Home}{Ctrl+Shift+V}");
+    const QString keys = QString(SELECT_SPOKE) + QStringLiteral("{Ctrl+B}{Ctrl+C}") + TEXT_START +
+                         QStringLiteral("{Ctrl+Shift+V}");
     writeAtEnd(check, keys,
                [&check](const BookWindow& /*book*/, BookEditor& text,
                         const QList<ShownWindow>& /*shown*/) {
@@ -333,16 +368,18 @@ void pasteTextOnly(TaskCheck& check) {
                });
 }
 
-/// Alt+1: the paragraph Heading 1; Alt+0: Normal again
+/// Alt+1 (macOS: Option+Cmd+1): the paragraph Heading 1; Alt+0 (Option+Cmd+0): Normal again
 void headings(TaskCheck& check) {
     const BookWindow book;
     const BookEditor& text = book.goOnWriting();
-    check.write(QStringLiteral("{Alt+1}"));
-    check.compare(TEXT_WINDOW, QStringLiteral("the style after Alt+1"),
+    check.write(onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{Alt+1}"),
+                                               .macOS = QStringLiteral("{Ctrl+Alt+1}")}));
+    check.compare(TEXT_WINDOW, QStringLiteral("the style after the key of Heading 1"),
                   QStringLiteral("heading_1"), text.currentParagraphStyle());
-    check.write(QStringLiteral("{Alt+0}"));
-    check.compare(TEXT_WINDOW, QStringLiteral("the style after Alt+0"), QStringLiteral("normal"),
-                  text.currentParagraphStyle());
+    check.write(onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{Alt+0}"),
+                                               .macOS = QStringLiteral("{Ctrl+Alt+0}")}));
+    check.compare(TEXT_WINDOW, QStringLiteral("the style after the key of Normal"),
+                  QStringLiteral("normal"), text.currentParagraphStyle());
 }
 
 /// The find bar of @p book; null without one
@@ -364,9 +401,11 @@ void findBar(TaskCheck& check) {
                });
 }
 
-/// Ctrl+H: the find bar with the field of the replacement
+/// Ctrl+H (macOS: Option+Cmd+F): the find bar with the field of the replacement
 void replaceBar(TaskCheck& check) {
-    writeAtEnd(check, QStringLiteral("{Ctrl+H}"),
+    writeAtEnd(check,
+               onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{Ctrl+H}"),
+                                              .macOS = QStringLiteral("{Ctrl+Alt+F}")}),
                [&check](const BookWindow& book, BookEditor& /*text*/,
                         const QList<ShownWindow>& /*shown*/) {
                    const FindReplaceBar* bar = findBarOf(book);
@@ -449,18 +488,19 @@ int rowsOf(const QWidget& window) {
     return list == nullptr || list->model() == nullptr ? -1 : list->model()->rowCount();
 }
 
-/// Alt+Shift+S, then Alt+Shift+H: the history has one version more than before
+/// Save Version, then Version History (SAVE_VERSION_KEYS, VERSION_HISTORY_KEYS): the history
+/// has one version more than before
 void versions(TaskCheck& check) {
     const BookWindow book;
     book.goOnWriting();
     const auto history = [&check] {
         int rows = -1;
-        check.write(QStringLiteral("{Alt+Shift+H}"),
+        check.write(QString(kalahari::test::VERSION_HISTORY_KEYS),
                     [&rows](QWidget& window) { rows = rowsOf(window); });
         return rows;
     };
     const int before = history();
-    const QList<ShownWindow> saved = check.write(QStringLiteral("{Alt+Shift+S}"));
+    const QList<ShownWindow> saved = check.write(QString(kalahari::test::SAVE_VERSION_KEYS));
     const int after = history();
     check.expect(!saved.isEmpty(), BOOK_WINDOW, QStringLiteral("the window of a new version"),
                  titlesOf(saved));
@@ -617,11 +657,12 @@ void focusMode(TaskCheck& check) {
                  QStringLiteral("on: %1, then off: %2").arg(on).arg(off));
 }
 
-/// Shift+F11, then Esc: the window full screen, then as before
+/// Shift+F11 (macOS: Control+Shift+Cmd+F), then Esc: the window full screen, then as before
 void distractionFree(TaskCheck& check) {
     const BookWindow book;
     book.goOnWriting();
-    check.write(QStringLiteral("{Shift+F11}"));
+    check.write(onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{Shift+F11}"),
+                                               .macOS = QStringLiteral("{Ctrl+Meta+Shift+F}")}));
     const bool full = book.window().isFullScreen();
     check.write(QStringLiteral("{Esc}"));
     const bool left =
@@ -630,11 +671,12 @@ void distractionFree(TaskCheck& check) {
                  QStringLiteral("full screen: %1, then left: %2").arg(full).arg(left));
 }
 
-/// F11: the window full screen
+/// F11 (macOS: Control+Cmd+F): the window full screen
 void fullScreen(TaskCheck& check) {
     const BookWindow book;
     book.goOnWriting();
-    check.write(QStringLiteral("{F11}"));
+    check.write(onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{F11}"),
+                                               .macOS = QStringLiteral("{Ctrl+Meta+F}")}));
     check.expect(book.window().isFullScreen(), BOOK_WINDOW, QStringLiteral("full screen"),
                  QStringLiteral("not"));
 }
@@ -659,7 +701,7 @@ void openFromNavigator(TaskCheck& check) {
 void cursorKept(TaskCheck& check) {
     const BookWindow book;
     const BookEditor& text = book.goOnWriting();
-    check.write(QStringLiteral("{Ctrl+Up}{Ctrl+Up}"));
+    check.write(QString(PARAGRAPH_START) + PARAGRAPH_START);
     const CursorPosition put = text.cursorPosition();
     book.chooseInNavigator(QString(OTHER_CHAPTER));
     check.write(QStringLiteral("{Return}"));
@@ -669,19 +711,19 @@ void cursorKept(TaskCheck& check) {
                   placeOf(book.text().cursorPosition()));
 }
 
-/// Ctrl+Tab: the next tab of the texts in front
+/// Ctrl+Tab (macOS: Control+Tab): the next tab of the texts in front
 void nextTab(TaskCheck& check) {
     const BookWindow book;
     book.goOnWriting();
     const QWidget* before = book.frontTab();
-    check.write(QStringLiteral("{Ctrl+Tab}"));
+    check.write(onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{Ctrl+Tab}"),
+                                               .macOS = QStringLiteral("{Meta+Tab}")}));
     check.expect(book.frontTab() != before, BOOK_WINDOW, QStringLiteral("the tab in front"),
                  book.frontTabTitle());
 }
 
 /// The tasks of the keys that write and delete
 QList<WriterTask> typingTasks() {
-    using enum TaskKeys;
     const QString spoke(SELECT_SPOKE);
     return {
         textAfter(QStringLiteral("Letters typed go into the text at the cursor"),
@@ -702,18 +744,28 @@ QList<WriterTask> typingTasks() {
                   QStringLiteral("{Backspace}"), plainWith(QStringLiteral("Nobody spoke"))),
         textAfter(QStringLiteral("Shift+Backspace deletes the character before the cursor too"),
                   QStringLiteral("design: Keys Outside the Menus (Text)"),
-                  QStringLiteral("{Shift+Backspace}"), plainWith(QStringLiteral("Nobody spoke")),
-                  WindowsAndLinux),
-        textAfter(QStringLiteral("Delete deletes the character after the cursor"),
+                  QStringLiteral("{Shift+Backspace}"), plainWith(QStringLiteral("Nobody spoke"))),
+        textAfter(QStringLiteral("Delete (macOS: Fn+Delete) deletes the character after the "
+                                 "cursor"),
                   QStringLiteral("design: Keys Outside the Menus (Text)"),
-                  QStringLiteral("{Home}{Delete}"), plainWith(QStringLiteral("obody spoke.")),
-                  WindowsAndLinux),
-        textAfter(QStringLiteral("Ctrl+Backspace deletes the word before the cursor"),
-                  QStringLiteral("plan: PR #65"), QStringLiteral(" Then{Ctrl+Backspace}"),
-                  plainWith(QStringLiteral("Nobody spoke. ")), WindowsAndLinux),
-        textAfter(QStringLiteral("Ctrl+Delete deletes the word after the cursor"),
-                  QStringLiteral("plan: PR #65"), QStringLiteral("{Home}{Ctrl+Delete}"),
-                  plainWith(QStringLiteral("spoke.")), WindowsAndLinux),
+                  QString(LINE_START) + QStringLiteral("{Delete}"),
+                  plainWith(QStringLiteral("obody spoke."))),
+        textAfter(QStringLiteral("Ctrl+Backspace (macOS: Option+Backspace) deletes the word "
+                                 "before the cursor"),
+                  QStringLiteral("plan: PR #65; design: Keyboard Shortcuts (macOS)"),
+                  onThisSystem(BySystem<QString>{
+                      .windowsAndLinux = QStringLiteral(" Then{Ctrl+Backspace}"),
+                      .macOS = QStringLiteral(" Then{Alt+Backspace}")}),
+                  plainWith(QStringLiteral("Nobody spoke. "))),
+        textAfter(QStringLiteral("Ctrl+Delete deletes the word after the cursor (macOS: "
+                                 "Option+Fn+Delete, to the end of the word)"),
+                  QStringLiteral("plan: PR #65; design: Keyboard Shortcuts (macOS)"),
+                  QString(LINE_START) + onThisSystem(BySystem<QString>{
+                                            .windowsAndLinux = QStringLiteral("{Ctrl+Delete}"),
+                                            .macOS = QStringLiteral("{Alt+Delete}")}),
+                  plainWith(onThisSystem(BySystem<QString>{
+                      .windowsAndLinux = QStringLiteral("spoke."),
+                      .macOS = QStringLiteral(" spoke.")}))),
         textAfter(QStringLiteral("A key that deletes takes the selection whole"),
                   QStringLiteral("design: Keys Outside the Menus (Text)"),
                   spoke + QStringLiteral("{Delete}"), plainWith(QStringLiteral("Nobody "))),
@@ -732,43 +784,68 @@ QList<WriterTask> typingTasks() {
 
 /// The tasks of the keys that move the cursor and select
 QList<WriterTask> cursorTasks() {
-    using enum TaskKeys;
     const QString text = QStringLiteral("design: Keys Outside the Menus (Text)");
+    const QString macOS = QStringLiteral("design: Keyboard Shortcuts (macOS)");
+    // Qt: QKeySequence::MoveToEndOfBlock, Option+Down on macOS, to the end of the paragraph
+    const QString endOfBlock = QStringLiteral("; Qt: QKeySequence::MoveToEndOfBlock");
+    // Apple: "Option-Right Arrow: Move the insertion point to the end of the next word"
+    const QString endOfWord = QStringLiteral("; Apple: Mac keyboard shortcuts (Option-Right "
+                                             "Arrow)");
     return {
-        cursorAfter(QStringLiteral("Ctrl+Up goes to the start of the paragraph"),
-                    QStringLiteral("plan: PR #65; ") + text, QStringLiteral("{Ctrl+Up}"),
-                    {.paragraph = 2, .offset = 0}, WindowsAndLinux),
-        cursorAfter(QStringLiteral("Ctrl+Up at the start of a paragraph goes to the one before"),
-                    text, QStringLiteral("{Ctrl+Up}{Ctrl+Up}"), {.paragraph = 1, .offset = 0},
-                    WindowsAndLinux),
-        cursorAfter(QStringLiteral("Ctrl+Down goes to the start of the next paragraph"),
+        cursorAfter(QStringLiteral("Ctrl+Up (macOS: Option+Up) goes to the start of the "
+                                   "paragraph"),
+                    QStringLiteral("plan: PR #65; ") + text, QString(PARAGRAPH_START),
+                    {.paragraph = 2, .offset = 0}),
+        cursorAfter(QStringLiteral("Ctrl+Up (macOS: Option+Up) at the start of a paragraph goes "
+                                   "to the one before"),
+                    text, QString(PARAGRAPH_START) + PARAGRAPH_START,
+                    {.paragraph = 1, .offset = 0}),
+        cursorAfter(QStringLiteral("Ctrl+Down goes to the start of the next paragraph (macOS: "
+                                   "Option+Down to the end of the paragraph)"),
+                    QStringLiteral("plan: PR #65; ") + text + endOfBlock,
+                    QString(TEXT_START) + onThisSystem(BySystem<QString>{
+                                              .windowsAndLinux = QStringLiteral("{Ctrl+Down}"),
+                                              .macOS = QStringLiteral("{Alt+Down}")}),
+                    onThisSystem(BySystem<CursorPosition>{
+                        .windowsAndLinux = {.paragraph = 1, .offset = 0}, .macOS = FIRST_END})),
+        cursorAfter(QStringLiteral("Home (macOS: Cmd+Left) goes to the start of the line"),
+                    QStringLiteral("plan: PR #65; ") + text, QString(LINE_START),
+                    {.paragraph = 2, .offset = 0}),
+        cursorAfter(QStringLiteral("End (macOS: Cmd+Right) goes to the end of the line"),
                     QStringLiteral("plan: PR #65; ") + text,
-                    QStringLiteral("{Ctrl+Home}{Ctrl+Down}"), {.paragraph = 1, .offset = 0},
-                    WindowsAndLinux),
-        cursorAfter(QStringLiteral("Home goes to the start of the line"),
-                    QStringLiteral("plan: PR #65; ") + text, QStringLiteral("{Home}"),
-                    {.paragraph = 2, .offset = 0}, WindowsAndLinux),
-        cursorAfter(QStringLiteral("End goes to the end of the line"),
-                    QStringLiteral("plan: PR #65; ") + text, QStringLiteral("{Home}{End}"),
-                    PLAIN_END, WindowsAndLinux),
-        cursorAfter(QStringLiteral("Ctrl+Home goes to the start of the text"), text,
-                    QStringLiteral("{Ctrl+Home}"), {.paragraph = 0, .offset = 0},
-                    WindowsAndLinux),
-        cursorAfter(QStringLiteral("Ctrl+End goes to the end of the text"), text,
-                    QStringLiteral("{Ctrl+Home}{Ctrl+End}"), PLAIN_END, WindowsAndLinux),
-        cursorAfter(QStringLiteral("Ctrl+Right goes to the next word"), text,
-                    QStringLiteral("{Ctrl+Home}{Ctrl+Right}"), {.paragraph = 0, .offset = 8},
-                    WindowsAndLinux),
+                    QString(LINE_START) +
+                        onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{End}"),
+                                                       .macOS = QStringLiteral("{Ctrl+Right}")}),
+                    PLAIN_END),
+        cursorAfter(QStringLiteral("Ctrl+Home (macOS: Cmd+Up) goes to the start of the text"),
+                    text + QStringLiteral("; ") + macOS, QString(TEXT_START),
+                    {.paragraph = 0, .offset = 0}),
+        cursorAfter(QStringLiteral("Ctrl+End (macOS: Cmd+Down) goes to the end of the text"),
+                    text + QStringLiteral("; ") + macOS, QString(TEXT_START) + TEXT_END,
+                    PLAIN_END),
+        cursorAfter(QStringLiteral("Ctrl+Right goes to the next word (macOS: Option+Right to the "
+                                   "end of the word)"),
+                    text + endOfWord,
+                    QString(TEXT_START) + onThisSystem(BySystem<QString>{
+                                              .windowsAndLinux = QStringLiteral("{Ctrl+Right}"),
+                                              .macOS = QStringLiteral("{Alt+Right}")}),
+                    onThisSystem(BySystem<CursorPosition>{
+                        .windowsAndLinux = {.paragraph = 0, .offset = 8},
+                        .macOS = {.paragraph = 0, .offset = 7}})),
         selectedAfter(QStringLiteral("Shift and an arrow select"), text, QString(SELECT_SPOKE),
-                      QStringLiteral("spoke."), EverySystem),
-        selectedAfter(QStringLiteral("Shift+Home selects to the start of the line"), text,
-                      QStringLiteral("{Shift+Home}"), QString(PLAIN[2]), WindowsAndLinux),
+                      QStringLiteral("spoke.")),
+        selectedAfter(QStringLiteral("Shift+Home (macOS: Shift+Cmd+Left) selects to the start of "
+                                     "the line"),
+                      text,
+                      onThisSystem(BySystem<QString>{
+                          .windowsAndLinux = QStringLiteral("{Shift+Home}"),
+                          .macOS = QStringLiteral("{Shift+Ctrl+Left}")}),
+                      QString(PLAIN[2])),
     };
 }
 
 /// The tasks of undoing and of the clipboard
 QList<WriterTask> undoAndClipboardTasks() {
-    using enum TaskKeys;
     const QString spoke(SELECT_SPOKE);
     const QString text = QStringLiteral("design: Keys Outside the Menus (Text)");
     const QString twice = plainWith(QStringLiteral("Nobody spoke. spoke."));
@@ -785,25 +862,34 @@ QList<WriterTask> undoAndClipboardTasks() {
                   QStringLiteral("design: Keyboard Shortcuts (Edit > Redo)"),
                   QStringLiteral("x{Ctrl+Z}{Ctrl+Shift+Z}"), typedX),
         textAfter(QStringLiteral("Alt+Backspace undoes the typing"), text,
-                  QStringLiteral("x{Alt+Backspace}"), plain(), WindowsAndLinux),
+                  QStringLiteral("x{Alt+Backspace}"), plain(),
+                  QStringLiteral("on macOS Option+Backspace deletes the word before the cursor "
+                                 "(design: Keyboard Shortcuts, macOS); Cmd+Z undoes, its own "
+                                 "task")),
         textAfter(QStringLiteral("Alt+Shift+Backspace does again what Alt+Backspace undid"), text,
                   QStringLiteral("x{Alt+Backspace}{Alt+Shift+Backspace}"), typedX,
-                  WindowsAndLinux),
+                  QStringLiteral("the second keys of Windows; on macOS Cmd+Shift+Z does again "
+                                 "what Cmd+Z undid (Qt: QKeySequence::Redo), its own task")),
         textAfter(QStringLiteral("Ctrl+C and Ctrl+V copy the selection"),
                   QStringLiteral("design: Keyboard Shortcuts (Edit > Copy, Paste)"),
-                  spoke + QStringLiteral("{Ctrl+C}{Ctrl+End} {Ctrl+V}"), twice, WindowsAndLinux),
+                  spoke + QStringLiteral("{Ctrl+C}") + TEXT_END + QStringLiteral(" {Ctrl+V}"),
+                  twice),
         textAfter(QStringLiteral("Ctrl+X cuts the selection"),
                   QStringLiteral("design: Keyboard Shortcuts (Edit > Cut, Paste)"),
-                  spoke + QStringLiteral("{Ctrl+X}{Home}{Ctrl+V}"), moved, WindowsAndLinux),
+                  spoke + QStringLiteral("{Ctrl+X}") + LINE_START + QStringLiteral("{Ctrl+V}"),
+                  moved),
         textAfter(QStringLiteral("Ctrl+Insert copies and Shift+Insert pastes"), text,
                   spoke + QStringLiteral("{Ctrl+Ins}{Ctrl+End} {Shift+Ins}"), twice,
-                  WindowsAndLinux),
+                  QStringLiteral("the second keys of Windows; macOS has no Insert, Cmd+C and "
+                                 "Cmd+V copy and paste there (Qt: QKeySequence::Copy, Paste), "
+                                 "their own task")),
         textAfter(QStringLiteral("Shift+Delete cuts the selection"), text,
-                  spoke + QStringLiteral("{Shift+Del}{Home}{Ctrl+V}"), moved, WindowsAndLinux),
+                  spoke + QStringLiteral("{Shift+Del}{Home}{Ctrl+V}"), moved,
+                  QStringLiteral("the second key of Windows; on macOS Cmd+X cuts (Qt: "
+                                 "QKeySequence::Cut), its own task")),
         {.name = QStringLiteral("Ctrl+Shift+V pastes the text without its formatting"),
          .source = QStringLiteral("design: Keyboard Shortcuts (Edit > Paste Text Only)"),
-         .run = pasteTextOnly,
-         .keys = WindowsAndLinux},
+         .run = pasteTextOnly},
     };
 }
 
@@ -840,10 +926,11 @@ QList<WriterTask> formattingTasks() {
         alignedAfter(QStringLiteral("Ctrl+J justifies the paragraph"),
                      align.arg(QStringLiteral("Justify")), QStringLiteral("{Ctrl+E}{Ctrl+J}"),
                      Qt::AlignJustify),
-        {.name = QStringLiteral("Alt+1 makes the paragraph Heading 1, Alt+0 Normal again"),
-         .source = QStringLiteral("plan: PR #93; full editor plan: keys"),
-         .run = headings,
-         .keys = TaskKeys::WindowsAndLinux},
+        {.name = QStringLiteral("Alt+1 (macOS: Option+Cmd+1) makes the paragraph Heading 1, "
+                                "Alt+0 Normal again"),
+         .source = QStringLiteral("plan: PR #93; full editor plan: keys; design: Paragraph "
+                                  "Styles (macOS)"),
+         .run = headings},
         kmlAfter(QStringLiteral("F12 numbers the paragraph"),
                  QStringLiteral("plan: PR #103; full editor plan: lists"), QStringLiteral("{F12}"),
                  QStringLiteral("<ol")),
@@ -866,10 +953,13 @@ QList<WriterTask> characterTasks() {
     const QString characters = QStringLiteral("plan: PR #97; full editor plan: keys");
     const QString nobody = QStringLiteral("Nobody spoke. ");
     return {
-        textAfter(QStringLiteral("Alt+- types an en dash"), characters,
-                  QStringLiteral(" Rain{Alt+-}wind"),
-                  plainWith(nobody + QStringLiteral("Rain\u2013wind")),
-                  TaskKeys::WindowsAndLinux),
+        textAfter(QStringLiteral("Alt+- types an en dash (macOS: Option+-, the keyboard layout "
+                                 "types it)"),
+                  characters + QStringLiteral("; design: Keyboard Shortcuts (macOS)"),
+                  onThisSystem(BySystem<QString>{
+                      .windowsAndLinux = QStringLiteral(" Rain{Alt+-}wind"),
+                      .macOS = QStringLiteral(" Rain{Alt+-=\u2013}wind")}),
+                  plainWith(nobody + QStringLiteral("Rain\u2013wind"))),
         textAfter(QStringLiteral("Ctrl+Shift+Space types a non-breaking space"), characters,
                   QStringLiteral(" Mr{Ctrl+Shift+Space}Haddad"),
                   plainWith(nobody + QStringLiteral("Mr\u00A0Haddad"))),
@@ -898,7 +988,6 @@ QList<WriterTask> characterTasks() {
 
 /// The tasks of finding and of the windows and frames of writing
 QList<WriterTask> writingToolTasks() {
-    using enum TaskKeys;
     const QString quick = QStringLiteral("plan: PR #107; design: Keys Outside the Menus");
     const QString frames = QStringLiteral("design: Keys Outside the Menus (frames)");
     const QString leila = plainWith(QStringLiteral("Nobody spoke. ") + SampleBook::CHARACTER);
@@ -906,10 +995,11 @@ QList<WriterTask> writingToolTasks() {
         {.name = QStringLiteral("Ctrl+F puts the keys in the field of the find bar"),
          .source = QStringLiteral("design: Keyboard Shortcuts (Edit > Find...)"),
          .run = findBar},
-        {.name = QStringLiteral("Ctrl+H opens the find bar with the field of the replacement"),
-         .source = QStringLiteral("design: Keyboard Shortcuts (Edit > Find & Replace...)"),
-         .run = replaceBar,
-         .keys = WindowsAndLinux},
+        {.name = QStringLiteral("Ctrl+H (macOS: Option+Cmd+F) opens the find bar with the field "
+                                "of the replacement"),
+         .source = QStringLiteral("design: Keyboard Shortcuts (Edit > Find & Replace...; "
+                                  "macOS)"),
+         .run = replaceBar},
         {.name = QStringLiteral("F3 right after Esc closed the find bar goes to the next match"),
          .source = QStringLiteral("plan: PR #65"),
          .run = findAgain},
@@ -921,34 +1011,33 @@ QList<WriterTask> writingToolTasks() {
         {.name = QStringLiteral("Esc takes back a new annotation"),
          .source = QStringLiteral("plan: PR #62; concept of annotations, point 7; ") + frames,
          .run = [](TaskCheck& check) { annotation(check, QStringLiteral("{Esc}"), false); }},
-        {.name = QStringLiteral("Alt+Shift+F inserts a footnote, Ctrl+Enter keeps its text"),
-         .source = QStringLiteral("plan: PR #124; ") + frames,
+        {.name = QStringLiteral("Alt+Shift+F (macOS: Option+Shift+Cmd+F) inserts a footnote, "
+                                "Ctrl+Enter keeps its text"),
+         .source = QStringLiteral("plan: PR #124; design: Keyboard Shortcuts (macOS); ") + frames,
          .run =
              [](TaskCheck& check) {
-                 note(check, NoteKind::Footnote, QStringLiteral("{Alt+Shift+F}"),
+                 note(check, NoteKind::Footnote, QString(FOOTNOTE_KEYS),
                       QStringLiteral("{Ctrl+Return}"), true);
-             },
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Alt+Shift+E inserts an endnote, Ctrl+Enter keeps its text"),
-         .source = QStringLiteral("plan: PR #124; ") + frames,
+             }},
+        {.name = QStringLiteral("Alt+Shift+E (macOS: Option+Shift+Cmd+E) inserts an endnote, "
+                                "Ctrl+Enter keeps its text"),
+         .source = QStringLiteral("plan: PR #124; design: Keyboard Shortcuts (macOS); ") + frames,
          .run =
              [](TaskCheck& check) {
-                 note(check, NoteKind::Endnote, QStringLiteral("{Alt+Shift+E}"),
+                 note(check, NoteKind::Endnote, QString(ENDNOTE_KEYS),
                       QStringLiteral("{Ctrl+Return}"), true);
-             },
-         .keys = WindowsAndLinux},
+             }},
         {.name = QStringLiteral("Esc takes back a new footnote"),
          .source = frames,
          .run =
              [](TaskCheck& check) {
-                 note(check, NoteKind::Footnote, QStringLiteral("{Alt+Shift+F}"),
+                 note(check, NoteKind::Footnote, QString(FOOTNOTE_KEYS),
                       QStringLiteral("{Esc}"), false);
-             },
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Alt+Shift+S saves a version, Alt+Shift+H shows it in the history"),
-         .source = QStringLiteral("plan: PR #98"),
-         .run = versions,
-         .keys = WindowsAndLinux},
+             }},
+        {.name = QStringLiteral("Alt+Shift+S (macOS: Option+Shift+Cmd+S) saves a version, "
+                                "Alt+Shift+H shows it in the history"),
+         .source = QStringLiteral("plan: PR #98; design: Keyboard Shortcuts (macOS)"),
+         .run = versions},
         {.name = QStringLiteral("Ctrl+Shift+W opens the list of quick insert, Esc closes it"),
          .source = quick,
          .run = quickInsert},
@@ -1002,65 +1091,77 @@ QList<WriterTask> quickInsertTasks() {
                                mockUp + u'3', QStringLiteral(" #zol{Return}"),
                                plainWith(nobody + FRAGMENT_TEXT.toString()))),
         textAfter(QStringLiteral("AltGr and a letter type the Polish letters, as Windows gives "
-                                 "them (Ctrl+Alt and the letter)"),
+                                 "them (Ctrl+Alt and the letter; macOS: Option and the letter "
+                                 "of the layout Polish Pro)"),
                   altGr,
-                  QStringLiteral(" {Ctrl+Alt+A=ą}{Ctrl+Alt+C=ć}{Ctrl+Alt+E=ę}{Ctrl+Alt+L=ł}"
-                                 "{Ctrl+Alt+N=ń}{Ctrl+Alt+O=ó}{Ctrl+Alt+S=ś}{Ctrl+Alt+X=ź}"
-                                 "{Ctrl+Alt+Z=ż}"),
-                  plainWith(nobody + QStringLiteral("ąćęłńóśźż")),
-                  TaskKeys::WindowsAndLinux),
-        textAfter(QStringLiteral("AltGr, Shift and a letter type the capital Polish letters"),
+                  onThisSystem(BySystem<QString>{
+                      .windowsAndLinux = QStringLiteral(
+                          " {Ctrl+Alt+A=ą}{Ctrl+Alt+C=ć}{Ctrl+Alt+E=ę}{Ctrl+Alt+L=ł}"
+                          "{Ctrl+Alt+N=ń}{Ctrl+Alt+O=ó}{Ctrl+Alt+S=ś}{Ctrl+Alt+X=ź}"
+                          "{Ctrl+Alt+Z=ż}"),
+                      .macOS = QStringLiteral(" {Alt+A=ą}{Alt+C=ć}{Alt+E=ę}{Alt+L=ł}{Alt+N=ń}"
+                                              "{Alt+O=ó}{Alt+S=ś}{Alt+X=ź}{Alt+Z=ż}")}),
+                  plainWith(nobody + QStringLiteral("ąćęłńóśźż"))),
+        textAfter(QStringLiteral("AltGr, Shift and a letter type the capital Polish letters "
+                                 "(macOS: Option, Shift and the letter)"),
                   altGr,
-                  QStringLiteral(" {Ctrl+Alt+Shift+A=Ą}{Ctrl+Alt+Shift+C=Ć}{Ctrl+Alt+Shift+E=Ę}"
-                                 "{Ctrl+Alt+Shift+L=Ł}{Ctrl+Alt+Shift+N=Ń}{Ctrl+Alt+Shift+O=Ó}"
-                                 "{Ctrl+Alt+Shift+S=Ś}{Ctrl+Alt+Shift+X=Ź}"
-                                 "{Ctrl+Alt+Shift+Z=Ż}"),
-                  plainWith(nobody + QStringLiteral("ĄĆĘŁŃÓŚŹŻ")),
-                  TaskKeys::WindowsAndLinux),
+                  onThisSystem(BySystem<QString>{
+                      .windowsAndLinux = QStringLiteral(
+                          " {Ctrl+Alt+Shift+A=Ą}{Ctrl+Alt+Shift+C=Ć}{Ctrl+Alt+Shift+E=Ę}"
+                          "{Ctrl+Alt+Shift+L=Ł}{Ctrl+Alt+Shift+N=Ń}{Ctrl+Alt+Shift+O=Ó}"
+                          "{Ctrl+Alt+Shift+S=Ś}{Ctrl+Alt+Shift+X=Ź}{Ctrl+Alt+Shift+Z=Ż}"),
+                      .macOS = QStringLiteral(
+                          " {Alt+Shift+A=Ą}{Alt+Shift+C=Ć}{Alt+Shift+E=Ę}{Alt+Shift+L=Ł}"
+                          "{Alt+Shift+N=Ń}{Alt+Shift+O=Ó}{Alt+Shift+S=Ś}{Alt+Shift+X=Ź}"
+                          "{Alt+Shift+Z=Ż}")}),
+                  plainWith(nobody + QStringLiteral("ĄĆĘŁŃÓŚŹŻ"))),
     };
 }
 
 /// The tasks of the menu of the text, the status bar and the views
 QList<WriterTask> windowTasks() {
-    using enum TaskKeys;
+    // The Menu key of Qt is the contextual menu key of Apple's keyboards too (Qt:
+    // qapplekeymapper.mm, NSMenuFunctionKey)
+    const QString menuKey = QStringLiteral("plan: PR #65; design: Keyboard Shortcuts (macOS)");
     return {
         {.name = QStringLiteral("The Menu key on a selection opens the menu of the text, with the "
                                 "keys of the Edit menu"),
-         .source = QStringLiteral("plan: PR #65"),
-         .run = menuOfText,
-         .keys = WindowsAndLinux},
+         .source = menuKey,
+         .run = menuOfText},
         {.name = QStringLiteral("Paste is grey in the menu of the text with nothing to paste"),
-         .source = QStringLiteral("plan: PR #65"),
-         .run = nothingToPaste,
-         .keys = WindowsAndLinux},
+         .source = menuKey,
+         .run = nothingToPaste},
         {.name = QStringLiteral("Shift+F10 on a selection opens the menu of the text"),
          .source = QStringLiteral("design: Keys Outside the Menus (Text)"),
          .run = shiftF10,
-         .keys = WindowsAndLinux},
+         .notOnMacOS = QStringLiteral("the second key of Windows; Apple gives F10 no menu (Mac "
+                                      "keyboard shortcuts), the menu of the text comes with its "
+                                      "contextual menu key, the task of the Menu key")},
         {.name = QStringLiteral("The status bar counts the words of the selection"),
          .source = QStringLiteral("plan: PR #68"),
          .run = selectionWords},
         {.name = QStringLiteral("Ctrl+4 turns Focus on, and again off"),
          .source = QStringLiteral("plan: PR #21; decision: Focus is Ctrl+4"),
          .run = focusMode},
-        {.name = QStringLiteral("Shift+F11 turns Distraction-Free on, full screen; Esc leaves it"),
-         .source = QStringLiteral("plan: PR #28; decision: full screen, Esc leaves it"),
-         .run = distractionFree,
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("F11 makes the window full screen"),
-         .source = QStringLiteral("design: Keyboard Shortcuts (View > Full Screen)"),
-         .run = fullScreen,
-         .keys = WindowsAndLinux},
+        {.name = QStringLiteral("Shift+F11 (macOS: Control+Shift+Cmd+F) turns Distraction-Free "
+                                "on, full screen; Esc leaves it"),
+         .source = QStringLiteral("plan: PR #28; decision: full screen, Esc leaves it; design: "
+                                  "Keyboard Shortcuts (macOS)"),
+         .run = distractionFree},
+        {.name = QStringLiteral("F11 (macOS: Control+Cmd+F) makes the window full screen"),
+         .source = QStringLiteral("design: Keyboard Shortcuts (View > Full Screen; macOS)"),
+         .run = fullScreen},
         {.name = QStringLiteral("Enter on a chapter in the Navigator opens it, the keys in its "
                                 "text"),
          .source = QStringLiteral("plan: PR #70; design: Keys Outside the Menus (Navigator)"),
          .run = openFromNavigator},
         {.name = QStringLiteral("Each chapter keeps the place of its cursor"),
          .source = QStringLiteral("plan: PR #70"),
-         .run = cursorKept,
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Ctrl+Tab puts the next tab of the texts in front"),
-         .source = QStringLiteral("design: Keys Outside the Menus (Tabs of the texts)"),
+         .run = cursorKept},
+        {.name = QStringLiteral("Ctrl+Tab (macOS: Control+Tab) puts the next tab of the texts in "
+                                "front"),
+         .source = QStringLiteral("design: Keys Outside the Menus (Tabs of the texts); design: "
+                                  "Keyboard Shortcuts (macOS)"),
          .run = nextTab},
     };
 }

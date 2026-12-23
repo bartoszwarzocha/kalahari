@@ -22,9 +22,10 @@ namespace kalahari::test {
 struct WordRun {
     QString text;  ///< Its letters
     /// Its formatting as Word reads it: the elements of its properties (w:rPr) by name, each
-    /// with its value (w:val; of w:rFonts the font of its Latin letters, w:ascii), empty for
-    /// a switch without one ("b": bold); and the reference to a note in it
-    /// (w:footnoteReference, w:endnoteReference) with the id of the note
+    /// with its value (w:val; of w:rFonts the font of its Latin letters, w:ascii; of w:shd the
+    /// colour behind its letters, w:fill), empty for a switch without one ("b": bold); and
+    /// the reference to a note in it (w:footnoteReference, w:endnoteReference) with the id
+    /// of the note
     QHash<QString, QString> marks;
     QString link;  ///< The address its link goes to (w:hyperlink); empty: none
 };

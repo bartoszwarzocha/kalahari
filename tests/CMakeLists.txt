@@ -14,6 +14,7 @@ set(TEST_SOURCES
     test_support/dialog_checks.cpp     # The keys and the size of the windows of the tests
     test_support/program_sources.cpp   # The code of the program as the tests read it
     test_support/scrivener_project.cpp # A project of Scrivener the tests of its import read
+    test_support/plugin_importer.cpp   # An importer of a plugin the tests register
     test_support/program/program.cpp     # The program as the writer starts it (tests of the whole program)
     test_support/program/own_process.cpp # Each test of the whole program in a process of its own
     test_support/program/program_tour.cpp    # The writer at work: the windows done, the findings

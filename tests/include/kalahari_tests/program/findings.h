@@ -11,6 +11,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace kalahari::test {
 
@@ -58,6 +59,10 @@ public:
     ///        where it was found first
     void add(const QList<Finding>& found, const QString& where);
 
+    /// @brief Check @p check does not run here, as a task left out on this system or in a
+    ///        program of this version of Qt: its known defects are not looked for
+    void leaveOut(const QString& check);
+
     /// @brief Report the findings to the test
     void report() const;
 
@@ -72,6 +77,7 @@ private:
 
     QList<Found> m_found;
     QList<KnownDefect> m_known;  ///< Of this system and this look
+    QStringList m_leftOut;       ///< The checks that do not run here
 };
 
 }  // namespace kalahari::test

@@ -11,7 +11,6 @@
 
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/chapter_versions.h"
-#include "kalahari/core/extension_points.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_export.h"
@@ -25,6 +24,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari_tests/test_support/plugin_importer.h"
 #include "kalahari_tests/test_support/scrivener_project.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -65,7 +65,6 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -541,67 +540,6 @@ QString mainText(const QString& id) {
     }
     return QString();
 }
-
-/// An importer of a plugin: screenplays with a tab of options, each scene a text, and formats
-/// the program leaves out
-class ScreenplayImporter : public core::IImporter {
-   public:
-    std::string getPluginId() const override { return "test.screenplay-importer"; }
-    std::string getVersion() const override { return "1.0.0"; }
-    void onInit() override {}
-    void onActivate() override {}
-    std::vector<core::ImportFormatInfo> getFormats() const override {
-        return {{"screenplay", "Screenplay", {"fountain", ".SPMD"}},
-                {"markdown", "Another Markdown", {"md"}},  // the program's own
-                {"bare", "No extension", {}},
-                {"", "No id", {"x"}}};
-    }
-    QWidget* createOptionsPage(const std::string& format, QWidget* parent) override {
-        if (format != "screenplay") {
-            return nullptr;
-        }
-        auto* page = new QWidget(parent);
-        m_scenes = new QCheckBox(QStringLiteral("Each &scene as a text"), page);
-        m_scenes->setChecked(true);
-        // The window deletes the page; the importer forgets its check box with it
-        QObject::connect(page, &QObject::destroyed, [this] { m_scenes = nullptr; });
-        return page;
-    }
-    std::vector<core::ImportTextInfo> importDocument(const std::string& /*format*/,
-                                                     const std::string& filepath) override {
-        ++reads;
-        if (QString::fromStdString(filepath).endsWith(QLatin1String("broken.fountain"))) {
-            throw std::runtime_error("line 3: no scene heading");
-        }
-        if (m_scenes != nullptr && !m_scenes->isChecked()) {
-            return {{"", "Szklane miasto"},
-                    {"Cały scenariusz", "Anna czyta list.\n\nWiatr nad pustynią."}};
-        }
-        return {{"", "Szklane miasto"},
-                {"INT. DOM – NOC", "Anna *czyta* list."},
-                {"EXT. PUSTYNIA – DZIEŃ", "Wiatr nad pustynią."}};
-    }
-
-    int reads = 0;  ///< The files read
-
-   private:
-    QCheckBox* m_scenes = nullptr;
-};
-
-/// The importer of a plugin registered while it lives
-class RegisteredImporter {
-   public:
-    RegisteredImporter() : importer(std::make_shared<ScreenplayImporter>()) {
-        core::ExtensionPointRegistry::getInstance().registerPlugin(importer);
-    }
-    ~RegisteredImporter() {
-        core::ExtensionPointRegistry::getInstance().unregisterPlugin(importer->getPluginId());
-    }
-    RegisteredImporter(const RegisteredImporter&) = delete;
-    RegisteredImporter& operator=(const RegisteredImporter&) = delete;
-
-    std::shared_ptr<ScreenplayImporter> importer;
-};
 
 }  // namespace
 
@@ -1410,7 +1348,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
         CHECK(dialog.formatBox()->count() == 4);
     }
 
-    RegisteredImporter registered;
+    const test::RegisteredImporter registered;
     CHECK(command->checkEnabled());
     // Other Formats opens the window of the import of the plugin's format at once
     {
@@ -1435,7 +1373,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
                             intoBook());
     CHECK(dialog.formatBox()->count() == 5);
     CHECK(dialog.formatBox()->currentText() ==
-          QStringLiteral("Screenplay (.fountain, .spmd) – plugin"));
+          QStringLiteral("Fountain (.fountain, .spmd) – plugin"));
     CHECK(dialog.pluginFormat() == QStringLiteral("screenplay"));
     CHECK(registered.importer->reads == 1);
 
@@ -1446,7 +1384,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
     CHECK_FALSE(tabs->isTabVisible(4));
     CHECK_FALSE(tabs->isTabVisible(5));
     CHECK(tabs->isTabVisible(6));
-    CHECK(tabs->tabText(6) == QStringLiteral("Screenplay"));
+    CHECK(tabs->tabText(6) == QStringLiteral("Fountain"));
     CHECK(tabs->widget(6) == dialog.pluginPage(QStringLiteral("screenplay")));
     CHECK_FALSE(dialog.encodingBox()->isVisibleTo(&dialog));
     CHECK(keyProblems(dialog).toStdString().empty());

@@ -76,6 +76,10 @@ public:
     ///        of the chapter of dialogues
     static constexpr QLatin1StringView PART_TITLE{"Part One: The Coast"};
 
+    /// @brief The titles of the dedication and of the afterword, before and after the parts
+    static constexpr QLatin1StringView DEDICATION_TITLE{"Dedication"};
+    static constexpr QLatin1StringView AFTERWORD_TITLE{"Afterword"};
+
     /// @brief The paragraph of the dedication, and the first paragraph of the afterword
     static constexpr QLatin1StringView DEDICATION{"For my sister."};
     static constexpr QLatin1StringView AFTERWORD{"This story began on a journey."};

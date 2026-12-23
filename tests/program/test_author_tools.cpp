@@ -21,16 +21,20 @@
 #include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/program/program_tour.h"
 #include "kalahari_tests/program/sample_book.h"
+#include "kalahari_tests/program/system_keys.h"
 #include "kalahari_tests/program/window_elements.h"
 #include "kalahari_tests/program/window_watch.h"
 #include "kalahari_tests/program/writer_task.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 
+#include <kalahari/core/book_dictionary.h>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/chapter_versions.h>
 #include <kalahari/core/element_tree.h>
 #include <kalahari/core/project_manager.h>
+#include <kalahari/core/settings_manager.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/editor_types.h>
@@ -44,6 +48,7 @@
 #include <kalahari/gui/plot_outline_model.h>
 #include <kalahari/gui/widgets/plot_board_view.h>
 #include <kalahari/gui/widgets/relations_box.h>
+#include <kalahari/gui/widgets/writing_stats_bar.h>
 #include <kalahari/mindmap/mind_map.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_editor.h>
@@ -56,20 +61,26 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QLatin1StringView>
+#include <QLineEdit>
 #include <QList>
 #include <QListWidget>
 #include <QMenu>
 #include <QPointer>
+#include <QScreen>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTabWidget>
 #include <QTableView>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QWidget>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <optional>
 #include <string>
@@ -88,20 +99,26 @@ using kalahari::gui::PlotBoardPanel;
 using kalahari::gui::PlotOutlineModel;
 using kalahari::gui::PropertiesPanel;
 using kalahari::gui::RelationsBox;
+using kalahari::gui::WritingStatsBar;
 using kalahari::gui::dialogs::VersionHistoryDialog;
 using kalahari::mindmap::MindMap;
 using kalahari::mindmap::MindMapEditor;
+using kalahari::test::ADD_KEYS;
+using kalahari::test::ADD_NAME;
 using kalahari::test::BOOK_WINDOW;
+using kalahari::test::BySystem;
 using kalahari::test::ChangedSetting;
 using kalahari::test::BookWindow;
+using kalahari::test::DELETE_KEYS;
+using kalahari::test::DELETE_NAME;
 using kalahari::test::keysPlace;
 using kalahari::test::keysWidget;
+using kalahari::test::onThisSystem;
 using kalahari::test::ProgramTour;
 using kalahari::test::SampleBook;
 using kalahari::test::showed;
 using kalahari::test::ShownWindow;
 using kalahari::test::TaskCheck;
-using kalahari::test::TaskKeys;
 using kalahari::test::titlesOf;
 using kalahari::test::WriterTask;
 using kalahari::timeline::TimelineEditor;
@@ -132,6 +149,30 @@ constexpr QLatin1StringView CARD_TITLE("The Storm Again");
 constexpr QLatin1StringView VERSION_NAME("Before the storm");
 constexpr QLatin1StringView VERSION_DESCRIPTION("After the storm");
 
+/// The setting of the look of the statistics bar: the whole graph, or one line
+constexpr const char* STATS_BAR_MODE = "stats.bar.mode";
+
+/// A large screen: Full HD, 1920 x 1080 pixels at 100 %, the screen of an ordinary desktop
+/// computer
+constexpr QSize LARGE_SCREEN(1920, 1080);
+
+/// A name no card of the sample book has, which the writer writes and makes a card of
+constexpr QLatin1StringView NEW_NAME("Kirran");
+
+/// A kind of the cards the menu of a selection makes, by its id in the base package and its
+/// name there
+struct CardKind {
+    QLatin1StringView id;
+    QLatin1StringView name;
+};
+
+/// The kinds of the menu Create Card of the text: characters, places and items
+constexpr std::array CARD_KINDS = {
+    CardKind{.id = QLatin1StringView("character"), .name = QLatin1StringView("Character")},
+    CardKind{.id = QLatin1StringView("location"), .name = QLatin1StringView("Location")},
+    CardKind{.id = QLatin1StringView("item"), .name = QLatin1StringView("Item")},
+};
+
 /// What the writer types on the nodes of a mind map: under its main topic, and under that
 /// node
 constexpr QLatin1StringView FIRST_NODE("Compass");
@@ -148,6 +189,15 @@ constexpr QLatin1StringView EVENT_TIME("14 April 1931");
 /// The keys that come on the Plot Board from its last card, the plain chapter, two cards back
 /// to the chapter with every kind of element, past the other chapter of its part
 constexpr QLatin1StringView TO_RICH_CARD("{End}{Left}{Left}");
+
+/// The command of Window > Move Tab to New Window
+constexpr const char* MOVE_TAB_COMMAND = "window.moveTabToNewWindow";
+
+/// The command of Window > Return Tab to Book Window
+constexpr const char* RETURN_TAB_COMMAND = "window.returnTab";
+
+/// The source of the keys of macOS of a task: the design of the window
+constexpr QLatin1StringView MACOS_KEYS("; design: Keyboard Shortcuts (macOS)");
 
 /// The keys that come on the Plot Board from its last card to the card before it, the other
 /// chapter of the part, whose text has two scenes
@@ -266,11 +316,12 @@ void renameInNavigator(TaskCheck& check) {
                   titleOf(book, id));
 }
 
-/// Alt+Shift+H on the plain chapter in the Navigator: the Version History window
+/// Alt+Shift+H (macOS: Option+Shift+Cmd+H) on the plain chapter in the Navigator: the Version
+/// History window
 void historyFromNavigator(TaskCheck& check) {
     const BookWindow book;
     book.chooseInNavigator(SampleBook::plainChapterTitle());
-    const QList<ShownWindow> shown = check.write(QStringLiteral("{Alt+Shift+H}"));
+    const QList<ShownWindow> shown = check.write(QString(kalahari::test::VERSION_HISTORY_KEYS));
     check.expect(showed(shown, QStringLiteral("Version History")), NAVIGATOR,
                  QStringLiteral("the window of the versions"), titlesOf(shown));
 }
@@ -391,9 +442,9 @@ void cardOpened(TaskCheck& check) {
             });
 }
 
-/// Insert on the card of the chapter with every kind of element: a new text right after it
+/// ADD_KEYS on the card of the chapter with every kind of element: a new text right after it
 void cardAdded(TaskCheck& check) {
-    onBoard(check, TO_RICH_CARD + QStringLiteral("{Insert}"),
+    onBoard(check, QString(TO_RICH_CARD) + ADD_KEYS,
             [&check](const BookWindow& book, const QList<ShownWindow>& shown) {
                 const QList<const ProjectElement*> order = readingOrderOf(book);
                 const qsizetype next = placeOf(book, book.book().richChapter()) + 1;
@@ -404,9 +455,9 @@ void cardAdded(TaskCheck& check) {
             });
 }
 
-/// End and Delete: the window Delete from Book
+/// End and DELETE_KEYS: the window Delete from Book
 void cardDeleted(TaskCheck& check) {
-    onBoard(check, QStringLiteral("{End}{Delete}"),
+    onBoard(check, QStringLiteral("{End}") + DELETE_KEYS,
             [&check](const BookWindow& /*book*/, const QList<ShownWindow>& shown) {
                 check.expect(showed(shown, QStringLiteral("Delete from Book")), PLOT_BOARD,
                              QStringLiteral("the window of deleting"), titlesOf(shown));
@@ -610,10 +661,10 @@ void annotationResolved(TaskCheck& check) {
                  comment ? QStringLiteral("not resolved") : QStringLiteral("gone"));
 }
 
-/// F9, Home and Delete: the comment gone from the text
+/// F9, Home and DELETE_KEYS: the comment gone from the text
 void annotationDeleted(TaskCheck& check) {
     const BookWindow book;
-    inAnnotations(check, QStringLiteral("{Home}{Delete}"));
+    inAnnotations(check, QStringLiteral("{Home}") + DELETE_KEYS);
     check.expect(!commentOf(book), ANNOTATIONS, QStringLiteral("the comment deleted"),
                  QStringLiteral("still in the text"));
 }
@@ -637,13 +688,15 @@ QList<kalahari::core::ChapterVersion> versionsOf(const BookWindow& book) {
     return versions ? versions->list() : QList<kalahari::core::ChapterVersion>{};
 }
 
-/// A version of the chapter in front saved (Alt+Shift+S, named VERSION_NAME), then the
-/// Version History (Alt+Shift+H) and @p keys in its list, at its newest version; each window
-/// they show takes the keys @p typed
+/// A version of the chapter in front saved (SAVE_VERSION_KEYS, named VERSION_NAME), then the
+/// Version History (VERSION_HISTORY_KEYS) and @p keys in its list, at its newest version; each
+/// window they show takes the keys @p typed
 void inHistory(TaskCheck& check, const QString& keys, const QString& typed) {
-    check.write(QStringLiteral("{Alt+Shift+S}"), ProgramTour::typing(QString(VERSION_NAME)));
+    check.write(QString(kalahari::test::SAVE_VERSION_KEYS),
+                ProgramTour::typing(QString(VERSION_NAME)));
     bool inList = false;
-    check.write(QStringLiteral("{Alt+Shift+H}"), [&inList, &keys, &typed](QWidget& window) {
+    check.write(QString(kalahari::test::VERSION_HISTORY_KEYS), [&inList, &keys,
+                                                                 &typed](QWidget& window) {
         const auto* history = qobject_cast<VersionHistoryDialog*>(&window);
         if (history == nullptr) {
             kalahari::test::write(typed);
@@ -667,11 +720,11 @@ void versionDescribed(TaskCheck& check) {
                   versions.isEmpty() ? QStringLiteral("no version") : versions.constFirst().name);
 }
 
-/// Delete in the list of the Version History: the version gone
+/// DELETE_KEYS in the list of the Version History: the version gone
 void versionDeleted(TaskCheck& check) {
     const BookWindow book;
     const qsizetype before = versionsOf(book).size();
-    inHistory(check, QStringLiteral("{Delete}"), QString());
+    inHistory(check, QString(DELETE_KEYS), QString());
     check.compare(HISTORY, QStringLiteral("the versions"), QString::number(before),
                   QString::number(versionsOf(book).size()));
 }
@@ -777,12 +830,12 @@ QString eventsOf(const BookWindow& book) {
            titles.join(QStringLiteral(" | "));
 }
 
-/// The keys that add an event on the timeline: Insert, its title typed in its place, Enter
+/// The keys that add an event on the timeline: ADD_KEYS, its title typed in its place, Enter
 QString newEvent() {
-    return QStringLiteral("{Insert}") + EVENT_TITLE + QStringLiteral("{Return}");
+    return QString(ADD_KEYS) + EVENT_TITLE + QStringLiteral("{Return}");
 }
 
-/// Insert on the timeline, a title and Enter: an event with the title on it
+/// ADD_KEYS on the timeline, a title and Enter: an event with the title on it
 void eventAdded(TaskCheck& check) {
     inWorkshop(check, QString(TIMELINE_TITLE), newEvent(),
                [&check](const BookWindow& book, const QList<ShownWindow>&) {
@@ -817,10 +870,10 @@ QString selectedEvent(const BookWindow& book) {
     return QStringLiteral("none");
 }
 
-/// Two new events on the timeline, the second after the first (Insert), then @p keys: the
+/// Two new events on the timeline, the second after the first (ADD_KEYS), then @p keys: the
 /// event titled @p chosen selected
 void eventChosen(TaskCheck& check, const QString& keys, const QString& chosen) {
-    const QString events = newEvent() + QStringLiteral("{Insert}") + LATER_EVENT +
+    const QString events = newEvent() + ADD_KEYS + LATER_EVENT +
                            QStringLiteral("{Return}") + keys;
     inWorkshop(check, QString(TIMELINE_TITLE), events,
                [&check, &chosen](const BookWindow& book, const QList<ShownWindow>&) {
@@ -878,6 +931,97 @@ void cardOfWorkshop(TaskCheck& check, const QString& title) {
                    check.compare(NAVIGATOR, QStringLiteral("the tab in front"), title,
                                  frontTitle(book));
                });
+}
+
+/// The card of the Workshop of @p book titled @p title; null without one
+const ProjectElement* cardTitled(const BookWindow& book, const QString& title) {
+    const kalahari::core::BookProject* project = book.window().book().project();
+    REQUIRE(project != nullptr);
+    const QList<const ProjectElement*> workshop =
+        kalahari::core::allElementsIn(project->workshop.elements);
+    const auto found = std::ranges::find(workshop, title, &ProjectElement::title);
+    return found == workshop.cend() ? nullptr : *found;
+}
+
+/// NEW_NAME written at the end of the chapter in front and selected, then the Menu key and
+/// Create Card > the kind @p kind: a card of that kind named so at once, the name with its
+/// forms in the book's dictionary, and its form in front with the name selected, so that
+/// what the writer types next replaces it
+void cardOfSelection(TaskCheck& check, const CardKind& kind) {
+    const BookWindow book;
+    book.goOnWriting();
+    const QString name(NEW_NAME);
+    const QStringList item{
+        kalahari::test::withoutAccessKey(QCoreApplication::translate(
+            "kalahari::editor::BookEditor", "C&reate Card")),
+        QString(kind.name) + QStringLiteral("...")};
+    check.write(QStringLiteral(" ") + name +
+                    QStringLiteral("{Shift+Left}").repeated(name.size()) +
+                    QStringLiteral("{Menu}"),
+                ProgramTour::choosing(item));
+    const ProjectElement* card = cardTitled(book, name);
+    check.compare(NAVIGATOR, QStringLiteral("the kind of the card ") + name, QString(kind.id),
+                  card == nullptr ? QStringLiteral("no card") : card->kind.kindId);
+    const kalahari::core::DictionaryName* inDictionary =
+        card == nullptr ? nullptr
+                        : book.window().book().bookDictionary().findNameOfCard(card->id);
+    check.expect(inDictionary != nullptr && inDictionary->allForms().contains(name), NAVIGATOR,
+                 QStringLiteral("the name of the card with its forms in the dictionary of the "
+                                "book"),
+                 inDictionary == nullptr ? QStringLiteral("not there")
+                                         : inDictionary->allForms().join(QStringLiteral(", ")));
+    const auto* field = qobject_cast<const QLineEdit*>(QApplication::focusWidget());
+    check.compare(CARD, QStringLiteral("the name selected in the form of the card"), name,
+                  field == nullptr ? QStringLiteral("no field in focus") : field->selectedText());
+}
+
+/// The size of the screen of the program, as its system gives it
+QSize screenSize() {
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    REQUIRE(screen != nullptr);
+    return screen->size();
+}
+
+/// The statistics bar as the writer sees it, folded as @p folded says
+QString foldedOrNot(bool folded) {
+    return folded ? QStringLiteral("folded") : QStringLiteral("unfolded");
+}
+
+/// @brief The statistics bar of @p book, a new book window, the writer's look of it the whole
+///        graph: folded as @p folded says, the writer's choice of its look kept
+/// @return The bar
+WritingStatsBar& statsBarOf(TaskCheck& check, const BookWindow& book, bool folded) {
+    WritingStatsBar* bar = kalahari::test::shownChild<WritingStatsBar>(book.window());
+    REQUIRE(bar != nullptr);
+    check.compare(BOOK_WINDOW, QStringLiteral("the statistics bar"), foldedOrNot(folded),
+                  foldedOrNot(bar->isFolded()));
+    check.compare(BOOK_WINDOW, QStringLiteral("the writer's choice of the look of the bar"),
+                  QStringLiteral("graph"),
+                  QString::fromStdString(kalahari::core::SettingsManager::getInstance()
+                                             .get<std::string>(STATS_BAR_MODE, "")));
+    return *bar;
+}
+
+/// A book window on the screen of the tests, smaller than the smallest screen a window has to
+/// fit: its statistics bar starts folded, the writer's choice of its look (the whole graph)
+/// stays as it was, and the button of the bar unfolds it
+void statsBarOnSmallScreen(TaskCheck& check) {
+    REQUIRE(screenSize().width() <= kalahari::test::smallScreen().width());
+    const ChangedSetting<std::string> graph(std::string(STATS_BAR_MODE), "graph");
+    const BookWindow book;
+    WritingStatsBar& bar = statsBarOf(check, book, true);
+    bar.foldButton()->click();
+    check.expect(!bar.isFolded(), BOOK_WINDOW, QStringLiteral("the bar unfolded by its button"),
+                 QStringLiteral("folded"));
+}
+
+/// A book window on a large screen (LARGE_SCREEN): its statistics bar starts unfolded, as the
+/// writer chose its look (the whole graph)
+void statsBarOnLargeScreen(TaskCheck& check) {
+    REQUIRE(screenSize() == LARGE_SCREEN);
+    const ChangedSetting<std::string> graph(std::string(STATS_BAR_MODE), "graph");
+    const BookWindow book;
+    static_cast<void>(statsBarOf(check, book, false));
 }
 
 /// @p keys in a book window with another window of the program open: the other in front
@@ -982,11 +1126,13 @@ void onNewRelation(TaskCheck& check, const QString& keys, const RelationOutcome&
 }
 
 /// The full card of the character on tabs (CardPage::LAYOUT_TABS), opened from the Navigator
-/// (Enter), then Alt+R: its tab Relations in front; then Tab into its relations and @p keys,
-/// unless they are none, and @p outcome looks at what came of them
+/// (Enter), then Alt+R (macOS: Option+Cmd+R): its tab Relations in front; then Tab into its
+/// relations and @p keys, unless they are none, and @p outcome looks at what came of them
 void onFullCardRelations(TaskCheck& check, const QString& keys, const Outcome& outcome) {
     const ChangedSetting<std::string> tabs(CardPage::LAYOUT_SETTING, CardPage::LAYOUT_TABS);
-    inWorkshop(check, QString(SampleBook::CHARACTER), QStringLiteral("{Alt+R}"),
+    inWorkshop(check, QString(SampleBook::CHARACTER),
+               onThisSystem(BySystem<QString>{.windowsAndLinux = QStringLiteral("{Alt+R}"),
+                                              .macOS = QStringLiteral("{Ctrl+Alt+R}")}),
                [&check, &keys, &outcome](const BookWindow& book, const QList<ShownWindow>&) {
                    const QWidget* card = book.frontTab();
                    const auto* pages = card == nullptr
@@ -1008,23 +1154,50 @@ void onFullCardRelations(TaskCheck& check, const QString& keys, const Outcome& o
                });
 }
 
-/// Window > Move Tab to New Window (Alt+W, then the item): the text in front in a window of
-/// its own; the tour closes the window after
+/// Window > Move Tab to New Window, as the writer chooses it from the keyboard: Alt+W, then
+/// the item; on macOS, whose menus have no access keys (Qt: qt_set_sequence_auto_mnemonic) and
+/// whose menu bar is the system's, beyond the reach of the tests, the command of the item. The
+/// text in front in a window of its own; the tour closes the window after
 void tabMoved(TaskCheck& check) {
     const BookWindow book;
     const QPointer<BookEditor> text(&book.goOnWriting());
     const QStringList item{kalahari::test::withoutAccessKey(QCoreApplication::translate(
         "kalahari::gui::DocumentWindows", "&Move Tab to New Window"))};
     QString where = QStringLiteral("the book window");
-    check.write(QStringLiteral("{Alt+W}"), [&text, &item, &where, &book](QWidget& window) {
+    const ProgramTour::Preparing watch = [&text, &item, &where, &book](QWidget& window) {
         if (qobject_cast<QMenu*>(&window) != nullptr) {
             ProgramTour::choosing(item)(window);
         } else if (!text.isNull() && text->window() == &window && &window != &book.window()) {
             where = QStringLiteral("a window of its own");
         }
-    });
+    };
+    if constexpr (kalahari::test::ON_MACOS) {
+        check.tour().run(item.constFirst(), [&book] { book.run(MOVE_TAB_COMMAND); }, watch);
+    } else {
+        check.write(QStringLiteral("{Alt+W}"), watch);
+    }
     check.compare(BOOK_WINDOW, QStringLiteral("the window of the text"),
                   QStringLiteral("a window of its own"), where);
+}
+
+/// The text in front moved to a window of its own, then in that window Window > Return Tab
+/// to Book Window, as its menu item runs it: the text is in the book window again
+void tabReturned(TaskCheck& check) {
+    const BookWindow book;
+    const QPointer<BookEditor> text(&book.goOnWriting());
+    bool moved = false;
+    const ProgramTour::Preparing returning = [&text, &moved, &book](QWidget& window) {
+        if (!text.isNull() && text->window() == &window && &window != &book.window()) {
+            moved = true;
+            book.run(RETURN_TAB_COMMAND);
+        }
+    };
+    check.tour().run(QStringLiteral("Move Tab to New Window, then Return Tab to Book Window"),
+                     [&book] { book.run(MOVE_TAB_COMMAND); }, returning);
+    check.expect(moved, BOOK_WINDOW, QStringLiteral("the window of its own"),
+                 QStringLiteral("not shown"));
+    check.expect(!text.isNull() && text->window() == &book.window(), BOOK_WINDOW,
+                 QStringLiteral("the window of the text"), QStringLiteral("not the book window"));
 }
 
 // ============================================================================
@@ -1033,14 +1206,14 @@ void tabMoved(TaskCheck& check) {
 
 /// The tasks of the Navigator and of the tabs
 QList<WriterTask> navigatorTasks() {
-    using enum TaskKeys;
     const QString navigator = QStringLiteral("design: Keys Outside the Menus (Navigator)");
     return {
         {.name = QStringLiteral("Insert on a chapter in the Navigator adds a text named in the "
                                 "window Add to Book"),
          .source = navigator,
          .run = [](TaskCheck& check) { addInNavigator(check, QStringLiteral("{Insert}")); },
-         .keys = WindowsAndLinux},
+         .notOnMacOS = QStringLiteral("the keyboards of macOS have no Insert; Cmd+Shift+Return "
+                                      "adds the text there, its own task")},
         {.name = QStringLiteral("Ctrl+Shift+Enter on a chapter in the Navigator adds a text too"),
          .source = navigator,
          .run =
@@ -1050,10 +1223,10 @@ QList<WriterTask> navigatorTasks() {
         {.name = QStringLiteral("F2 on a chapter in the Navigator renames it"),
          .source = navigator,
          .run = renameInNavigator},
-        {.name = QStringLiteral("Alt+Shift+H on a chapter in the Navigator shows its versions"),
-         .source = navigator,
-         .run = historyFromNavigator,
-         .keys = WindowsAndLinux},
+        {.name = QStringLiteral("Alt+Shift+H (macOS: Option+Shift+Cmd+H) on a chapter in the "
+                                "Navigator shows its versions"),
+         .source = navigator + MACOS_KEYS,
+         .run = historyFromNavigator},
         {.name = QStringLiteral("Alt+Enter on a chapter in the Navigator gives the keys to the "
                                 "Properties panel"),
          .source = QStringLiteral("mock-up: Plot Board (Alt+Enter, as in the Navigator)"),
@@ -1132,7 +1305,6 @@ QList<WriterTask> boardTasks() {
 
 /// The tasks of the Plot Board that change the book
 QList<WriterTask> boardChangeTasks() {
-    using enum TaskKeys;
     const QString board = QStringLiteral("plan: PR #137; mock-up: Plot Board; design: Keys "
                                          "Outside the Menus (Plot board)");
     return {
@@ -1161,12 +1333,12 @@ QList<WriterTask> boardChangeTasks() {
                                 TO_RICH_CARD + QStringLiteral("{Ctrl+Right}{Ctrl+Z}{Ctrl+Y}"),
                                 QString(OTHER_CHAPTER));
              }},
-        {.name = QStringLiteral("Insert on a card adds a new text after it"),
-         .source = board,
-         .run = cardAdded,
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Delete on a card asks in the window Delete from Book"),
-         .source = board,
+        {.name = QStringLiteral("%1 on a card adds a new text after it").arg(ADD_NAME),
+         .source = board + MACOS_KEYS,
+         .run = cardAdded},
+        {.name =
+             QStringLiteral("%1 on a card asks in the window Delete from Book").arg(DELETE_NAME),
+         .source = board + MACOS_KEYS,
          .run = cardDeleted},
         {.name = QStringLiteral("F2 on a card edits it, Ctrl+Enter keeps the new title"),
          .source = board,
@@ -1231,7 +1403,6 @@ QList<WriterTask> outlineTasks() {
 
 /// The tasks of the Annotations panel and of the versions of a chapter
 QList<WriterTask> annotationAndVersionTasks() {
-    using enum TaskKeys;
     const QString panel = QStringLiteral("design: Keys Outside the Menus (Annotations panel)");
     const QString history = QStringLiteral("design: Keys Outside the Menus (Version History "
                                            "window)");
@@ -1242,8 +1413,9 @@ QList<WriterTask> annotationAndVersionTasks() {
         {.name = QStringLiteral("Space in the Annotations panel resolves the comment chosen"),
          .source = QStringLiteral("concept of annotations, point 10; ") + panel,
          .run = annotationResolved},
-        {.name = QStringLiteral("Delete in the Annotations panel deletes the annotation chosen"),
-         .source = QStringLiteral("concept of annotations, point 11; ") + panel,
+        {.name = QStringLiteral("%1 in the Annotations panel deletes the annotation chosen")
+                     .arg(DELETE_NAME),
+         .source = QStringLiteral("concept of annotations, point 11; ") + panel + MACOS_KEYS,
          .run = annotationDeleted},
         {.name = QStringLiteral("Esc in the Annotations panel takes the keys back to the text"),
          .source = panel,
@@ -1251,18 +1423,15 @@ QList<WriterTask> annotationAndVersionTasks() {
         {.name = QStringLiteral("F2 in the Version History changes the description of a "
                                 "version"),
          .source = history,
-         .run = versionDescribed,
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Delete in the Version History deletes a version"),
-         .source = history,
-         .run = versionDeleted,
-         .keys = WindowsAndLinux},
+         .run = versionDescribed},
+        {.name = QStringLiteral("%1 in the Version History deletes a version").arg(DELETE_NAME),
+         .source = history + MACOS_KEYS,
+         .run = versionDeleted},
     };
 }
 
 /// The tasks of mind maps
 QList<WriterTask> mindMapTasks() {
-    using enum TaskKeys;
     const QString map = QStringLiteral("plan: PR #150; mock-up: Mind Maps and Timelines (keys "
                                        "of the mind map)");
     const QString moved = QStringLiteral("plan: PR #150; mock-up: Mind Maps and Timelines "
@@ -1281,11 +1450,12 @@ QList<WriterTask> mindMapTasks() {
          .source = map,
          .run =
              [](TaskCheck& check) { nodesAfter(check, QStringLiteral("{Home}{Tab}"), 1, {}); }},
-        {.name = QStringLiteral("Insert on the main topic adds a node under it too"),
-         .source = map,
+        {.name = QStringLiteral("%1 on the main topic adds a node under it too").arg(ADD_NAME),
+         .source = map + MACOS_KEYS,
          .run =
-             [](TaskCheck& check) { nodesAfter(check, QStringLiteral("{Home}{Insert}"), 1, {}); },
-         .keys = WindowsAndLinux},
+             [](TaskCheck& check) {
+                 nodesAfter(check, QStringLiteral("{Home}") + ADD_KEYS, 1, {});
+             }},
         {.name = QStringLiteral("Typing on a new node gives it its text, Enter ends it"),
          .source = map,
          .run = [typed, first](TaskCheck& check) { nodesAfter(check, typed, 1, first); }},
@@ -1297,17 +1467,14 @@ QList<WriterTask> mindMapTasks() {
                                        QStringLiteral("{Return}"),
                             2, QString(NEXT_NODE));
              }},
-        {.name = QStringLiteral("Delete takes a node out of the map"),
-         .source = map,
-         .run =
-             [typed](TaskCheck& check) {
-                 nodesAfter(check, typed + QStringLiteral("{Delete}"), 0, {});
-             }},
+        {.name = QStringLiteral("%1 takes a node out of the map").arg(DELETE_NAME),
+         .source = map + MACOS_KEYS,
+         .run = [typed](TaskCheck& check) { nodesAfter(check, typed + DELETE_KEYS, 0, {}); }},
         {.name = QStringLiteral("Ctrl+Z on the map brings back the node taken out"),
          .source = map,
          .run =
              [typed, first](TaskCheck& check) {
-                 nodesAfter(check, typed + QStringLiteral("{Delete}{Ctrl+Z}"), 1, first);
+                 nodesAfter(check, typed + DELETE_KEYS + QStringLiteral("{Ctrl+Z}"), 1, first);
              }},
         {.name = QStringLiteral("Shift+Enter on a node adds a node before it"),
          .source = map,
@@ -1341,7 +1508,6 @@ QList<WriterTask> mindMapTasks() {
 
 /// The tasks of timelines
 QList<WriterTask> timelineTasks() {
-    using enum TaskKeys;
     const QString timeline = QStringLiteral("plan: PR #150; mock-up: Mind Maps and Timelines "
                                             "(keys of the timeline)");
     return {
@@ -1351,47 +1517,44 @@ QList<WriterTask> timelineTasks() {
              [](TaskCheck& check) {
                  toolOpens<TimelineEditor>(check, QString(TIMELINE_TITLE), TIMELINE);
              }},
-        {.name = QStringLiteral("Insert on the timeline adds an event, Enter keeps its title "
-                                "typed"),
-         .source = timeline,
-         .run = eventAdded,
-         .keys = WindowsAndLinux},
+        {.name = QStringLiteral("%1 on the timeline adds an event, Enter keeps its title typed")
+                     .arg(ADD_NAME),
+         .source = timeline + MACOS_KEYS,
+         .run = eventAdded},
         {.name = QStringLiteral("Enter on an event opens its window Event"),
          .source = timeline,
-         .run = eventWindow,
-         .keys = WindowsAndLinux},
+         .run = eventWindow},
         {.name = QStringLiteral("Left on the timeline chooses the event before in time"),
          .source = timeline,
          .run =
              [](TaskCheck& check) {
                  eventChosen(check, QStringLiteral("{Left}"), QString(EVENT_TITLE));
-             },
-         .keys = WindowsAndLinux},
+             }},
         {.name = QStringLiteral("Right on the timeline chooses the event after in time"),
          .source = timeline,
          .run =
              [](TaskCheck& check) {
                  eventChosen(check, QStringLiteral("{Left}{Right}"), QString(LATER_EVENT));
-             },
-         .keys = WindowsAndLinux},
+             }},
         {.name = QStringLiteral("Ctrl+Right on an event moves it later on the axis"),
          .source = timeline,
          .run =
-             [](TaskCheck& check) { eventMoved(check, QStringLiteral("{Ctrl+Right}"), false); },
-         .keys = WindowsAndLinux},
+             [](TaskCheck& check) { eventMoved(check, QStringLiteral("{Ctrl+Right}"), false); }},
         {.name = QStringLiteral("Ctrl+Left on an event moves it earlier on the axis"),
          .source = timeline,
          .run =
-             [](TaskCheck& check) { eventMoved(check, QStringLiteral("{Ctrl+Left}"), true); },
-         .keys = WindowsAndLinux},
+             [](TaskCheck& check) { eventMoved(check, QStringLiteral("{Ctrl+Left}"), true); }},
     };
 }
 
 /// The tasks of the cards of the Workshop and of their relations
 QList<WriterTask> cardTasks() {
-    using enum TaskKeys;
     const QString mockUp = QStringLiteral("plan: PR #141; mock-up: Cards of Characters, Places "
                                           "and Items ");
+    const QString ofText = mockUp + QStringLiteral("(part 5, point 3: Create Card in the menu "
+                                                   "of a selection); test list of 23.11, part "
+                                                   "14: a card of a kind is added at once, its "
+                                                   "form open with the name selected");
     const QString cards = mockUp + QStringLiteral("(Enter in the Navigator)");
     const QString shortCard = mockUp + QStringLiteral("(part 1, point 5: the relations)");
     const QString window = mockUp + QStringLiteral("(part 3, point 6: the keys of the window "
@@ -1407,16 +1570,27 @@ QList<WriterTask> cardTasks() {
         {.name = QStringLiteral("Enter on a place in the Navigator opens its full card"),
          .source = cards,
          .run = [](TaskCheck& check) { cardOfWorkshop(check, QString(SampleBook::PLACE)); }},
+        {.name = QStringLiteral("Create Card > Character... in the menu of a selection makes a "
+                                "character of it, its form open"),
+         .source = ofText,
+         .run = [](TaskCheck& check) { cardOfSelection(check, CARD_KINDS[0]); }},
+        {.name = QStringLiteral("Create Card > Location... in the menu of a selection makes a "
+                                "place of it, its form open"),
+         .source = ofText,
+         .run = [](TaskCheck& check) { cardOfSelection(check, CARD_KINDS[1]); }},
+        {.name = QStringLiteral("Create Card > Item... in the menu of a selection makes an item "
+                                "of it, its form open"),
+         .source = ofText,
+         .run = [](TaskCheck& check) { cardOfSelection(check, CARD_KINDS[2]); }},
         {.name = QStringLiteral("Space on \"+\" in the relations of a card opens the window "
                                 "Relation"),
          .source = shortCard,
-         .run = [](TaskCheck& check) { relationWindow(check, QStringLiteral("{Space}")); },
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Insert in the relations of a card without relations opens the "
-                                "window Relation"),
-         .source = shortCard,
-         .run = [](TaskCheck& check) { relationWindow(check, QStringLiteral("{Insert}")); },
-         .keys = WindowsAndLinux},
+         .run = [](TaskCheck& check) { relationWindow(check, QStringLiteral("{Space}")); }},
+        {.name = QStringLiteral("%1 in the relations of a card without relations opens the "
+                                "window Relation")
+                     .arg(ADD_NAME),
+         .source = shortCard + MACOS_KEYS,
+         .run = [](TaskCheck& check) { relationWindow(check, QString(ADD_KEYS)); }},
         {.name = QStringLiteral("Letters, Down and Enter in the window Relation add the relation "
                                 "with the card chosen"),
          .source = window,
@@ -1424,25 +1598,24 @@ QList<WriterTask> cardTasks() {
              [](TaskCheck& check) {
                  onNewRelation(check, QString(),
                                {.added = 1, .chosen = QString(), .window = false});
-             },
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Insert in the list of the relations of a card opens the window "
-                                "Relation"),
-         .source = shortCard,
+             }},
+        {.name = QStringLiteral("%1 in the list of the relations of a card opens the window "
+                                "Relation")
+                     .arg(ADD_NAME),
+         .source = shortCard + MACOS_KEYS,
          .run =
              [](TaskCheck& check) {
-                 onNewRelation(check, QStringLiteral("{Insert}"),
+                 onNewRelation(check, QString(ADD_KEYS),
                                {.added = 1, .chosen = QString(), .window = true});
-             },
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Delete in the relations of a card deletes the relation chosen"),
-         .source = shortCard,
+             }},
+        {.name = QStringLiteral("%1 in the relations of a card deletes the relation chosen")
+                     .arg(DELETE_NAME),
+         .source = shortCard + MACOS_KEYS,
          .run =
              [](TaskCheck& check) {
-                 onNewRelation(check, QStringLiteral("{Delete}"),
+                 onNewRelation(check, QString(DELETE_KEYS),
                                {.added = 0, .chosen = QString(), .window = false});
-             },
-         .keys = WindowsAndLinux},
+             }},
         {.name = QStringLiteral("Enter on a relation of a card chooses the other card in the "
                                 "Navigator"),
          .source = shortCard,
@@ -1452,16 +1625,15 @@ QList<WriterTask> cardTasks() {
                                {.added = 1,
                                 .chosen = QString(SampleBook::PLACE),
                                 .window = false});
-             },
-         .keys = WindowsAndLinux},
-        {.name = QStringLiteral("Alt+R on a full card on tabs shows its tab Relations"),
-         .source = fullCard,
+             }},
+        {.name = QStringLiteral("Alt+R (macOS: Option+Cmd+R) on a full card on tabs shows its "
+                                "tab Relations"),
+         .source = fullCard + MACOS_KEYS,
          .run =
              [](TaskCheck& check) {
                  onFullCardRelations(check, QString(),
                                      [](const BookWindow&, const QList<ShownWindow>&) {});
-             },
-         .keys = WindowsAndLinux},
+             }},
         {.name = QStringLiteral("Space on \"+\" in the relations of a full card opens the window "
                                 "Relation"),
          .source = fullCard,
@@ -1472,14 +1644,12 @@ QList<WriterTask> cardTasks() {
                      [&check](const BookWindow& /*book*/, const QList<ShownWindow>& shown) {
                          relationWindowShown(check, CARD, shown);
                      });
-             },
-         .keys = WindowsAndLinux},
+             }},
     };
 }
 
 /// The tasks of the windows of the program
 QList<WriterTask> windowTasks() {
-    using enum TaskKeys;
     const QString windows = QStringLiteral("mock-up: Many Windows (the Window menu)");
     return {
         {.name = QStringLiteral("Ctrl+F6 puts the next window of the program in front"),
@@ -1493,8 +1663,29 @@ QList<WriterTask> windowTasks() {
         {.name = QStringLiteral("Window > Move Tab to New Window moves the text in front to a "
                                 "window of its own"),
          .source = QStringLiteral("mock-up: Many Windows (Window > Move Tab to New Window)"),
-         .run = tabMoved,
-         .keys = WindowsAndLinux},
+         .run = tabMoved},
+        {.name = QStringLiteral("Window > Return Tab to Book Window in the window of a text "
+                                "moved out puts the text back in the book window"),
+         .source = QStringLiteral("mock-up wiele-okien.html: a text goes back to the book "
+                                  "window with Return to Book Window"),
+         .run = tabReturned},
+        {.name = QStringLiteral("On a small screen the statistics bar starts folded, the "
+                                "writer's choice kept, and its button unfolds it"),
+         .source = QStringLiteral("decision of 23.12 (poprawki-wynik.md): the bar starts "
+                                  "folded on a small screen, unfolds at any time, the folding "
+                                  "is not saved as a choice"),
+         .run = statsBarOnSmallScreen},
+    };
+}
+
+/// The tasks of the writer on a large screen (LARGE_SCREEN)
+QList<WriterTask> largeScreenTasks() {
+    return {
+        {.name = QStringLiteral("On a large screen the statistics bar starts as the writer "
+                                "chose it"),
+         .source = QStringLiteral("decision of 23.12 (poprawki-wynik.md): the bar starts folded "
+                                  "on a small screen only, not on a large one"),
+         .run = statsBarOnLargeScreen},
     };
 }
 
@@ -1509,5 +1700,15 @@ TEST_CASE("The writer works on the book with its tools", "[program][author-tools
     tasks << boardTasks() << boardChangeTasks() << outlineTasks() << annotationAndVersionTasks()
           << mindMapTasks() << timelineTasks() << cardTasks() << windowTasks();
     kalahari::test::doTasks(tour, tasks);
+    tour.report();
+}
+
+TEST_CASE("The writer works on the book with its tools on a large screen",
+          "[program][author-tools]") {
+    if (kalahari::test::ranInOwnProcess(LARGE_SCREEN)) {
+        return;
+    }
+    ProgramTour tour(QStringLiteral("large_screen"));
+    kalahari::test::doTasks(tour, largeScreenTasks());
     tour.report();
 }

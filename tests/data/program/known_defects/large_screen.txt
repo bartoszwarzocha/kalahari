@@ -1,0 +1,18 @@
+# The known defects of working on the book on a large screen (tests/program/test_author_tools.cpp,
+# "The writer works on the book with its tools on a large screen": a process of the tests whose
+# only screen is Full HD, 1920 x 1080 pixels), found by the tests and not mended yet: the writer
+# decides about each.
+#
+# A line: system | look | check | window | element | detail | description
+#   system:  Windows, Linux or macOS
+#   look:    "Light, en" (test::Look::name())
+#   check:   the task of the writer ("On a large screen the statistics bar starts as the
+#            writer chose it"), or "Qt warning"
+#   window:  kalahari::gui::MainWindow (the book window); of a Qt warning the step of the task
+#   element: what the task looks at ("the statistics bar"); of a Qt warning the message
+#   detail:  what was there
+# Each column but the description is a pattern where * stands for any text.
+#
+# A defect on this list shows as a warning in each run that finds it. A defect that is not
+# on it fails the test, and so does a defect on it that is not found any more: it is
+# mended, and its line goes.

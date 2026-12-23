@@ -24,6 +24,8 @@
 #include "kalahari_tests/program/window_openers.h"
 #include "kalahari_tests/program/window_views.h"
 #include "kalahari_tests/program/window_watch.h"
+#include "kalahari_tests/program/writers_folder.h"
+#include "kalahari_tests/test_support/plugin_importer.h"
 #include "kalahari_tests/test_support/program_sources.h"
 
 #include <kalahari/core/book_project.h>
@@ -46,6 +48,7 @@
 #include <nlohmann/json.hpp>
 
 #include <QAbstractButton>
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -60,14 +63,17 @@
 #include <QSet>
 #include <QStringList>
 #include <QTableWidget>
+#include <QTemporaryDir>
 #include <QTreeWidget>
 #include <QWidget>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -162,6 +168,29 @@ struct WindowWay {
     QLatin1StringView source;  ///< Where the design of the program describes it
     std::vector<WayStep> steps;
 };
+
+/// A way of the writer to where a command works that works in no place of the sample book
+/// as it opens, as the design of the program describes it: after its steps the tour runs the
+/// command there
+struct CommandWay {
+    std::string_view command;  ///< Its id: "edit.redo"
+    QLatin1StringView source;  ///< Where the design of the program describes it
+    std::vector<WayStep> steps;
+};
+
+/// A command that the tour cannot run, as what it works on does not stay for it, and why: the
+/// suite that does it as the writer does
+struct CommandDoneElsewhere {
+    std::string_view command;  ///< Its id
+    QLatin1StringView why;
+};
+
+/// The commands that the tour cannot run
+constexpr std::array<CommandDoneElsewhere, 1> COMMANDS_DONE_ELSEWHERE{
+    {{.command = "window.returnTab",
+      .why = QLatin1StringView("it works only in the window of a text moved out of the book "
+                               "window, which the tour closes once it has looked at it; "
+                               "test_author_tools.cpp does it")}}};
 
 /// The classes of the program whose texts the ways choose and press (their contexts of
 /// translation)
@@ -460,29 +489,72 @@ std::vector<WindowWay> windowWays(const QString& otherBook) {
     return ways;
 }
 
+/// In the text where the writer goes on writing, the name of the character of the sample book
+/// typed, the cursor in it
+void inNameOfCard(const BookWindow& book) {
+    book.goOnWriting();
+    write(QStringLiteral(" ") + SampleBook::CHARACTER + QStringLiteral("{Left}{Left}"));
+}
+
+/// The ways to where the commands work that work in no place of the sample book as it opens;
+/// @p ownFile is a file of text of the writer's own, outside the book
+std::vector<CommandWay> commandWays(const QString& ownFile) {
+    std::vector<CommandWay> ways;
+    ways.push_back({.command = "edit.redo",
+                    .source = QLatin1StringView("design: Edit > Redo does again what Undo "
+                                                "undid (Ctrl+Z, then Ctrl+Y)"),
+                    .steps = {{.act = [](const BookWindow& book) {
+                        book.goOnWriting();
+                        write(QStringLiteral(" The wind rose.{Ctrl+Z}"));
+                    }}}});
+    ways.push_back({.command = "file.saveAs",
+                    .source = QLatin1StringView("design: File > Save As..., a file of the "
+                                                "writer's own open (File > Open > Open File...)"),
+                    .steps = {{.act = running("file.open.file"),
+                               .inWindows = {ProgramTour::choosingFile(ownFile)}}}});
+    ways.push_back({.command = "format.style.delete",
+                    .source = QLatin1StringView("mock-up style-tekstu.html: New Style... makes a "
+                                                "style of the paragraph at the cursor, which "
+                                                "Delete Style deletes"),
+                    .steps = {{.act =
+                                   [](const BookWindow& book) {
+                                       book.goOnWriting();
+                                       book.run("format.style.new");
+                                   },
+                               .inWindows = {ProgramTour::accepting()}}}});
+    ways.push_back({.command = "book.openCardAtCursor",
+                    .source = QLatin1StringView("mock-up karty-postaci-miejsc-przedmiotow.html: "
+                                                "Open Card at Cursor with the cursor in a name "
+                                                "of a card"),
+                    .steps = {{.act = inNameOfCard}}});
+    return ways;
+}
+
 /// A tour of every window of the program in a look of the program: the windows of each
 /// command, run in a book window of its own in the first place of the text where it works,
 /// and the book window itself with each element and each material of the book open; in each
 /// window each view is checked, and the windows and the menus it opens are toured in turn
 class WindowTour {
 public:
-    explicit WindowTour(const Look& look)
+    WindowTour(const Look& look, std::vector<CommandWay> commandWays)
         : m_look(look),
+          m_commandWays(std::move(commandWays)),
           m_findings(QStringLiteral("windows"), look.name()),
           m_watch([this](QWidget& window, const QStringList& way) { visit(window, way); }) {}
 
-    /// Run command @p id as the writer does, in the first place where it works
+    /// Run command @p id as the writer does, in the first place where it works, or after its
+    /// way (commandWays())
     void runCommand(const std::string& id) {
         const BookWindow book;
         m_written = book.book().written();
         // The window and the book, as the writer makes a book and opens it
         noteMessages(QStringLiteral("a new book in a book window"), QString());
-        const std::optional<Place> place = book.placeFor(id);
-        if (!place) {
-            m_nowhere << QString::fromStdString(id);
+        const std::optional<QString> where = whereWorks(book, id);
+        if (!where) {
+            noteNowhere(id);
             return;
         }
-        const QString step = QString::fromStdString(id) + QLatin1Char('@') + nameOf(*place);
+        const QString step = QString::fromStdString(id) + QLatin1Char('@') + *where;
         const QWidget* front = book.frontTab();
         kalahari::gui::CommandExecutionResult result{};
         runOpener({.name = step,
@@ -537,19 +609,74 @@ public:
         settings.set(setting.key, was);
     }
 
-    /// Way @p way to a window, in a book window of its own: each step of the writer, each
-    /// window that a step shows looked at as the tour looks at a window, then done as the
-    /// step says
+    /// Way @p way to a window, in a book window of its own: each step of the writer
+    /// (walk())
     void runWay(const WindowWay& way) {
         INFO("The way to " << way.window.data() << ": " << way.source.data());
         const BookWindow book;
         m_written = book.book().written();
         noteMessages(QStringLiteral("a new book in a book window"), QString());
-        for (std::size_t at = 0; at < way.steps.size(); ++at) {
-            const WayStep& step = way.steps.at(at);
+        walk(book, way.window, way.steps);
+        noteMessages(QStringLiteral("the way to ") + way.window, QString());
+    }
+
+    /// Report what the tour found
+    void report() {
+        const QString comma = QStringLiteral(", ");
+        WARN(m_look.name().toStdString()
+             << ": " << m_shown << " windows, " << m_views
+             << " views; the commands not made yet: " << m_notMade.join(comma).toStdString()
+             << "; the commands done elsewhere: " << m_elsewhere.join(comma).toStdString());
+        for (const QString& command : std::as_const(m_nowhere)) {
+            FAIL_CHECK("The command " << command.toStdString()
+                                      << " works in no place of the sample book: its way is to "
+                                         "go to commandWays(), from its source in the design");
+        }
+        m_findings.add(m_started.untranslatedTexts(), QString());
+        m_findings.report();
+        reportReach();
+    }
+
+private:
+    /// Where command @p id works in @p book, the cursor there: the first place of the text
+    /// where it works, or the end of its way (commandWays()); none: nowhere
+    std::optional<QString> whereWorks(const BookWindow& book, const std::string& id) {
+        if (const std::optional<Place> place = book.placeFor(id)) {
+            return nameOf(*place);
+        }
+        const auto way = std::ranges::find(m_commandWays, std::string_view(id),
+                                           &CommandWay::command);
+        if (way == m_commandWays.cend()) {
+            return std::nullopt;
+        }
+        INFO("The way to " << id << ": " << way->source.data());
+        const QString command = QString::fromStdString(id);
+        walk(book, command, way->steps);
+        CHECK(book.enabled(id));
+        return QStringLiteral("its way");
+    }
+
+    /// Command @p id works in no place of the sample book and has no way there: done by
+    /// another suite, or a failure
+    void noteNowhere(const std::string& id) {
+        const auto elsewhere = std::ranges::find(COMMANDS_DONE_ELSEWHERE, std::string_view(id),
+                                                 &CommandDoneElsewhere::command);
+        if (elsewhere == COMMANDS_DONE_ELSEWHERE.cend()) {
+            m_nowhere << QString::fromStdString(id);
+        } else {
+            m_elsewhere << QString::fromStdString(id) + QStringLiteral(" (") + elsewhere->why +
+                               QLatin1Char(')');
+        }
+    }
+
+    /// The steps @p steps of the writer on the way to @p to in @p book, each as an opener of
+    /// the tour: each window that a step shows looked at as the tour looks at a window, then
+    /// done as the step says
+    void walk(const BookWindow& book, const QString& to, const std::vector<WayStep>& steps) {
+        for (std::size_t at = 0; at < steps.size(); ++at) {
+            const WayStep& step = steps.at(at);
             m_wayWindows = step.inWindows;
-            const QString name =
-                QStringLiteral("the way to %1, step %2").arg(way.window).arg(at + 1);
+            const QString name = QStringLiteral("the way to %1, step %2").arg(to).arg(at + 1);
             runOpener({.name = name,
                        .key = name,
                        .from = name,
@@ -560,23 +687,8 @@ public:
                 m_wayWindows.clear();
             }
         }
-        noteMessages(QStringLiteral("the way to ") + way.window, QString());
     }
 
-    /// Report what the tour found
-    void report() {
-        const QString comma = QStringLiteral(", ");
-        WARN(m_look.name().toStdString()
-             << ": " << m_shown << " windows, " << m_views
-             << " views; the commands that work nowhere in the sample book: "
-             << m_nowhere.join(comma).toStdString()
-             << "; the commands not made yet: " << m_notMade.join(comma).toStdString());
-        m_findings.add(m_started.untranslatedTexts(), QString());
-        m_findings.report();
-        reportReach();
-    }
-
-private:
     /// Whether the tour reached each window of the program (each class derived from
     /// KalahariDialog), but those it does not reach yet for a reason the list gives
     void reportReach() const {
@@ -756,6 +868,7 @@ private:
     }
 
     Look m_look;
+    std::vector<CommandWay> m_commandWays;
     kalahari::test::Program m_program;
     kalahari::test::StartedLook m_started{m_look};
     kalahari::test::SealedSystem m_system;
@@ -772,7 +885,8 @@ private:
     QStringList m_written;  ///< What the writer wrote in the sample book (SampleBook::written())
     /// The items that open more of the first menu that the opener running now opened
     std::optional<QStringList> m_menuItems;
-    QStringList m_nowhere;     ///< The commands that work in no place of the sample book
+    QStringList m_nowhere;     ///< The commands that work nowhere, without a way to them
+    QStringList m_elsewhere;   ///< The commands other suites do, each with why
     QStringList m_notMade;     ///< The commands without an action yet
     qsizetype m_shown = 0;     ///< The windows shown
     int m_shots = 0;           ///< The pictures of the windows kept
@@ -784,7 +898,14 @@ void tour(const Look& look) {
     if (kalahari::test::ranInOwnProcess()) {
         return;
     }
-    WindowTour windows(look);
+    // A file of text of the writer's own, which the writer opens as a file outside the book
+    const QTemporaryDir folder;
+    REQUIRE(folder.isValid());
+    const QString ownFile = folder.filePath(QStringLiteral("notes.txt"));
+    kalahari::test::writeFile(ownFile, QByteArrayLiteral("Notes on the road.\n"));
+    WindowTour windows(look, commandWays(ownFile));
+    // A plugin of the writer that imports a format of its own: File > Import > Other Formats
+    const kalahari::test::RegisteredImporter importer;
     for (const std::string& id : commandIds()) {
         INFO("Command " << id);
         windows.runCommand(id);

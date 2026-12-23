@@ -85,6 +85,10 @@ constexpr QLatin1StringView ISBN("978-0-306-40615-7");
 constexpr QLatin1StringView ISBN_NUMBER("9780306406157");
 constexpr QLatin1StringView PUBLISHER("Dunes");
 
+/// That ISBN with a wrong check digit (its last digit, ISO 2108), and its number
+constexpr QLatin1StringView WRONG_ISBN("978-0-306-40615-8");
+constexpr QLatin1StringView WRONG_ISBN_NUMBER("9780306406158");
+
 /// The tab of the cover and the data of an e-book and its button of another picture, as the
 /// writer reads them, with "&" before the access key
 constexpr QLatin1StringView COVER_TAB("Cover an&d Data");
@@ -183,6 +187,9 @@ constexpr std::array EBOOK_MARKS = {
     EbookMark{.text = QLatin1StringView("2"), .after = QLatin1StringView("x"),
               .name = QLatin1StringView("a superscript"), .elements = QLatin1StringView("sup"),
               .style = QLatin1StringView(R"(vertical-align\s*:\s*super)")},
+    EbookMark{.text = QLatin1StringView("marked"), .after = QLatin1StringView(", "),
+              .name = QLatin1StringView("on its background"), .elements = QLatin1StringView(),
+              .style = QLatin1StringView(R"(background(-color)?\s*:\s*#ffff00)")},
     EbookMark{.text = QLatin1StringView("styled"), .after = QLatin1StringView(", "),
               .name = QLatin1StringView("in its colour"), .elements = QLatin1StringView(),
               .style = QLatin1StringView(R"(color\s*:\s*#aa0000)")},
@@ -550,6 +557,56 @@ void lastingIdentifier(TaskCheck& check) {
     });
 }
 
+/// An ISBN with a wrong check digit typed in the window: the window says so, in place of what
+/// it says of a right ISBN, and no e-book gets it as its identifier
+void wrongIsbn(TaskCheck& check) {
+    const BookWindow book;
+    QString right;
+    QString wrong;
+    const auto type = [&right, &wrong](ExportBookDialog& window) {
+        // The writer reads what the window says on its tab of the data
+        ProgramTour::pressing({COVER_TAB})(window);
+        window.isbnField()->setText(ISBN);
+        right = window.bookDataNote();
+        window.isbnField()->setText(WRONG_ISBN);
+        wrong = window.bookDataNote();
+    };
+    WritersFolder folder;
+    folder.run(check.tour(), book, QStringLiteral("a wrong ISBN"), EXPORT_EPUB, choosing(type));
+    check.expect(wrong != right && wrong.contains(QStringLiteral("ISBN")), EXPORT_WINDOW,
+                 QStringLiteral("what the window says of the wrong ISBN"), wrong);
+    if (folder.exported()) {
+        const QString identifier =
+            EbookFile(folder.file()).data(QStringLiteral("identifier")).join(u'|');
+        check.expect(!identifier.contains(WRONG_ISBN_NUMBER), EBOOK_FILE,
+                     QStringLiteral("the identifier"), identifier);
+    }
+}
+
+/// The chapters of the part under the part in the contents of the readers of EPUB 3 and of
+/// the older ones, the chapter after the part beside it
+void partInContents(TaskCheck& check) {
+    inEbook(check, {}, [&check](const EbookFile& ebook) {
+        for (const auto& [readers, entries] :
+             {std::pair(QStringLiteral("of EPUB 3"), ebook.contents()),
+              std::pair(QStringLiteral("of the older readers"), ebook.olderContents())}) {
+            const int part = levelOf(entries, SampleBook::PART_TITLE);
+            const int chapter = levelOf(entries, SampleBook::richChapterTitle());
+            const int after = levelOf(entries, SampleBook::plainChapterTitle());
+            const QString found = entriesOf(entries);
+            check.expect(part >= 0 && chapter == part + 1, EBOOK_FILE,
+                         QStringLiteral("the chapter of the part under it in the contents ") +
+                             readers,
+                         found);
+            check.expect(part >= 0 && after == part, EBOOK_FILE,
+                         QStringLiteral("the chapter after the part beside it in the "
+                                        "contents ") +
+                             readers,
+                         found);
+        }
+    });
+}
+
 /// The image of the chapter in the e-book: its alternative text, its picture in the file
 void imageInEbook(TaskCheck& check) {
     inEbook(check, {}, [&check](const EbookFile& ebook) {
@@ -647,8 +704,8 @@ QList<WriterTask> ebookTasks() {
     const QString list = QStringLiteral("test list of 20.11, part 44 (what to check)");
     return {
         {.name = QStringLiteral("In an e-book the letters keep their formatting: bold, italic, "
-                                "underlined, struck through, the indices, their font, size, "
-                                "colour, small capitals and spacing"),
+                                "underlined, struck through, the indices, their background, "
+                                "font, size, colour, small capitals and spacing"),
          .source = file,
          .run = formattingInEbook},
         {.name = QStringLiteral("In an e-book a link goes to its address"),
@@ -662,6 +719,13 @@ QList<WriterTask> ebookTasks() {
                                 "none"),
          .source = window + QStringLiteral("; ") + file,
          .run = contentsInEbook},
+        {.name = QStringLiteral("In the contents of an e-book the chapters of a part are under "
+                                "the part"),
+         .source = QStringLiteral("mock-up: Export of PDF, EPUB and Printing, part 3 (the "
+                                  "titles of the parts and the chapters go alike to the "
+                                  "bookmarks of a PDF and to the contents of an e-reader) and "
+                                  "part 4 (the bookmarks: the chapters under their part)"),
+         .run = partInContents},
         {.name = QStringLiteral("The look of the book's styles has its font and its sizes "
                                 "relative to the reader's"),
          .source = window + QStringLiteral("; ") + file,
@@ -696,6 +760,12 @@ QList<WriterTask> ebookTasks() {
                                 "identifier"),
          .source = window,
          .run = lastingIdentifier},
+        {.name = QStringLiteral("An ISBN with a wrong check digit: the window says so, and no "
+                                "e-book gets it"),
+         .source = QStringLiteral("ISO 2108: the check digit of an ISBN; RFC 3187: urn:isbn "
+                                  "names an ISBN; test list of 20.11, part 34: a window "
+                                  "describes a wrong number in words"),
+         .run = wrongIsbn},
         {.name = QStringLiteral("In an e-book an image has its alternative text and its "
                                 "picture in the file"),
          .source = window + QStringLiteral("; ") + file,

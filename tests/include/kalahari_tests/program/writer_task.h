@@ -23,12 +23,6 @@ class ProgramTour;
 struct ShownWindow;
 class TaskCheck;
 
-/// @brief The systems a task of the writer runs on, as its keys are
-enum class TaskKeys {
-    EverySystem,      ///< Its keys are the same on every system (Ctrl is Cmd on macOS)
-    WindowsAndLinux,  ///< Its keys are those of Windows and Linux; macOS has its own
-};
-
 /// @brief A task of the writer: what the writer does and what comes of it, as the plan of the
 ///        program, its mock-ups and the writer's decisions say it, never as the code does it
 struct WriterTask {
@@ -40,8 +34,10 @@ struct WriterTask {
     QString source;
     /// The task done in a window of its own, its results checked
     std::function<void(TaskCheck& check)> run;
-    /// The systems it runs on: on macOS a task of the keys of Windows and Linux is left out
-    TaskKeys keys = TaskKeys::EverySystem;
+    /// Why the task is left out on macOS, where its keys are the second keys of Windows and
+    /// mean something else or nothing (the keys of macOS: system_keys.h onThisSystem());
+    /// empty: it is done on every system
+    QString notOnMacOS{};
     /// The version of Qt the program needs for it (QT_VERSION_CHECK), as Qt's documentation
     /// gives the version of what the program does it with: in a program of an older Qt the
     /// task is left out; 0: any
@@ -83,8 +79,9 @@ private:
 };
 
 /// @brief Each of @p tasks done in @p tour, in its order; each names its source and checks
-///        something. On macOS the tasks of the keys of Windows and Linux are left out, and so
-///        are the tasks a program of this version of Qt cannot do: each named in a warning
+///        something. On macOS the tasks without keys there are left out
+///        (WriterTask::notOnMacOS), and so are the tasks a program of this version of Qt cannot
+///        do: each named in a warning, with its reason, its known defects not looked for
 void doTasks(ProgramTour& tour, const QList<WriterTask>& tasks);
 
 }  // namespace kalahari::test

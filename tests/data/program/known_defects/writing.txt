@@ -17,3 +17,8 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
+
+# macOS (the design, Keyboard Shortcuts > macOS). Found by reading the code and by these tasks
+# run with the keys of macOS on Linux: not run on a Mac yet
+macOS | * | Shift+F11 (macOS: Control+Shift+Cmd+F) turns Distraction-Free on, full screen; Esc leaves it | kalahari::gui::MainWindow | Distraction-Free | * | On macOS Distraction-Free has only Shift+F11, the key of the other systems (command_registrar.cpp), while F11 shows the desktop there: the design gives it Control+Shift+Cmd+F
+macOS | * | Ctrl+Tab (macOS: Control+Tab) puts the next tab of the texts in front | kalahari::gui::MainWindow | the tab in front | * | On macOS the tabs of the texts have no keys (shortcut_rules.cpp), and the tabs of Qt take Cmd+Tab only, which the system takes: the design gives them Control+Tab and Control+Shift+Tab, as the tabs of Safari

@@ -74,6 +74,10 @@ public:
     void note(const QString& check, QLatin1StringView window, const QString& element,
               const QString& detail);
 
+    /// @brief Task @p task of the writer left out here (doTasks()): its known defects are not
+    ///        looked for
+    void leaveOut(const QString& task) { m_findings.leaveOut(task); }
+
     /// @brief Report what the tour found
     void report() const { m_findings.report(); }
 

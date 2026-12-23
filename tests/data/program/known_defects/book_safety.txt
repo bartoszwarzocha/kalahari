@@ -18,3 +18,8 @@
 # A defect on this list shows as a warning in each run that finds it. A defect that is not
 # on it fails the test, and so does a defect on it that is not found any more: it is
 # mended, and its line goes.
+
+# macOS (the design, Keyboard Shortcuts > macOS: Delete of an element chosen is the Delete key of
+# Apple's keyboards, which Qt calls Backspace). Found by reading the code and by this task run
+# with the keys of macOS on Linux: not run on a Mac yet
+macOS | * | Delete (macOS: Backspace) on a chapter in the Navigator takes it from the book, its file stays in the folder of the book | kalahari::gui::MainWindow | * | * | On macOS the Delete key (Backspace) on a chapter in the Navigator does nothing: the Navigator takes Delete only (navigator_panel_activation.cpp)

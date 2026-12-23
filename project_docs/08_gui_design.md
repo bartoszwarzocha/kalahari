@@ -1601,11 +1601,11 @@ Rules for a new shortcut:
 | View > View Mode > Page Layout | Ctrl+2 |
 | View > Typewriter Scrolling | Ctrl+3 |
 | View > Focus | Ctrl+4 |
-| View > Distraction-Free | Shift+F11 |
+| View > Distraction-Free | Shift+F11 (macOS: Control+Shift+Cmd+F) |
 | View > Zoom > Zoom In | Ctrl++ |
 | View > Zoom > Zoom Out | Ctrl+- |
 | View > Zoom > Zoom 100% | Ctrl+0 |
-| View > Full Screen | F11 |
+| View > Full Screen | F11 (macOS: Control+Cmd+F) |
 | Help > Kalahari Help | F1 |
 
 #### Keys Outside the Menus
@@ -1811,25 +1811,55 @@ Ctrl is Cmd. Where the system needs it, a command has the keys of macOS:
 - Edit > Next To Do and Previous To Do – Option+Cmd+Down and Option+Cmd+Up (Option+Down and
   Option+Up move the cursor by paragraphs);
 - View > Full Screen – Control+Cmd+F (F11 shows the desktop);
+- View > Distraction-Free – Control+Shift+Cmd+F (F11 shows the desktop; Apple's guidelines add
+  Shift to the key of a related command);
+- the commands with Alt+Shift and a letter – Option+Shift+Cmd with it (Save Version, Version
+  History, the pastes, the notes); the paragraph styles – Option+Cmd with the digit;
 - the options of the find bar – Option+Cmd+C, Option+Cmd+W and Option+Cmd+R (Option with a
-  letter types a character: Option+C is "ć" on the Polish keyboard).
+  letter types a character: Option+C is "ć" on the Polish keyboard);
+- the tabs of a full card – Option+Cmd with the letter of the tab: Option+Cmd+R the
+  Relations. Option+Cmd+D and Option+Cmd+M belong to the system (the Dock, minimizing all the
+  windows), so the tabs Description and Chapters and Materials need other letters there.
 
 The menus have no access keys, as the menus of macOS: Option with a letter types a
-character.
+character. A command without keys, such as Window > Move Tab to New Window, is chosen in the
+menu bar of the system (Control+F2 takes the keys there).
 
-The text has the keys of the text fields of macOS: Option+Left and Option+Right – by a word,
-Cmd+Left and Cmd+Right – the line, Option+Up and Option+Down – the paragraph, Cmd+Up and
-Cmd+Down – the text; Home, End, Page Up and Page Down move the view only (with Shift they
-select, Option+Page Up and Option+Page Down move the cursor); Option+Backspace and
-Option+Delete delete a word, Cmd+Backspace to the start of the line, Control+Backspace the
-last mark of a character. The Control keys: A and E – the start and the end of the
-paragraph; B, F, P, N – a character or a line; V – a screen down; H and D – delete; K – cut
-to the end of the paragraph, Y – paste it; T – swap the characters; O – a paragraph after
-the cursor; L – the line to the middle of the view. Return and Option+Return start a
-paragraph, Shift+Return a new line in the paragraph; Cmd+Return is Insert > Page Break. Cmd+Tab belongs to the system, so
-the tabs of the texts have no keys there.
+The text has the keys of the text fields of macOS: Option+Left and Option+Right – by a word
+(Option+Right to the end of the next word, as Apple's text fields), Cmd+Left and Cmd+Right –
+the line, Option+Up – to the start of the paragraph (there already: of the one before),
+Option+Down – to its end, Cmd+Up and Cmd+Down – the text; Home, End, Page Up and Page Down
+move the view only (with Shift they select, Option+Page Up and Option+Page Down move the
+cursor); Fn+Delete deletes the character after the cursor, Option+Backspace and
+Option+Fn+Delete a word (to the end of the word), Cmd+Backspace to the start of the line,
+Control+Backspace the last mark of a character; Shift+Backspace deletes as Backspace. The
+Control keys: A and E – the start and the end of the paragraph; B, F, P, N – a character or a
+line; V – a screen down; H and D – delete; K – cut to the end of the paragraph, Y – paste it;
+T – swap the characters; O – a paragraph after the cursor; L – the line to the middle of the
+view. Return and Option+Return start a paragraph, Shift+Return a new line in the paragraph;
+Cmd+Return is Insert > Page Break. Option with a letter types the Polish letters of the layout
+Polish Pro (with Shift the capitals), and Option+- the en dash, so the commands of the dashes
+have no keys there. Alt+Backspace, Alt+Shift+Backspace, Ctrl+Insert, Shift+Insert, Shift+Delete
+and Shift+F10, the second keys of Windows, have no meaning there: Undo, Redo, Copy, Paste and
+Cut have Cmd+Z, Cmd+Shift+Z, Cmd+C, Cmd+V and Cmd+X, and the context menu the Menu key.
 
-On Apple laptops the F keys are pressed with Fn.
+Cmd+Tab belongs to the system, so the tabs of the texts go with Control+Tab and
+Control+Shift+Tab, as the tabs of Safari.
+
+Outside the text (Keys Outside the Menus) the keys are the same, but for those that the
+keyboards of Apple do not have:
+- Insert, which adds an element (in the Navigator, on the plot board, on a mind map and a
+  timeline, in the relations of a card), is Cmd+Shift+Return there, the key of Book > Add...;
+- Delete, which deletes the element chosen (in the Navigator, on the plot board, in the
+  Annotations panel, on a mind map, in the Version History, in the relations of a card), is
+  Delete on Apple's keyboards too (Backspace), as Mail deletes the messages chosen with it;
+  Fn+Delete is Delete as on the other systems;
+- the Menu key is the contextual menu key of Apple's keyboards;
+- Tab comes to the buttons when the keyboard navigation of the system is on (System Settings
+  > Keyboard > Keyboard navigation): the writer who works from the keyboard turns it on.
+
+On Apple laptops the F keys are pressed with Fn, and Home and End with Fn+Left and
+Fn+Right.
 
 #### Linux Desktops
 

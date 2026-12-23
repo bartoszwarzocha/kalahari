@@ -83,13 +83,23 @@ void readParagraphProperties(QXmlStreamReader& reader, WordParagraph& paragraph)
     }
 }
 
+/// The attribute of the value of the property of a run where @p reader is: of w:rFonts the
+/// font of the Latin letters, of w:shd the colour that fills it, of the others w:val
+QLatin1StringView valueOfProperty(const QXmlStreamReader& reader) {
+    if (isWord(reader, u"rFonts")) {
+        return QLatin1StringView("ascii");
+    }
+    if (isWord(reader, u"shd")) {
+        return QLatin1StringView("fill");
+    }
+    return QLatin1StringView("val");
+}
+
 /// The properties of a run (w:rPr), where @p reader is, given to @p run: each element by name
-/// with its value, of w:rFonts the font of the Latin letters
+/// with its value (valueOfProperty())
 void readRunProperties(QXmlStreamReader& reader, WordRun& run) {
     while (reader.readNextStartElement()) {
-        const QLatin1StringView value =
-            isWord(reader, u"rFonts") ? QLatin1StringView("ascii") : QLatin1StringView("val");
-        run.marks.insert(reader.name().toString(), attributeOf(reader, value));
+        run.marks.insert(reader.name().toString(), attributeOf(reader, valueOfProperty(reader)));
         reader.skipCurrentElement();
     }
 }

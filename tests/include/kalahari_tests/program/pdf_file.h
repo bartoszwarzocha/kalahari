@@ -4,8 +4,9 @@
 
 /// @file pdf_file.h
 /// @brief A PDF file as a reader of PDF shows it, for the tests of the whole program: its
-///        pages, the letters on them with their look, the lines drawn, its bookmarks, its
-///        annotations, its properties and how the reader is to show its pages
+///        pages, the letters on them with their look, the lines drawn, the colour behind the
+///        letters, its bookmarks, its annotations, its properties and how the reader is to
+///        show its pages
 ///
 /// The file is read by PDFium, as the readers of PDF read it, independently of the program's
 /// own PDF writer. What PDFium does not give, the reader reads in the file as it is written:
@@ -28,15 +29,18 @@ namespace kalahari::test {
 
 /// @brief A letter drawn on a page of a PDF file, as a reader of PDF draws it
 struct PdfLetter {
-    QChar letter;         ///< The letter
-    int page = -1;        ///< The page it is on, from 0
-    QRectF box;           ///< Where it is drawn, in points from the bottom left of the page
-    double baseline = 0;  ///< The height of its baseline on the page, in points
-    double size = 0;      ///< The size of its letters, in points
-    QColor color;         ///< Its colour
-    QString font;         ///< The name of its font, as the file has it ("DejaVuSerif-Bold")
-    bool bold = false;    ///< Drawn bold: in a bold font, or with the outline of its strokes
-    bool slanted = false; ///< Drawn slanted: in an italic or oblique font, or skewed
+    QChar letter;          ///< The letter
+    int page = -1;         ///< The page it is on, from 0
+    QRectF box;            ///< Where it is drawn, in points from the bottom left of the page
+    double baseline = 0;   ///< The height of its baseline on the page, in points
+    double start = 0;      ///< Where it starts along its baseline (its origin), in points
+    double advance = 0;    ///< Its width in its font: where the next letter starts unspaced
+    double size = 0;       ///< The size of its letters, in points
+    QColor color;          ///< Its colour
+    QString font;          ///< The name of its font, as the file has it ("DejaVuSerif-Bold")
+    bool embedded = false; ///< Its font is in the file, so that every reader draws it alike
+    bool bold = false;     ///< Drawn bold: in a bold font, or with the outline of its strokes
+    bool slanted = false;  ///< Drawn slanted: in an italic or oblique font, or skewed
 };
 
 /// @brief A bookmark of a PDF file: a title of its outline, which a reader shows beside the
@@ -93,6 +97,11 @@ public:
     ///        a page), between @p from and @p to of their height over their baseline: an
     ///        underline is under it (-0.5 to 0.15), a line through them in their middle
     [[nodiscard]] bool lined(const QList<PdfLetter>& letters, double from, double to) const;
+
+    /// @brief The colour behind @p letters (letters of one page), as a reader draws the page:
+    ///        that of most of the room of their boxes that their strokes leave; white on a
+    ///        page without a colour of its own, invalid without letters
+    [[nodiscard]] QColor behind(const QList<PdfLetter>& letters) const;
 
     /// @brief Its bookmarks, in their order: each one followed by those under it
     [[nodiscard]] QList<PdfBookmark> bookmarks() const;

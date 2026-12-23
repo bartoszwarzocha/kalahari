@@ -53,9 +53,10 @@ void press(const QKeySequence& keys);
 void type(const QString& text);
 
 /// @brief Write @p keys where the keys go: its characters typed, each key in braces pressed,
-///        as QKeySequence names it: " Then{Ctrl+Backspace}{Shift+Return}"; a key that a
-///        layout of the system gives with another text than its letter has the text after
-///        "=": "{Ctrl+Alt+A=ą}", AltGr and A of the Polish layout as Windows gives them
+///        as QKeySequence names it in its portable text: " Then{Ctrl+Backspace}{Shift+Return}"
+///        (on macOS Ctrl is Cmd, Meta is Control and Alt is Option); a key that a layout of the
+///        system gives with another text than its letter has the text after "=":
+///        "{Ctrl+Alt+A=ą}", AltGr and A of the Polish layout as Windows gives them
 void write(const QString& keys);
 
 /// @brief Press @p key with @p modifiers in @p widget, which has to have the keys

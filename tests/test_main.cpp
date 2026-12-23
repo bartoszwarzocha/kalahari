@@ -31,6 +31,7 @@
 #include <unistd.h>   // getpid
 #endif
 
+#include "kalahari_tests/program/own_process.h"
 #include "kalahari_tests/test_support/reset_singletons.h"
 
 #include <QApplication>
@@ -129,12 +130,18 @@ constexpr const char* SYSTEM_PLATFORM = "xcb";
 /// show never come on the screen, nor take the keys and the mouse from the user, and the
 /// tests also run without a screen (CI, ctest discovery). Where Qt has no offscreen plugin,
 /// the platform of the system takes its place (Qt tries the platforms in the order given).
+/// The offscreen platform has the screens of kalahari::test::SCREENS_VARIABLE when the
+/// environment gives them (a test of the whole program on a screen of its size).
 /// @return Whether the tests chose the platform
 bool chooseOffscreenPlatform() {
     if (!qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         return false;
     }
-    qputenv("QT_QPA_PLATFORM", QByteArray("offscreen;") + SYSTEM_PLATFORM);
+    QByteArray offscreen("offscreen");
+    if (const QByteArray screens = qgetenv(kalahari::test::SCREENS_VARIABLE); !screens.isEmpty()) {
+        offscreen += ":configfile=" + screens;
+    }
+    qputenv("QT_QPA_PLATFORM", offscreen + ';' + SYSTEM_PLATFORM);
 #ifdef _WIN32
     // On Windows the offscreen platform draws the letters with FreeType, from the fonts of the
     // folder of Qt unless it is given the folder of the fonts of Windows
