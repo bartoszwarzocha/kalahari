@@ -8,6 +8,7 @@
 #include "kalahari/gui/command.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/core/icon_registry.h"
 #include "kalahari/gui/utils/access_keys.h"
 
@@ -35,9 +36,13 @@ IconSet::IconSet(const QString& path) {
 
     // Create 3 scaled versions
     // Note: Qt::SmoothTransformation handles aspect ratio and quality
-    icon16 = QPixmap::fromImage(image.scaled(16, 16, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    icon24 = QPixmap::fromImage(image.scaled(24, 24, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    icon32 = QPixmap::fromImage(image.scaled(32, 32, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    const auto scaled = [&image](int size) {
+        return QPixmap::fromImage(
+            image.scaled(size, size, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    };
+    icon16 = scaled(MENU_SIZE);
+    icon24 = scaled(TOOLBAR_SIZE);
+    icon32 = scaled(LARGE_TOOLBAR_SIZE);
 }
 
 QIcon IconSet::toQIcon() const {
@@ -67,9 +72,9 @@ IconSet IconSet::fromStandardIcon(QStyle::StandardPixmap icon) {
     const QIcon qIcon = style->standardIcon(icon);
 
     // Extract pixmaps in 3 sizes
-    iconSet.icon16 = qIcon.pixmap(16, 16);
-    iconSet.icon24 = qIcon.pixmap(24, 24);
-    iconSet.icon32 = qIcon.pixmap(32, 32);
+    iconSet.icon16 = qIcon.pixmap(MENU_SIZE, MENU_SIZE);
+    iconSet.icon24 = qIcon.pixmap(TOOLBAR_SIZE, TOOLBAR_SIZE);
+    iconSet.icon32 = qIcon.pixmap(LARGE_TOOLBAR_SIZE, LARGE_TOOLBAR_SIZE);
 
     return iconSet;
 }
@@ -77,7 +82,8 @@ IconSet IconSet::fromStandardIcon(QStyle::StandardPixmap icon) {
 IconSet IconSet::createPlaceholder(const QString& letter, const QColor& color) {
     IconSet iconSet;
 
-    // Helper lambda to create pixmap of given size
+    // A pixmap of the given size; the letter is this share of its height
+    constexpr double LETTER_SHARE = 0.6;
     auto createPixmap = [&](int size) {
         QPixmap pixmap(size, size);
         pixmap.fill(color);
@@ -87,7 +93,7 @@ IconSet IconSet::createPlaceholder(const QString& letter, const QColor& color) {
 
         // Font configuration
         QFont font = painter.font();
-        font.setPixelSize(static_cast<int>(size * 0.6));  // 60% of pixmap height
+        font.setPixelSize(static_cast<int>(size * LETTER_SHARE));
         font.setBold(true);
         painter.setFont(font);
 
@@ -97,9 +103,9 @@ IconSet IconSet::createPlaceholder(const QString& letter, const QColor& color) {
         return pixmap;
     };
 
-    iconSet.icon16 = createPixmap(16);
-    iconSet.icon24 = createPixmap(24);
-    iconSet.icon32 = createPixmap(32);
+    iconSet.icon16 = createPixmap(MENU_SIZE);
+    iconSet.icon24 = createPixmap(TOOLBAR_SIZE);
+    iconSet.icon32 = createPixmap(LARGE_TOOLBAR_SIZE);
 
     return iconSet;
 }
@@ -143,10 +149,6 @@ IconSet IconSet::fromRegistry(const QString& actionId, const QString& themeOverr
 
 namespace {
 
-/// The printable characters of ASCII: from the space to the last one before Delete
-constexpr int FIRST_PRINTABLE = 0x20;
-constexpr int ASCII_DELETE = 0x7F;
-
 /// The key of a shortcut as its text ends: "F5", "Enter", "A"
 QString keyText(int keyCode) {
     // Special keys (F1-F12, Qt::Key_* constants)
@@ -186,7 +188,8 @@ QString keyText(int keyCode) {
     default:
         break;
     }
-    if (keyCode >= FIRST_PRINTABLE && keyCode < ASCII_DELETE) {
+    // The printable characters of ASCII: from the space to the last one before Delete
+    if (keyCode >= core::ASCII_FIRST_PRINTABLE && keyCode < core::ASCII_DELETE) {
         // Printable ASCII (convert to uppercase for display)
         return {QChar(std::toupper(keyCode))};
     }

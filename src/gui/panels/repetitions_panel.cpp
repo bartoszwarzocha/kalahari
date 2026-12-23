@@ -7,6 +7,9 @@
 
 #include "kalahari/gui/panels/repetitions_panel.h"
 
+#include "kalahari/editor/render_context.h"
+#include "kalahari/gui/utils/layout_utils.h"
+
 #include <QAbstractButton>
 #include <QApplication>
 #include <QButtonGroup>
@@ -42,6 +45,8 @@
 
 namespace kalahari::gui {
 
+using editor::HALF_PIXEL;
+
 namespace {
 
 /// @brief The data of a card in the list
@@ -56,6 +61,8 @@ constexpr int CARD_PADDING = 7;
 constexpr int CARD_BAR = 3;
 constexpr int CARD_GAP = 4;       ///< Between the lines of the card and its buttons
 constexpr double CARD_RADIUS = 5.0;
+constexpr double CARD_OUTLINE = 1.0;           ///< The outline of a card
+constexpr double SELECTED_CARD_OUTLINE = 2.0;  ///< Of the selected one while the keys are here
 
 /// @brief How opaque the background of the repeated words of a card is
 constexpr float MARK_ALPHA = 0.35F;
@@ -111,7 +118,8 @@ public:
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         QPainterPath shape;
-        shape.addRoundedRect(frame.adjusted(0.5, 0.5, -0.5, -0.5), CARD_RADIUS, CARD_RADIUS);
+        shape.addRoundedRect(frame.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
+                             CARD_RADIUS, CARD_RADIUS);
         painter->fillPath(shape, palette.color(QPalette::Base));
         // The bar in the color of the repeated words, along the left edge
         painter->save();
@@ -122,7 +130,7 @@ public:
         const bool keys = m_view->hasFocus();
         painter->setPen(QPen(selected ? palette.color(QPalette::Highlight)
                                       : palette.color(QPalette::Mid),
-                             selected && keys ? 2.0 : 1.0));
+                             selected && keys ? SELECTED_CARD_OUTLINE : CARD_OUTLINE));
         painter->drawPath(shape);
 
         painter->setPen(palette.color(QPalette::Text));
@@ -250,8 +258,8 @@ private:
 RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
     setObjectName(QStringLiteral("repetitionsPanel"));
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 6, 6, 6);
-    layout->setSpacing(6);
+    layout->setContentsMargins(utils::SMALL_MARGINS);
+    layout->setSpacing(utils::SMALL_SPACING);
 
     // The scope, and Recount for the whole book
     auto* scopeRow = new QHBoxLayout();
@@ -274,7 +282,7 @@ RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
     m_scopeGroup->addButton(chapter, static_cast<int>(Scope::Chapter));
     m_scopeGroup->addButton(m_bookButton, static_cast<int>(Scope::Book));
     chapter->setChecked(true);
-    scopeRow->addSpacing(6);
+    scopeRow->addSpacing(utils::SMALL_SPACING);
     //: Counts the repetitions of the whole book again. In Polish: Przelicz
     m_recount = new QPushButton(tr("Recount"), this);
     m_recount->setObjectName(QStringLiteral("repetitionsRecount"));
@@ -309,7 +317,7 @@ RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
                              QWidget* list) {
         auto* widget = new QWidget(m_tabs);
         auto* column = new QVBoxLayout(widget);
-        column->setContentsMargins(0, 6, 0, 0);
+        column->setContentsMargins(0, utils::SMALL_SPACING, 0, 0);
         column->setSpacing(4);
         summary = new QLabel(widget);
         summary->setWordWrap(true);

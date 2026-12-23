@@ -10,6 +10,7 @@
 
 #include "kalahari/editor/detail/book_export_internal.h"
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
 #include <kalahari/editor/render_context.h>
@@ -67,7 +68,9 @@ constexpr int XREF_TYPE_AT = 17;
 QByteArray pdfText(const QString& text) {
     QByteArray hex("<FEFF");
     for (const QChar ch : text) {
-        hex += QByteArray::number(ch.unicode(), 16).rightJustified(4, '0').toUpper();
+        hex += QByteArray::number(ch.unicode(), core::HEXADECIMAL_BASE)
+                   .rightJustified(4, '0')
+                   .toUpper();
     }
     return hex + '>';
 }
@@ -714,7 +717,7 @@ bool exportPdf(const BookExport& book, const QString& path, const ExportProgress
     BookPages pages(book, BookPages::Options{!printShop});
     pages.layOut([&progress](int percent) {
         if (progress) {
-            progress(percent * LAYOUT_SHARE / 100);
+            progress(percent * LAYOUT_SHARE / PROGRESS_DONE);
         }
     });
     QByteArray data;
@@ -747,7 +750,7 @@ bool exportPdf(const BookExport& book, const QString& path, const ExportProgress
         return false;
     }
     if (progress) {
-        progress(100);
+        progress(PROGRESS_DONE);
     }
     result->file = path;
     result->images = pages.images() - pages.missingImages();

@@ -22,6 +22,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMargins>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -35,6 +36,22 @@
 namespace kalahari::gui {
 
 using json = nlohmann::json;
+
+namespace {
+
+/// The preview of the icons: its height, the room around the icons and between them
+constexpr int ICON_PREVIEW_HEIGHT = 52;
+constexpr QMargins ICON_PREVIEW_MARGINS{12, 8, 12, 8};
+constexpr int ICON_PREVIEW_SPACING = 16;
+
+/// The sizes of the icons, in pixels: the smallest, and the largest of each place (a toolbar
+/// takes the largest icons, the status bar and the lists of choices the smallest)
+constexpr int MIN_ICON_SIZE = 12;
+constexpr int MAX_TOOLBAR_ICON_SIZE = 48;
+constexpr int MAX_ICON_SIZE = 32;
+constexpr int MAX_SMALL_ICON_SIZE = 24;
+
+}  // namespace
 
 // ============================================================================
 // Appearance > Theme
@@ -351,10 +368,10 @@ IconsPage::IconsPage(QWidget* parent)
     QPalette previewPalette = preview->palette();
     previewPalette.setColor(QPalette::Window, palette().color(QPalette::Base));
     preview->setPalette(previewPalette);
-    preview->setFixedHeight(52);
+    preview->setFixedHeight(ICON_PREVIEW_HEIGHT);
     m_previewLayout = new QHBoxLayout(preview);
-    m_previewLayout->setContentsMargins(12, 8, 12, 8);
-    m_previewLayout->setSpacing(16);
+    m_previewLayout->setContentsMargins(ICON_PREVIEW_MARGINS);
+    m_previewLayout->setSpacing(ICON_PREVIEW_SPACING);
     m_previewLayout->setAlignment(Qt::AlignCenter);
     style->addRow(tr("Preview:"), preview);
     connect(m_iconStyle, &QComboBox::currentIndexChanged, this, &IconsPage::updatePreview);
@@ -363,7 +380,7 @@ IconsPage::IconsPage(QWidget* parent)
     const auto size = [&](const QString& label, core::IconContext context, int core::IconSizeConfig::*field,
                           const char* key, int maximum) {
         auto* spin = new QSpinBox();
-        spin->setRange(12, maximum);
+        spin->setRange(MIN_ICON_SIZE, maximum);
         spin->setSingleStep(2);
         spin->setSuffix(tr(" px"));
         addField(sizes, label, spin, key);
@@ -374,16 +391,20 @@ IconsPage::IconsPage(QWidget* parent)
             artProvider.setIconSize(context, value.get<int>());
         };
     };
-    size(tr("Toolbar:"), core::IconContext::Toolbar, &core::IconSizeConfig::toolbar, "icons.sizes.toolbar", 48);
-    size(tr("Menu:"), core::IconContext::Menu, &core::IconSizeConfig::menu, "icons.sizes.menu", 32);
+    size(tr("Toolbar:"), core::IconContext::Toolbar, &core::IconSizeConfig::toolbar,
+         "icons.sizes.toolbar", MAX_TOOLBAR_ICON_SIZE);
+    size(tr("Menu:"), core::IconContext::Menu, &core::IconSizeConfig::menu, "icons.sizes.menu",
+         MAX_ICON_SIZE);
     size(tr("Navigator/Tree:"), core::IconContext::TreeView, &core::IconSizeConfig::treeView,
-         "icons.sizes.treeView", 32);
-    size(tr("Tab Bar:"), core::IconContext::TabBar, &core::IconSizeConfig::tabBar, "icons.sizes.tabBar", 32);
-    size(tr("Buttons:"), core::IconContext::Button, &core::IconSizeConfig::button, "icons.sizes.button", 32);
+         "icons.sizes.treeView", MAX_ICON_SIZE);
+    size(tr("Tab Bar:"), core::IconContext::TabBar, &core::IconSizeConfig::tabBar,
+         "icons.sizes.tabBar", MAX_ICON_SIZE);
+    size(tr("Buttons:"), core::IconContext::Button, &core::IconSizeConfig::button,
+         "icons.sizes.button", MAX_ICON_SIZE);
     size(tr("Status Bar:"), core::IconContext::StatusBar, &core::IconSizeConfig::statusBar,
-         "icons.sizes.statusBar", 24);
+         "icons.sizes.statusBar", MAX_SMALL_ICON_SIZE);
     size(tr("Combo Boxes:"), core::IconContext::ComboBox, &core::IconSizeConfig::comboBox,
-         "icons.sizes.comboBox", 24);
+         "icons.sizes.comboBox", MAX_SMALL_ICON_SIZE);
 
     pageLayout()->addStretch();
 }

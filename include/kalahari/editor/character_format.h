@@ -11,6 +11,8 @@
 #ifndef KALAHARI_EDITOR_CHARACTER_FORMAT_H
 #define KALAHARI_EDITOR_CHARACTER_FORMAT_H
 
+#include <kalahari/core/theme.h>
+
 #include <QColor>
 #include <QFont>
 #include <QString>
@@ -71,8 +73,8 @@ struct ColoredText {
 /// @brief The contrast text should have with what is under it (WCAG, level AA)
 inline constexpr qreal MIN_TEXT_CONTRAST = 4.5;
 
-/// @brief Contrast ratio of two colors (WCAG): from 1 (the same) to 21 (black and white)
-qreal contrastRatio(const QColor& first, const QColor& second);
+/// @brief The contrast ratio of two colors (WCAG), as the theme measures it
+using core::contrastRatio;
 
 /// @brief Whether a paper is dark (its text is light)
 bool isDarkPaper(const QColor& paper);

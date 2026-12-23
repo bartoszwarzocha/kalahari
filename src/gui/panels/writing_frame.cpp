@@ -10,6 +10,7 @@
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/annotation_colors.h"
+#include "kalahari/gui/utils/scaled_font.h"
 
 #include <QAbstractButton>
 #include <QAbstractTextDocumentLayout>
@@ -47,6 +48,13 @@ constexpr qreal EDGE = 8.0;     ///< The least room between the frame and the ed
 constexpr qreal LEAD = 16.0;    ///< The frame starts this far left of its place
 constexpr int MIN_LINES = 3;    ///< The text box is at least this many lines high...
 constexpr int MAX_LINES = 8;    ///< ...and at most this many (then it scrolls)
+constexpr int PADDING = 8;      ///< Around the frame's content, after the bar
+constexpr int TOP_PADDING = 6;  ///< Above the title
+constexpr int ROW_SPACING = 8;  ///< Between the parts of the header and of the footer
+constexpr qreal SMALL_TEXT_SCALE = 0.9;  ///< The title and the hint: this many times the font
+constexpr qreal CLOSE_SCALE = 1.2;       ///< The X in the corner: this many times the font
+/// Heights closer than this are the same: the line of the card, the text in whole pixels
+constexpr qreal SAME_HEIGHT = 0.01;
 
 /// @brief Ctrl+Enter (Cmd+Return on macOS): keep the text
 bool isSaveKey(const QKeyEvent* event) {
@@ -122,16 +130,15 @@ WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit
     setAutoFillBackground(false);
 
     auto* layout = new QVBoxLayout(this);
-    m_margins = QMargins(BAR_WIDTH + 8, 6, 8, 8);
+    m_margins = QMargins(BAR_WIDTH + PADDING, TOP_PADDING, PADDING, PADDING);
     m_spacing = 4;
     layout->setContentsMargins(m_margins);
     layout->setSpacing(m_spacing);
 
     // Header: the title, the X in the corner
     m_header = new QHBoxLayout();
-    m_header->setSpacing(8);
-    QFont titleFont = font();
-    titleFont.setPointSizeF(titleFont.pointSizeF() * 0.9);
+    m_header->setSpacing(ROW_SPACING);
+    QFont titleFont = utils::scaledFont(font(), SMALL_TEXT_SCALE);
     titleFont.setBold(true);
     m_titleLabel = new QLabel(this);
     m_titleLabel->setObjectName(name + QStringLiteral("Kind"));
@@ -142,10 +149,8 @@ WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit
     // Esc and Ctrl+Enter
     m_closeButton = new QToolButton(this);
     m_closeButton->setObjectName(name + QStringLiteral("Close"));
-    m_closeButton->setText(QString(QChar(0x00D7)));  // the multiplication sign: an X
-    QFont closeFont = font();
-    closeFont.setPointSizeF(closeFont.pointSizeF() * 1.2);
-    m_closeButton->setFont(closeFont);
+    m_closeButton->setText(QString(QChar(u'×')));  // the multiplication sign: an X
+    m_closeButton->setFont(utils::scaledFont(font(), CLOSE_SCALE));
     //: The X of the frame an annotation's or a note's text is written in. In Polish: Anuluj
     //: (Esc)
     m_closeButton->setToolTip(tr("Cancel (Esc)"));
@@ -174,9 +179,8 @@ WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit
 
     // What the keys do
     m_footer = new QHBoxLayout();
-    m_footer->setSpacing(8);
-    QFont hintFont = font();
-    hintFont.setPointSizeF(hintFont.pointSizeF() * 0.9);
+    m_footer->setSpacing(ROW_SPACING);
+    const QFont hintFont = utils::scaledFont(font(), SMALL_TEXT_SCALE);
     m_hintLabel = new QLabel(this);
     m_hintLabel->setObjectName(name + QStringLiteral("Hint"));
     m_hintLabel->setFont(hintFont);
@@ -366,12 +370,12 @@ void WritingFrame::setCardFont(const QFont& font, qreal lineHeight) {
 
     // Each line in a line box of the card's height (a paragraph the writer adds takes the
     // format of the one before)
-    bool same = std::abs(lineHeight - m_cardLineHeight) < 0.01;
+    bool same = std::abs(lineHeight - m_cardLineHeight) < SAME_HEIGHT;
     for (QTextBlock block = m_textEdit->document()->begin(); same && block.isValid();
          block = block.next()) {
         const QTextBlockFormat format = block.blockFormat();
         same = format.lineHeightType() == QTextBlockFormat::FixedHeight &&
-               std::abs(format.lineHeight() - lineHeight) < 0.01;
+               std::abs(format.lineHeight() - lineHeight) < SAME_HEIGHT;
     }
     if (!same) {
         m_cardLineHeight = lineHeight;
@@ -396,7 +400,8 @@ void WritingFrame::setLineHeight(qreal height, int type) {
 
 int WritingFrame::cardTextHeight() const {
     const qreal text = m_textEdit->document()->size().height();
-    return std::max(1, static_cast<int>(std::ceil(text - 0.01))) + 2 * m_textEdit->frameWidth();
+    return std::max(1, static_cast<int>(std::ceil(text - SAME_HEIGHT))) +
+           (2 * m_textEdit->frameWidth());
 }
 
 qreal WritingFrame::cardTextOffset() const {
@@ -408,7 +413,7 @@ qreal WritingFrame::cardTextOffset() const {
     }
     const QTextLine line = layout->lineAt(0);
     const qreal top = layout->position().y() + line.y();
-    return (m_cardLineHeight - line.height()) / 2.0 - top;
+    return ((m_cardLineHeight - line.height()) / 2) - top;
 }
 
 void WritingFrame::addKeyWidget(QWidget* widget) {

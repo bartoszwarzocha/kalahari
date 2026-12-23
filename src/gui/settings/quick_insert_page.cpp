@@ -15,6 +15,7 @@
 #include "kalahari/gui/quick_insert_items.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/special_characters.h"
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -72,9 +73,7 @@ QString shownText(const QString& text) {
     if (text.trimmed().isEmpty()) {
         QStringList codes;
         for (const QChar ch : text) {
-            codes << QStringLiteral("U+%1")
-                         .arg(static_cast<unsigned>(ch.unicode()), 4, 16, QLatin1Char('0'))
-                         .toUpper();
+            codes << SpecialCharacters::codeText(ch.unicode());
         }
         return codes.join(QLatin1Char(' '));
     }

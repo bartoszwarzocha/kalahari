@@ -37,6 +37,7 @@
 #include "kalahari/gui/panels/spelling_panel.h"
 #include "kalahari/gui/panels/writing_stats_panel.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/utils/panel_toggle.h"
 #include "kalahari/gui/widgets/central_tabs.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
@@ -49,6 +50,7 @@
 #include <QHBoxLayout>
 #include <QHash>
 #include <QLabel>
+#include <QMargins>
 #include <QMainWindow>
 #include <QPainter>
 #include <QRect>
@@ -71,6 +73,16 @@ namespace {
 /// @brief Width of the Navigator on a small screen, in percent of the screen's width: 200
 /// pixels of 911 (1366×768 at 150%), within its minimum and its usual width
 constexpr int SMALL_SCREEN_NAVIGATOR_PERCENT = 22;
+
+/// @brief Width of each side column of the layout set anew, in percent of the window's
+/// width: 20% | 60% | 20%
+constexpr int SIDE_COLUMN_PERCENT = 20;
+
+/// @brief The whole width, in percent
+constexpr int PERCENT = 100;
+
+/// @brief The room around the icon, the title and the buttons of a panel's title bar
+constexpr QMargins TITLE_MARGINS{utils::SMALL_SPACING, 2, utils::SMALL_SPACING, 2};
 
 /// The setting that the Statistics panel has its place in the saved layout
 /// (DockCoordinator::placeStatisticsPanel())
@@ -779,7 +791,7 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
     row->setObjectName(QString::fromLatin1(TITLE_ROW));
     titleLayout->addWidget(row);
     QHBoxLayout* layout = new QHBoxLayout(row);
-    layout->setContentsMargins(6, 2, 6, 2);
+    layout->setContentsMargins(TITLE_MARGINS);
     layout->setSpacing(4);
 
     // Icon label (16x16 for title bar)
@@ -1052,9 +1064,8 @@ void DockCoordinator::resetLayout(bool diagnosticMode, bool devMode) {
     // The Annotations tab is on top, as at the first start
     m_annotationsDock->raise();
 
-    // Set default column proportions: 20% | 60% | 20%
     const int totalWidth = m_mainWindow->width();
-    int sideWidth = totalWidth * 20 / 100;  // 20% for each side
+    int sideWidth = totalWidth * SIDE_COLUMN_PERCENT / PERCENT;
 
     m_mainWindow->resizeDocks({m_navigatorDock}, {sideWidth}, Qt::Horizontal);
     m_mainWindow->resizeDocks({m_propertiesDock}, {sideWidth}, Qt::Horizontal);
@@ -1095,7 +1106,7 @@ bool DockCoordinator::fitToScreen(const QRect& screenArea) {
     }
 
     const int narrowest = m_navigatorDock->minimumSizeHint().width();
-    const int width = std::clamp(screenArea.width() * SMALL_SCREEN_NAVIGATOR_PERCENT / 100,
+    const int width = std::clamp(screenArea.width() * SMALL_SCREEN_NAVIGATOR_PERCENT / PERCENT,
                                  narrowest, qMax(narrowest, m_navigatorDock->sizeHint().width()));
     m_mainWindow->resizeDocks({m_navigatorDock}, {width}, Qt::Horizontal);
 

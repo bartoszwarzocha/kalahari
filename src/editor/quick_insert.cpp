@@ -7,6 +7,8 @@
 
 #include <kalahari/editor/quick_insert.h>
 
+#include <kalahari/core/typographic_characters.h>
+
 #include <QStringList>
 
 #include <algorithm>
@@ -133,7 +135,7 @@ QString foldForSearch(const QString& text) {
         if (c.category() == QChar::Mark_NonSpacing) {
             continue;
         }
-        if (c == QChar(0x0141) || c == QChar(0x0142)) {  // Ł ł
+        if (c == u'Ł' || c == u'ł') {
             folded.append(QLatin1Char('l'));
             continue;
         }
@@ -153,7 +155,7 @@ bool startsQuickInsertWord(const QString& before) {
 bool continuesQuickInsertQuery(QChar character) {
     return character.isLetterOrNumber() || character == QLatin1Char('-') ||
            character == QLatin1Char('_') || character == QLatin1Char('\'') ||
-           character == QChar(0x2019);  // ’
+           character == core::TYPOGRAPHIC_APOSTROPHE;
 }
 
 QList<QuickInsertItem> matchQuickInsert(const QList<QuickInsertItem>& items, const QString& query) {

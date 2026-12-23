@@ -137,7 +137,7 @@ void StatisticsCollector::setBookId(const QString& bookId)
 
 void StatisticsCollector::setRules(const core::WritingRules& rules)
 {
-    m_recorder.setIdleSeconds(rules.idleMinutes * 60);
+    m_recorder.setIdleSeconds(rules.idleMinutes * core::SECONDS_PER_MINUTE);
     m_recorder.setLargeChangeWords(rules.largeChangeWords);
 }
 
@@ -270,7 +270,7 @@ int StatisticsCollector::wordsPastedThisSession() const
 
 int StatisticsCollector::activeMinutesThisSession() const
 {
-    return static_cast<int>(activeMsThisSession() / 60000);
+    return static_cast<int>(activeMsThisSession() / core::MS_PER_MINUTE);
 }
 
 qint64 StatisticsCollector::activeMsThisSession() const
@@ -285,7 +285,7 @@ int StatisticsCollector::sessionDurationMinutes() const
     }
 
     const qint64 durationMs = m_sessionStart.msecsTo(QDateTime::currentDateTime());
-    return static_cast<int>(durationMs / 60000);
+    return static_cast<int>(durationMs / core::MS_PER_MINUTE);
 }
 
 // =============================================================================

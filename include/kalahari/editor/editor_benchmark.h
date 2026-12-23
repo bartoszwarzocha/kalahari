@@ -173,8 +173,12 @@ private:
     void restoreEditor();
 
     BookEditor* m_editor;                    ///< Editor to benchmark
-    int m_iterations{1000};                  ///< Benchmark iterations
-    int m_warmupIterations{100};             ///< Warmup iterations
+    /// The iterations of a benchmark and those before them, not measured, unless set
+    static constexpr int DEFAULT_ITERATIONS = 1000;
+    static constexpr int DEFAULT_WARMUP_ITERATIONS = 100;
+
+    int m_iterations{DEFAULT_ITERATIONS};              ///< Benchmark iterations
+    int m_warmupIterations{DEFAULT_WARMUP_ITERATIONS};  ///< Warmup iterations
     std::vector<BenchmarkResult> m_lastResults;  ///< Last benchmark results
 
     // State backup for restore

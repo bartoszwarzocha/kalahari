@@ -22,6 +22,16 @@
 
 namespace kalahari::core {
 
+namespace {
+
+/// The log shows the colors of the first so many pictures of icons asked for
+constexpr int LOGGED_PIXMAPS = 5;
+
+/// The size an icon in its own colors is made at: the icon scales to the size it is shown at
+constexpr int THEMED_ICON_SIZE = 32;
+
+}  // namespace
+
 // ============================================================================
 // Singleton Instance
 // ============================================================================
@@ -168,7 +178,7 @@ QPixmap ArtProvider::getPixmap(const QString& cmdId, int size) {
     // DIAGNOSTIC: Log theme colors for debugging icon color issues
     const Theme& theme = ThemeManager::getInstance().getCurrentTheme();
     static int logCount = 0;
-    if (logCount < 5) {
+    if (logCount < LOGGED_PIXMAPS) {
         Logger::getInstance().info("ArtProvider::getPixmap '{}' size={} | ThemeManager: primary={}, secondary={} | IconRegistry: primary={}, secondary={}",
             cmdId.toStdString(), size,
             theme.colors.primary.name().toStdString(),
@@ -200,7 +210,7 @@ QIcon ArtProvider::getThemedIcon(const QString& cmdId,
 
     // Use IconRegistry's getIconWithColors method
     return IconRegistry::getInstance().getIconWithColors(
-        cmdId, m_iconTheme, 32, effectivePrimary, effectiveSecondary);
+        cmdId, m_iconTheme, THEMED_ICON_SIZE, effectivePrimary, effectiveSecondary);
 }
 
 QIcon ArtProvider::getApplicationIcon() {

@@ -12,11 +12,13 @@
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/panels/annotation_entry.h"
 #include "kalahari/gui/read_only_book.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
+#include <QMargins>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -32,6 +34,9 @@ constexpr int BAR_WIDTH = 4;            ///< The bar in the kind's color on the 
 constexpr qreal CORNER_RADIUS = 8.0;    ///< The rounded corners of the card
 constexpr int OUTLINE_WIDTH = 2;        ///< The outline of the selected card
 constexpr int QUIET_OUTLINE_WIDTH = 1;  ///< Its outline while the keys are elsewhere
+
+/// @brief The room of the content, right of the bar
+constexpr QMargins CONTENT_MARGINS{BAR_WIDTH + 8, 6, 8, 7};
 
 /// @brief Show a text in a label, shortened to the room the label has
 void setElidedText(QLabel* label, const QString& text) {
@@ -52,12 +57,12 @@ AnnotationCard::AnnotationCard(QWidget* parent)
     setSizePolicy(policy);
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(BAR_WIDTH + 8, 6, 8, 7);
+    layout->setContentsMargins(CONTENT_MARGINS);
     layout->setSpacing(2);
 
     // Header: [check box] kind, chapter ... date [menu]
     auto* header = new QHBoxLayout();
-    header->setSpacing(6);
+    header->setSpacing(utils::SMALL_SPACING);
 
     m_doneBox = new QCheckBox(this);
     m_doneBox->setAccessibleName(tr("Done"));
@@ -66,7 +71,7 @@ AnnotationCard::AnnotationCard(QWidget* parent)
     header->addWidget(m_doneBox);
 
     QFont headerFont = font();
-    headerFont.setPointSizeF(headerFont.pointSizeF() * 0.9);
+    headerFont.setPointSizeF(headerFont.pointSizeF() * HEADER_FONT_SCALE);
     QFont kindFont = headerFont;
     kindFont.setBold(true);
 

@@ -20,9 +20,11 @@ namespace kalahari::core {
 
 namespace {
 
-constexpr int MINUTES_PER_DAY = 24 * 60;
-/// The bits of the days of a week in WritingRules::writingDays
-constexpr unsigned WEEK_DAYS_BITS = 0x7f;
+/// @brief A time of writing in minutes
+double minutesOf(qint64 ms)
+{
+    return static_cast<double>(ms) / static_cast<double>(MS_PER_MINUTE);
+}
 
 /// @brief The time of the writing day, in minutes from its start, that a slot starts at
 int minutesInWritingDay(const QDate& writingDay, const WritingActivity& activity,
@@ -54,14 +56,13 @@ WritingTemperature temperatureAgainst(const WritingTotals& usual, const WritingT
         return WritingTemperature::Idle;
     }
     // Much: more words that count than usually in the same time of writing
-    const double usualMinutes = static_cast<double>(usual.activeMs) / 60000.0;
+    const double usualMinutes = minutesOf(usual.activeMs);
     const double usualWords = usual.counted(counting) / usualMinutes * windowMinutes;
     const bool much = recent.counted(counting) > usualWords;
     // Fast: more words written and deleted in a minute of writing than usually
     const double usualSpeed = (usual.written + usual.deleted) / usualMinutes;
     const bool fast = recent.activeMs > 0 &&
-                      (recent.written + recent.deleted) / (static_cast<double>(recent.activeMs) / 60000.0) >
-                          usualSpeed;
+                      (recent.written + recent.deleted) / minutesOf(recent.activeMs) > usualSpeed;
     if (much) {
         return fast ? WritingTemperature::MuchFast : WritingTemperature::MuchSlow;
     }
@@ -86,7 +87,8 @@ int WritingRules::dailyGoalOn(const QDate& day) const
 
 int WritingRules::writingDaysOfWeek() const
 {
-    return std::popcount(static_cast<unsigned>(writingDays) & WEEK_DAYS_BITS);
+    return std::popcount(static_cast<unsigned>(writingDays) &
+                         static_cast<unsigned>(ALL_WEEK_DAYS));
 }
 
 int WritingRules::weeklyGoalWords() const
@@ -111,7 +113,7 @@ WritingRules WritingRules::fromSettings()
                          ? GoalCounting::Written
                          : GoalCounting::Net;
     rules.allBooks = settings.get<bool>("stats.dailyGoalAllBooks");
-    rules.writingDays = settings.get<int>("stats.writingDays") & 0x7f;
+    rules.writingDays = settings.get<int>("stats.writingDays") & ALL_WEEK_DAYS;
     rules.dailyGoal = std::max(0, settings.get<int>("stats.dailyGoal"));
     rules.weeklyGoal = std::max(0, settings.get<int>("stats.weeklyGoal"));
     rules.streakRule = settings.get<std::string>("stats.streakRule") == "dailyGoal"
@@ -130,7 +132,7 @@ double WritingTotals::wordsPerHour(GoalCounting counting) const
     if (activeMs <= 0) {
         return 0.0;
     }
-    return counted(counting) * 3600000.0 / double(activeMs);
+    return counted(counting) * double(MS_PER_HOUR) / double(activeMs);
 }
 
 void WritingTotals::add(const WritingActivity& activity)
@@ -158,7 +160,7 @@ int WritingHourMap::bestDayOfWeek() const
 {
     int best = 0;
     double bestWords = 0.0;
-    for (int day = 0; day < 7; ++day) {
+    for (int day = 0; day < DAYS_PER_WEEK; ++day) {
         double sum = 0.0;
         for (const double hour : words[day]) {
             sum += hour;
@@ -173,14 +175,14 @@ int WritingHourMap::bestDayOfWeek() const
 
 int WritingHourMap::bestHours(int width) const
 {
-    width = std::clamp(width, 1, 24);
+    width = std::clamp(width, 1, HOURS_PER_DAY);
     int best = -1;
     double bestWords = 0.0;
-    for (int first = 0; first < 24; ++first) {
+    for (int first = 0; first < HOURS_PER_DAY; ++first) {
         double sum = 0.0;
         for (const auto& day : words) {
             for (int i = 0; i < width; ++i) {
-                sum += day[(first + i) % 24];
+                sum += day[(first + i) % HOURS_PER_DAY];
             }
         }
         if (sum > bestWords) {
@@ -193,14 +195,14 @@ int WritingHourMap::bestHours(int width) const
 
 std::pair<int, int> WritingHourMap::bestTime(int width) const
 {
-    width = std::clamp(width, 1, 24);
+    width = std::clamp(width, 1, HOURS_PER_DAY);
     std::pair<int, int> best{0, -1};
     double bestWords = 0.0;
-    for (int day = 0; day < 7; ++day) {
-        for (int first = 0; first < 24; ++first) {
+    for (int day = 0; day < DAYS_PER_WEEK; ++day) {
+        for (int first = 0; first < HOURS_PER_DAY; ++first) {
             double sum = 0.0;
             for (int i = 0; i < width; ++i) {
-                sum += words[day][(first + i) % 24];
+                sum += words[day][(first + i) % HOURS_PER_DAY];
             }
             if (sum > bestWords) {
                 bestWords = sum;
@@ -213,12 +215,12 @@ std::pair<int, int> WritingHourMap::bestTime(int width) const
 
 double WritingHourMap::shareOfHours(int fromHour, int toHour) const
 {
-    fromHour = std::clamp(fromHour, 0, 24) % 24;
-    toHour = std::clamp(toHour, 0, 24);
+    fromHour = std::clamp(fromHour, 0, HOURS_PER_DAY) % HOURS_PER_DAY;
+    toHour = std::clamp(toHour, 0, HOURS_PER_DAY);
     double all = 0.0;
     double part = 0.0;
     for (const auto& day : words) {
-        for (int hour = 0; hour < 24; ++hour) {
+        for (int hour = 0; hour < HOURS_PER_DAY; ++hour) {
             all += day[hour];
             const bool inside = fromHour <= toHour ? hour >= fromHour && hour < toHour
                                                    : hour >= fromHour || hour < toHour;
@@ -232,11 +234,11 @@ double WritingHourMap::shareOfHours(int fromHour, int toHour) const
 
 double WritingHourMap::shareOfDays(int fromDay, int toDay) const
 {
-    fromDay = std::clamp(fromDay, 1, 7);
-    toDay = std::clamp(toDay, 1, 7);
+    fromDay = std::clamp(fromDay, 1, DAYS_PER_WEEK);
+    toDay = std::clamp(toDay, 1, DAYS_PER_WEEK);
     double all = 0.0;
     double part = 0.0;
-    for (int day = 1; day <= 7; ++day) {
+    for (int day = 1; day <= DAYS_PER_WEEK; ++day) {
         double sum = 0.0;
         for (const double hour : words[day - 1]) {
             sum += hour;
@@ -445,12 +447,12 @@ WritingHourMap WritingStatistics::hourMap(const QDate& from, const QDate& to) co
     for (auto it = m_byDay.lowerBound(start); it != m_byDay.end() && it.key() <= to; ++it) {
         const int dayOfWeek = it.key().dayOfWeek() - 1;
         for (const WritingActivity& entry : it.value()) {
-            const int hour = entry.slot * ACTIVITY_SLOT_MINUTES / 60;
+            const int hour = entry.slot * ACTIVITY_SLOT_MINUTES / MINUTES_PER_HOUR;
             map.words[dayOfWeek][hour] += counted(entry).written;
         }
     }
     // The average of each day of the week: the sum over the number of such days
-    for (int dayOfWeek = 1; dayOfWeek <= 7; ++dayOfWeek) {
+    for (int dayOfWeek = 1; dayOfWeek <= DAYS_PER_WEEK; ++dayOfWeek) {
         const int days = countDays(start, to, [dayOfWeek](const QDate& day) {
             return day.dayOfWeek() == dayOfWeek;
         });
@@ -471,14 +473,15 @@ WritingTemperature WritingStatistics::temperature(const QDateTime& now, int wind
     }
     const QDate today = writingDayOf(now);
     const WritingTotals usual = period(today.addDays(-std::max(1, historyDays)), today.addDays(-1));
-    if (usual.activeMs < qint64(TEMPERATURE_HISTORY_MINUTES) * 60 * 1000) {
+    if (usual.activeMs < TEMPERATURE_HISTORY_MINUTES * MS_PER_MINUTE) {
         return WritingTemperature::Unknown;
     }
 
     // The slots of the window: the slot of now and the ones before it
     const int windowSlots = std::max(1, (windowMinutes + ACTIVITY_SLOT_MINUTES - 1) / ACTIVITY_SLOT_MINUTES);
     const QDateTime last = activitySlotStart(now.date(), activitySlotOf(now.time()));
-    const QDateTime first = last.addSecs(-qint64(windowSlots - 1) * ACTIVITY_SLOT_MINUTES * 60);
+    const QDateTime first =
+        last.addSecs(-qint64(windowSlots - 1) * ACTIVITY_SLOT_MINUTES * SECONDS_PER_MINUTE);
     WritingTotals recent;
     for (auto it = m_byDay.lowerBound(writingDayOf(first)); it != m_byDay.end() && it.key() <= today;
          ++it) {

@@ -69,6 +69,16 @@ constexpr int BORDERS_CLICK_DISTANCE = 6;  ///< How near a line a click toggles 
 constexpr int TILE_ICON_WIDTH = 32;
 constexpr int TILE_ICON_HEIGHT = 24;
 
+/// The opacity of the cells made by a split, and of the lines a table does not have
+constexpr int SPLIT_CELLS_ALPHA = 70;
+constexpr int MISSING_LINE_ALPHA = 110;
+
+/// The picture of the borders: its pixels for a point of a line, the widest line it draws,
+/// and the room around the table (more than that line, on the middle of a pixel)
+constexpr double LINE_PIXELS_PER_POINT = 1.5;
+constexpr double MAX_LINE_PIXELS = 6.0;
+constexpr double TABLE_INSET = 8.5;
+
 constexpr int DEFAULT_SPLIT_COLUMNS = 2;
 constexpr int DEFAULT_SPLIT_ROWS = 1;
 constexpr double DEFAULT_MIN_HEIGHT = 0.8 * editor::POINTS_PER_CENTIMETRE;  ///< 0.8 cm, in points
@@ -232,7 +242,7 @@ protected:
         painter.fillRect(QRect(0, 0, width, height), colors.base());
         painter.fillRect(QRect(0, 0, width, SPLIT_ROW_HEIGHT), colors.button());
         QColor highlight = colors.highlight().color();
-        highlight.setAlpha(70);
+        highlight.setAlpha(SPLIT_CELLS_ALPHA);
         painter.fillRect(QRect(left, top, right - left, splitHeight), highlight);
 
         // The marks of the text: in the other cells, and in the new cells that get some
@@ -318,8 +328,9 @@ protected:
         const QPalette& colors = palette();
         painter.fillRect(rect(), colors.base());
         QColor faint = colors.mid().color();
-        faint.setAlpha(110);
-        const qreal width = std::clamp(m_borders.width * 1.5, 1.0, 6.0);
+        faint.setAlpha(MISSING_LINE_ALPHA);
+        const qreal width =
+            std::clamp(m_borders.width * LINE_PIXELS_PER_POINT, 1.0, MAX_LINE_PIXELS);
         for (const editor::TableBorderLine line : BORDER_LINES) {
             for (const QLineF& segment : segments(line)) {
                 if (m_borders.has(line)) {
@@ -363,7 +374,10 @@ private:
     }
 
     /// The table drawn: within the widget, with room for the widest line
-    [[nodiscard]] QRectF table() const { return QRectF(rect()).adjusted(8.5, 8.5, -8.5, -8.5); }
+    [[nodiscard]] QRectF table() const
+    {
+        return QRectF(rect()).adjusted(TABLE_INSET, TABLE_INSET, -TABLE_INSET, -TABLE_INSET);
+    }
 
     /// The pieces of a line: one for an edge, two for the lines between rows or columns
     [[nodiscard]] std::vector<QLineF> segments(editor::TableBorderLine line) const

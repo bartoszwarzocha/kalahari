@@ -11,6 +11,8 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/writing_activity.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/widgets/color_config_widget.h"
@@ -31,6 +33,7 @@
 #include <QPainterPath>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTime>
 #include <QTimeEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -56,6 +59,79 @@ constexpr int MIN_CHOICE_CHARACTERS = 14;
 
 /// @brief The most opaque fill under the lines of the graphs (percent)
 constexpr int MAX_FILL_OPACITY = 60;
+
+/// @brief The size of the preview of the colors of a theme, in pixels: the least and the one
+/// it likes
+constexpr QSize PREVIEW_MIN_SIZE{220, 56};
+constexpr QSize PREVIEW_SIZE{320, 56};
+
+/// @brief The graph of the preview's day: its share of the width (the paces of work and the
+/// times of writing are right of it)
+constexpr double PREVIEW_GRAPH_SHARE = 0.62;
+
+/// @brief The line of the goal: how far below the top it is, as a share of the height
+constexpr double PREVIEW_GOAL_SHARE = 0.22;
+
+/// @brief The grid of the preview: its columns and rows
+constexpr int PREVIEW_GRID_COLUMNS = 8;
+constexpr int PREVIEW_GRID_ROWS = 4;
+
+/// @brief The words of a piece of the preview's day that fill the graph's height
+constexpr double PREVIEW_PIECE_WORDS = 20;
+
+/// @brief The words of the preview's day that the line of the words adding up reaches the
+/// top at
+constexpr double PREVIEW_DAY_WORDS = 125.0;
+
+/// @brief The width of the line of the words adding up, in pixels
+constexpr double PREVIEW_SUM_LINE_WIDTH = 1.6;
+
+/// @brief Where the paces of work and the times of writing start, as a share of the width
+constexpr double PREVIEW_LEGEND_SHARE = 0.66;
+
+/// @brief The times of writing of the preview: five squares from the fewest words to the
+/// most, the first in the color of no writing; the lightest of the others is this opaque
+constexpr int PREVIEW_HOUR_SHADES = 5;
+constexpr float PREVIEW_LIGHTEST_HOUR_OPACITY = 0.15F;
+
+/// @brief A square of the times of writing: its side, the step to the next one and its
+/// distance from the top, in pixels
+constexpr double PREVIEW_HOUR_SIDE = 8;
+constexpr double PREVIEW_HOUR_STEP = 9;
+constexpr double PREVIEW_HOURS_TOP = 6;
+
+/// @brief The small text of the preview: as large as the font times the scale, not smaller
+/// than the least size (points)
+constexpr double PREVIEW_SMALL_SCALE = 0.85;
+constexpr double PREVIEW_SMALL_MIN_POINTS = 7.0;
+
+/// @brief The words of the preview's day: where they stand right of the times of writing and
+/// how far from the top their baseline is, in pixels
+constexpr double PREVIEW_WORDS_LEFT = 50;
+constexpr double PREVIEW_WORDS_BASELINE = 14;
+constexpr int PREVIEW_WORDS = 1325;
+
+/// @brief The tallest graph of the statistics bar the page lets one set, in pixels
+constexpr int MAX_BAR_GRAPH_HEIGHT = 300;
+
+/// @brief The latest hour the writing day can end at, after midnight
+constexpr int LATEST_DAY_END_HOUR = 6;
+
+/// @brief The ranges of the fields of the statistics
+constexpr int MAX_GOAL_WORDS = 100000;        ///< Words of a goal, a streak, a large change
+constexpr int MIN_LARGE_CHANGE_WORDS = 50;
+constexpr int MAX_IDLE_MINUTES = 30;          ///< Time of writing stops after
+constexpr int MAX_DEADLINE_NOTICE_DAYS = 14;  ///< The notice that a deadline is coming
+
+/// @brief The minutes from midnight to @p time
+int minutesAfterMidnight(QTime time) {
+    return int(time.msecsSinceStartOfDay() / core::MS_PER_MINUTE);
+}
+
+/// @brief The time @p minutes after midnight
+QTime timeAfterMidnight(int minutes) {
+    return QTime::fromMSecsSinceStartOfDay(int(minutes * core::MS_PER_MINUTE));
+}
 
 /// @brief @p list without the width of its longest choice: the page fits a narrow window
 QComboBox* narrow(QComboBox* list)
@@ -112,30 +188,35 @@ public:
         : QWidget(parent)
         , m_colors(std::move(colors))
     {
-        setMinimumSize(220, 56);
+        setMinimumSize(PREVIEW_MIN_SIZE);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setAccessibleName(tr("Preview of the colors"));
     }
 
-    [[nodiscard]] QSize sizeHint() const override { return {320, 56}; }
+    [[nodiscard]] QSize sizeHint() const override { return PREVIEW_SIZE; }
 
 protected:
     void paintEvent(QPaintEvent* /*event*/) override
     {
         const StatsColors colors = m_colors();
         QPainter painter(this);
-        const QRectF area(0.5, 0.5, width() - 1, height() - 1);
+        const QRectF area(editor::HALF_PIXEL, editor::HALF_PIXEL, width() - 1,
+                          height() - 1);
         painter.fillRect(rect(), colors.background);
-        stats_painter::drawGrid(painter, area, 8, 4, colors.grid);
+        stats_painter::drawGrid(painter, area, PREVIEW_GRID_COLUMNS, PREVIEW_GRID_ROWS,
+                                colors.grid);
         // The words of each piece of a day
         const QList<double> pieces{0, 2, 9, 14, 6, 0, 0, 3, 0, 0, 0, 0, 5, 12, 18, 16, 9, 2, 0};
-        const QRectF graph(area.left(), area.top() + 4, area.width() * 0.62, area.height() - 4);
-        stats_painter::drawArea(painter, graph, pieces, 20, colors.line, colors.fill());
+        const QRectF graph(area.left(), area.top() + 4, area.width() * PREVIEW_GRAPH_SHARE,
+                           area.height() - 4);
+        stats_painter::drawArea(painter, graph, pieces, PREVIEW_PIECE_WORDS, colors.line,
+                                colors.fill());
         // The line of the goal and the words adding up to it
         QPen dashed(colors.goal, 1);
         dashed.setDashPattern({3, 3});
         painter.setPen(dashed);
-        const double goalY = std::round(area.top() + area.height() * 0.22) + 0.5;
+        const double goalY =
+            std::round(area.top() + (area.height() * PREVIEW_GOAL_SHARE)) + editor::HALF_PIXEL;
         painter.drawLine(QPointF(area.left(), goalY), QPointF(area.right(), goalY));
         painter.setRenderHint(QPainter::Antialiasing, true);
         QPainterPath sum(QPointF(graph.left(), graph.bottom()));
@@ -143,33 +224,39 @@ protected:
         for (int i = 0; i < pieces.size(); ++i) {
             total += pieces[i];
             sum.lineTo(graph.left() + graph.width() * (i + 1) / double(pieces.size()),
-                       graph.bottom() - total / 125.0 * graph.height());
+                       graph.bottom() - total / PREVIEW_DAY_WORDS * graph.height());
         }
-        painter.setPen(QPen(colors.done, 1.6));
+        painter.setPen(QPen(colors.done, PREVIEW_SUM_LINE_WIDTH));
         painter.drawPath(sum);
         // The paces of work and the times of writing
         const QList<QColor> swatches{colors.muchFast, colors.muchSlow, colors.littleFast,
                                      colors.littleSlow};
         const double size = 10;
-        double x = area.width() * 0.66;
+        double x = area.width() * PREVIEW_LEGEND_SHARE;
         for (const QColor& color : swatches) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(color);
             painter.drawRoundedRect(QRectF(x, area.bottom() - size - 4, size, size), 2, 2);
             x += size + 4;
         }
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < PREVIEW_HOUR_SHADES; ++i) {
             QColor color = colors.hoursHigh;
-            color.setAlphaF(0.15F + 0.85F * float(i) / 4.0F);
+            color.setAlphaF(PREVIEW_LIGHTEST_HOUR_OPACITY +
+                            ((1.0F - PREVIEW_LIGHTEST_HOUR_OPACITY) * float(i) /
+                             float(PREVIEW_HOUR_SHADES - 1)));
             painter.setBrush(i == 0 ? colors.hoursLow : color);
-            painter.drawRect(QRectF(area.width() * 0.66 + i * 9, area.top() + 6, 8, 8));
+            painter.drawRect(QRectF((area.width() * PREVIEW_LEGEND_SHARE) + (i * PREVIEW_HOUR_STEP),
+                                    area.top() + PREVIEW_HOURS_TOP, PREVIEW_HOUR_SIDE,
+                                    PREVIEW_HOUR_SIDE));
         }
         painter.setPen(colors.text);
         QFont small = font();
-        small.setPointSizeF(std::max(7.0, small.pointSizeF() * 0.85));
+        small.setPointSizeF(
+            std::max(PREVIEW_SMALL_MIN_POINTS, small.pointSizeF() * PREVIEW_SMALL_SCALE));
         painter.setFont(small);
-        painter.drawText(QPointF(area.width() * 0.66 + 50, area.top() + 14),
-                         stats_painter::number(1325));
+        painter.drawText(QPointF((area.width() * PREVIEW_LEGEND_SHARE) + PREVIEW_WORDS_LEFT,
+                                 area.top() + PREVIEW_WORDS_BASELINE),
+                         stats_painter::number(PREVIEW_WORDS));
         painter.setRenderHint(QPainter::Antialiasing, false);
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(colors.frame, 1));
@@ -278,7 +365,7 @@ StatsBarPage::StatsBarPage(QWidget* parent)
         ->setObjectName(QStringLiteral("statsBarLook"));
     addFieldNote(bar, tr("The button in the top right corner of the bar switches it too."));
     QSpinBox* height =
-        numberBox(WritingStatsBar::MIN_GRAPH_HEIGHT, 300, tr(" px"));
+        numberBox(WritingStatsBar::MIN_GRAPH_HEIGHT, MAX_BAR_GRAPH_HEIGHT, tr(" px"));
     addField(bar, tr("Graph &height:"), height, "stats.bar.height");
     addFieldNote(bar, tr("At least %1 px.").arg(WritingStatsBar::MIN_GRAPH_HEIGHT));
     //: In Polish: T&eksty na wykresie:
@@ -338,9 +425,9 @@ StatsBarPage::StatsBarPage(QWidget* parent)
     QFormLayout* advanced = addAdvanced(tr("Graph of the Bar"));
     std::vector<std::pair<QString, json>> fromHours;
     std::vector<std::pair<QString, json>> toHours;
-    for (int hour = 0; hour <= 24; ++hour) {
+    for (int hour = 0; hour <= core::HOURS_PER_DAY; ++hour) {
         const QString text = QStringLiteral("%1:00").arg(hour);
-        if (hour < 24) {
+        if (hour < core::HOURS_PER_DAY) {
             fromHours.emplace_back(text, hour);
         }
         if (hour > 0) {
@@ -357,8 +444,11 @@ StatsBarPage::StatsBarPage(QWidget* parent)
     hoursLabel->setBuddy(from);
     advanced->addRow(hoursLabel, rowOf({from, new QLabel(tr("to")), to}));
     addFieldNote(advanced, tr("When you write outside these hours, the graph widens by itself."));
-    QComboBox* piece = valueCombo({{tr("5 min"), 5}, {tr("10 min"), 10}, {tr("15 min"), 15},
-                                   {tr("20 min"), 20}, {tr("30 min"), 30}});
+    // The pieces of the graph the writer chooses from, in minutes
+    const std::vector<std::pair<QString, json>> pieceMinutes{
+        {tr("5 min"), 5}, {tr("10 min"), 10}, {tr("15 min"), 15}, {tr("20 min"), 20},
+        {tr("30 min"), 30}};
+    QComboBox* piece = valueCombo(pieceMinutes);
     addField(advanced, tr("&Piece of the graph:"), piece, "stats.bar.pieceMinutes");
     addFieldNote(advanced, tr("The graph shows the words written in each piece."));
     auto* lines = new QWidget();
@@ -460,7 +550,7 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
          {.text = tr("reach the daily goal"), .value = QStringLiteral("dailyGoal")}},
         "stats.streakRule"));
     rule->setObjectName(QStringLiteral("statsStreakRule"));
-    auto* minimum = numberBox(1, 100000);
+    auto* minimum = numberBox(1, MAX_GOAL_WORDS);
     minimum->setObjectName(QStringLiteral("statsStreakMinimum"));
     bind(minimum, "stats.streakMinimumWords");
     minimum->setAccessibleName(tr("Words a day"));
@@ -481,18 +571,18 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
     QFormLayout* advanced = addAdvanced(tr("Details of Counting"));
     auto* dayEnd = new QTimeEdit();
     dayEnd->setDisplayFormat(QStringLiteral("H:mm"));
-    dayEnd->setTimeRange(QTime(0, 0), QTime(6, 0));
+    dayEnd->setTimeRange(QTime(0, 0), QTime(LATEST_DAY_END_HOUR, 0));
     auto* dayEndLabel = new QLabel(tr("Writing day &ends at:"));
     dayEndLabel->setBuddy(dayEnd);
     advanced->addRow(dayEndLabel, rowOf({dayEnd}));
     Binding dayStart;
     dayStart.key = []() { return std::string("stats.dayStart"); };
     dayStart.stored = []() {
-        return json(core::SettingsManager::getInstance().get<int>("stats.dayStart", 240));
+        return json(core::SettingsManager::getInstance().get<int>("stats.dayStart"));
     };
-    dayStart.shown = [dayEnd]() { return json(dayEnd->time().msecsSinceStartOfDay() / 60000); };
+    dayStart.shown = [dayEnd]() { return json(minutesAfterMidnight(dayEnd->time())); };
     dayStart.show = [dayEnd](const json& value) {
-        dayEnd->setTime(QTime(0, 0).addSecs(value.get<int>() * 60));
+        dayEnd->setTime(timeAfterMidnight(value.get<int>()));
     };
     dayStart.store = [](const json& value) {
         core::SettingsManager::getInstance().set<int>("stats.dayStart", value.get<int>());
@@ -500,7 +590,7 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
     bindCustom(std::move(dayStart));
     addFieldNote(advanced, tr("The words written after midnight, until this hour, still count "
                               "to the day before."));
-    QSpinBox* idle = numberBox(1, 30, tr(" min"));
+    QSpinBox* idle = numberBox(1, MAX_IDLE_MINUTES, tr(" min"));
     auto* idleLabel = new QLabel(tr("Time of writing &stops after:"));
     idleLabel->setBuddy(idle);
     advanced->addRow(idleLabel, rowOf({idle, new QLabel(tr("without writing"))}));
@@ -508,7 +598,7 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
     addFieldNote(advanced, tr("A longer pause does not count as time of writing."));
     auto* skip = new QCheckBox(tr("Do not count &large changes at once, over"));
     bind(skip, "stats.skipLargeChanges");
-    QSpinBox* large = numberBox(50, 100000);
+    QSpinBox* large = numberBox(MIN_LARGE_CHANGE_WORDS, MAX_GOAL_WORDS);
     large->setAccessibleName(tr("Words of a large change"));
     bind(large, "stats.largeChangeWords");
     // The words beside the box, or under it in a narrow window
@@ -546,7 +636,7 @@ StatsNotificationsPage::StatsNotificationsPage(QWidget* parent)
     // the settings on a small screen
     auto* deadline = new QCheckBox(tr("A deadline is &coming"));
     bind(deadline, "stats.notify.deadline");
-    QSpinBox* days = numberBox(1, 14);
+    QSpinBox* days = numberBox(1, MAX_DEADLINE_NOTICE_DAYS);
     days->setAccessibleName(tr("Days before the deadline"));
     bind(days, "stats.notify.deadlineDays");
     messages->addRow(deadline);
@@ -607,7 +697,7 @@ void StatsColorsPage::addTheme(const QString& themeName)
     } catch (const std::exception&) {
         return;
     }
-    const bool dark = theme.palette.window.lightness() < 128;
+    const bool dark = core::isDarkColor(theme.palette.window);
     QFormLayout* form = addGroup(themeTitle(themeName));
     const std::string name = themeName.toStdString();
 

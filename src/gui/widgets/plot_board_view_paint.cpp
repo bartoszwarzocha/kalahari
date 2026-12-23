@@ -8,6 +8,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/theme.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/plot_board.h"
 #include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/plot_board_view.h"
@@ -45,7 +46,6 @@ using board_view::descriptionLines;
 using board_view::DOT_GAP;
 using board_view::DRAWER_EDGE;
 using board_view::DRAWER_PADDING;
-using board_view::HALF_PIXEL;
 using board_view::HEADER_LINE;
 using board_view::HEADER_TITLE_GAP;
 using board_view::ICON_GAP;
@@ -70,6 +70,7 @@ using board_view::STATE_GAP;
 using board_view::STRIP;
 using board_view::TINT_SHARE;
 using board_view::titleLines;
+using editor::HALF_PIXEL;
 
 namespace {
 

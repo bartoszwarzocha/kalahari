@@ -180,7 +180,7 @@ ResolvedParagraphStyle StyleResolver::defaultParagraphStyle() const
 
     // Font defaults
     style.fontFamily = QString::fromLatin1(DEFAULT_FONT_FAMILY);
-    style.fontSize = DEFAULT_FONT_SIZE;
+    style.fontSize = DEFAULT_STYLE_FONT_SIZE;
     style.bold = false;
     style.italic = false;
     style.underline = false;
@@ -206,7 +206,7 @@ ResolvedCharacterStyle StyleResolver::defaultCharacterStyle() const
 
     // Font defaults
     style.fontFamily = QString::fromLatin1(DEFAULT_FONT_FAMILY);
-    style.fontSize = DEFAULT_FONT_SIZE;
+    style.fontSize = DEFAULT_STYLE_FONT_SIZE;
     style.bold = false;
     style.italic = false;
     style.underline = false;

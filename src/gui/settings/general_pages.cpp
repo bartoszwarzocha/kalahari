@@ -12,6 +12,8 @@
 #include "kalahari/gui/document_coordinator.h"
 #include "kalahari/gui/document_windows.h"
 #include "kalahari/gui/panel_tabs.h"
+#include "kalahari/gui/panels/dashboard_panel.h"
+#include "kalahari/gui/panels/log_panel.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/toolbar_manager.h"
@@ -31,6 +33,14 @@
 namespace kalahari::gui {
 
 using json = nlohmann::json;
+
+namespace {
+
+/// The range of the font of the program's windows, in points
+constexpr int MIN_UI_FONT_SIZE = 8;
+constexpr int MAX_UI_FONT_SIZE = 24;
+
+}  // namespace
 
 // ============================================================================
 // General
@@ -146,7 +156,7 @@ AppearanceGeneralPage::AppearanceGeneralPage(QWidget* parent)
     addField(form, tr("Language:"), language, "ui.language");
 
     auto* uiFontSize = new QSpinBox();
-    uiFontSize->setRange(8, 24);
+    uiFontSize->setRange(MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE);
     uiFontSize->setSuffix(tr(" pt"));
     QLabel* uiFontSizeLabel = addField(form, tr("UI Font Size:"), uiFontSize, "appearance.uiFontSize");
     markNotUsedYet(uiFontSize, uiFontSizeLabel);
@@ -217,12 +227,12 @@ DashboardPage::DashboardPage(QWidget* parent)
         ->setToolTip(tr("Display recently opened books on Dashboard"));
 
     auto* maxItems = new QSpinBox();
-    maxItems->setRange(3, 9);
+    maxItems->setRange(DashboardPanel::MIN_ITEMS, DashboardPanel::MAX_ITEMS);
     maxItems->setToolTip(tr("Number of items to show in News and Recent Books sections (3-9)"));
     addField(form, tr("Maximum items per section:"), maxItems, "dashboard.maxItems");
 
     auto* iconSize = new QSpinBox();
-    iconSize->setRange(24, 64);
+    iconSize->setRange(DashboardPanel::MIN_ICON_SIZE, DashboardPanel::MAX_ICON_SIZE);
     iconSize->setSuffix(tr(" px"));
     iconSize->setToolTip(tr("Size of icons in Dashboard panels (24-64 pixels)"));
     addField(form, tr("Icon size:"), iconSize, "dashboard.iconSize");
@@ -299,7 +309,7 @@ AdvancedLogPage::AdvancedLogPage(QWidget* parent)
     QFormLayout* form = addGroup(tr("Log Panel Settings"));
 
     auto* bufferSize = new QSpinBox();
-    bufferSize->setRange(1, 1000);
+    bufferSize->setRange(1, static_cast<int>(LogPanel::MAX_BUFFER_SIZE));
     bufferSize->setSuffix(tr(" lines"));
     bufferSize->setToolTip(tr("Higher values use more memory but keep more history"));
     addField(form, tr("Buffer Size (lines):"), bufferSize, "log.bufferSize")

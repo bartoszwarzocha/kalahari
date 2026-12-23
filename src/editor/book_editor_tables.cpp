@@ -12,6 +12,7 @@
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/table_editing.h>
 #include <kalahari/editor/text_tables.h>
 
@@ -295,7 +296,7 @@ std::optional<BookEditor::ColumnEdge> BookEditor::columnEdgeAt(const QPointF& wi
     // The inner edge nearest the point, near enough on the screen
     const std::vector<qreal> edges = layout->tableColumnEdges(*table);
     int nearest = -1;
-    qreal distance = COLUMN_EDGE_GRIP + 0.5;
+    qreal distance = COLUMN_EDGE_GRIP + HALF_PIXEL;
     for (int column = 1; column + 1 < static_cast<int>(edges.size()); ++column) {
         const qreal x =
             m_renderPipeline->documentToWidget(QPointF(edges[static_cast<size_t>(column)], point.y())).x();

@@ -478,7 +478,7 @@ int GrammarSetup::percent() const
     }
     const qint64 received =
         std::min(m_received[0], m_total[0]) + std::min(m_received[1], m_total[1]);
-    return static_cast<int>(received * 100 / total);
+    return static_cast<int>(received * PERCENT_DONE / total);
 }
 
 void GrammarSetup::next()

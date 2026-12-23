@@ -13,6 +13,7 @@
 
 #include "kalahari/gui/book_import_plan.h"
 
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/editor/book_import.h"
 #include "kalahari/gui/detail/book_import_plan_internal.h"
 
@@ -177,7 +178,7 @@ QString textPreview(const QString& path, editor::TextEncoding encoding, int line
         if (trimmed.isEmpty()) {
             continue;
         }
-        shown << (trimmed.size() > PREVIEW_LINE ? trimmed.left(PREVIEW_LINE) + QChar(0x2026)
+        shown << (trimmed.size() > PREVIEW_LINE ? trimmed.left(PREVIEW_LINE) + core::ELLIPSIS
                                                 : trimmed);
         if (shown.size() >= lines) {
             break;

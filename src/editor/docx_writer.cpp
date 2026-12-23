@@ -45,7 +45,6 @@ using Qt::Literals::StringLiterals::operator""_L1;
 /// The progress of the export in percent: reading the texts, then writing them, then done
 constexpr size_t READING_SHARE = 10;
 constexpr size_t WRITING_SHARE = 80;
-constexpr int DONE = 100;
 
 /// Whether the title of an item goes to the file as its first heading: the book's titles go
 /// as headings, and the item has one, has a text (not the table of contents) and the text
@@ -97,7 +96,7 @@ std::vector<std::pair<QString, QByteArray>> DocxWriter::build(ExportResult* resu
 
 void DocxWriter::reportProgress(int percent) const {
     if (m_progress) {
-        m_progress(std::clamp(percent, 0, DONE));
+        m_progress(std::clamp(percent, 0, PROGRESS_DONE));
     }
 }
 
@@ -182,7 +181,7 @@ bool exportDocx(const BookExport& book, const QString& path, const ExportProgres
         *result = written;
     }
     if (progress) {
-        progress(exporting::docx::DONE);
+        progress(PROGRESS_DONE);
     }
     return true;
 }

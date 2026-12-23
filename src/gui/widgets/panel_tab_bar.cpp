@@ -7,6 +7,7 @@
 
 #include "kalahari/gui/widgets/panel_tab_bar.h"
 
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/detail/panel_tab_bar_internal.h"
 
@@ -46,7 +47,7 @@ constexpr int SPACING = 2;
 constexpr qreal RADIUS = 3.0;
 
 /// @brief The border of a tab on the middle of a pixel
-constexpr qreal HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 
 /// @brief Between the border of the tab in front and the frame of its focus
 constexpr int FOCUS_INSET = BORDER + 2;

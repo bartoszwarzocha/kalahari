@@ -7,10 +7,12 @@
 
 #include "kalahari/gui/character_commands.h"
 
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/special_characters.h"
 
+#include <QChar>
 #include <QCoreApplication>
 
 #include <array>
@@ -32,10 +34,6 @@ constexpr std::array<std::pair<char32_t, const char*>, 5> MENU_CHARACTERS = {{
     {0x2014, "insert.emDash"},
 }};
 
-constexpr int HEXADECIMAL = 16;
-constexpr int CODE_DIGITS = 4;
-constexpr char32_t LAST_CODE = 0x10FFFF;
-
 } // namespace
 
 std::string characterCommandId(char32_t code)
@@ -46,9 +44,9 @@ std::string characterCommandId(char32_t code)
         }
     }
     return std::string(CHARACTER_COMMAND_PREFIX) +
-           QString::number(static_cast<uint>(code), HEXADECIMAL)
+           QString::number(static_cast<uint>(code), core::HEXADECIMAL_BASE)
                .toUpper()
-               .rightJustified(CODE_DIGITS, QLatin1Char('0'))
+               .rightJustified(SpecialCharacters::CODE_DIGITS, QLatin1Char('0'))
                .toStdString();
 }
 
@@ -65,10 +63,10 @@ std::optional<char32_t> characterOfCommand(const std::string& id)
     }
     const QString digits = QString::fromStdString(id.substr(prefix.size()));
     bool number = false;
-    const uint code = digits.toUInt(&number, HEXADECIMAL);
+    const uint code = digits.toUInt(&number, core::HEXADECIMAL_BASE);
     // Only the id the character has: "insert.character.00E9", not "insert.character.e9",
     // nor one of a character of the menu
-    if (!number || code == 0 || code > LAST_CODE ||
+    if (!number || code == 0 || code > QChar::LastValidCodePoint ||
         characterCommandId(static_cast<char32_t>(code)) != id) {
         return std::nullopt;
     }

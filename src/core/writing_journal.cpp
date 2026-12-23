@@ -55,7 +55,7 @@ bool createTable(QSqlDatabase& db)
         return false;
     }
     while (query.next()) {
-        if (query.value(1).toString() == QLatin1String("pasted")) {
+        if (query.value(QStringLiteral("name")).toString() == QLatin1String("pasted")) {
             return true;
         }
     }
@@ -129,14 +129,14 @@ QList<WritingActivity> read(const QSqlDatabase& db, const QDate& from, const QDa
     }
     while (query.next()) {
         WritingActivity entry;
-        entry.date = QDate::fromString(query.value(0).toString(), DAY_FORMAT);
-        entry.slot = query.value(1).toInt();
-        entry.bookId = query.value(2).toString();
-        entry.elementId = query.value(3).toString();
-        entry.written = query.value(4).toInt();
-        entry.deleted = query.value(5).toInt();
-        entry.pasted = query.value(6).toInt();
-        entry.activeMs = query.value(7).toLongLong();
+        entry.date = QDate::fromString(query.value(QStringLiteral("day")).toString(), DAY_FORMAT);
+        entry.slot = query.value(QStringLiteral("slot")).toInt();
+        entry.bookId = query.value(QStringLiteral("book_id")).toString();
+        entry.elementId = query.value(QStringLiteral("element_id")).toString();
+        entry.written = query.value(QStringLiteral("written")).toInt();
+        entry.deleted = query.value(QStringLiteral("deleted")).toInt();
+        entry.pasted = query.value(QStringLiteral("pasted")).toInt();
+        entry.activeMs = query.value(QStringLiteral("active_ms")).toLongLong();
         if (entry.date.isValid() && entry.slot >= 0 && entry.slot < ACTIVITY_SLOTS_PER_DAY) {
             result.append(entry);
         }
@@ -205,9 +205,10 @@ QMap<QDate, int> dayGoals(const QSqlDatabase& db, const QString& column)
         return goals;
     }
     while (query.next()) {
-        const QDate day = QDate::fromString(query.value(0).toString(), JOURNAL_DAY_FORMAT);
+        const QDate day =
+            QDate::fromString(query.value(QStringLiteral("day")).toString(), JOURNAL_DAY_FORMAT);
         if (day.isValid()) {
-            goals.insert(day, query.value(1).toInt());
+            goals.insert(day, query.value(column).toInt());
         }
     }
     return goals;
@@ -285,14 +286,17 @@ QList<EarnedBadge> WritingJournal::badges() const
         return badges;
     }
     while (query.next()) {
-        const std::optional<BadgeKind> kind = badgeKindOf(query.value(1).toString());
-        const int level = query.value(2).toInt();
+        const std::optional<BadgeKind> kind =
+            badgeKindOf(query.value(QStringLiteral("badge")).toString());
+        const int level = query.value(QStringLiteral("level")).toInt();
         if (!kind || level < 0 || level >= BADGE_LEVELS) {
             continue;
         }
-        badges.append({.kind = *kind, .level = level,
-                       .date = QDate::fromString(query.value(3).toString(), JOURNAL_DAY_FORMAT),
-                       .scope = query.value(0).toString()});
+        const QString earned = query.value(QStringLiteral("earned")).toString();
+        badges.append({.kind = *kind,
+                       .level = level,
+                       .date = QDate::fromString(earned, JOURNAL_DAY_FORMAT),
+                       .scope = query.value(QStringLiteral("scope")).toString()});
     }
     return badges;
 }
@@ -361,7 +365,7 @@ QStringList WritingJournal::finishedBooks() const
     QSqlQuery query(m_db);
     if (query.exec(QStringLiteral("SELECT book_id FROM writing_finished_books ORDER BY finished"))) {
         while (query.next()) {
-            books.append(query.value(0).toString());
+            books.append(query.value(QStringLiteral("book_id")).toString());
         }
     }
     return books;
@@ -397,12 +401,16 @@ QList<WritingChallenge> WritingJournal::challenges() const
     }
     while (query.next()) {
         WritingChallenge challenge;
-        challenge.id = query.value(0).toInt();
-        challenge.kind = challengeKindOf(query.value(1).toString());
-        challenge.target = query.value(2).toInt();
-        challenge.start = QDate::fromString(query.value(3).toString(), JOURNAL_DAY_FORMAT);
-        challenge.end = QDate::fromString(query.value(4).toString(), JOURNAL_DAY_FORMAT);
-        challenge.done = QDate::fromString(query.value(5).toString(), JOURNAL_DAY_FORMAT);
+        // The days of the challenge, by the names of their columns
+        const auto day = [&query](const QString& column) {
+            return QDate::fromString(query.value(column).toString(), JOURNAL_DAY_FORMAT);
+        };
+        challenge.id = query.value(QStringLiteral("id")).toInt();
+        challenge.kind = challengeKindOf(query.value(QStringLiteral("kind")).toString());
+        challenge.target = query.value(QStringLiteral("target")).toInt();
+        challenge.start = day(QStringLiteral("start_day"));
+        challenge.end = day(QStringLiteral("end_day"));
+        challenge.done = day(QStringLiteral("done"));
         if (challenge.start.isValid() && challenge.end.isValid()) {
             challenges.append(challenge);
         }

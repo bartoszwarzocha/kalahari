@@ -12,6 +12,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_figures.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/editor/text_lists.h"
@@ -54,7 +55,7 @@ namespace {
 
 constexpr int PANEL_MARGIN = 6;   ///< Around the parts of the panel
 constexpr int CARD_MARGIN = 4;    ///< Around a card in the list
-constexpr double HALF_PIXEL = 0.5;  ///< The frame of a picture lies on its edge pixels
+using editor::HALF_PIXEL;  // the frame of a picture lies on its edge pixels
 constexpr int CARD_PADDING = 6;   ///< Inside a card
 constexpr int BAR_WIDTH = 4;      ///< The bar of the color of the kind
 constexpr int CARD_RADIUS = 4;    ///< The corners of a card

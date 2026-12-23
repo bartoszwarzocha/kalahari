@@ -15,6 +15,8 @@
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/widgets/tool_button_columns.h"
 
+#include <spdlog/common.h>
+
 #include <QApplication>
 #include <QClipboard>
 #include <QDesktopServices>
@@ -33,6 +35,23 @@
 #include <memory>
 
 namespace kalahari::gui {
+
+namespace {
+
+/// How long the panel gathers new lines before it shows them, in milliseconds: rapid
+/// messages do not freeze it
+constexpr int UPDATE_BATCH_MS = 100;
+
+/// The font of the log, in points
+constexpr int LOG_FONT_POINTS = 10;
+
+/// The icons of the buttons beside the log, in pixels
+constexpr int TOOL_ICON_SIZE = 20;
+
+/// The characters of the HTML of a line, about, reserved before the log is built
+constexpr qsizetype HTML_PER_LINE = 100;
+
+}  // namespace
 
 // ============================================================================
 // Constructor / Destructor
@@ -64,14 +83,14 @@ LogPanel::LogPanel(QWidget* parent, bool diagnosticMode)
 
     // Connect to theme changes
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::themeChanged,
-            this, [this](const core::Theme& theme) {
-                m_isDarkTheme = (theme.name == "Dark");
+            this, [this](const core::Theme& newTheme) {
+                m_isDarkTheme = (newTheme.name == "Dark");
                 applyThemeColors();
             });
 
     // Setup update timer for batched UI updates (prevents freeze on rapid log messages)
     m_updateTimer.setSingleShot(true);
-    m_updateTimer.setInterval(100);  // 100ms batching window
+    m_updateTimer.setInterval(UPDATE_BATCH_MS);
     connect(&m_updateTimer, &QTimer::timeout, this, &LogPanel::onDeferredUpdate);
 
     // Initial welcome message
@@ -106,7 +125,7 @@ void LogPanel::setDiagnosticMode(bool enabled) {
 }
 
 void LogPanel::setMaxBufferSize(size_t size) {
-    m_maxBufferSize = std::clamp(size, size_t(1), size_t(1000));
+    m_maxBufferSize = std::clamp(size, size_t(1), MAX_BUFFER_SIZE);
 
     // Trim buffer if needed
     while (m_logBuffer.size() > m_maxBufferSize) {
@@ -235,7 +254,7 @@ void LogPanel::setupLayout() {
     m_logEdit->setLineWrapMode(QTextEdit::WidgetWidth);
 
     // Set monospace font
-    QFont monoFont("Consolas", 10);
+    QFont monoFont("Consolas", LOG_FONT_POINTS);
     monoFont.setStyleHint(QFont::Monospace);
     m_logEdit->setFont(monoFont);
 
@@ -252,7 +271,7 @@ void LogPanel::setupLayout() {
 }
 
 void LogPanel::createToolbar() {
-    m_toolBar = new ToolButtonColumns(20, this);
+    m_toolBar = new ToolButtonColumns(TOOL_ICON_SIZE, this);
 
     auto& artProvider = core::ArtProvider::getInstance();
 
@@ -294,7 +313,7 @@ void LogPanel::rebuildDisplay() {
     // Build ALL HTML at once for performance (single DOM update)
     // This is CRITICAL - multiple insertHtml() calls are extremely slow
     QString fullHtml;
-    fullHtml.reserve(m_logBuffer.size() * 100);  // Pre-allocate for performance
+    fullHtml.reserve(static_cast<qsizetype>(m_logBuffer.size()) * HTML_PER_LINE);
 
     for (const auto& entry : m_logBuffer) {
         if (shouldDisplayLevel(entry.level)) {
@@ -315,15 +334,14 @@ void LogPanel::rebuildDisplay() {
 }
 
 QColor LogPanel::getColorForLevel(int level) const {
-    // spdlog levels: 0=trace, 1=debug, 2=info, 3=warn, 4=error, 5=critical
     // Uses cached colors for performance (Task #00027)
-    switch (level) {
-        case 0: return m_colorTrace;
-        case 1: return m_colorDebug;
-        case 2: return m_colorInfo;
-        case 3: return m_colorWarning;
-        case 4: return m_colorError;
-        case 5: return m_colorCritical;
+    switch (static_cast<spdlog::level::level_enum>(level)) {
+        case spdlog::level::trace: return m_colorTrace;
+        case spdlog::level::debug: return m_colorDebug;
+        case spdlog::level::info: return m_colorInfo;
+        case spdlog::level::warn: return m_colorWarning;
+        case spdlog::level::err: return m_colorError;
+        case spdlog::level::critical: return m_colorCritical;
         default: return m_colorInfo;
     }
 }
@@ -365,9 +383,8 @@ bool LogPanel::shouldDisplayLevel(int level) const {
         // Diagnostic mode: show ALL levels (trace, debug, info, warn, error, critical)
         return true;
     } else {
-        // Normal mode: show INFO (2), WARN (3), ERROR (4), CRITICAL (5)
-        // Hide: TRACE (0), DEBUG (1)
-        return level >= 2;
+        // Normal mode: info, warnings, errors; trace and debug hidden
+        return level >= spdlog::level::info;
     }
 }
 

@@ -36,17 +36,15 @@ namespace {
 
 using stats_painter::number;
 
-constexpr int DAY_MINUTES = 24 * 60;
-
 /// @brief The setting of the summary
 constexpr const char* SUMMARY_SETTING = "stats.sessionSummary";
 
-/// @brief The time of the clock at @p minute of a writing day that starts at @p dayStart
-QTime clockAt(int minute, int dayStart)
-{
-    const int clock = ((minute + dayStart) % DAY_MINUTES + DAY_MINUTES) % DAY_MINUTES;
-    return QTime(clock / 60, clock % 60);
-}
+/// @brief The look of the summary: the captions of the graph smaller than the text, the big
+///        numbers larger, and the room between the columns of the numbers and of the details
+constexpr qreal CAPTION_FONT_SCALE = 0.85;
+constexpr qreal BIG_NUMBER_FONT_SCALE = 1.5;
+constexpr int NUMBERS_SPACING = 18;
+constexpr int DETAILS_SPACING = 12;
 
 /// @brief The graph of the day: the words of each piece, on a fine grid
 class DayGraph : public QWidget {
@@ -61,7 +59,7 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override
     {
-        return {420, captionHeight() * 2 + PLOT_HEIGHT};
+        return {PREFERRED_WIDTH, captionHeight() * 2 + PLOT_HEIGHT};
     }
 
 protected:
@@ -70,7 +68,7 @@ protected:
         QPainter painter(this);
         const StatsColors colors = StatsColors::current();
         QFont small = font();
-        small.setPointSizeF(small.pointSizeF() * 0.85);
+        small.setPointSizeF(small.pointSizeF() * CAPTION_FONT_SCALE);
         painter.setFont(small);
         const QColor muted = SettingsPage::noteColor();
         const int caption = captionHeight();
@@ -86,7 +84,7 @@ protected:
                          Qt::AlignRight | Qt::AlignVCenter, number(qint64(max)));
         const QRectF plot(0.5, caption + 0.5, width() - 1.0, PLOT_HEIGHT - 1.0);
         painter.fillRect(plot, colors.background);
-        stats_painter::drawGrid(painter, plot, 6, 3, colors.grid);
+        stats_painter::drawGrid(painter, plot, GRID_COLUMNS, GRID_ROWS, colors.grid);
         stats_painter::drawArea(painter, plot.adjusted(1, 1, -1, -1), m_summary.pieces, max,
                                 colors.line, colors.fill());
         painter.setPen(QPen(colors.frame, 1));
@@ -103,6 +101,9 @@ protected:
 
 private:
     static constexpr int PLOT_HEIGHT = 70;
+    static constexpr int PREFERRED_WIDTH = 420;
+    static constexpr int GRID_COLUMNS = 6;  ///< The cells of the fine grid under the line
+    static constexpr int GRID_ROWS = 3;
 
     [[nodiscard]] int captionHeight() const { return fontMetrics().height(); }
 
@@ -141,13 +142,13 @@ SessionSummary SessionSummary::of(const WritingStatsModel& model, const QDateTim
     const QList<DayPiece> activity =
         WritingStatsModel::dayPieces(statistics, summary.day, core::ACTIVITY_SLOT_MINUTES);
     const int slotMinutes = activity.isEmpty() ? core::ACTIVITY_SLOT_MINUTES
-                                               : DAY_MINUTES / int(activity.size());
+                                               : core::MINUTES_PER_DAY / int(activity.size());
     // A session that started on a day before: all of today is in it
     const int sinceMinute = since.isValid()
                                 ? int(std::clamp<qint64>(model.minutesIntoDay(summary.day, since),
-                                                         0, DAY_MINUTES))
+                                                         0, core::MINUTES_PER_DAY))
                                 : -1;
-    int lastEnd = -DAY_MINUTES;
+    int lastEnd = -core::MINUTES_PER_DAY;
     int sessionStart = -1;
     for (int i = 0; i < activity.size(); ++i) {
         const DayPiece& piece = activity[i];
@@ -167,28 +168,29 @@ SessionSummary SessionSummary::of(const WritingStatsModel& model, const QDateTim
         }
     }
     if (summary.sessions > 0) {
-        summary.sessionFrom = clockAt(sessionStart, dayStart);
-        summary.sessionTo = clockAt(lastEnd, dayStart);
+        summary.sessionFrom = WritingStatsModel::clockAt(sessionStart, dayStart);
+        summary.sessionTo = WritingStatsModel::clockAt(lastEnd, dayStart);
     }
 
     // The graph of the day, in the hours of the bar
     auto& settings = core::SettingsManager::getInstance();
-    const int pieceSetting = settings.get<int>("stats.bar.pieceMinutes", 10);
+    const int pieceSetting = settings.get<int>("stats.bar.pieceMinutes");
     const QList<DayPiece> graph =
         WritingStatsModel::dayPieces(statistics, summary.day, pieceSetting);
-    const int piece = graph.isEmpty() ? pieceSetting : DAY_MINUTES / int(graph.size());
+    const int piece = graph.isEmpty() ? pieceSetting : core::MINUTES_PER_DAY / int(graph.size());
     summary.pieceMinutes = piece;
-    const int nowMinute =
-        int(std::clamp<qint64>(model.minutesIntoDay(summary.day, model.now()), 0, DAY_MINUTES));
+    const int nowMinute = int(std::clamp<qint64>(model.minutesIntoDay(summary.day, model.now()), 0,
+                                                 core::MINUTES_PER_DAY));
     const auto [from, to] = WritingStatsModel::shownMinutes(
-        graph, piece, dayStart, std::clamp(settings.get<int>("stats.bar.fromHour", 6), 0, 23),
-        std::clamp(settings.get<int>("stats.bar.toHour", 24), 1, 24), nowMinute);
+        graph, piece, dayStart,
+        std::clamp(settings.get<int>("stats.bar.fromHour"), 0, core::HOURS_PER_DAY - 1),
+        std::clamp(settings.get<int>("stats.bar.toHour"), 1, core::HOURS_PER_DAY), nowMinute);
     for (int i = from / piece; i < std::min<int>(int(graph.size()), (to + piece - 1) / piece);
          ++i) {
         summary.pieces.append(std::max(0, graph[i].counted(rules.counting)));
     }
-    summary.graphFrom = clockAt(from, dayStart);
-    summary.graphTo = clockAt(to, dayStart);
+    summary.graphFrom = WritingStatsModel::clockAt(from, dayStart);
+    summary.graphTo = WritingStatsModel::clockAt(to, dayStart);
     return summary;
 }
 
@@ -231,8 +233,8 @@ QList<std::pair<QString, QString>> SessionSummary::details() const
     //: In Polish: Napisane i usunięte / %1 i %2
     details.append({tr("Written and deleted"),
                     tr("%1 and %2").arg(number(written), number(deleted))});
-    if (activeMs >= 60'000) {
-        const double perHour = words * 3'600'000.0 / double(activeMs);
+    if (activeMs >= core::MS_PER_MINUTE) {
+        const double perHour = words * double(core::MS_PER_HOUR) / double(activeMs);
         //: In Polish: Tempo / %1 sł./godz.
         details.append({tr("Pace"), tr("%1 words an hour").arg(number(std::lround(perHour)))});
     }
@@ -286,7 +288,7 @@ SessionSummaryDialog::SessionSummaryDialog(const SessionSummary& summary, QWidge
 
     // The big numbers: the words, the time of writing and the goal of the day
     auto* numbers = new QGridLayout();
-    numbers->setHorizontalSpacing(18);
+    numbers->setHorizontalSpacing(NUMBERS_SPACING);
     const auto addNumber = [this, numbers](int column, const QString& caption,
                                            const QString& value) {
         auto* name = new QLabel(caption, this);
@@ -295,7 +297,7 @@ SessionSummaryDialog::SessionSummaryDialog(const SessionSummary& summary, QWidge
         auto* big = new QLabel(value, this);
         big->setObjectName(QStringLiteral("summaryNumber%1").arg(column));
         QFont font = big->font();
-        font.setPointSizeF(font.pointSizeF() * 1.5);
+        font.setPointSizeF(font.pointSizeF() * BIG_NUMBER_FONT_SCALE);
         font.setWeight(QFont::Light);
         big->setFont(font);
         numbers->addWidget(name, 0, column);
@@ -313,7 +315,7 @@ SessionSummaryDialog::SessionSummaryDialog(const SessionSummary& summary, QWidge
 
     // The details, a name and a value in each row
     auto* details = new QGridLayout();
-    details->setHorizontalSpacing(12);
+    details->setHorizontalSpacing(DETAILS_SPACING);
     int row = 0;
     for (const auto& [name, value] : summary.details()) {
         auto* nameLabel = new QLabel(name, this);

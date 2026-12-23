@@ -23,6 +23,11 @@ namespace {
 /// finest of the units shown (two), so that the field shows it as typed
 constexpr int MOST_KEPT_DECIMALS = 4;
 
+/// The steps of the arrows of a field in centimetres and in inches: a millimetre, and a
+/// twentieth of an inch
+constexpr double CENTIMETRE_STEP = 0.1;
+constexpr double INCH_STEP = 0.05;
+
 /// @p value rounded to @p decimals, as a spin box rounds what it shows
 double roundedTo(double value, int decimals) {
     return QString::number(value, 'f', decimals).toDouble();
@@ -33,7 +38,7 @@ double millimetersPer(LengthUnit unit) {
     switch (unit) {
     case LengthUnit::Pixels:      return editor::MM_PER_INCH / editor::DEFAULT_DPI;
     case LengthUnit::Millimeters: return 1.0;
-    case LengthUnit::Centimeters: return 10.0;
+    case LengthUnit::Centimeters: return editor::MM_PER_INCH / editor::CENTIMETRES_PER_INCH;
     case LengthUnit::Inches:      return editor::MM_PER_INCH;
     case LengthUnit::Points:      return editor::MM_PER_INCH / editor::POINTS_PER_INCH;
     }
@@ -56,8 +61,8 @@ int decimalsOf(LengthUnit unit) {
 
 double stepOf(LengthUnit unit) {
     switch (unit) {
-    case LengthUnit::Centimeters: return 0.1;
-    case LengthUnit::Inches:      return 0.05;
+    case LengthUnit::Centimeters: return CENTIMETRE_STEP;
+    case LengthUnit::Inches:      return INCH_STEP;
     default:                      return 1.0;
     }
 }

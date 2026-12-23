@@ -18,14 +18,15 @@ int activitySlotOf(const QTime& time)
     if (!time.isValid()) {
         return 0;
     }
-    return (time.hour() * 60 + time.minute()) / ACTIVITY_SLOT_MINUTES;
+    return ((time.hour() * MINUTES_PER_HOUR) + time.minute()) / ACTIVITY_SLOT_MINUTES;
 }
 
 QDateTime activitySlotStart(const QDate& date, int slot)
 {
     const int days = slot / ACTIVITY_SLOTS_PER_DAY;
     const int inDay = slot % ACTIVITY_SLOTS_PER_DAY;
-    return QDateTime(date.addDays(days), QTime(0, 0).addSecs(inDay * ACTIVITY_SLOT_MINUTES * 60));
+    return QDateTime(date.addDays(days),
+                     QTime(0, 0).addSecs(inDay * ACTIVITY_SLOT_MINUTES * SECONDS_PER_MINUTE));
 }
 
 // =============================================================================
@@ -40,7 +41,7 @@ void WritingRecorder::setPlace(const QString& bookId, const QString& elementId)
 
 void WritingRecorder::setIdleSeconds(int seconds)
 {
-    m_idleMs = std::max(0, seconds) * qint64(1000);
+    m_idleMs = std::max(0, seconds) * MS_PER_SECOND;
 }
 
 void WritingRecorder::setLargeChangeWords(int words)

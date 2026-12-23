@@ -17,6 +17,10 @@ namespace kalahari::gui {
 
 namespace {
 
+/// The days the filters "Last 7 days" and "Last 30 days" look back
+constexpr int LAST_WEEK_DAYS = 7;
+constexpr int LAST_MONTH_DAYS = 30;
+
 /// @brief Whether an annotation made at a time passes the date filter
 bool matchesDate(const QDateTime& created, AnnotationDateFilter date, const QDateTime& now) {
     if (date == AnnotationDateFilter::Any) {
@@ -29,9 +33,9 @@ bool matchesDate(const QDateTime& created, AnnotationDateFilter date, const QDat
     case AnnotationDateFilter::Today:
         return created.toLocalTime().date() == now.toLocalTime().date();
     case AnnotationDateFilter::Last7Days:
-        return created >= now.addDays(-7);
+        return created >= now.addDays(-LAST_WEEK_DAYS);
     case AnnotationDateFilter::Last30Days:
-        return created >= now.addDays(-30);
+        return created >= now.addDays(-LAST_MONTH_DAYS);
     case AnnotationDateFilter::Any:
         break;
     }

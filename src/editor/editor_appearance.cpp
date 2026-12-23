@@ -9,6 +9,9 @@
 
 #include <kalahari/editor/editor_types.h>
 
+#include <QPageSize>
+#include <QSizeF>
+
 namespace kalahari::editor {
 
 // =============================================================================
@@ -17,23 +20,25 @@ namespace kalahari::editor {
 
 QSizeF PageLayout::pageSizeMm() const
 {
+    // The standard sizes as Qt defines them; Qt has no 6 x 9 inch
+    constexpr QSizeF TRADE_6X9_MM(152.4, 228.6);
     switch (pageSize) {
         case PageSize::A4:
-            return QSizeF(210.0, 297.0);
+            return QPageSize::size(QPageSize::A4, QPageSize::Millimeter);
         case PageSize::A5:
-            return QSizeF(148.0, 210.0);
+            return QPageSize::size(QPageSize::A5, QPageSize::Millimeter);
         case PageSize::B5:
-            return QSizeF(176.0, 250.0);
+            return QPageSize::size(QPageSize::B5, QPageSize::Millimeter);
         case PageSize::Trade6x9:
-            return QSizeF(152.4, 228.6);
+            return TRADE_6X9_MM;
         case PageSize::Letter:
-            return QSizeF(215.9, 279.4);
+            return QPageSize::size(QPageSize::Letter, QPageSize::Millimeter);
         case PageSize::Legal:
-            return QSizeF(215.9, 355.6);
+            return QPageSize::size(QPageSize::Legal, QPageSize::Millimeter);
         case PageSize::Custom:
             return QSizeF(customWidth, customHeight);
     }
-    return QSizeF(210.0, 297.0);
+    return QPageSize::size(QPageSize::A4, QPageSize::Millimeter);
 }
 
 PageLayout::PageSize PageLayout::pageSizeFromId(const QString& id)

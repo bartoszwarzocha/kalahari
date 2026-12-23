@@ -10,6 +10,7 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/writing_statistics.h"
 
+#include <QChar>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -25,11 +26,15 @@ namespace {
 
 const QString DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
 
+/// @brief The furthest day a forecast gives: a hundred of the longest years from today; a
+/// later one is no date
+constexpr double LONGEST_FORECAST_DAYS = 100 * 366.0;
+
 /// @brief The writing days of the week; every day when the writer has none
 int writingDayMask(const WritingRules& rules)
 {
-    const int mask = rules.writingDays & 0x7f;
-    return mask != 0 ? mask : 0x7f;
+    const int mask = rules.writingDays & ALL_WEEK_DAYS;
+    return mask != 0 ? mask : ALL_WEEK_DAYS;
 }
 
 bool isWritingDay(int mask, const QDate& day)
@@ -38,6 +43,17 @@ bool isWritingDay(int mask, const QDate& day)
 }
 
 }  // namespace
+
+// =============================================================================
+// WritingDeadline
+// =============================================================================
+
+QString WritingDeadline::key() const
+{
+    constexpr QChar KEY_SEPARATOR = u'\x1f';  // the unit separator, which no text has
+    return name + KEY_SEPARATOR + date.toString(Qt::ISODate) + KEY_SEPARATOR + elementId +
+           KEY_SEPARATOR + QString::number(targetWords);
+}
 
 // =============================================================================
 // BookGoals
@@ -153,8 +169,9 @@ int writingDaysBetween(const WritingRules& rules, const QDate& from, const QDate
     }
     const int mask = writingDayMask(rules);
     const qint64 days = from.daysTo(to) + 1;
-    qint64 count = (days / 7) * std::popcount(unsigned(mask));
-    for (QDate day = from.addDays((days / 7) * 7); day <= to; day = day.addDays(1)) {
+    qint64 count = (days / DAYS_PER_WEEK) * std::popcount(unsigned(mask));
+    for (QDate day = from.addDays((days / DAYS_PER_WEEK) * DAYS_PER_WEEK); day <= to;
+         day = day.addDays(1)) {
         if (isWritingDay(mask, day)) {
             ++count;
         }
@@ -188,13 +205,13 @@ QDate forecastDate(const WritingRules& rules, const QDate& today, int wordsLeft,
     const double needed = std::ceil(wordsLeft / averagePerDay);
     const int mask = writingDayMask(rules);
     const int perWeek = std::popcount(unsigned(mask));
-    if (needed / perWeek * 7.0 > 100 * 366.0) {
+    if (needed / perWeek * DAYS_PER_WEEK > LONGEST_FORECAST_DAYS) {
         return {};
     }
     // Whole weeks first, then day by day
     qint64 days = qint64(needed);
     const qint64 weeks = (days - 1) / perWeek;
-    QDate day = today.addDays(weeks * 7);
+    QDate day = today.addDays(weeks * DAYS_PER_WEEK);
     days -= weeks * perWeek;
     while (days > 0) {
         day = day.addDays(1);

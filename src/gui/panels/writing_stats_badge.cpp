@@ -8,8 +8,10 @@
 #include "kalahari/gui/panels/detail/writing_stats_widgets.h"
 
 #include "kalahari/core/writing_awards.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/badge_painter.h"
+#include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QFontMetrics>
 #include <QKeyEvent>
@@ -39,14 +41,11 @@ constexpr int BUTTON_MIN_WIDTH = 100;
 /// @brief The corners of the frame, and its pen with the focus
 constexpr double FRAME_RADIUS = 6.0;
 constexpr double FOCUS_PEN = 2.0;
-/// @brief A line in the middle of a pixel
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 /// @brief The ring of a badge won
 constexpr double RING_WIDTH = 3.0;
-/// @brief The dashed ring when no badge is won: its pen, its dashes and its gaps
+/// @brief The dashed ring when no badge is won
 constexpr double DASHED_RING_PEN = 2.0;
-constexpr double DASH = 2.0;
-constexpr double DASH_GAP = 1.6;
 /// @brief The first line, this many times the font
 constexpr qreal NAME_SCALE = 1.1;
 
@@ -155,10 +154,7 @@ void BigBadgeButton::paintRing(QPainter& painter, const QRectF& ring, const QCol
                                  RING_WIDTH);
         return;
     }
-    QPen pen(muted, DASHED_RING_PEN);
-    pen.setStyle(Qt::DashLine);
-    pen.setDashPattern({DASH, DASH_GAP});
-    painter.setPen(pen);
+    painter.setPen(badge_painter::lockedRingPen(muted, DASHED_RING_PEN));
     painter.setBrush(Qt::NoBrush);
     painter.drawEllipse(ring.adjusted(1, 1, -1, -1));
     const double inset = ring.width() / 4;

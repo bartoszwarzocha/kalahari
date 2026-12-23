@@ -21,6 +21,7 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QTime>
 
 #include <functional>
 #include <utility>
@@ -196,6 +197,10 @@ public:
     static std::pair<int, int> shownMinutes(const QList<DayPiece>& pieces, int pieceMinutes,
                                             int dayStart, int fromHour, int toHour,
                                             int nowMinute);
+
+    /// @brief The time of the clock at @p minute of a writing day that starts @p dayStart
+    /// minutes after midnight; the minute may pass the next midnight
+    static QTime clockAt(int minute, int dayStart);
 
     /// @brief The minutes of the clock from the start of writing day @p day to @p when, as
     /// the slots of the record count them; may be outside 0 to 1440

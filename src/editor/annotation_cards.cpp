@@ -22,6 +22,8 @@
 #include <QLocale>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointF>
+#include <QRectF>
 #include <QStringList>
 #include <QTextBlock>
 #include <QTextCharFormat>
@@ -29,6 +31,7 @@
 #include <QTextOption>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <vector>
@@ -85,6 +88,41 @@ constexpr int SHADOW_DARKER = 112;
 /// @brief How much of the kind's color the "..." button under the mouse has
 constexpr double MENU_HOVER = 0.2;
 
+// The icons of the kinds, in shares of their width from their top left corner
+
+/// @brief The lines of the icons of a comment and of a note
+constexpr qreal ICON_PEN = 0.09;
+
+/// @brief A comment: a speech bubble (its body with round corners and its tail, from the
+/// bottom edge of the body to below its right corner and back) with three lines of text
+constexpr QRectF BUBBLE_BODY{0.1, 0.12, 0.8, 0.62};
+constexpr qreal BUBBLE_RADIUS = 0.1;
+constexpr std::array<QPointF, 3> BUBBLE_TAIL{{{-0.28, -0.02}, {0, 0.2}, {-0.02, -0.02}}};
+constexpr int BUBBLE_LINES = 3;
+constexpr qreal BUBBLE_FIRST_LINE = 0.2;  ///< Below the top of the body
+constexpr qreal BUBBLE_LINE_STEP = 0.17;
+constexpr qreal BUBBLE_LINE_INSET = 0.15;  ///< From the sides of the body
+
+/// @brief A note: a sheet with a folded corner and two lines of text
+constexpr QRectF NOTE_SHEET{0.14, 0.14, 0.72, 0.72};
+constexpr qreal NOTE_FOLD = 0.26;
+constexpr int NOTE_LINES = 2;
+constexpr qreal NOTE_FIRST_LINE = 0.22;  ///< Below the top of the sheet
+constexpr qreal NOTE_LINE_STEP = 0.18;
+constexpr qreal NOTE_LINE_INSET = 0.14;  ///< From the sides of the sheet
+
+/// @brief A to-do: a box with round corners, its line this wide and this far inside the icon
+constexpr qreal CHECK_PEN = 0.12;
+constexpr qreal CHECK_INSET = 0.06;
+constexpr qreal CHECK_RADIUS = 0.2;
+
+/// @brief The part @p share of a square icon @p box, given in shares of its width
+QRectF partOf(const QRectF& box, const QRectF& share) {
+    const qreal s = box.width();
+    return {box.left() + (share.left() * s), box.top() + (share.top() * s), share.width() * s,
+            share.height() * s};
+}
+
 /// @brief The fonts and the em of the cards
 struct Metrics {
     QFont text;      ///< A card's text
@@ -100,7 +138,7 @@ struct Metrics {
         return std::max(HEADER * em, QFontMetricsF(small).height());
     }
     [[nodiscard]] qreal lineCardHeight() const {
-        return (2.0 * LINE_PAD + LINE_FONT * LINE_HEIGHT) * em;
+        return ((2 * LINE_PAD) + (LINE_FONT * LINE_HEIGHT)) * em;
     }
     [[nodiscard]] qreal linkHeight() const { return LINK_FONT * LINE_HEIGHT * em; }
 };
@@ -146,7 +184,7 @@ int breakLines(QTextLayout& layout, const QString& text, const QFont& font, qrea
         }
         line.setLineWidth(std::max<qreal>(1.0, width));
         // In the middle of its line box
-        line.setPosition(QPointF(0.0, count * lineHeight + (lineHeight - line.height()) / 2.0));
+        line.setPosition(QPointF(0.0, (count * lineHeight) + ((lineHeight - line.height()) / 2)));
         ++count;
     }
     layout.endLayout();
@@ -175,31 +213,31 @@ QString longDate(const QDateTime& created) {
 void paintCommentIcon(QPainter* painter, const QRectF& box, const QColor& color) {
     const qreal s = box.width();
     QPainterPath bubble;
-    const QRectF body(box.left() + 0.1 * s, box.top() + 0.12 * s, 0.8 * s, 0.62 * s);
-    bubble.addRoundedRect(body, 0.1 * s, 0.1 * s);
-    QPainterPath tail;
-    tail.moveTo(body.right() - 0.28 * s, body.bottom() - 0.02 * s);
-    tail.lineTo(body.right(), body.bottom() + 0.2 * s);
-    tail.lineTo(body.right() - 0.02 * s, body.bottom() - 0.02 * s);
+    const QRectF body = partOf(box, BUBBLE_BODY);
+    bubble.addRoundedRect(body, BUBBLE_RADIUS * s, BUBBLE_RADIUS * s);
+    QPainterPath tail(body.bottomRight() + (BUBBLE_TAIL[0] * s));
+    tail.lineTo(body.bottomRight() + (BUBBLE_TAIL[1] * s));
+    tail.lineTo(body.bottomRight() + (BUBBLE_TAIL[2] * s));
     tail.closeSubpath();
     bubble = bubble.united(tail);
     QColor fill = color;
     fill.setAlphaF(ICON_FILL);
     painter->fillPath(bubble, fill);
-    painter->setPen(QPen(color, 0.09 * s, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter->setPen(QPen(color, ICON_PEN * s, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->setBrush(Qt::NoBrush);
     painter->drawPath(bubble);
-    for (int i = 0; i < 3; ++i) {
-        const qreal y = body.top() + (0.2 + 0.17 * i) * s;
-        painter->drawLine(QPointF(body.left() + 0.15 * s, y), QPointF(body.right() - 0.15 * s, y));
+    for (int i = 0; i < BUBBLE_LINES; ++i) {
+        const qreal y = body.top() + ((BUBBLE_FIRST_LINE + (BUBBLE_LINE_STEP * i)) * s);
+        painter->drawLine(QPointF(body.left() + (BUBBLE_LINE_INSET * s), y),
+                          QPointF(body.right() - (BUBBLE_LINE_INSET * s), y));
     }
 }
 
 /// @brief A note's icon: a sheet with a folded corner and lines of text
 void paintNoteIcon(QPainter* painter, const QRectF& box, const QColor& color) {
     const qreal s = box.width();
-    const QRectF sheet(box.left() + 0.14 * s, box.top() + 0.14 * s, 0.72 * s, 0.72 * s);
-    const qreal fold = 0.26 * s;
+    const QRectF sheet = partOf(box, NOTE_SHEET);
+    const qreal fold = NOTE_FOLD * s;
     QPainterPath path;
     path.moveTo(sheet.topLeft());
     path.lineTo(sheet.topRight());
@@ -210,27 +248,28 @@ void paintNoteIcon(QPainter* painter, const QRectF& box, const QColor& color) {
     QColor fill = color;
     fill.setAlphaF(ICON_FILL);
     painter->fillPath(path, fill);
-    painter->setPen(QPen(color, 0.09 * s, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter->setPen(QPen(color, ICON_PEN * s, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->setBrush(Qt::NoBrush);
     painter->drawPath(path);
     painter->drawLine(QPointF(sheet.right(), sheet.bottom() - fold),
                       QPointF(sheet.right() - fold, sheet.bottom() - fold));
     painter->drawLine(QPointF(sheet.right() - fold, sheet.bottom() - fold),
                       QPointF(sheet.right() - fold, sheet.bottom()));
-    for (int i = 0; i < 2; ++i) {
-        const qreal y = sheet.top() + (0.22 + 0.18 * i) * s;
-        painter->drawLine(QPointF(sheet.left() + 0.14 * s, y),
-                          QPointF(sheet.right() - 0.14 * s, y));
+    for (int i = 0; i < NOTE_LINES; ++i) {
+        const qreal y = sheet.top() + ((NOTE_FIRST_LINE + (NOTE_LINE_STEP * i)) * s);
+        painter->drawLine(QPointF(sheet.left() + (NOTE_LINE_INSET * s), y),
+                          QPointF(sheet.right() - (NOTE_LINE_INSET * s), y));
     }
 }
 
 /// @brief A to-do's box, not checked (a to-do done has no card)
 void paintCheckBox(QPainter* painter, const QRectF& box, const QColor& color) {
     const qreal s = box.width();
-    painter->setPen(QPen(color, 0.12 * s));
+    const qreal inset = CHECK_INSET * s;
+    painter->setPen(QPen(color, CHECK_PEN * s));
     painter->setBrush(Qt::NoBrush);
-    painter->drawRoundedRect(box.adjusted(0.06 * s, 0.06 * s, -0.06 * s, -0.06 * s), 0.2 * s,
-                             0.2 * s);
+    painter->drawRoundedRect(box.adjusted(inset, inset, -inset, -inset), CHECK_RADIUS * s,
+                             CHECK_RADIUS * s);
 }
 
 /// @brief The "..." of the menu button
@@ -455,7 +494,7 @@ int layOutCardText(QTextLayout& layout, const AnnotationMark& mark, const CardCo
 qreal textWidthOf(const QRectF& card, const CardContext& context) {
     const Metrics& m = context.m;
     if (context.compact) {
-        return card.width() - (PAD_LEFT + ICON + 2.0 * GAP + MENU_WIDTH + MENU_EDGE) * m.em;
+        return card.width() - ((PAD_LEFT + ICON + (2 * GAP) + MENU_WIDTH + MENU_EDGE) * m.em);
     }
     return card.width() - (PAD_LEFT + PAD_RIGHT) * m.em;
 }
@@ -468,17 +507,18 @@ CardParts partsOf(const QRectF& card, const CardContext& context, int shownLines
     if (context.compact) {
         const qreal top = card.top() + COMPACT_PAD * m.em;
         parts.icon = QRectF(card.left() + PAD_LEFT * m.em,
-                            top + (m.lineHeight() - ICON * m.em) / 2.0, ICON * m.em, ICON * m.em);
-        parts.menu = QRectF(menuLeft, top + (m.lineHeight() - MENU_HEIGHT * m.em) / 2.0,
+                            top + ((m.lineHeight() - (ICON * m.em)) / 2), ICON * m.em,
+                            ICON * m.em);
+        parts.menu = QRectF(menuLeft, top + ((m.lineHeight() - (MENU_HEIGHT * m.em)) / 2),
                             MENU_WIDTH * m.em, MENU_HEIGHT * m.em);
         parts.text = QRectF(parts.icon.right() + GAP * m.em, top, textWidthOf(card, context),
                             shownLines * m.lineHeight());
     } else {
         const qreal top = card.top() + PAD_TOP * m.em;
         const qreal header = m.headerHeight();
-        parts.icon = QRectF(card.left() + PAD_LEFT * m.em, top + (header - ICON * m.em) / 2.0,
+        parts.icon = QRectF(card.left() + (PAD_LEFT * m.em), top + ((header - (ICON * m.em)) / 2),
                             ICON * m.em, ICON * m.em);
-        parts.menu = QRectF(menuLeft, top + (header - MENU_HEIGHT * m.em) / 2.0,
+        parts.menu = QRectF(menuLeft, top + ((header - (MENU_HEIGHT * m.em)) / 2),
                             MENU_WIDTH * m.em, MENU_HEIGHT * m.em);
         parts.text = QRectF(card.left() + PAD_LEFT * m.em, top + header + TEXT_GAP * m.em,
                             textWidthOf(card, context), shownLines * m.lineHeight());

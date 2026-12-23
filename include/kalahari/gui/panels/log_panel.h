@@ -54,6 +54,9 @@ class LogPanel : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief The most lines the panel keeps (the setting "log.bufferSize")
+    static constexpr size_t MAX_BUFFER_SIZE = 1000;
+
     /// @brief Constructor
     /// @param parent Parent widget
     /// @param diagnosticMode If true, show all log levels; if false, INFO+ only
@@ -153,7 +156,7 @@ private:
     // ========================================================================
 
     std::deque<LogEntry> m_logBuffer;   ///< Ring buffer for log entries
-    size_t m_maxBufferSize = 500;       ///< Max buffer size (default 500)
+    size_t m_maxBufferSize = MAX_BUFFER_SIZE;  ///< The lines kept: set from the settings
 
     // ========================================================================
     // Mode & Theme

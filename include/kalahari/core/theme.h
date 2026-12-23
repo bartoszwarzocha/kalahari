@@ -19,12 +19,19 @@
 
 namespace kalahari::core {
 
-/// @brief The contrast ratio of two colors, from 1 (none) to 21 (black on white)
+/// @brief The relative luminance of a color (WCAG), from 0 (black) to 1 (white)
+double relativeLuminance(const QColor& color);
+
+/// @brief The contrast ratio of two colors (WCAG), from 1 (none) to 21 (black on white)
 double contrastRatio(const QColor& a, const QColor& b);
 
 /// @brief A color between two others
 /// @param amount How much of @p over there is (0 to 1)
 QColor mixedColor(const QColor& under, const QColor& over, double amount);
+
+/// @brief Whether @p color is dark: its lightness (QColor::lightness(), 0 to 255) is below the
+/// middle
+bool isDarkColor(const QColor& color);
 
 /// @brief The color nearest to @p color with at least @p ratio contrast with @p background
 ///

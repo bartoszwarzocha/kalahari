@@ -116,11 +116,14 @@ public:
     [[nodiscard]] QSize minimumSizeHint() const override;
 
 private:
+    /// @brief The side of a cell until the fonts give it, in pixels
+    static constexpr int FIRST_CELL_SIDE = 32;
+
     int m_columns;
     int m_rows;
     int m_minimumColumns = 1;
     int m_minimumRows = 1;
-    QSize m_cell{32, 32};
+    QSize m_cell{FIRST_CELL_SIDE, FIRST_CELL_SIDE};
     CharacterCellDelegate* m_delegate = nullptr;
 };
 

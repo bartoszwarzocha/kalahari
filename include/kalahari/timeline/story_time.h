@@ -17,6 +17,16 @@
 
 namespace kalahari::timeline {
 
+/// @brief The calendar and the clock: the months of a year, the hours of a day, the minutes
+///        of an hour and of a day
+inline constexpr int MONTHS_PER_YEAR = 12;
+inline constexpr int HOURS_PER_DAY = 24;
+inline constexpr int MINUTES_PER_HOUR = 60;
+inline constexpr int MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
+
+/// @brief Where on the axis of days a day without a part of the day stands: its middle
+inline constexpr double MIDDLE_OF_DAY = 0.5;
+
 /// @brief A day of the calendar, with astronomical years: 0 is 1 BC, -43 is 44 BC
 struct CalendarDay {
     int year = 1;   ///< Astronomical year

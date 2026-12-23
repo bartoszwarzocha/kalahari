@@ -30,7 +30,9 @@ constexpr const char* REPETITION_COLOR_KEY = "repetition";
 
 /// @brief What counts as a repetition (Settings > Editor > Repetitions)
 struct RepetitionOptions {
-    int distance = 30;        ///< A word that comes back within so many words repeats
+    static constexpr int DEFAULT_DISTANCE = 30;  ///< The distance unless set otherwise
+
+    int distance = DEFAULT_DISTANCE;  ///< A word that comes back within so many words repeats
     int minLength = 3;        ///< Shorter words do not count
     bool mergeForms = true;   ///< The forms of a word count as one word (by its base form)
     bool skipCommon = true;   ///< The very common words of the language do not count

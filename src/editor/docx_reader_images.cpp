@@ -37,8 +37,6 @@ constexpr auto VML_OFFICE = "urn:schemas-microsoft-com:office:office"_L1;
 constexpr double EMU_PER_CENTIMETRE = 360000.0;
 constexpr double CROP_UNITS_PER_PERCENT = 1000.0;
 constexpr int ROTATION_UNITS_PER_DEGREE = 60000;
-constexpr int DEGREES_PER_TURN = 360;
-constexpr int DEGREES_PER_QUARTER_TURN = 90;
 
 /// The width of a drawing's image of its wp:extent
 void readExtent(const Node& frame, ImageProperties& look) {
@@ -82,10 +80,9 @@ ImageCrop cropOf(const Node& crop) {
 void readTransform(const Node& transform, ImageProperties& look) {
     const int rotation = static_cast<int>(numberOf(transform.attr("rot"_L1)).value_or(0.0));
     const int degrees =
-        (((rotation / ROTATION_UNITS_PER_DEGREE) % DEGREES_PER_TURN) + DEGREES_PER_TURN) %
-        DEGREES_PER_TURN;
-    if (degrees % DEGREES_PER_QUARTER_TURN == 0) {
-        look.rotation = degrees / DEGREES_PER_QUARTER_TURN;
+        (((rotation / ROTATION_UNITS_PER_DEGREE) % FULL_TURN) + FULL_TURN) % FULL_TURN;
+    if (degrees % QUARTER_TURN == 0) {
+        look.rotation = degrees / QUARTER_TURN;
     }
     look.flipHorizontal = transform.attr("flipH"_L1) == QLatin1String("1");
     look.flipVertical = transform.attr("flipV"_L1) == QLatin1String("1");

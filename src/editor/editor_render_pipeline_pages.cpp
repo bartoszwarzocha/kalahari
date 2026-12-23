@@ -8,6 +8,7 @@
 
 #include <kalahari/editor/editor_render_pipeline.h>
 
+#include <kalahari/core/theme.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/view_modes.h>
@@ -39,9 +40,7 @@ constexpr double PAGE_NUMBER_FONT_SCALE = 0.8;
 constexpr int PAGE_NUMBER_ALPHA = 150;
 
 /// Shade of the desk around the pages, from the paper color, where the desk has no color of its
-/// own: QColor::darker() for light paper (lightness above the middle of its 0-255 scale),
-/// QColor::lighter() for dark paper
-constexpr int MIDDLE_LIGHTNESS = 127;
+/// own: QColor::darker() for light paper, QColor::lighter() for dark paper (core::isDarkColor())
 constexpr int DESK_DARKER_FACTOR = 118;
 constexpr int DESK_LIGHTER_FACTOR = 160;
 
@@ -73,9 +72,8 @@ void EditorRenderPipeline::renderBackground(QPainter* painter, const QRect& clip
         return;
     }
     const QColor& paper = m_context.colors.background;
-    painter->fillRect(clipRect, paper.lightness() > MIDDLE_LIGHTNESS
-                                    ? paper.darker(DESK_DARKER_FACTOR)
-                                    : paper.lighter(DESK_LIGHTER_FACTOR));
+    painter->fillRect(clipRect, core::isDarkColor(paper) ? paper.lighter(DESK_LIGHTER_FACTOR)
+                                                         : paper.darker(DESK_DARKER_FACTOR));
 }
 
 // =============================================================================

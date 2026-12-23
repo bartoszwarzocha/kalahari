@@ -30,11 +30,17 @@ namespace {
 constexpr int HOME_ZOOM = 4;
 constexpr double SHOW_MARGIN = 10.0;
 constexpr int EDITOR_INSET = 4;
+constexpr int MIN_EDITOR_WIDTH = 40;  ///< The field of a title typed on a card
 constexpr int SCROLL_STEP = 20;
 
 const TimelineIndex& emptyIndex() {
     static const TimelineIndex index;
     return index;
+}
+
+/// The middle of the lanes in a view @p width pixels wide: the zoom keeps the day there
+double middleOfLanes(int width) {
+    return TimelineScene::HEAD_WIDTH + ((width - TimelineScene::HEAD_WIDTH) / 2);
 }
 
 }  // namespace
@@ -199,13 +205,11 @@ void TimelineAxisView::zoomTo(int step, double anchorX) {
 }
 
 void TimelineAxisView::zoomBy(int steps) {
-    zoomTo(m_document.timeline().view().zoom + steps,
-           TimelineScene::HEAD_WIDTH + (viewport()->width() - TimelineScene::HEAD_WIDTH) / 2.0);
+    zoomTo(m_document.timeline().view().zoom + steps, middleOfLanes(viewport()->width()));
 }
 
 void TimelineAxisView::resetZoom() {
-    zoomTo(HOME_ZOOM,
-           TimelineScene::HEAD_WIDTH + (viewport()->width() - TimelineScene::HEAD_WIDTH) / 2.0);
+    zoomTo(HOME_ZOOM, middleOfLanes(viewport()->width()));
 }
 
 void TimelineAxisView::ensureShown(const QString& id) {
@@ -271,7 +275,8 @@ void TimelineAxisView::startEditing(const QString& id, const QString& seed) {
     m_editor->adjustSize();
     m_editor->setGeometry(QRect(static_cast<int>(rect.x()) + EDITOR_INSET,
                                 static_cast<int>(rect.y()) + 2,
-                                std::max(40, static_cast<int>(rect.width()) - 2 * EDITOR_INSET),
+                                std::max(MIN_EDITOR_WIDTH,
+                                         static_cast<int>(rect.width()) - (2 * EDITOR_INSET)),
                                 m_editor->sizeHint().height()));
     m_editor->show();
     m_editor->setFocus(Qt::OtherFocusReason);

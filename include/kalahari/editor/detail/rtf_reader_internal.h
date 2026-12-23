@@ -35,8 +35,6 @@ inline constexpr int MAC_ROMAN = 10000;
 inline constexpr int OEM_UNITED_STATES = 437;
 /// @brief The bullet of the font Symbol
 inline constexpr char16_t SYMBOL_BULLET = 0x00B7;
-/// @brief The base of the hexadecimal numbers of RTF (\'hh, the colours)
-inline constexpr int HEX_BASE = 16;
 /// @brief A whole in percent: \picscalex of a picture in its own size
 inline constexpr int PERCENT = 100;
 

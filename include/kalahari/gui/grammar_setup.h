@@ -144,7 +144,10 @@ public:
     /// @brief How big a file is (bytes; for Java an estimate until the service tells)
     [[nodiscard]] qint64 total(Step step) const;
 
-    /// @brief How much of both downloads is done, 0 to 100
+    /// @brief percent() when both downloads are done
+    static constexpr int PERCENT_DONE = 100;
+
+    /// @brief How much of both downloads is done, 0 to PERCENT_DONE
     [[nodiscard]] int percent() const;
 
     /// @brief What went wrong, as the system or the program said it (State::Failed)

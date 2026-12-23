@@ -17,6 +17,7 @@
 #include <QStringList>
 
 #include <array>
+#include <cstddef>
 #include <functional>
 
 class QAbstractButton;
@@ -292,8 +293,9 @@ private:
 
     QListWidget* m_pageList = nullptr;
     QStackedWidget* m_pages = nullptr;
-    std::array<ImagePreview*, 5> m_previews{};  ///< Of the pages Image, Crop, Border, Colors,
-                                                ///< Caption
+    /// The pages with a preview: Image, Crop, Border, Colors and Caption
+    static constexpr std::size_t PREVIEW_PAGES = 5;
+    std::array<ImagePreview*, PREVIEW_PAGES> m_previews{};  ///< Of those pages, in that order
 
     // Image
     QLabel* m_fileInfo = nullptr;

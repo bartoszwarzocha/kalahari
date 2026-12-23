@@ -40,6 +40,7 @@ namespace {
 
 constexpr int STEP_MS = 200;                ///< One try to reach the program that runs
 constexpr qint64 MAX_REQUEST = 64 * 1024;   ///< The longest request read
+constexpr qsizetype KEY_HASH_DIGITS = 16;   ///< The hexadecimal digits of the hash in the key
 
 const QString REQUEST_KEY = QStringLiteral("request");  ///< What is to be done
 const QString PATH_KEY = QStringLiteral("path");        ///< The book or the file to open
@@ -115,7 +116,7 @@ QString ProgramInstance::defaultKey()
 #endif
     const QByteArray hash = QCryptographicHash::hash(
         (QDir::homePath() + QLatin1Char('|') + file).toUtf8(), QCryptographicHash::Sha256);
-    return QStringLiteral("kalahari-") + QString::fromLatin1(hash.toHex().left(16));
+    return QStringLiteral("kalahari-") + QString::fromLatin1(hash.toHex().left(KEY_HASH_DIGITS));
 }
 
 bool ProgramInstance::handOver(const QString& path, int timeoutMs)

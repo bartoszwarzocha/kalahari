@@ -6,6 +6,7 @@
 /// @brief Import of a Word document (DOCX): the runs of its paragraphs, their links, changes and
 ///        comments
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/editor/book_import.h>
 #include <kalahari/editor/detail/docx_reader_internal.h>
 #include <kalahari/editor/text_link.h>
@@ -33,7 +34,7 @@ constexpr char16_t SOFT_HYPHEN = 0x00AD;
 /// Wingdings
 QString symbolOf(const Node& symbol) {
     bool ok = false;
-    const uint code = symbol.attr("char"_L1).toUInt(&ok, 16);
+    const uint code = symbol.attr("char"_L1).toUInt(&ok, core::HEXADECIMAL_BASE);
     if (!ok || code == 0 || code > std::numeric_limits<char16_t>::max()) {
         return {};
     }

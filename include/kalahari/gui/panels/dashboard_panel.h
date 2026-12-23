@@ -72,6 +72,18 @@ class DashboardPanel : public QWidget {
     Q_OBJECT
 
 public:
+    /// @brief The range of the setting "dashboard.maxItems", the books and the news of each
+    ///        section: the least
+    static constexpr int MIN_ITEMS = 3;
+    /// @brief The most books and news of each section ("dashboard.maxItems")
+    static constexpr int MAX_ITEMS = 9;
+
+    /// @brief The range of the setting "dashboard.iconSize", the icons of the books in
+    ///        pixels: the smallest
+    static constexpr int MIN_ICON_SIZE = 24;
+    /// @brief The largest icons of the books ("dashboard.iconSize")
+    static constexpr int MAX_ICON_SIZE = 64;
+
     /// @brief Constructor
     /// @param commands The commands of its window
     /// @param parent Parent widget (typically MainWindow or QTabWidget)

@@ -57,8 +57,14 @@ constexpr std::array<RomanNumeral, 13> ROMAN_NUMERALS = {{
 constexpr QChar LEVEL_SEPARATOR = QLatin1Char(';');
 constexpr QChar PART_SEPARATOR = QLatin1Char(',');
 
-/// Parts of a level in the definition's text; a level with a prefix or with numbers of the
-/// levels above it has two more: the prefix and how many levels it shows
+/// Parts of a level in the definition's text, in their order; a level with a prefix or with
+/// numbers of the levels above it has two more: the prefix and how many levels it shows
+constexpr int FORMAT_PART = 0;
+constexpr int TEXT_PART = 1;  ///< The bullet or the suffix
+constexpr int START_PART = 2;
+constexpr int MARKER_INDENT_PART = 3;
+constexpr int TEXT_INDENT_PART = 4;
+constexpr int ALIGNMENT_PART = 5;
 constexpr int LEVEL_PARTS = 6;
 constexpr int PREFIX_PART = 6;
 constexpr int SHOWN_LEVELS_PART = 7;
@@ -246,13 +252,13 @@ ListDefinition ListDefinition::fromString(const QString& text) {
         if (parts.size() < LEVEL_PARTS) {
             continue;
         }
-        const std::optional<ListNumberFormat> format = formatOfCode(parts.at(0));
+        const std::optional<ListNumberFormat> format = formatOfCode(parts.at(FORMAT_PART));
         if (!format) {
             continue;
         }
         ListLevel& level = definition.levels[static_cast<size_t>(i)];
         level.format = *format;
-        const QString textPart = percentDecoded(parts.at(1));
+        const QString textPart = percentDecoded(parts.at(TEXT_PART));
         level.prefix.clear();
         level.shownLevels = 0;
         if (level.isBullet()) {
@@ -267,13 +273,14 @@ ListDefinition ListDefinition::fromString(const QString& text) {
                                                0, static_cast<int>(i));
             }
         }
-        level.start = std::clamp(static_cast<int>(numberOfPart(parts.at(2), 1)), MIN_LIST_NUMBER,
-                                 MAX_LIST_NUMBER);
-        level.markerIndent = std::clamp(numberOfPart(parts.at(3), level.markerIndent), 0.0,
-                                        MAX_PARAGRAPH_INDENT);
-        level.textIndent =
-            std::clamp(numberOfPart(parts.at(4), level.textIndent), 0.0, MAX_PARAGRAPH_INDENT);
-        level.alignment = alignmentOfCode(parts.at(5));
+        level.start = std::clamp(static_cast<int>(numberOfPart(parts.at(START_PART), 1)),
+                                 MIN_LIST_NUMBER, MAX_LIST_NUMBER);
+        level.markerIndent = std::clamp(
+            numberOfPart(parts.at(MARKER_INDENT_PART), level.markerIndent), 0.0,
+            MAX_PARAGRAPH_INDENT);
+        level.textIndent = std::clamp(numberOfPart(parts.at(TEXT_INDENT_PART), level.textIndent),
+                                      0.0, MAX_PARAGRAPH_INDENT);
+        level.alignment = alignmentOfCode(parts.at(ALIGNMENT_PART));
     }
     return definition;
 }

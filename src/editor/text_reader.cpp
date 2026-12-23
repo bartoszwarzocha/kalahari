@@ -108,7 +108,7 @@ int scoreOf(const QByteArray& data, TextEncoding encoding) {
             continue;
         }
         const QChar ch(characterOf(value, encoding));
-        if (ch.unicode() == 0xFFFD || ch.category() == QChar::Other_Control) {
+        if (ch == QChar::ReplacementCharacter || ch.category() == QChar::Other_Control) {
             score += NO_CHARACTER;
         } else if (ch.isLetter()) {
             score += polish.contains(ch) ? LETTER + POLISH_LETTER : LETTER;
@@ -377,7 +377,7 @@ public:
 
     /// Read a line of the text (a form feed alone: a page break)
     void readLine(const QString& line) {
-        if (line == QChar(0x000C)) {
+        if (line == QChar(QChar::FormFeed)) {
             flushLines();
             m_emptyLines = 0;
             ImportBlock block;
@@ -457,7 +457,7 @@ void levelTitlesUp(std::vector<ImportBlock>& blocks) {
     for (ImportBlock& block : blocks) {
         if (block.headingLevel == 2) {
             block.headingLevel = 1;
-            block.style = QStringLiteral("heading_1");
+            block.style = headingStyleId(1);
         }
     }
 }
@@ -475,7 +475,7 @@ std::vector<ImportStyle> plainTextStyles(const std::vector<ImportBlock>& blocks)
         ImportStyle style;
         style.key = key;
         style.name = key;
-        style.headingLevel = key.startsWith(QLatin1String("heading_")) ? key.mid(8).toInt() : 0;
+        style.headingLevel = headingLevelOf(key);
         style.paragraphs = count;
         styles.push_back(std::move(style));
     }

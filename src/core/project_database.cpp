@@ -26,6 +26,29 @@
 
 namespace kalahari::core {
 
+namespace {
+
+/// The chapter in the row @p query is on; its query selects the columns of the chapters
+ChapterInfo chapterOf(const QSqlQuery& query)
+{
+    const auto date = [&query](const QString& column) {
+        return QDateTime::fromString(query.value(column).toString(), Qt::ISODate);
+    };
+    ChapterInfo ch;
+    ch.id = query.value(QStringLiteral("id")).toString();
+    ch.path = query.value(QStringLiteral("path")).toString();
+    ch.title = query.value(QStringLiteral("title")).toString();
+    ch.status = query.value(QStringLiteral("status")).toString();
+    ch.wordCount = query.value(QStringLiteral("word_count")).toInt();
+    ch.characterCount = query.value(QStringLiteral("character_count")).toInt();
+    ch.orderIndex = query.value(QStringLiteral("order_index")).toInt();
+    ch.createdAt = date(QStringLiteral("created_at"));
+    ch.modifiedAt = date(QStringLiteral("modified_at"));
+    return ch;
+}
+
+}  // namespace
+
 ProjectDatabase::ProjectDatabase() = default;
 
 ProjectDatabase::~ProjectDatabase()
@@ -183,41 +206,19 @@ QList<ChapterInfo> ProjectDatabase::getAllChapters() const
                "order_index, created_at, modified_at FROM chapters ORDER BY order_index");
 
     while (query.next()) {
-        ChapterInfo ch;
-        ch.id = query.value(0).toString();
-        ch.path = query.value(1).toString();
-        ch.title = query.value(2).toString();
-        ch.status = query.value(3).toString();
-        ch.wordCount = query.value(4).toInt();
-        ch.characterCount = query.value(5).toInt();
-        ch.orderIndex = query.value(6).toInt();
-        ch.createdAt = QDateTime::fromString(query.value(7).toString(), Qt::ISODate);
-        ch.modifiedAt = QDateTime::fromString(query.value(8).toString(), Qt::ISODate);
-        chapters.append(ch);
+        chapters.append(chapterOf(query));
     }
     return chapters;
 }
 
 ChapterInfo ProjectDatabase::getChapter(const QString& id) const
 {
-    ChapterInfo ch;
     QSqlQuery query(m_db);
     query.prepare("SELECT id, path, title, status, word_count, character_count, "
                   "order_index, created_at, modified_at FROM chapters WHERE id = ?");
     query.addBindValue(id);
 
-    if (query.exec() && query.next()) {
-        ch.id = query.value(0).toString();
-        ch.path = query.value(1).toString();
-        ch.title = query.value(2).toString();
-        ch.status = query.value(3).toString();
-        ch.wordCount = query.value(4).toInt();
-        ch.characterCount = query.value(5).toInt();
-        ch.orderIndex = query.value(6).toInt();
-        ch.createdAt = QDateTime::fromString(query.value(7).toString(), Qt::ISODate);
-        ch.modifiedAt = QDateTime::fromString(query.value(8).toString(), Qt::ISODate);
-    }
-    return ch;
+    return query.exec() && query.next() ? chapterOf(query) : ChapterInfo();
 }
 
 void ProjectDatabase::saveChapter(const ChapterInfo& chapter)
@@ -292,13 +293,14 @@ QList<SessionStats> ProjectDatabase::getStatsBetween(const QDateTime& from,
     if (query.exec()) {
         while (query.next()) {
             SessionStats s;
-            s.id = query.value(0).toInt();
-            s.timestamp = QDateTime::fromString(query.value(1).toString(), Qt::ISODate);
-            s.documentId = query.value(2).toString();
-            s.wordsWritten = query.value(3).toInt();
-            s.wordsDeleted = query.value(4).toInt();
-            s.activeMinutes = query.value(5).toInt();
-            s.hour = query.value(6).toInt();
+            s.id = query.value(QStringLiteral("id")).toInt();
+            s.timestamp = QDateTime::fromString(query.value(QStringLiteral("timestamp")).toString(),
+                                                Qt::ISODate);
+            s.documentId = query.value(QStringLiteral("document_id")).toString();
+            s.wordsWritten = query.value(QStringLiteral("words_written")).toInt();
+            s.wordsDeleted = query.value(QStringLiteral("words_deleted")).toInt();
+            s.activeMinutes = query.value(QStringLiteral("active_minutes")).toInt();
+            s.hour = query.value(QStringLiteral("hour")).toInt();
             stats.append(s);
         }
     }

@@ -6,6 +6,7 @@
 /// @brief Images: their pictures as they show (crop, turn, colors) and their frames drawn
 
 #include "kalahari/editor/detail/text_images_internal.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_images.h"
 
 #include <QBrush>
@@ -26,7 +27,6 @@
 
 namespace kalahari::editor {
 
-using images::QUARTER_TURN;
 
 namespace {
 

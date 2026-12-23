@@ -8,6 +8,7 @@
 #include <kalahari/mindmap/mind_map_menus.h>
 
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/mindmap/mind_map_document.h>
 
 #include <QClipboard>
@@ -16,6 +17,8 @@
 #include <QMenu>
 #include <QPainter>
 #include <QPixmap>
+#include <QPointF>
+#include <QRectF>
 
 #include <array>
 
@@ -25,8 +28,23 @@ namespace {
 
 /// The size of the swatches of the colors in the menus
 constexpr int SWATCH = 12;
+constexpr double SWATCH_RADIUS = 2.0;
 constexpr double ICON_OPACITY = 0.8;
 constexpr double ICON_LINE = 1.3;
+
+/// The icon of a link: two rings of a chain across the square, turned by this many degrees;
+/// in shares of the square
+constexpr double LINK_TURN_DEGREES = -45.0;
+constexpr QRectF LINK_RING{-0.5, -0.2, 0.55, 0.4};
+constexpr double LINK_RING_RADIUS = 0.2;
+constexpr double LINK_RING_STEP = 0.45;  ///< From the first ring to the second
+
+/// The icon of a note: a sheet with lines; in shares of the square, and of the sheet
+constexpr double NOTE_SIDE_MARGIN = 0.18;
+constexpr double NOTE_END_MARGIN = 0.08;
+constexpr double NOTE_RADIUS = 1.5;
+constexpr int NOTE_LINES = 3;
+constexpr double NOTE_LINE_INSET = 0.22;
 
 /// A swatch of color @p color, framed with @p frame
 QIcon swatch(const QColor& color, const QColor& frame) {
@@ -36,7 +54,9 @@ QIcon swatch(const QColor& color, const QColor& frame) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(frame);
     painter.setBrush(color);
-    painter.drawRoundedRect(QRectF(0.5, 0.5, SWATCH - 1.0, SWATCH - 1.0), 2.0, 2.0);
+    painter.drawRoundedRect(QRectF(editor::HALF_PIXEL, editor::HALF_PIXEL, SWATCH - 1.0,
+                                   SWATCH - 1.0),
+                            SWATCH_RADIUS, SWATCH_RADIUS);
     return QIcon(pixmap);
 }
 
@@ -47,7 +67,7 @@ void MindMapMenus::addMarkers(QMenu& menu, MindMapDocument& document, const Mind
     const MindMapNode* node = document.map().node(id);
     //: In the menu of a node of a mind map. In Polish: Znaczniki
     QMenu* markers = menu.addMenu(tr("Markers"));
-    const std::array<QString, 5> names{
+    const std::array<QString, MindMapColorKeys::MARKERS.size()> names{
         //: A marker of a node. In Polish: Pytanie
         tr("Question"),
         //: A marker of a node. In Polish: Ważne
@@ -58,7 +78,7 @@ void MindMapMenus::addMarkers(QMenu& menu, MindMapDocument& document, const Mind
         tr("Done"),
         //: A marker of a node. In Polish: Do sprawdzenia
         tr("To check")};
-    const std::array<const char*, 5>& ids = markerIds();
+    const auto& ids = markerIds();
     for (std::size_t i = 0; i < ids.size(); ++i) {
         const QString marker = QString::fromLatin1(ids.at(i));
         QAction* action =
@@ -183,10 +203,11 @@ void MindMapMenus::paintLinkIcon(QPainter& painter, const QRectF& rect, const QC
     painter.setBrush(Qt::NoBrush);
     const double size = rect.width();
     painter.translate(rect.center());
-    painter.rotate(-45.0);
-    const QRectF ring(-size * 0.5, -size * 0.2, size * 0.55, size * 0.4);
-    painter.drawRoundedRect(ring, size * 0.2, size * 0.2);
-    painter.drawRoundedRect(ring.translated(size * 0.45, 0.0), size * 0.2, size * 0.2);
+    painter.rotate(LINK_TURN_DEGREES);
+    const QRectF ring(LINK_RING.topLeft() * size, LINK_RING.size() * size);
+    const double radius = size * LINK_RING_RADIUS;
+    painter.drawRoundedRect(ring, radius, radius);
+    painter.drawRoundedRect(ring.translated(size * LINK_RING_STEP, 0.0), radius, radius);
     painter.restore();
 }
 
@@ -199,13 +220,14 @@ void MindMapMenus::paintNoteIcon(QPainter& painter, const QRectF& rect, const QC
     pen.setCapStyle(Qt::RoundCap);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
-    const QRectF sheet = rect.adjusted(rect.width() * 0.18, rect.height() * 0.08,
-                                       -rect.width() * 0.18, -rect.height() * 0.08);
-    painter.drawRoundedRect(sheet, 1.5, 1.5);
-    for (int line = 1; line <= 3; ++line) {
-        const double y = sheet.top() + sheet.height() * line / 4.0;
-        painter.drawLine(QPointF(sheet.left() + sheet.width() * 0.22, y),
-                         QPointF(sheet.right() - sheet.width() * 0.22, y));
+    const double side = rect.width() * NOTE_SIDE_MARGIN;
+    const double end = rect.height() * NOTE_END_MARGIN;
+    const QRectF sheet = rect.adjusted(side, end, -side, -end);
+    painter.drawRoundedRect(sheet, NOTE_RADIUS, NOTE_RADIUS);
+    const double inset = sheet.width() * NOTE_LINE_INSET;
+    for (int line = 1; line <= NOTE_LINES; ++line) {
+        const double y = sheet.top() + (sheet.height() * line / (NOTE_LINES + 1));
+        painter.drawLine(QPointF(sheet.left() + inset, y), QPointF(sheet.right() - inset, y));
     }
     painter.restore();
 }

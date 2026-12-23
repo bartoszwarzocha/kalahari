@@ -49,8 +49,6 @@ constexpr qreal IMAGE_LABEL_PADDING = 4.0;
 /// The dashes of the outline of a resize's preview
 constexpr qreal IMAGE_PREVIEW_DASH = 3.0;
 
-/// Half a pixel: a line of one pixel drawn along the edge of a rectangle, not across it
-constexpr qreal HALF_PIXEL = 0.5;
 
 /// Whether a corner is on the right of its image, and at its bottom
 bool isRightCorner(int corner) { return corner == 1 || corner == 3; }

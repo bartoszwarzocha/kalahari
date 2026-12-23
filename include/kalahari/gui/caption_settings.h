@@ -39,6 +39,8 @@ inline constexpr const char* IMAGE_ALIGNMENT_KEY = "editor.images.alignment";
 /// @brief The width of a new image: 0, as its file and at most the width of the text; else a
 ///        share of the width of the text in percent (100, 75, 50)
 inline constexpr const char* IMAGE_WIDTH_KEY = "editor.images.width";
+/// @brief The largest share of the width of the text a new image takes: all of it
+inline constexpr int IMAGE_MAX_WIDTH_PERCENT = 100;
 /// @brief The room a new image keeps from the text above it, below it and beside it, in
 ///        points (Image Properties, Spacing)
 inline constexpr const char* IMAGE_SPACE_ABOVE_KEY = "editor.images.spaceAbove";

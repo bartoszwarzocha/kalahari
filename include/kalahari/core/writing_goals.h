@@ -30,6 +30,10 @@ struct WritingDeadline {
     QString elementId;    ///< The part of the book it is about; empty: the whole book
     int targetWords = 0;  ///< The words that part should have by then; 0: none
 
+    /// @brief What tells the deadline from the others, the same after the goals are read
+    ///        again: its name, day, part and goal
+    [[nodiscard]] QString key() const;
+
     bool operator==(const WritingDeadline&) const = default;
 };
 

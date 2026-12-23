@@ -17,6 +17,7 @@
 #include "kalahari/core/kind_words.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
@@ -41,6 +42,9 @@ constexpr int PLACE_ROLE = Qt::UserRole;  ///< Index of the place a click on the
                                           ///< none
 constexpr int LIST_ROWS = 9;              ///< Rows the list shows when there is room for them
 constexpr int WARNING_ICON_SIZE = 16;     ///< Size of the icon of the warnings
+constexpr int WARNING_SPACING = 8;        ///< Between the icon of the warnings and their text
+constexpr int ROW_TEXT_ROOM = 6;          ///< Over and under the text of a row of the list
+constexpr int MOVED_ELEMENTS_ALPHA = 48;  ///< The elements the place takes inside it, marked
 
 /// Id of the element in the copy of the book that warnings() makes; no element of a book has it
 const QString PLACED_ID = QStringLiteral("<placed>");
@@ -53,7 +57,7 @@ public:
     /// Height of a row, before the list has rows to measure
     [[nodiscard]] int rowHeight() const
     {
-        return qMax(fontMetrics().height() + 6, iconSize().height() + 4);
+        return qMax(fontMetrics().height() + ROW_TEXT_ROOM, iconSize().height() + 4);
     }
 
     /// Rows the list shows when there is room for them
@@ -145,7 +149,7 @@ ElementPlacePicker::ElementPlacePicker(QWidget* parent)
 
     // The list of the book with the element in its place, and the buttons that move it
     auto* listRow = new QHBoxLayout();
-    listRow->setSpacing(6);
+    listRow->setSpacing(utils::SMALL_SPACING);
     auto* list = new PlaceList(this);
     m_list = list;
     m_list->setHeaderHidden(true);
@@ -159,7 +163,7 @@ ElementPlacePicker::ElementPlacePicker(QWidget* parent)
     setLabel(tr("Place"));
 
     auto* moveButtons = new QVBoxLayout();
-    moveButtons->setSpacing(6);
+    moveButtons->setSpacing(utils::SMALL_SPACING);
     m_upButton = new QPushButton(this);
     m_upButton->setIcon(artProvider.getIcon(QStringLiteral("navigation.up"),
                                             core::IconContext::Button));
@@ -188,7 +192,7 @@ ElementPlacePicker::ElementPlacePicker(QWidget* parent)
     m_warningBox = new QWidget(this);
     auto* warningLayout = new QHBoxLayout(m_warningBox);
     warningLayout->setContentsMargins(0, 0, 0, 0);
-    warningLayout->setSpacing(8);
+    warningLayout->setSpacing(WARNING_SPACING);
     m_warningIcon = new QLabel(m_warningBox);
     m_warningIcon->setPixmap(artProvider.getIcon(QStringLiteral("common.warning"))
                                  .pixmap(WARNING_ICON_SIZE, WARNING_ICON_SIZE));
@@ -602,7 +606,7 @@ void ElementPlacePicker::addElementItem(QTreeWidgetItem* parent)
 
     // The elements it takes inside it, marked
     QColor marked = m_list->palette().color(QPalette::Highlight);
-    marked.setAlpha(48);
+    marked.setAlpha(MOVED_ELEMENTS_ALPHA);
     const std::function<void(QTreeWidgetItem*, const QList<core::ProjectElement>&)> addInside =
         [&](QTreeWidgetItem* in, const QList<core::ProjectElement>& elements) {
             for (const core::ProjectElement& element : elements) {

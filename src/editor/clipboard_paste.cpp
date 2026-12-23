@@ -9,6 +9,7 @@
 
 #include "kalahari/editor/detail/clipboard_internal.h"
 #include <kalahari/editor/text_images.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <QClipboard>
 #include <QFileInfo>
@@ -46,7 +47,7 @@ bool skippedInMatching(QChar ch)
 {
     const char16_t code = ch.unicode();
     return ch.isSpace() || code == QChar::ObjectReplacementCharacter ||
-           code == clipboard::FRAME_START || code == clipboard::FRAME_END ||
+           code == FRAME_START || code == FRAME_END ||
            ch.category() == QChar::Other_Format;
 }
 
@@ -55,8 +56,8 @@ bool skippedInMatching(QChar ch)
 bool endsParagraph(QChar ch)
 {
     const char16_t code = ch.unicode();
-    return code == QChar::ParagraphSeparator || code == clipboard::FRAME_START ||
-           code == clipboard::FRAME_END;
+    return code == QChar::ParagraphSeparator || code == FRAME_START ||
+           code == FRAME_END;
 }
 
 /// @brief The white space between two paragraphs of a text with no more line ends than

@@ -24,6 +24,7 @@
 #include <QEvent>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMargins>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -45,6 +46,13 @@ using core::CoverParts;
 
 /// Lines of the text of a card at most; the rest is cut
 constexpr int CARD_LINES = 6;
+
+/// A card: the room around its text, and its border on the card in front or in focus
+constexpr QMargins CARD_PADDING{8, 6, 8, 6};
+constexpr double FOCUS_BORDER = 2.0;
+
+/// The plan: the room around it and between its parts
+constexpr int PLAN_SPACING = 8;
 
 /// @brief A key without modifiers (but the keypad's)
 bool isPlain(const QKeyEvent& key) {
@@ -83,7 +91,7 @@ CoverPlanCard::CoverPlanCard(const CoverPlanItem& item, bool narrow, QWidget* pa
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_Hover);
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 6, 8, 6);
+    layout->setContentsMargins(CARD_PADDING);
     layout->setSpacing(4);
 
     const QString shown = item.text.isEmpty() ? item.title : item.text;
@@ -171,7 +179,7 @@ void CoverPlanCard::paintEvent(QPaintEvent* event) {
     painter.fillPath(shape, colors.color(QPalette::Base));
     QPen border(m_current || hasFocus() ? colors.color(QPalette::Highlight)
                                         : colors.color(QPalette::Mid));
-    border.setWidthF(m_current || hasFocus() ? 2.0 : 1.0);
+    border.setWidthF(m_current || hasFocus() ? FOCUS_BORDER : 1.0);
     if (m_rejected) {
         border.setStyle(Qt::DashLine);
     }
@@ -210,8 +218,8 @@ CoverPlan::CoverPlan(QWidget* parent)
     : QWidget(parent) {
     setObjectName(QStringLiteral("coverPlan"));
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 8, 8, 8);
-    layout->setSpacing(8);
+    layout->setContentsMargins(PLAN_SPACING, PLAN_SPACING, PLAN_SPACING, PLAN_SPACING);
+    layout->setSpacing(PLAN_SPACING);
 
     addOptions(layout);
 
@@ -228,7 +236,7 @@ CoverPlan::CoverPlan(QWidget* parent)
     layout->addWidget(m_unplacedLabel);
     m_unplaced = new QWidget(this);
     m_unplaced->setObjectName(QStringLiteral("coverPlanUnplaced"));
-    m_unplacedLayout = new FlowLayout(m_unplaced, 6, 6);
+    m_unplacedLayout = new FlowLayout(m_unplaced);
     m_unplacedLayout->setContentsMargins(0, 0, 0, 0);
     layout->addWidget(m_unplaced);
     //: Under the plan of the cover. In Polish: Miejsce zmienia pole „Miejsce na okładce” we

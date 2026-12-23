@@ -31,7 +31,10 @@ class ProgressDialog : public KalahariDialog {
     Q_OBJECT
 
 public:
-    /// @brief Create the dialog, with a range of 0-100
+    /// @brief The end of the range of setValue() until setRange(): the progress in percent
+    static constexpr int PERCENT = 100;
+
+    /// @brief Create the dialog, with a range of 0-PERCENT
     /// @param title Title of the dialog, also its window title
     /// @param text What is being done
     /// @param parent Parent widget
@@ -40,7 +43,7 @@ public:
     /// @brief Set what is being done
     void setText(const QString& text);
 
-    /// @brief Set the range of setValue() (by default 0-100)
+    /// @brief Set the range of setValue() (by default 0-PERCENT)
     void setRange(int minimum, int maximum);
 
     /// @brief Show the progress and let the window draw it

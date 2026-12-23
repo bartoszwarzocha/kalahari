@@ -88,7 +88,7 @@ IssueCardColors issueCardColors(const QColor& kindColor, const QColor& surface,
     IssueCardColors colors;
     colors.card = cardColorsOn(
         kindColor,
-        mixedColor(surface, kindColor, isDarkSurface(surface) ? DARK_TINT : LIGHT_TINT), text);
+        mixedColor(surface, kindColor, isDarkColor(surface) ? DARK_TINT : LIGHT_TINT), text);
     // The frame and the first suggestion in the color itself: the one the writer sees in the
     // settings. The suggestion's word on it in the color of the card's text or of the card,
     // whichever is seen better there, darker or lighter if it has to be to be read

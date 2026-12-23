@@ -20,6 +20,7 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMargins>
 #include <QPainter>
 #include <QPushButton>
 #include <QShortcut>
@@ -46,6 +47,12 @@ constexpr int GROUP_SPACING = 8;
 /// @brief The buttons' width (the narrowest one for the option of the forms) and height
 constexpr int BUTTON_WIDTH = 28;
 constexpr int BUTTON_HEIGHT = 24;
+
+/// @brief The room around the rows of the bar
+constexpr QMargins BAR_MARGINS{6, 4, 6, 4};
+
+/// @brief The least width of the count of the matches
+constexpr int MATCH_COUNT_MIN_WIDTH = 60;
 
 } // anonymous namespace
 
@@ -86,7 +93,7 @@ void FindReplaceBar::setupUi()
 
     // Main vertical layout
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(6, 4, 6, 4);
+    mainLayout->setContentsMargins(BAR_MARGINS);
     mainLayout->setSpacing(4);
 
     // =========================================================================
@@ -167,7 +174,7 @@ void FindReplaceBar::setupUi()
 
     // Match count label
     m_matchCountLabel = new QLabel(tr("No results"), navigation);
-    m_matchCountLabel->setMinimumWidth(60);
+    m_matchCountLabel->setMinimumWidth(MATCH_COUNT_MIN_WIDTH);
     navigationLayout->addWidget(m_matchCountLabel);
 
     findItems->addWidget(navigation);

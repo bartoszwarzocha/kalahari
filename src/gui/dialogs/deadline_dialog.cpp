@@ -30,10 +30,16 @@ constexpr int MAX_NAME_LENGTH = 120;
 /// @brief Words of a part at most
 constexpr int MAX_WORDS = 10'000'000;
 
+/// @brief The step of the words of a part
+constexpr int WORDS_STEP = 1000;
+
+/// @brief The space that indents a part in the list, four of it for each depth
+constexpr QChar INDENT_SPACE = u'\u2002';
+
 /// @brief The spaces before a part in the list, for its depth
 QString indented(const QString& title, int depth)
 {
-    return QString(qsizetype(std::max(0, depth)) * 4, QChar(0x2002)) + title;
+    return QString(qsizetype(std::max(0, depth)) * 4, INDENT_SPACE) + title;
 }
 
 }  // namespace
@@ -90,7 +96,7 @@ DeadlineDialog::DeadlineDialog(const core::WritingDeadline& deadline,
     m_wordsBox = new QSpinBox(this);
     m_wordsBox->setObjectName(QStringLiteral("deadlineWords"));
     m_wordsBox->setRange(0, MAX_WORDS);
-    m_wordsBox->setSingleStep(1000);
+    m_wordsBox->setSingleStep(WORDS_STEP);
     m_wordsBox->setGroupSeparatorShown(true);
     //: The words a part should have by the deadline: none. In Polish: brak
     m_wordsBox->setSpecialValueText(tr("none"));

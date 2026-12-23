@@ -13,6 +13,7 @@
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/text_statistics.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/annotation.h"
 #include "kalahari/editor/book_editor.h"
@@ -82,16 +83,12 @@ namespace kalahari::gui {
 
 namespace {
 
-/// @brief The smallest and the largest size of the annotations' marks (1 = 100%)
-constexpr double MIN_MARK_SCALE = 0.5;
-constexpr double MAX_MARK_SCALE = 3.0;
-
 /// @brief The look of a plain text field (EditorPanel::setFieldLook())
 constexpr double FIELD_FONT_SCALE = 1.15;         ///< A little larger than the program's font
 constexpr double FIELD_LINE_SPACING = 1.15;       ///< Of the font's own line height
 constexpr double FIELD_PARAGRAPH_SPACING = 4.0;   ///< Between the paragraphs, pixels at 100%
 constexpr double FIELD_MARGIN_MM = 1.5;           ///< Between the text and the field's edges
-constexpr int DARK_FIELD_LIGHTNESS = 127;         ///< A field this dark at most has dark paper
+constexpr double SAME_PAPER_SCALE = 1e-6;         ///< Scales of the paper nearer are the same
 
 /// @brief Make @p appearance that of a plain text field of the program with @p palette and
 ///        the font @p font
@@ -112,9 +109,8 @@ void applyFieldLook(editor::EditorAppearance& appearance, const QPalette& palett
     // the waves, the marks) those of the paper as light or dark as the field
     const QColor base = palette.color(QPalette::Base);
     const QColor text = palette.color(QPalette::Text);
-    appearance.colorMode = base.lightness() > DARK_FIELD_LIGHTNESS
-                               ? editor::EditorColorMode::Light
-                               : editor::EditorColorMode::Dark;
+    appearance.colorMode =
+        core::isDarkColor(base) ? editor::EditorColorMode::Dark : editor::EditorColorMode::Light;
     editor::EditorColors::ContinuousColors& paper = appearance.colors.continuous;
     paper.backgroundLight = base;
     paper.backgroundDark = base;
@@ -640,9 +636,10 @@ void EditorPanel::applySettings() {
     appearance.textFrameBorder.width = settings.get<int>("editor.textFrameBorder.width");
 
     // The size of the annotations' marks
-    appearance.annotationMarkScale =
-        std::clamp(settings.get<int>("editor.annotationMarkSize") / 100.0, MIN_MARK_SCALE,
-                   MAX_MARK_SCALE);
+    const int markPercent = std::clamp(settings.get<int>("editor.annotationMarkSize"),
+                                       editor::EditorAppearance::MIN_ANNOTATION_MARK_PERCENT,
+                                       editor::EditorAppearance::MAX_ANNOTATION_MARK_PERCENT);
+    appearance.annotationMarkScale = markPercent / 100.0;
 
     // The cards of the annotations under their paragraphs
     const auto text = [&settings](const std::string& key) { return settings.get<std::string>(key); };
@@ -1120,7 +1117,7 @@ void EditorPanel::applyPaperScale() {
     // text field has the size of the program's other fields
     const QScreen* panelScreen = screen();
     const double scale = m_fieldLook ? 1.0 : editor::BookEditor::paperScaleOf(panelScreen);
-    if (std::abs(scale - m_bookEditor->paperScale()) < 1e-6) {
+    if (std::abs(scale - m_bookEditor->paperScale()) < SAME_PAPER_SCALE) {
         return;
     }
     m_bookEditor->setPaperScale(scale);

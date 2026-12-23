@@ -11,6 +11,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/core/writing_statistics.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_model.h"
 
@@ -36,8 +37,7 @@ namespace {
 constexpr int BUTTONS_ROOM = 24;
 /// The gap between the texts in the line
 constexpr int LINE_GAP = 8;
-/// The days of the mini graph of a week and of a month
-constexpr int WEEK_DAYS = 7;
+/// The days of the mini graph of a month (that of a week has the days of a week)
 constexpr int MONTH_DAYS = 30;
 /// The width of the mini graph of a week, and of the others
 constexpr int MINI_WEEK_WIDTH = 44;
@@ -51,6 +51,23 @@ constexpr int MINI_TEXT_END = 8;
 constexpr double MIN_PLOT_WIDTH = 60;
 /// The top of the data of the graph
 constexpr double PLOT_TOP = 5;
+/// The width the bar asks for, and the narrowest it takes
+constexpr int BAR_WIDTH = 400;
+constexpr int BAR_MIN_WIDTH = 120;
+/// The icons of the buttons
+constexpr int BUTTON_ICON_SIZE = 14;
+/// The small texts are not smaller than this, in points or in pixels
+constexpr double MIN_SMALL_POINTS = 7.0;
+constexpr int MIN_SMALL_PIXELS = 9;
+/// The mark before a text: this many times the height of the small font, with this room after
+/// it
+constexpr double GLYPH_SCALE = 0.8;
+constexpr double GLYPH_GAP = 3;
+/// The line: the fill of the share of the goal written, and the separators of its texts
+constexpr float LINE_FILL_OPACITY = 0.16F;
+constexpr float SEPARATOR_OPACITY = 0.45F;
+
+using editor::HALF_PIXEL;
 
 /// @brief The button of the mini graph: the graph and its text, framed under the mouse and
 /// with the focus, without a panel that would cover them
@@ -74,7 +91,8 @@ protected:
             const QColor frame = palette().color(QPalette::Highlight);
             painter.setPen(QPen(frame, 1));
             painter.setBrush(Qt::NoBrush);
-            painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+            painter.drawRoundedRect(
+                QRectF(rect()).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL), 3, 3);
         }
     }
 
@@ -106,7 +124,7 @@ WritingStatsBar::WritingStatsBar(WritingStatsModel* model, QWidget* parent)
         auto* button = new QToolButton(this);
         button->setAutoRaise(true);
         button->setFixedSize(BUTTON_SIZE, BUTTON_SIZE);
-        button->setIconSize(QSize(14, 14));
+        button->setIconSize(QSize(BUTTON_ICON_SIZE, BUTTON_ICON_SIZE));
         button->setToolTip(toolTip);
         button->setAccessibleName(toolTip);
         button->setFocusPolicy(Qt::TabFocus);
@@ -186,25 +204,25 @@ void WritingStatsBar::foldForScreen()
 void WritingStatsBar::readSettings()
 {
     auto& settings = core::SettingsManager::getInstance();
-    m_folded = m_foldedForScreen || settings.get<std::string>("stats.bar.mode", "graph") == "line";
-    m_graphHeight = std::clamp(settings.get<int>("stats.bar.height", MIN_GRAPH_HEIGHT),
-                               MIN_GRAPH_HEIGHT, 400);
-    m_textsLeft = settings.get<std::string>("stats.bar.textSide", "right") == "left";
-    m_showWords = settings.get<bool>("stats.bar.showWords", true);
-    m_showTime = settings.get<bool>("stats.bar.showTime", true);
-    m_showStreak = settings.get<bool>("stats.bar.showStreak", true);
-    m_showPieces = settings.get<bool>("stats.bar.showPieces", true);
-    m_showCumulative = settings.get<bool>("stats.bar.showCumulative", true);
-    const std::string mini = settings.get<std::string>("stats.bar.miniGraph", "7");
+    m_folded = m_foldedForScreen || settings.get<std::string>("stats.bar.mode") == "line";
+    m_graphHeight =
+        std::clamp(settings.get<int>("stats.bar.height"), MIN_GRAPH_HEIGHT, MAX_GRAPH_HEIGHT);
+    m_textsLeft = settings.get<std::string>("stats.bar.textSide") == "left";
+    m_showWords = settings.get<bool>("stats.bar.showWords");
+    m_showTime = settings.get<bool>("stats.bar.showTime");
+    m_showStreak = settings.get<bool>("stats.bar.showStreak");
+    m_showPieces = settings.get<bool>("stats.bar.showPieces");
+    m_showCumulative = settings.get<bool>("stats.bar.showCumulative");
+    const std::string mini = settings.get<std::string>("stats.bar.miniGraph");
     m_miniGraph = mini == "day" ? MiniGraph::Today
                   : mini == "30" ? MiniGraph::Month
                                  : MiniGraph::Week;
-    m_graphMode = settings.get<std::string>("stats.bar.graphMode", "day") == "now"
+    m_graphMode = settings.get<std::string>("stats.bar.graphMode") == "now"
                       ? GraphMode::NowInMiddle
                       : GraphMode::Day;
-    m_pieceMinutes = settings.get<int>("stats.bar.pieceMinutes", 10);
-    m_fromHour = std::clamp(settings.get<int>("stats.bar.fromHour", 6), 0, 23);
-    m_toHour = std::clamp(settings.get<int>("stats.bar.toHour", 24), 1, 24);
+    m_pieceMinutes = settings.get<int>("stats.bar.pieceMinutes");
+    m_fromHour = std::clamp(settings.get<int>("stats.bar.fromHour"), 0, core::HOURS_PER_DAY - 1);
+    m_toHour = std::clamp(settings.get<int>("stats.bar.toHour"), 1, core::HOURS_PER_DAY);
 }
 
 void WritingStatsBar::readNumbers()
@@ -229,7 +247,7 @@ void WritingStatsBar::readToday(const core::WritingStatistics& statistics, const
     m_dayStart = statistics.rules().dayStartMinutes;
     m_pieces = WritingStatsModel::dayPieces(statistics, today, m_pieceMinutes);
     if (!m_pieces.isEmpty()) {
-        m_pieceMinutes = DAY_MINUTES / static_cast<int>(m_pieces.size());
+        m_pieceMinutes = core::MINUTES_PER_DAY / static_cast<int>(m_pieces.size());
     }
     const core::WritingTotals totals = statistics.day(today);
     m_words = totals.counted(m_counting);
@@ -238,7 +256,7 @@ void WritingStatsBar::readToday(const core::WritingStatistics& statistics, const
     m_streak = statistics.streak(today);
     const QDateTime now = m_model->now();
     m_temperature = statistics.temperature(now);
-    m_nowMinute = std::clamp<qint64>(m_model->minutesIntoDay(today, now), 0, DAY_MINUTES);
+    m_nowMinute = std::clamp<qint64>(m_model->minutesIntoDay(today, now), 0, core::MINUTES_PER_DAY);
 }
 
 void WritingStatsBar::placeHours()
@@ -282,7 +300,7 @@ void WritingStatsBar::readMiniGraph(const core::WritingStatistics& statistics, c
         m_miniSum = m_words;
         return;
     }
-    const int days = m_miniGraph == MiniGraph::Week ? WEEK_DAYS : MONTH_DAYS;
+    const int days = m_miniGraph == MiniGraph::Week ? core::DAYS_PER_WEEK : MONTH_DAYS;
     for (int i = days - 1; i >= 0; --i) {
         const int words = statistics.day(today.addDays(-i)).counted(m_counting);
         m_miniValues.append(std::max(0, words));
@@ -420,9 +438,11 @@ QFont WritingStatsBar::smallFont(bool bold) const
 {
     QFont small = font();
     if (small.pointSizeF() > 0) {
-        small.setPointSizeF(std::max(7.0, small.pointSizeF() * 0.88));
+        small.setPointSizeF(
+            std::max(MIN_SMALL_POINTS, small.pointSizeF() * stats_painter::SMALL_TEXT_SCALE));
     } else if (small.pixelSize() > 0) {
-        small.setPixelSize(std::max(9, int(small.pixelSize() * 0.88)));
+        small.setPixelSize(
+            std::max(MIN_SMALL_PIXELS, int(small.pixelSize() * stats_painter::SMALL_TEXT_SCALE)));
     }
     small.setBold(bold);
     return small;
@@ -444,19 +464,19 @@ int WritingStatsBar::graphHeight() const
 
 QSize WritingStatsBar::sizeHint() const
 {
-    return {400, m_folded ? LINE_HEIGHT : graphHeight()};
+    return {BAR_WIDTH, m_folded ? LINE_HEIGHT : graphHeight()};
 }
 
 QSize WritingStatsBar::minimumSizeHint() const
 {
-    return {120, m_folded ? LINE_HEIGHT : graphHeight()};
+    return {BAR_MIN_WIDTH, m_folded ? LINE_HEIGHT : graphHeight()};
 }
 
 double WritingStatsBar::textWidth(const Text& text) const
 {
     const QFontMetricsF plain(smallFont());
     const QFontMetricsF bold(smallFont(true));
-    double width = text.hasGlyph ? plain.height() * 0.8 + 3 : 0;
+    double width = text.hasGlyph ? (plain.height() * GLYPH_SCALE) + GLYPH_GAP : 0;
     for (const Run& run : text.runs) {
         width += (run.bold ? bold : plain).horizontalAdvance(run.text);
     }
@@ -631,12 +651,12 @@ double WritingStatsBar::drawText(QPainter& painter, const Text& text, double x,
     const QFont bold = smallFont(true);
     const QFontMetricsF metrics(plain);
     if (text.hasGlyph) {
-        const double size = metrics.height() * 0.8;
+        const double size = metrics.height() * GLYPH_SCALE;
         stats_painter::drawGlyph(painter, text.glyph,
                                  QRectF(x, baseline - metrics.ascent() + (metrics.ascent() - size) / 2 + 1,
                                         size, size),
                                  text.glyphColor);
-        x += size + 3;
+        x += size + GLYPH_GAP;
     }
     for (const Run& run : text.runs) {
         painter.setFont(run.bold ? bold : plain);
@@ -656,7 +676,7 @@ void WritingStatsBar::paintLine(QPainter& painter)
     if (m_goal > 0) {
         const double share = std::clamp(double(m_words) / m_goal, 0.0, 1.0);
         QColor fill = m_stateColor;
-        fill.setAlphaF(0.16F);
+        fill.setAlphaF(LINE_FILL_OPACITY);
         painter.fillRect(QRectF(0, 0, w * share, h), fill);
         painter.fillRect(QRectF(0, h - 2, w * share, 2), m_stateColor);
     }
@@ -670,7 +690,7 @@ void WritingStatsBar::paintLine(QPainter& painter)
     painter.save();
     painter.setClipRect(QRectF(x, 0, std::max(0.0, end - x), h));
     QColor separator = m_colors.text;
-    separator.setAlphaF(0.45F);
+    separator.setAlphaF(SEPARATOR_OPACITY);
     for (const Text* text : lineParts()) {
         painter.setFont(smallFont());
         painter.setPen(separator);
@@ -720,8 +740,7 @@ int WritingStatsBar::pieceAt(double x) const
 QString WritingStatsBar::pieceToolTip(int piece) const
 {
     const auto clock = [this](int minute) {
-        const int m = ((minute + m_dayStart) % DAY_MINUTES + DAY_MINUTES) % DAY_MINUTES;
-        return QStringLiteral("%1:%2").arg(m / 60).arg(m % 60, 2, 10, QLatin1Char('0'));
+        return WritingStatsModel::clockAt(minute, m_dayStart).toString(QStringLiteral("H:mm"));
     };
     QString time = tr("%1–%2").arg(clock(piece * m_pieceMinutes),
                                    clock((piece + 1) * m_pieceMinutes));

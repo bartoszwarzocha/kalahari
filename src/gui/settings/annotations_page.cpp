@@ -40,6 +40,11 @@ using json = nlohmann::json;
 
 constexpr int CARD_FONT_STEP = 5;   ///< The size of the cards' text, in percent
 constexpr int CARD_TINT_STEP = 10;  ///< How much of the kind's color the cards have, in percent
+constexpr int MARK_SIZE_STEP = 10;  ///< The size of the marks in the text, in percent
+
+/// The lines of a long annotation on its card when it is cut short
+constexpr int SHORT_CARD_LINES = 3;
+constexpr int LONG_CARD_LINES = 6;
 
 using Cards = editor::AnnotationCardSettings;  ///< Their least and most values
 
@@ -65,8 +70,9 @@ AnnotationsPage::AnnotationsPage(Part part, QWidget* parent)
     QFormLayout* marks = addGroup(tr("Marks in the Text"));
     auto* markSize = new QSpinBox();
     markSize->setObjectName(QStringLiteral("annotationsMarkSize"));
-    markSize->setRange(50, 300);
-    markSize->setSingleStep(10);
+    markSize->setRange(editor::EditorAppearance::MIN_ANNOTATION_MARK_PERCENT,
+                       editor::EditorAppearance::MAX_ANNOTATION_MARK_PERCENT);
+    markSize->setSingleStep(MARK_SIZE_STEP);
     markSize->setSuffix(tr(" %"));
     markSize->setToolTip(tr("Size of the marks of comments, to-dos and notes in the text "
                             "(100% suits the text's font)"));
@@ -166,8 +172,8 @@ void AnnotationsPage::addCardSettings()
     auto* longLines = new QComboBox();
     longLines->setObjectName(QStringLiteral("annotationCardsLongLines"));
     longLines->addItem(tr("show whole"), 0);
-    longLines->addItem(tr("cut short to 3 lines"), 3);
-    longLines->addItem(tr("cut short to 6 lines"), 6);
+    longLines->addItem(tr("cut short to 3 lines"), SHORT_CARD_LINES);
+    longLines->addItem(tr("cut short to 6 lines"), LONG_CARD_LINES);
     addField(look, tr("Long annotations:"), longLines, "editor.annotationCards.longLines");
 
     auto* fontSize = new QSpinBox();
@@ -207,7 +213,7 @@ void AnnotationsPage::addCardSettings()
     Binding tintBinding;
     tintBinding.key = []() { return std::string("editor.annotationCards.tint"); };
     tintBinding.stored = [&settings]() {
-        return json(settings.get<int>("editor.annotationCards.tint", 100));
+        return json(settings.get<int>("editor.annotationCards.tint"));
     };
     tintBinding.shown = [tint]() { return json(tint->value()); };
     tintBinding.show = [tint](const json& value) {

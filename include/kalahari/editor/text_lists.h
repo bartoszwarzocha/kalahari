@@ -108,7 +108,7 @@ struct ListLevel {
                               ///< before its own (1 on the second level: 1.1.); 0: none
     qreal markerIndent = LIST_INDENT_STEP;      ///< Points from the start of the text to
                                                 ///< the number
-    qreal textIndent = 2.0 * LIST_INDENT_STEP;  ///< Points from the start of the text to
+    qreal textIndent = 2 * LIST_INDENT_STEP;    ///< Points from the start of the text to
                                                 ///< the text of the item
     ListMarkerAlignment alignment = ListMarkerAlignment::Left;
 

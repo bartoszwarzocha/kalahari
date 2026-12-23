@@ -64,8 +64,11 @@ class ArchiveDialog : public KalahariDialog {
     Q_OBJECT
 
 public:
-    /// @brief Reports the progress of the work, 0-100
+    /// @brief Reports the progress of the work, in percent: from 0 to PROGRESS_DONE
     using Progress = std::function<void(int)>;
+
+    /// @brief The progress of the work when it is done
+    static constexpr int PROGRESS_DONE = 100;
 
     /// @brief The bar of the progress of the work; hidden before the work
     [[nodiscard]] QProgressBar* progressBar() const { return m_progressBar; }

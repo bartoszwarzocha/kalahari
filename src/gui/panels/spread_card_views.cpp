@@ -62,7 +62,7 @@ constexpr int MINI_SPREAD_ALPHA = 40;
 constexpr int MINI_MARK_WIDTH = 2;
 
 /// The frame of the pages lies on their edge pixels: half a pixel outside them
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 
 /// The pages without a picture: their first line larger than the font of the program, and the
 /// second one this many lines below it

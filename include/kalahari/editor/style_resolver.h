@@ -31,6 +31,9 @@ struct CharacterStyle;
 
 namespace kalahari::editor {
 
+/// @brief The size of the letters of a style that does not give one, in points
+inline constexpr int DEFAULT_STYLE_FONT_SIZE = 12;
+
 // =============================================================================
 // Resolved Style Structures
 // =============================================================================
@@ -46,7 +49,7 @@ struct ResolvedParagraphStyle {
 
     // Font properties (from embedded or linked CharacterStyle)
     QString fontFamily;      ///< Font family name
-    int fontSize{12};        ///< Font size in points
+    int fontSize{DEFAULT_STYLE_FONT_SIZE};  ///< Font size in points
     bool bold{false};        ///< Bold weight
     bool italic{false};      ///< Italic style
     bool underline{false};   ///< Underline decoration
@@ -84,7 +87,7 @@ struct ResolvedCharacterStyle {
 
     // Font properties
     QString fontFamily;      ///< Font family name (empty = inherit from paragraph)
-    int fontSize{12};        ///< Font size in points
+    int fontSize{DEFAULT_STYLE_FONT_SIZE};  ///< Font size in points
     bool bold{false};        ///< Bold weight
     bool italic{false};      ///< Italic style
     bool underline{false};   ///< Underline decoration
@@ -273,7 +276,6 @@ private:
 
     // Default font settings
     static constexpr const char* DEFAULT_FONT_FAMILY = "Segoe UI";
-    static constexpr int DEFAULT_FONT_SIZE = 12;
 };
 
 }  // namespace kalahari::editor

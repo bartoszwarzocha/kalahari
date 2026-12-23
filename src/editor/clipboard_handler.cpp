@@ -15,6 +15,7 @@
 
 #include "kalahari/editor/detail/clipboard_internal.h"
 #include <kalahari/core/settings_manager.h>
+#include <kalahari/core/typographic_characters.h>
 
 #include <QChar>
 #include <QLatin1String>
@@ -35,13 +36,13 @@ namespace kalahari::editor {
 QString clipboard::sceneBreakText(const QString& style)
 {
     if (style == QStringLiteral("asterism")) {
-        return QString(QChar(0x2042));  // ⁂
+        return QString(core::ASTERISM);
     }
     if (style == QStringLiteral("fleuron")) {
-        return QString(QChar(0x2766));  // ❦
+        return QString(core::FLEURON);
     }
     if (style == QStringLiteral("line")) {
-        return QString(3, QChar(0x2500));  // ───, a short line
+        return QString(3, core::BOX_LINE);  // a short line
     }
     if (style == QStringLiteral("blank")) {
         return QString();

@@ -7,6 +7,7 @@
 
 #include "kalahari/editor/text_footnotes.h"
 
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/editor/kml_document_model.h"
 #include "kalahari/editor/kml_serializer.h"
 #include "kalahari/editor/paragraph_styles.h"
@@ -36,7 +37,7 @@ namespace kalahari::editor {
 
 namespace {
 
-/// The digits of an id after its letter, and their range
+/// The hexadecimal digits of an id after its letter, and their range
 constexpr int ID_DIGITS = 6;
 constexpr quint32 ID_RANGE = 0x1000000;
 
@@ -165,13 +166,18 @@ bool hasNotes(const QTextBlock& block) {
     return false;
 }
 
-QString newFootnoteId(const QSet<QString>& taken) {
+QString newTextId(QChar letter, const QSet<QString>& taken) {
     QString id;
     do {
         const quint32 value = QRandomGenerator::global()->bounded(ID_RANGE);
-        id = QStringLiteral("f%1").arg(value, ID_DIGITS, 16, QLatin1Char('0'));
+        id = QString(letter) +
+             QStringLiteral("%1").arg(value, ID_DIGITS, core::HEXADECIMAL_BASE, QLatin1Char('0'));
     } while (taken.contains(id));
     return id;
+}
+
+QString newFootnoteId(const QSet<QString>& taken) {
+    return newTextId(u'f', taken);
 }
 
 // =============================================================================

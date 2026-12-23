@@ -50,7 +50,10 @@ struct StatsColors {
     QColor planRevision; ///< The schedule: a bar of revisions
     QColor planToday;    ///< The schedule: the line of today
     QColor planLate;     ///< The schedule: a bar past its end with its work not done
-    int fillOpacity = 20;  ///< The fill under the lines, in percent
+    /// @brief The fill under the lines until a theme gives its own, in percent
+    static constexpr int DEFAULT_FILL_OPACITY = 20;
+
+    int fillOpacity = DEFAULT_FILL_OPACITY;  ///< The fill under the lines, in percent
 
     /// @brief One color of the list below, by its key ("statsLine")
     [[nodiscard]] QColor color(const std::string& key) const;
@@ -90,9 +93,15 @@ struct StatsColors {
 /// @brief The drawing of the graphs
 namespace stats_painter {
 
+/// @brief The small texts of the statistics: this many times the font
+constexpr double SMALL_TEXT_SCALE = 0.88;
+
+/// @brief The least top of a scale that niceMax() gives unless asked for another
+constexpr double SMALLEST_SCALE_TOP = 10.0;
+
 /// @brief A round top of a scale for @p value: 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 or 10 times a
 /// power of ten, not below @p value; at least @p minimum
-double niceMax(double value, double minimum = 10.0);
+double niceMax(double value, double minimum = SMALLEST_SCALE_TOP);
 
 /// @brief A number in the writer's language, with the separators of thousands
 QString number(qint64 value);

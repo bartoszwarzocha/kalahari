@@ -215,7 +215,7 @@ QString desktopName(const QString& id)
         if (line.startsWith(u'[')) {
             entry = line.trimmed() == QLatin1String("[Desktop Entry]");
         } else if (entry && line.startsWith(QLatin1String("Name="))) {
-            name = line.mid(5).trimmed();
+            name = line.section(u'=', 1).trimmed();
         } else if (entry && line.startsWith(QStringLiteral("Name[%1]=").arg(language))) {
             localized = line.section(u'=', 1).trimmed();
         }

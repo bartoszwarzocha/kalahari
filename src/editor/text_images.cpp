@@ -7,6 +7,7 @@
 
 #include "kalahari/editor/text_images.h"
 
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/editor/block_space.h"
 #include "kalahari/editor/detail/text_images_internal.h"
 #include "kalahari/editor/text_captions.h"
@@ -56,14 +57,20 @@ constexpr int IMAGE_PROPERTIES[] = {
 /// The extensions of the files the editor shows
 constexpr const char* IMAGE_EXTENSIONS[] = {"png", "jpg", "jpeg", "gif", "bmp", "svg"};
 
+/// The first of the two last codes of UTF-16, U+FFFE and U+FFFF, which XML does not take
+constexpr char16_t FIRST_NOT_IN_XML = 0xFFFE;
+
+/// A border is opaque: the file keeps its color without alpha (#rrggbb)
+constexpr int BORDER_ALPHA = 255;
+
 /// Text an attribute of XML can hold: each control character (a line break, a tab) a space
 QString withoutControls(const QString& text)
 {
     QString kept = text;
     for (QChar& ch : kept) {
-        if (ch.unicode() < 0x20 || ch.unicode() == 0x7F || ch == QChar::LineSeparator ||
+        if (core::isAsciiControl(ch) || ch == QChar::LineSeparator ||
             ch == QChar::ParagraphSeparator || ch == QChar::ObjectReplacementCharacter ||
-            ch.unicode() == 0xFFFE || ch.unicode() == 0xFFFF) {
+            ch.unicode() >= FIRST_NOT_IN_XML) {
             ch = QLatin1Char(' ');
         }
     }
@@ -427,7 +434,7 @@ ImageProperties normalizedImage(const ImageProperties& image)
                                         DEFAULT_IMAGE_SPACE_BESIDE);
     normalized.borderColor = image.borderColor.isValid() ? image.borderColor.toRgb() : QColor();
     if (normalized.borderColor.isValid()) {
-        normalized.borderColor.setAlpha(255);
+        normalized.borderColor.setAlpha(BORDER_ALPHA);
     }
     normalized.borderPadding =
         hundredths(image.borderPadding, 0.0, MAX_IMAGE_BORDER_PADDING, 0.0);

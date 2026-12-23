@@ -56,9 +56,6 @@ const TextHighlight* issueAt(const std::vector<TextHighlight>& issues, int offse
     return found != issues.end() ? &*found : nullptr;
 }
 
-/// @brief How many words the context menu offers in place of a misspelled one
-constexpr int MAX_SUGGESTIONS = 5;
-
 /// @brief The kind of issue a spelling wave marks
 TextIssueKind spellingKindOf(const TextHighlight& wave) {
     return wave.kind == HighlightKind::BookRule ? TextIssueKind::BookRule : TextIssueKind::Spelling;
@@ -66,13 +63,13 @@ TextIssueKind spellingKindOf(const TextHighlight& wave) {
 
 /// @brief Put the words found in place of the item Loading... of the submenu Suggestions of
 ///        a misspelled word: the name of the book @p name, when the word is one written small,
-///        and the others up to MAX_SUGGESTIONS; (No suggestions) without any
+///        and the others up to SpellCheckService::MAX_SUGGESTIONS; (No suggestions) without any
 /// @param wordAction The item of a word
 void fillSuggestions(QMenu& words, QAction* loading, const QString& name, QStringList found,
                      const std::function<QAction*(QMenu&, const QString&)>& wordAction)
 {
     found.removeAll(name);
-    const int room = MAX_SUGGESTIONS - (name.isEmpty() ? 0 : 1);
+    const int room = SpellCheckService::MAX_SUGGESTIONS - (name.isEmpty() ? 0 : 1);
     while (found.size() > room) {
         found.removeLast();
     }
@@ -328,11 +325,11 @@ void BookEditor::addSuggestionsMenu(QMenu& menu, const QString& word,
     if (m_spellCheckService == nullptr) {
         fill({});
     } else if (const std::optional<QStringList> known =
-                   m_spellCheckService->knownSuggestions(word, MAX_SUGGESTIONS)) {
+                   m_spellCheckService->knownSuggestions(word)) {
         fill(*known);
     } else {
         menu.setProperty(SUGGESTIONS_PENDING_PROPERTY, true);
-        m_spellCheckService->findSuggestions(word, MAX_SUGGESTIONS, words, fill);
+        m_spellCheckService->findSuggestions(word, SpellCheckService::MAX_SUGGESTIONS, words, fill);
     }
 }
 

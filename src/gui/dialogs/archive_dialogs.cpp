@@ -71,7 +71,7 @@ ArchiveDialog::ArchiveDialog(QWidget* parent)
     contentLayout()->addWidget(m_hint.widget);
 
     m_progressBar = new QProgressBar(this);
-    m_progressBar->setRange(0, 100);
+    m_progressBar->setRange(0, PROGRESS_DONE);
     m_progressBar->setTextVisible(false);
     // The layout takes the whole bar, so the content that scrolls to it shows it whole: on
     // macOS the style puts the bar a few pixels past the room the layout gives it, past the
@@ -374,7 +374,7 @@ void ArchiveDialog::finishWork(const QString& text, const QString& path, bool wi
 {
     m_state = State::Done;
     m_resultPath = path;
-    m_progressBar->setValue(100);
+    m_progressBar->setValue(PROGRESS_DONE);
     m_progressText->hide();
     setNoteIcon(m_resultIcon, QStringLiteral("common.checkCircle"));
     m_resultText->setText(text);

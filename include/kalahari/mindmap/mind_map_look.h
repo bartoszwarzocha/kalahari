@@ -179,7 +179,7 @@ struct MindMapIcons {
 
 /// @brief The markers of the nodes, in the order of the menus: QUESTION, IMPORTANT, IDEA, DONE,
 /// CHECK
-[[nodiscard]] const std::array<const char*, 5>& markerIds();
+[[nodiscard]] const std::array<const char*, MindMapColorKeys::MARKERS.size()>& markerIds();
 
 /// @brief The sign drawn in the circle of marker @p marker: "?", "!", "★", "✓", "⌕"
 [[nodiscard]] QString markerSign(const QString& marker);
@@ -215,8 +215,8 @@ struct MindMapLook {
     QColor headerText;     ///< The text of the headers
     QColor frame;          ///< A frame
     QColor frameLine;      ///< Its edge and its title
-    std::array<QColor, 6> palette;
-    std::array<QColor, 5> markers;
+    std::array<QColor, MindMapColorKeys::PALETTE.size()> palette;
+    std::array<QColor, MindMapColorKeys::MARKERS.size()> markers;
     std::array<QColor, MindMapColorKeys::KINDS.size()> kinds;      ///< By NodeColor
     std::array<QColor, MindMapColorKeys::SOCKETS.size()> sockets;  ///< By SocketKind
 

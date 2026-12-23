@@ -49,6 +49,8 @@ class WritingStatsBar : public QWidget {
 public:
     /// @brief The least height of the graph: all the texts and buttons fit
     static constexpr int MIN_GRAPH_HEIGHT = 83;
+    /// @brief The greatest height of the graph
+    static constexpr int MAX_GRAPH_HEIGHT = 400;
     /// @brief The height of the folded bar
     static constexpr int LINE_HEIGHT = 24;
     /// @brief The size of the buttons
@@ -149,8 +151,6 @@ private:
         [[nodiscard]] QString plain() const;
     };
 
-    /// @brief The minutes of a day
-    static constexpr int DAY_MINUTES = 24 * 60;
     /// @brief The margin of the texts on the graph, at each side
     static constexpr int TEXTS_PADDING = 6;
 
@@ -252,14 +252,16 @@ private:
     bool m_showCumulative = true;
     MiniGraph m_miniGraph = MiniGraph::Week;
     GraphMode m_graphMode = GraphMode::Day;
-    int m_pieceMinutes = 10;
-    int m_fromHour = 6;
-    int m_toHour = 24;
+    // The whole day in the shortest pieces, until readSettings()
+    int m_pieceMinutes = core::ACTIVITY_SLOT_MINUTES;
+    int m_fromHour = 0;
+    int m_toHour = core::HOURS_PER_DAY;
 
     // Numbers
     StatsColors m_colors;
     QList<DayPiece> m_pieces;      ///< The pieces of today
-    int m_dayStart = 240;          ///< The minutes of the clock a writing day starts at
+    /// The minutes of the clock a writing day starts at
+    int m_dayStart = core::WritingRules().dayStartMinutes;
     qint64 m_nowMinute = 0;        ///< Now, in minutes from the start of the day
     int m_firstPiece = 0;          ///< The first piece on the graph
     int m_endPiece = 0;            ///< The piece after the last on the graph

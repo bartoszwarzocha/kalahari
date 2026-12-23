@@ -57,13 +57,15 @@ constexpr double DIM_OPACITY = 0.25;
 constexpr double PADDING = 8.0;
 constexpr double CHIP_PADDING = 6.0;
 constexpr double CHIP_GAP = 6.0;
+constexpr double CHIP_RADIUS = 3.0;         ///< Of the corners of a chip
+constexpr double HIT_MARGIN = 4.0;          ///< A click this close to a mark is on it
 constexpr double ORDER_TITLE_ABOVE = 14.0;  ///< The title of the order of the events, above it
 constexpr double GAP_LABEL_ABOVE = 26.0;    ///< The length of a gap drawn short, above the rows
 constexpr double TICK_ABOVE = 6.0;          ///< The top of a tick of the time, above the rows
 constexpr double TICK_LABEL_LEFT = 3.0;     ///< A date of the time, right of its tick
 constexpr double TICK_LABEL_ABOVE = 24.0;   ///< The top of a date of the time, above the rows
 constexpr double READING_PATH_WIDTH = 1.2;  ///< The line of the path of reading
-constexpr double OUTLINE_WIDTH = 2.0;       ///< The ring of a flashback and of the selected mark
+constexpr double OUTLINE_WIDTH = 2.0;       ///< The ring of a flashback, the selected mark, chip
 constexpr double RING_MARGIN = 5.0;         ///< Around the mark of a flashback
 constexpr double BAR_CORNER = BAR / 2.0;    ///< The mark of an event that lasts: round ends
 constexpr double SELECTION_MARGIN = 3.0;    ///< Around the selected mark
@@ -262,16 +264,15 @@ double TimelineBookView::fitAxis(const QList<const TimelineEvent*>& linked) {
     }
     // An overview: the days narrow until the whole story fits the window
     const double room = viewport()->width() - LABELS - ROOM_BESIDE;
-    const double dayOne = static_cast<double>(m_document.timeline().dayOne()) + 0.5;
+    const double dayOne = static_cast<double>(m_document.timeline().dayOne()) + MIDDLE_OF_DAY;
     const TimeAxis* axis = nullptr;
     for (const double perDay : SCALES) {
-        TimeAxis::Options options;
-        options.pixelsPerDay = perDay;
-        options.roomBefore = EDGE;
-        options.roomAfter = EDGE;
-        options.compress = true;
-        options.shortFrom = SHORT_FROM;
-        options.gapWidth = GAP_WIDTH;
+        const TimeAxis::Options options{.pixelsPerDay = perDay,
+                                        .roomBefore = EDGE,
+                                        .roomAfter = EDGE,
+                                        .compress = true,
+                                        .shortFrom = SHORT_FROM,
+                                        .gapWidth = GAP_WIDTH};
         axis = &m_axis.emplace(spans, options, dayOne);
         if (axis->width() + ROOM_END <= room) {
             break;
@@ -340,7 +341,7 @@ void TimelineBookView::layoutChips(double top) {
 
 QRectF TimelineBookView::markRect(const Mark& mark) const {
     if (mark.to - mark.from > BAR_FROM) {
-        return {mark.from, mark.y - BAR / 2.0, mark.to - mark.from, BAR};
+        return {mark.from, mark.y - (BAR / 2), mark.to - mark.from, BAR};
     }
     return {mark.from - DOT, mark.y - DOT, 2 * DOT, 2 * DOT};
 }
@@ -363,7 +364,9 @@ QString TimelineBookView::idAt(const QPointF& point) const {
     const QPointF at(point.x() + horizontalScrollBar()->value(),
                      point.y() + verticalScrollBar()->value());
     for (const Mark& mark : m_marks) {
-        if (markRect(mark).adjusted(-4.0, -4.0, 4.0, 4.0).contains(at)) {
+        const QRectF hit =
+            markRect(mark).adjusted(-HIT_MARGIN, -HIT_MARGIN, HIT_MARGIN, HIT_MARGIN);
+        if (hit.contains(at)) {
             return mark.id;
         }
     }
@@ -541,9 +544,9 @@ void TimelineBookView::paintOutside(QPainter& painter) const {
             continue;
         }
         painter.setPen(QPen(chip.id == selected ? m_look.selection : m_look.mid,
-                            chip.id == selected ? 2.0 : 1.0));
+                            chip.id == selected ? OUTLINE_WIDTH : 1.0));
         painter.setBrush(m_look.window);
-        painter.drawRoundedRect(chip.rect, 3.0, 3.0);
+        painter.drawRoundedRect(chip.rect, CHIP_RADIUS, CHIP_RADIUS);
         painter.setPen(m_look.text);
         painter.drawText(chip.rect, Qt::AlignCenter, event->title);
     }

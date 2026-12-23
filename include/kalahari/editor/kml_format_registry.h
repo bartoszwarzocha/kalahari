@@ -184,6 +184,10 @@ QString escapeXml(const QString& text);
 ///        attribute as a space)
 QString escapeXmlAttribute(const QString& text);
 
+/// @brief Whether XML holds a character: not a control character other than tab and line
+///        breaks, not a surrogate alone, not U+FFFE or U+FFFF
+bool isXmlCharacter(char16_t code);
+
 /// @brief Unescape XML entities
 /// @param text Input text with XML entities
 /// @return Text with entities converted back to characters

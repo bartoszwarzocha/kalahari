@@ -8,6 +8,8 @@
 
 #include "kalahari/gui/special_characters.h"
 
+#include "kalahari/core/ascii_characters.h"
+
 #include <QChar>
 #include <QStringList>
 
@@ -615,9 +617,6 @@ QString withCapital(const QString& text) {
     return text.isEmpty() ? text : text.at(0).toUpper() + text.mid(1);
 }
 
-/// @brief The last code of ASCII: the capitals up to it are not accented letters
-constexpr char32_t LAST_ASCII = 0x7F;
-
 /// @brief The character of @p named, found by @p named's words in the program's language and
 ///        in English
 SpecialCharacter namedCharacter(const Named& named) {
@@ -683,7 +682,8 @@ QList<SpecialCharacter> accentedLetters(const QString& words) {
     for (const char32_t letter : ACCENTED_LETTERS) {
         addLetter(letter);
         const char32_t capital = QChar::toUpper(letter);
-        if (capital != letter && capital > LAST_ASCII) {
+        // The capitals of ASCII are not accented letters
+        if (capital != letter && capital >= core::ASCII_END) {
             addLetter(capital);
         }
     }
@@ -869,7 +869,9 @@ void SpecialCharacters::findByWords(const QStringList& words, QList<char32_t>& f
 }
 
 QString SpecialCharacters::codeText(char32_t code) {
-    return QStringLiteral("U+%1").arg(static_cast<uint>(code), 4, 16, QLatin1Char('0')).toUpper();
+    return QStringLiteral("U+%1")
+        .arg(static_cast<uint>(code), CODE_DIGITS, core::HEXADECIMAL_BASE, QLatin1Char('0'))
+        .toUpper();
 }
 
 std::optional<char32_t> SpecialCharacters::codeOf(const QString& text) {
@@ -883,18 +885,18 @@ std::optional<char32_t> SpecialCharacters::codeOf(const QString& text) {
     const auto isHexadecimal = [&isDecimal](QChar ch) {
         return isDecimal(ch) || (ch.toLower() >= u'a' && ch.toLower() <= u'f');
     };
-    if (digits.isEmpty() || digits.size() > 6 ||
+    if (digits.isEmpty() || digits.size() > MAX_CODE_DIGITS ||
         !std::all_of(digits.begin(), digits.end(), isHexadecimal)) {
         return std::nullopt;
     }
     // Without "U+": four digits or more, one of them decimal; a shorter number, or a word of
     // the letters a to f ("face"), is more likely a part of a name
     if (!prefixed &&
-        (digits.size() < 4 || std::none_of(digits.begin(), digits.end(), isDecimal))) {
+        (digits.size() < CODE_DIGITS || std::none_of(digits.begin(), digits.end(), isDecimal))) {
         return std::nullopt;
     }
-    const uint code = digits.toUInt(nullptr, 16);
-    if (code > 0x10FFFF) {
+    const uint code = digits.toUInt(nullptr, core::HEXADECIMAL_BASE);
+    if (code > QChar::LastValidCodePoint) {
         return std::nullopt;
     }
     switch (QChar::category(code)) {

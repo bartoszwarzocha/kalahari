@@ -22,6 +22,7 @@
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QRectF>
 #include <QScopedValueRollback>
 #include <QTextTable>
 #include <QTimer>
@@ -33,6 +34,10 @@
 namespace kalahari::editor {
 
 namespace {
+
+/// @brief Where an input method puts its window before the cursor is painted: a cursor near
+///        the top left corner
+constexpr QRectF FIRST_CURSOR_RECT{10, 10, 2, 20};
 
 /// @brief Whether a key types its character (also with AltGr): one that can be printed,
 ///        unless its modifiers give a command or make it the access key of a menu item
@@ -283,8 +288,7 @@ QVariant BookEditor::inputMethodQuery(Qt::InputMethodQuery query) const
             // Cursor rectangle for IME positioning, from the pipeline that paints the cursor
             const QRectF rect = m_renderPipeline ? m_renderPipeline->cursorRect() : QRectF();
             if (rect.isEmpty()) {
-                // Default position at top-left with some offset
-                return QRectF(10, 10, 2, 20);
+                return FIRST_CURSOR_RECT;
             }
             return rect;
         }

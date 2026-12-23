@@ -37,6 +37,9 @@ namespace kalahari::gui {
 
 namespace {
 
+/// How long the status bar tells that the settings were applied or discarded (ms)
+constexpr int SETTINGS_MESSAGE_MS = 2000;
+
 /// The settings coordinators of every book window, in the order they were made
 QList<SettingsCoordinator*>& liveCoordinators() {
     static QList<SettingsCoordinator*> coordinators;
@@ -128,12 +131,13 @@ void SettingsCoordinator::runSettingsDialog(const QString& page, QWidget* parent
     if (result == QDialog::Accepted) {
         logger.info("Settings dialog: OK clicked");
         if (m_statusBar) {
-            m_statusBar->showMessage(QObject::tr("Settings applied"), 2000);
+            m_statusBar->showMessage(QObject::tr("Settings applied"), SETTINGS_MESSAGE_MS);
         }
     } else {
         logger.info("Settings dialog: Cancel clicked (changes discarded)");
         if (m_statusBar) {
-            m_statusBar->showMessage(QObject::tr("Settings changes discarded"), 2000);
+            m_statusBar->showMessage(QObject::tr("Settings changes discarded"),
+                                     SETTINGS_MESSAGE_MS);
         }
     }
 

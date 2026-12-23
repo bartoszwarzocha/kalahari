@@ -20,6 +20,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStringView>
 #include <QToolTip>
 
 #include <array>
@@ -43,6 +44,9 @@ namespace {
 ///        name, EDITOR_PART and the color's name (editorColorSetting())
 constexpr const char* THEMES_PREFIX = "themes.";
 constexpr const char* EDITOR_PART = ".editor.";
+
+/// @brief An override of a color of the theme's "editor" section: this and the color's name
+constexpr QStringView EDITOR_OVERRIDE_PREFIX = u"editor.";
 
 /// @brief The colors of the papers the settings kept outside the themes, and their names in the
 ///        themes' "editor" sections (ThemeManager::moveFormerPaperColors())
@@ -618,8 +622,8 @@ void ThemeManager::setColorOverride(const QString& key, const QColor& color) {
     // Apply override to current theme
     if (QColor* target = colorOfKey(m_currentTheme, key.toStdString())) {
         *target = color;
-    } else if (key.startsWith("editor.")) {
-        m_currentTheme.editor[key.mid(7).toStdString()] = color;
+    } else if (key.startsWith(EDITOR_OVERRIDE_PREFIX)) {
+        m_currentTheme.editor[key.mid(EDITOR_OVERRIDE_PREFIX.size()).toStdString()] = color;
     } else {
         Logger::getInstance().warn("ThemeManager: Unknown color key '{}'", key.toStdString());
     }

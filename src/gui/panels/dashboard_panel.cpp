@@ -22,6 +22,7 @@
 #include "kalahari/core/resource_paths.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/kind_names.h"
@@ -64,6 +65,41 @@ constexpr int CORNER_INSET = 2;      ///< Between a card's corner button and its
 constexpr int REMOVE_ICON_SIZE = 12;  ///< The icon of the X that takes a book off the list
 constexpr int REMOVE_TEXT_GAP = 4;    ///< Between the X and the texts of the card
 constexpr int COLUMNS_GAP = 24;       ///< Between the columns, or between them one under the other
+
+/// The room of the content: above and below it, and between its sections
+constexpr int CONTENT_TOP = 48;
+constexpr int CONTENT_BOTTOM = 32;
+constexpr int SECTIONS_SPACING = 32;
+constexpr int AUTO_LOAD_TOP = 24;  ///< Above the box "Open last book on startup"
+
+/// The frame of the keyboard shortcuts: the room inside it and between its rows
+constexpr int SHORTCUTS_PADDING = 16;
+constexpr int SHORTCUTS_SPACING = 12;
+
+/// A column (news, recent books): the room on the side of the other column, between its
+/// cards, under its header and between the header's icon and title
+constexpr int COLUMN_PADDING = 24;
+constexpr int COLUMN_SPACING = 16;
+constexpr int COLUMN_HEADER_BOTTOM = 16;
+constexpr int COLUMN_HEADER_SPACING = 12;
+
+/// The room of the icon of a book on its card, around the icon
+constexpr int BOOK_ICON_PADDING = 8;
+
+/// The room around the sentence of an empty column ("No recent books")
+constexpr int EMPTY_COLUMN_PADDING = 12;
+
+/// The sizes of the texts, in points
+constexpr int TITLE_POINTS = 24;            ///< "Welcome to Kalahari"
+constexpr int TAGLINE_POINTS = 12;          ///< The line under the title
+constexpr int SHORTCUTS_TITLE_POINTS = 9;   ///< "KEYBOARD SHORTCUTS"
+constexpr int COLUMN_TITLE_POINTS = 13;     ///< "Kalahari News", "Recent Books"
+constexpr int BOOK_TITLE_POINTS = 12;       ///< On a card: the book's title
+constexpr int BOOK_DESCRIPTION_POINTS = 11; ///< Its author and type
+constexpr int BOOK_DETAIL_POINTS = 8;       ///< Its path and date
+
+/// The space between the letters of the title of the shortcuts, in pixels
+constexpr qreal SHORTCUTS_TITLE_LETTER_SPACING = 2.5;
 
 } // namespace
 
@@ -205,8 +241,8 @@ void DashboardPanel::setupUI()
     // Content container
     QWidget* centeredContent = new QWidget(m_contentWidget);
     QVBoxLayout* contentLayout = new QVBoxLayout(centeredContent);
-    contentLayout->setContentsMargins(0, 48, 0, 32);  // Top and bottom padding
-    contentLayout->setSpacing(32);
+    contentLayout->setContentsMargins(0, CONTENT_TOP, 0, CONTENT_BOTTOM);
+    contentLayout->setSpacing(SECTIONS_SPACING);
 
     // 1. Header section
     QWidget* headerWidget = createHeaderSection(centeredContent);
@@ -224,7 +260,7 @@ void DashboardPanel::setupUI()
     //    beside it, which wraps on a narrow panel (the text of a QCheckBox cannot)
     QWidget* checkboxContainer = new QWidget(centeredContent);
     QHBoxLayout* checkboxLayout = new QHBoxLayout(checkboxContainer);
-    checkboxLayout->setContentsMargins(0, 24, 0, 32);  // Extra bottom margin
+    checkboxLayout->setContentsMargins(0, AUTO_LOAD_TOP, 0, CONTENT_BOTTOM);
     checkboxLayout->setSpacing(style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing));
 
     const QString autoLoadText = tr("Open last book on startup");
@@ -316,14 +352,14 @@ QWidget* DashboardPanel::createHeaderSection(QWidget* parent)
     // and wrap where the panel is narrower than their line
     m_titleLabel = new WrappingLabel(tr("Welcome to Kalahari"), headerWidget);
     QFont titleFont = m_titleLabel->font();
-    titleFont.setPointSize(24);
+    titleFont.setPointSize(TITLE_POINTS);
     titleFont.setWeight(QFont::Light);
     m_titleLabel->setFont(titleFont);
     m_titleLabel->setAlignment(Qt::AlignCenter);
 
     m_taglineLabel = new WrappingLabel(tr("A Comprehensive Writer's IDE"), headerWidget);
     QFont taglineFont = m_taglineLabel->font();
-    taglineFont.setPointSize(12);
+    taglineFont.setPointSize(TAGLINE_POINTS);
     taglineFont.setWeight(QFont::Light);
     m_taglineLabel->setFont(taglineFont);
     m_taglineLabel->setAlignment(Qt::AlignCenter);
@@ -344,15 +380,16 @@ QWidget* DashboardPanel::createShortcutsSection(QWidget* parent)
     m_shortcutsFrame->setObjectName("shortcutsFrame");
 
     QVBoxLayout* layout = new QVBoxLayout(m_shortcutsFrame);
-    layout->setContentsMargins(16, 16, 16, 16);
-    layout->setSpacing(12);
+    layout->setContentsMargins(SHORTCUTS_PADDING, SHORTCUTS_PADDING, SHORTCUTS_PADDING,
+                               SHORTCUTS_PADDING);
+    layout->setSpacing(SHORTCUTS_SPACING);
 
     // Title
     m_shortcutsTitleLabel = new WrappingLabel(tr("KEYBOARD SHORTCUTS"), m_shortcutsFrame);
     QFont titleFont = m_shortcutsTitleLabel->font();
-    titleFont.setPointSize(9);
+    titleFont.setPointSize(SHORTCUTS_TITLE_POINTS);
     titleFont.setWeight(QFont::Light);
-    titleFont.setLetterSpacing(QFont::AbsoluteSpacing, 2.5);
+    titleFont.setLetterSpacing(QFont::AbsoluteSpacing, SHORTCUTS_TITLE_LETTER_SPACING);
     m_shortcutsTitleLabel->setFont(titleFont);
     m_shortcutsTitleLabel->setAlignment(Qt::AlignCenter);
 
@@ -391,7 +428,7 @@ void DashboardPanel::updateShortcutLabels()
         QString name = QString::fromStdString(command->label);
         if (name.endsWith(QStringLiteral("..."))) {
             name.chop(3);
-        } else if (name.endsWith(QChar(0x2026))) {  // an ellipsis
+        } else if (name.endsWith(core::ELLIPSIS)) {
             name.chop(1);
         }
         const QString keys = command->shortcut.toQKeySequence().toString(QKeySequence::NativeText);
@@ -441,15 +478,15 @@ QWidget* DashboardPanel::createMainContentSection(QWidget* parent)
     m_newsColumn->setObjectName("newsColumn");
     m_newsColumn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);  // Ignored allows grid to control width
     QVBoxLayout* newsLayout = new QVBoxLayout(m_newsColumn);
-    newsLayout->setContentsMargins(0, 0, 24, 0);
-    newsLayout->setSpacing(16);
+    newsLayout->setContentsMargins(0, 0, COLUMN_PADDING, 0);
+    newsLayout->setSpacing(COLUMN_SPACING);
     newsLayout->setAlignment(Qt::AlignTop);
 
     // News header
     QWidget* newsHeader = new QWidget(m_newsColumn);
     QHBoxLayout* newsHeaderLayout = new QHBoxLayout(newsHeader);
-    newsHeaderLayout->setContentsMargins(0, 0, 0, 16);
-    newsHeaderLayout->setSpacing(12);
+    newsHeaderLayout->setContentsMargins(0, 0, 0, COLUMN_HEADER_BOTTOM);
+    newsHeaderLayout->setSpacing(COLUMN_HEADER_SPACING);
 
     // News icon with background
     //int headerIconSize = 24;
@@ -470,7 +507,7 @@ QWidget* DashboardPanel::createMainContentSection(QWidget* parent)
 
     m_newsTitle = new WrappingLabel(tr("Kalahari News"), newsHeader);
     QFont newsTitleFont = m_newsTitle->font();
-    newsTitleFont.setPointSize(13);
+    newsTitleFont.setPointSize(COLUMN_TITLE_POINTS);
     newsTitleFont.setWeight(QFont::Medium);
     m_newsTitle->setFont(newsTitleFont);
 
@@ -502,15 +539,15 @@ QWidget* DashboardPanel::createMainContentSection(QWidget* parent)
     m_recentFilesColumn->setObjectName("recentFilesColumn");
     m_recentFilesColumn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);  // Ignored allows grid to control width
     QVBoxLayout* filesLayout = new QVBoxLayout(m_recentFilesColumn);
-    filesLayout->setContentsMargins(24, 0, 0, 0);
-    filesLayout->setSpacing(16);
+    filesLayout->setContentsMargins(COLUMN_PADDING, 0, 0, 0);
+    filesLayout->setSpacing(COLUMN_SPACING);
     filesLayout->setAlignment(Qt::AlignTop);
 
     // Files header
     QWidget* filesHeader = new QWidget(m_recentFilesColumn);
     QHBoxLayout* filesHeaderLayout = new QHBoxLayout(filesHeader);
-    filesHeaderLayout->setContentsMargins(0, 0, 0, 16);
-    filesHeaderLayout->setSpacing(12);
+    filesHeaderLayout->setContentsMargins(0, 0, 0, COLUMN_HEADER_BOTTOM);
+    filesHeaderLayout->setSpacing(COLUMN_HEADER_SPACING);
 
     // Files icon with background
     //QFrame* filesIconFrame = new QFrame(filesHeader);
@@ -528,7 +565,7 @@ QWidget* DashboardPanel::createMainContentSection(QWidget* parent)
 
     m_filesTitle = new WrappingLabel(tr("Recent Books"), filesHeader);
     QFont filesTitleFont = m_filesTitle->font();
-    filesTitleFont.setPointSize(13);
+    filesTitleFont.setPointSize(COLUMN_TITLE_POINTS);
     filesTitleFont.setWeight(QFont::Medium);
     m_filesTitle->setFont(filesTitleFont);
 
@@ -737,7 +774,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     const int iconSize = getIconSize();
     QFrame* iconFrame = new QFrame(card);
     iconFrame->setObjectName("fileIconFrame");
-    iconFrame->setFixedSize(iconSize + 8, iconSize + 8);  // padding
+    iconFrame->setFixedSize(iconSize + BOOK_ICON_PADDING, iconSize + BOOK_ICON_PADDING);
     QHBoxLayout* iconLayout = new QHBoxLayout(iconFrame);
     iconLayout->setContentsMargins(0, 0, 0, 0);
     iconLayout->setAlignment(Qt::AlignCenter);
@@ -772,7 +809,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     titleLabel->setTextFormat(Qt::PlainText);
     titleLabel->setWordWrap(true);
     QFont titleFont = titleLabel->font();
-    titleFont.setPointSize(12);
+    titleFont.setPointSize(BOOK_TITLE_POINTS);
     titleFont.setWeight(QFont::DemiBold);
     titleLabel->setFont(titleFont);
 
@@ -785,14 +822,14 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     descLabel->setProperty("typeMissing", typeMissing);
     descLabel->setWordWrap(true);
     QFont descFont = descLabel->font();
-    descFont.setPointSize(11);
+    descFont.setPointSize(BOOK_DESCRIPTION_POINTS);
     descLabel->setFont(descFont);
 
     // Path - it wraps after its separators, and inside a name longer than the line
     QLabel* pathLabel = new PathLabel(filePath, contentWidget);
     pathLabel->setObjectName("cardPath");
     QFont pathFont = pathLabel->font();
-    pathFont.setPointSize(8);
+    pathFont.setPointSize(BOOK_DETAIL_POINTS);
     pathLabel->setFont(pathFont);
 
     // Date
@@ -800,7 +837,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     dateLabel->setObjectName("cardDate");
     dateLabel->setWordWrap(true);
     QFont dateFont = dateLabel->font();
-    dateFont.setPointSize(8);
+    dateFont.setPointSize(BOOK_DETAIL_POINTS);
     dateLabel->setFont(dateFont);
 
     contentLayout->addWidget(titleLabel);
@@ -863,7 +900,8 @@ void DashboardPanel::updateRecentFilesList()
         QFont font = noFilesLabel->font();
         font.setItalic(true);
         noFilesLabel->setFont(font);
-        noFilesLabel->setContentsMargins(12, 12, 12, 12);
+        noFilesLabel->setContentsMargins(EMPTY_COLUMN_PADDING, EMPTY_COLUMN_PADDING,
+                                         EMPTY_COLUMN_PADDING, EMPTY_COLUMN_PADDING);
         m_filesListLayout->addWidget(noFilesLabel);
     } else {
         int count = 0;
@@ -892,7 +930,8 @@ void DashboardPanel::populateNewsColumn()
     QFont font = noNewsLabel->font();
     font.setItalic(true);
     noNewsLabel->setFont(font);
-    noNewsLabel->setContentsMargins(12, 12, 12, 12);
+    noNewsLabel->setContentsMargins(EMPTY_COLUMN_PADDING, EMPTY_COLUMN_PADDING,
+                                    EMPTY_COLUMN_PADDING, EMPTY_COLUMN_PADDING);
     m_newsListLayout->addWidget(noNewsLabel);
 }
 
@@ -1336,16 +1375,14 @@ QPixmap DashboardPanel::loadThemedIcon(const QString& actionId) const
 
 int DashboardPanel::getMaxItems() const
 {
-    // Get max items from settings, with bounds checking (3-9, default 5)
     const int maxItems = core::SettingsManager::getInstance().get<int>("dashboard.maxItems");
-    return std::clamp(maxItems, 3, 9);
+    return std::clamp(maxItems, MIN_ITEMS, MAX_ITEMS);
 }
 
 int DashboardPanel::getIconSize() const
 {
-    // Get icon size from settings, with bounds checking (24-64, default 48)
     const int iconSize = core::SettingsManager::getInstance().get<int>("dashboard.iconSize");
-    return std::clamp(iconSize, 24, 64);
+    return std::clamp(iconSize, MIN_ICON_SIZE, MAX_ICON_SIZE);
 }
 
 } // namespace kalahari::gui

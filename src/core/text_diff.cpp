@@ -482,7 +482,8 @@ double similarity(const QHash<QString, int>& a, const QHash<QString, int>& b) {
     for (auto it = b.cbegin(); it != b.cend(); ++it) {
         total += it.value();
     }
-    return total == 0 ? 0.0 : 2.0 * shared / total;
+    // The shared words are in both paragraphs: twice in the total
+    return total == 0 ? 0.0 : static_cast<double>(2 * shared) / total;
 }
 
 /// How much each paragraph of @p older shares with each of @p newer (similarity()): row by

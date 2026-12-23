@@ -51,10 +51,6 @@ constexpr double AREA_DASH_GAP = DASH * 0.7;
 /// @brief The size of the caption and the numbers when the font of the book has none (points)
 constexpr double FALLBACK_POINTS = 10.0;
 
-/// @brief A quarter of a turn (degrees): a picture turned by it, or by three, lies on its side
-constexpr int QUARTER_TURN = 90;
-constexpr int FULL_TURN = 360;
-
 /// @brief A line of text laid out as the text of the pages is: its size does not depend on the
 ///        painter's device
 struct Line {
@@ -212,6 +208,7 @@ void paintNumber(QPainter* painter, const SpreadPaint& paint, const SpreadPage& 
 }  // namespace
 
 QSize turnedSize(const QSize& size, int rotation) {
+    // A picture turned by a quarter, or by three, lies on its side
     const int turn = ((rotation % FULL_TURN) + FULL_TURN) % FULL_TURN;
     return turn == QUARTER_TURN || turn == 3 * QUARTER_TURN ? size.transposed() : size;
 }

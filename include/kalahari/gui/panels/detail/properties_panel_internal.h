@@ -9,6 +9,8 @@
 #ifndef KALAHARI_GUI_PANELS_DETAIL_PROPERTIES_PANEL_INTERNAL_H
 #define KALAHARI_GUI_PANELS_DETAIL_PROPERTIES_PANEL_INTERNAL_H
 
+#include "kalahari/gui/utils/layout_utils.h"
+
 #include <QString>
 
 class QLabel;
@@ -18,9 +20,9 @@ class QWidget;
 namespace kalahari::gui::properties {
 
 /// @brief The margins of a page and of its groups, and the room between the groups (pixels)
-constexpr int PAGE_MARGIN = 11;
+constexpr int PAGE_MARGIN = utils::LARGE_SPACING;
 /// @brief The room between the rows of a group (pixels)
-constexpr int GROUP_SPACING = 6;
+constexpr int GROUP_SPACING = utils::SMALL_SPACING;
 
 /// @brief A page of the panel that scrolls when it is longer than the panel
 struct ScrollPage {

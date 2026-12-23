@@ -105,9 +105,6 @@ QFrame* horizontalLine(QWidget* parent) {
     return line;
 }
 
-/// @brief A background darker than this lightness (0–255) is dark
-constexpr int DARK_LIGHTNESS = 128;
-
 /// @brief The text of the licence in the program (src/CMakeLists.txt, qt_add_resources)
 constexpr const char* LICENSE_RESOURCE = ":/licenses/LICENSE";
 
@@ -347,7 +344,7 @@ void AboutDialog::updateCompanyLogo() {
                                                    HEADING_LINE_SHARE));
         m_headingLine->setPalette(colors);
     }
-    const QPixmap logo(companyLogo(background.lightness() < DARK_LIGHTNESS));
+    const QPixmap logo(companyLogo(core::isDarkColor(background)));
     if (logo.isNull()) {
         m_companyLogo->hide();
         return;

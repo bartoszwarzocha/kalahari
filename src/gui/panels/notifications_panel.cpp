@@ -11,6 +11,7 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/notifications.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
 
@@ -49,7 +50,7 @@ constexpr double BUBBLE_RADIUS = 6.0;
 constexpr int ICON_SIZE = 16;
 constexpr int MINIMUM_TEXT_WIDTH = 40;
 /// The outline on whole pixels: half a pixel inside the bubble's rect
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 /// The outline of the chosen bubble while the keys are in the list
 constexpr double FOCUS_OUTLINE = 2.0;
 /// The room around the panel's list and buttons, and between them

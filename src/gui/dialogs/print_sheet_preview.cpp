@@ -7,6 +7,7 @@
 
 #include "kalahari/gui/dialogs/detail/print_sheet_preview.h"
 
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/book_print.h"
 #include "kalahari/editor/editor_appearance.h"
@@ -49,8 +50,6 @@ constexpr int MIN_WIDTH_LETTERS = 10;
 constexpr int PREVIEW_MARGIN = 10;
 /// How far a turn of the wheel or an arrow scrolls a sheet as wide as the preview, in lines
 constexpr int SCROLL_LINES = 3;
-/// Below this lightness the window's theme is dark: the preview's desk is the dark one
-constexpr int DARK_LIGHTNESS = 128;
 /// The steps of a turn of the wheel of a mouse
 constexpr int WHEEL_STEP = 120;
 
@@ -222,7 +221,7 @@ void SheetPreview::updateScrollBar() {
 QColor SheetPreview::deskColor() const {
     const auto& themes = core::ThemeManager::getInstance();
     const editor::EditorColors defaults;
-    const bool dark = palette().color(QPalette::Window).lightness() < DARK_LIGHTNESS;
+    const bool dark = core::isDarkColor(palette().color(QPalette::Window));
     return dark ? themes.editorColor(editor::DARK_PAPER_COLOR_KEYS.desk,
                                      defaults.continuous.deskDark)
                 : themes.editorColor(editor::LIGHT_PAPER_COLOR_KEYS.desk,

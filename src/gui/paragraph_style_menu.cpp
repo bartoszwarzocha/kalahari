@@ -25,8 +25,8 @@
 
 namespace kalahari::gui {
 
-const std::array<StyleCommand, 7>& styleCommands() {
-    static const std::array<StyleCommand, 7> commands = {{
+const std::array<StyleCommand, FIXED_STYLE_COMMANDS>& styleCommands() {
+    static const std::array<StyleCommand, FIXED_STYLE_COMMANDS> commands = {{
         {.commandId = "format.style.heading1", .styleId = "heading_1"},
         {.commandId = "format.style.heading2", .styleId = "heading_2"},
         {.commandId = "format.style.heading3", .styleId = "heading_3"},

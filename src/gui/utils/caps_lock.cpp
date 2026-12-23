@@ -62,7 +62,8 @@ bool turnOffOnX11() {
     }
     using LockModifiers = int (*)(Display*, unsigned int, unsigned int, unsigned int);
     using Flush = int (*)(Display*);
-    QLibrary xlib(QStringLiteral("X11"), 6);
+    constexpr int XLIB_VERSION = 6;  // libX11.so.6
+    QLibrary xlib(QStringLiteral("X11"), XLIB_VERSION);
     const auto lockModifiers = reinterpret_cast<LockModifiers>(xlib.resolve("XkbLockModifiers"));
     const auto flush = reinterpret_cast<Flush>(xlib.resolve("XFlush"));
     if (lockModifiers == nullptr || flush == nullptr) {

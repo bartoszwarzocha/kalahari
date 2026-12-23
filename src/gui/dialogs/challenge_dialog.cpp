@@ -33,6 +33,9 @@ constexpr int MAX_WORDS = 10'000'000;
 constexpr int DEFAULT_WORDS = 5000;
 constexpr int DEFAULT_DAYS = 7;
 
+/// @brief The step of the words of a challenge
+constexpr int WORDS_STEP = 1000;
+
 /// @brief The choices of the last day
 enum EndChoice { EndOfWeek, EndOfMonth, ChosenDay };
 
@@ -67,7 +70,7 @@ ChallengeDialog::ChallengeDialog(const QDate& today, QWidget* parent)
     m_targetBox->setGroupSeparatorShown(true);
     m_targetBox->setRange(1, MAX_WORDS);
     m_targetBox->setValue(DEFAULT_WORDS);
-    m_targetBox->setSingleStep(1000);
+    m_targetBox->setSingleStep(WORDS_STEP);
     //: In Polish: &Ile
     addField(tr("&How much"), m_targetBox);
 
@@ -137,7 +140,7 @@ void ChallengeDialog::updateTarget()
     const auto kind = core::ChallengeKind(m_kindBox->currentData().toInt());
     const bool words = kind == core::ChallengeKind::Words;
     const bool wasWords = m_shownKind == core::ChallengeKind::Words;
-    m_targetBox->setSingleStep(words ? 1000 : 1);
+    m_targetBox->setSingleStep(words ? WORDS_STEP : 1);
     //: In Polish: " słów" / " dni"
     m_targetBox->setSuffix(words ? tr(" words") : tr(" days"));
     if (words != wasWords) {

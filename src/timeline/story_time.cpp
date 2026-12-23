@@ -8,6 +8,7 @@
 
 #include <kalahari/timeline/story_time.h>
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/core/typographic_characters.h>
 
 #include <QDate>
@@ -26,24 +27,22 @@ namespace kalahari::timeline {
 
 namespace {
 
-/// Where a day without a part of the day stands: its middle
-constexpr double MIDDLE_OF_DAY = 0.5;
 /// Where a time of a month stands: about its middle
 constexpr double MIDDLE_OF_MONTH = 14.0;
 /// Where a time of a year stands: about its middle
 constexpr double MIDDLE_OF_YEAR = 182.0;
-constexpr int MINUTES_PER_DAY = 24 * 60;
-constexpr int MONTHS = 12;
+/// The named parts of the day: from dawn to night
+constexpr std::size_t NAMED_PARTS = 6;
 
 /// The dash between the ends of days in a row
 const QString DASH = QStringLiteral("–");
 
-constexpr std::array<const char*, MONTHS> ENGLISH_MONTHS{
+constexpr std::array<const char*, MONTHS_PER_YEAR> ENGLISH_MONTHS{
     "January", "February", "March",     "April",   "May",      "June",
     "July",    "August",   "September", "October", "November", "December"};
 
-const std::array<QString, MONTHS>& polishMonths() {
-    static const std::array<QString, MONTHS> names{
+const std::array<QString, MONTHS_PER_YEAR>& polishMonths() {
+    static const std::array<QString, MONTHS_PER_YEAR> names{
         QStringLiteral("styczeń"),  QStringLiteral("luty"),     QStringLiteral("marzec"),
         QStringLiteral("kwiecień"), QStringLiteral("maj"),      QStringLiteral("czerwiec"),
         QStringLiteral("lipiec"),   QStringLiteral("sierpień"), QStringLiteral("wrzesień"),
@@ -52,8 +51,8 @@ const std::array<QString, MONTHS>& polishMonths() {
 }
 
 /// Polish months after a day: "14 kwietnia"
-const std::array<QString, MONTHS>& polishMonthsOfDays() {
-    static const std::array<QString, MONTHS> names{
+const std::array<QString, MONTHS_PER_YEAR>& polishMonthsOfDays() {
+    static const std::array<QString, MONTHS_PER_YEAR> names{
         QStringLiteral("stycznia"), QStringLiteral("lutego"),   QStringLiteral("marca"),
         QStringLiteral("kwietnia"), QStringLiteral("maja"),     QStringLiteral("czerwca"),
         QStringLiteral("lipca"),    QStringLiteral("sierpnia"), QStringLiteral("września"),
@@ -69,20 +68,20 @@ QString monthOfDay(int month, TimeLanguage language) {
 }
 
 /// The ids of the parts of the day in a file, in the order of Part (without None and Clock)
-constexpr std::array<const char*, 6> PART_IDS{"dawn",      "morning", "noon",
+constexpr std::array<const char*, NAMED_PARTS> PART_IDS{"dawn",      "morning", "noon",
                                               "afternoon", "evening", "night"};
 
 /// Where on its day a part of the day stands
-constexpr std::array<double, 6> PART_PLACES{0.22, 0.3, 0.5, 0.62, 0.78, 0.92};
+constexpr std::array<double, NAMED_PARTS> PART_PLACES{0.22, 0.3, 0.5, 0.62, 0.78, 0.92};
 
 /// The hour that stands for a part of the day when the style writes a clock
-constexpr std::array<int, 6> PART_HOURS{5, 8, 12, 15, 19, 23};
+constexpr std::array<int, NAMED_PARTS> PART_HOURS{5, 8, 12, 15, 19, 23};
 
-constexpr std::array<const char*, 6> ENGLISH_PARTS{
+constexpr std::array<const char*, NAMED_PARTS> ENGLISH_PARTS{
     "at dawn", "in the morning", "at noon", "in the afternoon", "in the evening", "at night"};
 
-const std::array<QString, 6>& polishParts() {
-    static const std::array<QString, 6> words{
+const std::array<QString, NAMED_PARTS>& polishParts() {
+    static const std::array<QString, NAMED_PARTS> words{
         QStringLiteral("o świcie"),    QStringLiteral("rano"),      QStringLiteral("w południe"),
         QStringLiteral("po południu"), QStringLiteral("wieczorem"), QStringLiteral("w nocy")};
     return words;
@@ -97,10 +96,14 @@ bool isNamedPart(StoryTime::Part part) {
     return part != StoryTime::Part::None && part != StoryTime::Part::Clock;
 }
 
+/// @p number in decimal digits, with zeros in front up to @p digits: "04", "0931"
+QString withZeros(int number, int digits) {
+    return QStringLiteral("%1").arg(number, digits, core::DECIMAL_BASE, QLatin1Char('0'));
+}
+
 QString clockText(int minutes) {
-    return QStringLiteral("%1:%2")
-        .arg(minutes / 60)
-        .arg(minutes % 60, 2, 10, QLatin1Char('0'));
+    return QStringLiteral("%1:%2").arg(QString::number(minutes / MINUTES_PER_HOUR),
+                                       withZeros(minutes % MINUTES_PER_HOUR, 2));
 }
 
 /// The part of the day of @p time as @p style writes it; empty without one
@@ -113,7 +116,7 @@ QString partText(const StoryTime& time, const StoryTimeStyle& style) {
     }
     const std::size_t index = partIndex(time.part);
     if (style.parts == PartStyle::Clock) {
-        return clockText(PART_HOURS.at(index) * 60);
+        return clockText(PART_HOURS.at(index) * MINUTES_PER_HOUR);
     }
     return style.language == TimeLanguage::Polish ? polishParts().at(index)
                                                   : QString::fromLatin1(ENGLISH_PARTS.at(index));
@@ -126,9 +129,8 @@ QString approximately(TimeLanguage language) {
 /// A day in numbers: "14.04.1931", "15.03.44 p.n.e."
 QString dayInNumbers(const CalendarDay& day, TimeLanguage language) {
     return QStringLiteral("%1.%2.%3")
-        .arg(day.day, 2, 10, QLatin1Char('0'))
-        .arg(day.month, 2, 10, QLatin1Char('0'))
-        .arg(StoryTime::yearText(day.year, language));
+        .arg(withZeros(day.day, 2), withZeros(day.month, 2),
+             StoryTime::yearText(day.year, language));
 }
 
 /// A day in ISO 8601: "1931-04-14"; in words before the Common Era
@@ -139,9 +141,7 @@ QString dayInIso(const CalendarDay& day, TimeLanguage language) {
             .arg(monthOfDay(day.month, language), StoryTime::yearText(day.year, language));
     }
     return QStringLiteral("%1-%2-%3")
-        .arg(day.year, 4, 10, QLatin1Char('0'))
-        .arg(day.month, 2, 10, QLatin1Char('0'))
-        .arg(day.day, 2, 10, QLatin1Char('0'));
+        .arg(withZeros(day.year, 4), withZeros(day.month, 2), withZeros(day.day, 2));
 }
 
 QString dayInWords(const CalendarDay& day, TimeLanguage language) {
@@ -185,11 +185,12 @@ QString daysInRow(const CalendarDay& from, const CalendarDay& to, const StoryTim
 /// The Polish form of a count: 1 "rok", 2-4 (not 12-14) "lata", else "lat"
 QString polishCount(int count, const char* one, const char* few, const char* many) {
     const int lastDigit = count % 10;
-    const int lastTwo = count % 100;
+    const int tens = count / 10 % 10;
     if (count == 1) {
         return QString::fromUtf8(one);
     }
-    if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) {
+    // 2 to 4 at the end, but not in the teens: 22 "lata", 12 "lat"
+    if (lastDigit >= 2 && lastDigit <= 4 && tens != 1) {
         return QString::fromUtf8(few);
     }
     return QString::fromUtf8(many);
@@ -201,12 +202,13 @@ QString englishCount(int count, const char* one, const char* many) {
 
 /// The index of month @p month of year @p year among all months, and back
 int monthIndex(int year, int month) {
-    return (year * MONTHS) + (month - 1);
+    return (year * MONTHS_PER_YEAR) + (month - 1);
 }
 
 CalendarDay monthOfIndex(int index) {
-    const int year = index >= 0 ? index / MONTHS : (index - (MONTHS - 1)) / MONTHS;
-    return CalendarDay{.year=year, .month=index - (year * MONTHS) + 1, .day=1};
+    const int year = index >= 0 ? index / MONTHS_PER_YEAR
+                                : (index - (MONTHS_PER_YEAR - 1)) / MONTHS_PER_YEAR;
+    return CalendarDay{.year=year, .month=index - (year * MONTHS_PER_YEAR) + 1, .day=1};
 }
 
 /// The Julian day of the last day of the month of @p day
@@ -267,14 +269,13 @@ QString monthsText(const CalendarDay& from, const CalendarDay& to, TimeLanguage 
 /// The day of a file: "1931-04-14", "-0043-03-15", "1931-04", "1931"
 QString fileDay(qint64 julianDay, StoryTime::Precision precision) {
     const CalendarDay day = CalendarDay::of(julianDay);
-    QString text = QStringLiteral("%1%2")
-                       .arg(day.year < 0 ? QStringLiteral("-") : QString())
-                       .arg(std::abs(day.year), 4, 10, QLatin1Char('0'));
+    QString text = QStringLiteral("%1%2").arg(day.year < 0 ? QStringLiteral("-") : QString(),
+                                              withZeros(std::abs(day.year), 4));
     if (precision != StoryTime::Precision::Year) {
-        text += QStringLiteral("-%1").arg(day.month, 2, 10, QLatin1Char('0'));
+        text += QLatin1Char('-') + withZeros(day.month, 2);
     }
     if (precision == StoryTime::Precision::Day) {
-        text += QStringLiteral("-%1").arg(day.day, 2, 10, QLatin1Char('0'));
+        text += QLatin1Char('-') + withZeros(day.day, 2);
     }
     return text;
 }
@@ -323,10 +324,10 @@ std::optional<std::pair<StoryTime::Part, int>> readFilePart(const QString& text)
     const QRegularExpressionMatch match = clock.match(text);
     const int hours = match.captured(1).toInt();
     const int minutes = match.captured(2).toInt();
-    if (!match.hasMatch() || hours > 23 || minutes > 59) {
+    if (!match.hasMatch() || hours >= HOURS_PER_DAY || minutes >= MINUTES_PER_HOUR) {
         return std::nullopt;
     }
-    return std::make_pair(StoryTime::Part::Clock, hours * 60 + minutes);
+    return std::make_pair(StoryTime::Part::Clock, (hours * MINUTES_PER_HOUR) + minutes);
 }
 
 }  // namespace
@@ -362,7 +363,7 @@ StoryTime StoryTime::day(qint64 julianDay) {
 }
 
 std::optional<StoryTime> StoryTime::monthsInRow(int year, int month, int count) {
-    if (month < 1 || month > MONTHS || count < 1) {
+    if (month < 1 || month > MONTHS_PER_YEAR || count < 1) {
         return std::nullopt;
     }
     const std::optional<qint64> first = CalendarDay{.year=year, .month=month, .day=1}.julianDay();
@@ -440,9 +441,10 @@ StoryTime StoryTime::movedByDays(qint64 days) const {
 StoryTime StoryTime::movedByMonths(int months) const {
     const auto moveDay = [months](qint64 julianDay) {
         const CalendarDay day = CalendarDay::of(julianDay);
-        const int index = day.year * MONTHS + (day.month - 1) + months;
-        const int year = index >= 0 ? index / MONTHS : (index - (MONTHS - 1)) / MONTHS;
-        const int month = index - year * MONTHS + 1;
+        const int index = day.year * MONTHS_PER_YEAR + (day.month - 1) + months;
+        const int year = index >= 0 ? index / MONTHS_PER_YEAR
+                                    : (index - (MONTHS_PER_YEAR - 1)) / MONTHS_PER_YEAR;
+        const int month = index - year * MONTHS_PER_YEAR + 1;
         CalendarDay moved{.year = year, .month = month, .day = day.day};
         while (!moved.julianDay() && moved.day > 1) {
             --moved.day;
@@ -566,7 +568,7 @@ QString StoryTime::yearText(int year, TimeLanguage language) {
 }
 
 QString StoryTime::monthName(int month, TimeLanguage language) {
-    if (month < 1 || month > MONTHS) {
+    if (month < 1 || month > MONTHS_PER_YEAR) {
         return QString();
     }
     return language == TimeLanguage::Polish

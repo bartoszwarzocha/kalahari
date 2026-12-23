@@ -25,6 +25,7 @@
 #include <kalahari/editor/text_footnotes.h>
 #include <kalahari/editor/text_keys.h>
 #include <kalahari/editor/text_source_adapter.h>
+#include <kalahari/editor/text_tables.h>
 #include <kalahari/editor/view_modes.h>
 #include <kalahari/editor/viewport_manager.h>
 
@@ -37,6 +38,7 @@
 #include <QScopedValueRollback>
 #include <QScreen>
 #include <QScrollBar>
+#include <QSize>
 #include <QTimer>
 #include <QVariantAnimation>
 
@@ -59,6 +61,10 @@ constexpr int FIELD_WORDS_DELAY_MS = 400;
 
 // Two typewriter heights closer than this are the same (as for the render pipeline)
 constexpr double TYPEWRITER_HEIGHT_EPSILON = 0.0001;
+
+// The least size of the editor, and the size it likes
+constexpr QSize MIN_SIZE{200, 100};
+constexpr QSize PREFERRED_SIZE{600, 400};
 
 namespace {
 
@@ -270,14 +276,14 @@ QSize BookEditor::minimumSizeHint() const
 {
     // Minimum size for basic text display
     // Allow at least some text to be visible
-    return QSize(200, 100);
+    return MIN_SIZE;
 }
 
 QSize BookEditor::sizeHint() const
 {
     // Comfortable editing size
     // Approximately 80 characters wide at typical font sizes
-    return QSize(600, 400);
+    return PREFERRED_SIZE;
 }
 
 // =============================================================================
@@ -725,8 +731,8 @@ QString BookEditor::plainText() const
     for (QChar& ch : text) {
         switch (ch.unicode()) {
         case QChar::ParagraphSeparator:
-        case 0xFDD0:  // QTextBeginningOfFrame
-        case 0xFDD1:  // QTextEndOfFrame
+        case FRAME_START:
+        case FRAME_END:
             ch = QLatin1Char('\n');
             break;
         default:

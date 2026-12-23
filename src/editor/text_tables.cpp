@@ -28,14 +28,12 @@ namespace kalahari::editor {
 
 namespace {
 
-// The characters QTextDocument keeps at the breaks of a table (not in Qt's public headers):
-// the start of each cell, and the end of the table
-constexpr char16_t CELL_START = 0xFDD0;
-constexpr char16_t TABLE_END = 0xFDD1;
-
 /// The properties of rows and cells in a cell's format
 constexpr int CELL_PROPERTIES[] = {ROW_MIN_HEIGHT_PROPERTY, ROW_SPLIT_PROPERTY,
                                    CELL_ALIGNMENT_PROPERTY, CELL_BACKGROUND_PROPERTY};
+
+/// A table without a width of its own is as wide as the text: in percent of its width
+constexpr qreal FULL_WIDTH_PERCENT = 100;
 
 /// The cells starting in a row
 std::vector<QTextTableCell> cellsStartingIn(const QTextTable& table, int row) {
@@ -70,7 +68,7 @@ QTextTableFormat tableFormatOf(const TableShape& shape)
     QTextTableFormat format;
     format.setColumns(shape.columns);
     format.setHeaderRowCount(shape.headerRows);
-    format.setWidth(QTextLength(QTextLength::PercentageLength, 100));
+    format.setWidth(QTextLength(QTextLength::PercentageLength, FULL_WIDTH_PERCENT));
     format.setBorder(0);
     format.setBorderStyle(QTextFrameFormat::BorderStyle_None);
     format.setCellPadding(0);
@@ -127,8 +125,9 @@ TableProperties tablePropertiesOf(const QTextTableFormat& format)
 
 void setTableProperties(QTextTableFormat& format, const TableProperties& properties)
 {
-    format.setWidth(properties.width ? QTextLength(QTextLength::FixedLength, *properties.width)
-                                     : QTextLength(QTextLength::PercentageLength, 100));
+    format.setWidth(properties.width
+                        ? QTextLength(QTextLength::FixedLength, *properties.width)
+                        : QTextLength(QTextLength::PercentageLength, FULL_WIDTH_PERCENT));
     format.setAlignment(properties.alignment == TableAlignment::Center  ? Qt::AlignHCenter
                         : properties.alignment == TableAlignment::Right ? Qt::AlignRight
                                                                          : Qt::AlignLeft);
@@ -300,7 +299,7 @@ BlockSpace blockSpace(const QTextBlock& block)
 bool isTableBreakAt(const QTextDocument& document, int position)
 {
     const QChar character = document.characterAt(position);
-    return character == QChar(CELL_START) || character == QChar(TABLE_END);
+    return character == QChar(FRAME_START) || character == QChar(FRAME_END);
 }
 
 bool canRemoveBlock(const QTextBlock& block)

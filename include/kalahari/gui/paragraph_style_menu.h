@@ -13,6 +13,7 @@
 #include <QString>
 
 #include <array>
+#include <cstddef>
 #include <functional>
 
 class QAction;
@@ -35,9 +36,12 @@ struct StyleCommand {
     const char* styleId;    ///< Of editor/paragraph_styles.h: "heading_1"
 };
 
+/// @brief The number of the fixed commands of Format > Text Style
+inline constexpr std::size_t FIXED_STYLE_COMMANDS = 7;
+
 /// @brief The fixed commands of Format > Text Style, in the order of the menu: the styles
 ///        every book has (the package "Base")
-const std::array<StyleCommand, 7>& styleCommands();
+const std::array<StyleCommand, FIXED_STYLE_COMMANDS>& styleCommands();
 
 /// @brief Format > Text Style shows the paragraph styles of the text in front
 ///

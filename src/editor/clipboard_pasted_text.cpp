@@ -12,6 +12,7 @@
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_link.h>
 #include <kalahari/editor/text_lists.h>
+#include <kalahari/editor/text_tables.h>
 
 #include <QChar>
 #include <QFont>

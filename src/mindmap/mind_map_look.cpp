@@ -74,10 +74,10 @@ std::map<std::string, nlohmann::json> MindMapSettings::defaults() {
     };
 }
 
-const std::array<const char*, 5>& markerIds() {
-    static const std::array<const char*, 5> ids{MindMapNode::QUESTION, MindMapNode::IMPORTANT,
-                                                MindMapNode::IDEA, MindMapNode::DONE,
-                                                MindMapNode::CHECK};
+const std::array<const char*, MindMapColorKeys::MARKERS.size()>& markerIds() {
+    static const std::array<const char*, MindMapColorKeys::MARKERS.size()> ids{
+        MindMapNode::QUESTION, MindMapNode::IMPORTANT, MindMapNode::IDEA, MindMapNode::DONE,
+        MindMapNode::CHECK};
     return ids;
 }
 
@@ -89,12 +89,12 @@ QString markerSign(const QString& marker) {
         return QStringLiteral("!");
     }
     if (marker == QLatin1String(MindMapNode::IDEA)) {
-        return QString(QChar(0x2605));  // ★
+        return QString(QChar(u'★'));
     }
     if (marker == QLatin1String(MindMapNode::DONE)) {
-        return QString(QChar(0x2713));  // ✓
+        return QString(QChar(u'✓'));
     }
-    return QString(QChar(0x2315));  // ⌕
+    return QString(QChar(u'⌕'));
 }
 
 MindMapLook MindMapLook::current() {
@@ -157,7 +157,7 @@ QColor MindMapLook::paletteColor(const QString& key) const {
 }
 
 QColor MindMapLook::markerColor(const QString& marker) const {
-    const std::array<const char*, 5>& ids = markerIds();
+    const auto& ids = markerIds();
     const auto found = std::ranges::find_if(ids, [&marker](const char* id) {
         return marker == QLatin1String(id);
     });

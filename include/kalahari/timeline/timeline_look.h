@@ -87,7 +87,7 @@ struct TimelineLook {
     QColor mid;            ///< The frames
     QColor selection;      ///< The frame of the selected event
     QColor none;           ///< An event without a thread or a color
-    std::array<QColor, 6> palette;
+    std::array<QColor, TimelineColorKeys::PALETTE.size()> palette;  ///< The threads
 
     /// @brief The look of the settings and of the theme in use
     [[nodiscard]] static TimelineLook current();

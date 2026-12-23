@@ -21,7 +21,6 @@ namespace kalahari::timeline {
 
 namespace {
 
-constexpr int MONTHS = 12;
 /// The years of a century: "1931/32" is a winter of two years of one century
 constexpr int CENTURY = 100;
 
@@ -54,7 +53,7 @@ QString normalized(const QString& text) {
 /// The month a word names, 1-12, or 0: Polish names in any case of the calendar, Polish and
 /// English abbreviations, English names, Roman numbers
 int monthOf(QString word) {
-    static const std::array<QStringList, MONTHS> words{{
+    static const std::array<QStringList, MONTHS_PER_YEAR> words{{
         {"styczen", "stycznia", "styczniu", "sty", "january", "jan", "i"},
         {"luty", "lutego", "lutym", "lut", "february", "feb", "ii"},
         {"marzec", "marca", "marcu", "mar", "march", "iii"},
@@ -120,11 +119,11 @@ PartOfDay clockAtEnd(const QString& text) {
     const QRegularExpressionMatch match = clock.match(text);
     const int hours = match.captured(1).toInt();
     const int minutes = match.captured(2).toInt();
-    if (!match.hasMatch() || hours > 23 || minutes > 59) {
+    if (!match.hasMatch() || hours >= HOURS_PER_DAY || minutes >= MINUTES_PER_HOUR) {
         return PartOfDay{};
     }
     return PartOfDay{.part = StoryTime::Part::Clock,
-                     .minutes = hours * 60 + minutes,
+                     .minutes = (hours * MINUTES_PER_HOUR) + minutes,
                      .at = match.capturedStart() + 1};
 }
 
@@ -370,7 +369,8 @@ std::optional<StoryTime> monthsSplitAt(const QString& text, qsizetype dash, Era 
     if (!start || start->day > 0 || start->month == 0 || !start->year) {
         return std::nullopt;
     }
-    const int count = ((*end->year - *start->year) * MONTHS) + (end->month - start->month) + 1;
+    const int count = ((*end->year - *start->year) * MONTHS_PER_YEAR) +
+                      (end->month - start->month) + 1;
     if (count < 2) {
         return std::nullopt;
     }
@@ -380,7 +380,7 @@ std::optional<StoryTime> monthsSplitAt(const QString& text, qsizetype dash, Era 
 std::optional<StoryTime> daysInRow(const QString& text, Era era) {
     for (qsizetype at = 0; at < text.size(); ++at) {
         const QChar character = text.at(at);
-        if (character != QLatin1Char('-') && character != QChar(0x2013)) {
+        if (character != QLatin1Char('-') && character != core::EN_DASH) {
             continue;
         }
         if (std::optional<StoryTime> time = daysSplitAt(text, at, era)) {
@@ -443,7 +443,7 @@ std::optional<PartOfYear> partOfYearAt(const QString& text, QString& rest) {
          QRegularExpression(QStringLiteral(
              "^(?:(?:w )?(?:druga|drugiej|ii|2\\.?) (?:polowa|polowie|polowy)|(?:in )?"
              "(?:the )?second half)\\b"))},
-        {{.firstMonth=1, .count=MONTHS},
+        {{.firstMonth=1, .count=MONTHS_PER_YEAR},
          QRegularExpression(QStringLiteral("^(?:w |in |in the |the )?(?:rok|roku|year)\\b"))},
     }};
     for (const auto& [part, name] : names) {
@@ -460,7 +460,7 @@ std::optional<PartOfYear> partOfYearAt(const QString& text, QString& rest) {
 
 /// The run of @p part in year @p year: winter from December of the year before
 std::optional<StoryTime> runOf(const PartOfYear& part, int year) {
-    if (part.count == MONTHS) {
+    if (part.count == MONTHS_PER_YEAR) {
         const std::optional<qint64> first = CalendarDay{.year=year, .month=1, .day=1}.julianDay();
         if (!first) {
             return std::nullopt;
@@ -469,14 +469,14 @@ std::optional<StoryTime> runOf(const PartOfYear& part, int year) {
         time.precision = StoryTime::Precision::Year;
         return time;
     }
-    return StoryTime::monthsInRow(part.firstMonth == MONTHS ? year - 1 : year, part.firstMonth,
-                                  part.count);
+    return StoryTime::monthsInRow(part.firstMonth == MONTHS_PER_YEAR ? year - 1 : year,
+                                  part.firstMonth, part.count);
 }
 
 /// A season or a half of a year without its year: the first one that does not end before day
 /// one; none for "rok" alone, which says no year
 std::optional<StoryTime> partWithoutYear(const PartOfYear& part, qint64 dayOne) {
-    if (part.count == MONTHS) {
+    if (part.count == MONTHS_PER_YEAR) {
         return std::nullopt;
     }
     const int year = CalendarDay::of(dayOne).year;
@@ -516,7 +516,7 @@ std::optional<StoryTime> partOfYear(const QString& text, qint64 dayOne) {
     }
     static const QRegularExpression winter(QStringLiteral("^(\\d{3,4})/(\\d{2}|\\d{4})$"));
     if (const QRegularExpressionMatch match = winter.match(rest);
-        match.hasMatch() && part->firstMonth == MONTHS && part->count != MONTHS) {
+        match.hasMatch() && part->firstMonth == MONTHS_PER_YEAR && part->count != MONTHS_PER_YEAR) {
         return winterOf(*part, match);
     }
     const Era era = takeEra(rest);

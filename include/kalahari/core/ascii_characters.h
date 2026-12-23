@@ -16,9 +16,25 @@ namespace kalahari::core {
 /// @brief The characters below this one are those of ASCII
 inline constexpr char16_t ASCII_END = 0x80;
 
+/// @brief The first printable character of ASCII, the space, and the control after the last
+///        printable one, Delete
+inline constexpr char16_t ASCII_FIRST_PRINTABLE = 0x20;
+inline constexpr char16_t ASCII_DELETE = 0x7F;
+
+/// @brief The bases of numbers written in these digits: decimal, and hexadecimal (codes of
+///        characters, colours, ids in files)
+inline constexpr int DECIMAL_BASE = 10;
+inline constexpr int HEXADECIMAL_BASE = 16;
+
 /// @brief Whether @p character is a letter or a digit of ASCII (A–Z, a–z, 0–9)
 [[nodiscard]] constexpr bool isAsciiLetterOrNumber(QChar character) noexcept {
     return character.unicode() < ASCII_END && character.isLetterOrNumber();
+}
+
+/// @brief Whether @p character is a control character of ASCII (those below the space, and
+///        Delete)
+[[nodiscard]] constexpr bool isAsciiControl(QChar character) noexcept {
+    return character.unicode() < ASCII_FIRST_PRINTABLE || character.unicode() == ASCII_DELETE;
 }
 
 }  // namespace kalahari::core

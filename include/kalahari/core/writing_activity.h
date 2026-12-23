@@ -22,11 +22,26 @@
 
 namespace kalahari::core {
 
+/// @brief The units of time the statistics of writing count in
+inline constexpr int DAYS_PER_WEEK = 7;
+inline constexpr int HOURS_PER_DAY = 24;
+inline constexpr int MINUTES_PER_HOUR = 60;
+inline constexpr int MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
+inline constexpr int SECONDS_PER_MINUTE = 60;
+inline constexpr qint64 MS_PER_SECOND = 1000;
+inline constexpr qint64 MS_PER_MINUTE = SECONDS_PER_MINUTE * MS_PER_SECOND;
+inline constexpr qint64 MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE;
+
+/// @brief The pause after which the time of writing stops, and the words of a change at once
+/// above which it is not writing, until the writer's settings are read
+inline constexpr int DEFAULT_IDLE_MINUTES = 5;
+inline constexpr int DEFAULT_LARGE_CHANGE_WORDS = 500;
+
 /// @brief The length of a slot of the record, in minutes
 inline constexpr int ACTIVITY_SLOT_MINUTES = 5;
 
 /// @brief The slots of a day: 0 starts at 0:00, 1 at 0:05, ..., 287 at 23:55
-inline constexpr int ACTIVITY_SLOTS_PER_DAY = 24 * 60 / ACTIVITY_SLOT_MINUTES;
+inline constexpr int ACTIVITY_SLOTS_PER_DAY = MINUTES_PER_DAY / ACTIVITY_SLOT_MINUTES;
 
 /// @brief What was written in one text of one book in one slot of a day
 struct WritingActivity {
@@ -131,8 +146,8 @@ private:
 
     QString m_bookId;
     QString m_elementId;
-    qint64 m_idleMs = 5 * 60 * 1000;
-    int m_largeChangeWords = 500;
+    qint64 m_idleMs = DEFAULT_IDLE_MINUTES * MS_PER_MINUTE;
+    int m_largeChangeWords = DEFAULT_LARGE_CHANGE_WORDS;
     QDateTime m_lastActivity;
     QList<WritingActivity> m_pending;
     int m_written = 0;

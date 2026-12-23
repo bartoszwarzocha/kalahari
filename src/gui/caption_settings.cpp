@@ -71,14 +71,14 @@ core::BookCaptions settingsBookCaptions() {
     captions.labels = settingsCaptionLabels();
     editor::CaptionNumbering numbering;
     numbering.format = editor::numberFormatOfName(
-        QString::fromStdString(settings.get<std::string>(CAPTION_FORMAT_KEY, "1")));
-    numbering.withChapter = settings.get<bool>(CAPTION_WITH_CHAPTER_KEY, false);
+        QString::fromStdString(settings.get<std::string>(CAPTION_FORMAT_KEY)));
+    numbering.withChapter = settings.get<bool>(CAPTION_WITH_CHAPTER_KEY);
     numbering.perChapter = numbering.withChapter;
     for (const QString& label : captions.labels) {
         captions.numbering << bookNumberingOf(label, numbering);
     }
     captions.reference = editor::referenceShowsName(editor::referenceShowsOfName(
-        QString::fromStdString(settings.get<std::string>(CAPTION_REFERENCE_KEY, "number"))));
+        QString::fromStdString(settings.get<std::string>(CAPTION_REFERENCE_KEY))));
     return captions;
 }
 
@@ -125,28 +125,28 @@ editor::ReferenceShows referenceShowsOf(const core::BookCaptions& captions) {
 editor::BookEditor::NewImageOptions settingsNewImageOptions() {
     const auto& settings = core::SettingsManager::getInstance();
     editor::BookEditor::NewImageOptions options;
-    const std::string alignment = settings.get<std::string>(IMAGE_ALIGNMENT_KEY, "center");
+    const auto alignment = settings.get<std::string>(IMAGE_ALIGNMENT_KEY);
     options.alignment = alignment == "left"    ? Qt::Alignment(Qt::AlignLeft)
                         : alignment == "right" ? Qt::Alignment(Qt::AlignRight)
                                                : Qt::Alignment(Qt::AlignHCenter);
-    const int width = settings.get<int>(IMAGE_WIDTH_KEY, 0);
-    options.widthPercent = width > 0 && width <= 100 ? width : 0;
-    options.wrap = imageWrapOfSetting(settings.get<std::string>(IMAGE_LAYOUT_KEY, "inline"));
+    const int width = settings.get<int>(IMAGE_WIDTH_KEY);
+    options.widthPercent = width > 0 && width <= IMAGE_MAX_WIDTH_PERCENT ? width : 0;
+    options.wrap = imageWrapOfSetting(settings.get<std::string>(IMAGE_LAYOUT_KEY));
     const auto space = [&settings](const char* key, double fallback) {
-        const auto points = settings.get<double>(key, fallback);
+        const auto points = settings.get<double>(key);
         return std::isfinite(points) ? std::clamp(points, 0.0, editor::MAX_IMAGE_SPACE) : fallback;
     };
     options.spaceAbove = space(IMAGE_SPACE_ABOVE_KEY, editor::DEFAULT_IMAGE_SPACE_ABOVE);
     options.spaceBelow = space(IMAGE_SPACE_BELOW_KEY, editor::DEFAULT_IMAGE_SPACE_BELOW);
     options.spaceBeside = space(IMAGE_SPACE_BESIDE_KEY, editor::DEFAULT_IMAGE_SPACE_BESIDE);
-    if (settings.get<bool>(IMAGE_CAPTION_KEY, true)) {
+    if (settings.get<bool>(IMAGE_CAPTION_KEY)) {
         const QString label = editor::normalizedLabel(
-            QString::fromStdString(settings.get<std::string>(IMAGE_CAPTION_LABEL_KEY, "")));
+            QString::fromStdString(settings.get<std::string>(IMAGE_CAPTION_LABEL_KEY)));
         options.captionLabel = label.isEmpty() ? settingsCaptionLabels().constFirst() : label;
     }
-    if (settings.get<bool>(IMAGE_DOWNSCALE_KEY, false)) {
-        options.maxDpi = std::clamp(settings.get<int>(IMAGE_MAX_DPI_KEY, 300), IMAGE_MIN_MAX_DPI,
-                                    IMAGE_MAX_MAX_DPI);
+    if (settings.get<bool>(IMAGE_DOWNSCALE_KEY)) {
+        options.maxDpi =
+            std::clamp(settings.get<int>(IMAGE_MAX_DPI_KEY), IMAGE_MIN_MAX_DPI, IMAGE_MAX_MAX_DPI);
     }
     return options;
 }
@@ -154,7 +154,7 @@ editor::BookEditor::NewImageOptions settingsNewImageOptions() {
 editor::BookEditor::NewTableOptions settingsNewTableOptions() {
     const auto& settings = core::SettingsManager::getInstance();
     const auto space = [&settings](const char* key, double fallback) {
-        const auto points = settings.get<double>(key, fallback);
+        const auto points = settings.get<double>(key);
         return std::isfinite(points) ? std::clamp(points, 0.0, editor::MAX_TABLE_SPACE) : fallback;
     };
     editor::BookEditor::NewTableOptions options;
@@ -164,8 +164,8 @@ editor::BookEditor::NewTableOptions settingsNewTableOptions() {
 }
 
 bool settingsTableCaptionAbove() {
-    return core::SettingsManager::getInstance().get<std::string>(TABLE_CAPTION_POSITION_KEY,
-                                                                 "above") != "below";
+    return core::SettingsManager::getInstance().get<std::string>(TABLE_CAPTION_POSITION_KEY) !=
+           "below";
 }
 
 std::vector<std::pair<editor::ImageWrap, QString>> imageWrapChoices() {

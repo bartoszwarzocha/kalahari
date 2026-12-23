@@ -11,6 +11,7 @@
 #include "kalahari/editor/find_replace_bar.h"
 #include "kalahari/editor/search_engine.h"
 #include "kalahari/gui/utils/key_modifiers.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
 
@@ -137,8 +138,8 @@ private:
 
 SearchPanel::SearchPanel(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 6, 6, 6);
-    layout->setSpacing(6);
+    layout->setContentsMargins(utils::SMALL_MARGINS);
+    layout->setSpacing(utils::SMALL_SPACING);
 
     // What to find, and the options of the find bar beside it; in a narrow panel the options
     // go on in the next row

@@ -262,15 +262,20 @@ void setColumnWidths(QTextTable& table, const std::vector<double>& widths)
     if (total <= 0) {
         return;
     }
+    // The shares of the columns in percent, to a hundredth: the last one what the others
+    // leave, none narrower than a hundredth
+    constexpr double HUNDREDTHS = 100.0;
+    constexpr double MIN_COLUMN_PERCENT = 0.01;
     QList<QTextLength> constraints;
     double sum = 0;
     for (size_t i = 0; i < widths.size(); ++i) {
-        double width = std::round(widths[i] * 10000.0 / total) / 100.0;
+        double width = std::round(widths[i] * (100.0 * HUNDREDTHS) / total) / HUNDREDTHS;
         if (i + 1 == widths.size()) {
-            width = std::round((100.0 - sum) * 100.0) / 100.0;
+            width = std::round((100.0 - sum) * HUNDREDTHS) / HUNDREDTHS;
         }
         sum += width;
-        constraints.append(QTextLength(QTextLength::PercentageLength, std::max(0.01, width)));
+        constraints.append(
+            QTextLength(QTextLength::PercentageLength, std::max(MIN_COLUMN_PERCENT, width)));
     }
     QTextTableFormat format = table.format();
     format.setColumnWidthConstraints(constraints);

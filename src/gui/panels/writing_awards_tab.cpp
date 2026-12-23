@@ -11,6 +11,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/core/writing_awards.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/badge_painter.h"
@@ -48,6 +49,30 @@ namespace {
 constexpr const char* BADGES_SETTING = "stats.badges";
 constexpr const char* CHALLENGES_SETTING = "stats.challenges";
 
+using editor::HALF_PIXEL;
+
+/// @brief The heading of the tab: this many times the font
+constexpr double TITLE_FONT_SCALE = 1.2;
+
+/// @brief The frame of the item chosen: its fill; its edge, which is opaque on the item with
+/// the keys; the round corners of the items
+constexpr float CHOICE_FILL_OPACITY = 0.16F;
+constexpr float CHOICE_EDGE_OPACITY = 0.5F;
+constexpr double ITEM_RADIUS = 4.0;
+
+/// @brief The rings of the badges: of one won, and of one not won yet (also in the key of the
+/// levels)
+constexpr double WON_RING_WIDTH = 2.0;
+constexpr double LOCKED_RING_WIDTH = 1.5;
+
+/// @brief The room between two texts in a line, in pixels
+constexpr int TEXTS_GAP = 8;
+
+/// @brief The width a row of the challenges and the key of the levels ask for, and the
+/// narrowest key
+constexpr int ROW_WIDTH = 200;
+constexpr int MIN_KEY_WIDTH = 80;
+
 /// @brief What an item of a list keeps
 enum Role {
     KindRole = Qt::UserRole + 1,  ///< The kind of a badge, or the number of a challenge
@@ -70,7 +95,7 @@ QColor mutedColor()
 /// @brief A font a little smaller than @p font
 QFont smallFont(QFont font)
 {
-    font.setPointSizeF(font.pointSizeF() * 0.88);
+    font.setPointSizeF(font.pointSizeF() * stats_painter::SMALL_TEXT_SCALE);
     return font;
 }
 
@@ -81,11 +106,11 @@ void drawBar(QPainter& painter, const QRectF& rect, double share, const QColor& 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setPen(Qt::NoPen);
-    const double radius = rect.height() / 2.0;
+    const double radius = rect.height() / 2;
     painter.setBrush(track);
     painter.drawRoundedRect(rect, radius, radius);
     const double width = rect.width() * std::clamp(share, 0.0, 1.0);
-    if (width > 0.5) {
+    if (width > HALF_PIXEL) {
         painter.setBrush(fill);
         painter.drawRoundedRect(QRectF(rect.left(), rect.top(), std::max(width, rect.height()),
                                        rect.height()),
@@ -105,12 +130,13 @@ void drawChoice(QPainter& painter, const QStyleOptionViewItem& option, const QRe
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
     QColor fill = option.palette.color(QPalette::Highlight);
-    fill.setAlphaF(selected ? 0.16F : 0.0F);
+    fill.setAlphaF(selected ? CHOICE_FILL_OPACITY : 0.0F);
     QColor edge = option.palette.color(QPalette::Highlight);
-    edge.setAlphaF(focused ? 1.0F : 0.5F);
+    edge.setAlphaF(focused ? 1.0F : CHOICE_EDGE_OPACITY);
     painter.setBrush(fill);
     painter.setPen(QPen(edge, 1.0));
-    painter.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+    painter.drawRoundedRect(rect.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
+                            ITEM_RADIUS, ITEM_RADIUS);
     painter.restore();
 }
 
@@ -141,7 +167,7 @@ public:
     /// @brief The size of the ring
     static int circleSize(const QFont& font)
     {
-        return std::max(28, qRound(QFontMetrics(font).height() * 2.4));
+        return std::max(MIN_RING_SIZE, qRound(QFontMetrics(font).height() * RING_LINES));
     }
 
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
@@ -163,8 +189,9 @@ public:
         const QColor muted = mutedColor();
         const QColor color = badge_painter::colorOf(colors, level, won, muted);
         const int circle = circleSize(option.font);
-        const QRectF ring(cell.center().x() - circle / 2.0, cell.top() + 4, circle, circle);
-        badge_painter::drawBadge(*painter, ring, kind, color, won, won ? 2.0 : 1.5);
+        const QRectF ring(cell.center().x() - (circle / 2.0), cell.top() + 4, circle, circle);
+        badge_painter::drawBadge(*painter, ring, kind, color, won,
+                                 won ? WON_RING_WIDTH : LOCKED_RING_WIDTH);
 
         painter->save();
         const QFontMetrics metrics(option.font);
@@ -177,7 +204,8 @@ public:
         QString shown = name;
         if (metrics.boundingRect(text.toRect(), Qt::AlignHCenter | Qt::TextWordWrap, name)
                 .height() > text.height()) {
-            shown = metrics.elidedText(name, Qt::ElideRight, int(text.width() * 2 - 8));
+            shown = metrics.elidedText(name, Qt::ElideRight,
+                                       int((text.width() * 2) - NAME_WRAP_ROOM));
         }
         painter->drawText(text, Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, shown);
         const QFont small = smallFont(option.font);
@@ -198,6 +226,11 @@ public:
 
 private:
     static constexpr int BAR_HEIGHT = 4;
+    /// The ring: so many lines of the font high, and so many pixels at least
+    static constexpr double RING_LINES = 2.4;
+    static constexpr int MIN_RING_SIZE = 28;
+    /// The room the wrap of a name may leave at the end of its first line, in pixels
+    static constexpr int NAME_WRAP_ROOM = 8;
 };
 
 /// @brief The badges of a part, in rows as the width allows; as high as its rows, it does
@@ -333,13 +366,13 @@ public:
     {
         const QFontMetrics metrics(font);
         const QFontMetrics small(smallFont(font));
-        return 6 + metrics.height() + 4 + BAR_HEIGHT + 4 + small.height() + 6 + GAP;
+        return PAD_Y + metrics.height() + 4 + BAR_HEIGHT + 4 + small.height() + PAD_Y + GAP;
     }
 
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
                                  const QModelIndex&) const override
     {
-        return {200, rowHeight(option.font)};
+        return {ROW_WIDTH, rowHeight(option.font)};
     }
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
@@ -351,11 +384,12 @@ public:
         painter->setRenderHint(QPainter::Antialiasing, true);
         painter->setPen(QPen(option.palette.color(QPalette::Mid), 1.0));
         painter->setBrush(option.palette.color(QPalette::Base));
-        painter->drawRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+        painter->drawRoundedRect(box.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL),
+                                 ITEM_RADIUS, ITEM_RADIUS);
         painter->restore();
         drawChoice(*painter, option, box);
 
-        const QRectF inner = box.adjusted(8, 6, -8, -6);
+        const QRectF inner = box.adjusted(PAD_X, PAD_Y, -PAD_X, -PAD_Y);
         const QFontMetrics metrics(option.font);
         const QFont small = smallFont(option.font);
         const QFontMetrics smallMetrics(small);
@@ -376,9 +410,10 @@ public:
         painter->setFont(bold);
         painter->setPen(option.palette.color(QPalette::Text));
         const QFontMetrics boldMetrics(bold);
-        painter->drawText(top.adjusted(0, 0, -periodWidth - 8, 0), Qt::AlignLeft | Qt::AlignVCenter,
+        painter->drawText(top.adjusted(0, 0, -periodWidth - TEXTS_GAP, 0),
+                          Qt::AlignLeft | Qt::AlignVCenter,
                           boldMetrics.elidedText(index.data(NameRole).toString(), Qt::ElideRight,
-                                                 int(top.width()) - periodWidth - 8));
+                                                 int(top.width()) - periodWidth - TEXTS_GAP));
         painter->restore();
 
         const bool done = index.data(WonRole).toBool();
@@ -396,15 +431,19 @@ public:
             std::min(smallMetrics.horizontalAdvance(state) + 2, int(inner.width() / 2));
         painter->drawText(bottom, Qt::AlignRight | Qt::AlignVCenter,
                           smallMetrics.elidedText(state, Qt::ElideRight, stateWidth));
-        painter->drawText(bottom.adjusted(0, 0, -stateWidth - 8, 0), Qt::AlignLeft | Qt::AlignVCenter,
+        painter->drawText(bottom.adjusted(0, 0, -stateWidth - TEXTS_GAP, 0),
+                          Qt::AlignLeft | Qt::AlignVCenter,
                           smallMetrics.elidedText(index.data(ValueRole).toString(), Qt::ElideRight,
-                                                  int(bottom.width()) - stateWidth - 8));
+                                                  int(bottom.width()) - stateWidth - TEXTS_GAP));
         painter->restore();
     }
 
 private:
     static constexpr int BAR_HEIGHT = 7;
     static constexpr int GAP = 4;
+    /// The room inside a challenge: on the sides, and above and below
+    static constexpr int PAD_X = 8;
+    static constexpr int PAD_Y = 6;
 };
 
 /// @brief The writer's challenges, as high as they are; Delete removes the chosen one
@@ -481,8 +520,8 @@ public:
         setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     }
 
-    [[nodiscard]] QSize sizeHint() const override { return {200, rowHeight()}; }
-    [[nodiscard]] QSize minimumSizeHint() const override { return {80, rowHeight()}; }
+    [[nodiscard]] QSize sizeHint() const override { return {ROW_WIDTH, rowHeight()}; }
+    [[nodiscard]] QSize minimumSizeHint() const override { return {MIN_KEY_WIDTH, rowHeight()}; }
 
     /// @brief The names, as the screen readers say them
     [[nodiscard]] QStringList names() const
@@ -543,17 +582,16 @@ private:
             }
             if (painter != nullptr) {
                 painter->setRenderHint(QPainter::Antialiasing, true);
-                const QRectF circle(x + 0.75, y + (rowHeight() - dot) / 2.0 + 0.75, dot - 1.5,
-                                    dot - 1.5);
+                // Inside the dot by half the ring, so that the ring fits in it
+                const double inset = LOCKED_RING_WIDTH / 2;
+                const QRectF circle(x + inset, y + ((rowHeight() - dot) / 2.0) + inset,
+                                    dot - LOCKED_RING_WIDTH, dot - LOCKED_RING_WIDTH);
                 const bool won = i < core::BADGE_LEVELS;
                 if (won) {
                     painter->setPen(Qt::NoPen);
                     painter->setBrush(colors.badge(i));
                 } else {
-                    QPen pen(mutedColor(), 1.5);
-                    pen.setStyle(Qt::DashLine);
-                    pen.setDashPattern({2.0, 1.6});
-                    painter->setPen(pen);
+                    painter->setPen(badge_painter::lockedRingPen(mutedColor(), LOCKED_RING_WIDTH));
                     painter->setBrush(Qt::NoBrush);
                 }
                 painter->drawEllipse(circle);
@@ -629,7 +667,7 @@ WritingAwardsTab::WritingAwardsTab(WritingAwardsTracker* tracker, WritingStatsMo
     m_title = new QLabel(content);
     QFont titleFont = m_title->font();
     titleFont.setBold(true);
-    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.2);
+    titleFont.setPointSizeF(titleFont.pointSizeF() * TITLE_FONT_SCALE);
     m_title->setFont(titleFont);
     m_count = noteIn(content, m_notes);
     m_count->setObjectName(QStringLiteral("badgesWon"));

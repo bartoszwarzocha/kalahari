@@ -77,6 +77,9 @@ constexpr int MAX_PORT = 65535;
 /// @brief How much of what Java writes is kept (characters)
 constexpr qsizetype MAX_OUTPUT = 8000;
 
+/// @brief How much of the end of what Java wrote a warning about the server shows (characters)
+constexpr qsizetype LOGGED_OUTPUT = MAX_OUTPUT / 8;
+
 /// @brief How long the program waits for the server to close (ms)
 constexpr int CLOSE_TIMEOUT_MS = 3000;
 
@@ -427,7 +430,7 @@ void LanguageToolServer::onFinished()
         ++m_restarts;
         core::Logger::getInstance().warn("LanguageToolServer: The server stopped, starting it "
                                          "again: {}",
-                                         m_output.right(MAX_OUTPUT / 8).toStdString());
+                                         m_output.right(LOGGED_OUTPUT).toStdString());
         emit restarting();
         launch(m_port);
         return;
@@ -563,7 +566,7 @@ void LanguageToolServer::fail(Failure failure)
     m_failure = failure;
     core::Logger::getInstance().warn("LanguageToolServer: Not running on port {} ({}): {}",
                                      m_port, static_cast<int>(failure),
-                                     m_output.right(MAX_OUTPUT / 8).toStdString());
+                                     m_output.right(LOGGED_OUTPUT).toStdString());
     setState(State::Failed);
 }
 

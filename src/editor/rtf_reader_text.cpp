@@ -6,6 +6,7 @@
 /// @brief Import of RTF: the text, its bytes in the code pages of their fonts, and the text of
 ///        the other destinations (the names of the fonts, the colors, the titles)
 
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/editor/book_import.h"
 #include "kalahari/editor/detail/rtf_reader_internal.h"
 #include "kalahari/editor/text_lists.h"
@@ -48,9 +49,9 @@ int codePageOfCharset(int charset) {
 /// The color of a table's entry as the formats keep it; empty for black and white
 QString colorOf(int red, int green, int blue) {
     QString color = QStringLiteral("#%1%2%3")
-                        .arg(red, 2, HEX_BASE, QLatin1Char('0'))
-                        .arg(green, 2, HEX_BASE, QLatin1Char('0'))
-                        .arg(blue, 2, HEX_BASE, QLatin1Char('0'));
+                        .arg(red, 2, core::HEXADECIMAL_BASE, QLatin1Char('0'))
+                        .arg(green, 2, core::HEXADECIMAL_BASE, QLatin1Char('0'))
+                        .arg(blue, 2, core::HEXADECIMAL_BASE, QLatin1Char('0'));
     if (color == QLatin1String("#000000") || color == QLatin1String("#ffffff")) {
         return {};
     }

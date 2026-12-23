@@ -13,6 +13,7 @@
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/image_store.h>
 #include <kalahari/editor/kml_document_model.h>
+#include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/spread_look.h>
@@ -62,15 +63,22 @@ constexpr int MAX_PICTURE_PIXELS = 6000;
 /// The JPEG quality of a photo drawn again (cropped, turned, recolored)
 constexpr int PHOTO_QUALITY = 92;
 
+/// The text of a page is at least so wide and so high, whatever its margins: half an inch,
+/// in points
+constexpr double MIN_TEXT_POINTS = 36.0;
+
+/// The most styles followed from a style to the styles it is based on: more is a loop
+constexpr int MAX_BASE_STYLES = 64;
+
 }  // namespace
 
 double ExportPage::textWidthPoints() const {
     const double margins = mirrored ? inner + outer : left + right;
-    return std::max(36.0, (width - margins) * POINTS_PER_MILLIMETRE);
+    return std::max(MIN_TEXT_POINTS, (width - margins) * POINTS_PER_MILLIMETRE);
 }
 
 double ExportPage::textHeightPoints() const {
-    return std::max(36.0, (height - top - bottom) * POINTS_PER_MILLIMETRE);
+    return std::max(MIN_TEXT_POINTS, (height - top - bottom) * POINTS_PER_MILLIMETRE);
 }
 
 QString markdownImagesFolderName(const QString& baseName, const QString& imagesWord) {
@@ -278,7 +286,7 @@ QString plainTextOf(const QTextBlock& block, const ExportText& text) {
 
 int headingLevelOfStyle(const ParagraphStyleSet& styles, const QString& id) {
     QString current = id;
-    for (int depth = 0; depth < 64 && !current.isEmpty(); ++depth) {
+    for (int depth = 0; depth < MAX_BASE_STYLES && !current.isEmpty(); ++depth) {
         if (const int level = headingLevelOf(current); level > 0) {
             return level;
         }
@@ -293,7 +301,7 @@ int headingLevelOfStyle(const ParagraphStyleSet& styles, const QString& id) {
 
 bool isStyleBasedOn(const ParagraphStyleSet& styles, const QString& id, const QString& ancestor) {
     QString current = id;
-    for (int depth = 0; depth < 64 && !current.isEmpty(); ++depth) {
+    for (int depth = 0; depth < MAX_BASE_STYLES && !current.isEmpty(); ++depth) {
         if (current == ancestor) {
             return true;
         }
@@ -529,6 +537,9 @@ ExportPicture exportPicture(const ImageStore& store, const ImageProperties& prop
 
 namespace {
 
+/// The room kept for the entities of an escaped text: a character more for each so many
+constexpr qsizetype ENTITY_ROOM_PART = 8;
+
 /// The entity of a character XML writes so; empty: one written as it is
 QLatin1String entityOf(char16_t code) {
     switch (code) {
@@ -545,17 +556,11 @@ QLatin1String entityOf(char16_t code) {
     }
 }
 
-/// Whether XML holds a character (a surrogate alone: not a character)
-bool isXmlCharacter(char16_t code) {
-    return code == u'\t' || code == u'\n' || code == u'\r' ||
-           (code >= u' ' && code <= u'\uD7FF') || (code >= u'\uE000' && code <= u'\uFFFD');
-}
-
 }  // namespace
 
 QString xmlEscaped(const QString& text) {
     QString result;
-    result.reserve(text.size() + text.size() / 8);
+    result.reserve(text.size() + (text.size() / ENTITY_ROOM_PART));
     for (qsizetype i = 0; i < text.size(); ++i) {
         const QChar ch = text.at(i);
         if (ch.isHighSurrogate()) {
@@ -568,7 +573,7 @@ QString xmlEscaped(const QString& text) {
         }
         if (const QLatin1String entity = entityOf(ch.unicode()); !entity.isEmpty()) {
             result += entity;
-        } else if (isXmlCharacter(ch.unicode())) {
+        } else if (KmlFormatRegistry::isXmlCharacter(ch.unicode())) {
             result += ch;
         }
     }

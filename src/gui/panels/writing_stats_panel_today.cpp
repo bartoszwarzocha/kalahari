@@ -32,16 +32,13 @@ using writing_stats::ViewData;
 
 namespace {
 
-constexpr int HOUR_MINUTES = 60;
-constexpr int DAY_MINUTES = DAY_HOURS * HOUR_MINUTES;
 /// @brief The most texts the details name
 constexpr qsizetype SHOWN_TEXTS = 3;
 
 /// @brief A clock time of a minute after midnight, which may pass the next midnight: "6:05"
 QString clockOf(int minutes)
 {
-    const int clock = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
-    return QTime(clock / HOUR_MINUTES, clock % HOUR_MINUTES).toString(QStringLiteral("H:mm"));
+    return WritingStatsModel::clockAt(minutes, 0).toString(QStringLiteral("H:mm"));
 }
 
 /// @brief The end of a range of the clock: midnight is "24:00"
@@ -58,9 +55,9 @@ void fillDay(GraphData& graph, const Context& context)
     const QList<DayPiece> pieces = WritingStatsModel::dayPieces(context.statistics, context.today,
                                                                 context.pieceMinutes);
     const int piece = pieces.isEmpty() ? context.pieceMinutes
-                                       : DAY_MINUTES / static_cast<int>(pieces.size());
+                                       : core::MINUTES_PER_DAY / static_cast<int>(pieces.size());
     const int nowMinute = static_cast<int>(std::clamp<qint64>(
-        context.model->minutesIntoDay(context.today, context.now), 0, DAY_MINUTES - 1));
+        context.model->minutesIntoDay(context.today, context.now), 0, core::MINUTES_PER_DAY - 1));
     const auto [from, to] = WritingStatsModel::shownMinutes(pieces, piece, dayStart,
                                                             context.fromHour, context.toHour,
                                                             nowMinute);

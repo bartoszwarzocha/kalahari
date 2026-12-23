@@ -11,6 +11,7 @@
 #define KALAHARI_GUI_PANELS_CARD_PARTS_H
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
 #include <QAbstractItemView>
 #include <QString>
@@ -36,11 +37,11 @@ struct ProjectElement;
 namespace kalahari::gui::card {
 
 /// @brief The margin of a group of a card at its sides and bottom
-inline constexpr int GROUP_MARGIN = 11;
+inline constexpr int GROUP_MARGIN = utils::LARGE_SPACING;
 /// @brief The margin of a group of a card under its title
-inline constexpr int GROUP_TOP_MARGIN = 6;
+inline constexpr int GROUP_TOP_MARGIN = utils::SMALL_SPACING;
 /// @brief The space between the parts of a group of a card
-inline constexpr int GROUP_SPACING = 6;
+inline constexpr int GROUP_SPACING = utils::SMALL_SPACING;
 
 /// @brief Give @p button icon @p iconId, also after a change of the theme or of the icons
 void keepIcon(QAbstractButton* button, const QString& iconId, core::IconContext context);

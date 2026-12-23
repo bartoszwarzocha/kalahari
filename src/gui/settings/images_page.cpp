@@ -46,6 +46,8 @@ using json = nlohmann::json;
 /// The characters a choice with long items shows at least (the page fits a narrow window)
 constexpr int MIN_CHOICE_CHARACTERS = 14;
 constexpr int MIN_LABEL_CHARACTERS = 8;
+constexpr int LABELS_ROWS = 6;  ///< The most rows the list of the labels of captions shows
+constexpr int DPI_STEP = 50;    ///< The step of the resolution of new images
 
 json labelsValue(const QStringList& labels) {
     json value = json::array();
@@ -104,7 +106,7 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     width->setObjectName(QStringLiteral("imageWidth"));
     //: In Polish: Jak oryginał, najwyżej szerokość tekstu
     width->addItem(tr("As the original, at most the width of the text"), 0);
-    for (const int percent : {100, 75, 50}) {
+    for (const int percent : {IMAGE_MAX_WIDTH_PERCENT, 75, 50}) {
         //: %1: a share of the width of the text in percent. In Polish: %1% szerokości tekstu
         width->addItem(tr("%1% of the width of the text").arg(percent), percent);
     }
@@ -170,7 +172,7 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     QFormLayout* captions = addGroup(tr("Captions in New Books"));
     m_labels = new QListWidget();
     m_labels->setObjectName(QStringLiteral("captionLabels"));
-    m_labels->setMaximumHeight(m_labels->fontMetrics().height() * 6);
+    m_labels->setMaximumHeight(m_labels->fontMetrics().height() * LABELS_ROWS);
     //: In Polish: Dod&aj...
     m_addLabel = new QPushButton(tr("A&dd..."));
     //: In Polish: Zmień &nazwę...
@@ -346,7 +348,7 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     auto* dpi = new QSpinBox();
     dpi->setObjectName(QStringLiteral("imageMaxDpi"));
     dpi->setRange(IMAGE_MIN_MAX_DPI, IMAGE_MAX_MAX_DPI);
-    dpi->setSingleStep(50);
+    dpi->setSingleStep(DPI_STEP);
     //: Dots per inch, for screen readers. In Polish: Rozdzielczość w punktach na cal
     dpi->setAccessibleName(tr("Resolution in dots per inch"));
     //: In Polish: dpi w rozmiarze z tekstu

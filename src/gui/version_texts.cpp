@@ -11,6 +11,7 @@
 #include "kalahari/core/kind_words.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/text_statistics.h"
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 
@@ -35,7 +36,7 @@ constexpr qsizetype MAX_REPLACED_LENGTH = 30;
 QString shortened(const QString& text) {
     QString line = text.simplified();
     if (line.size() > MAX_REPLACED_LENGTH) {
-        line = line.left(MAX_REPLACED_LENGTH - 1) + QChar(0x2026);
+        line = line.left(MAX_REPLACED_LENGTH - 1) + core::ELLIPSIS;
     }
     return line;
 }

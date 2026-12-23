@@ -11,9 +11,11 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/settings_schema.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/paragraph_styles.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/panels/figures_panel.h"
@@ -50,6 +52,29 @@
 namespace kalahari::gui {
 
 namespace {
+
+/// The ranges of the fields of the pages
+constexpr int MIN_FONT_SIZE = 8;                  ///< Font of the text, in points
+constexpr int MAX_FONT_SIZE = 32;
+constexpr double MAX_LINE_SPACING = 3.0;          ///< Times the font's line height
+constexpr double LINE_SPACING_STEP = 0.1;
+constexpr int MAX_PARAGRAPH_SPACING = 48;         ///< Space after a paragraph, in pixels
+constexpr int MAX_FIRST_LINE_INDENT = 96;         ///< In pixels
+constexpr int MAX_TAB_SIZE = 16;                  ///< In spaces
+constexpr int MIN_CURSOR_LINE_PERCENT = 10;       ///< Typewriter: the cursor line's height in
+constexpr int MAX_CURSOR_LINE_PERCENT = 90;       ///< the view, from the top
+constexpr int CURSOR_LINE_PERCENT_STEP = 5;
+constexpr int MAX_CURSOR_WIDTH = 5;               ///< The line cursor, in pixels
+constexpr int MIN_BLINK_INTERVAL_MS = 100;        ///< The cursor's blinking
+constexpr int MAX_BLINK_INTERVAL_MS = 2000;
+constexpr int BLINK_INTERVAL_STEP_MS = 50;
+constexpr double MIN_PAGE_SIDE_MM = 50.0;         ///< Each side of a page format of one's own
+constexpr double MAX_PAGE_SIDE_MM = 500.0;
+constexpr int MAX_PAGE_GAP = 100;                 ///< Between the pages, in pixels
+constexpr int MAX_TEXT_FRAME_WIDTH = 5;           ///< The border of a text frame, in pixels
+constexpr int MAX_MARGIN_NUMBERS_INTERVAL = 100;  ///< A number every this many lines
+constexpr int MIN_MARGIN_NUMBERS_SIZE = 6;        ///< The numbers' font, in points
+constexpr int MAX_MARGIN_NUMBERS_SIZE = 24;
 
 /// Size of the font of the scene break preview, over the dialog's font
 constexpr qreal SCENE_BREAK_PREVIEW_SCALE = 1.3;
@@ -119,6 +144,20 @@ constexpr qreal SPREAD_PREVIEW_TEXT_LINES = 28.0;
 /// Size of the page numbers of the mirror margins preview, over the dialog's font
 constexpr qreal SPREAD_PREVIEW_NUMBER_SCALE = 0.8;
 
+/// How opaque the lines of text and the edges of the pages of the preview are drawn, in the
+/// color of the dialog's text
+constexpr float SPREAD_PREVIEW_LINES_OPACITY = 0.35F;
+constexpr float SPREAD_PREVIEW_EDGE_OPACITY = 0.45F;
+
+/// Height of a line of text of the preview, as a share of the distance between the lines
+constexpr qreal SPREAD_PREVIEW_LINE_SHARE = 0.4;
+
+/// The pages of the preview: 2 and 3, side by side
+constexpr int SPREAD_PAGES = 2;
+
+/// The lines of the previews on the middle of a pixel, sharp
+using editor::HALF_PIXEL;
+
 /// Pages 2 and 3 of a chapter side by side, as an open book: with mirror margins the inner
 /// ones meet at the binding between them. To the scale of the page format, in the dialog's
 /// colors
@@ -133,17 +172,17 @@ public:
         if (size.width() > 0.0 && size.height() > 0.0) {
             m_size = size;
         }
-        m_top = top;
-        m_bottom = bottom;
-        m_inner = inner;
-        m_outer = outer;
+        m_margins.top = top;
+        m_margins.bottom = bottom;
+        m_margins.inner = inner;
+        m_margins.outer = outer;
         updateGeometry();
         update();
     }
 
     [[nodiscard]] QSize sizeHint() const override {
         const QSizeF page = pageSize();
-        return QSize(static_cast<int>(std::ceil(page.width() * 2.0)) + 1,
+        return QSize(static_cast<int>(std::ceil(page.width() * SPREAD_PAGES)) + 1,
                      static_cast<int>(std::ceil(page.height())) + 1);
     }
 
@@ -154,9 +193,9 @@ protected:
         const qreal scale = page.height() / m_size.height();
         const QColor text = palette().color(QPalette::Text);
         QColor lines = text;
-        lines.setAlphaF(0.35F);
+        lines.setAlphaF(SPREAD_PREVIEW_LINES_OPACITY);
         QColor edge = text;
-        edge.setAlphaF(0.45F);
+        edge.setAlphaF(SPREAD_PREVIEW_EDGE_OPACITY);
         QFont numberFont = font();
         if (numberFont.pointSizeF() > 0) {
             numberFont.setPointSizeF(numberFont.pointSizeF() * SPREAD_PREVIEW_NUMBER_SCALE);
@@ -164,33 +203,36 @@ protected:
         painter.setFont(numberFont);
         const qreal pitch = page.height() / SPREAD_PREVIEW_TEXT_LINES;
 
-        for (int side = 0; side < 2; ++side) {
+        for (int side = 0; side < SPREAD_PAGES; ++side) {
             // Page 2 is a left page: its inner margin is on the right, at the binding
-            const QRectF sheet(0.5 + side * page.width(), 0.5, page.width(), page.height());
-            const double left = side == 0 ? m_outer : m_inner;
-            const double right = side == 0 ? m_inner : m_outer;
+            const QRectF sheet(HALF_PIXEL + (side * page.width()), HALF_PIXEL, page.width(),
+                               page.height());
+            const double left = side == 0 ? m_margins.outer : m_margins.inner;
+            const double right = side == 0 ? m_margins.inner : m_margins.outer;
             painter.fillRect(sheet, palette().color(QPalette::Base));
-            const QRectF frame(sheet.left() + left * scale, sheet.top() + m_top * scale,
+            const QRectF frame(sheet.left() + left * scale, sheet.top() + m_margins.top * scale,
                                sheet.width() - (left + right) * scale,
-                               sheet.height() - (m_top + m_bottom) * scale);
+                               sheet.height() - (m_margins.top + m_margins.bottom) * scale);
             if (frame.width() > 0.0 && frame.height() > 0.0) {
                 // The lines of text down to the last one whose upper half is in the frame
                 const qreal lastTop = frame.bottom() - pitch / 2.0;
                 for (int line = 0; frame.top() + line * pitch <= lastTop; ++line) {
                     const qreal y = frame.top() + line * pitch;
-                    painter.fillRect(QRectF(frame.left(), y, frame.width(), pitch * 0.4), lines);
+                    painter.fillRect(
+                        QRectF(frame.left(), y, frame.width(), pitch * SPREAD_PREVIEW_LINE_SHARE),
+                        lines);
                 }
             }
             painter.setPen(edge);
             painter.drawRect(sheet);
-            painter.drawText(QRectF(sheet.left(), sheet.bottom() - m_bottom * scale,
-                                    sheet.width(), m_bottom * scale),
+            painter.drawText(QRectF(sheet.left(), sheet.bottom() - m_margins.bottom * scale,
+                                    sheet.width(), m_margins.bottom * scale),
                              Qt::AlignCenter | Qt::TextDontClip, QString::number(side + 2));
         }
         // The binding
         painter.setPen(text);
-        painter.drawLine(QPointF(0.5 + page.width(), 0.5),
-                         QPointF(0.5 + page.width(), 0.5 + page.height()));
+        painter.drawLine(QPointF(HALF_PIXEL + page.width(), HALF_PIXEL),
+                         QPointF(HALF_PIXEL + page.width(), HALF_PIXEL + page.height()));
     }
 
 private:
@@ -200,11 +242,8 @@ private:
         return QSizeF(std::round(height * m_size.width() / m_size.height()), height);
     }
 
-    QSizeF m_size{210.0, 297.0};
-    double m_top = 25.4;
-    double m_bottom = 25.4;
-    double m_inner = 30.0;
-    double m_outer = 20.0;
+    QSizeF m_size = editor::PageLayout().pageSizeMm();  ///< Until setPage(): of a new book
+    editor::PageMarginsConfig m_margins;                ///< Until setPage(): of a new book
 };
 
 /// The line the numbers of the margin numbers preview start at: line 12 of a chapter...
@@ -219,6 +258,23 @@ constexpr qreal NUMBERS_PREVIEW_TEXT_EMS = 10.0;
 /// Space between the numbers and the text of the margin numbers preview, in letters M of
 /// the text's font
 constexpr qreal NUMBERS_PREVIEW_GAP_EMS = 0.6;
+
+/// Room around the text inside a paper of the margin numbers preview, in letters M of the
+/// text's font
+constexpr qreal NUMBERS_PREVIEW_PADDING_EMS = 0.4;
+
+/// Room between a paper of the margin numbers preview and its name, in pixels
+constexpr qreal NUMBERS_PREVIEW_CAPTION_GAP = 2.0;
+
+/// How opaque the papers of the margin numbers preview are while its fields are greyed out:
+/// the papers keep their own colors
+constexpr qreal NUMBERS_PREVIEW_DISABLED_OPACITY = 0.5;
+
+/// The papers of the margin numbers preview: the light and the dark one
+constexpr int NUMBERS_PREVIEW_PAPERS = 2;
+
+/// The lines of the paragraph of the margin numbers preview
+constexpr int NUMBERS_PREVIEW_LINES = 2;
 
 /// The margin numbers on the light and on the dark paper, at two lines of one paragraph in
 /// the editor's font. The numbers have their font, their color and their size next to the
@@ -275,7 +331,7 @@ public:
         const int row = rowHeight(geometry);
         return width >= sideBySideWidth(geometry)
             ? row
-            : row * 2 + static_cast<int>(std::round(geometry.spacing / 2.0));
+            : (row * NUMBERS_PREVIEW_PAPERS) + static_cast<int>(std::round(geometry.spacing / 2));
     }
 
 protected:
@@ -285,22 +341,24 @@ protected:
         const QFontMetricsF textMetrics(geometry.textFont);
         const QFontMetricsF numberMetrics(geometry.numbersFont);
         const bool sideBySide = width() >= sideBySideWidth(geometry);
-        for (int paper = 0; paper < 2; ++paper) {
+        for (int paper = 0; paper < NUMBERS_PREVIEW_PAPERS; ++paper) {
             const auto& [background, foreground] = paper == 0 ? m_light : m_dark;
             const QRectF box = sideBySide
-                ? geometry.box.translated(0.5 + paper * (geometry.box.width() + geometry.spacing), 0.5)
+                ? geometry.box.translated(
+                      HALF_PIXEL + (paper * (geometry.box.width() + geometry.spacing)), HALF_PIXEL)
                 : geometry.box.translated(
-                      0.5, 0.5 + paper * (rowHeight(geometry) + std::round(geometry.spacing / 2.0)));
+                      HALF_PIXEL,
+                      HALF_PIXEL +
+                          (paper * (rowHeight(geometry) + std::round(geometry.spacing / 2))));
             painter.save();
-            // Greyed out with its fields: the papers keep their own colors
             if (!isEnabled()) {
-                painter.setOpacity(0.5);
+                painter.setOpacity(NUMBERS_PREVIEW_DISABLED_OPACITY);
             }
             painter.fillRect(box, background);
             painter.setPen(palette().color(QPalette::Mid));
             painter.drawRect(box);
             painter.setClipRect(box);
-            for (int line = 0; line < 2; ++line) {
+            for (int line = 0; line < NUMBERS_PREVIEW_LINES; ++line) {
                 const qreal baseline =
                     box.top() + geometry.padding + line * textMetrics.lineSpacing() + textMetrics.ascent();
                 const qreal textLeft = box.left() + geometry.textLeft;
@@ -350,7 +408,7 @@ private:
         }
         const QFontMetricsF textMetrics(geometry.textFont);
         const qreal em = textMetrics.horizontalAdvance(QLatin1Char('M'));
-        geometry.padding = std::round(em * 0.4);
+        geometry.padding = std::round(em * NUMBERS_PREVIEW_PADDING_EMS);
         geometry.gap = std::round(em * NUMBERS_PREVIEW_GAP_EMS);
         geometry.textLeft = geometry.padding +
             std::ceil(QFontMetricsF(geometry.numbersFont).horizontalAdvance(QStringLiteral("000"))) +
@@ -358,15 +416,18 @@ private:
         geometry.box = QRectF(0.0, 0.0,
                               std::ceil(geometry.textLeft + em * NUMBERS_PREVIEW_TEXT_EMS +
                                         geometry.padding),
-                              std::ceil(geometry.padding * 2.0 + textMetrics.lineSpacing() * 2.0));
+                              std::ceil((2 * geometry.padding) +
+                                        (textMetrics.lineSpacing() * NUMBERS_PREVIEW_LINES)));
         geometry.spacing = std::round(em);
-        geometry.caption = fontMetrics().height() + 2.0;
+        geometry.caption = fontMetrics().height() + NUMBERS_PREVIEW_CAPTION_GAP;
         return geometry;
     }
 
     /// The width of the papers side by side
     static int sideBySideWidth(const Geometry& geometry) {
-        return static_cast<int>(std::ceil(geometry.box.width() * 2.0 + geometry.spacing)) + 1;
+        return static_cast<int>(std::ceil((geometry.box.width() * NUMBERS_PREVIEW_PAPERS) +
+                                          geometry.spacing)) +
+               1;
     }
 
     /// The height of a paper with its name
@@ -398,10 +459,10 @@ private:
     editor::MarginNumbering m_numbering = editor::MarginNumbering::None;
     int m_interval = 1;
     QString m_numbersFamily;
-    qreal m_numbersPoints = 8.0;
+    qreal m_numbersPoints = editor::MarginNumbers().pointSize;  ///< Until setNumbers(): the default
     QColor m_color;
     QString m_textFamily;
-    qreal m_textPoints = 14.0;
+    qreal m_textPoints = 0.0;  ///< Unknown until setText(): the numbers keep their own size
     std::pair<QColor, QColor> m_light;  ///< Background, text
     std::pair<QColor, QColor> m_dark;   ///< Background, text
 };
@@ -431,22 +492,22 @@ void EditorGeneralPage::createText()
     family->setFontFilters(QFontComboBox::AllFonts);
     addField(font, tr("Font Family:"), family, "editor.fontFamily");
     auto* size = new QSpinBox();
-    size->setRange(8, 32);
+    size->setRange(MIN_FONT_SIZE, MAX_FONT_SIZE);
     size->setSuffix(tr(" pt"));
     addField(font, tr("Font Size:"), size, "editor.fontSize");
 
     // A view setting: the chapter files are not changed
     QFormLayout* typography = addGroup(tr("Typography"));
     auto* lineHeight = new QDoubleSpinBox();
-    lineHeight->setRange(1.0, 3.0);
-    lineHeight->setSingleStep(0.1);
+    lineHeight->setRange(1.0, MAX_LINE_SPACING);
+    lineHeight->setSingleStep(LINE_SPACING_STEP);
     lineHeight->setDecimals(1);
     lineHeight->setToolTip(tr("Multiple of the font's line height (1.0 = single spacing)"));
     addField(typography, tr("Line Spacing:"), lineHeight, "editor.lineHeight");
-    auto* paragraphSpacing = new LengthSpinBox(LengthUnit::Pixels, 0, 48);
+    auto* paragraphSpacing = new LengthSpinBox(LengthUnit::Pixels, 0, MAX_PARAGRAPH_SPACING);
     addField(typography, tr("Space After Paragraph:"), paragraphSpacing, "editor.paragraphSpacing");
     auto* indent = new QCheckBox(tr("Indent First Line:"));
-    auto* indentSize = new LengthSpinBox(LengthUnit::Pixels, 0, 96);
+    auto* indentSize = new LengthSpinBox(LengthUnit::Pixels, 0, MAX_FIRST_LINE_INDENT);
     typography->addRow(indent, indentSize);
     bind(indent, "editor.firstLineIndent");
     bind(indentSize, "editor.indentSize");
@@ -464,7 +525,7 @@ void EditorGeneralPage::createText()
     tabStops->addItem(tr("Number of Spaces"), QString::fromLatin1(editor::TAB_STOPS_SPACES));
     auto* tabSize = new QSpinBox();
     tabSize->setObjectName(QStringLiteral("tabSize"));
-    tabSize->setRange(1, 16);
+    tabSize->setRange(1, MAX_TAB_SIZE);
     auto* tabRow = new QWidget();
     auto* tabLayout = new QHBoxLayout(tabRow);
     tabLayout->setContentsMargins(0, 0, 0, 0);
@@ -499,8 +560,8 @@ void EditorGeneralPage::createText()
         sceneBreak->addItem(text, editor::sceneBreakLookName(look));
     };
     addLook(tr("* * * (three asterisks)"), editor::SceneBreakLook::Asterisks);
-    addLook(tr("%1 (asterism)").arg(QChar(0x2042)), editor::SceneBreakLook::Asterism);
-    addLook(tr("%1 (fleuron)").arg(QChar(0x2766)), editor::SceneBreakLook::Fleuron);
+    addLook(tr("%1 (asterism)").arg(core::ASTERISM), editor::SceneBreakLook::Asterism);
+    addLook(tr("%1 (fleuron)").arg(core::FLEURON), editor::SceneBreakLook::Fleuron);
     addLook(tr("Short line"), editor::SceneBreakLook::Line);
     addLook(tr("Blank line"), editor::SceneBreakLook::Blank);
     auto* preview = new SceneBreakPreview();
@@ -526,7 +587,7 @@ void EditorGeneralPage::createText()
     });
     addFieldNote(sceneForm, tr("Choose from: * * *, %1, %2, a short line, a blank line. Changes "
                                "only the look: the file keeps the scene break.")
-                                .arg(QString(QChar(0x2042)), QString(QChar(0x2766))));
+                                .arg(QString(core::ASTERISM), QString(core::FLEURON)));
 }
 
 void EditorGeneralPage::createWriting()
@@ -602,8 +663,8 @@ void EditorGeneralPage::createWriting()
     connect(&m_commands, &CommandRegistry::shortcutsChanged, typewriterNote,
             showTypewriterKeys);
     auto* focus = new QSpinBox();
-    focus->setRange(10, 90);
-    focus->setSingleStep(5);
+    focus->setRange(MIN_CURSOR_LINE_PERCENT, MAX_CURSOR_LINE_PERCENT);
+    focus->setSingleStep(CURSOR_LINE_PERCENT_STEP);
     focus->setSuffix(tr(" % from the top"));
     focus->setToolTip(tr("Where the line with the cursor stays (50% = middle)"));
     // Stored as a fraction of the view's height
@@ -784,7 +845,7 @@ EditorCursorPage::EditorCursorPage(QWidget* parent)
                          "- Block: rectangle on character\n"
                          "- Underline: line under character (_)"));
     addField(style, tr("Style:"), shape, "editor.cursor.style");
-    auto* lineWidth = new LengthSpinBox(LengthUnit::Pixels, 1, 5);
+    auto* lineWidth = new LengthSpinBox(LengthUnit::Pixels, 1, MAX_CURSOR_WIDTH);
     lineWidth->setToolTip(tr("Width of the line cursor (1-5 pixels)"));
     addField(style, tr("Cursor width:"), lineWidth, "editor.cursor.lineWidth");
     // The width is used by the line cursor only
@@ -811,8 +872,8 @@ EditorCursorPage::EditorCursorPage(QWidget* parent)
     QCheckBox* blinking = addCheckBox(blink, tr("Enable cursor blinking"), "editor.cursor.blinking");
     blinking->setToolTip(tr("Enable or disable cursor blinking animation"));
     auto* interval = new QSpinBox();
-    interval->setRange(100, 2000);
-    interval->setSingleStep(50);
+    interval->setRange(MIN_BLINK_INTERVAL_MS, MAX_BLINK_INTERVAL_MS);
+    interval->setSingleStep(BLINK_INTERVAL_STEP_MS);
     interval->setToolTip(tr("Blink interval (100-2000 ms)"));
     QLabel* intervalLabel = addField(blink, tr("Blink interval (ms):"), interval, "editor.cursor.blinkInterval");
     const auto syncInterval = [blinking, interval, intervalLabel]() {
@@ -853,7 +914,7 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
     format->addItem(tr("Custom"), QStringLiteral("Custom"));
     addField(page, tr("Format:"), format, "editor.page.size");
     const auto sizeField = []() {
-        return new LengthSpinBox(LengthUnit::Millimeters, 50.0, 500.0);
+        return new LengthSpinBox(LengthUnit::Millimeters, MIN_PAGE_SIDE_MM, MAX_PAGE_SIDE_MM);
     };
     LengthSpinBox* width = sizeField();
     LengthSpinBox* height = sizeField();
@@ -867,7 +928,7 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
     };
     connect(format, &QComboBox::currentIndexChanged, this, syncSize);
     whenLoaded(syncSize);
-    auto* gap = new LengthSpinBox(LengthUnit::Pixels, 0, 100);
+    auto* gap = new LengthSpinBox(LengthUnit::Pixels, 0, MAX_PAGE_GAP);
     gap->setToolTip(tr("Space between the pages and around them, at 100% zoom"));
     addField(page, tr("Gap between pages:"), gap, "editor.page.gap");
     addCheckBox(page, tr("Show page numbers"), "editor.page.showNumbers");
@@ -995,7 +1056,7 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
     frameColor->setToolTip(tr("Color of the text frame border"));
     frame->addRow(frameColor);
     bind(frameColor, "editor.textFrameBorder.color");
-    auto* frameWidth = new LengthSpinBox(LengthUnit::Pixels, 1, 5);
+    auto* frameWidth = new LengthSpinBox(LengthUnit::Pixels, 1, MAX_TEXT_FRAME_WIDTH);
     frameWidth->setToolTip(tr("Border width (1-5 pixels)"));
     QLabel* frameWidthLabel = addField(frame, tr("Border width:"), frameWidth, "editor.textFrameBorder.width");
     const auto syncFrame = [showFrame, frameColor, frameWidth, frameWidthLabel]() {
@@ -1068,7 +1129,7 @@ void EditorPagesPage::addMarginNumbersGroup() {
     std::vector<Binding*> look;
     auto* interval = new QSpinBox();
     interval->setObjectName(QStringLiteral("marginNumbersInterval"));
-    interval->setRange(1, 100);
+    interval->setRange(1, MAX_MARGIN_NUMBERS_INTERVAL);
     QLabel* intervalLabel =
         addField(numbers, tr("Interval:"), interval, "editor.marginNumbers.interval");
     look.push_back(&lastBinding());
@@ -1097,7 +1158,7 @@ void EditorPagesPage::addMarginNumbersGroup() {
     look.push_back(&lastBinding());
     auto* size = new QSpinBox();
     size->setObjectName(QStringLiteral("marginNumbersSize"));
-    size->setRange(6, 24);
+    size->setRange(MIN_MARGIN_NUMBERS_SIZE, MAX_MARGIN_NUMBERS_SIZE);
     size->setSuffix(tr(" pt"));
     QLabel* sizeLabel = addField(numberLook, tr("Size:"), size, "editor.marginNumbers.size");
     look.push_back(&lastBinding());

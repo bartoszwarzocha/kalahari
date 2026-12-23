@@ -52,7 +52,7 @@ public:
     int bookWords = 0;        ///< The words of the book now
     int bookTarget = 0;       ///< Its length; 0: none
     QList<double> pieces;     ///< The words of each piece of the day shown in the graph
-    int pieceMinutes = 10;    ///< The minutes of a piece
+    int pieceMinutes = 0;     ///< The minutes of a piece
     QTime graphFrom;          ///< The first hour of the graph, by the clock
     QTime graphTo;            ///< The last
     bool writtenSince = false;  ///< Something was written since the session started

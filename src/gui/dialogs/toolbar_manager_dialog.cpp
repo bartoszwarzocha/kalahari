@@ -10,6 +10,7 @@
 #include "kalahari/gui/dialogs/toolbar_manager_dialog.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -23,12 +24,32 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QRegularExpression>
+#include <QSize>
 #include <QSplitter>
 #include <QVBoxLayout>
 
 #include <optional>
 
 using namespace kalahari::gui::dialogs;
+
+namespace {
+
+/// @brief The window: the least size, and the size it likes (higher by the heading)
+constexpr QSize MIN_SIZE{640, 420};
+constexpr QSize PREFERRED_SIZE{1000, 650};
+
+/// @brief The widths of the three columns at first: the toolbars, the commands, and those of
+/// the toolbar chosen
+constexpr int TOOLBARS_WIDTH = 180;
+constexpr int COMMANDS_WIDTH = 500;
+constexpr int TOOLBAR_COMMANDS_WIDTH = 220;
+
+/// @brief The square buttons beside the commands of the toolbar, and the room between their
+/// groups
+constexpr int SIDE_BUTTON_SIZE = 32;
+constexpr int SIDE_BUTTONS_GAP = 10;
+
+}  // namespace
 
 // ============================================================================
 // Constructor
@@ -48,8 +69,8 @@ ToolbarManagerDialog::ToolbarManagerDialog(ToolbarManager* manager, QWidget* par
     setApplyButtonVisible(true);
     // Higher by the heading, and smaller where the screen is, e.g. 1366x768 at 150%: the
     // lists get shorter
-    setMinimumSize(640, 420);
-    kalahari::gui::utils::resizeWithinScreen(this, withHeading(QSize(1000, 650)));
+    setMinimumSize(MIN_SIZE);
+    kalahari::gui::utils::resizeWithinScreen(this, withHeading(PREFERRED_SIZE));
 
     // Initialize built-in toolbar IDs
     // OpenSpec #00037: Added quickActions, insert, styles, help toolbars
@@ -85,7 +106,7 @@ void ToolbarManagerDialog::setupUI() {
     splitter->addWidget(createCurrentToolbarPanel());
 
     // The commands get the most room, so their names can be read on a small screen too
-    splitter->setSizes({180, 500, 220});
+    splitter->setSizes({TOOLBARS_WIDTH, COMMANDS_WIDTH, TOOLBAR_COMMANDS_WIDTH});
     splitter->setStretchFactor(0, 0);
     splitter->setStretchFactor(1, 1);
     splitter->setStretchFactor(2, 0);
@@ -109,7 +130,7 @@ QWidget* ToolbarManagerDialog::createToolbarListPanel() {
     m_toolbarList = new QListWidget(group);
     m_toolbarList->setAccessibleName(group->title());  // a list takes none from its group
     m_toolbarList->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_toolbarList->setMinimumWidth(180);
+    m_toolbarList->setMinimumWidth(TOOLBARS_WIDTH);
     groupLayout->addWidget(m_toolbarList, 1);
 
     // Toolbar management buttons
@@ -204,7 +225,7 @@ QWidget* ToolbarManagerDialog::createCurrentToolbarPanel() {
     m_currentToolbar->setDragDropMode(QAbstractItemView::InternalMove);
     m_currentToolbar->setDefaultDropAction(Qt::MoveAction);
     // QListWidget requires explicit icon size (default is too small/zero)
-    m_currentToolbar->setIconSize(QSize(16, 16));
+    m_currentToolbar->setIconSize(QSize(IconSet::MENU_SIZE, IconSet::MENU_SIZE));
     contentLayout->addWidget(m_currentToolbar, 1);
 
     // Control buttons (vertical)
@@ -216,28 +237,28 @@ QWidget* ToolbarManagerDialog::createCurrentToolbarPanel() {
     m_moveUpBtn = new QPushButton(group);
     m_moveUpBtn->setIcon(art.getIcon("navigation.up", kalahari::core::IconContext::Button));
     m_moveUpBtn->setToolTip(tr("Move Up"));
-    m_moveUpBtn->setFixedSize(32, 32);
+    m_moveUpBtn->setFixedSize(SIDE_BUTTON_SIZE, SIDE_BUTTON_SIZE);
     btnLayout->addWidget(m_moveUpBtn);
 
     m_moveDownBtn = new QPushButton(group);
     m_moveDownBtn->setIcon(art.getIcon("navigation.down", kalahari::core::IconContext::Button));
     m_moveDownBtn->setToolTip(tr("Move Down"));
-    m_moveDownBtn->setFixedSize(32, 32);
+    m_moveDownBtn->setFixedSize(SIDE_BUTTON_SIZE, SIDE_BUTTON_SIZE);
     btnLayout->addWidget(m_moveDownBtn);
 
-    btnLayout->addSpacing(10);
+    btnLayout->addSpacing(SIDE_BUTTONS_GAP);
 
     m_removeBtn = new QPushButton(group);
     m_removeBtn->setIcon(art.getIcon("action.delete", kalahari::core::IconContext::Button));
     m_removeBtn->setToolTip(tr("Remove from Toolbar"));
-    m_removeBtn->setFixedSize(32, 32);
+    m_removeBtn->setFixedSize(SIDE_BUTTON_SIZE, SIDE_BUTTON_SIZE);
     btnLayout->addWidget(m_removeBtn);
 
-    btnLayout->addSpacing(10);
+    btnLayout->addSpacing(SIDE_BUTTONS_GAP);
 
     m_separatorBtn = new QPushButton(tr("---"), group);
     m_separatorBtn->setToolTip(tr("Add Separator"));
-    m_separatorBtn->setFixedSize(32, 32);
+    m_separatorBtn->setFixedSize(SIDE_BUTTON_SIZE, SIDE_BUTTON_SIZE);
     btnLayout->addWidget(m_separatorBtn);
 
     btnLayout->addStretch();

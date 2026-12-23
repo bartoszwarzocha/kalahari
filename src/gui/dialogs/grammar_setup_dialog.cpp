@@ -55,6 +55,9 @@ constexpr int ROW_SPACING = 6;        ///< Between the rows of what is downloade
 constexpr int DETAILS_LINES = 4;      ///< Height of the details, in lines
 constexpr int WAVE_WIDTH = 26;        ///< The underlines of the legend
 constexpr int WAVE_HEIGHT = 8;
+constexpr qreal WAVE_PEN_WIDTH = 1.4;  ///< The line of a wave
+constexpr qreal WAVE_INSET = 2.0;      ///< The tops of a wave from the edges of its picture
+constexpr int WAVE_START = (WAVE_HEIGHT / 2) + 1;  ///< A wave starts just under the middle
 constexpr qint64 MEGABYTE = 1'000'000;
 constexpr qint64 TOTAL_ROUNDING = 10'000'000;  ///< "About 300 MB": to tens of megabytes
 constexpr int PERCENT = 100;          ///< The bar of a download: how much of it, in percent
@@ -88,10 +91,10 @@ QPixmap wavePixmap(const QColor& color, qreal ratio) {
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen(color, 1.4));
-    QPainterPath wave(QPointF(0, WAVE_HEIGHT / 2.0 + 1));
+    painter.setPen(QPen(color, WAVE_PEN_WIDTH));
+    QPainterPath wave(QPointF(0, WAVE_START));
     for (int x = 2; x <= WAVE_WIDTH; x += 2) {
-        wave.lineTo(QPointF(x, (x / 2) % 2 == 1 ? 2.0 : WAVE_HEIGHT - 2.0));
+        wave.lineTo(QPointF(x, (x / 2) % 2 == 1 ? WAVE_INSET : WAVE_HEIGHT - WAVE_INSET));
     }
     painter.drawPath(wave);
     return pixmap;

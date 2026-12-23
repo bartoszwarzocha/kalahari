@@ -32,6 +32,13 @@
 
 namespace kalahari::editor {
 
+namespace {
+
+/// The height of a paragraph not laid out yet, guessed, in pixels: a line
+constexpr double GUESSED_PARAGRAPH_HEIGHT = 20.0;
+
+}  // namespace
+
 // =============================================================================
 // QTextDocumentSource Implementation
 // =============================================================================
@@ -193,8 +200,7 @@ double QTextDocumentSource::paragraphY(size_t index) const {
         if (lay && lay->lineCount() > 0) {
             y += lay->boundingRect().height();
         } else {
-            // Estimate height
-            y += 20.0;  // Default line height
+            y += GUESSED_PARAGRAPH_HEIGHT;
         }
         b = b.next();
     }
@@ -202,10 +208,10 @@ double QTextDocumentSource::paragraphY(size_t index) const {
 }
 
 double QTextDocumentSource::paragraphHeight(size_t index) const {
-    if (!m_document) return 20.0;
+    if (!m_document) return GUESSED_PARAGRAPH_HEIGHT;
 
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return 20.0;
+    if (!block.isValid()) return GUESSED_PARAGRAPH_HEIGHT;
 
     // Use document layout for accurate height
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
@@ -220,7 +226,7 @@ double QTextDocumentSource::paragraphHeight(size_t index) const {
         return lay->boundingRect().height();
     }
 
-    return 20.0;  // Default estimate
+    return GUESSED_PARAGRAPH_HEIGHT;
 }
 
 double QTextDocumentSource::totalHeight() const {

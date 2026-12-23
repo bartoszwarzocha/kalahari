@@ -17,6 +17,7 @@
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/panels/spelling_issue_card.h"
 #include "kalahari/gui/panels/spelling_issue_list.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
 
@@ -57,6 +58,13 @@ constexpr std::array<const char*, 3> KIND_STYLE_NAMES = {"spelling", "bookRule",
 /// @brief The buttons of the spelling and of the grammar (KINDS)
 constexpr std::size_t SPELLING_BUTTON = 0;
 constexpr std::size_t GRAMMAR_BUTTON = 2;
+
+constexpr int PANEL_MARGIN = 8;         ///< Around the parts of the panel
+constexpr int KIND_BUTTON_SPACING = 5;  ///< Between the buttons of the kinds, and their lines
+
+/// @brief What the panel says without cards: its room over it and under its sentence
+constexpr int EMPTY_TOP_ROOM = 12;
+constexpr int EMPTY_SPACING = 10;
 
 /// @brief The index of a kind among the buttons of the kinds
 std::size_t kindIndex(editor::TextIssueKind kind) {
@@ -103,12 +111,12 @@ SpellingPanel::SpellingPanel(QWidget* parent)
     setObjectName(QStringLiteral("SpellingPanel"));
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 8, 8, 8);
-    layout->setSpacing(6);
+    layout->setContentsMargins(PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN);
+    layout->setSpacing(utils::SMALL_SPACING);
 
     // The kinds: their counts, and filters; in more lines on a narrow panel
     m_kindRow = new QWidget(this);
-    auto* kinds = new FlowLayout(m_kindRow, 5, 5);
+    auto* kinds = new FlowLayout(m_kindRow, KIND_BUTTON_SPACING, KIND_BUTTON_SPACING);
     kinds->setContentsMargins(0, 0, 0, 0);
     for (std::size_t i = 0; i < m_kindButtons.size(); ++i) {
         QToolButton*& button = m_kindButtons.at(i);
@@ -137,7 +145,7 @@ SpellingPanel::SpellingPanel(QWidget* parent)
     m_statusRow = new QWidget(this);
     auto* statusLayout = new QHBoxLayout(m_statusRow);
     statusLayout->setContentsMargins(0, 0, 0, 0);
-    statusLayout->setSpacing(6);
+    statusLayout->setSpacing(utils::SMALL_SPACING);
     m_statusIcon = new QLabel(m_statusRow);
     m_statusIcon->hide();
     statusLayout->addWidget(m_statusIcon, 0, Qt::AlignTop);
@@ -171,8 +179,8 @@ SpellingPanel::SpellingPanel(QWidget* parent)
     // What the panel says without cards, and the button that turns the checking on
     m_emptyWidget = new QWidget(this);
     auto* emptyLayout = new QVBoxLayout(m_emptyWidget);
-    emptyLayout->setContentsMargins(0, 12, 0, 0);
-    emptyLayout->setSpacing(10);
+    emptyLayout->setContentsMargins(0, EMPTY_TOP_ROOM, 0, 0);
+    emptyLayout->setSpacing(EMPTY_SPACING);
     m_emptyLabel = new WrappingLabel(QString(), m_emptyWidget);
     m_emptyLabel->setObjectName(QStringLiteral("spellingSecondary"));
     m_emptyLabel->setWordWrap(true);
@@ -188,7 +196,7 @@ SpellingPanel::SpellingPanel(QWidget* parent)
 
     // Previous and next; one under the other on a narrow panel
     m_footRow = new QWidget(this);
-    auto* foot = new FlowLayout(m_footRow, 6, 6);
+    auto* foot = new FlowLayout(m_footRow);
     foot->setContentsMargins(0, 0, 0, 0);
     m_previousButton = new QToolButton(m_footRow);
     m_previousButton->setText(tr("Previous"));

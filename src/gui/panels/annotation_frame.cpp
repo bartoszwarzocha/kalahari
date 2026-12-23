@@ -37,7 +37,7 @@ AnnotationFrame::AnnotationFrame(CommandRegistry& commands, QWidget* editor)
     // Who the annotation is by, on the right of the header; its room stays when no one is
     // shown: the X stays in the corner
     QFont authorFont = font();
-    authorFont.setPointSizeF(authorFont.pointSizeF() * 0.9);
+    authorFont.setPointSizeF(authorFont.pointSizeF() * AnnotationCard::HEADER_FONT_SCALE);
     authorFont.setBold(true);
     m_authorLabel = new QLabel(this);
     m_authorLabel->setObjectName(QStringLiteral("annotationFrameAuthor"));

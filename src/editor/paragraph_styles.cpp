@@ -43,7 +43,7 @@ QString headingStyleId(int level) {
 int headingLevelOf(const QString& styleId) {
     // headingStyleId(): the prefix and the level, one digit. Read without building the ids,
     // as the numbers on the margin ask it of every paragraph
-    static_assert(HEADING_LEVELS <= 9, "a heading level is one digit");
+    static_assert(HEADING_LEVELS < core::DECIMAL_BASE, "a heading level is one digit");
     const QLatin1String prefix("heading_");
     if (styleId.size() != prefix.size() + 1 || !styleId.startsWith(prefix)) {
         return 0;

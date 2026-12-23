@@ -9,6 +9,7 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/command.h"
 #include "kalahari/gui/utils/program_folders.h"
 
 #include <QDir>
@@ -28,6 +29,9 @@ namespace {
 
 /// @brief How long typing pauses before the line under the field follows it
 constexpr int STATE_DELAY_MS = 300;
+
+/// @brief The icon of the folder's state, as large as an icon of a menu
+constexpr int STATE_ICON_SIZE = IconSet::MENU_SIZE;
 
 }  // namespace
 
@@ -51,7 +55,7 @@ FolderField::FolderField(QWidget* parent)
     layout->addLayout(pathRow);
 
     auto* stateRow = new QHBoxLayout();
-    m_stateIcon->setFixedSize(16, 16);
+    m_stateIcon->setFixedSize(STATE_ICON_SIZE, STATE_ICON_SIZE);
     m_stateIcon->hide();
     stateRow->addWidget(m_stateIcon, 0, Qt::AlignTop);
     m_stateText->setObjectName(QStringLiteral("folderFieldState"));
@@ -143,7 +147,7 @@ void FolderField::showState() {
     m_stateIcon->setPixmap(
         warning ? core::ArtProvider::getInstance()
                       .getIcon(QStringLiteral("common.warning"))
-                      .pixmap(16, 16)
+                      .pixmap(STATE_ICON_SIZE, STATE_ICON_SIZE)
                 : QPixmap());
     m_stateIcon->setVisible(warning);
     // A problem reads like the other texts of the page, a note about a new folder is muted

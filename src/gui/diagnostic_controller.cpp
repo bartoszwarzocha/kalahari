@@ -40,6 +40,22 @@
 
 namespace kalahari::gui {
 
+namespace {
+
+/// @brief How long the status bar shows a message, in milliseconds: most of them; that
+/// something was written to the log (shorter); that the benchmark is done (longer, to find
+/// the log)
+constexpr int MESSAGE_MS = 3000;
+constexpr int LOGGED_MESSAGE_MS = 2000;
+constexpr int BENCHMARK_MESSAGE_MS = 5000;
+
+/// @brief The runs of the benchmark of the editor (fewer than its default, to be done soon),
+/// and those before them that are not measured
+constexpr int BENCHMARK_ITERATIONS = 500;
+constexpr int BENCHMARK_WARMUP_ITERATIONS = 50;
+
+}  // namespace
+
 DiagnosticController::DiagnosticController(QMainWindow* mainWindow,
                                            LogPanel* logPanel,
                                            QDockWidget* logDock,
@@ -80,7 +96,7 @@ void DiagnosticController::enableDiagnosticMode() {
     }
 
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Diagnostic mode enabled"), 3000);
+        m_statusBar->showMessage(tr("Diagnostic mode enabled"), MESSAGE_MS);
     }
 
     emit diagnosticModeChanged(true);
@@ -112,7 +128,7 @@ void DiagnosticController::disableDiagnosticMode() {
     }
 
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Diagnostic mode disabled"), 3000);
+        m_statusBar->showMessage(tr("Diagnostic mode disabled"), MESSAGE_MS);
     }
 
     emit diagnosticModeChanged(false);
@@ -190,7 +206,7 @@ void DiagnosticController::onDiagSystemInfo() {
     logger.info("CPU Architecture: {}", QSysInfo::currentCpuArchitecture().toStdString());
     logger.info("Build ABI: {}", QSysInfo::buildAbi().toStdString());
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("System information logged"), 2000);
+        m_statusBar->showMessage(tr("System information logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -210,7 +226,7 @@ void DiagnosticController::onDiagQtEnvironment() {
         QCoreApplication::applicationVersion().toStdString());
     logger.info("Organization: {}", QCoreApplication::organizationName().toStdString());
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Qt environment logged"), 2000);
+        m_statusBar->showMessage(tr("Qt environment logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -222,7 +238,7 @@ void DiagnosticController::onDiagFileSystemCheck() {
     logger.info("Temp Path: {}", QDir::tempPath().toStdString());
     logger.info("Home Path: {}", QDir::homePath().toStdString());
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("File system check logged"), 2000);
+        m_statusBar->showMessage(tr("File system check logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -239,7 +255,7 @@ void DiagnosticController::onDiagSettingsDump() {
         }
     }
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Settings dumped to log"), 2000);
+        m_statusBar->showMessage(tr("Settings dumped to log"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -249,7 +265,7 @@ void DiagnosticController::onDiagMemoryStats() {
     logger.info("NOTE: Detailed memory stats require platform-specific code");
     logger.info("Memory statistics logged (basic info only)");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Memory statistics logged"), 2000);
+        m_statusBar->showMessage(tr("Memory statistics logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -259,7 +275,7 @@ void DiagnosticController::onDiagOpenDocsStats() {
     logger.info("NOTE: Document statistics require MainWindow access");
     logger.info("Open documents statistics logged (basic info only)");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Document statistics logged"), 2000);
+        m_statusBar->showMessage(tr("Document statistics logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -273,7 +289,7 @@ void DiagnosticController::onDiagLoggerTest() {
     logger.critical("CRITICAL level message");
     logger.info("Logger test complete - check Log Panel for all levels");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Logger test complete"), 2000);
+        m_statusBar->showMessage(tr("Logger test complete"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -283,7 +299,7 @@ void DiagnosticController::onDiagEventBusTest() {
     logger.info("NOTE: Event Bus implementation pending (Phase 1)");
     logger.info("Event Bus test will be implemented when Event Bus is ready");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Event Bus test logged"), 2000);
+        m_statusBar->showMessage(tr("Event Bus test logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -293,7 +309,7 @@ void DiagnosticController::onDiagPluginCheck() {
     logger.info("NOTE: Plugin Manager implementation pending (Phase 2)");
     logger.info("Plugin check will be implemented when Plugin Manager is ready");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Plugin check logged"), 2000);
+        m_statusBar->showMessage(tr("Plugin check logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -303,7 +319,7 @@ void DiagnosticController::onDiagCommandRegistryDump() {
     logger.info("NOTE: CommandRegistry::dump() not yet implemented");
     logger.info("Command Registry diagnostic will be enhanced in future");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Command Registry dump logged"), 2000);
+        m_statusBar->showMessage(tr("Command Registry dump logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -313,7 +329,7 @@ void DiagnosticController::onDiagPythonEnvironment() {
     logger.info("NOTE: Python environment check requires pybind11 integration");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Python environment check logged"), 2000);
+        m_statusBar->showMessage(tr("Python environment check logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -323,7 +339,7 @@ void DiagnosticController::onDiagPythonImportTest() {
     logger.info("NOTE: Python import test requires embedded interpreter");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Python import test logged"), 2000);
+        m_statusBar->showMessage(tr("Python import test logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -333,7 +349,7 @@ void DiagnosticController::onDiagPythonMemoryTest() {
     logger.info("NOTE: Python memory test requires embedded interpreter");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Python memory test logged"), 2000);
+        m_statusBar->showMessage(tr("Python memory test logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -343,7 +359,7 @@ void DiagnosticController::onDiagEmbeddedInterpreterStatus() {
     logger.info("NOTE: Embedded interpreter check requires pybind11 integration");
     logger.info("This diagnostic will be implemented in Phase 2 (Plugin System)");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Interpreter status logged"), 2000);
+        m_statusBar->showMessage(tr("Interpreter status logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -356,7 +372,7 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
     if (!mainWindow) {
         logger.error("Cannot run benchmark: MainWindow not available");
         if (m_statusBar) {
-            m_statusBar->showMessage(tr("Benchmark failed: No main window"), 3000);
+            m_statusBar->showMessage(tr("Benchmark failed: No main window"), MESSAGE_MS);
         }
         return;
     }
@@ -391,8 +407,8 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
 
     // Create and run benchmark
     editor::EditorBenchmark benchmark(bookEditor, this);
-    benchmark.setIterations(500);      // Reduced for reasonable runtime
-    benchmark.setWarmupIterations(50);
+    benchmark.setIterations(BENCHMARK_ITERATIONS);
+    benchmark.setWarmupIterations(BENCHMARK_WARMUP_ITERATIONS);
 
     // Show progress dialog
     // The benchmark cannot stop halfway: its dialog has no Cancel
@@ -404,7 +420,8 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
     // Connect progress signal
     connect(&benchmark, &editor::EditorBenchmark::progressUpdated,
             [&progress](int current, int total) {
-                progress.setValue(current * 100 / total);
+                progress.setRange(0, total);
+                progress.setValue(current);
             });
 
     // Run all benchmarks
@@ -413,7 +430,6 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
 
     auto results = benchmark.runAll();
 
-    progress.setValue(100);
     progress.close();
 
     // Show summary in message box
@@ -439,7 +455,8 @@ void DiagnosticController::onDiagPerformanceBenchmark() {
     dialogs::MessageDialog::information(m_mainWindow, tr("Benchmark Complete"), summary);
 
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Performance benchmark complete - see log"), 5000);
+        m_statusBar->showMessage(tr("Performance benchmark complete - see log"),
+                                 BENCHMARK_MESSAGE_MS);
     }
 }
 
@@ -449,7 +466,7 @@ void DiagnosticController::onDiagRenderStats() {
     logger.info("NOTE: Render statistics require Qt rendering metrics");
     logger.info("This diagnostic will show FPS, paint events, update regions, etc.");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Render statistics logged"), 2000);
+        m_statusBar->showMessage(tr("Render statistics logged"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -464,7 +481,7 @@ void DiagnosticController::onDiagClearLog() {
     }
 
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Log cleared"), 2000);
+        m_statusBar->showMessage(tr("Log cleared"), LOGGED_MESSAGE_MS);
     }
 }
 
@@ -488,7 +505,7 @@ void DiagnosticController::onDiagForceCrash() {
     } else {
         logger.info("Crash cancelled by user");
         if (m_statusBar) {
-            m_statusBar->showMessage(tr("Crash cancelled"), 2000);
+            m_statusBar->showMessage(tr("Crash cancelled"), LOGGED_MESSAGE_MS);
         }
     }
 }
@@ -505,7 +522,7 @@ void DiagnosticController::onDiagMemoryLeakTest() {
     logger.warn("Leaked {} bytes of memory (intentional)", leakSize);
     logger.info("Use Valgrind/AddressSanitizer to detect this leak");
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Memory leak created (1 MB)"), 3000);
+        m_statusBar->showMessage(tr("Memory leak created (1 MB)"), MESSAGE_MS);
     }
 }
 #endif
@@ -533,7 +550,7 @@ void DiagnosticController::enableDevMode() {
     }
 
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Dev mode enabled"), 3000);
+        m_statusBar->showMessage(tr("Dev mode enabled"), MESSAGE_MS);
     }
 
     emit devModeChanged(true);
@@ -565,7 +582,7 @@ void DiagnosticController::disableDevMode() {
     }
 
     if (m_statusBar) {
-        m_statusBar->showMessage(tr("Dev mode disabled"), 3000);
+        m_statusBar->showMessage(tr("Dev mode disabled"), MESSAGE_MS);
     }
 
     emit devModeChanged(false);

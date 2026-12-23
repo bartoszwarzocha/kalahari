@@ -11,11 +11,13 @@
 #include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/core/writing_statistics.h"
+#include "kalahari/editor/render_context.h"
 
 #include <QCoreApplication>
 #include <QLocale>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointF>
 
 #include <algorithm>
 #include <array>
@@ -86,9 +88,17 @@ const DefaultColor* defaultOf(const std::string& key)
     return nullptr;
 }
 
+/// @brief A whole opacity, in percent
+constexpr int OPAQUE_PERCENT = 100;
+
+/// @brief The fill under the lines of a theme the writer did not change, in percent: of a dark
+/// theme and of a light one
+constexpr int DARK_THEME_FILL_OPACITY = 22;
+constexpr int LIGHT_THEME_FILL_OPACITY = 14;
+
 bool isDarkTheme()
 {
-    return core::ThemeManager::getInstance().getCurrentTheme().palette.window.lightness() < 128;
+    return core::isDarkColor(core::ThemeManager::getInstance().getCurrentTheme().palette.window);
 }
 
 }  // namespace
@@ -133,7 +143,7 @@ QColor StatsColors::color(const std::string& key) const
 QColor StatsColors::fill() const
 {
     QColor color = line;
-    color.setAlphaF(float(std::clamp(fillOpacity, 0, 100)) / 100.0F);
+    color.setAlphaF(float(std::clamp(fillOpacity, 0, OPAQUE_PERCENT)) / float(OPAQUE_PERCENT));
     return color;
 }
 
@@ -238,7 +248,7 @@ std::string StatsColors::fillOpacitySetting(const std::string& themeName)
 
 int StatsColors::defaultFillOpacity(bool darkTheme)
 {
-    return darkTheme ? 22 : 14;
+    return darkTheme ? DARK_THEME_FILL_OPACITY : LIGHT_THEME_FILL_OPACITY;
 }
 
 // =============================================================================
@@ -246,6 +256,50 @@ int StatsColors::defaultFillOpacity(bool darkTheme)
 // =============================================================================
 
 namespace stats_painter {
+
+namespace {
+
+using editor::HALF_PIXEL;
+
+/// @brief How much less than the value a top of the scale may be: 1200 stays 1200, not 1500
+constexpr double NICE_MAX_TOLERANCE = 1e-9;
+
+/// @brief The width of the line of a graph, in pixels
+constexpr double GRAPH_LINE_WIDTH = 1.2;
+
+/// @brief The glyphs are drawn in shares of their size, from their centre (y grows down); their
+/// lines are this share wide, at least a pixel
+constexpr double GLYPH_PEN_SHARE = 0.1;
+
+/// @brief The radius of the clock and of the dial of the gauge
+constexpr double GLYPH_RADIUS = 0.42;
+
+/// @brief The hands of the clock, in shares of its radius: the long one up, the short one right
+constexpr QPointF CLOCK_LONG_HAND{0, -0.6};
+constexpr QPointF CLOCK_SHORT_HAND{0.5, 0};
+
+/// @brief The flame: from the bottom, three curves (two control points and an end each) up its
+/// left side to the tip and down its right side
+constexpr QPointF FLAME_START{0, 0.44};
+constexpr std::array<std::array<QPointF, 3>, 3> FLAME_CURVES{{
+    {{{-0.37, 0.44}, {-0.32, 0.05}, {-0.1, -0.12}}},
+    {{{-0.02, -0.25}, {0.02, -0.36}, {0, -0.46}}},
+    {{{0.42, -0.2}, {0.32, 0.39}, {0, 0.44}}},
+}};
+
+/// @brief The gauge: its dial, this much below the centre, is open at the bottom: it starts this
+/// many degrees below the right and goes round so many (QPainter counts sixteenths of a degree);
+/// the needle points to the upper right, in shares of the radius
+constexpr double GAUGE_DIAL_DROP = 0.08;
+constexpr int GAUGE_ARC_START_DEGREES = -30;
+constexpr int GAUGE_ARC_SPAN_DEGREES = 240;
+constexpr int ARC_UNITS_PER_DEGREE = 16;
+constexpr QPointF GAUGE_NEEDLE{0.55, -0.55};
+
+/// @brief The check mark: its three points
+constexpr std::array<QPointF, 3> CHECK_MARK{{{-0.36, 0}, {-0.1, 0.26}, {0.38, -0.28}}};
+
+}  // namespace
 
 double niceMax(double value, double minimum)
 {
@@ -257,11 +311,11 @@ double niceMax(double value, double minimum)
     const double power = std::pow(10.0, std::floor(std::log10(v)));
     for (const double step : STEPS) {
         // A little tolerance keeps 1200 at 1200, not 1500
-        if (step * power >= v * (1.0 - 1e-9)) {
+        if (step * power >= v * (1.0 - NICE_MAX_TOLERANCE)) {
             return step * power;
         }
     }
-    return 10.0 * power;
+    return STEPS.back() * power;
 }
 
 QString number(qint64 value)
@@ -284,8 +338,10 @@ QString words(qint64 count)
 
 QString hoursMinutes(qint64 ms)
 {
-    const qint64 minutes = std::max<qint64>(0, ms) / 60000;
-    return QStringLiteral("%1:%2").arg(minutes / 60).arg(minutes % 60, 2, 10, QLatin1Char('0'));
+    const qint64 minutes = std::max<qint64>(0, ms) / core::MS_PER_MINUTE;
+    return QStringLiteral("%1:%2").arg(
+        QString::number(minutes / core::MINUTES_PER_HOUR),
+        QString::number(minutes % core::MINUTES_PER_HOUR).rightJustified(2, QLatin1Char('0')));
 }
 
 QString percent(double share)
@@ -324,11 +380,11 @@ void drawGrid(QPainter& painter, const QRectF& rect, int columns, int rows, cons
     painter.setPen(QPen(color, 1.0));
     painter.setRenderHint(QPainter::Antialiasing, false);
     for (int i = 1; i < columns; ++i) {
-        const double x = std::round(rect.left() + rect.width() * i / columns) + 0.5;
+        const double x = std::round(rect.left() + (rect.width() * i / columns)) + HALF_PIXEL;
         painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()));
     }
     for (int i = 1; i < rows; ++i) {
-        const double y = std::round(rect.top() + rect.height() * i / rows) + 0.5;
+        const double y = std::round(rect.top() + (rect.height() * i / rows)) + HALF_PIXEL;
         painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y));
     }
     painter.restore();
@@ -358,7 +414,7 @@ void drawArea(QPainter& painter, const QRectF& rect, const QList<double>& values
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.fillPath(area, fill);
-    painter.setPen(QPen(line, 1.2));
+    painter.setPen(QPen(line, GRAPH_LINE_WIDTH));
     painter.drawPath(path);
     painter.restore();
 }
@@ -369,46 +425,40 @@ void drawGlyph(QPainter& painter, Glyph glyph, const QRectF& rect, const QColor&
     painter.setRenderHint(QPainter::Antialiasing, true);
     const double s = std::min(rect.width(), rect.height());
     const QPointF c = rect.center();
-    QPen pen(color, std::max(1.0, s / 10.0));
+    QPen pen(color, std::max(1.0, s * GLYPH_PEN_SHARE));
     pen.setCapStyle(Qt::RoundCap);
     pen.setJoinStyle(Qt::RoundJoin);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
     switch (glyph) {
     case Glyph::Clock: {
-        const double r = s * 0.42;
+        const double r = s * GLYPH_RADIUS;
         painter.drawEllipse(c, r, r);
-        painter.drawLine(c, QPointF(c.x(), c.y() - r * 0.6));
-        painter.drawLine(c, QPointF(c.x() + r * 0.5, c.y()));
+        painter.drawLine(c, c + (CLOCK_LONG_HAND * r));
+        painter.drawLine(c, c + (CLOCK_SHORT_HAND * r));
         break;
     }
     case Glyph::Flame: {
-        QPainterPath path;
-        const double l = c.x() - s * 0.32;
-        const double r = c.x() + s * 0.32;
-        const double b = c.y() + s * 0.44;
-        const double t = c.y() - s * 0.46;
-        path.moveTo(c.x(), b);
-        path.cubicTo(l - s * 0.05, b, l, c.y() + s * 0.05, c.x() - s * 0.1, c.y() - s * 0.12);
-        path.cubicTo(c.x() - s * 0.02, c.y() - s * 0.25, c.x() + s * 0.02, t + s * 0.1,
-                     c.x(), t);
-        path.cubicTo(r + s * 0.1, c.y() - s * 0.2, r, b - s * 0.05, c.x(), b);
+        QPainterPath path(c + (FLAME_START * s));
+        for (const auto& [first, second, end] : FLAME_CURVES) {
+            path.cubicTo(c + (first * s), c + (second * s), c + (end * s));
+        }
         painter.drawPath(path);
         break;
     }
     case Glyph::Gauge: {
-        // A dial, open at the bottom, and its needle
-        const double r = s * 0.42;
-        const QRectF dial(c.x() - r, c.y() - r + s * 0.08, 2 * r, 2 * r);
-        painter.drawArc(dial, -30 * 16, 240 * 16);
-        const QPointF hub = dial.center();
-        painter.drawLine(hub, QPointF(hub.x() + r * 0.55, hub.y() - r * 0.55));
+        const double r = s * GLYPH_RADIUS;
+        const QPointF hub(c.x(), c.y() + (s * GAUGE_DIAL_DROP));
+        const QRectF dial(hub.x() - r, hub.y() - r, 2 * r, 2 * r);
+        painter.drawArc(dial, GAUGE_ARC_START_DEGREES * ARC_UNITS_PER_DEGREE,
+                        GAUGE_ARC_SPAN_DEGREES * ARC_UNITS_PER_DEGREE);
+        painter.drawLine(hub, hub + (GAUGE_NEEDLE * r));
         break;
     }
     case Glyph::Check: {
-        QPainterPath path(QPointF(c.x() - s * 0.36, c.y()));
-        path.lineTo(c.x() - s * 0.1, c.y() + s * 0.26);
-        path.lineTo(c.x() + s * 0.38, c.y() - s * 0.28);
+        QPainterPath path(c + (CHECK_MARK[0] * s));
+        path.lineTo(c + (CHECK_MARK[1] * s));
+        path.lineTo(c + (CHECK_MARK[2] * s));
         painter.drawPath(path);
         break;
     }

@@ -105,7 +105,7 @@ void addObjectMarks(const QTextBlock& block, const QTextLayout& layout, TextObje
         shown = std::round(width * SCENE_BREAK_LINE_SHARE);
     }
     marks.push_back({.glyph = QChar(PARAGRAPH_MARK),
-                     .position = QPointF(left + (width + shown) / 2.0, line.y() + line.ascent()),
+                     .position = QPointF(left + ((width + shown) / 2), line.y() + line.ascent()),
                      .font = font});
 }
 

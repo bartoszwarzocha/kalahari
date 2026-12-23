@@ -7,6 +7,7 @@
 
 #include "kalahari/editor/detail/book_editor_internal.h"
 #include <kalahari/core/access_keys.h>
+#include <kalahari/core/theme.h>
 #include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/annotation_cards.h>
@@ -42,14 +43,14 @@ namespace {
 constexpr float FRAGMENT_FILL_LIGHT = 0.24F;
 constexpr float FRAGMENT_FILL_DARK = 0.34F;
 
-/// The lightness under which the paper is dark
-constexpr int DARK_LIGHTNESS = 128;
-
 /// The room kept between a card scrolled into view and the view's edges, in pixels
 constexpr qreal CARD_SCROLL_MARGIN = 30.0;
 
 /// The first line of an annotation's text on the label of its menu, at most this long
 constexpr int MENU_LABEL_LENGTH = 40;
+
+/// The outline of the card gone to: the accent of the program, opaque
+constexpr int GONE_TO_OUTLINE_ALPHA = 255;
 
 /// @brief The colors the layout draws the notes in: the paper's text, line and links, and
 ///        those of the marks of the text (@p view: the colors the view is drawn in)
@@ -163,7 +164,7 @@ void BookEditor::updateAnnotationCards()
     colors.todo = kinds.todo;
     colors.note = kinds.note;
     colors.selection = palette().color(QPalette::Highlight);
-    colors.selection.setAlpha(255);
+    colors.selection.setAlpha(GONE_TO_OUTLINE_ALPHA);
     m_annotationCards.setColors(colors);
 
     if (!shown && !m_annotationCards.hovered().isEmpty()) {
@@ -473,7 +474,7 @@ bool BookEditor::hoverAnnotationCard(const QPointF& point)
         if (place && place->start != place->end) {
             const QColor kind = m_annotationCards.kindColor(place->annotation.kind);
             QColor fill = kind;
-            const bool dark = m_annotationCards.colors().paper.lightness() < DARK_LIGHTNESS;
+            const bool dark = core::isDarkColor(m_annotationCards.colors().paper);
             fill.setAlphaF(dark ? FRAGMENT_FILL_DARK : FRAGMENT_FILL_LIGHT);
             fragment = EditorRenderPipeline::FragmentHighlight{
                 .start = calculateCursorPosition(place->start),

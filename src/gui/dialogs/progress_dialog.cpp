@@ -30,7 +30,7 @@ ProgressDialog::ProgressDialog(const QString& title, const QString& text, QWidge
     contentLayout()->addWidget(m_textLabel);
 
     m_progressBar = new QProgressBar(this);
-    m_progressBar->setRange(0, 100);
+    m_progressBar->setRange(0, PERCENT);
     m_progressBar->setValue(0);
     m_progressBar->setAccessibleName(title);
     m_textLabel->setBuddy(m_progressBar);

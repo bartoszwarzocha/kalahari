@@ -7,6 +7,8 @@
 
 #include "kalahari/editor/text_captions.h"
 
+#include "kalahari/core/ascii_characters.h"
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/editor/kml_format_registry.h"
 #include "kalahari/editor/paragraph_styles.h"
 #include "kalahari/editor/text_fields.h"
@@ -15,7 +17,6 @@
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/editor/text_tables.h"
 
-#include <QRandomGenerator>
 #include <QString>
 #include <QStringList>
 #include <QTextBlock>
@@ -49,10 +50,6 @@ constexpr std::array<const char*, 4> SHOWS_NAMES = {"number", "label", "caption"
 
 /// The names of the number formats, in the order of ListNumberFormat (without Bullet)
 constexpr std::array<const char*, 5> FORMAT_NAMES = {"1", "a", "A", "i", "I"};
-
-/// The hexadecimal digits of a new id
-constexpr int ID_DIGITS = 6;
-constexpr quint32 ID_RANGE = 0x1000000;
 
 /// The elements of KML that are paragraphs
 bool isParagraphElement(QStringView name)
@@ -272,7 +269,7 @@ bool inOnePlace(const QTextBlock& one, const QTextBlock& other)
 bool isNumberSeparator(QChar character)
 {
     return character == QLatin1Char('.') || character == QLatin1Char(':') ||
-           character == QChar(0x2013) || character == QChar(0x2014) || character.isSpace();
+           character == core::EN_DASH || character == core::EM_DASH || character.isSpace();
 }
 
 }  // namespace
@@ -396,7 +393,7 @@ QString normalizedLabel(const QString& label)
 {
     QString kept = label;
     for (QChar& ch : kept) {
-        if (ch.unicode() < 0x20 || ch.unicode() == 0x7F || ch == QChar::LineSeparator ||
+        if (core::isAsciiControl(ch) || ch == QChar::LineSeparator ||
             ch == QChar::ParagraphSeparator || ch == QChar::ObjectReplacementCharacter) {
             ch = QLatin1Char(' ');
         }
@@ -406,12 +403,7 @@ QString normalizedLabel(const QString& label)
 
 QString newCaptionId(const QSet<QString>& taken)
 {
-    QString id;
-    do {
-        const quint32 value = QRandomGenerator::global()->bounded(ID_RANGE);
-        id = QStringLiteral("c%1").arg(value, ID_DIGITS, 16, QLatin1Char('0'));
-    } while (taken.contains(id));
-    return id;
+    return newTextId(u'c', taken);
 }
 
 // =============================================================================

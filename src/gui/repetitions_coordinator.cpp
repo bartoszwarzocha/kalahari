@@ -664,7 +664,7 @@ void RepetitionsCoordinator::scrollTo(editor::BookEditor& editor, const editor::
     }
     const QRectF place = editor.placeRect(block.position() + word.start, false);
     if (place.top() < 0.0 || place.bottom() > editor.height()) {
-        editor.scrollBy(place.center().y() - editor.height() / 2.0);
+        editor.scrollBy(place.center().y() - (static_cast<qreal>(editor.height()) / 2));
     }
 }
 

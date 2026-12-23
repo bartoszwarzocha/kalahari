@@ -85,6 +85,13 @@ public:
     static constexpr double CARD_WIDTH = 160.0;
     static constexpr double TRAY_CARD_WIDTH = 170.0;
 
+    /// @brief A card: the room above its title, between its lines, above its chapters and
+    ///        under its last line
+    static constexpr double CARD_TOP_ROOM = 6.0;
+    static constexpr double CARD_LINE_SPACING = 1.0;
+    static constexpr double CARD_CHAPTERS_ROOM = 7.0;
+    static constexpr double CARD_BOTTOM_ROOM = 5.0;
+
     /// @param font The font of the program: the cards take it
     TimelineScene(const Timeline& timeline, const TimelineIndex& index, const TimelineLook& look,
                   const QFont& font);

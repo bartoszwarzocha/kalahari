@@ -7,6 +7,7 @@
 
 #include "kalahari/gui/material_source.h"
 
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/material_kinds.h"
 
@@ -88,7 +89,7 @@ QString fileNameOfAddress(const QUrl& url, const QString& suffix) {
     // The characters no file name can have on one of the systems
     static const QString forbidden = QStringLiteral("<>:\"/\\|?*");
     for (QChar& character : name) {
-        if (character.unicode() < 0x20 || forbidden.contains(character)) {
+        if (character.unicode() < core::ASCII_FIRST_PRINTABLE || forbidden.contains(character)) {
             character = QLatin1Char('_');
         }
     }

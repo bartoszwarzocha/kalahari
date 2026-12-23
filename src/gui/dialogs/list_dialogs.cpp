@@ -67,6 +67,15 @@ constexpr qreal PREVIEW_SCALE = 0.75;
 constexpr int PREVIEW_MARGIN = 10;
 constexpr int PREVIEW_MARK_SPACE = 4;
 
+/// @brief The size of a tile of a format, in lines of its font
+constexpr qreal TILE_WIDTH_LINES = 5.6;
+constexpr qreal TILE_HEIGHT_LINES = 3.8;
+
+/// @brief The preview of the list: its width, in average characters, and the room between
+///        its rows, in pixels
+constexpr int PREVIEW_CHARACTERS = 34;
+constexpr int PREVIEW_ROW_SPACING = 2;
+
 /// @brief The numbers offered on the tab Numbering: their format, suffix and name
 struct NumberTile {
     ListNumberFormat format;
@@ -111,7 +120,7 @@ public:
     [[nodiscard]] QSize sizeHint() const override
     {
         const int line = fontMetrics().height();
-        return {qRound(line * 5.6), qRound(line * 3.8)};
+        return {qRound(line * TILE_WIDTH_LINES), qRound(line * TILE_HEIGHT_LINES)};
     }
 
 protected:
@@ -371,8 +380,8 @@ QSize ListPreview::sizeHint() const
 {
     const QFontMetrics metrics(listPictureFont(font()));
     const int rows = std::max<int>(1, static_cast<int>(m_rows.size()));
-    return {metrics.averageCharWidth() * 34,
-            2 * PREVIEW_MARGIN + rows * (metrics.lineSpacing() + 2)};
+    return {metrics.averageCharWidth() * PREVIEW_CHARACTERS,
+            (2 * PREVIEW_MARGIN) + (rows * (metrics.lineSpacing() + PREVIEW_ROW_SPACING))};
 }
 
 void ListPreview::paintEvent(QPaintEvent* /*event*/)
@@ -409,7 +418,7 @@ void ListPreview::paintEvent(QPaintEvent* /*event*/)
         painter.drawText(QPoint(textLeft, baseline),
                          metrics.elidedText(row.text, Qt::ElideRight,
                                             std::max(0, width() - PREVIEW_MARGIN - textLeft)));
-        baseline += metrics.lineSpacing() + 2;
+        baseline += metrics.lineSpacing() + PREVIEW_ROW_SPACING;
     }
 }
 

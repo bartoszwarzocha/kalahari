@@ -100,9 +100,6 @@ public:
     /// @brief Forget the challenge @p id
     bool removeChallenge(int id);
 
-    /// @brief The key of a deadline among those kept (BookBadges::keptDeadlines)
-    static QString deadlineKey(const core::WritingDeadline& deadline);
-
 signals:
     /// @brief The badges, the challenges or their progress changed
     void changed();

@@ -20,6 +20,11 @@ namespace kalahari::gui {
 
 namespace {
 
+/// @brief The least widths of the counts, in pixels: of the words and the reading time, and
+///        of the characters (more digits)
+constexpr int WORDS_WIDTH = 100;
+constexpr int CHARACTERS_WIDTH = 120;
+
 /// @brief A label of the status bar's right side, hidden until there are counts to show
 QLabel* addLabel(QStatusBar* statusBar, int minimumWidth, const QString& toolTip) {
     auto* label = new QLabel(statusBar);
@@ -37,15 +42,15 @@ StatusBarStatistics::StatusBarStatistics(QStatusBar* statusBar, QObject* parent)
     : QObject(parent)
     , m_timer(new QTimer(this))
 {
-    m_words = addLabel(statusBar, 100,
+    m_words = addLabel(statusBar, WORDS_WIDTH,
                        tr("Words in the document. With a selection: words in the selection and "
                           "in the whole document."));
-    m_characters = addLabel(statusBar, 120,
+    m_characters = addLabel(statusBar, CHARACTERS_WIDTH,
                             tr("Characters with spaces, without paragraph ends. With a "
                                "selection: characters in the selection and in the whole "
                                "document."));
     m_readingTime = addLabel(
-        statusBar, 100,
+        statusBar, WORDS_WIDTH,
         tr("Reading time of the whole document at %1 words a minute")
             .arg(core::READING_WORDS_PER_MINUTE));
 

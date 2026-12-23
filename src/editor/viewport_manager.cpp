@@ -20,6 +20,14 @@ namespace kalahari::editor {
 
 namespace {
 
+/// Scroll positions, paddings and insets closer than this are the same, and scales closer
+/// than this
+constexpr double SAME_POSITION = 0.001;
+constexpr double SAME_SCALE = 1e-9;
+
+/// The thumb of the scroll bar is at least this share of its track
+constexpr double MIN_THUMB_SHARE = 0.05;
+
 /// The editor's own layout, which answers position queries from cached block positions
 const KalahariTextDocumentLayout* kalahariLayout(const QTextDocument* doc) {
     return qobject_cast<const KalahariTextDocumentLayout*>(doc->documentLayout());
@@ -96,7 +104,7 @@ void ViewportManager::onBlockGeometryChanged(int firstBlock) {
         m_scrollY = clampScrollPosition(anchoredPosition());
     }
     updateVisibleRange();
-    if (std::abs(m_scrollY - oldScrollY) > 0.001) {
+    if (std::abs(m_scrollY - oldScrollY) > SAME_POSITION) {
         emit scrollPositionAnchored(m_scrollY);
     }
 }
@@ -118,14 +126,14 @@ void ViewportManager::setBufferSize(size_t paragraphs) {
 }
 
 void ViewportManager::setTopScrollPadding(double padding) {
-    if (std::abs(m_topScrollPadding - padding) > 0.001) {
+    if (std::abs(m_topScrollPadding - padding) > SAME_POSITION) {
         m_topScrollPadding = std::max(0.0, padding);
         emit viewportChanged();
     }
 }
 
 void ViewportManager::setBottomScrollPadding(double padding) {
-    if (std::abs(m_bottomScrollPadding - padding) > 0.001) {
+    if (std::abs(m_bottomScrollPadding - padding) > SAME_POSITION) {
         m_bottomScrollPadding = std::max(0.0, padding);
         emit viewportChanged();
     }
@@ -133,7 +141,8 @@ void ViewportManager::setBottomScrollPadding(double padding) {
 
 void ViewportManager::setViewGeometry(double scale, double topInset) {
     scale = scale > 0.0 ? scale : 1.0;
-    if (std::abs(m_viewScale - scale) < 1e-9 && std::abs(m_viewTopInset - topInset) < 0.001) {
+    if (std::abs(m_viewScale - scale) < SAME_SCALE &&
+        std::abs(m_viewTopInset - topInset) < SAME_POSITION) {
         return;
     }
     m_viewScale = scale;
@@ -152,7 +161,7 @@ double ViewportManager::visibleDocumentHeight() const {
 
 void ViewportManager::setScrollPosition(double y) {
     const double clamped = clampScrollPosition(y);
-    if (std::abs(m_scrollY - clamped) > 0.001) {
+    if (std::abs(m_scrollY - clamped) > SAME_POSITION) {
         m_scrollY = clamped;
         updateVisibleRange();
         captureAnchor();
@@ -356,7 +365,7 @@ double ViewportManager::scrollbarThumbSize() const {
     const double viewHeight = visibleDocumentHeight();
     const double thumbSize = viewHeight / totalHeight;
 
-    return std::min(1.0, std::max(0.05, thumbSize));  // At least 5% visible
+    return std::min(1.0, std::max(MIN_THUMB_SHARE, thumbSize));
 }
 
 void ViewportManager::setScrollbarPosition(double position) {

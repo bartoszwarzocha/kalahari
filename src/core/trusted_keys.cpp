@@ -8,6 +8,7 @@
 #include <kalahari/core/trusted_keys.h>
 
 #include <kalahari/core/logger.h>
+#include <kalahari/core/plugin_signature.h>
 
 #include <openssl/evp.h>
 
@@ -46,7 +47,6 @@ constexpr std::array<BuiltinKey, 1> BUILTIN_KEYS{{
 
 /// @brief The 32 bytes of a base64 key; empty when it is not one
 std::vector<uint8_t> decodeKey(const std::string& base64) {
-    constexpr size_t KEY_SIZE = 32;
     constexpr size_t KEY_BASE64_SIZE = 44;  // 32 bytes: 43 characters and one '='
     if (base64.size() != KEY_BASE64_SIZE) {
         return {};
@@ -60,7 +60,7 @@ std::vector<uint8_t> decodeKey(const std::string& base64) {
         base64[KEY_BASE64_SIZE - 2] == '=') {
         return {};
     }
-    decoded.resize(KEY_SIZE);
+    decoded.resize(PluginSignature::PUBLIC_KEY_SIZE);
     return decoded;
 }
 

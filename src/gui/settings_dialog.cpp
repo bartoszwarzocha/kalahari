@@ -22,6 +22,7 @@
 #include "kalahari/gui/settings/stats_pages.h"
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/utils/key_modifiers.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
 #include <QApplication>
@@ -34,9 +35,9 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
-#include <QScreen>
 #include <QScrollArea>
 #include <QShortcut>
+#include <QSize>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStyle>
@@ -58,6 +59,17 @@ namespace {
 
 /// The pause in typing after which the search narrows the tree
 constexpr int SEARCH_DELAY_MS = 150;
+
+/// The window: the size it likes (smaller where the screen is), and the least
+constexpr QSize PREFERRED_SIZE{840, 700};
+constexpr QSize MIN_SIZE{600, 400};
+
+/// The tree of the pages: its least and its largest width
+constexpr int PAGES_TREE_MIN_WIDTH = 180;
+constexpr int PAGES_TREE_MAX_WIDTH = 250;
+
+/// The title of a page of a future version
+constexpr int PLACEHOLDER_TITLE_PIXELS = 18;
 /// The keys of the search, the same on every system (Cmd+F on macOS)
 constexpr QKeyCombination FIND_KEYS(Qt::ControlModifier, Qt::Key_F);
 
@@ -195,12 +207,8 @@ SettingsDialog::SettingsDialog(const core::ProjectManager& book, CommandRegistry
     // Tall enough for the longest editor page where the screen allows, wide enough for the
     // search and the keys of the Keyboard Shortcuts page in one row each; a page that does
     // not fit scrolls
-    QSize size(840, 700);
-    if (const QScreen* screen = this->screen()) {
-        size = size.boundedTo(screen->availableGeometry().size() * 0.9);
-    }
-    resize(size);
-    setMinimumSize(600, 400);
+    setMinimumSize(MIN_SIZE);
+    utils::resizeWithinScreen(this, PREFERRED_SIZE);
 
     // The search over the tree of the pages, as wide as it, and what it says when nothing has
     // its words beside it
@@ -229,8 +237,8 @@ SettingsDialog::SettingsDialog(const core::ProjectManager& book, CommandRegistry
     //: The name of the tree of the pages of the Settings dialog for a screen reader. In Polish:
     //: Strony ustawień
     m_navTree->setAccessibleName(tr("Pages of the settings"));
-    m_navTree->setMinimumWidth(180);
-    m_navTree->setMaximumWidth(250);
+    m_navTree->setMinimumWidth(PAGES_TREE_MIN_WIDTH);
+    m_navTree->setMaximumWidth(PAGES_TREE_MAX_WIDTH);
     m_pageStack = new QStackedWidget(splitter);
     splitter->addWidget(m_navTree);
     splitter->addWidget(m_pageStack);
@@ -511,7 +519,7 @@ void SettingsDialog::addPlannedPage(QTreeWidgetItem* parent, const QString& titl
         // theme (a style sheet keeps the colors of the theme the page was opened in)
         auto* titleLabel = new QLabel(title);
         QFont titleFont = titleLabel->font();
-        titleFont.setPixelSize(18);
+        titleFont.setPixelSize(PLACEHOLDER_TITLE_PIXELS);
         titleFont.setBold(true);
         titleLabel->setFont(titleFont);
         layout->addWidget(titleLabel);

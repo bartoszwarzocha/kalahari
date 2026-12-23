@@ -11,11 +11,13 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/core/writing_activity.h"
 #include "kalahari/core/writing_goals.h"
 #include "kalahari/core/writing_statistics.h"
 #include "kalahari/gui/dialogs/deadline_dialog.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/scaled_font.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 #include "kalahari/gui/writing_stats_model.h"
 
@@ -61,6 +63,20 @@ constexpr int MAX_GOAL_WORDS = 1'000'000;
 /// @brief Words of a book at most
 constexpr int MAX_BOOK_WORDS = 10'000'000;
 
+/// @brief The steps of the arrows of the boxes of words: of a day, of a week, of a book
+constexpr int DAILY_GOAL_STEP = 100;
+constexpr int WEEKLY_GOAL_STEP = 500;
+constexpr int BOOK_LENGTH_STEP = 1000;
+
+/// @brief The title of the tab: this many times the font
+constexpr qreal TITLE_FONT_SCALE = 1.2;
+
+/// @brief The list of the deadlines: at least this many rows high
+constexpr int DEADLINE_ROWS = 7;
+
+/// @brief tr() takes the count of its plural form as an int: a larger count takes this one's
+constexpr qint64 MOST_COUNTED = 2'000'000'000;
+
 /// @brief The columns of the list of the deadlines
 enum Column { NameColumn, DateColumn, PartColumn, GoalColumn, StateColumn, ColumnCount };
 
@@ -101,16 +117,6 @@ QHBoxLayout* rowIn(QVBoxLayout* layout, const QList<QWidget*>& widgets)
 ///        after the list is built again
 constexpr int DEADLINE_KEY_ROLE = Qt::UserRole + 1;
 
-/// @brief Between the parts of the key of a deadline (the unit separator)
-constexpr QChar KEY_SEPARATOR(u'\x1f');
-
-/// @brief The key of @p deadline: its name, day, part and goal
-QString deadlineKey(const core::WritingDeadline& deadline)
-{
-    return deadline.name + KEY_SEPARATOR + deadline.date.toString(Qt::ISODate) + KEY_SEPARATOR +
-           deadline.elementId + KEY_SEPARATOR + QString::number(deadline.targetWords);
-}
-
 }  // namespace
 
 WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
@@ -140,8 +146,7 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
     m_title = new QLabel(content);
     QFont titleFont = m_title->font();
     titleFont.setBold(true);
-    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.2);
-    m_title->setFont(titleFont);
+    m_title->setFont(utils::scaledFont(titleFont, TITLE_FONT_SCALE));
     layout->addWidget(m_title);
     m_intro = new QLabel(content);
     m_intro->setObjectName(QStringLiteral("goalsIntro"));
@@ -167,14 +172,14 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
     m_dailyGroup = new QGroupBox(m_left);
     auto* daily = new QVBoxLayout(m_dailyGroup);
     m_dailyLabel = new QLabel(m_dailyGroup);
-    m_dailyGoal = wordsBox(MAX_GOAL_WORDS, 100, m_dailyGroup);
+    m_dailyGoal = wordsBox(MAX_GOAL_WORDS, DAILY_GOAL_STEP, m_dailyGroup);
     m_dailyGoal->setObjectName(QStringLiteral("dailyGoal"));
     m_dailyLabel->setBuddy(m_dailyGoal);
     m_dailyWords = new QLabel(m_dailyGroup);
     rowIn(daily, {m_dailyLabel, m_dailyGoal, m_dailyWords});
     m_daysLabel = new QLabel(m_dailyGroup);
     QList<QWidget*> dayRow{m_daysLabel};
-    for (int day = 0; day < 7; ++day) {
+    for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
         auto* button = new QToolButton(m_dailyGroup);
         button->setObjectName(QStringLiteral("writingDay%1").arg(day + 1));
         button->setCheckable(true);
@@ -213,7 +218,7 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
     rowIn(weekly, {m_weeklySum});
     m_weeklyOwn = new QRadioButton(m_weeklyGroup);
     m_weeklyOwn->setObjectName(QStringLiteral("weeklyGoalOwn"));
-    m_weeklyGoal = wordsBox(MAX_GOAL_WORDS, 500, m_weeklyGroup);
+    m_weeklyGoal = wordsBox(MAX_GOAL_WORDS, WEEKLY_GOAL_STEP, m_weeklyGroup);
     m_weeklyGoal->setObjectName(QStringLiteral("weeklyGoal"));
     m_weeklyGoal->setMinimum(1);
     m_weeklyWords = new QLabel(m_weeklyGroup);
@@ -228,7 +233,7 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
     m_bookGroup = new QGroupBox(m_right);
     auto* book = new QVBoxLayout(m_bookGroup);
     m_lengthLabel = new QLabel(m_bookGroup);
-    m_length = wordsBox(MAX_BOOK_WORDS, 1000, m_bookGroup);
+    m_length = wordsBox(MAX_BOOK_WORDS, BOOK_LENGTH_STEP, m_bookGroup);
     m_length->setObjectName(QStringLiteral("bookLength"));
     m_lengthLabel->setBuddy(m_length);
     m_lengthWords = new QLabel(m_bookGroup);
@@ -263,7 +268,7 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
     m_deadlines->header()->setSectionResizeMode(NameColumn, QHeaderView::Stretch);
     m_deadlines->header()->setSectionsMovable(false);
     // A few rows high; the page grows no higher than its content
-    m_deadlines->setMinimumHeight(m_deadlines->fontMetrics().height() * 7);
+    m_deadlines->setMinimumHeight(m_deadlines->fontMetrics().height() * DEADLINE_ROWS);
     m_deadlines->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     m_deadlines->installEventFilter(this);
     deadlines->addWidget(m_deadlines);
@@ -371,7 +376,7 @@ QString WritingGoalsTab::words(qint64 count)
 {
     // The plural forms are those of the language; in English "%1 words" also for 1, rare here
     //: %1: a number of words. In Polish: %1 słowo / %1 słowa / %1 słów
-    return tr("%1 words", nullptr, int(std::clamp<qint64>(count, -2'000'000'000, 2'000'000'000)))
+    return tr("%1 words", nullptr, int(std::clamp<qint64>(count, -MOST_COUNTED, MOST_COUNTED)))
         .arg(stats_painter::number(count));
 }
 
@@ -405,7 +410,7 @@ void WritingGoalsTab::retranslate()
         //: Sunday, short. In Polish: Nd
         tr("Su")};
     const QLocale locale;
-    for (int day = 0; day < 7; ++day) {
+    for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
         QToolButton* button = m_dayButtons[std::size_t(day)];
         button->setText(shortNames[std::size_t(day)]);
         button->setToolTip(locale.dayName(day + 1));
@@ -494,7 +499,7 @@ void WritingGoalsTab::refresh()
 
     // The writer's goals
     showValue(m_dailyGoal, rules.dailyGoal);
-    for (int day = 0; day < 7; ++day) {
+    for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
         QToolButton* button = m_dayButtons[std::size_t(day)];
         const bool on = (rules.writingDays & (1 << day)) != 0;
         if (button->isChecked() != on) {
@@ -737,7 +742,7 @@ QTreeWidgetItem* WritingGoalsTab::addDeadlineItem(int index, const QList<dialogs
     item->setTextAlignment(GoalColumn, Qt::AlignRight | Qt::AlignVCenter);
     item->setTextAlignment(StateColumn, Qt::AlignRight | Qt::AlignVCenter);
     item->setData(NameColumn, Qt::UserRole, index);
-    item->setData(NameColumn, DEADLINE_KEY_ROLE, deadlineKey(deadline));
+    item->setData(NameColumn, DEADLINE_KEY_ROLE, deadline.key());
     return item;
 }
 
@@ -809,7 +814,7 @@ void WritingGoalsTab::storeGoals(const core::BookGoals& goals)
 int WritingGoalsTab::writingDaysOfButtons() const
 {
     int days = 0;
-    for (int day = 0; day < 7; ++day) {
+    for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
         if (m_dayButtons[std::size_t(day)]->isChecked()) {
             days |= 1 << day;
         }

@@ -60,8 +60,7 @@ QString xmlText(const QString& text)
         if (ch.isHighSurrogate() && i + 1 < text.size() && text.at(i + 1).isLowSurrogate()) {
             kept += ch;
             kept += text.at(++i);
-        } else if ((code >= 0x20 || code == u'\t' || code == u'\n' || code == u'\r') &&
-                   !ch.isSurrogate() && code != 0xFFFE && code != 0xFFFF &&
+        } else if (KmlFormatRegistry::isXmlCharacter(code) &&
                    code != QChar::ObjectReplacementCharacter) {
             kept += ch;
         }
@@ -756,7 +755,7 @@ QString KmlSerializer::serializeRun(const QString& text, const QTextCharFormat& 
 {
     // Handle special case: paragraph separator (0x2029)
     // These are inserted by Qt between blocks - skip them
-    if (text == QString(QChar(0x2029))) {
+    if (text == QString(QChar::ParagraphSeparator)) {
         return QString();
     }
 

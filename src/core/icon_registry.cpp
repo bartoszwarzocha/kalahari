@@ -28,6 +28,20 @@
 
 using namespace kalahari::core;
 
+namespace {
+
+/// The log shows the colors of the first so many icons asked for, and of the first so many
+/// whose colors are put in their SVG
+constexpr int LOGGED_ICONS = 10;
+constexpr int LOGGED_REPLACEMENTS = 5;
+
+/// The lightness (0 to 255) a primary color needs to show on a dark background, of an icon
+/// and of the Dark theme
+constexpr int MIN_ICON_LIGHTNESS = 50;
+constexpr int MIN_DARK_THEME_LIGHTNESS = 100;
+
+}  // namespace
+
 // ============================================================================
 // Static Constants
 // ============================================================================
@@ -153,7 +167,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
 
     // Debug log colors for first few icon requests (helps diagnose color issues)
     static int debugCount = 0;
-    if (debugCount < 10) {
+    if (debugCount < LOGGED_ICONS) {
         Logger::getInstance().info("IconRegistry::getIcon '{}' - theme='{}', primary={}, secondary={} | m_theme.primary={}, m_theme.secondary={}",
             actionId.toStdString(), theme.toStdString(),
             primary.name().toStdString(), secondary.name().toStdString(),
@@ -162,7 +176,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
     }
 
     // DIAGNOSTIC: Warn if colors are inverted or black
-    if (primary.lightness() < 50 && debugCount <= 10) {
+    if (primary.lightness() < MIN_ICON_LIGHTNESS && debugCount <= LOGGED_ICONS) {
         Logger::getInstance().warn("IconRegistry: Icon '{}' has DARK primary color {} (lightness={}) - may be invisible on dark backgrounds!",
             actionId.toStdString(), primary.name().toStdString(), primary.lightness());
     }
@@ -560,7 +574,7 @@ QString IconRegistry::replaceColorPlaceholders(const QString& svgContent,
 
     // Log replacement details for first 5 icons
     static int logCount = 0;
-    if (logCount < 5 && (primaryCount > 0 || secondaryCount > 0)) {
+    if (logCount < LOGGED_REPLACEMENTS && (primaryCount > 0 || secondaryCount > 0)) {
         Logger::getInstance().info("IconRegistry: SVG color replacement - {} PRIMARY -> {}, {} SECONDARY -> {} (lightness: primary={}, secondary={})",
             primaryCount, primary.name().toStdString(),
             secondaryCount, secondary.name().toStdString(),
@@ -782,7 +796,7 @@ void IconRegistry::onThemeChanged(const Theme& theme) {
         m_theme.primaryColor.name().toStdString(), m_theme.secondaryColor.name().toStdString());
 
     // DIAGNOSTIC: Check if Dark theme has correct colors
-    if (theme.name == "Dark" && m_theme.primaryColor.lightness() < 100) {
+    if (theme.name == "Dark" && m_theme.primaryColor.lightness() < MIN_DARK_THEME_LIGHTNESS) {
         Logger::getInstance().warn("IconRegistry: Dark theme has LOW LIGHTNESS primary ({}) - icons may be invisible!",
             m_theme.primaryColor.name().toStdString());
     }

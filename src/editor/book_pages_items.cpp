@@ -18,6 +18,7 @@
 #include <kalahari/editor/kalahari_text_document_layout.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/paragraph_styles.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/editor/tab_guides.h>
 #include <kalahari/editor/text_captions.h>
 #include <kalahari/editor/text_fields.h>
@@ -54,9 +55,6 @@ constexpr double CONTENTS_LEVEL_INDENT = 14.0;
 /// What a page number of the table of contents shows before the pages are known: as wide as
 /// most numbers, so the table's lines break as they will
 constexpr const char* CONTENTS_NUMBER_PLACEHOLDER = "000";
-
-/// @brief A quarter of a turn of a picture (degrees)
-constexpr int QUARTER_TURN = 90;
 
 /// @brief The quarter turns of a picture turned by @p degrees, clockwise (0 to 3)
 int quarterTurns(int degrees) {

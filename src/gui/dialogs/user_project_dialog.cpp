@@ -12,6 +12,7 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/dialogs/new_item_dialog.h"
@@ -37,6 +38,8 @@ namespace kalahari::gui::dialogs {
 
 namespace {
 
+using editor::HALF_PIXEL;
+
 constexpr qreal WIDTH_EMS = 80.0;         ///< Eight tiles in a row, as in the mockup
 constexpr qreal HEIGHT_EMS = 61.0;        ///< As high as the mockup
 constexpr int MINIMUM_PALETTE_LINES = 8;  ///< Of the palette on a small screen
@@ -61,7 +64,7 @@ protected:
         const QColor mid = palette().color(QPalette::Mid);
         painter.setPen(QPen(mixedColor(window, mid, TOOLS_BORDER), 1));
         painter.setBrush(mixedColor(window, mid, TOOLS_FILL));
-        painter.drawRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
+        painter.drawRect(QRectF(rect()).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL));
     }
 };
 

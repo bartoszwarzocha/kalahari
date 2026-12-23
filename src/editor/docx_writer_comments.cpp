@@ -8,6 +8,7 @@
 
 #include "kalahari/editor/detail/book_export_internal.h"
 #include "kalahari/editor/detail/docx_writer_internal.h"
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/editor/annotation.h>
 
 #include <QLatin1Char>
@@ -20,7 +21,6 @@ namespace {
 
 /// The ids of the last paragraphs of the comments (commentsExtended.xml) start here
 constexpr int COMMENT_PARAGRAPH_BASE = 0x10000000;
-constexpr int HEXADECIMAL = 16;
 constexpr int PARAGRAPH_ID_DIGITS = 8;
 
 /// The most initials of an author Word keeps
@@ -29,7 +29,8 @@ constexpr qsizetype MAX_INITIALS = 9;
 /// The id of the last paragraph of a comment, for its state in commentsExtended.xml
 QString commentParagraphId(int comment) {
     return QStringLiteral("%1")
-        .arg(COMMENT_PARAGRAPH_BASE + comment, PARAGRAPH_ID_DIGITS, HEXADECIMAL, QLatin1Char('0'))
+        .arg(COMMENT_PARAGRAPH_BASE + comment, PARAGRAPH_ID_DIGITS, core::HEXADECIMAL_BASE,
+             QLatin1Char('0'))
         .toUpper();
 }
 

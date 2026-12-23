@@ -16,7 +16,9 @@
 using namespace kalahari::core;
 
 namespace {
-    constexpr int DOWNLOAD_TIMEOUT_MS = 10000; // 10 seconds
+    /// @brief How long a download may wait for the server
+    constexpr int DOWNLOAD_TIMEOUT_SECONDS = 10;
+    constexpr int DOWNLOAD_TIMEOUT_MS = DOWNLOAD_TIMEOUT_SECONDS * 1000;
 
     /// @brief A message for the writer, translated (lupdate finds it in gui/utils/core_texts.cpp)
     QString message(const char* source) {
@@ -120,7 +122,7 @@ void IconDownloader::onReplyFinished() {
             case QNetworkReply::TimeoutError:
             case QNetworkReply::OperationCanceledError:
                 errorMsg = message("The server did not answer within %1 seconds")
-                               .arg(DOWNLOAD_TIMEOUT_MS / 1000);
+                               .arg(DOWNLOAD_TIMEOUT_SECONDS);
                 break;
 
             case QNetworkReply::HostNotFoundError:

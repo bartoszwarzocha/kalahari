@@ -47,6 +47,8 @@ constexpr bool RECYCLE_BIN = true;      ///< The system's Trash is the Recycle B
 constexpr bool RECYCLE_BIN = false;
 #endif
 
+constexpr int FOLDER_ROW_SPACING = 8;  ///< Between "Folder:" and the folder the files stay in
+
 /// The column of the files of @p item: the name of @p path, grey, with the whole path in its
 /// tooltip
 void showFile(QTreeWidgetItem* item, const QString& path, const QTreeWidget* list) {
@@ -222,7 +224,7 @@ DeleteFromBookDialog::DeleteFromBookDialog(const Content& content,
     auto* folderRow = new QWidget(stayPage);
     auto* folderLayout = new QHBoxLayout(folderRow);
     folderLayout->setContentsMargins(0, 0, 0, 0);
-    folderLayout->setSpacing(8);
+    folderLayout->setSpacing(FOLDER_ROW_SPACING);
     auto* folderLabel = new QLabel(tr("Folder:"), folderRow);
     folderLayout->addWidget(folderLabel);
     m_folderField = new QLineEdit(folderRow);

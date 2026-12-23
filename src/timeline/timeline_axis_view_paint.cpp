@@ -8,6 +8,7 @@
 #include <kalahari/timeline/timeline_axis_view.h>
 
 #include <kalahari/core/theme.h>
+#include <kalahari/editor/render_context.h>
 #include <kalahari/timeline/timeline.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_edits.h>
@@ -26,10 +27,11 @@ namespace kalahari::timeline {
 
 namespace {
 
+using editor::HALF_PIXEL;
+
 constexpr double CARD_RADIUS = 4.0;
 constexpr double BAR_HEIGHT = 3.0;
 constexpr double PADDING_X = 7.0;
-constexpr double PADDING_TOP = 6.0;
 constexpr double DOT = 8.0;
 constexpr double HALF_DOT = DOT / 2.0;
 constexpr double DOT_LEFT = 6.0;
@@ -46,9 +48,13 @@ constexpr double GUIDE_Y = 14.0;
 constexpr double TICK_MAJOR = 7.0;
 constexpr double TICK_MINOR = 4.0;
 constexpr double LABEL_BOTTOM = 8.0;
+constexpr double MAJOR_LABEL_GAP = 3.0;  ///< The label of a major tick: right of its line
 constexpr double UPPER_BOTTOM = 23.0;
 constexpr double HEAD_PADDING = 8.0;
 constexpr double HEAD_DOT = 9.0;
+constexpr double HEAD_DOT_DOWN = 2.0;  ///< The dot of a lane: lower than the padding
+constexpr double HEAD_NAME_UP = 2.0;   ///< The name of a lane: higher than the padding
+constexpr double HEAD_NAME_GAP = 6.0;  ///< Between the dot of a lane and its name
 constexpr double TRAY_TINT = 0.12;
 constexpr double LINK_OPACITY = 0.6;
 constexpr double LINK_LEFT = 10.0;
@@ -56,6 +62,8 @@ constexpr double LINK_WIDTH = 2.0;  ///< Of the line through the lanes of an eve
 constexpr double DROP_WIDTH = 2.0;
 constexpr double DROP_LABEL_PADDING = 6.0;
 constexpr double SELECTION_WIDTH = 2.0;
+/// The frame of a chosen event: outside its edge by this much, its corners rounder by a pixel
+constexpr double SELECTION_OUTSIDE = 1.5;
 constexpr double FLASH = 0.5;
 constexpr double GAP_LABEL_TOP = 6.0;  ///< The length of a gap: below the top of the lanes
 constexpr double GAP_LABEL_PADDING = 4.0;
@@ -142,7 +150,7 @@ void TimelineAxisView::paintHeader(QPainter& painter) const {
             const QString label = QString::number(i + 1) + QLatin1Char('.');
             const double x = m_scene->xOfSlot(static_cast<int>(i)) + 12.0;
             const double width = metrics.horizontalAdvance(label);
-            painter.drawText(QPointF(x - width / 2.0, bottom - LABEL_BOTTOM), label);
+            painter.drawText(QPointF(x - (width / 2), bottom - LABEL_BOTTOM), label);
         }
     } else {
         for (const TimelineTick& tick : m_scene->ticks()) {
@@ -157,12 +165,13 @@ void TimelineAxisView::paintHeader(QPainter& painter) const {
                     painter.drawLine(QPointF(tick.x, bottom - TICK_MAJOR),
                                      QPointF(tick.x, bottom));
                     painter.setPen(m_look.text);
-                    painter.drawText(QPointF(tick.x + 3.0, bottom - LABEL_BOTTOM), tick.label);
+                    painter.drawText(QPointF(tick.x + MAJOR_LABEL_GAP, bottom - LABEL_BOTTOM),
+                                     tick.label);
                     break;
                 case TimelineTick::Kind::Middle: {
                     painter.setPen(m_look.text);
                     const double width = metrics.horizontalAdvance(tick.label);
-                    painter.drawText(QPointF(tick.x - width / 2.0, bottom - LABEL_BOTTOM),
+                    painter.drawText(QPointF(tick.x - (width / 2), bottom - LABEL_BOTTOM),
                                      tick.label);
                     break;
                 }
@@ -297,7 +306,8 @@ void TimelineAxisView::paintCharacterLines(QPainter& painter) const {
         color.setAlphaF(static_cast<float>(LINK_OPACITY));
         painter.setPen(QPen(color, LINK_WIDTH));
         const double x = items.constFirst()->rect.left() + LINK_LEFT;
-        painter.drawLine(QPointF(x, from + PADDING_TOP), QPointF(x, to + PADDING_TOP));
+        painter.drawLine(QPointF(x, from + TimelineScene::CARD_TOP_ROOM),
+                         QPointF(x, to + TimelineScene::CARD_TOP_ROOM));
     }
 }
 
@@ -309,16 +319,16 @@ void TimelineAxisView::paintHeads(QPainter& painter) const {
     painter.setClipRect(band);
     painter.translate(0.0, top - verticalScrollBar()->value());
     const QFontMetricsF titles(m_scene->titleFont());
-    const double nameLeft = HEAD_PADDING + HEAD_DOT + 6.0;
+    const double nameLeft = HEAD_PADDING + HEAD_DOT + HEAD_NAME_GAP;
     const double nameWidth = TimelineScene::HEAD_WIDTH - nameLeft - HEAD_PADDING;
     for (const TimelineLane& lane : m_scene->lanes()) {
         painter.setPen(Qt::NoPen);
         painter.setBrush(lane.color);
-        painter.drawEllipse(QRectF(HEAD_PADDING, lane.top + HEAD_PADDING + 2.0, HEAD_DOT,
-                                   HEAD_DOT));
+        painter.drawEllipse(QRectF(HEAD_PADDING, lane.top + HEAD_PADDING + HEAD_DOT_DOWN,
+                                   HEAD_DOT, HEAD_DOT));
         painter.setFont(m_scene->titleFont());
         painter.setPen(m_look.text);
-        painter.drawText(QRectF(nameLeft, lane.top + HEAD_PADDING - 2.0, nameWidth,
+        painter.drawText(QRectF(nameLeft, lane.top + HEAD_PADDING - HEAD_NAME_UP, nameWidth,
                                 titles.height()),
                          Qt::AlignLeft | Qt::AlignTop,
                          titles.elidedText(lane.name, Qt::ElideRight, nameWidth));
@@ -333,7 +343,7 @@ void TimelineAxisView::paintHeads(QPainter& painter) const {
                                                                                      : both;
         painter.setFont(m_scene->smallFont());
         painter.setPen(m_look.mutedText);
-        painter.drawText(QRectF(nameLeft, lane.top + HEAD_PADDING - 2.0 + titles.height(),
+        painter.drawText(QRectF(nameLeft, lane.top + HEAD_PADDING - HEAD_NAME_UP + titles.height(),
                                 nameWidth, m_scene->smallHeight()),
                          Qt::AlignLeft | Qt::AlignTop,
                          smallMetrics.elidedText(under, Qt::ElideRight, nameWidth));
@@ -362,9 +372,10 @@ void TimelineAxisView::paintItem(QPainter& painter, const TimelineItem& item, bo
     if (!TimelineEdits::matches(*event, m_highlight)) {
         painter.setOpacity(opacity * DIM_OPACITY);
     }
-    const double radius = cards ? CARD_RADIUS : rect.height() / 2.0;
+    const double radius = cards ? CARD_RADIUS : rect.height() / 2;
     QPainterPath shape;
-    shape.addRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+    shape.addRoundedRect(rect.adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL), radius,
+                         radius);
     QPen frame(m_look.mid, 1.0);
     if (TimelineScene::rough(*event)) {
         frame.setStyle(Qt::DashLine);
@@ -384,7 +395,9 @@ void TimelineAxisView::paintItem(QPainter& painter, const TimelineItem& item, bo
     if (isSelected(item, tray)) {
         painter.setPen(QPen(m_look.selection, SELECTION_WIDTH));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(rect.adjusted(-1.5, -1.5, 1.5, 1.5), radius + 1.0, radius + 1.0);
+        painter.drawRoundedRect(rect.adjusted(-SELECTION_OUTSIDE, -SELECTION_OUTSIDE,
+                                              SELECTION_OUTSIDE, SELECTION_OUTSIDE),
+                                radius + 1.0, radius + 1.0);
     }
     painter.setOpacity(opacity);
 }
@@ -403,7 +416,7 @@ void TimelineAxisView::paintCard(QPainter& painter, const TimelineItem& item,
     const QFontMetricsF small(m_scene->smallFont());
     const double bar = item.span > 0.0 ? item.span : rect.width();
     painter.fillRect(QRectF(rect.left(), rect.top(), bar, BAR_HEIGHT), color);
-    double y = rect.top() + PADDING_TOP;
+    double y = rect.top() + TimelineScene::CARD_TOP_ROOM;
     const double width = rect.width() - (2 * PADDING_X);
     painter.setFont(m_scene->titleFont());
     painter.setPen(m_look.text);
@@ -411,7 +424,7 @@ void TimelineAxisView::paintCard(QPainter& painter, const TimelineItem& item,
                      Qt::AlignLeft | Qt::AlignVCenter,
                      QFontMetricsF(m_scene->titleFont())
                          .elidedText(event.title, Qt::ElideRight, width));
-    y += m_scene->titleHeight() + 1.0;
+    y += m_scene->titleHeight() + TimelineScene::CARD_LINE_SPACING;
     painter.setFont(m_scene->smallFont());
     painter.setPen(m_look.mutedText);
     if (m_look.showTime) {
@@ -425,13 +438,13 @@ void TimelineAxisView::paintCard(QPainter& painter, const TimelineItem& item,
         painter.drawText(QRectF(rect.left() + PADDING_X, y, width, m_scene->smallHeight()),
                          Qt::AlignLeft | Qt::AlignVCenter,
                          small.elidedText(when, Qt::ElideRight, width));
-        y += m_scene->smallHeight() + 1.0;
+        y += m_scene->smallHeight() + TimelineScene::CARD_LINE_SPACING;
     }
     if (m_look.showCharacters || m_look.showPlace) {
         painter.drawText(QRectF(rect.left() + PADDING_X, y, width, m_scene->smallHeight()),
                          Qt::AlignLeft | Qt::AlignVCenter,
                          small.elidedText(m_scene->detailsOf(event), Qt::ElideRight, width));
-        y += m_scene->smallHeight() + 1.0;
+        y += m_scene->smallHeight() + TimelineScene::CARD_LINE_SPACING;
     }
     if (m_look.showChapters) {
         paintChapterChips(painter, rect, y, event);
@@ -521,7 +534,7 @@ void TimelineAxisView::paintDrag(QPainter& painter) const {
                      m_scene->lanesTop() + 4.0, width, height);
     painter.setPen(m_look.drop);
     painter.setBrush(m_look.window);
-    painter.drawRoundedRect(box, height / 2.0, height / 2.0);
+    painter.drawRoundedRect(box, height / 2, height / 2);
     painter.setPen(m_look.text);
     painter.drawText(box, Qt::AlignCenter, m_drag->label);
 }

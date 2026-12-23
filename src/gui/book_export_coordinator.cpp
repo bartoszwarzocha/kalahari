@@ -611,7 +611,7 @@ bool BookExportCoordinator::exportWithPlugin(core::IExporter& exporter, const QS
         return false;
     }
     if (progress) {
-        progress(100);
+        progress(dialogs::ArchiveDialog::PROGRESS_DONE);
     }
     result->file = path;
     return true;

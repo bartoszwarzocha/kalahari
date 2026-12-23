@@ -200,7 +200,7 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
         outcome.materials = static_cast<int>(materials.size()) - outcome.lostMaterials;
     }
     if (progress) {
-        progress(100);
+        progress(dialogs::ArchiveDialog::PROGRESS_DONE);
     }
     logger.info("Import: {} texts in {} parts, {} versions, {} images, {} new styles, {} materials",
                 outcome.texts, outcome.parts, outcome.versions, outcome.images,

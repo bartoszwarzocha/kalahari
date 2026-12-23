@@ -53,6 +53,12 @@ class QXmlStreamAttributes;
 
 namespace kalahari::editor {
 
+/// @brief The characters Qt's document keeps in its text at the start of a frame (of each cell
+///        of a table) and at its end (of the table): QTextBeginningOfFrame and QTextEndOfFrame,
+///        not in Qt's public headers
+inline constexpr char16_t FRAME_START = 0xFDD0;
+inline constexpr char16_t FRAME_END = 0xFDD1;
+
 /// @brief The most rows or columns one cell of KML may span
 inline constexpr int MAX_TABLE_SPAN = 100;
 

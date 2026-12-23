@@ -48,6 +48,13 @@ namespace {
 constexpr int MINIMUM_WIDTH = 700;          ///< The description and two templates in a row
 constexpr QSize DEFAULT_SIZE{850, 620};     ///< The templates and the details, under the heading
 constexpr int FOLDER_ICON_SIZE = 16;        ///< The warning beside the folder line
+constexpr int DESCRIPTION_WIDTH = 250;      ///< The panel of the description, left
+constexpr int TEMPLATES_WIDTH = 500;        ///< The templates at first, right of it
+constexpr int TEMPLATE_ICON_SIZE = 64;      ///< The large icon of the template chosen
+constexpr int TITLE_POINTS = 12;            ///< Its name
+constexpr int GRID_ICON_SIZE = 48;          ///< The icons of the templates in the grid...
+constexpr int GRID_SPACING = 10;            ///< ...the room between them...
+constexpr QSize GRID_CELL{110, 96};         ///< ...and a cell with the name under the icon
 
 /// The writer's last choice in the Sections field for a template that shows sections
 constexpr const char* SECTIONS_SETTING = "project.sectionSet";
@@ -145,7 +152,7 @@ void NewItemDialog::setupUI() {
     // buttons stay under them
     auto* content = new QWidget(this);
     auto* layout = new QVBoxLayout(content);
-    layout->setSpacing(11);
+    layout->setSpacing(utils::LARGE_SPACING);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Create splitter for left/right panels
@@ -156,8 +163,7 @@ void NewItemDialog::setupUI() {
     splitter->addWidget(createDescriptionPanel());
     splitter->addWidget(createTemplateGrid());
 
-    // Set initial sizes: 250px for description, rest for templates
-    splitter->setSizes({250, 500});
+    splitter->setSizes({DESCRIPTION_WIDTH, TEMPLATES_WIDTH});
 
     layout->addWidget(splitter, 1);
 
@@ -173,15 +179,13 @@ void NewItemDialog::setupUI() {
 QWidget* NewItemDialog::createDescriptionPanel() {
     QWidget* panel = new QWidget(this);
     QVBoxLayout* layout = new QVBoxLayout(panel);
-    layout->setSpacing(11);
-    layout->setContentsMargins(11, 11, 11, 11);
+    layout->setSpacing(utils::LARGE_SPACING);
+    layout->setContentsMargins(utils::LARGE_MARGINS);
 
-    // Fixed width for description panel
-    panel->setFixedWidth(250);
+    panel->setFixedWidth(DESCRIPTION_WIDTH);
 
-    // Large icon (64x64)
     m_iconLabel = new QLabel(panel);
-    m_iconLabel->setFixedSize(64, 64);
+    m_iconLabel->setFixedSize(TEMPLATE_ICON_SIZE, TEMPLATE_ICON_SIZE);
     m_iconLabel->setAlignment(Qt::AlignCenter);
     m_iconLabel->setScaledContents(true);
     layout->addWidget(m_iconLabel, 0, Qt::AlignHCenter);
@@ -189,7 +193,7 @@ QWidget* NewItemDialog::createDescriptionPanel() {
     // Template name (bold)
     m_titleLabel = new QLabel(panel);
     QFont titleFont = m_titleLabel->font();
-    titleFont.setPointSize(12);
+    titleFont.setPointSize(TITLE_POINTS);
     titleFont.setBold(true);
     m_titleLabel->setFont(titleFont);
     m_titleLabel->setAlignment(Qt::AlignCenter);
@@ -220,7 +224,7 @@ QWidget* NewItemDialog::createDescriptionPanel() {
 QWidget* NewItemDialog::createTemplateGrid() {
     QWidget* panel = new QWidget(this);
     QVBoxLayout* layout = new QVBoxLayout(panel);
-    layout->setSpacing(6);
+    layout->setSpacing(utils::SMALL_SPACING);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Group box
@@ -238,14 +242,14 @@ QWidget* NewItemDialog::createTemplateGrid() {
     m_templateList = new QListWidget(group);
     m_templateList->setAccessibleName(group->title());  // a list takes none from its group
     m_templateList->setViewMode(QListView::IconMode);
-    m_templateList->setIconSize(QSize(48, 48));
-    m_templateList->setSpacing(10);
+    m_templateList->setIconSize(QSize(GRID_ICON_SIZE, GRID_ICON_SIZE));
+    m_templateList->setSpacing(GRID_SPACING);
     m_templateList->setResizeMode(QListView::Adjust);
     m_templateList->setMovement(QListView::Static);
     m_templateList->setSelectionMode(QAbstractItemView::SingleSelection);
     m_templateList->setFlow(QListView::LeftToRight);
     m_templateList->setWrapping(true);
-    m_templateList->setGridSize(QSize(110, 96));
+    m_templateList->setGridSize(GRID_CELL);
     m_templateList->setWordWrap(true);  // Translated names may need two lines
     groupLayout->addWidget(m_templateList, 1);
 
@@ -256,8 +260,8 @@ QWidget* NewItemDialog::createTemplateGrid() {
 QWidget* NewItemDialog::createDetailsGroup() {
     QGroupBox* group = new QGroupBox(tr("Details"), this);
     QGridLayout* layout = new QGridLayout(group);
-    layout->setSpacing(6);
-    layout->setContentsMargins(11, 11, 11, 11);
+    layout->setSpacing(utils::SMALL_SPACING);
+    layout->setContentsMargins(utils::LARGE_MARGINS);
 
     int row = 0;
 
@@ -450,11 +454,11 @@ void NewItemDialog::updateDescription(const QString& templateId) {
         return;
     }
 
-    // Update icon (64x64) using getThemedIcon for auto-refresh support
+    // The icon from getThemedIcon, which follows a change of the theme
     auto& art = kalahari::core::ArtProvider::getInstance();
     const QIcon icon = art.getThemedIcon(info.iconId);
     if (!icon.isNull()) {
-        m_iconLabel->setPixmap(icon.pixmap(64, 64));
+        m_iconLabel->setPixmap(icon.pixmap(TEMPLATE_ICON_SIZE, TEMPLATE_ICON_SIZE));
     } else {
         m_iconLabel->clear();
     }

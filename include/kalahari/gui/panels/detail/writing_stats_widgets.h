@@ -40,11 +40,6 @@ class QResizeEvent;
 
 namespace kalahari::gui {
 
-/// @brief The days of a week, as the map of the times of writing has them
-/// (core::WritingHourMap)
-constexpr int WEEK_DAYS = 7;
-/// @brief The hours of a day, as the map of the times of writing has them
-constexpr int DAY_HOURS = 24;
 /// @brief The lines of the map of the times of writing, and the hours under it: every 6 hours
 constexpr int MAP_LINE_HOURS = 6;
 

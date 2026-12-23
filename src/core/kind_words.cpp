@@ -7,6 +7,8 @@
 
 #include <kalahari/core/kind_words.h>
 
+#include <kalahari/core/ascii_characters.h>
+
 #include <optional>
 
 namespace kalahari::core {
@@ -32,7 +34,7 @@ std::optional<Marker> parseMarker(const QString& inside) {
         return std::nullopt;
     }
     for (const QChar character : name) {
-        if (!character.isLetter() || character.unicode() > 0x7f) {
+        if (!character.isLetter() || character.unicode() >= ASCII_END) {
             return std::nullopt;
         }
     }

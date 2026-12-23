@@ -24,7 +24,7 @@ bool isLineBreak(char32_t ch) {
     case U'\v':
     case U'\f':
     case U'\r':
-    case 0x0085:  // next line
+    case U'\u0085':  // next line
         return true;
     default: {
         const QChar::Category category = QChar::category(ch);
@@ -40,8 +40,8 @@ bool isParagraphBreak(char32_t ch) {
     case U'\n':
     case U'\f':
     case U'\r':  // a CR LF ends one paragraph: the LF ends an empty one, which does not count
-    case 0x0085:  // next line
-    case 0x2029:  // paragraph separator
+    case U'\u0085':  // next line
+    case QChar::ParagraphSeparator:
         return true;
     default:
         return false;

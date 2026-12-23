@@ -9,6 +9,7 @@
 
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/editor_appearance.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/settings/settings_page.h"
 
 #include <QAbstractButton>
@@ -37,7 +38,7 @@ constexpr QChar SMALL_L_STROKE(0x0142);    ///< "ł", which has no accent to dro
 constexpr QChar CAPITAL_L_STROKE(0x0141);  ///< "Ł"
 
 /// The frame of a mark lies on its edge pixels
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 constexpr int MARK_MARGIN_X = 4;           ///< Pixels of a mark beside its option
 constexpr int MARK_MARGIN_Y = 2;           ///< Pixels of a mark above and below its option
 constexpr qreal MARK_RADIUS = 4.0;

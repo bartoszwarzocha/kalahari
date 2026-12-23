@@ -8,6 +8,7 @@
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/writing_goals.h"
 #include "kalahari/core/writing_plan.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/plot_board.h"
 #include "kalahari/gui/widgets/detail/schedule_view_internal.h"
 #include "kalahari/gui/widgets/schedule_view.h"
@@ -40,7 +41,6 @@ namespace kalahari::gui {
 
 using schedule_view::MIDDLE;
 using schedule_view::PADDING;
-using schedule_view::WEEK_DAYS;
 
 namespace {
 
@@ -69,7 +69,7 @@ constexpr float DAY_OFF_ALPHA = 0.45F;
 constexpr float REVISION_ALPHA = 0.25F;
 
 /// @brief Lines of one pixel lie on the pixels: shapes drawn half a pixel inside their rect
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 
 /// @brief The mark of a deadline over the axis: its band, and the arrow at each of its ends
 constexpr int MARK_BAND = 6;
@@ -595,7 +595,7 @@ void ScheduleView::paintDays(QPainter& painter, const QDate& from, const QDate& 
             painter.drawLine(QPoint(x, line + 4), QPoint(x, 2 * line));
             if (m_scale == Scale::Weeks) {
                 painter.setPen(m_muted);
-                painter.drawText(QRect(x + 3, line + 2, WEEK_DAYS * dayWidth(), line),
+                painter.drawText(QRect(x + 3, line + 2, core::DAYS_PER_WEEK * dayWidth(), line),
                                  Qt::AlignVCenter | Qt::AlignLeft, QString::number(day.day()));
             }
         }

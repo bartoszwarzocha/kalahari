@@ -12,6 +12,7 @@
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/panels/navigator_panel.h"
@@ -33,6 +34,8 @@
 namespace kalahari::gui {
 
 namespace {
+
+using editor::HALF_PIXEL;
 
 constexpr qreal TILE_WIDTH_EMS = 8.3;     ///< Room for a name of two short words in a line
 constexpr qreal TILE_HEIGHT_EMS = 7.0;    ///< At least the icon, two lines and "Create now"
@@ -179,8 +182,9 @@ protected:
         const QColor highlight = palette().color(QPalette::Highlight);
         painter.setPen(QPen(mixedColor(base, highlight, CHECKED_BORDER), 1));
         painter.setBrush(mixedColor(base, highlight, CHECKED_FILL));
-        painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), CORNER_RADIUS,
-                                CORNER_RADIUS);
+        const QRectF frame =
+            QRectF(rect()).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL);
+        painter.drawRoundedRect(frame, CORNER_RADIUS, CORNER_RADIUS);
     }
 
     /// A click on the tile, outside its boxes, checks or unchecks the kind

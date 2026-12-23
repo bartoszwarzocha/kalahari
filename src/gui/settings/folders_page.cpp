@@ -40,6 +40,8 @@ namespace {
 /// @brief The fewest characters the list of the place of the backups shows
 constexpr int MIN_CHOICE_CHARACTERS = 14;
 
+constexpr int MAX_BACKUP_COUNT = 100;  ///< The most backups of each book the writer can keep
+
 }  // namespace
 
 FoldersPage::FoldersPage(QWidget* parent)
@@ -111,7 +113,7 @@ FoldersPage::FoldersPage(QWidget* parent)
 
     auto* count = new QSpinBox();
     count->setObjectName(QStringLiteral("backupCount"));
-    count->setRange(1, 100);
+    count->setRange(1, MAX_BACKUP_COUNT);
     count->setToolTip(tr("How many of the newest backups of each book Kalahari keeps; it "
                          "deletes the older ones"));
     addField(backups, tr("Copies to keep:"), count, core::BackupManager::COUNT_SETTING);

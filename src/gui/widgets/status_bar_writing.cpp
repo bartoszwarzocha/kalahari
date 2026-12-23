@@ -24,6 +24,11 @@ namespace kalahari::gui {
 
 namespace {
 
+/// @brief The mark before the text: at least so many pixels, and the room between it and the
+///        text
+constexpr int MIN_GLYPH_SIZE = 10;
+constexpr int GLYPH_SPACING = 5;
+
 /// @brief A label with a small mark before its text, in the color of the text
 class GlyphLabel : public QLabel {
 public:
@@ -50,14 +55,17 @@ protected:
         QPainter painter(this);
         const int side = glyphSize();
         stats_painter::drawGlyph(painter, m_glyph,
-                                 QRectF(1, (height() - side) / 2.0, side, side),
+                                 QRectF(1, static_cast<qreal>(height() - side) / 2, side, side),
                                  palette().color(QPalette::WindowText));
     }
 
 private:
-    [[nodiscard]] int glyphSize() const { return std::max(10, fontMetrics().height() * 3 / 4); }
+    [[nodiscard]] int glyphSize() const
+    {
+        return std::max(MIN_GLYPH_SIZE, fontMetrics().height() * 3 / 4);
+    }
 
-    void updateMargin() { setContentsMargins(glyphSize() + 5, 0, 0, 0); }
+    void updateMargin() { setContentsMargins(glyphSize() + GLYPH_SPACING, 0, 0, 0); }
 
     stats_painter::Glyph m_glyph;
 };

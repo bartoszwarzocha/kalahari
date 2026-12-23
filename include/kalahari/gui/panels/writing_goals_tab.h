@@ -14,6 +14,7 @@
 #ifndef KALAHARI_GUI_PANELS_WRITING_GOALS_TAB_H
 #define KALAHARI_GUI_PANELS_WRITING_GOALS_TAB_H
 
+#include "kalahari/core/writing_activity.h"
 #include "kalahari/gui/dialogs/deadline_dialog.h"
 
 #include <QList>
@@ -165,7 +166,7 @@ private:
     QSpinBox* m_dailyGoal = nullptr;
     QLabel* m_dailyWords = nullptr;
     QLabel* m_daysLabel = nullptr;
-    std::array<QToolButton*, 7> m_dayButtons{};
+    std::array<QToolButton*, core::DAYS_PER_WEEK> m_dayButtons{};
     QLabel* m_daysNote = nullptr;
     QCheckBox* m_fromDeadline = nullptr;
     QLabel* m_fromDeadlineNote = nullptr;

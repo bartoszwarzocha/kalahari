@@ -10,6 +10,7 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/tag_detector.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -33,6 +34,12 @@ static constexpr int TagTypeRole = Qt::UserRole + 3;
 /// @brief Custom role for marking group items
 static constexpr int IsGroupRole = Qt::UserRole + 4;
 
+/// @brief The square in the color of a kind of tags, before its group
+static constexpr int TYPE_SWATCH_SIZE = 16;
+
+/// @brief The most characters of the content of a tag shown, with the dots that end it
+static constexpr qsizetype MAX_SHOWN_CONTENT = 50;
+
 TagsPanel::TagsPanel(QWidget* parent)
     : QWidget(parent)
 {
@@ -51,12 +58,12 @@ void TagsPanel::setupUI()
 
     // Create main layout
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(6, 6, 6, 6);
-    mainLayout->setSpacing(6);
+    mainLayout->setContentsMargins(utils::SMALL_MARGINS);
+    mainLayout->setSpacing(utils::SMALL_SPACING);
 
     // Create filter row
     QHBoxLayout* filterLayout = new QHBoxLayout();
-    filterLayout->setSpacing(6);
+    filterLayout->setSpacing(utils::SMALL_SPACING);
 
     QLabel* filterLabel = new QLabel(tr("Filter:"), this);
     filterLayout->addWidget(filterLabel);
@@ -266,7 +273,7 @@ QTreeWidgetItem* TagsPanel::getTypeGroupItem(editor::TagType type)
 
     // Set icon/color indicator
     const QColor typeColor = editor::TagDetector::colorForType(type);
-    QPixmap pixmap(16, 16);
+    QPixmap pixmap(TYPE_SWATCH_SIZE, TYPE_SWATCH_SIZE);
     pixmap.fill(typeColor);
     groupItem->setIcon(0, QIcon(pixmap));
 
@@ -317,8 +324,9 @@ QString TagsPanel::formatTagDisplay(const editor::DetectedTag& tag) const
     QString content = tag.content;
 
     // Truncate long content
-    if (content.length() > 50) {
-        content = content.left(47) + QStringLiteral("...");
+    if (content.length() > MAX_SHOWN_CONTENT) {
+        const QString more = QStringLiteral("...");
+        content = content.left(MAX_SHOWN_CONTENT - more.size()) + more;
     }
 
     if (content.isEmpty()) {

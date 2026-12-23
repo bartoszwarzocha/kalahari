@@ -20,6 +20,7 @@
 #include <QIcon>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMargins>
 #include <QMimeData>
 #include <QPainter>
 #include <QPen>
@@ -47,6 +48,14 @@ constexpr int WIDTH_IN_CHARACTERS = 46;
 
 /// @brief The space between the cursor and the list, in pixels
 constexpr int CURSOR_GAP = 3;
+
+/// @brief The room around the preview of the item and around its keys under the list, in
+///        pixels
+constexpr QMargins PREVIEW_MARGINS{8, 4, 8, 4};
+constexpr QMargins KEYS_MARGINS{8, 2, 8, 4};
+
+/// @brief The size of the names of the groups of the list, to the size of its font
+constexpr qreal GROUP_FONT_SCALE = 0.85;
 
 /// @brief Beside the detail of an item with forms: Right shows them
 constexpr QStringView FORMS_MARK = u"  ▸";
@@ -149,13 +158,13 @@ QuickInsertList::QuickInsertList(QWidget* parent) : QFrame(parent) {
 
     m_preview = new QLabel(this);
     m_preview->setObjectName(QStringLiteral("quickInsertPreview"));
-    m_preview->setContentsMargins(8, 4, 8, 4);
+    m_preview->setContentsMargins(PREVIEW_MARGINS);
     m_preview->setTextFormat(Qt::PlainText);
     layout->addWidget(m_preview);
 
     m_keys = new QLabel(this);
     m_keys->setObjectName(QStringLiteral("quickInsertKeys"));
-    m_keys->setContentsMargins(8, 2, 8, 4);
+    m_keys->setContentsMargins(KEYS_MARGINS);
     m_keys->setTextFormat(Qt::PlainText);
     m_keys->setWordWrap(true);
     m_keys->setForegroundRole(QPalette::PlaceholderText);
@@ -180,7 +189,7 @@ void QuickInsertList::fill(const QList<QuickInsertItem>& items, int current) {
 
     QFont groupFont = m_tree->font();
     groupFont.setBold(true);
-    groupFont.setPointSizeF(groupFont.pointSizeF() * 0.85);
+    groupFont.setPointSizeF(groupFont.pointSizeF() * GROUP_FONT_SCALE);
     QString group;
     // The names of the cards with their colors, the other rows of the list in line with them
     const bool dots = std::ranges::any_of(

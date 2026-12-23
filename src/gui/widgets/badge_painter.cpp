@@ -163,6 +163,14 @@ QString withUnit(core::BadgeKind kind, int value)
     return number(value);
 }
 
+/// @brief The dashes of the ring of a badge not won yet and the gaps between them, in widths
+/// of its pen
+constexpr qreal LOCKED_DASH = 2.0;
+constexpr qreal LOCKED_DASH_GAP = 1.6;
+
+/// @brief The light fill of a badge won: its color this opaque
+constexpr float WON_FILL_OPACITY = 0.16F;
+
 }  // namespace
 
 QString name(core::BadgeKind kind)
@@ -423,25 +431,28 @@ QColor colorOf(const StatsColors& colors, int level, bool won, const QColor& loc
     return won ? colors.badge(level) : locked;
 }
 
+QPen lockedRingPen(const QColor& color, double width)
+{
+    QPen pen(color, width);
+    pen.setStyle(Qt::DashLine);
+    pen.setDashPattern({LOCKED_DASH, LOCKED_DASH_GAP});
+    return pen;
+}
+
 void drawBadge(QPainter& painter, const QRectF& circle, core::BadgeKind kind, const QColor& color,
                bool won, double ring)
 {
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const QRectF inner = circle.adjusted(ring / 2.0, ring / 2.0, -ring / 2.0, -ring / 2.0);
-    QPen pen(color, ring);
-    if (!won) {
-        pen.setStyle(Qt::DashLine);
-        pen.setDashPattern({2.0, 1.6});
-    }
+    const QRectF inner = circle.adjusted(ring / 2, ring / 2, -ring / 2, -ring / 2);
     QColor fill = color;
-    fill.setAlphaF(won ? 0.16F : 0.0F);
-    painter.setPen(pen);
+    fill.setAlphaF(won ? WON_FILL_OPACITY : 0.0F);
+    painter.setPen(won ? QPen(color, ring) : lockedRingPen(color, ring));
     painter.setBrush(won ? QBrush(fill) : QBrush(Qt::NoBrush));
     painter.drawEllipse(inner);
-    const double side = circle.width() / 2.0;
+    const double side = circle.width() / 2;
     drawSvg(painter, glyphOf(kind), color,
-            QRectF(circle.center().x() - side / 2.0, circle.center().y() - side / 2.0, side, side));
+            QRectF(circle.center().x() - (side / 2), circle.center().y() - (side / 2), side, side));
     painter.restore();
 }
 

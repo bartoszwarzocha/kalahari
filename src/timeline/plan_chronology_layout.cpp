@@ -24,8 +24,6 @@ namespace kalahari::timeline {
 
 namespace {
 
-constexpr int MONTHS = 12;
-
 /// The name of a period or a band as it is compared: "Amara" is "amara"
 QString folded(const QString& text) {
     return text.simplified().toCaseFolded();
@@ -40,8 +38,9 @@ QString capitalized(QString text) {
 
 /// Julian day of the day before the first day of the month after @p day's
 qint64 lastDayOfMonth(const CalendarDay& day) {
-    const CalendarDay next =
-        day.month == MONTHS ? CalendarDay{.year=day.year + 1, .month=1, .day=1} : CalendarDay{.year=day.year, .month=day.month + 1, .day=1};
+    const CalendarDay next = day.month == MONTHS_PER_YEAR
+                                 ? CalendarDay{.year = day.year + 1, .month = 1, .day = 1}
+                                 : CalendarDay{.year = day.year, .month = day.month + 1, .day = 1};
     return next.julianDay().value_or(day.julianDay().value_or(0)) - 1;
 }
 
@@ -176,7 +175,8 @@ std::pair<qint64, qint64> ChronologyLayout::daysOf(const StoryTime& time) {
                 time.isSpan() ? time.last : lastDayOfMonth(CalendarDay::of(time.first))};
     case StoryTime::Precision::Year: {
         const CalendarDay day = CalendarDay::of(time.first);
-        return {time.first, lastDayOfMonth(CalendarDay{.year=day.year, .month=MONTHS, .day=1})};
+        return {time.first,
+                lastDayOfMonth(CalendarDay{.year = day.year, .month = MONTHS_PER_YEAR, .day = 1})};
     }
     case StoryTime::Precision::Day:
         break;

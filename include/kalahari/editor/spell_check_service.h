@@ -69,6 +69,10 @@ class SpellCheckService : public QObject {
     Q_OBJECT
 
 public:
+    /// @brief How many words are offered in place of a misspelled one, unless asked otherwise:
+    ///        as many as the context menu shows
+    static constexpr int MAX_SUGGESTIONS = 5;
+
     /// @brief Construct a service without a dictionary (nothing is reported)
     explicit SpellCheckService(QObject* parent = nullptr);
 
@@ -157,7 +161,8 @@ public:
     /// the writer's own words close to the word are among the dictionary's suggestions.
     /// Takes up to a few seconds for some words (names above all), so it is asked only when
     /// the writer wants them; a menu asks findSuggestions() instead, which does not wait.
-    [[nodiscard]] QStringList suggestions(const QString& word, int maxSuggestions = 5) const;
+    [[nodiscard]] QStringList suggestions(const QString& word,
+                                          int maxSuggestions = MAX_SUGGESTIONS) const;
 
     /// @brief The suggestions() for a word, found on a thread of their own, so that the window
     ///        never waits for them
@@ -172,8 +177,8 @@ public:
 
     /// @brief The suggestions for a word when some were found before, without waiting (none:
     ///        not looked up yet, or no suggestions found then)
-    [[nodiscard]] std::optional<QStringList> knownSuggestions(const QString& word,
-                                                              int maxSuggestions = 5) const;
+    [[nodiscard]] std::optional<QStringList> knownSuggestions(
+        const QString& word, int maxSuggestions = MAX_SUGGESTIONS) const;
 
     /// @brief The base forms of a word as the dictionary gives them ("powiedziała" ->
     ///        "powiedzieć"; "była" -> "była", "były", "być"), for the repetitions of words

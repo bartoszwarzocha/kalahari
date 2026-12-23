@@ -69,13 +69,6 @@ void WritingAwardsTracker::schedule()
     }
 }
 
-QString WritingAwardsTracker::deadlineKey(const core::WritingDeadline& deadline)
-{
-    return QStringList{deadline.name, deadline.date.toString(Qt::ISODate), deadline.elementId,
-                       QString::number(deadline.targetWords)}
-        .join(QChar(0x1f));
-}
-
 void WritingAwardsTracker::readKept()
 {
     const core::WritingJournal& journal = m_model->journal();
@@ -177,7 +170,7 @@ bool WritingAwardsTracker::keepDeadlines()
         if (deadline.targetWords <= 0 || !deadline.date.isValid() || today > deadline.date) {
             continue;
         }
-        const QString key = deadlineKey(deadline);
+        const QString key = deadline.key();
         if (!m_bookBadges.keptDeadlines.contains(key) &&
             wordsOf(deadline, words) >= deadline.targetWords) {
             m_bookBadges.keptDeadlines.append(key);
@@ -385,7 +378,7 @@ void WritingAwardsTracker::sayDeadlinesComing(const QDate& today)
             continue;
         }
         const auto days = today.daysTo(deadline.date);
-        const QString key = deadlineKey(deadline);
+        const QString key = deadline.key();
         if (days < 0 || days > ahead || m_deadlinesSaid.contains(key)) {
             continue;
         }

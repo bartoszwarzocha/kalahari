@@ -32,6 +32,9 @@
 
 namespace kalahari::gui::dialogs {
 
+using editor::FIRST_LINE_MULTIPLE;
+using editor::FIRST_SPECIAL_INDENT_POINTS;
+using editor::LINE_MULTIPLES;
 using editor::LineSpacing;
 using editor::LineSpacingRule;
 using editor::ParagraphFormat;
@@ -51,7 +54,6 @@ constexpr double SPACING_STEP = 6.0;
 /// @brief What the line spacing fields start with for a rule chosen anew: points for At
 ///        least and Exactly, lines for Multiple
 constexpr double FIRST_LINE_POINTS = 12.0;
-constexpr double FIRST_LINE_MULTIPLE = 1.15;
 constexpr double LINE_MULTIPLE_STEP = 0.25;
 
 /// @brief The width of the text on paper the preview shows, in points: 16 cm
@@ -74,6 +76,9 @@ constexpr int PREVIEW_HEIGHT = 200;
 ///        paragraphs around it
 constexpr std::array<qreal, 5> PARAGRAPH_LINES = {1.0, 0.93, 0.97, 0.9, 0.5};
 constexpr std::array<qreal, 3> OTHER_LINES = {1.0, 1.0, 0.6};
+
+/// @brief The opacity of the paragraphs around it
+constexpr float OTHER_LINES_ALPHA = 0.25F;
 
 /// @brief Whether two lengths are the same
 bool sameLength(qreal a, qreal b)
@@ -104,16 +109,20 @@ int lineSpacingRow(const LineSpacing& spacing)
         case LineSpacingRule::Multiple:
             break;
     }
-    if (sameLength(spacing.value, 1.0)) {
-        return ParagraphDialog::Single;
-    }
-    if (sameLength(spacing.value, 1.5)) {
-        return ParagraphDialog::OneAndHalf;
-    }
-    if (sameLength(spacing.value, 2.0)) {
-        return ParagraphDialog::Double;
+    // Single, 1.5 lines and double are the first rows
+    for (size_t row = 0; row < LINE_MULTIPLES.size(); ++row) {
+        if (sameLength(spacing.value, LINE_MULTIPLES.at(row))) {
+            return static_cast<int>(row);
+        }
     }
     return ParagraphDialog::Multiple;
+}
+
+/// @brief The multiple of the row of Single, 1.5 lines or double (no row: single)
+qreal namedLineMultiple(int row)
+{
+    const int lastRow = static_cast<int>(LINE_MULTIPLES.size()) - 1;
+    return LINE_MULTIPLES.at(static_cast<size_t>(std::clamp(row, 0, lastRow)));
 }
 
 }  // namespace
@@ -202,7 +211,7 @@ void ParagraphPreview::paintEvent(QPaintEvent* /*event*/)
     const QRectF text = page.adjusted(PAGE_MARGIN, PAGE_MARGIN, -PAGE_MARGIN, -PAGE_MARGIN);
     const qreal scale = text.width() / PREVIEW_TEXT_POINTS;
     QColor grey = palette().color(QPalette::Text);
-    grey.setAlphaF(0.25);
+    grey.setAlphaF(OTHER_LINES_ALPHA);
     const QColor dark = palette().color(QPalette::Text);
 
     // The paragraph before, the paragraph and the one after
@@ -500,12 +509,11 @@ void ParagraphDialog::showLineSpacingRow(int row, bool keepValue)
             break;
         default: {
             // Single, 1.5 lines and double: their multiple, greyed out
-            static constexpr std::array<double, 3> MULTIPLES = {1.0, 1.5, 2.0};
             m_lineSpacing->setDecimals(2);
             m_lineSpacing->setRange(editor::MIN_LINE_SPACING_MULTIPLE,
                                     editor::MAX_LINE_SPACING_MULTIPLE);
             m_lineSpacing->setSuffix(QString());
-            m_lineSpacing->setValue(MULTIPLES.at(static_cast<size_t>(std::clamp(row, 0, 2))));
+            m_lineSpacing->setValue(namedLineMultiple(row));
             m_lineSpacing->setEnabled(false);
             break;
         }
@@ -519,8 +527,7 @@ void ParagraphDialog::showSpecialRow(int row)
     if (row == NoSpecial) {
         m_special->setStoredValue(0.0);
     } else if (m_special->storedValue() < SAME_LENGTH) {
-        // As in Word: 1.27 cm
-        m_special->setStoredValue(editor::INDENT_STEP_POINTS * 1.27 / 1.25);
+        m_special->setStoredValue(FIRST_SPECIAL_INDENT_POINTS);
     }
 }
 
@@ -543,13 +550,8 @@ ParagraphFormat ParagraphDialog::shownFormat() const
     }
     format.spaceBefore = m_before->value();
     format.spaceAfter = m_after->value();
-    switch (m_lineSpacingBox->currentIndex()) {
-        case OneAndHalf:
-            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 1.5};
-            break;
-        case Double:
-            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 2.0};
-            break;
+    const int spacingRow = m_lineSpacingBox->currentIndex();
+    switch (spacingRow) {
         case AtLeast:
             format.lineSpacing = LineSpacing{.rule = LineSpacingRule::AtLeast,
                                              .value = m_lineSpacing->value()};
@@ -563,7 +565,9 @@ ParagraphFormat ParagraphDialog::shownFormat() const
                                              .value = m_lineSpacing->value()};
             break;
         default:
-            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 1.0};
+            // Single, 1.5 lines and double
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple,
+                                             .value = namedLineMultiple(spacingRow)};
             break;
     }
     format.widowControl = m_widowControl->isChecked();

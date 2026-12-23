@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/material_file.h"
 
+#include "kalahari/editor/spread_look.h"
+
 #include "kalahari/gui/pdf_files.h"
 
 #include <QFileInfo>
@@ -123,19 +125,9 @@ QString MaterialFile::problem() const {
 
 namespace {
 
-/// The turns of a picture that lay it on its side, in degrees
-constexpr int QUARTER_TURN = 90;
-constexpr int THREE_QUARTERS_TURN = 270;
-
-/// Whether a turn of a picture lays it on its side
-bool turnsSideways(int rotation) {
-    return rotation == QUARTER_TURN || rotation == THREE_QUARTERS_TURN;
-}
-
 /// The first page of a PDF file, turned by @p rotation, within @p bounds as it is shown
 QImage pdfPicture(const QString& path, int rotation, const QSize& bounds, QString* error) {
-    QImage page =
-        PdfFiles::firstPage(path, turnsSideways(rotation) ? bounds.transposed() : bounds, error);
+    QImage page = PdfFiles::firstPage(path, editor::turnedSize(bounds, rotation), error);
     if (!page.isNull() && rotation != 0) {
         page = page.transformed(QTransform().rotate(rotation), Qt::SmoothTransformation);
     }
@@ -153,16 +145,13 @@ QSize readSmaller(QImageReader& reader, int rotation, const QSize& bounds) {
     if (sideways) {
         shown.transpose();
     }
-    const bool turned = turnsSideways(rotation);
-    if (turned) {
-        shown.transpose();
-    }
+    shown = editor::turnedSize(shown, rotation);
     QSize wanted;
     if (bounds.isValid() && shown.isValid() &&
         (shown.width() > bounds.width() || shown.height() > bounds.height())) {
         wanted = shown.scaled(bounds, Qt::KeepAspectRatio);
         if (!sideways) {
-            reader.setScaledSize(turned ? wanted.transposed() : wanted);
+            reader.setScaledSize(editor::turnedSize(wanted, rotation));
         }
     }
     return wanted;

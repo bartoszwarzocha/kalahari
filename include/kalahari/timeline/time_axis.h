@@ -43,15 +43,15 @@ public:
         double days = 0.0;   ///< Days from the last event before it to the first after it
     };
 
-    /// @brief How the axis measures
+    /// @brief How the axis measures: each view gives its own measures
     struct Options {
-        double pixelsPerDay = 30.0;  ///< The scale of the days
-        double roomBefore = 30.0;    ///< Pixels before the start of each event
-        double roomAfter = 186.0;    ///< Pixels after the end of each event: the width of its
-                                     ///< card or label
-        bool compress = true;        ///< Long gaps are drawn short
-        double shortFrom = 90.0;     ///< A gap wider than this, in pixels, is drawn short
-        double gapWidth = 44.0;      ///< The width of a gap drawn short, in pixels
+        double pixelsPerDay{};  ///< The scale of the days
+        double roomBefore{};    ///< Pixels before the start of each event
+        double roomAfter{};     ///< Pixels after the end of each event: the width of its
+                                ///< card or label
+        bool compress = true;   ///< Long gaps are drawn short
+        double shortFrom{};     ///< A gap wider than this, in pixels, is drawn short
+        double gapWidth{};      ///< The width of a gap drawn short, in pixels
     };
 
     /// @param spans The events, in any order

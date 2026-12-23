@@ -74,6 +74,11 @@ public:
     /// character of the groups typed itself ("—").
     [[nodiscard]] QList<char32_t> find(const QString& text) const;
 
+    /// @brief The hexadecimal digits of a code: at least four ("U+00E9"), at most six
+    ///        (U+10FFFF, the last one)
+    static constexpr int CODE_DIGITS = 4;
+    static constexpr int MAX_CODE_DIGITS = 6;
+
     /// @brief The code of a character as the window shows it: "U+2014"
     static QString codeText(char32_t code);
 

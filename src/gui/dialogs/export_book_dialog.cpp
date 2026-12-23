@@ -9,6 +9,7 @@
 #include "kalahari/gui/dialogs/export_book_dialog.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/ascii_characters.h"
 #include "kalahari/core/extension_points.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/settings_manager.h"
@@ -1268,7 +1269,8 @@ QString ExportBookDialog::nameProblem() const
         return tr("Type the name of the file.");
     }
     const bool forbidden = std::any_of(name.cbegin(), name.cend(), [](QChar character) {
-        return forbiddenCharacters().contains(character) || character.unicode() < 32;
+        return forbiddenCharacters().contains(character) ||
+               character.unicode() < core::ASCII_FIRST_PRINTABLE;
     });
     if (forbidden) {
         QStringList characters;

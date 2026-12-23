@@ -22,11 +22,17 @@ namespace kalahari::editor {
 
 namespace {
 
+/// The months of a year
+constexpr int MONTHS_PER_YEAR = 12;
+
+/// The first year of this century: a year of two digits is one of it
+constexpr int CENTURY_START = 2000;
+
 /// The month (1-12) a word names in the language or in English; 0: none
 int monthNamed(const QString& word, const QLocale& locale) {
     const QString name = word.toLower();
     for (const QLocale& language : {locale, QLocale(QLocale::English)}) {
-        for (int month = 1; month <= 12; ++month) {
+        for (int month = 1; month <= MONTHS_PER_YEAR; ++month) {
             for (const QString& form :
                  {language.monthName(month, QLocale::LongFormat),
                   language.standaloneMonthName(month, QLocale::LongFormat),
@@ -47,7 +53,7 @@ int monthNamed(const QString& word, const QLocale& locale) {
 
 /// A year of two digits in this century, as the short formats write it
 int fullYear(int year, qsizetype digits) {
-    return digits <= 2 ? 2000 + year : year;
+    return digits <= 2 ? CENTURY_START + year : year;
 }
 
 /// The value of a key of a row: a text, a number or a date; nothing

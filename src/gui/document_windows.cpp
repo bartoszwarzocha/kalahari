@@ -31,6 +31,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QScreen>
+#include <QSize>
 #include <QTabBar>
 #include <QTabWidget>
 
@@ -45,6 +46,11 @@ namespace {
 
 /// The data of a tab being dragged between the bars of tabs of the windows of a book
 constexpr const char* TAB_MIME = "application/x-kalahari-tab";
+
+/// A window of a tab taken out of the book's window: at least this large, and with the mouse
+/// on its title bar, so many pixels under its top (and a quarter of its width from its left)
+constexpr QSize MIN_TAB_WINDOW_SIZE{640, 480};
+constexpr int TITLE_BAR_GRAB = 12;
 
 /// The tabs in more rows over the bar of @p tabs (CentralTabs), which get the mouse there;
 /// nullptr in one row
@@ -351,11 +357,14 @@ DetachedWindow* DocumentWindows::detach(QWidget* page, std::optional<QPoint> at)
         screen = fromWindow->screen();
     }
     const QRect available = screen->availableGeometry();
-    const QSize size(std::min(std::max(fromWindow->width() * 2 / 3, 640), available.width()),
-                     std::min(std::max(fromWindow->height() * 3 / 4, 480), available.height()));
+    const QSize size(
+        std::min(std::max(fromWindow->width() * 2 / 3, MIN_TAB_WINDOW_SIZE.width()),
+                 available.width()),
+        std::min(std::max(fromWindow->height() * 3 / 4, MIN_TAB_WINDOW_SIZE.height()),
+                 available.height()));
     window->resize(size);
     // The title bar under the mouse, a little left of it, as where a tab was dropped
-    QPoint topLeft = at ? place - QPoint(size.width() / 4, 12) : place;
+    QPoint topLeft = at ? place - QPoint(size.width() / 4, TITLE_BAR_GRAB) : place;
     topLeft.setX(std::clamp(topLeft.x(), available.left(), available.right() - size.width()));
     topLeft.setY(std::clamp(topLeft.y(), available.top(), available.bottom() - size.height()));
     window->move(topLeft);
@@ -632,7 +641,7 @@ void DocumentWindows::dragTab(QTabWidget& tabs, int index) {
     }
     auto* window = qobject_cast<DetachedWindow*>(from->window());
     if (window != nullptr && from->count() == 1) {
-        window->move(QCursor::pos() - QPoint(window->width() / 4, 12));
+        window->move(QCursor::pos() - QPoint(window->width() / 4, TITLE_BAR_GRAB));
         bringToFront(window, *from);
         return;
     }

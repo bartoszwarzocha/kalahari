@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/dialogs/image_properties_dialog.h"
 
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_images.h"
 #include "kalahari/gui/dialogs/dialog_parts.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
@@ -38,7 +39,7 @@ using editor::ImageWrap;
 constexpr double WRAP_PICTURE_POINTS = 200.0;
 
 /// The previews of the wrapping and the room: their frame lies on their edge pixels
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 
 /// How the preview of the crop shades the parts cut off, in the color of the window
 constexpr float CUT_OFF_SHADE_ALPHA = 0.75F;

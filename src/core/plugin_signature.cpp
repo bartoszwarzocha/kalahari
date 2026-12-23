@@ -275,15 +275,13 @@ bool PluginSignature::verifyEd25519(
     const std::vector<uint8_t>& message,
     const std::vector<uint8_t>& signature
 ) {
-    // Ed25519 public key must be 32 bytes
-    if (publicKey.size() != 32) {
+    if (publicKey.size() != PUBLIC_KEY_SIZE) {
         Logger::getInstance().error("PluginSignature: Invalid public key size: {}",
                                     publicKey.size());
         return false;
     }
 
-    // Ed25519 signature must be 64 bytes
-    if (signature.size() != 64) {
+    if (signature.size() != SIGNATURE_SIZE) {
         Logger::getInstance().error("PluginSignature: Invalid signature size: {}",
                                     signature.size());
         return false;

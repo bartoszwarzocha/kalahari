@@ -50,6 +50,9 @@ constexpr qreal CROP_MARK_REACH = 6.0;
 /// How strongly the cut parts of a picture being cropped show
 constexpr qreal CROP_CUT_OPACITY = 0.35;
 
+/// Two widths of a picture closer than this, in points, are the same
+constexpr qreal SAME_WIDTH = 0.5;
+
 /// The space between an image being cropped and the label under it
 constexpr qreal CROP_LABEL_GAP = 12.0;
 
@@ -181,7 +184,7 @@ bool BookEditor::resizeImageByStep(int position, bool larger)
     // Never wider than its line: at the line's width larger does nothing
     const qreal widest = layout->widestImage(block) - sides;
     const qreal wanted = std::min(width, widest);
-    if (!(wanted > 0.0) || std::abs(wanted - picture) < 0.5) {
+    if (!(wanted > 0.0) || std::abs(wanted - picture) < SAME_WIDTH) {
         return false;
     }
     if (!setImageProperties(position, layout->imageOfWidth(block, *image, wanted + sides))) {
@@ -466,7 +469,7 @@ void BookEditor::paintImageCropping(QPainter& painter) const
     painter.setRenderHint(QPainter::Antialiasing, false);
     painter.setPen(QPen(paper, 1.0));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRect(kept.adjusted(-0.5, -0.5, 0.5, 0.5));
+    painter.drawRect(kept.adjusted(-HALF_PIXEL, -HALF_PIXEL, HALF_PIXEL, HALF_PIXEL));
     const QColor marks = m_appearance.colors.imageCropMarksColor(m_appearance.colorMode);
     const qreal length = CROP_MARK_LENGTH;
     const qreal thick = CROP_MARK_WIDTH;

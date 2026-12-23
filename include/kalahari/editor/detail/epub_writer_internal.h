@@ -20,6 +20,7 @@
 
 #include <QByteArray>
 #include <QHash>
+#include <QLatin1StringView>
 #include <QPair>
 #include <QSet>
 #include <QString>
@@ -36,6 +37,10 @@ class QTextTable;
 class QTextTableCell;
 
 namespace kalahari::editor::exporting::epub {
+
+/// @brief The folder of the documents of the texts in the publication; the others (the
+///        navigation document, the images, the styles) are in the folder of the publication
+inline constexpr QLatin1StringView TEXTS_FOLDER{"text/"};
 
 /// @brief A number of CSS: at most three decimals, without trailing zeros
 QString cssNumber(double value);

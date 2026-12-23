@@ -37,7 +37,6 @@ namespace kalahari::gui {
 
 using schedule_view::MIDDLE;
 using schedule_view::PADDING;
-using schedule_view::WEEK_DAYS;
 
 namespace {
 
@@ -396,11 +395,11 @@ void ScheduleView::updateAxis()
     switch (m_scale) {
     case Scale::Days:
         first = mondayOf(low.addDays(-MARGIN_DAYS / 2));
-        last = mondayOf(high.addDays(MARGIN_DAYS)).addDays(WEEK_DAYS - 1);
+        last = mondayOf(high.addDays(MARGIN_DAYS)).addDays(core::DAYS_PER_WEEK - 1);
         break;
     case Scale::Weeks:
         first = mondayOf(low.addDays(-MARGIN_DAYS));
-        last = mondayOf(high.addDays(2 * MARGIN_DAYS)).addDays(WEEK_DAYS - 1);
+        last = mondayOf(high.addDays(2 * MARGIN_DAYS)).addDays(core::DAYS_PER_WEEK - 1);
         break;
     case Scale::Months:
         first = QDate(low.year(), low.month(), 1).addMonths(-1);
@@ -433,7 +432,7 @@ void ScheduleView::updateScrollBars()
     across->setPageStep(std::max(1, lanes));
     int step = dayWidth();
     if (m_scale == Scale::Weeks) {
-        step *= WEEK_DAYS;
+        step *= core::DAYS_PER_WEEK;
     } else if (m_scale == Scale::Months) {
         step *= MONTH_DAYS;
     }

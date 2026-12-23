@@ -7,6 +7,7 @@
 
 #include <kalahari/core/plugin_manager.h>
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/core/extension_points.h>
 #include <kalahari/core/logger.h>
 #include <kalahari/core/plugin_archive.h>
@@ -15,10 +16,12 @@
 #include <kalahari/core/python_interpreter.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/unicode_paths.h>
+#include <kalahari/core/zip_handles.h>
 
 #include <zip.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -66,8 +69,8 @@ std::string uniqueModuleName(const std::string& pluginId) {
             name += each;
         } else {
             name += '_';
-            name += HEX[code >> 4U];
-            name += HEX[code & 0x0FU];
+            name += HEX[code / HEXADECIMAL_BASE];
+            name += HEX[code % HEXADECIMAL_BASE];
         }
     }
     return name;
@@ -85,9 +88,11 @@ public:
             m_error = "No temporary folder: " + error.message();
             return;
         }
+        // Two numbers of the device's 32 bits make a name of 64 bits
+        constexpr unsigned RANDOM_BITS = 32U;
         std::random_device random;
         std::ostringstream name;
-        name << std::hex << ((static_cast<std::uint64_t>(random()) << 32U) | random());
+        name << std::hex << ((static_cast<std::uint64_t>(random()) << RANDOM_BITS) | random());
         m_folder = temporary / "Kalahari" / "plugin-checks" / name.str();
         std::filesystem::create_directories(m_folder, error);
         const std::filesystem::path copy = m_folder / file.filename();
@@ -725,11 +730,11 @@ std::optional<PluginManifest> PluginManager::readManifestFromArchive(const std::
 
     // Read manifest.json content
     std::string manifest_content;
-    char buffer[4096];
+    std::array<char, ZIP_READ_CHUNK> buffer{};
     zip_int64_t bytes_read = 0;
 
-    while ((bytes_read = zip_fread(manifest_file, buffer, sizeof(buffer))) > 0) {
-        manifest_content.append(buffer, static_cast<size_t>(bytes_read));
+    while ((bytes_read = zip_fread(manifest_file, buffer.data(), buffer.size())) > 0) {
+        manifest_content.append(buffer.data(), static_cast<size_t>(bytes_read));
     }
 
     zip_fclose(manifest_file);

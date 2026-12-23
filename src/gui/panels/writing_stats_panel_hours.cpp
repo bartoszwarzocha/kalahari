@@ -39,8 +39,8 @@ constexpr int SATURDAY = 6;
 /// @brief The hour @p count hours after @p start, 24 for midnight
 int hourAfter(int start, int count)
 {
-    const int end = (start + count) % DAY_HOURS;
-    return end == 0 ? DAY_HOURS : end;
+    const int end = (start + count) % core::HOURS_PER_DAY;
+    return end == 0 ? core::HOURS_PER_DAY : end;
 }
 
 /// @brief The map: the days left of it, the hours under it and the average of each hour
@@ -50,14 +50,14 @@ void fillHours(GraphData& graph, const Context& context, const core::WritingHour
     graph.heat = map.words;
     graph.topLeft = WritingStatsPanel::tr("Average words in an hour");
     graph.topRight = WritingStatsPanel::tr("days × hours");
-    for (int d = 1; d <= WEEK_DAYS; ++d) {
+    for (int d = 1; d <= core::DAYS_PER_WEEK; ++d) {
         graph.rowLabels.append(context.locale.dayName(d, QLocale::NarrowFormat));
     }
-    for (int h = 0; h <= DAY_HOURS; h += MAP_LINE_HOURS) {
+    for (int h = 0; h <= core::HOURS_PER_DAY; h += MAP_LINE_HOURS) {
         graph.labels.append(QString::number(h));
     }
-    for (int d = 0; d < WEEK_DAYS; ++d) {
-        for (int h = 0; h < DAY_HOURS; ++h) {
+    for (int d = 0; d < core::DAYS_PER_WEEK; ++d) {
+        for (int h = 0; h < core::HOURS_PER_DAY; ++h) {
             //: %1: a day of the week, %2 and %3: hours, %4: words. In Polish: %1, %2:00–%3:00:
             //: średnio %4
             graph.tips.append(WritingStatsPanel::tr("%1, %2:00–%3:00: %4 on average")
@@ -107,12 +107,13 @@ void WritingStatsPanel::showHours(const Context& context, ViewData& viewData)
     viewData.details.append({tr("Morning (5–12)"), percent(map.shareOfHours(MORNING, AFTERNOON))});
     viewData.details.append(
         {tr("Afternoon (12–18)"), percent(map.shareOfHours(AFTERNOON, EVENING))});
-    viewData.details.append({tr("Evening (18–24)"), percent(map.shareOfHours(EVENING, DAY_HOURS))});
+    viewData.details.append(
+        {tr("Evening (18–24)"), percent(map.shareOfHours(EVENING, core::HOURS_PER_DAY))});
     viewData.details.append({tr("Night (0–5)"), percent(map.shareOfHours(0, MORNING))});
     viewData.details.append({tr("Monday to Friday and weekend"),
                              tr("%1 and %2")
                                  .arg(percent(map.shareOfDays(1, SATURDAY - 1)),
-                                      percent(map.shareOfDays(SATURDAY, WEEK_DAYS)))});
+                                      percent(map.shareOfDays(SATURDAY, core::DAYS_PER_WEEK)))});
 }
 
 }  // namespace kalahari::gui

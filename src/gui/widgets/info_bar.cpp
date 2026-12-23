@@ -9,9 +9,11 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/theme_manager.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMargins>
 #include <QPalette>
 #include <QPushButton>
 #include <QToolButton>
@@ -25,6 +27,12 @@ constexpr int MINIMUM_HEIGHT = 40;  ///< Height of a bar with a message in one l
 constexpr int PRESSED_DARKER = 125;
 constexpr int HOVER_LIGHTER = 112;
 constexpr int ICON_SIZE = 20;
+
+/// The room around the icon, the message and the buttons (wider at the sides), and between
+/// them
+constexpr QMargins BAR_MARGINS{utils::LARGE_SPACING, utils::SMALL_SPACING, utils::LARGE_SPACING,
+                               utils::SMALL_SPACING};
+constexpr int PART_SPACING = 8;
 
 } // anonymous namespace
 
@@ -43,8 +51,8 @@ InfoBar::InfoBar(QWidget* parent)
     setMinimumHeight(MINIMUM_HEIGHT);
 
     auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(11, 6, 11, 6);
-    layout->setSpacing(8);
+    layout->setContentsMargins(BAR_MARGINS);
+    layout->setSpacing(PART_SPACING);
 
     m_iconLabel->setFixedSize(ICON_SIZE, ICON_SIZE);
     m_iconLabel->setScaledContents(true);

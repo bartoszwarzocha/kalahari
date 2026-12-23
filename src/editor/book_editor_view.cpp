@@ -22,6 +22,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPoint>
+#include <QRectF>
 #include <QScreen>
 #include <QScrollBar>
 #include <QTextLine>
@@ -53,6 +54,15 @@ constexpr int MAX_CURSOR_PLACING_ROUNDS = 4;
 
 // Distance of the Distraction-Free texts (word count, hint, clock) from the view's edges
 constexpr qreal DISTRACTION_FREE_TEXT_MARGIN = 20.0;
+
+// The ratio of a screen's physical to its logical pixels per inch: a real screen's lies in
+// this range (paperScaleFor())
+constexpr double MIN_SCREEN_RATIO = 0.5;
+constexpr double MAX_SCREEN_RATIO = 3.0;
+
+// Zoom factors, and horizontal scroll positions, closer than this are the same
+constexpr double SAME_ZOOM = 0.001;
+constexpr double SAME_SCROLL = 0.001;
 
 namespace {
 
@@ -231,7 +241,7 @@ void BookEditor::setZoomFactor(double factor) {
     // A zoom asked for stays (see shrinkToPageWidthOnFirstShow())
     m_shrinkOnFirstShow = false;
     // Zooming keeps the middle of the view on the same text
-    applyZoom(factor, QPointF(width() / 2.0, height() / 2.0));
+    applyZoom(factor, QRectF(rect()).center());
 }
 
 void BookEditor::applyZoom(double factor, const QPointF& fixedPoint) {
@@ -384,7 +394,7 @@ double BookEditor::paperScaleFor(double physicalDpi, double logicalDpi)
         return 1.0;
     }
     const double ratio = physicalDpi / logicalDpi;
-    return ratio >= 0.5 && ratio <= 3.0 ? ratio : 1.0;
+    return ratio >= MIN_SCREEN_RATIO && ratio <= MAX_SCREEN_RATIO ? ratio : 1.0;
 }
 
 double BookEditor::pageWidthZoom() const
@@ -406,7 +416,7 @@ void BookEditor::zoomToPageWidth()
     m_shrinkOnFirstShow = false;
     const double zoom = pageWidthZoom();
     if (zoom > 0.0) {
-        applyZoom(zoom, QPointF(width() / 2.0, height() / 2.0));
+        applyZoom(zoom, QRectF(rect()).center());
     }
 }
 
@@ -442,9 +452,9 @@ void BookEditor::applyPageWidthZoom()
         MIN_ZOOM_FACTOR,
         m_keepsPageWidth ? widthZoom : std::min(m_appearance.pageLayout.zoomLevel, widthZoom),
         MAX_ZOOM_FACTOR);
-    if (std::abs(factor - zoomFactor()) >= 0.001) {
+    if (std::abs(factor - zoomFactor()) >= SAME_ZOOM) {
         // The text at the top of the view stays there: the start of a new text
-        applyZoom(factor, QPointF(width() / 2.0, 0.0));
+        applyZoom(factor, QPointF(QRectF(rect()).center().x(), 0.0));
     }
 }
 
@@ -495,7 +505,7 @@ void BookEditor::placeLineAt(const CursorPosition& position, double top)
         m_renderPipeline->ensureVisibleLaidOut();
         const QRectF line = m_renderPipeline->caretRect(position);
         const double shift = (line.top() - top) / m_viewportManager->viewScale();
-        if (line.isNull() || std::abs(shift) < 0.5) {
+        if (line.isNull() || std::abs(shift) < HALF_PIXEL) {
             break;
         }
         setScrollOffset(scrollOffset() + shift);
@@ -702,7 +712,7 @@ void BookEditor::setHorizontalScrollOffset(double x)
     }
     const double oldX = m_renderPipeline->context().scrollX;
     m_renderPipeline->setConfigScrollX(x);  // clamps it
-    if (std::abs(m_renderPipeline->context().scrollX - oldX) > 0.001) {
+    if (std::abs(m_renderPipeline->context().scrollX - oldX) > SAME_SCROLL) {
         updateHorizontalScrollBar();
         update();
     }
@@ -843,7 +853,7 @@ void BookEditor::updateTypewriterScroll(bool animate)
         return;
     }
     const double distance = std::abs(*target - scrollOffset());
-    if (distance < 0.5) {
+    if (distance < HALF_PIXEL) {
         return;
     }
 
@@ -862,7 +872,7 @@ void BookEditor::updateTypewriterScroll(bool animate)
     for (int round = 0; round < MAX_CURSOR_PLACING_ROUNDS; ++round) {
         m_renderPipeline->ensureVisibleLaidOut();
         const std::optional<double> corrected = targetScroll();
-        if (!corrected || std::abs(*corrected - scrollOffset()) < 0.5) {
+        if (!corrected || std::abs(*corrected - scrollOffset()) < HALF_PIXEL) {
             break;
         }
         setScrollOffset(*corrected);
@@ -1026,12 +1036,12 @@ void BookEditor::paintDistractionFreeOverlay(QPainter& painter)
                                                                     const QString& text) {
         constexpr qreal padding = 8.0;  // around the text, on the plate
         const QRectF plate = painter.boundingRect(area, alignment, text)
-                                 .adjusted(-padding, -padding / 2.0, padding, padding / 2.0);
+                                 .adjusted(-padding, -padding / 2, padding, padding / 2);
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, true);
         painter.setPen(Qt::NoPen);
         painter.setBrush(plateColor);
-        painter.drawRoundedRect(plate, padding / 2.0, padding / 2.0);
+        painter.drawRoundedRect(plate, padding / 2, padding / 2);
         painter.restore();
         painter.setPen(textColor);
         painter.drawText(area, alignment, text);

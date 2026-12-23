@@ -15,6 +15,7 @@
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/style_coordinator.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/style_tag_delegate.h"
 
@@ -50,6 +51,13 @@ constexpr double PREVIEW_MAX_SCALE = 1.6;
 
 /// @brief The time the panel waits for the cursor to stop before it shows the paragraph
 constexpr int REFRESH_DELAY_MS = 100;
+
+/// @brief Around the parts of the panel and between them
+constexpr int PANEL_MARGIN = 8;
+
+/// @brief Between the title and what goes after it in a line (or under it in a narrow panel):
+///        the place of the paragraph in the band, the names and the preview in the palette
+constexpr int TITLE_ROW_SPACING = 12;
 
 /// @brief The commands of the styles of the book, whose icons the palette's buttons have
 constexpr const char* NEW_STYLE_ID = "format.style.new";
@@ -199,8 +207,8 @@ ParagraphPanel::ParagraphPanel(CommandRegistry& commands, QWidget* parent)
     // As narrow as the other panels on the right: the parts go on in the next line where the
     // panel is too narrow for them
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 8, 8, 8);
-    layout->setSpacing(8);
+    layout->setContentsMargins(PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN);
+    layout->setSpacing(PANEL_MARGIN);
     layout->addWidget(createBand());
 
     m_emptyLabel = new QLabel(
@@ -237,11 +245,11 @@ QWidget* ParagraphPanel::createBand() {
     auto* band = new QWidget(this);
     band->setObjectName(QStringLiteral("paragraphBand"));
     // The place goes under the title in a narrow panel
-    auto* flow = new FlowLayout(band, 12, 2);
+    auto* flow = new FlowLayout(band, TITLE_ROW_SPACING, 2);
     flow->setContentsMargins(0, 0, 0, 0);
     auto* row = new QHBoxLayout();
     row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(6);
+    row->setSpacing(utils::SMALL_SPACING);
 
     m_foldButton = new QToolButton(band);
     m_foldButton->setObjectName(QStringLiteral("paragraphFoldButton"));
@@ -270,7 +278,7 @@ QWidget* ParagraphPanel::createParagraphRows() {
     m_rows = new QWidget(this);
     auto* form = new QFormLayout(m_rows);
     form->setContentsMargins(0, 0, 0, 0);
-    form->setSpacing(6);
+    form->setSpacing(utils::SMALL_SPACING);
     // The buttons under their label in a narrow panel
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
 
@@ -307,7 +315,7 @@ QWidget* ParagraphPanel::createPalette() {
     layout->setSpacing(4);
 
     // The title, and Names and Preview together after it, or under it in a narrow panel
-    auto* header = new FlowLayout(nullptr, 12, 4);
+    auto* header = new FlowLayout(nullptr, TITLE_ROW_SPACING, 4);
     auto* title = new QLabel(tr("Styles"), m_palette);
     QFont bold = title->font();
     bold.setBold(true);

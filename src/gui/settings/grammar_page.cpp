@@ -61,7 +61,6 @@ using json = nlohmann::json;
 constexpr int ICON_SIZE = 16;
 constexpr int MAX_PORT = 65535;
 constexpr int RULE_ROWS = 6;  ///< The rows the list of the rules shows
-constexpr int PERCENT = 100;  ///< The bar of the preparation: how much of it, in percent
 
 /// @brief Where the writer gets Java and LanguageTool to install them alone
 constexpr const char* TEMURIN_PAGE = "https://adoptium.net/temurin/releases/";
@@ -224,7 +223,7 @@ void EditorGrammarPage::createChecking() {
     card->addWidget(m_cardText);
     m_cardNote = addNote(card, QString());
     m_cardProgress = new QProgressBar();
-    m_cardProgress->setRange(0, 100);
+    m_cardProgress->setRange(0, GrammarSetup::PERCENT_DONE);
     m_cardProgress->setTextVisible(false);
     m_cardProgress->setAccessibleName(tr("Preparation of grammar checking"));
     card->addWidget(m_cardProgress);
@@ -626,7 +625,7 @@ void EditorGrammarPage::updateCard() {
     if (content.busy) {
         m_cardProgress->setRange(0, 0);
     } else {
-        m_cardProgress->setRange(0, PERCENT);
+        m_cardProgress->setRange(0, GrammarSetup::PERCENT_DONE);
         m_cardProgress->setValue(setup != nullptr ? setup->percent() : 0);
     }
     m_prepare->setVisible(m_grammar != nullptr &&

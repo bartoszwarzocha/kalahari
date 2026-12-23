@@ -243,7 +243,7 @@ std::vector<QRectF> pageRects(const QSizeF& pageSize, int pagesOnSide, const QSi
         if (!options.fit) {
             // Its own size, in the middle of the sheet
             QRectF page(QPointF(0, 0), pageSize);
-            page.moveCenter(QPointF(paper.width() / 2.0, paper.height() / 2.0));
+            page.moveCenter(QRectF(QPointF(0, 0), paper).center());
             return {page};
         }
         const double scale =
@@ -253,7 +253,7 @@ std::vector<QRectF> pageRects(const QSizeF& pageSize, int pagesOnSide, const QSi
         return {page};
     }
     // Two pages: their spine in the middle of the sheet, where a booklet folds
-    const double spine = paper.width() / 2.0;
+    const double spine = paper.width() / 2;
     const double scale = std::max(
         0.0, std::min({(spine - area.left()) / pageSize.width(),
                        (area.right() - spine) / pageSize.width(),

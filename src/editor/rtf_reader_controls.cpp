@@ -7,6 +7,7 @@
 ///        the parts they belong to
 
 #include "kalahari/editor/detail/rtf_reader_internal.h"
+#include <kalahari/core/ascii_characters.h>
 
 #include <QByteArray>
 #include <QChar>
@@ -26,7 +27,6 @@ namespace {
 constexpr int MAX_CONTROL_LETTERS = 32;
 constexpr int MAX_PARAMETER_DIGITS = 10;
 constexpr int UNICODE_RANGE = 65536;  ///< \u of a negative number is this much more
-constexpr int DECIMAL = 10;
 constexpr char16_t NO_BREAK_SPACE = 0x00A0;
 constexpr char16_t NO_BREAK_HYPHEN = 0x2011;
 
@@ -88,7 +88,7 @@ std::optional<int> RtfReader::readParameter() {
     int digits = 0;
     while (m_pos < m_data.size() && isDigit(m_data.at(m_pos))) {
         if (digits < MAX_PARAMETER_DIGITS) {
-            value = (value * DECIMAL) + (m_data.at(m_pos) - '0');
+            value = (value * core::DECIMAL_BASE) + (m_data.at(m_pos) - '0');
         }
         ++digits;
         ++m_pos;
@@ -156,7 +156,8 @@ void RtfReader::readHexByte() {
         return;
     }
     bool ok = false;
-    const int value = m_data.mid(m_pos, 2).toInt(&ok, HEX_BASE);
+    // \'hh: a byte in two hexadecimal digits
+    const int value = m_data.mid(m_pos, 2).toInt(&ok, core::HEXADECIMAL_BASE);
     m_pos += 2;
     if (!ok || skipUnicodeFallback() || state().destination == Destination::Picture) {
         return;

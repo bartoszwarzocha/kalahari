@@ -33,6 +33,20 @@
 using namespace kalahari::gui;
 using namespace kalahari::core;
 
+namespace {
+
+/// The window: the size it likes, higher by the heading
+constexpr QSize PREFERRED_SIZE{600, 650};
+
+/// The progress of the downloads, in percent
+constexpr int PERCENT = 100;
+
+/// The preview of an icon, and the most height of the list of errors
+constexpr int PREVIEW_SIZE = 120;
+constexpr int MAX_ERRORS_HEIGHT = 100;
+
+}  // namespace
+
 IconDownloaderDialog::IconDownloaderDialog(QWidget* parent)
     : KalahariDialog(parent)
 {
@@ -57,7 +71,7 @@ void IconDownloaderDialog::setupUi() {
     setHeadingIcon(QStringLiteral("common.download"));
     setModal(true);
     // Higher by the heading, or less on a smaller screen
-    kalahari::gui::utils::resizeWithinScreen(this, withHeading(QSize(600, 650)));
+    kalahari::gui::utils::resizeWithinScreen(this, withHeading(PREFERRED_SIZE));
 
     // The settings scroll on a small screen (e.g. 1366x768 at 150%); the buttons stay
     QVBoxLayout* mainLayout = contentLayout();
@@ -115,7 +129,7 @@ void IconDownloaderDialog::setupUi() {
     progressLayout->addWidget(m_statusLabel);
 
     m_progressBar = new QProgressBar(progressGroup);
-    m_progressBar->setRange(0, 100);
+    m_progressBar->setRange(0, PERCENT);
     m_progressBar->setValue(0);
     progressLayout->addWidget(m_progressBar);
 
@@ -126,7 +140,7 @@ void IconDownloaderDialog::setupUi() {
     QVBoxLayout* previewLayout = new QVBoxLayout(previewGroup);
 
     m_previewWidget = new QSvgWidget(previewGroup);
-    m_previewWidget->setFixedSize(120, 120);
+    m_previewWidget->setFixedSize(PREVIEW_SIZE, PREVIEW_SIZE);
     // Use theme-aware colors for preview background and border
     m_previewWidget->setStyleSheet(QString("background-color: %1; border: 1px solid %2;")
         .arg(theme.palette.base.name()).arg(theme.palette.mid.name()));
@@ -140,7 +154,7 @@ void IconDownloaderDialog::setupUi() {
 
     m_errorDisplay = new QTextEdit(this);
     m_errorDisplay->setReadOnly(true);
-    m_errorDisplay->setMaximumHeight(100);
+    m_errorDisplay->setMaximumHeight(MAX_ERRORS_HEIGHT);
     m_errorDisplay->setPlaceholderText(tr("No errors"));
     mainLayout->addWidget(m_errorDisplay);
     mainLayout->addStretch(1);
@@ -260,7 +274,7 @@ void IconDownloaderDialog::onDownloadError(const QString& /*url*/, const QString
 }
 
 void IconDownloaderDialog::onDownloadProgress(int current, int total, const QString& /*url*/) {
-    const int percentage = (total > 0) ? (current * 100 / total) : 0;
+    const int percentage = (total > 0) ? (current * PERCENT / total) : 0;
     m_progressBar->setValue(percentage);
     m_statusLabel->setText(tr("Downloading... (%1/%2)").arg(current).arg(total));
 }
@@ -271,7 +285,7 @@ void IconDownloaderDialog::checkDownloadComplete() {
     if (totalProcessed >= m_totalDownloads) {
         m_isDownloading = false;
         acceptButton()->setEnabled(true);
-        m_progressBar->setValue(100);
+        m_progressBar->setValue(PERCENT);
 
         if (m_failedDownloads == 0) {
             m_statusLabel->setText(QStringLiteral("✓ ") + tr("Downloaded and saved successfully"));

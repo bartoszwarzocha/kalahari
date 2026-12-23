@@ -8,6 +8,7 @@
 #include "kalahari/gui/panels/note_frame.h"
 
 #include "kalahari/editor/book_editor.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/editor/text_footnotes.h"
 #include "kalahari/editor/text_link.h"
 #include "kalahari/gui/dialogs/hyperlink_dialog.h"
@@ -18,6 +19,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMargins>
 #include <QMimeData>
 #include <QPainter>
 #include <QString>
@@ -37,8 +39,13 @@ namespace kalahari::gui {
 
 namespace {
 
+using editor::HALF_PIXEL;
+
 /// @brief How much of the less important text the lines between the parts of the frame have
 constexpr double SEPARATOR_SHARE = 0.3;
+
+/// @brief The room around the title, the X and the text, in pixels, as in the mockup
+constexpr QMargins FRAME_MARGINS{10, 4, 6, 6};
 
 /// @brief A step of Undo of something outside the text: undone, it calls @p undone; nothing
 /// is redone in the text (the frame of a note closes with its insertion undone)
@@ -183,7 +190,7 @@ NoteFrame::NoteFrame(CommandRegistry& commands, QWidget* editor)
 {
     // As in the mockup: the title, then the X in the corner; the text without a box of its own
     if (auto* frameLayout = qobject_cast<QVBoxLayout*>(layout())) {
-        frameLayout->setContentsMargins(10, 4, 6, 6);
+        frameLayout->setContentsMargins(FRAME_MARGINS);
     }
     headerLayout()->insertStretch(1, 1);
     textEdit()->setObjectName(QStringLiteral("noteFrameText"));
@@ -306,7 +313,7 @@ void NoteFrame::paintEvent(QPaintEvent* event) {
     painter.fillRect(rect(), background);
     painter.setPen(QPen(border, 1.0));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
+    painter.drawRect(QRectF(rect()).adjusted(HALF_PIXEL, HALF_PIXEL, -HALF_PIXEL, -HALF_PIXEL));
     const QColor separator = mixedColor(background, secondary, SEPARATOR_SHARE);
     painter.setPen(QPen(separator, 1.0));
     const QRect text = textEdit()->geometry();

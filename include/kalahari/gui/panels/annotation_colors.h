@@ -18,6 +18,7 @@
 namespace kalahari::gui {
 
 using core::contrastRatio;
+using core::isDarkColor;
 using core::mixedColor;
 using core::readableColor;
 
@@ -49,10 +50,6 @@ struct AnnotationCardColors {
 /// MIN_MARK_CONTRAST there (readableColor()); otherwise, and for an invalid color, the color
 /// itself.
 QColor shownColor(const QColor& color, const QColor& background, bool optimize);
-
-/// @brief Whether a surface the cards lie on is dark: the cards there take more of their
-///        kinds' colors to be told apart
-bool isDarkSurface(const QColor& surface);
 
 /// @brief The colors of a card of a kind whose background is tinted already: the kind's name
 ///        and the texts readable on it

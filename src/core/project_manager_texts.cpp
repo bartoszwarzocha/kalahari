@@ -8,6 +8,7 @@
 
 #include <kalahari/core/project_manager.h>
 
+#include <kalahari/core/ascii_characters.h>
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
@@ -88,7 +89,7 @@ QString freeChapterFile(const BookProject& project, const QString& projectDir,
     for (int number = 1;; ++number) {
         const QString file = QStringLiteral("%1/%2_%3.kchapter")
                                  .arg(folder, name)
-                                 .arg(number, 3, 10, QLatin1Char('0'));
+                                 .arg(number, 3, DECIMAL_BASE, QLatin1Char('0'));
         if (!project.hasFile(file) && !QFileInfo::exists(dir.filePath(file)) &&
             !QFileInfo::exists(ChapterVersions::folderOf(projectDir, file))) {
             return file;

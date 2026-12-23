@@ -9,6 +9,7 @@
 #include "kalahari/gui/panels/detail/writing_stats_widgets.h"
 
 #include "kalahari/core/theme.h"
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/panels/writing_stats_panel.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/widgets/badge_painter.h"
@@ -57,8 +58,8 @@ constexpr double TROPHY_MARGIN = 6.0;
 /// @brief The line of the forecast of the book, and the dot of today on it
 constexpr double FORECAST_PEN = 1.2;
 constexpr double TODAY_DOT = 2.5;
-/// @brief A line in the middle of a pixel
-constexpr double HALF_PIXEL = 0.5;
+
+using editor::HALF_PIXEL;
 
 /// @brief Where a plot is drawn
 struct PlotArea {
@@ -154,7 +155,7 @@ void paintColumns(QPainter& painter, const PlotArea& area, const GraphData& grap
                   const StatsColors& colors)
 {
     const auto count = graph.values.size();
-    const bool week = count <= WEEK_DAYS;
+    const bool week = count <= core::DAYS_PER_WEEK;
     stats_painter::drawGrid(painter, area.rect, week ? static_cast<int>(count) : FINE_GRID_COLUMNS,
                             area.rows(), colors.grid);
     if (count == 0) {
@@ -245,11 +246,11 @@ void paintHours(QPainter& painter, const PlotArea& area, const GraphData& graph,
     for (const auto& day : graph.heat) {
         max = std::max(max, *std::ranges::max_element(day));
     }
-    const double cell = area.inner.width() / DAY_HOURS;
-    const double row = area.inner.height() / WEEK_DAYS;
+    const double cell = area.inner.width() / core::HOURS_PER_DAY;
+    const double row = area.inner.height() / core::DAYS_PER_WEEK;
     painter.setRenderHint(QPainter::Antialiasing, false);
-    for (int d = 0; d < WEEK_DAYS; ++d) {
-        for (int h = 0; h < DAY_HOURS; ++h) {
+    for (int d = 0; d < core::DAYS_PER_WEEK; ++d) {
+        for (int h = 0; h < core::HOURS_PER_DAY; ++h) {
             const double value = graph.heat.at(d).at(h);
             if (value > 0.0 && max > 0.0) {
                 const QRectF box(area.inner.left() + (h * cell), area.inner.top() + (d * row), cell,
@@ -260,7 +261,7 @@ void paintHours(QPainter& painter, const PlotArea& area, const GraphData& graph,
         }
     }
     painter.setPen(QPen(colors.grid, 1));
-    for (int h = MAP_LINE_HOURS; h < DAY_HOURS; h += MAP_LINE_HOURS) {
+    for (int h = MAP_LINE_HOURS; h < core::HOURS_PER_DAY; h += MAP_LINE_HOURS) {
         const double x = std::round(area.inner.left() + (h * cell)) + HALF_PIXEL;
         painter.drawLine(QPointF(x, area.inner.top()), QPointF(x, area.inner.bottom()));
     }
@@ -387,8 +388,8 @@ void StatsGraph::paintRowLabels(QPainter& painter, const QRectF& plotRect) const
     if (m_graph.kind != GraphData::Kind::Hours) {
         return;
     }
-    const double row = (plotRect.height() - 2) / WEEK_DAYS;
-    for (qsizetype d = 0; d < m_graph.rowLabels.size() && d < WEEK_DAYS; ++d) {
+    const double row = (plotRect.height() - 2) / core::DAYS_PER_WEEK;
+    for (qsizetype d = 0; d < m_graph.rowLabels.size() && d < core::DAYS_PER_WEEK; ++d) {
         painter.drawText(QRectF(0, plotRect.top() + 1 + (static_cast<double>(d) * row),
                                 plotRect.left() - LABEL_MARGIN, row),
                          Qt::AlignRight | Qt::AlignVCenter, m_graph.rowLabels[d]);
@@ -467,11 +468,13 @@ QString StatsGraph::tipAt(const QPoint& pos) const
         return {};
     }
     if (m_graph.kind == GraphData::Kind::Hours) {
-        const int d = std::clamp(
-            static_cast<int>((pos.y() - rect.top()) / rect.height() * WEEK_DAYS), 0, WEEK_DAYS - 1);
-        const int h = std::clamp(
-            static_cast<int>((pos.x() - rect.left()) / rect.width() * DAY_HOURS), 0, DAY_HOURS - 1);
-        return m_graph.tips.value((d * DAY_HOURS) + h);
+        const int d = std::clamp(static_cast<int>((pos.y() - rect.top()) / rect.height() *
+                                                  core::DAYS_PER_WEEK),
+                                 0, core::DAYS_PER_WEEK - 1);
+        const int h = std::clamp(static_cast<int>((pos.x() - rect.left()) / rect.width() *
+                                                  core::HOURS_PER_DAY),
+                                 0, core::HOURS_PER_DAY - 1);
+        return m_graph.tips.value((d * core::HOURS_PER_DAY) + h);
     }
     const qsizetype count = m_graph.tips.size();
     const auto i = static_cast<qsizetype>((pos.x() - rect.left()) / rect.width() *

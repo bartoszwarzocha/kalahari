@@ -104,6 +104,16 @@ constexpr int PAGE_SPACING = 12;
 constexpr int COLUMN_SPACING = 8;
 constexpr int CHOICE_SPACING = 6;
 
+/// The step of the sliders of the corrections by Page Up and Page Down, in percent
+constexpr int SLIDER_PAGE_STEP = 10;
+
+/// The field of the long description: its lines, and the room above and below them together
+constexpr int DESCRIPTION_LINES = 3;
+constexpr int DESCRIPTION_ROOM = 8;
+
+/// The width of the list of the labels of captions, in characters
+constexpr int CAPTION_LABEL_CHARACTERS = 12;
+
 /// The widths of a border's line (points)
 constexpr double LINE_WIDTHS[] = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
 
@@ -231,7 +241,7 @@ ImagePropertiesDialog::ImagePropertiesDialog(const editor::ImagePropertiesData& 
     }
 
     auto* body = new QHBoxLayout();
-    body->setSpacing(12);
+    body->setSpacing(PAGE_SPACING);
     m_pageList = new QListWidget(this);
     m_pageList->setFixedWidth(PAGE_LIST_WIDTH);
     //: The list of the pages of Image Properties. In Polish: Części okna
@@ -778,7 +788,7 @@ QWidget* ImagePropertiesDialog::createColorsPage()
     // The filters as tiles, each a picture of its look
     m_filters = new QButtonGroup(this);
     auto* tiles = new QHBoxLayout();
-    const QString names[] = {
+    const std::array names = {
         //: The filters of an image. In Polish (no access key, its letters are taken): Oryginał
         tr("Origin&al"),
         //: In Polish: Odcienie s&zarości
@@ -789,15 +799,17 @@ QWidget* ImagePropertiesDialog::createColorsPage()
         tr("Black and &White"),
         //: A pale picture, to stand behind the text. In Polish: Z&nak wodny
         tr("Was&h")};
-    for (int filter = 0; filter < 5; ++filter) {
+    auto filter = static_cast<int>(ImageFilter::None);
+    for (const QString& name : names) {
         auto* tile = new QToolButton(page);
-        tile->setText(names[filter]);
+        tile->setText(name);
         tile->setCheckable(true);
         tile->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
         tile->setIconSize(FILTER_TILE);
         tile->setAutoRaise(true);
         m_filters->addButton(tile, filter);
         tiles->addWidget(tile);
+        ++filter;
     }
     tiles->addStretch(1);
     layout->addLayout(tiles);
@@ -840,7 +852,7 @@ QWidget* ImagePropertiesDialog::createColorsPage()
         auto* slider = new QSlider(Qt::Horizontal, page);
         slider->setRange(each.minimum, each.maximum);
         slider->setSingleStep(1);
-        slider->setPageStep(10);
+        slider->setPageStep(SLIDER_PAGE_STEP);
         *each.slider = slider;
         auto* label = new QLabel(each.label, page);
         label->setBuddy(slider);
@@ -920,8 +932,8 @@ QWidget* ImagePropertiesDialog::createDescriptionPage()
                               "and PDF too.")));
     m_description = new QPlainTextEdit(m_image.description, page);
     m_description->setTabChangesFocus(true);
-    m_description->setFixedHeight(m_description->fontMetrics().lineSpacing() * 3 +
-                                  2 * m_description->frameWidth() + 8);
+    m_description->setFixedHeight((m_description->fontMetrics().lineSpacing() * DESCRIPTION_LINES) +
+                                  (2 * m_description->frameWidth()) + DESCRIPTION_ROOM);
     //: In Polish: Opis &szczegółowy
     auto* descriptionLabel = new QLabel(tr("&Long description"), page);
     descriptionLabel->setBuddy(m_description);
@@ -954,7 +966,7 @@ QWidget* ImagePropertiesDialog::createCaptionPage()
     auto* page = new QWidget(this);
     auto* body = new QHBoxLayout(page);
     body->setContentsMargins(0, 0, 0, 0);
-    body->setSpacing(12);
+    body->setSpacing(PAGE_SPACING);
     auto* layout = new QVBoxLayout();
 
     //: In Polish: Pokaż podpi&s
@@ -964,7 +976,7 @@ QWidget* ImagePropertiesDialog::createCaptionPage()
     auto* grid = new QGridLayout();
     grid->setColumnStretch(1, 1);
     m_captionLabel = new QComboBox(page);
-    m_captionLabel->setMinimumContentsLength(12);
+    m_captionLabel->setMinimumContentsLength(CAPTION_LABEL_CHARACTERS);
     m_captionLabel->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     //: In Polish: &Nowa etykieta…
     m_newCaptionLabel = new QPushButton(tr("&New Label..."), page);

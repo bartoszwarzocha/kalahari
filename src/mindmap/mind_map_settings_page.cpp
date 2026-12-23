@@ -201,7 +201,7 @@ MindMapSettingsPage::MindMapSettingsPage(QWidget* parent) : gui::SettingsPage(pa
     addThemeColor(colors, tr("Where a dragged card goes"), MindMapColorKeys::DROP);
     //: In Polish: Znaki w znacznikach
     addThemeColor(colors, tr("Signs in the markers"), MindMapColorKeys::MARKER_TEXT);
-    const std::array<QString, 11> kinds{
+    const std::array<QString, MindMapColorKeys::KINDS.size()> kinds{
         //: The color of the header of a kind of nodes. In Polish: Nagłówek: temat główny
         tr("Header: main topic"),
         //: In Polish: Nagłówek: pomysł
@@ -227,7 +227,7 @@ MindMapSettingsPage::MindMapSettingsPage(QWidget* parent) : gui::SettingsPage(pa
     for (std::size_t i = 0; i < kinds.size(); ++i) {
         addThemeColor(colors, kinds.at(i), MindMapColorKeys::KINDS.at(i));
     }
-    const std::array<QString, 5> sockets{
+    const std::array<QString, MindMapColorKeys::SOCKETS.size()> sockets{
         //: The color of the sockets and links of a kind. In Polish: Gniazda: gałąź
         tr("Sockets: branch"),
         //: In Polish: Gniazda: rodzina
@@ -241,16 +241,17 @@ MindMapSettingsPage::MindMapSettingsPage(QWidget* parent) : gui::SettingsPage(pa
     for (std::size_t i = 0; i < sockets.size(); ++i) {
         addThemeColor(colors, sockets.at(i), MindMapColorKeys::SOCKETS.at(i));
     }
-    const std::array<QString, 5> markers{//: In Polish: Znacznik: pytanie
-                                         tr("Marker: question"),
-                                         //: In Polish: Znacznik: ważne
-                                         tr("Marker: important"),
-                                         //: In Polish: Znacznik: pomysł
-                                         tr("Marker: idea"),
-                                         //: In Polish: Znacznik: zrobione
-                                         tr("Marker: done"),
-                                         //: In Polish: Znacznik: do sprawdzenia
-                                         tr("Marker: to check")};
+    const std::array<QString, MindMapColorKeys::MARKERS.size()> markers{
+        //: In Polish: Znacznik: pytanie
+        tr("Marker: question"),
+        //: In Polish: Znacznik: ważne
+        tr("Marker: important"),
+        //: In Polish: Znacznik: pomysł
+        tr("Marker: idea"),
+        //: In Polish: Znacznik: zrobione
+        tr("Marker: done"),
+        //: In Polish: Znacznik: do sprawdzenia
+        tr("Marker: to check")};
     for (std::size_t i = 0; i < markers.size(); ++i) {
         addThemeColor(colors, markers.at(i), MindMapColorKeys::MARKERS.at(i));
     }

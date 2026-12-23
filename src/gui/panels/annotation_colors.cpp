@@ -32,9 +32,6 @@ constexpr double SECONDARY_SHARE = 0.38;
 /// @brief How far the frame of a control is from the text, toward the background
 constexpr double BORDER_SHARE = 0.55;
 
-/// @brief A surface less light than this is dark (QColor::lightness(), 0 to 255)
-constexpr int DARK_LIGHTNESS = 128;
-
 /// @brief The dot of a kind, in device-independent pixels
 constexpr int DOT_SIZE = 8;
 
@@ -45,10 +42,6 @@ QColor shownColor(const QColor& color, const QColor& background, bool optimize) 
         return color;
     }
     return readableColor(color, background, MIN_MARK_CONTRAST);
-}
-
-bool isDarkSurface(const QColor& surface) {
-    return surface.lightness() < DARK_LIGHTNESS;
 }
 
 AnnotationCardColors cardColorsOn(const QColor& kindColor, const QColor& background,
@@ -64,7 +57,7 @@ AnnotationCardColors cardColorsOn(const QColor& kindColor, const QColor& backgro
 
 AnnotationCardColors annotationCardColors(const QColor& kindColor, const QColor& surface,
                                           const QColor& text, double tint) {
-    const double share = (isDarkSurface(surface) ? DARK_TINT : LIGHT_TINT) * std::max(0.0, tint);
+    const double share = (isDarkColor(surface) ? DARK_TINT : LIGHT_TINT) * std::max(0.0, tint);
     return cardColorsOn(kindColor, mixedColor(surface, kindColor, std::min(share, MAX_TINT)),
                         text);
 }

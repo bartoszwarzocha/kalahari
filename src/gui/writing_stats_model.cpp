@@ -44,7 +44,7 @@ WritingStatsModel::WritingStatsModel(QObject* parent)
     m_changeTimer->setInterval(CHANGE_INTERVAL_MS);
     connect(m_changeTimer, &QTimer::timeout, this, &WritingStatsModel::changed);
 
-    m_minuteTimer->setInterval(60 * 1000);
+    m_minuteTimer->setInterval(int(core::MS_PER_MINUTE));
     connect(m_minuteTimer, &QTimer::timeout, this, &WritingStatsModel::changed);
     m_minuteTimer->start();
 
@@ -309,13 +309,12 @@ QList<DayPiece> WritingStatsModel::dayPieces(const core::WritingStatistics& stat
                                              const QDate& day, int minutes)
 {
     // The pieces of the graph of the day, as WritingStatistics::dayGraph() takes them
-    constexpr int DAY_MINUTES = 24 * 60;
     int piece = std::clamp(minutes - minutes % core::ACTIVITY_SLOT_MINUTES,
-                           core::ACTIVITY_SLOT_MINUTES, DAY_MINUTES);
-    while (DAY_MINUTES % piece != 0) {
+                           core::ACTIVITY_SLOT_MINUTES, core::MINUTES_PER_DAY);
+    while (core::MINUTES_PER_DAY % piece != 0) {
         piece -= core::ACTIVITY_SLOT_MINUTES;
     }
-    QList<DayPiece> pieces(DAY_MINUTES / piece);
+    QList<DayPiece> pieces(core::MINUTES_PER_DAY / piece);
     const auto& record = statistics.record();
     const auto found = record.constFind(day);
     if (found == record.constEnd()) {
@@ -323,9 +322,9 @@ QList<DayPiece> WritingStatsModel::dayPieces(const core::WritingStatistics& stat
     }
     const int dayStart = statistics.rules().dayStartMinutes;
     for (const core::WritingActivity& kept : found.value()) {
-        const qint64 offset = day.daysTo(kept.date) * DAY_MINUTES +
+        const qint64 offset = day.daysTo(kept.date) * core::MINUTES_PER_DAY +
                               qint64(kept.slot) * core::ACTIVITY_SLOT_MINUTES - dayStart;
-        if (offset < 0 || offset >= DAY_MINUTES) {
+        if (offset < 0 || offset >= core::MINUTES_PER_DAY) {
             continue;
         }
         // The words pasted as the rules count them
@@ -338,29 +337,39 @@ QList<DayPiece> WritingStatsModel::dayPieces(const core::WritingStatistics& stat
     return pieces;
 }
 
+QTime WritingStatsModel::clockAt(int minute, int dayStart)
+{
+    const int clock =
+        (((minute + dayStart) % core::MINUTES_PER_DAY) + core::MINUTES_PER_DAY) %
+        core::MINUTES_PER_DAY;
+    return {clock / core::MINUTES_PER_HOUR, clock % core::MINUTES_PER_HOUR};
+}
+
 std::pair<int, int> WritingStatsModel::shownMinutes(const QList<DayPiece>& pieces,
                                                     int pieceMinutes, int dayStart,
                                                     int fromHour, int toHour, int nowMinute)
 {
-    constexpr int DAY_MINUTES = 24 * 60;
     // The minute of the day at or before a minute where an hour of the clock starts
     const auto hourBefore = [dayStart](int minute) {
-        const int clock = ((minute + dayStart) % 60 + 60) % 60;
+        const int clock =
+            (((minute + dayStart) % core::MINUTES_PER_HOUR) + core::MINUTES_PER_HOUR) %
+            core::MINUTES_PER_HOUR;
         return minute - clock;
     };
     const auto ofDay = [dayStart](int clockMinute) {
-        return ((clockMinute - dayStart) % DAY_MINUTES + DAY_MINUTES) % DAY_MINUTES;
+        return (((clockMinute - dayStart) % core::MINUTES_PER_DAY) + core::MINUTES_PER_DAY) %
+               core::MINUTES_PER_DAY;
     };
-    int from = ofDay(fromHour * 60);
-    int to = ofDay(toHour * 60);
+    int from = ofDay(fromHour * core::MINUTES_PER_HOUR);
+    int to = ofDay(toHour * core::MINUTES_PER_HOUR);
     if (to == 0) {
-        to = DAY_MINUTES;
+        to = core::MINUTES_PER_DAY;
     }
     // Hours across the start of the writing day (0:00 to 24:00 with a day that starts at
     // 4:00, or a night from 22:00 to 6:00) are two parts of it: the whole day shows them
     if (to <= from) {
         from = 0;
-        to = DAY_MINUTES;
+        to = core::MINUTES_PER_DAY;
     }
     for (int i = 0; i < pieces.size(); ++i) {
         if (pieces[i].written != 0 || pieces[i].deleted != 0) {
@@ -372,7 +381,7 @@ std::pair<int, int> WritingStatsModel::shownMinutes(const QList<DayPiece>& piece
     to = std::max(to, nowMinute + 1);
     from = std::max(0, hourBefore(from));
     const int before = hourBefore(to);
-    to = std::min(DAY_MINUTES, before == to ? to : before + 60);
+    to = std::min(core::MINUTES_PER_DAY, before == to ? to : before + core::MINUTES_PER_HOUR);
     return {from, to};
 }
 
@@ -380,10 +389,9 @@ qint64 WritingStatsModel::minutesIntoDay(const QDate& day, const QDateTime& when
 {
     // In minutes of the clock, as the slots of the record count them: a change of the clock
     // adds or takes no hour, and the day starts on its slot, as the record rounds it
-    constexpr qint64 DAY_MINUTES = 24 * 60;
     const int dayStart = m_journalRecord.rules().dayStartMinutes;
-    return day.daysTo(when.date()) * DAY_MINUTES + when.time().msecsSinceStartOfDay() / 60000 -
-           dayStart;
+    return (day.daysTo(when.date()) * core::MINUTES_PER_DAY) +
+           (when.time().msecsSinceStartOfDay() / core::MS_PER_MINUTE) - dayStart;
 }
 
 int WritingStatsModel::dailyGoalToday() const

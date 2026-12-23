@@ -57,6 +57,8 @@ constexpr int TRACK_HEIGHT = 10;           ///< Of a slider's track that shows i
 constexpr int MAX_HUE = 359;
 constexpr int MAX_PERCENT = 100;
 constexpr int HALF_PERCENT = 50;
+constexpr int MAX_CHANNEL = 255;           ///< Of red, green, blue and opacity
+constexpr qreal TRACK_MIDDLE = 0.5;        ///< The middle of a slider's track
 constexpr const char* RECENT_COLORS_KEY = "ui.recentColors";
 constexpr const char* MY_COLORS_KEY = "ui.myColors";
 constexpr const char* PALETTE_KEY = "ui.colorPalette";
@@ -449,7 +451,7 @@ QLayout* ColorDialog::createAdjustments()
     for (int i = 0; i < 3; ++i) {
         auto* label = new QLabel(rgbLabels.at(static_cast<size_t>(i)), m_valuesArea);
         auto* spin = new QSpinBox(m_valuesArea);
-        spin->setRange(0, 255);
+        spin->setRange(0, MAX_CHANNEL);
         label->setBuddy(spin);
         connect(spin, &QSpinBox::valueChanged, this, &ColorDialog::onRgbChanged);
         values->addWidget(label, 1, i);
@@ -511,7 +513,7 @@ void ColorDialog::setColor(const QColor& color)
         return;
     }
     m_color = QColor::fromRgb(color.rgb());
-    m_color.setAlpha(255);
+    m_color.setAlpha(MAX_CHANNEL);
     // A grey has no hue: the hue slider keeps the one it shows
     const int hue = m_color.hslHue();
     if (hue >= 0) {
@@ -768,7 +770,7 @@ void ColorDialog::updateViews()
                      {1.0, colorFromHsl(m_hue, MAX_PERCENT, m_lightness)}});
     gradientSlider(m_lightnessSlider)
         ->setColors({{0.0, colorFromHsl(m_hue, m_saturation, 0)},
-                     {0.5, colorFromHsl(m_hue, m_saturation, HALF_PERCENT)},
+                     {TRACK_MIDDLE, colorFromHsl(m_hue, m_saturation, HALF_PERCENT)},
                      {1.0, colorFromHsl(m_hue, m_saturation, MAX_PERCENT)}});
 
     if (!m_typingHex) {

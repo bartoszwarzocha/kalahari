@@ -46,6 +46,9 @@ constexpr int TEXT_DEFAULT_FAMILY = 1;
 constexpr int HIGHLIGHT_DEFAULT_ROW = 1;
 constexpr int HIGHLIGHT_DEFAULT_FAMILY = 3;
 
+/// @brief The most menus a chosen color closes: the menu and those it was opened from
+constexpr int MAX_CLOSED_MENUS = 8;
+
 /// @brief A color of the first palette by its row and column
 QColor firstPaletteColor(int row, int family)
 {
@@ -438,7 +441,8 @@ void ColorMenu::choose(const QColor& color)
         m_lastColor = color;
     }
     // The menu and the menus it was opened from close, as after an item was chosen
-    for (int open = 0; open < 8 && QApplication::activePopupWidget() != nullptr; ++open) {
+    for (int open = 0;
+         open < MAX_CLOSED_MENUS && QApplication::activePopupWidget() != nullptr; ++open) {
         QApplication::activePopupWidget()->close();
     }
     hide();

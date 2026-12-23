@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/font_dialog.h"
 
 #include "kalahari/core/art_provider.h"
+#include "kalahari/core/typographic_characters.h"
 #include "kalahari/editor/character_format.h"
 #include "kalahari/editor/kml_format_registry.h"
 #include "kalahari/editor/render_context.h"
@@ -64,7 +65,8 @@ constexpr double MAX_SIZE = 1638.0;
 /// @brief The largest size the preview draws, in points: a larger one would not fit in it
 constexpr qreal PREVIEW_MAX_POINTS = 26.0;
 
-/// @brief Height of the preview
+/// @brief The size the preview likes: its width and height
+constexpr int PREVIEW_WIDTH = 192;
 constexpr int PREVIEW_HEIGHT = 56;
 
 /// @brief An index or a raised small capital is drawn at this share of the size, this share
@@ -90,10 +92,13 @@ constexpr int EFFECTS_ROW = 5;
 /// @brief The lengths of the samples: at most this many characters of the selection
 constexpr int SAMPLE_LENGTH = 40;
 
+/// @brief How far apart two sizes may be and still be the same to a hundredth of a point
+constexpr qreal SAME_SIZE = 0.005;
+
 /// @brief Sizes the same to a hundredth of a point
 bool sameSize(qreal a, qreal b)
 {
-    return std::abs(a - b) < 0.005;
+    return std::abs(a - b) < SAME_SIZE;
 }
 
 /// @brief A number of points as the fields show it: "12", "10,5"
@@ -207,7 +212,7 @@ QFont FontPreview::sampleFont() const
 
 QSize FontPreview::sizeHint() const
 {
-    return {COLUMN_SPACING * 12, PREVIEW_HEIGHT};
+    return {PREVIEW_WIDTH, PREVIEW_HEIGHT};
 }
 
 void FontPreview::paintEvent(QPaintEvent* event)
@@ -222,7 +227,7 @@ void FontPreview::paintEvent(QPaintEvent* event)
     const qreal width = metrics.horizontalAdvance(text);
 
     // The baseline in the middle; an index above or under it
-    qreal baseline = area.center().y() + (metrics.ascent() - metrics.descent()) / 2.0;
+    qreal baseline = area.center().y() + ((metrics.ascent() - metrics.descent()) / 2);
     if (m_format.position == QTextCharFormat::AlignSuperScript) {
         baseline -= metrics.ascent() * SUPERSCRIPT_RISE / INDEX_SCALE;
     } else if (m_format.position == QTextCharFormat::AlignSubScript) {
@@ -264,7 +269,7 @@ FontDialog::FontDialog(const CharacterFormat& shown, const QString& sample, QWid
     // The start of the selection, on one line; without one a sentence
     QString text = sample.simplified();
     if (text.size() > SAMPLE_LENGTH) {
-        text = text.left(SAMPLE_LENGTH).trimmed() + QChar(0x2026);
+        text = text.left(SAMPLE_LENGTH).trimmed() + core::ELLIPSIS;
     }
     //: The preview of Format > Font when no text is selected. In Polish: Mgła zeszła nad rzekę
     m_sample = text.isEmpty() ? tr("The mist came down over the river") : text;

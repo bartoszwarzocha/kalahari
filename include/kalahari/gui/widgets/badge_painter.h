@@ -14,6 +14,7 @@
 
 #include <QColor>
 #include <QDate>
+#include <QPen>
 #include <QRectF>
 #include <QString>
 
@@ -55,6 +56,9 @@ QString toolTip(const core::BadgeProgress& progress, int level,
 
 /// @brief The color of a badge: its level's when won, @p locked when not
 QColor colorOf(const StatsColors& colors, int level, bool won, const QColor& locked);
+
+/// @brief The pen of the ring of a badge not won yet: dashed, in @p color, @p width pixels wide
+QPen lockedRingPen(const QColor& color, double width);
 
 /// @brief A badge in @p circle: a ring in @p color with the mark of @p kind; won, it has a
 /// solid ring and a light fill; not yet, a dashed ring; @p ring is its width in pixels

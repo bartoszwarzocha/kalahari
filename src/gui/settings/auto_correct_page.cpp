@@ -14,6 +14,7 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 
 #include <nlohmann/json_fwd.hpp>
@@ -64,6 +65,19 @@ constexpr int PREVIOUS_TEXT_ROLE = Qt::UserRole;
 
 /// @brief The rows of the replacement table and of the lists of exceptions shown at least
 constexpr int LIST_ROWS = 6;
+
+/// @brief A field and its buttons go on in the next line where the page is narrow: the room
+///        between their lines (between the parts of a line: utils::SMALL_SPACING)
+constexpr int ROW_LINE_SPACING = 4;
+
+/// @brief The least widths, in characters: of a word added to a list, of a word or a
+///        replacement of a new pair, and of the list of the languages
+constexpr int WORD_FIELD_CHARACTERS = 8;
+constexpr int PAIR_FIELD_CHARACTERS = 10;
+constexpr int LANGUAGE_CHARACTERS = 10;
+
+/// @brief A row of the replacement table: the height of its text and this room
+constexpr int PAIR_ROW_PADDING = 8;
 
 /// @brief The keys of Edit > Undo of @p commands as the system writes them; empty: none
 QString undoKeys(const CommandRegistry& commands) {
@@ -121,13 +135,13 @@ public:
         m_field->setPlaceholderText(placeholder);
         //: %1 is what the list is, as "Words with two capitals"
         m_field->setAccessibleName(EditorAutoCorrectPage::tr("A word to add: %1").arg(name));
-        m_field->setMinimumWidth(m_field->fontMetrics().averageCharWidth() * 8);
+        m_field->setMinimumWidth(m_field->fontMetrics().averageCharWidth() * WORD_FIELD_CHARACTERS);
         m_field->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         m_field->installEventFilter(this);
         m_add = new QPushButton(EditorAutoCorrectPage::tr("Add"));
         m_remove = new QPushButton(EditorAutoCorrectPage::tr("Remove"));
         // Where the page is narrow the buttons go under the field
-        auto* row = new FlowLayout(nullptr, 6, 4);
+        auto* row = new FlowLayout(nullptr, utils::SMALL_SPACING, ROW_LINE_SPACING);
         row->addWidget(m_field);
         row->addWidget(m_add);
         row->addWidget(m_remove);
@@ -320,7 +334,7 @@ QWidget* EditorAutoCorrectPage::createWhileTypingTab()
         dash->setAccessibleName(dashName);
         dash->addItem(tr("Em Dash (—)"), QStringLiteral("emDash"));
         dash->addItem(tr("En Dash (–)"), QStringLiteral("enDash"));
-        auto* row = new FlowLayout(nullptr, 6, 4);
+        auto* row = new FlowLayout(nullptr, utils::SMALL_SPACING, ROW_LINE_SPACING);
         row->addWidget(box);
         row->addWidget(dash);
         dashes->addRow(row);
@@ -443,12 +457,12 @@ QWidget* EditorAutoCorrectPage::createCapitalsTab()
     // As narrow as the column needs (the window may be narrow)
     auto* language = new QComboBox();
     language->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    language->setMinimumContentsLength(10);
+    language->setMinimumContentsLength(LANGUAGE_CHARACTERS);
     language->addItem(tr("Polish"));
     language->addItem(tr("English and other languages"));
     auto* languageLabel = new QLabel(tr("For a text in:"));
     languageLabel->setBuddy(language);
-    auto* languageRow = new FlowLayout(nullptr, 6, 4);
+    auto* languageRow = new FlowLayout(nullptr, utils::SMALL_SPACING, ROW_LINE_SPACING);
     languageRow->addWidget(languageLabel);
     languageRow->addWidget(language);
     grid->addLayout(languageRow, 1, 0);
@@ -550,7 +564,7 @@ QWidget* EditorAutoCorrectPage::createTableTab()
     const auto labelled = [](const QString& text, QLineEdit* field) {
         auto* label = new QLabel(text);
         label->setBuddy(field);
-        field->setMinimumWidth(field->fontMetrics().averageCharWidth() * 10);
+        field->setMinimumWidth(field->fontMetrics().averageCharWidth() * PAIR_FIELD_CHARACTERS);
         field->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         auto* row = new QHBoxLayout();
         row->addWidget(label);
@@ -561,7 +575,7 @@ QWidget* EditorAutoCorrectPage::createTableTab()
     m_removePairs = new QPushButton(tr("Remove"));
     auto* restore = new QPushButton(tr("Restore Defaults"));
     restore->setToolTip(tr("Brings back the built-in replacements as they were; your own stay"));
-    auto* newPair = new FlowLayout(nullptr, 6, 4);
+    auto* newPair = new FlowLayout(nullptr, utils::SMALL_SPACING, ROW_LINE_SPACING);
     newPair->addLayout(labelled(tr("Replace"), m_newWord));
     newPair->addLayout(labelled(tr("with"), m_newReplacement));
     newPair->addWidget(m_addPair);
@@ -584,7 +598,8 @@ QWidget* EditorAutoCorrectPage::createTableTab()
     m_pairs->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_pairs->setEditTriggers(QAbstractItemView::DoubleClicked |
                              QAbstractItemView::EditKeyPressed);
-    m_pairs->verticalHeader()->setDefaultSectionSize(m_pairs->fontMetrics().height() + 8);
+    m_pairs->verticalHeader()->setDefaultSectionSize(m_pairs->fontMetrics().height() +
+                                                     PAIR_ROW_PADDING);
     QHeaderView* header = m_pairs->horizontalHeader();
     header->setHighlightSections(false);
     header->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);

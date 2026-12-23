@@ -52,6 +52,8 @@
 
 namespace kalahari::gui::dialogs {
 
+using editor::LINE_MULTIPLES;
+
 namespace style_dialog {
 
 QString alignmentText(size_t index) {
@@ -109,7 +111,6 @@ using style_dialog::alignmentText;
 using style_dialog::ALIGNMENTS;
 using style_dialog::COLUMN_SPACING;
 using style_dialog::FIELD_SPACING;
-using style_dialog::LINE_MULTIPLES;
 using style_dialog::lineSpacingRow;
 using style_dialog::MAX_SIZE;
 using style_dialog::MIN_SIZE;

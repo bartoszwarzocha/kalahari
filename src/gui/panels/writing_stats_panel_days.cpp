@@ -139,7 +139,7 @@ QString weeklyGoalText(const core::WritingRules& rules)
 QString daysOffOf(const Context& context, const QDate& monday)
 {
     QStringList names;
-    for (QDate day = monday; day < monday.addDays(WEEK_DAYS); day = day.addDays(1)) {
+    for (QDate day = monday; day < monday.addDays(core::DAYS_PER_WEEK); day = day.addDays(1)) {
         if (!context.rules.isWritingDay(day)) {
             names.append(context.locale.dayName(day.dayOfWeek()));
         }
@@ -153,8 +153,8 @@ void WritingStatsPanel::showWeek(const Context& context, ViewData& viewData) con
 {
     const core::WritingRules& rules = context.rules;
     const QDate monday = context.today.addDays(1 - context.today.dayOfWeek() +
-                                               (WEEK_DAYS * m_offset));
-    const QDate sunday = monday.addDays(WEEK_DAYS - 1);
+                                               (core::DAYS_PER_WEEK * m_offset));
+    const QDate sunday = monday.addDays(core::DAYS_PER_WEEK - 1);
     viewData.periods = true;
     viewData.later = m_offset < 0;
     viewData.subtitle = tr("%1 – %2").arg(context.shortDate(monday), context.shortDate(sunday));

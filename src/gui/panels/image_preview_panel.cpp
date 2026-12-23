@@ -11,6 +11,8 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
+#include "kalahari/editor/render_context.h"
+#include "kalahari/editor/spread_look.h"
 #include "kalahari/gui/material_file.h"
 #include "kalahari/gui/panels/preview_panel.h"
 
@@ -42,6 +44,12 @@ constexpr double SAME_ZOOM = 0.001;
 
 /// Room around a picture fitted to the window
 constexpr int FIT_MARGIN = 8;
+
+/// The zoom of a picture at its own size, in percent
+constexpr double PERCENT = 100.0;
+
+using editor::FULL_TURN;
+using editor::QUARTER_TURN;
 
 /// @p text with its key in brackets, as the tooltips of the program have it: "Zoom In (Ctrl++)"
 QString withKey(const QString& text, const QKeySequence& key) {
@@ -185,11 +193,7 @@ QString ImagePreviewPanel::problem() const {
 }
 
 QSize ImagePreviewPanel::pictureSize() const {
-    QSize size = m_picture.size();
-    if (m_rotation == 90 || m_rotation == 270) {
-        size.transpose();
-    }
-    return size;
+    return editor::turnedSize(m_picture.size(), m_rotation);
 }
 
 void ImagePreviewPanel::reload() {
@@ -272,11 +276,11 @@ void ImagePreviewPanel::zoomToWholePage() {
 }
 
 void ImagePreviewPanel::rotateLeft() {
-    turn(270);
+    turn(FULL_TURN - QUARTER_TURN);
 }
 
 void ImagePreviewPanel::rotateRight() {
-    turn(90);
+    turn(QUARTER_TURN);
 }
 
 void ImagePreviewPanel::toggleNegative() {
@@ -292,7 +296,7 @@ void ImagePreviewPanel::turn(int degrees) {
     if (m_picture.isNull()) {
         return;
     }
-    m_rotation = (m_rotation + degrees) % 360;
+    m_rotation = (m_rotation + degrees) % FULL_TURN;
     showPicture();
     // The material remembers it; a book open read-only only shows it
     if (m_book.setRotation(elementId(), m_rotation)) {
@@ -323,7 +327,7 @@ void ImagePreviewPanel::applyZoom() {
     }
     m_view->setTransform(QTransform::fromScale(m_zoom, m_zoom));
     //: The zoom of a picture; %1: the percent. In Polish: %1%
-    m_zoomLabel->setText(tr("%1%").arg(qRound(m_zoom * 100)));
+    m_zoomLabel->setText(tr("%1%").arg(qRound(m_zoom * PERCENT)));
     m_zoomInAction->setEnabled(m_zoom < zoomSteps().last() - SAME_ZOOM);
     m_zoomOutAction->setEnabled(m_zoom > zoomSteps().first() + SAME_ZOOM);
     emit zoomChanged(m_zoom);

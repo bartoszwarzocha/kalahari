@@ -139,6 +139,10 @@ void clearFootnote(QTextCharFormat& format);
 /// @brief Whether a paragraph holds the number of a note
 bool hasNotes(const QTextBlock& block);
 
+/// @brief A new id of an element of the text (a note, a number of a caption), none of
+///        @p taken: @p letter and six hexadecimal digits
+QString newTextId(QChar letter, const QSet<QString>& taken);
+
 /// @brief A new id of a note, none of @p taken: "f" and six hexadecimal digits
 QString newFootnoteId(const QSet<QString>& taken);
 

@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/widgets/writing_stats_bar.h"
 
+#include "kalahari/editor/render_context.h"
 #include "kalahari/gui/widgets/stats_painter.h"
 
 #include <QColor>
@@ -27,14 +28,12 @@ namespace kalahari::gui {
 
 namespace {
 
-/// The minutes of an hour
-constexpr int HOUR_MINUTES = 60;
 /// The labels of the hours: every two hours, or a multiple of it where they would not fit
-constexpr int LABEL_STEP_MINUTES = 2 * HOUR_MINUTES;
+constexpr int LABEL_STEP_MINUTES = 2 * core::MINUTES_PER_HOUR;
 /// The rows of the grid, from the top to the bottom of the graph
 constexpr int GRID_ROWS = 4;
 /// A line on the middle of a pixel
-constexpr double HALF_PIXEL = 0.5;
+using editor::HALF_PIXEL;
 /// The narrowest an hour is for the grid to show it
 constexpr double MIN_HOUR_WIDTH = 2;
 /// The middle of a piece, in pieces from its start
@@ -78,7 +77,8 @@ constexpr double MIN_WORDS_TOP = 10;
 /// @brief The minute of the day at or before @p minute where an hour of the clock starts
 int hourBefore(int minute, int dayStart)
 {
-    const int clock = (((minute + dayStart) % HOUR_MINUTES) + HOUR_MINUTES) % HOUR_MINUTES;
+    const int clock = (((minute + dayStart) % core::MINUTES_PER_HOUR) + core::MINUTES_PER_HOUR) %
+                      core::MINUTES_PER_HOUR;
     return minute - clock;
 }
 
@@ -86,7 +86,7 @@ int hourBefore(int minute, int dayStart)
 int hourAfter(int minute, int dayStart)
 {
     const int before = hourBefore(minute, dayStart);
-    return before == minute ? minute : before + HOUR_MINUTES;
+    return before == minute ? minute : before + core::MINUTES_PER_HOUR;
 }
 
 }  // namespace
@@ -153,12 +153,12 @@ void WritingStatsBar::paintGrid(QPainter& painter) const
     const double h = height();
     painter.setRenderHint(QPainter::Antialiasing, false);
     painter.setPen(QPen(m_colors.grid, 1));
-    if (xOfMinute(HOUR_MINUTES) - xOfMinute(0) > MIN_HOUR_WIDTH) {
+    if (xOfMinute(core::MINUTES_PER_HOUR) - xOfMinute(0) > MIN_HOUR_WIDTH) {
         int minute = hourBefore(static_cast<int>(std::floor(m_fromMinute)), m_dayStart);
         while (xOfMinute(minute) > 1) {
-            minute -= HOUR_MINUTES;
+            minute -= core::MINUTES_PER_HOUR;
         }
-        for (; xOfMinute(minute) < w - 1; minute += HOUR_MINUTES) {
+        for (; xOfMinute(minute) < w - 1; minute += core::MINUTES_PER_HOUR) {
             const double x = std::round(xOfMinute(minute)) + HALF_PIXEL;
             if (x > 1 && x < w - 1) {
                 painter.drawLine(QPointF(x, 0), QPointF(x, h));
@@ -247,7 +247,7 @@ void WritingStatsBar::paintNow(QPainter& painter, int lastPiece) const
 int WritingStatsBar::hoursStep(double labelWidth) const
 {
     int step = LABEL_STEP_MINUTES;
-    while (step < DAY_MINUTES && (xOfMinute(step) - xOfMinute(0)) < labelWidth) {
+    while (step < core::MINUTES_PER_DAY && (xOfMinute(step) - xOfMinute(0)) < labelWidth) {
         step += LABEL_STEP_MINUTES;
     }
     return step;
@@ -264,13 +264,15 @@ void WritingStatsBar::paintHours(QPainter& painter) const
     const QFontMetricsF metrics(hours);
     const int step = hoursStep(metrics.horizontalAdvance(QStringLiteral("00:00")) + LABEL_ROOM);
     const int firstHour = hourAfter(static_cast<int>(std::ceil(m_fromMinute)), m_dayStart);
-    for (int minute = firstHour; minute <= m_toMinute; minute += HOUR_MINUTES) {
-        const int clock =
-            ((((minute + m_dayStart) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES) / HOUR_MINUTES;
+    for (int minute = firstHour; minute <= m_toMinute; minute += core::MINUTES_PER_HOUR) {
+        const int clock = ((((minute + m_dayStart) % core::MINUTES_PER_DAY) +
+                            core::MINUTES_PER_DAY) %
+                           core::MINUTES_PER_DAY) /
+                          core::MINUTES_PER_HOUR;
         // From the left, the first hour has its label; with now in the middle the labels keep
         // their step as they move
         const bool first = minute == firstHour && m_graphMode == GraphMode::Day;
-        if (clock % (step / HOUR_MINUTES) == 0 || first) {
+        if (clock % (step / core::MINUTES_PER_HOUR) == 0 || first) {
             paintHour(painter, metrics, minute, QStringLiteral("%1:00").arg(clock));
         }
     }

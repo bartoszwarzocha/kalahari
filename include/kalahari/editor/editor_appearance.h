@@ -574,6 +574,10 @@ struct MarginNumbers {
 /// @endcode
 class EditorAppearance {
 public:
+    /// @brief The least and the most size of the annotations' marks, in percent
+    static constexpr int MIN_ANNOTATION_MARK_PERCENT = 50;
+    static constexpr int MAX_ANNOTATION_MARK_PERCENT = 300;
+
     /// @brief Current editor color mode (light/dark toggle)
     ///
     /// This is independent from the application theme. User can have:

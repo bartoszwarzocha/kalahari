@@ -21,6 +21,7 @@
 #include "kalahari/gui/kind_names.h"
 #include "kalahari/gui/link_names.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/utils/layout_utils.h"
 
 #include <QCollator>
 #include <QComboBox>
@@ -295,11 +296,11 @@ LinkDialog::LinkDialog(const core::ProjectManager& book, Mode mode, const QStrin
 
     // The tree with its filter at the left, the link at the right
     auto* treeColumn = new QVBoxLayout();
-    treeColumn->setSpacing(6);
+    treeColumn->setSpacing(utils::SMALL_SPACING);
     treeColumn->addWidget(m_filter);
     treeColumn->addWidget(m_tree, 1);
     auto* columns = new QHBoxLayout();
-    columns->setSpacing(11);
+    columns->setSpacing(utils::LARGE_SPACING);
     columns->addLayout(treeColumn, 3);
     columns->addWidget(m_linkGroup, 2);
     contentLayout()->addLayout(columns, 1);

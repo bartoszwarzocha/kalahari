@@ -14,7 +14,6 @@
 #include <QTextBoundaryFinder>
 
 #include <algorithm>
-#include <cmath>
 #include <optional>
 
 namespace kalahari::editor {
@@ -116,17 +115,6 @@ QColor highlightColorOf(const QTextCharFormat& format)
 
 namespace {
 
-/// @brief Relative luminance of a color (WCAG): 0 black, 1 white
-qreal relativeLuminance(const QColor& color)
-{
-    const auto channel = [](qreal value) {
-        return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
-    };
-    const QColor rgb = color.toRgb();
-    return 0.2126 * channel(rgb.redF()) + 0.7152 * channel(rgb.greenF()) +
-           0.0722 * channel(rgb.blueF());
-}
-
 /// @brief Step of the lightness when a color is made lighter or darker
 constexpr float LIGHTNESS_STEP = 0.02f;
 
@@ -153,16 +141,9 @@ QColor withContrast(const QColor& color, const QColor& other, float step)
 
 }  // namespace
 
-qreal contrastRatio(const QColor& first, const QColor& second)
-{
-    const qreal a = relativeLuminance(first);
-    const qreal b = relativeLuminance(second);
-    return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
-}
-
 bool isDarkPaper(const QColor& paper)
 {
-    return relativeLuminance(paper) < DARK_PAPER_LUMINANCE;
+    return core::relativeLuminance(paper) < DARK_PAPER_LUMINANCE;
 }
 
 QColor lightenedForDarkPaper(const QColor& color, const QColor& under)

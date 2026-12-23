@@ -16,6 +16,7 @@
 #include "kalahari/gui/panels/annotation_card.h"
 #include "kalahari/gui/panels/annotation_colors.h"
 #include "kalahari/gui/panels/annotation_entry.h"
+#include "kalahari/gui/utils/layout_utils.h"
 #include "kalahari/gui/widgets/flow_layout.h"
 #include "kalahari/gui/widgets/height_for_width_scroll_area.h"
 #include "kalahari/gui/widgets/segmented_layout.h"
@@ -69,6 +70,9 @@ constexpr double DISABLED_SHARE = 0.55;
 
 /// @brief Most characters of the name of the text in front on its button ("Opowiadanie" fits)
 constexpr int MAX_SCOPE_CHARS = 12;
+
+constexpr int PANEL_MARGIN = 8;         ///< Around the parts of the panel
+constexpr int KIND_BUTTON_SPACING = 5;  ///< Between the buttons of the kinds, and their lines
 
 /// @brief The index of a kind among the kind buttons
 std::size_t kindIndex(editor::AnnotationKind kind) {
@@ -208,15 +212,15 @@ AnnotationsPanel::AnnotationsPanel(CommandRegistry& commands, QWidget* parent)
     setObjectName(QStringLiteral("AnnotationsPanel"));
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 8, 8, 8);
-    layout->setSpacing(6);
+    layout->setContentsMargins(PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN, PANEL_MARGIN);
+    layout->setSpacing(utils::SMALL_SPACING);
 
     // The filters; on a narrow panel their rows wrap, and in a panel too low for all their
     // lines they scroll (the cards keep their room)
     auto* filters = new QWidget();
     auto* filterLayout = new QVBoxLayout(filters);
     filterLayout->setContentsMargins(0, 0, 0, 0);
-    filterLayout->setSpacing(6);
+    filterLayout->setSpacing(utils::SMALL_SPACING);
 
     // Search in the text of the annotations; Down goes on to the list
     m_searchEdit = new QLineEdit(filters);
@@ -227,7 +231,7 @@ AnnotationsPanel::AnnotationsPanel(CommandRegistry& commands, QWidget* parent)
     filterLayout->addWidget(m_searchEdit);
 
     // Kinds: on or off, with their counts; in more lines on a narrow panel
-    auto* kinds = new FlowLayout(nullptr, 5, 5);
+    auto* kinds = new FlowLayout(nullptr, KIND_BUTTON_SPACING, KIND_BUTTON_SPACING);
     for (std::size_t i = 0; i < m_kindButtons.size(); ++i) {
         QToolButton*& button = m_kindButtons.at(i);
         button = new QToolButton(filters);
@@ -270,7 +274,7 @@ AnnotationsPanel::AnnotationsPanel(CommandRegistry& commands, QWidget* parent)
     m_dateCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     makeShrinkable(m_dateCombo);
     connect(m_dateCombo, &QComboBox::currentIndexChanged, this, &AnnotationsPanel::readFilters);
-    auto* scopeRow = new FlowLayout(nullptr, 6, 6);
+    auto* scopeRow = new FlowLayout();
     scopeRow->addLayout(scopeButtons);
     scopeRow->addWidget(m_dateCombo);
     filterLayout->addLayout(scopeRow);
@@ -293,7 +297,7 @@ AnnotationsPanel::AnnotationsPanel(CommandRegistry& commands, QWidget* parent)
     m_listWidget->installEventFilter(this);
     m_listLayout = new QVBoxLayout(m_listWidget);
     m_listLayout->setContentsMargins(0, 0, 0, 0);
-    m_listLayout->setSpacing(6);
+    m_listLayout->setSpacing(utils::SMALL_SPACING);
     m_emptyLabel = new QLabel(m_listWidget);
     m_emptyLabel->setObjectName(QStringLiteral("annotationSecondary"));
     m_emptyLabel->setWordWrap(true);
@@ -309,7 +313,7 @@ AnnotationsPanel::AnnotationsPanel(CommandRegistry& commands, QWidget* parent)
     layout->addWidget(m_scrollArea, 1);
 
     // To do: previous and next; in more lines on a narrow panel
-    auto* todoRow = new FlowLayout(nullptr, 6, 6);
+    auto* todoRow = new FlowLayout();
     m_todoLabel = new QLabel(tr("To do:"), this);
     m_todoLabel->setObjectName(QStringLiteral("annotationSecondary"));
     todoRow->addWidget(m_todoLabel);

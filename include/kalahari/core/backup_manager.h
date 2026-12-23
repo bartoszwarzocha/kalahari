@@ -55,8 +55,8 @@ public:
     QString createBackup();
 
     /// @brief Rotate backups, keeping only the most recent N
-    /// @param keepCount Number of backups to keep (default: 5)
-    void rotateBackups(int keepCount = 5);
+    /// @param keepCount Number of backups to keep
+    void rotateBackups(int keepCount);
 
     /// @brief Get list of available backups (newest first)
     /// @return List of backup file paths

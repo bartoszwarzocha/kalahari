@@ -24,9 +24,6 @@ inline constexpr std::array<const char*, 5> BORDER_NAMES{"", "solid", "dashed", 
 /// @brief The names of the wraps in KML, in the order of ImageWrap
 inline constexpr std::array<const char*, 4> WRAP_NAMES{"", "left", "right", "top-bottom"};
 
-/// @brief The degrees of a quarter turn
-inline constexpr int QUARTER_TURN = 90;
-
 }  // namespace kalahari::editor::images
 
 #endif  // KALAHARI_EDITOR_DETAIL_TEXT_IMAGES_INTERNAL_H

@@ -32,9 +32,6 @@ inline constexpr double MIN_SIZE = 1.0;
 /// @brief The largest size of the letters a style can have, in points (as in Format > Font)
 inline constexpr double MAX_SIZE = 1638.0;
 
-/// @brief The multiples of single, 1.5 lines and double line spacing
-inline constexpr std::array<double, 3> LINE_MULTIPLES = {1.0, 1.5, 2.0};
-
 /// @brief How far apart two numbers may be and still be the same to a hundredth
 inline constexpr double SAME_NUMBER = 0.005;
 

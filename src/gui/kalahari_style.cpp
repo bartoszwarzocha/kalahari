@@ -13,11 +13,13 @@
 
 #include "kalahari/core/art_provider.h"
 #include "kalahari/core/theme.h"
+#include "kalahari/editor/render_context.h"
 
 #include <QAbstractButton>
 #include <QApplication>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointF>
 #include <QRect>
 #include <QStyle>
 #include <QStyleOption>
@@ -41,9 +43,21 @@ constexpr double CHECKED_ICON_TINT = 0.3;
 /// How much of the button's color a checked button under the mouse gets, over the highlight
 constexpr double CHECKED_HOVER_SHADE = 0.15;
 
-/// The frame of a checked button: on the edge pixels, its corners slightly round
-constexpr double HALF_PIXEL = 0.5;
+/// The frame of a checked button: on the edge pixels (HALF_PIXEL inside), its corners slightly
+/// round
+using editor::HALF_PIXEL;
 constexpr double FRAME_RADIUS = 2.0;
+
+/// A check box: its frame in the color of the text at this opacity, its corners slightly round
+constexpr float CHECK_BOX_FRAME_ALPHA = 0.55F;
+constexpr double CHECK_BOX_RADIUS = 2.0;
+
+/// The tick of a checked box through three points, and the line of a partly checked one with
+/// this room on both sides: shares of the box
+constexpr QPointF TICK_START{0.22, 0.52};
+constexpr QPointF TICK_BOTTOM{0.42, 0.72};
+constexpr QPointF TICK_END{0.78, 0.30};
+constexpr double PARTIAL_LINE_ROOM = 0.25;
 
 /// How a checked button shows that it is on
 enum class CheckedLook {
@@ -325,7 +339,7 @@ void KalahariStyle::drawCheckBox(const QStyleOption* option, QPainter* painter) 
     const QRectF box = QRectF(option->rect).adjusted(1.5, 1.5, -1.5, -1.5);
     const QColor highlight = palette.color(group, QPalette::Highlight);
     QColor frame = palette.color(group, QPalette::Text);
-    frame.setAlphaF(0.55F);
+    frame.setAlphaF(CHECK_BOX_FRAME_ALPHA);
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
@@ -337,22 +351,26 @@ void KalahariStyle::drawCheckBox(const QStyleOption* option, QPainter* painter) 
         painter->setPen(QPen(hovered ? highlight : frame, 1.0));
         painter->setBrush(palette.color(group, QPalette::Base));
     }
-    painter->drawRoundedRect(box, 2.0, 2.0);
+    painter->drawRoundedRect(box, CHECK_BOX_RADIUS, CHECK_BOX_RADIUS);
 
     const QColor markColor = palette.color(group, QPalette::HighlightedText);
     const qreal penWidth = std::max<qreal>(1.5, box.width() / 7.0);
     painter->setPen(QPen(markColor, penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->setBrush(Qt::NoBrush);
     if (checked) {
+        const auto inBox = [&box](QPointF share) {
+            return QPointF(box.left() + box.width() * share.x(),
+                           box.top() + box.height() * share.y());
+        };
         QPainterPath mark;
-        mark.moveTo(box.left() + box.width() * 0.22, box.top() + box.height() * 0.52);
-        mark.lineTo(box.left() + box.width() * 0.42, box.top() + box.height() * 0.72);
-        mark.lineTo(box.left() + box.width() * 0.78, box.top() + box.height() * 0.30);
+        mark.moveTo(inBox(TICK_START));
+        mark.lineTo(inBox(TICK_BOTTOM));
+        mark.lineTo(inBox(TICK_END));
         painter->drawPath(mark);
     } else if (partial) {
         const qreal y = box.center().y();
-        painter->drawLine(QPointF(box.left() + box.width() * 0.25, y),
-                          QPointF(box.right() - box.width() * 0.25, y));
+        painter->drawLine(QPointF(box.left() + box.width() * PARTIAL_LINE_ROOM, y),
+                          QPointF(box.right() - box.width() * PARTIAL_LINE_ROOM, y));
     }
 
     painter->restore();

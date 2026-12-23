@@ -47,7 +47,9 @@ using style_dialog::alignmentText;
 using style_dialog::ALIGNMENTS;
 using style_dialog::COLUMN_SPACING;
 using style_dialog::FIELD_SPACING;
-using style_dialog::LINE_MULTIPLES;
+using editor::FIRST_LINE_MULTIPLE;
+using editor::FIRST_SPECIAL_INDENT_POINTS;
+using editor::LINE_MULTIPLES;
 using style_dialog::lineSpacingRow;
 using style_dialog::MAX_SIZE;
 using style_dialog::MIN_SIZE;
@@ -73,9 +75,6 @@ constexpr int TABS_PREVIEW_HEIGHT = 240;
 constexpr double SPACING_STEP = 6.0;
 constexpr double LINE_MULTIPLE_STEP = 0.25;
 
-/// What a choice starts with: Multiple, a first line or a hanging indent (1.27 cm, as in Word)
-constexpr double FIRST_LINE_MULTIPLE = 1.15;
-constexpr double FIRST_INDENT_POINTS = 1.27 * editor::POINTS_PER_CENTIMETRE;
 
 /// A label in the color of hints, wrapped where it does not fit
 WrappingLabel* hintLabel(QWidget* parent) {
@@ -413,8 +412,8 @@ QGroupBox* StyleDialog::createIndentGroup(QWidget* tab) {
 }
 
 void StyleDialog::chooseSpecialIndent(int row) {
-    const double by =
-        m_special->storedValue() > SAME_NUMBER ? m_special->storedValue() : FIRST_INDENT_POINTS;
+    const double by = m_special->storedValue() > SAME_NUMBER ? m_special->storedValue()
+                                                             : FIRST_SPECIAL_INDENT_POINTS;
     double indent = 0.0;
     if (row == FirstLine) {
         indent = by;

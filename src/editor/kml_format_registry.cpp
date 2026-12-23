@@ -437,6 +437,12 @@ QString escapeXmlAttribute(const QString& text)
     return result;
 }
 
+bool isXmlCharacter(char16_t code)
+{
+    return code == u'\t' || code == u'\n' || code == u'\r' ||
+           (code >= u' ' && code <= u'\uD7FF') || (code >= u'\uE000' && code <= u'\uFFFD');
+}
+
 QString unescapeXml(const QString& text)
 {
     QString result = text;

@@ -330,7 +330,7 @@ KalahariTextDocumentLayout::LineFrame KalahariTextDocumentLayout::lineFrame(
     frame.left = metrics.leftMargin;
     frame.right = metrics.leftMargin + lineWidth;
     frame.firstIndent =
-        leadingAligned ? std::clamp(ownIndent, -metrics.leftMargin, lineWidth / 2.0) : 0.0;
+        leadingAligned ? std::clamp(ownIndent, -metrics.leftMargin, lineWidth / 2) : 0.0;
     frame.rightToLeft = block.textDirection() == Qt::RightToLeft;
     frame.empty = block.length() <= 1;
     return frame;

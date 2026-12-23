@@ -34,6 +34,9 @@ namespace {
 constexpr const char* NEVER = "never";
 constexpr const char* ALWAYS = "always";
 
+/// The beginning of a page where its <meta> names its charset (bytes)
+constexpr qsizetype CHARSET_ROOM = 4096;
+
 /// Whether @p data has the end of the title of a page
 bool hasTitleEnd(const QByteArray& data) {
     return data.toLower().contains("</title");
@@ -197,7 +200,7 @@ QString MaterialDownloader::pageTitle(const QByteArray& html, const QByteArray& 
     QRegularExpressionMatch charset =
         charsetPattern.match(QString::fromLatin1(contentType));
     if (!charset.hasMatch()) {
-        charset = charsetPattern.match(QString::fromLatin1(html.left(4096)));
+        charset = charsetPattern.match(QString::fromLatin1(html.left(CHARSET_ROOM)));
     }
     QStringDecoder decoder(charset.hasMatch() ? charset.captured(1).toLatin1().constData()
                                               : "UTF-8");

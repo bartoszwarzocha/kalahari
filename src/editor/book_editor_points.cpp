@@ -7,6 +7,7 @@
 ///        template, their fills and their bars on the margin
 
 #include "kalahari/editor/detail/book_editor_internal.h"
+#include <kalahari/core/theme.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
 #include <kalahari/editor/editor_render_pipeline.h>
@@ -30,9 +31,6 @@ constexpr float POINT_FILL_LIGHT = 0.17F;
 constexpr float POINT_FILL_LIGHT_CHOSEN = 0.34F;
 constexpr float POINT_FILL_DARK = 0.24F;
 constexpr float POINT_FILL_DARK_CHOSEN = 0.45F;
-
-/// Paper darker than this (QColor::lightness()) is dark
-constexpr int DARK_PAPER_LIGHTNESS = 128;
 
 /// A fragment of a point of the template, with the place of its point in the template
 struct PointPiece {
@@ -207,7 +205,7 @@ void BookEditor::syncTemplatePointMarks()
     std::vector<EditorRenderPipeline::PointMark> marks;
     const TemplatePointLook& look = m_pointLook;
     if (m_textBuffer && showsPoints(look)) {
-        const bool dark = m_annotationCards.colors().paper.lightness() < DARK_PAPER_LIGHTNESS;
+        const bool dark = core::isDarkColor(m_annotationCards.colors().paper);
         std::vector<int> laneEnds;  // where the fragment of each lane of the bars ends
         for (const PointPiece& piece :
              pointPieces(editor::templatePointFragments(*m_textBuffer), look.order)) {

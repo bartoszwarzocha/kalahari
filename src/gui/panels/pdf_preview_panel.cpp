@@ -11,6 +11,7 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/theme.h"
 #include "kalahari/core/theme_manager.h"
 #include "kalahari/editor/editor_appearance.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
@@ -77,9 +78,6 @@ constexpr int SIDE_WIDTH = 220;
 
 /// The width of the pages beside it at first
 constexpr int PAGES_WIDTH = 800;
-
-/// A window lighter than this is of a light theme (QColor::lightness())
-constexpr int DARK_LIGHTNESS = 128;
 
 /// Two zooms closer than this are the same
 constexpr double SAME_ZOOM = 0.001;
@@ -627,7 +625,7 @@ void PdfPreviewPanel::applySideSetting() {
 
 void PdfPreviewPanel::applyAppearance() {
     // The look of the pages in a dark theme; in a light one they are as in the file
-    const bool dark = palette().color(QPalette::Window).lightness() < DARK_LIGHTNESS;
+    const bool dark = core::isDarkColor(palette().color(QPalette::Window));
     const QString look = PdfFiles::choice(PdfFiles::DARK_SETTING, PdfFiles::AS_FILE,
                                           {PdfFiles::AS_FILE, PdfFiles::DIMMED,
                                            PdfFiles::INVERTED});

@@ -41,6 +41,10 @@ constexpr double TRAY_PADDING = 8.0;
 constexpr double TRAY_LABEL_HEIGHT = 24.0;
 constexpr double EMPTY_ROOM = 40.0;
 
+// The gaps of the axis: wider than this, in pixels, they are drawn short, so wide
+constexpr double SHORT_FROM = 90.0;
+constexpr double GAP_WIDTH = 44.0;
+
 // The ticks: how many pixels a day needs for each kind of them
 constexpr double DAYS_FROM = 12.0;     ///< A tick for each day
 constexpr double EVERY_DAY_FROM = 25.0;  ///< A label for each day, else every other day
@@ -219,15 +223,15 @@ TimelineScene::TimelineScene(const Timeline& timeline, const TimelineIndex& inde
     }
     m_titleHeight = QFontMetricsF(m_titleFont).height();
     m_smallHeight = QFontMetricsF(m_smallFont).height();
-    m_cardHeight = 6.0 + m_titleHeight + 5.0;
+    m_cardHeight = CARD_TOP_ROOM + m_titleHeight + CARD_BOTTOM_ROOM;
     if (m_look.showTime) {
-        m_cardHeight += m_smallHeight + 1.0;
+        m_cardHeight += m_smallHeight + CARD_LINE_SPACING;
     }
     if (m_look.showCharacters || m_look.showPlace) {
-        m_cardHeight += m_smallHeight + 1.0;
+        m_cardHeight += m_smallHeight + CARD_LINE_SPACING;
     }
     if (m_look.showChapters) {
-        m_cardHeight += m_smallHeight + 7.0;
+        m_cardHeight += m_smallHeight + CARD_CHAPTERS_ROOM;
     }
 }
 
@@ -258,12 +262,14 @@ void TimelineScene::layout(double trayWidth) {
                     TimeAxis::Span{.start = event->time->start(), .end = event->time->end()});
             }
         }
-        TimeAxis::Options options;
-        options.pixelsPerDay = TimeAxis::pixelsPerDayOf(m_timeline->view().zoom);
-        options.roomBefore = ORIGIN;
-        options.roomAfter = (cards() ? CARD_WIDTH : LABEL_ROOM) + ROOM_AFTER;
-        options.compress = m_timeline->view().compress;
-        m_axis.emplace(spans, options, static_cast<double>(m_timeline->dayOne()) + 0.5);
+        const TimeAxis::Options options{
+            .pixelsPerDay = TimeAxis::pixelsPerDayOf(m_timeline->view().zoom),
+            .roomBefore = ORIGIN,
+            .roomAfter = (cards() ? CARD_WIDTH : LABEL_ROOM) + ROOM_AFTER,
+            .compress = m_timeline->view().compress,
+            .shortFrom = SHORT_FROM,
+            .gapWidth = GAP_WIDTH};
+        m_axis.emplace(spans, options, static_cast<double>(m_timeline->dayOne()) + MIDDLE_OF_DAY);
         m_width = ORIGIN + m_axis->width() + END_ROOM;
     }
     layoutLanes();

@@ -36,14 +36,24 @@ constexpr double MIN_LINK_CONTRAST = 4.5;
 /// @brief How far a visited link is from the link's color toward the text
 constexpr double VISITED_LINK_SHARE = 0.35;
 
-/// @brief The relative luminance of a color (WCAG), from 0 (black) to 1 (white)
-double luminance(const QColor& color) {
-    const auto linear = [](double channel) {
-        return channel <= 0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) +
-           0.0722 * linear(color.blueF());
-}
+/// @brief The sRGB transfer function (IEC 61966-2-1): a channel up to the limit is linear,
+/// with the slope; above it a power curve, offset and with the gamma
+constexpr double SRGB_LINEAR_LIMIT = 0.04045;
+constexpr double SRGB_LINEAR_SLOPE = 12.92;
+constexpr double SRGB_OFFSET = 0.055;
+constexpr double SRGB_GAMMA = 2.4;
+
+/// @brief The share of each channel in the relative luminance (WCAG, the primaries of sRGB)
+constexpr double RED_LUMINANCE = 0.2126;
+constexpr double GREEN_LUMINANCE = 0.7152;
+constexpr double BLUE_LUMINANCE = 0.0722;
+
+/// @brief The light of the surroundings added to both luminances of a contrast ratio (WCAG)
+constexpr double CONTRAST_FLARE = 0.05;
+
+/// @brief The middle of the range 0-255 of a channel, of the lightness and of the opacity of a
+/// color
+constexpr int HALF_OF_CHANNEL = 128;
 
 }  // namespace
 
@@ -51,10 +61,24 @@ double luminance(const QColor& color) {
 // Colors readable on others
 // ============================================================================
 
+double relativeLuminance(const QColor& color) {
+    const auto linear = [](double channel) {
+        return channel <= SRGB_LINEAR_LIMIT
+                   ? channel / SRGB_LINEAR_SLOPE
+                   : std::pow((channel + SRGB_OFFSET) / (1.0 + SRGB_OFFSET), SRGB_GAMMA);
+    };
+    return (RED_LUMINANCE * linear(color.redF())) + (GREEN_LUMINANCE * linear(color.greenF())) +
+           (BLUE_LUMINANCE * linear(color.blueF()));
+}
+
 double contrastRatio(const QColor& a, const QColor& b) {
-    const double la = luminance(a);
-    const double lb = luminance(b);
-    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+    const double la = relativeLuminance(a);
+    const double lb = relativeLuminance(b);
+    return (std::max(la, lb) + CONTRAST_FLARE) / (std::min(la, lb) + CONTRAST_FLARE);
+}
+
+bool isDarkColor(const QColor& color) {
+    return color.lightness() < HALF_OF_CHANNEL;
 }
 
 QColor mixedColor(const QColor& under, const QColor& over, double amount) {
@@ -109,7 +133,7 @@ static std::string colorToHex(const QColor& color) {
 static bool isDarkBackground(const QColor& bg) {
     // Using relative luminance formula
     const int luminance = (bg.red() * 299 + bg.green() * 587 + bg.blue() * 114) / 1000;
-    return luminance < 128;
+    return luminance < HALF_OF_CHANNEL;
 }
 
 namespace {
@@ -281,7 +305,7 @@ QPalette Theme::Palette::toQPalette() const {
         pal.setColor(QPalette::Inactive, role, color);
         // Disabled state: half transparent over the background
         QColor disabledColor = color;
-        disabledColor.setAlpha(128);
+        disabledColor.setAlpha(HALF_OF_CHANNEL);
         pal.setColor(QPalette::Disabled, role, disabledColor);
     };
 

@@ -335,14 +335,17 @@ test_message = "Hello from Python {}".format("3.12")
         py::exec("import sys");
         const py::object sys = py::module_::import("sys");
         const std::string version = py::str(sys.attr("version"));
-        result += "Test 3 - Import sys: version = " + version.substr(0, 6) + "... [PASS]\n";
+        constexpr std::size_t SHOWN_VERSION_LENGTH = 6;  // "3.11.4"
+        result += "Test 3 - Import sys: version = " + version.substr(0, SHOWN_VERSION_LENGTH) +
+                  "... [PASS]\n";
 
         // Test 4: List operations
         py::exec("test_list = [1, 2, 3, 4, 5]");
         py::exec("test_sum = sum(test_list)");
         const int sum = py::globals()["test_sum"].cast<int>();
+        constexpr int LIST_SUM = 1 + 2 + 3 + 4 + 5;
         result += "Test 4 - List sum: sum([1,2,3,4,5]) = " + std::to_string(sum);
-        result += (sum == 15) ? " [PASS]\n" : " [FAIL]\n";
+        result += (sum == LIST_SUM) ? " [PASS]\n" : " [FAIL]\n";
 
         // Test 5: Dictionary
         py::exec(R"(

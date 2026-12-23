@@ -274,7 +274,11 @@ QString noteStyleSheet(const QColor& note) {
 /// The color inside @p frame (a group, the page of a tab) on @p under, as the style draws it
 /// in @p palette: Fusion shades a group over what lies under it, and fills the page of a tab
 QColor fillOf(QStyle::PrimitiveElement frame, const QColor& under, const QPalette& palette) {
-    QImage image(QSize(64, 64), QImage::Format_ARGB32_Premultiplied);
+    // A frame drawn on a picture this large, its color read above its bottom edge, far from
+    // its border
+    constexpr int PICTURE_SIZE = 64;
+    constexpr int READ_ABOVE_BOTTOM = 16;
+    QImage image(QSize(PICTURE_SIZE, PICTURE_SIZE), QImage::Format_ARGB32_Premultiplied);
     image.fill(under);
     QPainter painter(&image);
     QStyleOptionFrame option;
@@ -282,7 +286,7 @@ QColor fillOf(QStyle::PrimitiveElement frame, const QColor& under, const QPalett
     option.palette = palette;
     QApplication::style()->drawPrimitive(frame, &option, &painter);
     painter.end();
-    return image.pixelColor(image.width() / 2, image.height() - 16);
+    return image.pixelColor(image.width() / 2, image.height() - READ_ABOVE_BOTTOM);
 }
 
 /// The color @p note lies on in @p page in the theme: the window, under the groups and the

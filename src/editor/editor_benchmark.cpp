@@ -19,6 +19,7 @@
 #include <QTextLayout>
 
 #include <algorithm>
+#include <chrono>
 #include <functional>
 #include <vector>
 
@@ -76,6 +77,31 @@ constexpr int LOGGED_MOVES = 5;
 
 /// The paragraphs of the benchmark of scrolling
 constexpr int SCROLLING_LINES = 1000;
+
+/// The benchmark of scrolling: the step and how far down it goes before it turns back, in pixels
+constexpr double SCROLL_STEP = 20;
+constexpr double SCROLL_DEPTH = 5000;
+
+/// The lines of ten words of the benchmark of moving by words
+constexpr int WORD_LINES = 50;
+
+/// The events are let through every so many iterations: of the warm-up and of the measured ones
+/// (with the progress)
+constexpr int WARMUP_EVENTS_EVERY = 10;
+constexpr int EVENTS_EVERY = 100;
+
+/// @brief A time of QElapsedTimer::nsecsElapsed() in milliseconds
+double millisecondsOf(qint64 nanoseconds)
+{
+    return std::chrono::duration<double, std::milli>(std::chrono::nanoseconds(nanoseconds))
+        .count();
+}
+
+/// @brief A time of QElapsedTimer::nsecsElapsed() in seconds
+double secondsOf(qint64 nanoseconds)
+{
+    return std::chrono::duration<double>(std::chrono::nanoseconds(nanoseconds)).count();
+}
 
 /// @brief @p count lines of a text, each "Line <its number>: " and @p content
 QString numberedLines(int count, const QString& content)
@@ -212,7 +238,7 @@ BenchmarkResult EditorBenchmark::benchCursorWordNavigation()
         [this]() {
             // Setup: Create text with many words
             QString text;
-            for (int i = 0; i < 50; ++i) {
+            for (int i = 0; i < WORD_LINES; ++i) {
                 text += QStringLiteral("word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 ");
             }
             prepareEditor(text);
@@ -325,10 +351,10 @@ BenchmarkResult EditorBenchmark::benchScrolling()
             static double scrollPos = 0;
             static bool scrollDown = true;
             if (scrollDown) {
-                scrollPos += 20;
-                if (scrollPos > 5000) scrollDown = false;
+                scrollPos += SCROLL_STEP;
+                if (scrollPos > SCROLL_DEPTH) scrollDown = false;
             } else {
-                scrollPos -= 20;
+                scrollPos -= SCROLL_STEP;
                 if (scrollPos < 0) scrollDown = true;
             }
             m_editor->setScrollOffset(scrollPos);
@@ -474,7 +500,7 @@ BenchmarkResult EditorBenchmark::runBenchmark(
     // Warmup iterations (not measured)
     for (int i = 0; i < m_warmupIterations; ++i) {
         operation();
-        if (i % 10 == 0) {
+        if (i % WARMUP_EVENTS_EVERY == 0) {
             QApplication::processEvents();
         }
     }
@@ -491,16 +517,17 @@ BenchmarkResult EditorBenchmark::runBenchmark(
     for (int i = 0; i < m_iterations; ++i) {
         opTimer.start();
         operation();
-        times.push_back(opTimer.nsecsElapsed() / 1000000.0);  // Convert to ms
+        times.push_back(millisecondsOf(opTimer.nsecsElapsed()));
 
         // Process events periodically to keep UI responsive
-        if (i % 100 == 0) {
+        if (i % EVENTS_EVERY == 0) {
             QApplication::processEvents();
             emit progressUpdated(i, m_iterations);
         }
     }
 
-    const double totalMs = totalTimer.nsecsElapsed() / 1000000.0;
+    const qint64 totalNs = totalTimer.nsecsElapsed();
+    const double totalMs = millisecondsOf(totalNs);
 
     // Calculate statistics
     BenchmarkResult result;
@@ -508,7 +535,7 @@ BenchmarkResult EditorBenchmark::runBenchmark(
     result.iterations = m_iterations;
     result.totalMs = totalMs;
     result.avgMs = totalMs / m_iterations;
-    result.opsPerSecond = m_iterations / (totalMs / 1000.0);
+    result.opsPerSecond = m_iterations / secondsOf(totalNs);
     result.minMs = *std::min_element(times.begin(), times.end());
     result.maxMs = *std::max_element(times.begin(), times.end());
 

@@ -17,6 +17,7 @@
 #include <QTextFormat>
 #include <QXmlStreamAttributes>
 
+#include <array>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -77,6 +78,14 @@ inline constexpr qreal MAX_LINE_SPACING_POINTS = 1000.0;
 
 /// @brief Step of Format > Increase Indent and Decrease Indent outside a list: 1.25 cm
 inline constexpr qreal INDENT_STEP_POINTS = 1.25 / 2.54 * 72.0;
+
+/// @brief The multiples of a single line of the choices Single, 1.5 lines and Double
+inline constexpr std::array<qreal, 3> LINE_MULTIPLES = {1.0, 1.5, 2.0};
+
+/// @brief What a choice made anew starts with: a line spacing of Multiple, and a first line
+///        or a hanging indent (1.27 cm, as in Word)
+inline constexpr qreal FIRST_LINE_MULTIPLE = 1.15;
+inline constexpr qreal FIRST_SPECIAL_INDENT_POINTS = 1.27 / 2.54 * 72.0;
 
 /// @brief A paragraph's own formatting; each part without a value comes from its style
 struct ParagraphFormat {

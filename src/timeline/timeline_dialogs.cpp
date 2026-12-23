@@ -32,6 +32,9 @@ constexpr int DESCRIPTION_LINES = 4;
 constexpr int CHAPTER_LINES = 6;
 constexpr int THREAD_LINES = 6;
 constexpr int ID_ROLE = Qt::UserRole + 1;
+
+/// The colors of the palette a new thread takes in turn ("1"..."6")
+constexpr int PALETTE_COLORS = static_cast<int>(TimelineColorKeys::PALETTE.size());
 constexpr const char* PAGE = "timeline";
 
 /// A note under a field: muted, or in the color of a problem
@@ -275,7 +278,7 @@ TimelinePropertiesDialog::TimelinePropertiesDialog(const Timeline& timeline,
         TimelineThread thread;
         //: The name of a new thread of a timeline. In Polish: Nowy wątek
         thread.name = tr("New thread");
-        thread.color = QString::number(m_threads->rowCount() % 6 + 1);
+        thread.color = QString::number((m_threads->rowCount() % PALETTE_COLORS) + 1);
         addRow(thread);
         const int row = m_threads->rowCount() - 1;
         m_threads->setCurrentCell(row, 0);

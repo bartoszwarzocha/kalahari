@@ -57,8 +57,9 @@ constexpr int AFTERNOON_FROM = 12;  ///< The afternoon starts
 constexpr int EVENING_FROM = 18;    ///< The evening starts
 constexpr int NIGHT_UNTIL = 4;      ///< The night ends
 
-constexpr int MINUTES_PER_HOUR = 60;          ///< Minutes in an hour
-constexpr qint64 TO_SUNDAY = 6;               ///< Days from a Monday to the Sunday of its week
+constexpr qint64 TO_SUNDAY = DAYS_PER_WEEK - 1;  ///< Days from a Monday to the Sunday of its week
+constexpr int PERCENT = 100;                  ///< A whole in percent
+constexpr int MOST_PERCENT = 1000;            ///< The most percent of a badge shown
 constexpr qint64 MOST_WORDS = 2'000'000'000;  ///< The most words a total of a badge holds
 
 /// The names of the kinds in the records, in the order of BadgeKind
@@ -97,8 +98,8 @@ int weeksWithGoal(const AwardsInput& input, const WritingStatistics& statistics,
     int count = 0;
     int run = 0;
     int best = 0;
-    for (QDate monday = mondayOf(from); monday <= today; monday = monday.addDays(7)) {
-        const QDate sunday = monday.addDays(6);
+    for (QDate monday = mondayOf(from); monday <= today; monday = monday.addDays(DAYS_PER_WEEK)) {
+        const QDate sunday = monday.addDays(TO_SUNDAY);
         const int goal = input.weeklyGoalOf(monday);
         const bool reached =
             goal > 0 && countedIn(statistics, std::max(monday, from), std::min(sunday, today)) >= goal;
@@ -165,7 +166,8 @@ int weeksWrittenMostly(const WritingStatistics& statistics, const QDate& from,
         return 0;
     }
     int weeks = 0;
-    for (QDate monday = mondayOf(from); monday.addDays(6) < today; monday = monday.addDays(7)) {
+    for (QDate monday = mondayOf(from); monday.addDays(TO_SUNDAY) < today;
+         monday = monday.addDays(DAYS_PER_WEEK)) {
         if (dayTimesOfWeek(statistics, monday).mostly(morning)) {
             ++weeks;
         }
@@ -176,7 +178,7 @@ int weeksWrittenMostly(const WritingStatistics& statistics, const QDate& from,
 /// A whole number of percent of @p part in @p whole, not more than 1000
 int percentOf(qint64 part, qint64 whole)
 {
-    return whole > 0 ? int(std::clamp<qint64>(100 * part / whole, 0, 1000)) : 0;
+    return whole > 0 ? int(std::clamp<qint64>(PERCENT * part / whole, 0, MOST_PERCENT)) : 0;
 }
 
 QJsonArray badgesToJson(const QList<EarnedBadge>& badges)
@@ -408,7 +410,7 @@ int AwardsInput::dailyGoalOf(const QDate& day) const
 int AwardsInput::weeklyGoalOf(const QDate& monday) const
 {
     // The goal of its last day kept
-    auto kept = weeklyGoals.upperBound(monday.addDays(6));
+    auto kept = weeklyGoals.upperBound(monday.addDays(TO_SUNDAY));
     if (kept != weeklyGoals.cbegin()) {
         --kept;
         if (kept.key() >= monday) {
@@ -440,8 +442,9 @@ QList<QDate> weeksOfMonth(const QDate& month)
     QList<QDate> mondays;
     const QDate first(month.year(), month.month(), 1);
     // The first Thursday of the month, and the Mondays of the weeks of the Thursdays
-    QDate thursday = first.addDays((4 - first.dayOfWeek() + 7) % 7);
-    for (; thursday.month() == month.month(); thursday = thursday.addDays(7)) {
+    QDate thursday =
+        first.addDays((Qt::Thursday - first.dayOfWeek() + DAYS_PER_WEEK) % DAYS_PER_WEEK);
+    for (; thursday.month() == month.month(); thursday = thursday.addDays(DAYS_PER_WEEK)) {
         mondays.append(thursday.addDays(-3));
     }
     return mondays;

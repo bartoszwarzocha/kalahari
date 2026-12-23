@@ -102,7 +102,7 @@ QString EpubWriter::navDocument() const {
                      QStringLiteral("</a></li>\n");
     }
     const auto start = std::ranges::find_if(m_headings, [](const NavHeading& heading) {
-        return heading.target.startsWith(QLatin1String("text/"));
+        return heading.target.startsWith(TEXTS_FOLDER);
     });
     if (start != m_headings.cend()) {
         landmarks += QStringLiteral("<li><a epub:type=\"bodymatter\"") +

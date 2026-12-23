@@ -9,6 +9,8 @@
 #ifndef KALAHARI_GUI_WIDGETS_PANEL_TAB_BAR_H
 #define KALAHARI_GUI_WIDGETS_PANEL_TAB_BAR_H
 
+#include "kalahari/gui/command.h"
+
 #include <QIcon>
 #include <QList>
 #include <QRect>
@@ -284,7 +286,7 @@ private:
     Side m_side = Side::Above;
     Drawing m_drawing = Drawing::Own;
     bool m_closable = false;
-    int m_iconSize = 16;
+    int m_iconSize = IconSet::MENU_SIZE;  ///< Small icons until setIconSize()
 };
 
 } // namespace kalahari::gui

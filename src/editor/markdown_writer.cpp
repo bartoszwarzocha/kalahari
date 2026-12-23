@@ -49,6 +49,9 @@ using markdown::escaped;
 using markdown::escapedLineStarts;
 using markdown::headingSlug;
 
+/// The share of the texts in the progress of the export, in percent; the file has the rest
+constexpr size_t TEXTS_SHARE = 95;
+
 /// The formatting of a piece of text that Markdown writes
 struct Marks {
     bool bold = false;
@@ -655,7 +658,7 @@ bool MarkdownWriter::build(QString* markdown, ExportResult* result, ExportProble
     for (size_t index = 0; index < count && !m_images.failed(); ++index) {
         writeItem(index);
         if (m_progress) {
-            m_progress(static_cast<int>(95 * (index + 1) / std::max<size_t>(1, count)));
+            m_progress(static_cast<int>(TEXTS_SHARE * (index + 1) / std::max<size_t>(1, count)));
         }
     }
     closeCode();
@@ -697,7 +700,7 @@ bool exportMarkdown(const BookExport& book, const QString& path, const QString& 
         *result = written;
     }
     if (progress) {
-        progress(100);
+        progress(PROGRESS_DONE);
     }
     return true;
 }

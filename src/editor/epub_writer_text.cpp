@@ -192,7 +192,7 @@ void addLineCss(QStringList& css, const ParagraphFormat& own, const QTextBlockFo
 QString EpubWriter::document(const QString& title, const QString& body, const QString& file) const {
     const QString language = languageTag(m_book.language);
     QString css = QStringLiteral("styles/book.css");
-    if (file.startsWith(QLatin1String("text/"))) {
+    if (file.startsWith(TEXTS_FOLDER)) {
         css.prepend(QStringLiteral("../"));
     }
     return XHTML_HEAD +

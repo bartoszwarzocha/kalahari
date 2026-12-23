@@ -33,6 +33,10 @@ class AnnotationCard : public QFrame {
     Q_OBJECT
 
 public:
+    /// @brief The size of the font of the header of an annotation (its kind, author and date),
+    ///        of the card and of the frame its text is written in, to that of the text
+    static constexpr qreal HEADER_FONT_SCALE = 0.9;
+
     /// @brief Constructor
     /// @param parent Parent widget
     explicit AnnotationCard(QWidget* parent = nullptr);

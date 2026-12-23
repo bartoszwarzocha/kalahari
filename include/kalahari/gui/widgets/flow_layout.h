@@ -8,6 +8,8 @@
 #ifndef KALAHARI_GUI_WIDGETS_FLOW_LAYOUT_H
 #define KALAHARI_GUI_WIDGETS_FLOW_LAYOUT_H
 
+#include "kalahari/gui/utils/layout_utils.h"
+
 #include <QLayout>
 #include <QList>
 
@@ -31,7 +33,8 @@ public:
     /// @param parent Widget the layout arranges
     /// @param spacing Between the items in a line
     /// @param lineSpacing Between the lines
-    explicit FlowLayout(QWidget* parent = nullptr, int spacing = 6, int lineSpacing = 6);
+    explicit FlowLayout(QWidget* parent = nullptr, int spacing = utils::SMALL_SPACING,
+                        int lineSpacing = utils::SMALL_SPACING);
     ~FlowLayout() override;
 
     FlowLayout(const FlowLayout&) = delete;

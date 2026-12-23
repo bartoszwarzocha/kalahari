@@ -7,6 +7,7 @@
 
 #include <kalahari/timeline/timeline_edits.h>
 
+#include <kalahari/editor/render_context.h>
 #include <kalahari/timeline/story_time.h>
 #include <kalahari/timeline/timeline_document.h>
 #include <kalahari/timeline/timeline_index.h>
@@ -21,12 +22,13 @@
 
 namespace kalahari::timeline {
 
+using editor::HALF_PIXEL;
+
 namespace {
 
 constexpr int SWATCH = 12;
 constexpr double DAYS_FROM = 12.0;   ///< Pixels per day from which a step is a day
 constexpr double MONTHS_FROM = 2.0;  ///< From which a step is a month, else a year
-constexpr int MONTHS_PER_YEAR = 12;
 
 /// The lane of @p event in lanes @p lanes: its first
 QString firstLaneOf(const TimelineEvent& event, TimelineView::Lanes lanes) {
@@ -429,7 +431,7 @@ QIcon TimelineEdits::swatch(const QColor& color, const QColor& frame) {
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(frame);
     painter.setBrush(color);
-    painter.drawEllipse(QRectF(0.5, 0.5, SWATCH - 1.0, SWATCH - 1.0));
+    painter.drawEllipse(QRectF(HALF_PIXEL, HALF_PIXEL, SWATCH - 1.0, SWATCH - 1.0));
     painter.end();
     return QIcon(pixmap);
 }

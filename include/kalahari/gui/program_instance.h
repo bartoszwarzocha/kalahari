@@ -45,6 +45,9 @@ class ProgramInstance : public QObject {
     Q_OBJECT
 
 public:
+    /// @brief How long a later start waits for the program that runs to take its request (ms)
+    static constexpr int HAND_OVER_MS = 20000;
+
     /// @brief The channel @p key; the default one is the same for every start of this program
     /// file by this writer
     explicit ProgramInstance(const QString& key = defaultKey(), QObject* parent = nullptr);
@@ -59,7 +62,7 @@ public:
     ///        starting. When it ends meanwhile, this start is the first one at once.
     /// @return true when the program that runs took the request: this start ends; false when
     ///         no program runs, or it did not answer: this start runs on its own
-    bool handOver(const QString& path, int timeoutMs = 20000);
+    bool handOver(const QString& path, int timeoutMs = HAND_OVER_MS);
 
     /// @brief Listen for the requests of later starts, after handOver() found no program that
     /// runs

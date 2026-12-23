@@ -47,6 +47,14 @@ constexpr double POINTS_PER_MILLIMETRE = POINTS_PER_INCH / MM_PER_INCH;
 /// @brief Typographic points per pixel of a screen of DEFAULT_DPI (CSS's pixel)
 constexpr double POINTS_PER_PIXEL = POINTS_PER_INCH / DEFAULT_DPI;
 
+/// @brief The middle of a pixel: a line one pixel wide drawn through it is sharp, not spread
+///        over two pixels (a frame lies half a pixel inside the edge of its rectangle)
+constexpr double HALF_PIXEL = 0.5;
+
+/// @brief A quarter of a turn and a whole turn, in degrees (of a picture turned clockwise)
+constexpr int QUARTER_TURN = 90;
+constexpr int FULL_TURN = 360;
+
 /// @brief Narrowest wrap width (pixels), for a page whose margins leave less to the text
 constexpr double MIN_TEXT_WIDTH = 100.0;
 

@@ -43,6 +43,7 @@ constexpr int MINIMUM_WIDTH = 700;         ///< The description and three tiles 
 constexpr int BY_NAME_WIDTH = 520;         ///< Of the small window of a kind chosen by its name
 constexpr QSize DEFAULT_SIZE{880, 740};    ///< The tiles of the main part and the place, under
                                            ///< the heading
+constexpr int TITLE_ROW_SPACING = 8;       ///< Between the title and its label, and the status
 
 /// The letter that Alt with it chooses @p text: "&Title:" gives "t"; none: a null character
 QChar mnemonicOf(const QString& text)
@@ -157,12 +158,12 @@ QWidget* NewFileDialog::createContent()
     // under the tiles and stays in view also when the content scrolls on a small screen.
     auto* content = new QWidget(this);
     auto* columns = new QHBoxLayout(content);
-    columns->setSpacing(11);
+    columns->setSpacing(utils::LARGE_SPACING);
     columns->setContentsMargins(0, 0, 0, 0);
     QWidget* description = createDescriptionPanel(content);
     columns->addWidget(description);
     auto* choices = new QVBoxLayout();
-    choices->setSpacing(11);
+    choices->setSpacing(utils::LARGE_SPACING);
     // The tiles and the place share the room the window has above their minimum, 3 to 2; the
     // source of a new material is chosen before its title, which follows it
     QWidget* kinds = createKindsGroup(content);
@@ -363,7 +364,7 @@ void NewFileDialog::done(int result)
 QLayout* NewFileDialog::createTitleRow(QWidget* parent)
 {
     auto* row = new QHBoxLayout();
-    row->setSpacing(8);
+    row->setSpacing(TITLE_ROW_SPACING);
     //: In Polish: &Tytuł:
     m_titleLabel = new QLabel(tr("&Title:"), parent);
     m_titleEdit = new QLineEdit(parent);
@@ -384,7 +385,7 @@ QLayout* NewFileDialog::createTitleRow(QWidget* parent)
     m_statusLabel->setBuddy(m_statusBox);
     m_statusLabel->hide();
     m_statusBox->hide();
-    row->addSpacing(8);
+    row->addSpacing(TITLE_ROW_SPACING);
     row->addWidget(m_statusLabel);
     row->addWidget(m_statusBox);
     return row;

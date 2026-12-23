@@ -52,19 +52,31 @@ enum class WritingTemperature {
     LittleSlow,  ///< Fewer words than usual, slower than usual: a standstill
 };
 
+/// @brief The days of WritingRules::writingDays: all of them, and Monday to Friday
+inline constexpr int ALL_WEEK_DAYS = 0x7f;
+inline constexpr int MONDAY_TO_FRIDAY = 0x1f;
+
 /// @brief The choices of the writer for counting the statistics and the goals
 struct WritingRules {
-    int dayStartMinutes = 4 * 60;  ///< A writing day ends at this time of the next morning
-    int idleMinutes = 5;           ///< The pause after which the time of writing stops
-    int largeChangeWords = 500;    ///< A change of more words at once is not writing; 0: off
+    /// @brief The words of a writing day, and those of a day that keep the days in a row going,
+    /// until the writer's settings are read
+    static constexpr int DEFAULT_DAILY_GOAL = 1000;
+    static constexpr int DEFAULT_STREAK_MINIMUM_WORDS = 100;
+
+    /// A writing day ends at this time of the next morning
+    int dayStartMinutes = 4 * MINUTES_PER_HOUR;
+    int idleMinutes = DEFAULT_IDLE_MINUTES;  ///< The pause after which the time of writing stops
+    /// A change of more words at once is not writing; 0: off
+    int largeChangeWords = DEFAULT_LARGE_CHANGE_WORDS;
     bool countPasted = false;      ///< The words pasted count as written (and undone, deleted)
     GoalCounting counting = GoalCounting::Net;
     bool allBooks = true;          ///< The daily goals count the words of all the books
-    int writingDays = 0x1f;        ///< Bit 0 is Monday, ... bit 6 Sunday; Monday to Friday
-    int dailyGoal = 1000;          ///< Words of a writing day; 0: no daily goal
+    int writingDays = MONDAY_TO_FRIDAY;  ///< Bit 0 is Monday, ... bit 6 Sunday
+    int dailyGoal = DEFAULT_DAILY_GOAL;  ///< Words of a writing day; 0: no daily goal
     int weeklyGoal = 0;            ///< Words of a week; 0: the daily goals of its writing days
     StreakRule streakRule = StreakRule::MinimumWords;
-    int streakMinimumWords = 100;  ///< The words of a day that keep the days in a row going
+    /// The words of a day that keep the days in a row going
+    int streakMinimumWords = DEFAULT_STREAK_MINIMUM_WORDS;
 
     /// @brief The writer writes on @p day (the other days are days off)
     [[nodiscard]] bool isWritingDay(const QDate& day) const;
@@ -114,7 +126,7 @@ struct WritingTotals {
 /// 1:00 on Thursday night are in the hour 1 of Wednesday, after its hour 23.
 struct WritingHourMap {
     /// Index 0 is Monday, ... 6 Sunday; then the hours 0 to 23 of the clock
-    std::array<std::array<double, 24>, 7> words{};
+    std::array<std::array<double, HOURS_PER_DAY>, DAYS_PER_WEEK> words{};
 
     /// @brief The day of the week with the most words: 1 Monday, ... 7 Sunday; 0 when none
     [[nodiscard]] int bestDayOfWeek() const;
@@ -218,14 +230,20 @@ public:
     /// @p to; the days before the first day of the record do not count
     [[nodiscard]] WritingHourMap hourMap(const QDate& from, const QDate& to) const;
 
+    /// @brief The last minutes the temperature compares, and the days before today it compares
+    /// them with, unless asked for others
+    static constexpr int TEMPERATURE_WINDOW_MINUTES = 30;
+    static constexpr int TEMPERATURE_HISTORY_DAYS = 28;
+
     /// @brief The temperature of work at @p now: the last @p windowMinutes compared with the
     /// usual work of the @p historyDays days before today
     ///
     /// "Much": more words that count than in the same time of usual writing. "Fast": more
     /// words written and deleted in a minute of writing than usually. Unknown with less than
     /// TEMPERATURE_HISTORY_MINUTES of writing in those days.
-    [[nodiscard]] WritingTemperature temperature(const QDateTime& now, int windowMinutes = 30,
-                                                 int historyDays = 28) const;
+    [[nodiscard]] WritingTemperature temperature(const QDateTime& now,
+                                                 int windowMinutes = TEMPERATURE_WINDOW_MINUTES,
+                                                 int historyDays = TEMPERATURE_HISTORY_DAYS) const;
 
     /// @brief The time of writing in the days before today that the temperature needs
     static constexpr int TEMPERATURE_HISTORY_MINUTES = 60;

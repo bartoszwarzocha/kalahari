@@ -201,8 +201,11 @@ struct ExportResult {
                                    ///< licence does not allow it, or it is not on the computer)
 };
 
-/// @brief Reports the progress of the work, 0-100
+/// @brief Reports the progress of the work, in percent: from 0 to PROGRESS_DONE
 using ExportProgress = std::function<void(int)>;
+
+/// @brief The progress of the work when it is done
+inline constexpr int PROGRESS_DONE = 100;
 
 /// @brief The id of the number of a spread's caption, which the book counts with the captions
 ///        of its texts: "spread-" and the id of its element

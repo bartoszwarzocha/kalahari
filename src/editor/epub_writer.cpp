@@ -246,10 +246,11 @@ QString EpubWriter::href(const QString& target) const {
     if (path == m_file && !anchor.isEmpty()) {
         return anchor;
     }
-    if (!m_file.startsWith(QLatin1String("text/"))) {
+    if (!m_file.startsWith(TEXTS_FOLDER)) {
         return path + anchor;
     }
-    return (path.startsWith(QLatin1String("text/")) ? path.mid(5) : QStringLiteral("../") + path) +
+    return (path.startsWith(TEXTS_FOLDER) ? path.mid(TEXTS_FOLDER.size())
+                                          : QStringLiteral("../") + path) +
            anchor;
 }
 
@@ -591,7 +592,7 @@ std::optional<QList<int>> isbnDigits(const QString& text) {
     const QString trimmed = text.trimmed();
     for (qsizetype i = 0; i < trimmed.size(); ++i) {
         const QChar ch = trimmed.at(i);
-        if (ch.isDigit() && ch.unicode() < 0x80) {
+        if (ch.isDigit() && ch.unicode() < core::ASCII_END) {
             digits << ch.digitValue();
         } else if ((ch == u'X' || ch == u'x') && i + 1 == trimmed.size()) {
             digits << ISBN_X;
@@ -659,7 +660,7 @@ bool exportEpub(const BookExport& book, const QString& path, const ExportProgres
         *result = written;
     }
     if (progress) {
-        progress(100);
+        progress(PROGRESS_DONE);
     }
     return true;
 }

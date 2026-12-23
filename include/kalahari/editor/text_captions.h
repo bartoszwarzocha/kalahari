@@ -202,7 +202,7 @@ QStringList captionIdsOf(const QTextBlock& block);
 ///        MAX_CAPTION_LABEL characters long
 QString normalizedLabel(const QString& label);
 
-/// @brief A new id of a number, none of @p taken
+/// @brief A new id of a number, none of @p taken: "c" and six hexadecimal digits
 QString newCaptionId(const QSet<QString>& taken);
 
 // =============================================================================

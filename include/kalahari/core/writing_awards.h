@@ -152,7 +152,7 @@ struct BookBadges {
     QDate since;                  ///< They count from this day (Start Over); invalid: always
     QList<EarnedBadge> earned;    ///< Won since then
     QList<EarnedBadge> history;   ///< Won before Start Over
-    QStringList keptDeadlines;    ///< The deadlines kept (deadlineKey())
+    QStringList keptDeadlines;    ///< The deadlines kept (WritingDeadline::key())
 
     [[nodiscard]] QString toJson() const;
     static BookBadges fromJson(const QString& text);

@@ -7,6 +7,7 @@
 
 #include <kalahari/mindmap/mind_map_list.h>
 
+#include <kalahari/editor/render_context.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
 #include <kalahari/mindmap/mind_map_menus.h>
@@ -40,12 +41,15 @@ constexpr double GAP = 6.0;
 constexpr double MARKER = 14.0;
 constexpr double MARKER_GAP = 4.0;
 constexpr double SIGN_PIXELS = 9.5;
-constexpr double POINTS_PER_PIXEL = 0.75;
 constexpr double ICON = 12.0;
 constexpr double HALF_ICON = ICON / 2.0;
 constexpr double ICON_GAP = 3.0;  ///< Between an icon and its text
 constexpr double DIMMED = 0.35;
 constexpr double ROOT_CORNER = 2.0;
+/// The texts after the name of a node (its element, its note): this many times its font
+constexpr double SMALL_FONT_SCALE = 0.92;
+/// The editor of the name of a node: left of the text by its frame, so the text stays in place
+constexpr double EDITOR_FRAME = 3.0;
 
 /// Where the text of a row starts, after its bullet and its markers
 double textLeft(const QRectF& row, qsizetype markers) {
@@ -95,7 +99,7 @@ public:
         //: In the list of a mind map: the node has a note. In Polish: notatka
         const QString noted = node->note.isEmpty() ? QString() : MindMapList::tr("note");
         QFont small = item.font;
-        small.setPointSizeF(item.font.pointSizeF() * 0.92);
+        small.setPointSizeF(item.font.pointSizeF() * SMALL_FONT_SCALE);
         const QFontMetricsF smallMetrics(small);
         const double extras =
             (about.isEmpty() ? 0.0 : ICON + ICON_GAP + smallMetrics.horizontalAdvance(about) + GAP) +
@@ -159,7 +163,8 @@ public:
             m_list.document().map().node(index.data(MindMapList::ID_ROLE).toString());
         QRect rect = option.rect;
         rect.setLeft(static_cast<int>(
-            textLeft(QRectF(option.rect), node != nullptr ? node->markers.size() : 0) - 3.0));
+            textLeft(QRectF(option.rect), node != nullptr ? node->markers.size() : 0) -
+            EDITOR_FRAME));
         editor->setGeometry(rect);
     }
 
@@ -201,7 +206,7 @@ private:
         }
 
         QFont sign = item.font;
-        sign.setPointSizeF(SIGN_PIXELS * POINTS_PER_PIXEL);
+        sign.setPointSizeF(SIGN_PIXELS * editor::POINTS_PER_PIXEL);
         sign.setWeight(QFont::Bold);
         double x = bullet.right() + GAP;
         for (const QString& marker : node.markers) {
