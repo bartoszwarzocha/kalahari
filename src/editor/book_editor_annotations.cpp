@@ -437,7 +437,7 @@ QString BookEditor::goToPreviousTodo()
         return {};
     }
 
-    // Before the cursor, or before the selected fragment of the TODO the cursor is at
+    // Before the cursor, or before the selected fragment of the to-do the cursor is at
     const int position = hasSelection()
                              ? calculateAbsolutePosition(m_selection.normalized().start)
                              : calculateAbsolutePosition(m_cursorPosition);

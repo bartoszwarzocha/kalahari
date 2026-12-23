@@ -165,7 +165,7 @@ struct BookExport {
                              ///< links name the files of the book
     bool endnotesAtBookEnd = false;  ///< The endnotes at the end of the file; false: after each
                                      ///< text
-    /// The words in front of the text of a TODO and a note in Word's comments ("TODO", "Note"),
+    /// The words in front of the text of a to-do and a note in Word's comments ("To do", "Note"),
     /// in the program's language; a comment has none
     QHash<AnnotationKind, QString> annotationLabels;
     /// The own fields of the book and of its series, by their ids: what their fields show

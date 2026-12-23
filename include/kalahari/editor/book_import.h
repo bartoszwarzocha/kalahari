@@ -538,7 +538,7 @@ struct ImportKmlOptions {
                                  ///< style dialogue (when the book has it)
     ImportCleanup cleanup;
     bool annotations = true;     ///< The comments as annotations; false: left out
-    /// The words a comment starts with that make it a TODO or a note ("Do zrobienia", "To
+    /// The words a comment starts with that make it a to-do or a note ("Do zrobienia", "To
     /// do"; the export writes them with a colon): the comment is of that kind, without them
     std::vector<std::pair<AnnotationKind, QString>> annotationLabels;
     std::vector<QString> imageSources;  ///< The source of each image in the book

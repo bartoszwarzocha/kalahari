@@ -47,14 +47,14 @@ enum class AnnotationKind {
     Note,     ///< The author's own note
 };
 
-/// @brief An annotation: a comment, a TODO or a note
+/// @brief An annotation: a comment, a to-do or a note
 struct Annotation {
     QString id;                                     ///< Unique in the book
     AnnotationKind kind = AnnotationKind::Comment;  ///< What it is
     QString text;                                   ///< Its own text, maybe of several lines
     QString author;                                 ///< Who made it
     QDateTime created;                              ///< When it was made (invalid: unknown)
-    bool done = false;                              ///< A TODO done, a comment resolved
+    bool done = false;                              ///< A to-do done, a comment resolved
     bool point = false;                             ///< On a place, not on a fragment
     QMap<QString, QString> otherAttributes;         ///< KML attributes the editor does not know
 

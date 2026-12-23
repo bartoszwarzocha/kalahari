@@ -1896,11 +1896,11 @@ public:
     ///        and of the grammar, the editor's own Cut and Paste)
     void setReadOnlyReason(const QString& reason);
 
-    /// @brief Go to the next TODO not done yet, after the cursor
+    /// @brief Go to the next to-do not done yet, after the cursor
     /// @return Its id; empty when there is none after the cursor
     QString goToNextTodo();
 
-    /// @brief Go to the previous TODO not done yet, before the cursor
+    /// @brief Go to the previous to-do not done yet, before the cursor
     /// @return Its id; empty when there is none before the cursor
     QString goToPreviousTodo();
 
